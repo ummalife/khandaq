@@ -175,8 +175,9 @@ public class AirNamesIsolatedTest
     }
 
     /**
-     * Where a view says it, the source is read: the row of a member, the header of a chat, the band of a group, the
-     * list of mentions, a file and an album in the conversation, and a hit of the search.
+     * Where a view says it, the source is read: the row of a member, the header of a chat, the title of a group, the
+     * list of mentions, a file and an album in the conversation, and a hit of the search. KHANDAQ (task 19A, GRP-14):
+     * a group's band is gone; its title says the line under the name.
      */
     @Test
     public void the_views_say_the_names_through_the_isolating_words()
@@ -197,7 +198,6 @@ public class AirNamesIsolatedTest
         assertTrue(chat.contains("setDescription(profileTap,spokenPresence.isEmpty()?s.name:"
                                  + "NameRules.isolate(s.name)+\".\"+spokenPresence);"));
         final String group = source("AirGroupPanel.java");
-        assertTrue(group.contains("finalStringBuilderspoken=newStringBuilder(NameRules.isolate(s.title));"));
         assertTrue(group.contains("finalStringBuildertitle=newStringBuilder(NameRules.isolate(s.title));"));
         assertTrue(group.contains("items[i]=askLine(activity,moderators.get(i),now);"));
         final String mentions = source("GroupMentionInputController.java");

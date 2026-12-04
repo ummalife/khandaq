@@ -195,21 +195,6 @@ public class HelperGroup
             //HelperGeneric.logI(TAG, "add_conference_wrapper:error=" + conference_num + " joining conference");
         }
 
-        try
-        {
-            if (group_message_list_activity != null)
-            {
-                if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_identifier))
-                {
-                    group_message_list_activity.set_group_connection_status_icon();
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
         // save tox savedate file
         HelperGeneric.update_savedata_file_wrapper();
         // KHANDAQ (0.2.64): a group joined or created: friends online learn our presence in it (190/02).
@@ -870,6 +855,16 @@ public class HelperGroup
         {
         }
 
+        return group_peer_name_from_records(group_identifier, group_peer_pubkey);
+    }
+
+    /**
+     * The name of a member from what this device keeps, for when toxcore has none: the member's row, the contact
+     * behind the key, else the label of the key (docs/NAMES.md §5.2).
+     */
+    static String group_peer_name_from_records(final String group_identifier, final String group_peer_pubkey)
+    {
+        String default_name = "";
         final GroupPeerDB peer_from_db = lookup_group_peer_by_pubkey(group_identifier, group_peer_pubkey);
         if (peer_from_db != null)
         {
@@ -3433,7 +3428,7 @@ public class HelperGroup
                             {
                                 touch_group_peer_online(group_identifier, pubkey);
                             }
-                            ensure_group_peer_recorded(group_identifier, group_num, pubkey, raw_name);
+                            ensure_group_peer_recorded(group_identifier, group_num, pubkey, raw_name, peer);
                             members.add(item);
                         }
                         catch (Throwable ignored)
@@ -4323,8 +4318,29 @@ public class HelperGroup
         return false;
     }
 
+    /** For {@link #ensure_group_peer_recorded}: the caller has no peer number; toxcore's list is looked through. */
+    static final long GROUP_PEER_NUMBER_UNKNOWN = -1L;
+    /** For {@link #ensure_group_peer_recorded}: the caller read toxcore's whole list and the key is not in it. */
+    static final long GROUP_PEER_NOT_LISTED = -2L;
+
     static void ensure_group_peer_recorded(final String group_identifier, final long group_number,
                                            final String peer_pubkey, final String peer_name_hint)
+    {
+        ensure_group_peer_recorded(group_identifier, group_number, peer_pubkey, peer_name_hint,
+                                   GROUP_PEER_NUMBER_UNKNOWN);
+    }
+
+    /**
+     * A member's row in GroupPeerDB, made when it is missing, named when it has no name. KHANDAQ (task 19A, PWR-02):
+     * {@code peer_number} is toxcore's number of the peer when the caller has it (a join, a walk over the peer list),
+     * {@link #GROUP_PEER_NOT_LISTED} when the caller knows toxcore does not list the key, else
+     * {@link #GROUP_PEER_NUMBER_UNKNOWN}. Each call walked toxcore's whole peer list for the number, up to twice, and a
+     * walk over the list called it for every peer: one member who came to a group of 1000 with 290 online cost about
+     * 46 000 calls into toxcore. A row that has its name needs nothing from toxcore at all.
+     */
+    static void ensure_group_peer_recorded(final String group_identifier, final long group_number,
+                                           final String peer_pubkey, final String peer_name_hint,
+                                           final long peer_number)
     {
         if (group_identifier == null || peer_pubkey == null || peer_pubkey.isEmpty()
                 || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(peer_pubkey)
@@ -4344,23 +4360,35 @@ public class HelperGroup
 
         try
         {
+            final GroupPeerDB existing = lookup_group_peer_by_pubkey(group_identifier, peer_pubkey);
+            if (existing != null && !TextUtils.isEmpty(existing.peer_name))
+            {
+                // Recorded and named: what follows would change nothing.
+                return;
+            }
+            long peer_num = peer_number;
+            if (peer_num == GROUP_PEER_NUMBER_UNKNOWN)
+            {
+                peer_num = get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey);
+            }
+
             // KHANDAQ (docs/NAMES.md §5.4): the row keeps the name as it arrived; whatever shows it cleans it.
             String resolved_name = null;
             if (!clean_group_peer_name(peer_name_hint, peer_pubkey).isEmpty())
             {
                 resolved_name = peer_name_hint;
             }
-            if (TextUtils.isEmpty(resolved_name))
+            if (TextUtils.isEmpty(resolved_name) && peer_num >= 0)
             {
-                resolved_name = tox_group_peer_get_raw_name(group_identifier, peer_pubkey, -1L);
+                resolved_name = tox_group_peer_get_raw_name(group_identifier, peer_pubkey, peer_num);
             }
             if (TextUtils.isEmpty(resolved_name))
             {
-                final String known = tox_group_peer_get_name__wrapper(group_identifier, peer_pubkey);
+                // toxcore has no name for it (tox_group_peer_get_name__wrapper would find the same): the records'.
+                final String known = group_peer_name_from_records(group_identifier, peer_pubkey);
                 resolved_name = is_short_hex_peer_id(known, peer_pubkey) ? null : known;
             }
 
-            final GroupPeerDB existing = lookup_group_peer_by_pubkey(group_identifier, peer_pubkey);
             if (existing != null)
             {
                 if (!TextUtils.isEmpty(resolved_name) && TextUtils.isEmpty(existing.peer_name))
@@ -4376,12 +4404,10 @@ public class HelperGroup
             // KHANDAQ (QA live 2026-11-14): a member recorded from toxcore's saved peers, offline, has no role toxcore
             // reports; it was stored as a member, and an offline founder was shown as one. No role until one is known.
             int role = AirGroupModel.ROLE_UNKNOWN;
-            long peer_num = -1L;
             if (group_number >= 0)
             {
                 try
                 {
-                    peer_num = get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey);
                     if (peer_num >= 0)
                     {
                         role = AirGroupModel.roleToStore(AirGroupModel.ROLE_UNKNOWN,
@@ -4400,7 +4426,7 @@ public class HelperGroup
             p.peer_name = resolved_name;
             // KHANDAQ (inbox #105): when this device last saw the member in the group, so none for one that toxcore
             // does not list: a saved peer, whom this device may never have seen.
-            p.last_update_timestamp = peer_num >= 0 ? System.currentTimeMillis() : 0L;
+            p.last_update_timestamp = (group_number >= 0 && peer_num >= 0) ? System.currentTimeMillis() : 0L;
             p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
@@ -4410,10 +4436,13 @@ public class HelperGroup
             try
             {
                 int role = AirGroupModel.ROLE_UNKNOWN;
-                long peer_num = -1L;
+                long peer_num = peer_number;
                 if (group_number >= 0)
                 {
-                    peer_num = get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey);
+                    if (peer_num == GROUP_PEER_NUMBER_UNKNOWN)
+                    {
+                        peer_num = get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey);
+                    }
                     if (peer_num >= 0)
                     {
                         final int peer_role = tox_group_peer_get_role(group_number, peer_num);
@@ -4474,7 +4503,7 @@ public class HelperGroup
                             }
                             end_group_departure(group_identifier, pubkey, departed -> departed.listed(
                                     pubkey, waiting.contains(key), listed_at_ms, System.currentTimeMillis()));
-                            ensure_group_peer_recorded(group_identifier, group_number, pubkey, null);
+                            ensure_group_peer_recorded(group_identifier, group_number, pubkey, null, peer);
                             update_group_peer_in_db(group_number, group_identifier, peer, pubkey, role);
                         }
                         catch (Throwable ignored)
@@ -4526,7 +4555,8 @@ public class HelperGroup
                     {
                         continue;
                     }
-                    ensure_group_peer_recorded(group_identifier, group_number, pubkey, null);
+                    // Not among the peers toxcore listed a moment ago: no walk over them looks for it again.
+                    ensure_group_peer_recorded(group_identifier, group_number, pubkey, null, GROUP_PEER_NOT_LISTED);
                 }
                 catch (Exception ignored)
                 {
@@ -4605,7 +4635,7 @@ public class HelperGroup
         GroupPeerKeys.forgetLeaveNotice(group_identifier, group_peer_pubkey);
         GroupPeerKeys.forgetRemoved(group_identifier, group_peer_pubkey);
         clear_group_peer_departed(group_identifier, group_peer_pubkey);
-        ensure_group_peer_recorded(group_identifier, group_number, group_peer_pubkey, null);
+        ensure_group_peer_recorded(group_identifier, group_number, group_peer_pubkey, null, peer_id);
         update_group_peer_in_db(group_number, group_identifier, peer_id, group_peer_pubkey, peer_role);
         sync_group_peers_from_tox_to_db(group_number);
         log_group_peer_mesh_diagnostics(group_number, group_identifier, "peer_join pid=" + peer_id);

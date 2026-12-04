@@ -10,10 +10,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (03.12.2026, owner task 17): the band under a group's name is the line of its members and how many of them
- * are online, and a tap on it opens the dossier. The strip "Get it now", the tiles of the members online beside the
- * words, is gone from the layout, the words of every language and the panel; the line under the field still says who
- * gets a message. Read from the sources, as the other audit tests do.
+ * KHANDAQ (03.12.2026, owner task 17): the line of a group's members and how many of them are online says nothing
+ * more. The strip "Get it now", the tiles of the members online beside the words, is gone from the layout, the words
+ * of every language and the panel. KHANDAQ (task 19A, GRP-14): the line is now the title's, under the group's name,
+ * with no band under the bar; the line under the field keeps only what keeps a message from going
+ * (GroupCountsInTitleTest). Read from the sources, as the other audit tests do.
  */
 public class AirGroupBandNoStripTest
 {
@@ -21,11 +22,13 @@ public class AirGroupBandNoStripTest
     private static final String[] LOCALES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
 
     @Test
-    public void the_band_of_a_group_is_its_line_of_members_and_nothing_more()
+    public void the_line_of_a_group_is_its_members_and_nothing_more()
     {
         final String layout = read(MAIN + "res/layout/activity_group_message_list.xml");
-        final String band = between(layout, "android:id=\"@+id/air_group_band\"", "android:id=\"@+id/air_group_rule\"");
-        assertTrue(band.contains("android:id=\"@+id/air_group_counts\""));
+        final String title = between(layout, "android:id=\"@+id/ml_header_group_info_tap\"",
+                                     "android:id=\"@+id/air_group_rule\"");
+        assertTrue(title.contains("android:id=\"@+id/air_group_counts\""));
+        assertFalse(layout.contains("air_group_band"));
         for (final String gone : new String[]{"air_group_reach_row", "air_group_get_now", "air_group_tiles"})
         {
             assertFalse(gone, layout.contains(gone));
@@ -35,17 +38,18 @@ public class AirGroupBandNoStripTest
         {
             final String strings = read(MAIN + "res/" + locale + "/strings_air.xml");
             assertFalse(locale, strings.contains("name=\"air_group_get_now"));
-            // The line under the field stays.
-            assertTrue(locale, strings.contains("name=\"air_group_hint_one_other\""));
+            // The line under the field stays for the waiting kinds.
+            assertTrue(locale, strings.contains("name=\"air_group_hint_none\""));
+            assertFalse(locale, strings.contains("name=\"air_group_hint_one_other\""));
         }
 
         final String panel = read(MAIN + "java/com/zoffcc/applications/trifa/AirGroupPanel.java");
         assertFalse(panel.contains("showTiles("));
         assertFalse(panel.contains("getNowSpoken("));
         assertFalse(read(MAIN + "java/com/zoffcc/applications/trifa/AirGroupModel.java").contains("reachableNow("));
-        // What TalkBack says of the band: the group's name and the line, no names of members.
+        // What TalkBack says of the title: the group's name and the line, no names of members.
         final String show = between(panel, "void show(final Snapshot s)", "static String headerText(");
-        assertTrue(show.contains("appendSentence(spoken, header);\n        setDescription(band, spoken.toString());"));
+        assertTrue(show.contains("appendSentence(title, header);\n        setDescription(infoTap, title.toString());"));
         assertTrue(show.contains("setText(counts, header);"));
     }
 

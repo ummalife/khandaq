@@ -41,14 +41,10 @@ import android.widget.TextView;
 import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
-import com.mikepenz.materialdrawer.AccountHeader;
-import com.mikepenz.materialdrawer.AccountHeaderBuilder;
 import com.mikepenz.materialdrawer.Drawer;
 import com.mikepenz.materialdrawer.DrawerBuilder;
 import com.mikepenz.materialdrawer.holder.BadgeStyle;
-import com.mikepenz.materialdrawer.model.ProfileDrawerItem;
 import com.mikepenz.materialdrawer.model.interfaces.IDrawerItem;
-import com.mikepenz.materialdrawer.model.interfaces.IProfile;
 import com.vanniktech.emoji.EmojiPopup;
 import com.vanniktech.emoji.listeners.OnEmojiBackspaceClickListener;
 import com.vanniktech.emoji.listeners.OnEmojiPopupDismissListener;
@@ -72,7 +68,6 @@ import static com.zoffcc.applications.trifa.HelperConference.tox_conference_by_c
 import static com.zoffcc.applications.trifa.HelperFriend.resolve_name_for_pubkey;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.do_fade_anim_on_fab;
-import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
 import static com.zoffcc.applications.trifa.HelperMsgNotification.change_msg_notification;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__X_battery_saving_mode;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
@@ -115,7 +110,6 @@ public class ConferenceMessageListActivity extends AppCompatActivity
     //
     ImageView ml_icon = null;
     ImageView ml_status_icon = null;
-    ImageButton ml_phone_icon = null;
     ImageButton ml_button_01 = null;
     ImageButton ml_button_recaudio = null;
     static ActionMode amode = null;
@@ -125,8 +119,6 @@ public class ConferenceMessageListActivity extends AppCompatActivity
 
     // main drawer ----------
     Drawer conference_message_drawer = null;
-    AccountHeader conference_message_drawer_header = null;
-    ProfileDrawerItem conference_message_profile_item = null;
     // long peers_in_list_next_num = 0;
     // main drawer ----------
 
@@ -171,30 +163,7 @@ public class ConferenceMessageListActivity extends AppCompatActivity
         setSupportActionBar(toolbar);
         HelperToolbar.enableUpNavigation(this, toolbar);
 
-        final Drawable drawer_header_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_group).
-                color(getResources().getColor(R.color.md_dark_primary_text)).sizeDp(100);
-
-        conference_message_profile_item = new ProfileDrawerItem().
-                withName("Userlist").
-                withIcon(drawer_header_icon);
-
-        // Create the AccountHeader
-        conference_message_drawer_header = new AccountHeaderBuilder().
-                withActivity(this).
-                withSelectionListEnabledForSingleProfile(false).
-                withTextColor(getResources().getColor(R.color.md_dark_primary_text)).
-                withHeaderBackground(R.color.colorHeader).
-                withCompactStyle(true).
-                addProfiles(conference_message_profile_item).
-                withOnAccountHeaderListener(new AccountHeader.OnAccountHeaderListener()
-                {
-                    @Override
-                    public boolean onProfileChanged(View view, IProfile profile, boolean currentProfile)
-                    {
-                        return false;
-                    }
-                }).build();
-
+        // KHANDAQ (task 19A, APP-09): no header in the member drawer: its one row, the list's title, did nothing.
         //        PrimaryDrawerItem item1 = new PrimaryDrawerItem().withIdentifier(1).
         //                withIdentifier(1L).
         //                withName("User1").
@@ -207,7 +176,6 @@ public class ConferenceMessageListActivity extends AppCompatActivity
         // create the drawer and remember the `Drawer` result object
         conference_message_drawer = new DrawerBuilder().
                 withActivity(this).
-                withAccountHeader(conference_message_drawer_header).
                 withInnerShadow(false).
                 withRootView(R.id.drawer_container).
                 withShowDrawerOnFirstLaunch(false).
@@ -220,18 +188,8 @@ public class ConferenceMessageListActivity extends AppCompatActivity
                     @Override
                     public boolean onItemClick(View view, int position, IDrawerItem drawerItem)
                     {
+                        // A member's row opens their profile itself; the drawer stays open behind it.
                         Log.i(TAG, "drawer:item=" + position);
-                        if (position == 1)
-                        {
-                            // profile
-                            try
-                            {
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
                         return true;
                     }
                 }).build();
@@ -276,13 +234,11 @@ public class ConferenceMessageListActivity extends AppCompatActivity
         ml_maintext = (TextView) findViewById(R.id.ml_maintext);
         ml_icon = (ImageView) findViewById(R.id.ml_icon);
         ml_status_icon = (ImageView) findViewById(R.id.ml_status_icon);
-        ml_phone_icon = (ImageButton) findViewById(R.id.ml_phone_icon);
         ml_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_01.setVisibility(View.GONE);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
         ml_button_recaudio.setBackgroundColor(Color.TRANSPARENT);
 
-        ml_phone_icon.setVisibility(View.GONE);
         ml_status_icon.setVisibility(View.INVISIBLE);
 
         ml_icon.setImageResource(R.drawable.circle_red);
@@ -388,11 +344,6 @@ public class ConferenceMessageListActivity extends AppCompatActivity
         // final Drawable add_attachement_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_attachment).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(80);
         final Drawable send_message_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_send).color(
                 getResources().getColor(R.color.icon_colors)).sizeDp(80);
-        final Drawable mic_icon = getResources().getDrawable(R.drawable.baseline_keyboard_voice_24);
-
-        final Drawable d2 = new IconicsDrawable(this).icon(FontAwesome.Icon.faw_phone).color(
-                getResources().getColor(R.color.icon_colors)).sizeDp(80);
-        ml_phone_icon.setImageDrawable(d2);
 
         if (PREF__use_incognito_keyboard)
         {
@@ -404,18 +355,30 @@ public class ConferenceMessageListActivity extends AppCompatActivity
             ml_new_conf_message.setImeOptions(EditorInfo.IME_ACTION_SEND);
         }
 
-        ChatInputBarHelper.bindMicSendTextWatcher(ml_new_conf_message, ml_button_recaudio, mic_icon, send_message_icon);
-
-        ml_button_recaudio.setOnClickListener(v -> {
-            if (ChatInputBarHelper.isSendMode((ImageButton) v))
+        // KHANDAQ (task 19A, APP-09): this old screen records no voice message; its microphone only said "long press to
+        // record" and nothing recorded. The button is Send alone, there while the field holds something to send.
+        ml_button_recaudio.setImageDrawable(send_message_icon);
+        ml_button_recaudio.setContentDescription(getString(R.string.air_compose_send));
+        show_send_button(ml_new_conf_message.getText());
+        ml_new_conf_message.addTextChangedListener(new android.text.TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence text, final int start, final int count, final int after)
             {
-                send_message_onclick(null);
             }
-            else
+
+            @Override
+            public void onTextChanged(final CharSequence text, final int start, final int before, final int count)
             {
-                display_toast(getString(R.string.MessageListActivity_longpress_to_record_audiomsg), false, 0);
+            }
+
+            @Override
+            public void afterTextChanged(final android.text.Editable text)
+            {
+                show_send_button(text);
             }
         });
+        ml_button_recaudio.setOnClickListener(v -> send_message_onclick(null));
 
         set_peer_count_header();
         set_peer_names_and_avatars();
@@ -548,12 +511,6 @@ public class ConferenceMessageListActivity extends AppCompatActivity
     {
         Log.i(TAG, "onPause");
         super.onPause();
-
-        if (ml_button_recaudio != null)
-        {
-            ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio,
-                    getResources().getDrawable(R.drawable.baseline_keyboard_voice_24));
-        }
 
         MainActivity.conference_message_list_fragment = null;
         MainActivity.conference_message_list_activity = null;
@@ -734,6 +691,11 @@ public class ConferenceMessageListActivity extends AppCompatActivity
         {
             conferences_handler_s.post(myRunnable);
         }
+    }
+
+    private void show_send_button(final CharSequence text)
+    {
+        ml_button_recaudio.setVisibility(HelperGeneric.has_sendable_chat_text(text) ? View.VISIBLE : View.GONE);
     }
 
     synchronized public void send_message_onclick(View view)

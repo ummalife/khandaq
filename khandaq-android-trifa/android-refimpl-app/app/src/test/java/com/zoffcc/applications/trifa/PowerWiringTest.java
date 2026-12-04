@@ -162,8 +162,8 @@ public class PowerWiringTest
         final int check = passes.indexOf("if(poll&&outbox_gate.shouldCheck(System.currentTimeMillis(),"
                                          + "outbox_sequence())){check_outbox();}");
         assertTrue(check > passes.indexOf("MessageDeliveryWatchdog.tick();"));
-        // the contacts' online hours are another table and keep their own pace
-        assertTrue(passes.indexOf("AirContactMarks.tick();") > check);
+        // KHANDAQ (task 19A, MSG-22): no pass records the hours a contact is online any more
+        assertFalse(service.contains("AirContactMarks."));
 
         final String files = bare(body(service, "private void start_queued_filetransfers()"));
         assertTrue(files.contains("finalbooleanpoll=outbox_gate.shouldPoll(System.currentTimeMillis(),"

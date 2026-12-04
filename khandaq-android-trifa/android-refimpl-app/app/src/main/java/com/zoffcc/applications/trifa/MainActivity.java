@@ -6587,12 +6587,6 @@ public class MainActivity extends AppCompatActivity
         if (f != null)
         {
             ConnectionHealthMonitor.onFriendConnectionChanged(friend_number, a_TOX_CONNECTION);
-            // KHANDAQ (redesign, stage 2): the hours this contact is online, for the chat's day strip.
-            if (!is_any_relay(f.tox_public_key_string))
-            {
-                AirContactMarks.onConnectionChanged(f.tox_public_key_string,
-                                                    a_TOX_CONNECTION != TOX_CONNECTION_NONE.value);
-            }
 
             if (f.TOX_CONNECTION_real != a_TOX_CONNECTION)
             {
@@ -9732,6 +9726,7 @@ public class MainActivity extends AppCompatActivity
         final String kept_name = HelperGroup.group_peer_kept_raw_name(temp_group_identifier, group_peer_pubkey);
         update_group_peer_in_db(group_number, temp_group_identifier, peer_id, group_peer_pubkey, peer_role);
         update_group_in_groupmessagelist(temp_group_identifier);
+        AirGroupDossierActivity.groupChanged(temp_group_identifier);
         HelperGroup.notify_group_peer_name_changed(group_number, peer_id, kept_name);
         update_savedata_file_wrapper();
     }
@@ -9840,6 +9835,7 @@ public class MainActivity extends AppCompatActivity
             }
 
             update_group_in_groupmessagelist(group_identifier);
+            AirGroupDossierActivity.groupChanged(group_identifier);
             update_savedata_file_wrapper();
         }
         catch(Exception e)
@@ -9876,21 +9872,6 @@ public class MainActivity extends AppCompatActivity
             AirRepository.requestChatRefresh();
         }
 
-        try
-        {
-            if (group_message_list_activity != null)
-            {
-                if (group_message_list_activity.get_current_group_id().equals(tox_group_by_groupnum__wrapper(group_number)))
-                {
-                    group_message_list_activity.set_group_connection_status_icon();
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
         update_savedata_file_wrapper();
     }
 
@@ -9913,6 +9894,7 @@ public class MainActivity extends AppCompatActivity
         }
         update_group_in_friendlist(group_identifier);
         update_group_in_groupmessagelist(group_identifier);
+        AirGroupDossierActivity.groupChanged(group_identifier);
         update_savedata_file_wrapper();
     }
 

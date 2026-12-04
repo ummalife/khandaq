@@ -16,7 +16,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
-import android.icu.text.ListFormatter;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -75,7 +74,6 @@ import org.khandaq.messenger.R;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -85,7 +83,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOGFRIEND_ON_STARTUP_DONE_DB_KEY;
@@ -96,8 +93,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
 /**
  * KHANDAQ (redesign, stage 2): everything around the transcript of the conversation with one person
  * (02-plan.md, screens 5, 6, 7, 10 and 16), as the Air parts of ChatPrivateController on iOS: the header
- * and the presence band under it, the "In transit" tray, the line under the field with its counter, and
- * the dossier. MessageListActivity owns the screen and calls in at its lifecycle points.
+ * with the presence line under the name, the "In transit" tray, the line under the field with its counter,
+ * and the dossier. MessageListActivity owns the screen and calls in at its lifecycle points. KHANDAQ (task
+ * 19A, MSG-22): the person's presence is said in that one line of the title; no band under the bar.
  *
  * <p>What the panel shows is read on its own worker thread ({@link Snapshot}) and drawn on the main
  * thread. It hears of changes through {@link AirRepository#chatWatcher}, which every message, receipt and
@@ -119,7 +117,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     static final Object UNSENT_LOCK = new Object();
 
     private static final long READ_DEBOUNCE_MS = 150L;
-    /** The words that age with the clock, and the day strip's current hour. */
+    /** The words that age with the clock ("offline for 25 minutes"). */
     private static final long TICK_MS = 30_000L;
     /** The tray's list stops growing at this share of the screen and scrolls, as on iOS. */
     private static final float TRAY_MAX_SCREEN_SHARE = 0.28f;
@@ -192,8 +190,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         /** The nickname, empty when there is none. */
         final String alias;
         final AirModel.Reach reach;
-        final Long onlineSince;
-        final Set<Long> hours;
         final long verifiedMs;
         final boolean hasPush;
         /** KHANDAQ (sounds v2, 30.11): the contact's muted_until (rule 11). */
@@ -213,36 +209,36 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String groupSeen;
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
-                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final String alias, final AirModel.Reach reach,
                  final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray)
         {
-            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
+            this(exists, name, ownName, status, alias, reach, verifiedMs, hasPush, mutedUntil, photo,
                  canChunk, tray, null);
         }
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
-                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final String alias, final AirModel.Reach reach,
                  final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address)
         {
-            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
+            this(exists, name, ownName, status, alias, reach, verifiedMs, hasPush, mutedUntil, photo,
                  canChunk, tray, address, null);
         }
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
-                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final String alias, final AirModel.Reach reach,
                  final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address, final String groupSeen)
         {
-            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
+            this(exists, name, ownName, status, alias, reach, verifiedMs, hasPush, mutedUntil, photo,
                  canChunk, tray, address, groupSeen, ChatSound.DEFAULT);
         }
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
-                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final String alias, final AirModel.Reach reach,
                  final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address, final String groupSeen, final String chatSound)
@@ -253,8 +249,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             this.status = status == null ? "" : status;
             this.alias = alias == null ? "" : alias;
             this.reach = reach == null ? AirModel.Reach.AWAY_LONG_AGO : reach;
-            this.onlineSince = onlineSince;
-            this.hours = hours == null ? Collections.<Long>emptySet() : hours;
             this.verifiedMs = verifiedMs;
             this.hasPush = hasPush;
             this.mutedUntil = mutedUntil;
@@ -269,16 +263,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         /** This look, with the group they are online in while not linked to us (empty for none). */
         Snapshot seenIn(final String group)
         {
-            return new Snapshot(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush,
-                                mutedUntil, photo, canChunk, tray, address, group, chatSound);
+            return new Snapshot(exists, name, ownName, status, alias, reach, verifiedMs, hasPush, mutedUntil, photo,
+                                canChunk, tray, address, group, chatSound);
         }
 
         boolean sameAs(final Snapshot other)
         {
             return other != null && exists == other.exists && name.equals(other.name)
                    && ownName.equals(other.ownName) && status.equals(other.status) && alias.equals(other.alias)
-                   && reach.equals(other.reach) && Objects.equals(onlineSince, other.onlineSince)
-                   && hours.equals(other.hours) && verifiedMs == other.verifiedMs && hasPush == other.hasPush
+                   && reach.equals(other.reach) && verifiedMs == other.verifiedMs && hasPush == other.hasPush
                    && mutedUntil == other.mutedUntil && canChunk == other.canChunk && samePhoto(photo, other.photo)
                    && tray.equals(other.tray) && address.equals(other.address) && groupSeen.equals(other.groupSeen)
                    && chatSound.equals(other.chatSound);
@@ -311,11 +304,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private final View chevron;
     private final ImageButton phone;
     private final ImageButton video;
-    private final View band;
-    private final AirLinkMarkView linkMark;
+    /** The line under the name: "online", "typing", "offline for 25 minutes". */
     private final TextView presence;
-    private final AirDayStripView strip;
-    private final TextView stripHint;
     private final View conversation;
     private final LinearLayout tray;
     private final View trayHead;
@@ -353,9 +343,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private boolean destroyed = false;
     private String headerTileTitle = null;
     private String headerPhotoKey = null;
-    private boolean[] shownStrip = null;
-    private int shownStripHour = -1;
-    private boolean shownStripLive = false;
     private List<Long> trayIds = new ArrayList<>();
     private final Map<Long, TrayItem> trayItemsById = new HashMap<>();
     private final Map<Long, View> trayRows = new HashMap<>();
@@ -431,11 +418,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         chevron = activity.findViewById(R.id.air_chat_chevron);
         phone = activity.findViewById(R.id.ml_phone_icon);
         video = activity.findViewById(R.id.ml_video_icon);
-        band = activity.findViewById(R.id.air_chat_band);
-        linkMark = activity.findViewById(R.id.air_chat_link);
-        presence = activity.findViewById(R.id.air_chat_presence);
-        strip = activity.findViewById(R.id.air_chat_strip);
-        stripHint = activity.findViewById(R.id.air_chat_strip_hint);
+        presence = activity.findViewById(R.id.ml_presence_status);
         conversation = activity.findViewById(R.id.air_chat_conversation);
         tray = activity.findViewById(R.id.air_tray);
         trayHead = activity.findViewById(R.id.air_tray_head);
@@ -507,9 +490,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         styleReplyBar(activity);
         styleVoiceBar(activity, MessageListActivity.voiceRecordingUiHelper);
 
-        // The band and the line under the field each read as one sentence.
+        // The title and the line under the field each read as one sentence.
         presence.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        stripHint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         counter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
@@ -518,23 +500,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // size), as the iOS line does (AirComposeHintView).
         hint.setMaxLines(Integer.MAX_VALUE);
 
-        AirUi.markAsButton(band);
-        band.setOnClickListener(v -> toggleDossier());
         AirUi.markAsButton(trayHead);
         trayHead.setOnClickListener(v -> setTrayExpanded(!trayExpanded, true));
         trayScroll.setMaxHeight(Math.round(activity.getResources().getDisplayMetrics().heightPixels
                                            * TRAY_MAX_SCREEN_SHARE));
-        if (dossier != null)
-        {
-            AirUi.markAsButton(profileTap);
-        }
-
         field.addTextChangedListener(fieldWatcher);
         root.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
         describeSendButton();
 
-        // The first look is read here, before the transcript's first page and the first frame, so the band,
-        // the tray and the line under the field do not pop in a moment later.
+        // The first look is read here, before the transcript's first page and the first frame, so the line
+        // under the name, the tray and the line under the field do not pop in a moment later.
         Snapshot first = null;
         try
         {
@@ -650,7 +625,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (shown != null && !destroyed)
         {
             bindHeader(shown);
-            bindBand(shown);
         }
     }
 
@@ -708,7 +682,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         dossier.close(animated);
         backCallback.setEnabled(false);
         AirDossier.describeToggle(profileTap, false);
-        AirDossier.describeToggle(band, false);
     }
 
     /** Esc closes the dossier, as on iOS with a keyboard. True when the key was taken. */
@@ -743,7 +716,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         dossier.open();
         backCallback.setEnabled(true);
         AirDossier.describeToggle(profileTap, true);
-        AirDossier.describeToggle(band, true);
     }
 
     // ---- reading ----
@@ -809,13 +781,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (saved)
         {
             return new Snapshot(true, FavoritesChatHelper.displayName(context), "", "", "", AirModel.Reach.LOCAL,
-                                null, null, 0L, false, 0L, null, false, null);
+                                0L, false, 0L, null, false, null);
         }
         final FriendList friend = (key == null || TrifaToxService.orma == null) ? null : HelperFriend.main_get_friend(key);
         if (friend == null)
         {
-            return new Snapshot(false, displayName(null, key), "", "", "", AirModel.Reach.AWAY_LONG_AGO, null,
-                                null, 0L, false, 0L, null, false, null);
+            return new Snapshot(false, displayName(null, key), "", "", "", AirModel.Reach.AWAY_LONG_AGO, 0L,
+                                false, 0L, null, false, null);
         }
         final String shownName = displayName(friend, key);
         // KHANDAQ (docs/NAMES.md §5): the contact's own name beside an alias, cleaned.
@@ -833,8 +805,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             canChunk = friendNumber >= 0 && MessageChunker.canReassemble(friendNumber);
         }
         return new Snapshot(true, shownName, ownName, friend.status_message == null ? "" : friend.status_message.trim(),
-                            friend.alias_name, reach, AirContactMarks.onlineSince(key), AirContactMarks.hours(key),
-                            AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
+                            friend.alias_name, reach, AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
                             friend.muted_until, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
                             live ? null : readTray(key), ContactIds.addressOf(key), null, friend.chat_sound);
     }
@@ -983,9 +954,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         AirTranscript.personName = next.name;
         AirTranscript.personOnline = online;
 
-        // Cheap, and each change-guarded: the day strip's hour moves on even when nothing else did.
+        // Cheap, and each change-guarded: the words that age move on even when nothing else did.
         bindHeader(next);
-        bindBand(next);
         bindComposeHint(next);
         updateCounter();
         if (dossierOnFirstShow)
@@ -1030,7 +1000,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         setText(name, title);
         tile.bind(saved ? AirTileView.Kind.SAVED : AirTileView.Kind.PERSON, title, AirModel.Tone.index(publicKey));
         chevron.setVisibility(hasDossier() && !chevronDropped ? View.VISIBLE : View.GONE);
-        band.setVisibility(View.GONE);
+        presence.setVisibility(View.GONE);
     }
 
     private void bindHeader(final Snapshot s)
@@ -1074,17 +1044,29 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             }
         }
 
+        // KHANDAQ (task 19A, MSG-22): the person's presence, in this one line under the name.
         final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());
+        setText(presence, spokenPresence);
+        presence.setVisibility(spokenPresence.isEmpty() ? View.GONE : View.VISIBLE);
         // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
         setDescription(profileTap, spokenPresence.isEmpty() ? s.name
                                                             : NameRules.isolate(s.name) + ". " + spokenPresence);
         final boolean opens = hasDossier();
         if (headerOpens == null || headerOpens != opens)
         {
-            // Notes to yourself, and a contact removed meanwhile: the name is a heading, not a button.
+            // Notes to yourself, and a contact removed meanwhile: the name is a heading, not a button. KHANDAQ (task
+            // 19A, APP-09): not even in what TalkBack says of it, and with no chevron.
             headerOpens = opens;
             chevron.setVisibility(opens && !chevronDropped ? View.VISIBLE : View.GONE);
             profileTap.setClickable(opens);
+            if (opens)
+            {
+                AirUi.markAsButton(profileTap);
+            }
+            else
+            {
+                ViewCompat.setAccessibilityDelegate(profileTap, null);
+            }
             ViewCompat.setAccessibilityHeading(profileTap, !opens);
             if (opens)
             {
@@ -1103,64 +1085,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return photo != null && photo.loadable ? photo.path + "/" + photo.filename + "@" + photo.updateTs : null;
     }
 
-    /** The band under the header: the link mark, the presence line and the last 24 hours. */
-    private void bindBand(final Snapshot s)
-    {
-        if (saved || !s.exists)
-        {
-            band.setVisibility(View.GONE);
-            return;
-        }
-        final long now = System.currentTimeMillis();
-        // KHANDAQ (UX-1, 02.12.2026): with our own node off, no link and nobody online now is known (head-and-field,
-        // "Our own node is off or connecting"): the mark shows no link, the strip nobody online now, and the line
-        // the state of our node.
-        final AirModel.NetworkState own = AirNetworkActivity.stateNow();
-        final boolean nodeOnline = AirConversationModel.nodeOnline(own);
-        final AirConversationModel.LinkState link = nodeOnline ? AirConversationModel.LinkState.of(s.reach)
-                                                               : AirConversationModel.LinkState.NONE;
-        final boolean live = nodeOnline && s.reach.isLive();
-        final AirConversationModel.DayStrip dayStrip = AirConversationModel.DayStrip.make(s.hours, now,
-                                                                                          TimeZone.getDefault());
-        final String presenceWords = presenceText(s, own);
-        linkMark.setState(link);
-        setText(presence, presenceWords);
-        if (shownStrip == null || !Arrays.equals(shownStrip, dayStrip.online) || shownStripHour != dayStrip.nowHour
-            || shownStripLive != live)
-        {
-            shownStrip = dayStrip.online.clone();
-            shownStripHour = dayStrip.nowHour;
-            shownStripLive = live;
-            strip.setStrip(dayStrip, live);
-        }
-        setText(stripHint, stripHintText(s.hours, dayStrip, now));
-        final StringBuilder spoken = new StringBuilder();
-        appendSentence(spoken, presenceWords);
-        // Online, the presence line already names the link ("online since 9:40, direct link"); TalkBack
-        // said it twice.
-        final AirConversationModel.PresenceLine.Kind presenceKind = AirConversationModel.PresenceLine.of(
-                s.reach, s.onlineSince, MessageListActivity.friend_is_typing, s.groupSeen).kind;
-        if (!nodeOnline
-            || (presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT
-                && presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT_SINCE
-                && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY
-                && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY_SINCE))
-        {
-            appendSentence(spoken, linkSpoken(link));
-        }
-        appendSentence(spoken, activity.getString(R.string.air_day_title) + ": " + stripSpoken(dayStrip, live));
-        setDescription(band, spoken.toString());
-        if (band.getVisibility() != View.VISIBLE)
-        {
-            // Opening and closing the dossier update it from then on.
-            AirDossier.describeToggle(band, dossier != null && dossier.isOpen());
-            band.setVisibility(View.VISIBLE);
-        }
-    }
-
     /**
-     * "online since 9:40, direct link", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own
-     * node is not online, the title of the Network screen in their place ("No network", "Connecting").
+     * "online", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own node is not online, the
+     * title of the Network screen in their place ("No network", "Connecting").
      */
     private String presenceText(final Snapshot s, final AirModel.NetworkState own)
     {
@@ -1173,21 +1100,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return activity.getString(AirNetworkActivity.titleOf(own));
         }
         final AirConversationModel.PresenceLine line = AirConversationModel.PresenceLine.of(
-                s.reach, s.onlineSince, MessageListActivity.friend_is_typing, s.groupSeen);
+                s.reach, MessageListActivity.friend_is_typing, s.groupSeen);
         switch (line.kind)
         {
             case TYPING:
                 return activity.getString(R.string.air_presence_typing);
-            case DIRECT_SINCE:
-                return activity.getString(R.string.air_presence_direct_since_format,
-                                          AirUi.localDigits(activity, HelperGeneric.short_time_format(line.sinceMs)));
-            case DIRECT:
-                return activity.getString(R.string.air_presence_direct);
-            case RELAY_SINCE:
-                return activity.getString(R.string.air_presence_relay_since_format,
-                                          AirUi.localDigits(activity, HelperGeneric.short_time_format(line.sinceMs)));
-            case RELAY:
-                return activity.getString(R.string.air_presence_relay);
+            case ONLINE:
+                return activity.getString(R.string.air_reach_live);
             case PENDING:
                 return activity.getString(R.string.air_presence_pending);
             case CONNECTING:
@@ -1223,77 +1142,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             default:
                 return activity.getString(R.string.air_presence_away_long);
         }
-    }
-
-    private String linkSpoken(final AirConversationModel.LinkState link)
-    {
-        switch (link)
-        {
-            case DIRECT:
-                return activity.getString(R.string.air_link_direct);
-            case RELAY:
-                return activity.getString(R.string.air_link_relay);
-            case NONE:
-            default:
-                return activity.getString(R.string.air_link_none);
-        }
-    }
-
-    /** The day strip for TalkBack: "online 7:00 to 9:00 and 21:00 to 22:00. Online now". */
-    private String stripSpoken(final AirConversationModel.DayStrip dayStrip, final boolean live)
-    {
-        final List<String> parts = rangeTexts(dayStrip);
-        String text;
-        if (parts.isEmpty())
-        {
-            text = activity.getString(R.string.air_day_a11y_none);
-        }
-        else
-        {
-            String joined;
-            try
-            {
-                joined = ListFormatter.getInstance(AirUi.locale(activity)).format(parts);
-            }
-            catch (Exception e)
-            {
-                joined = TextUtils.join(", ", parts);
-            }
-            text = activity.getString(R.string.air_day_a11y_format, joined);
-        }
-        if (live)
-        {
-            text += ". " + activity.getString(R.string.air_day_now_online);
-        }
-        return text;
-    }
-
-    /** Beside the strip: when they are usually online, or the hours of the last day, or why it is empty. */
-    private String stripHintText(final Set<Long> hours, final AirConversationModel.DayStrip dayStrip, final long now)
-    {
-        final int[] best = AirConversationModel.bestHours(hours, now, TimeZone.getDefault());
-        // "%d:00" and the "24" of the words: one script of digits in the line.
-        switch (AirConversationModel.DayHint.of(best, dayStrip))
-        {
-            case BEST:
-                return AirUi.localDigits(activity, activity.getString(R.string.air_day_best_format, best[0], best[1]));
-            case RANGES:
-                return AirUi.localDigits(activity, activity.getString(R.string.air_day_hint_ranges_format,
-                                                                      TextUtils.join(", ", rangeTexts(dayStrip))));
-            case EMPTY:
-            default:
-                return activity.getString(R.string.air_day_empty);
-        }
-    }
-
-    private List<String> rangeTexts(final AirConversationModel.DayStrip dayStrip)
-    {
-        final List<String> parts = new ArrayList<>();
-        for (final int[] range : dayStrip.ranges())
-        {
-            parts.add(activity.getString(R.string.air_day_range_format, range[0], range[1]));
-        }
-        return parts;
     }
 
     // ---- the line under the field ----
@@ -1344,27 +1192,18 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             // The notice has the line until it ends; it draws the hint again then.
             return;
         }
-        // KHANDAQ (UX-1, 02.12.2026): our own node first: offline or connecting, it is not the person who is away.
-        // Saved Messages never leave the phone, and nothing goes to a removed contact.
+        // KHANDAQ (UX-1, 02.12.2026): our own node first: offline or connecting, nothing leaves the phone. Saved
+        // Messages never leave it, and nothing goes to a removed contact. KHANDAQ (task 19A, MSG-22): nothing about
+        // the person here; the line under the name says it.
         final AirConversationModel.ComposeHint ownNode = saved || !s.exists ? null
                 : AirConversationModel.ComposeHint.ownNode(AirNetworkActivity.stateNow());
         final AirConversationModel.ComposeHint composeHint = ownNode != null ? ownNode
-                : AirConversationModel.ComposeHint.make(saved, s.exists, s.reach, !s.groupSeen.isEmpty());
-        final String hintName = AirConversationModel.hintName(s.name);
+                : AirConversationModel.ComposeHint.make(saved);
         final String text;
         switch (composeHint.kind)
         {
             case SAVED:
                 text = activity.getString(R.string.air_compose_hint_saved);
-                break;
-            case LIVE:
-                text = activity.getString(R.string.air_compose_hint_live_format, NameRules.isolate(hintName));
-                break;
-            case WAIT:
-                text = activity.getString(R.string.air_compose_hint_wait_format, NameRules.isolate(hintName));
-                break;
-            case WAIT_LINK:
-                text = activity.getString(R.string.air_compose_hint_wait_link_format, NameRules.isolate(hintName));
                 break;
             case SELF_CONNECTING:
             case SELF_OFFLINE:
@@ -2450,10 +2289,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     private AirDossier.Content dossierContent(final Snapshot s)
     {
-        final long now = System.currentTimeMillis();
         final String shortName = AirConversationModel.shortName(s.name);
-        // KHANDAQ (UX-1, NET-01): as the header, the dossier shows no link and nobody online now while our own node is
-        // not online (head-and-field, "Our own node is off or connecting").
+        // KHANDAQ (UX-1, NET-01): as the header, the dossier shows no link while our own node is not online
+        // (head-and-field, "Our own node is off or connecting").
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         dossierNodeOnline = AirConversationModel.nodeOnline(own);
         final AirModel.Reach reach = s.reach.known(own);
@@ -2481,12 +2319,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             }
             statusLines.append(s.status);
         }
-        final boolean live = reach.isLive();
-        final AirConversationModel.DayStrip dayStrip = AirConversationModel.DayStrip.make(s.hours, now,
-                                                                                          TimeZone.getDefault());
-        final int[] best = AirConversationModel.bestHours(s.hours, now, TimeZone.getDefault());
-        final String bestText = best == null ? "" : AirUi.localDigits(
-                activity, activity.getString(R.string.air_dossier_best_format, best[0], best[1]));
         final String notifications = s.hasPush ? activity.getString(R.string.air_dossier_push_on_format, NameRules.isolate(shortName))
                                                : activity.getString(R.string.air_dossier_push_off);
         final String verification = s.verifiedMs > 0L
@@ -2496,8 +2328,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // (DESIGN-contact-ids.md §2). The key above and the QR code stay on the key.
         final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
-                                      linkText, dayStrip, live, stripSpoken(dayStrip, live), bestText, notifications,
-                                      s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
+                                      linkText, notifications, s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
                                       activity.getString(copy.label()), !copy.wholeId);
     }
 

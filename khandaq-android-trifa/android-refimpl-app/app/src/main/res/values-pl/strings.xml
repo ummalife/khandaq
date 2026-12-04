@@ -184,7 +184,6 @@
     <string name="add_public_group_failed">Nie udało się utworzyć nowej Grupy Publicznej</string>
     <string name="add_public_group_success">Utworzyłeś nową Grupę Publiczną</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">Czy chcesz usunąć swoje Zdjęcie Profilowe\?</string>
-    <string name="ConferenceAudioActivity_10">Lista Użytkowników</string>
     <string name="ConferenceAudioActivity_18">rozmowa ...</string>
     <string name="ConferenceAudioActivity_17">Naciśnij i Mów</string>
     <string name="layout___enter_pass_longtext">Wpisz Hasło

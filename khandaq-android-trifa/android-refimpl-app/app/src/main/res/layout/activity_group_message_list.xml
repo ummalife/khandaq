@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     KHANDAQ (redesign, stage 3, E13): the group conversation. From the top: the header (the group's tile
-    and name, a chevron for the group dossier, the overflow menu), the band (how many are in the group
-    and online now, and the tiles of who gets a message right now), the group video, the transcript, the
-    composer with the line about who gets it and the length counter, and, when you may only read, a bar
-    that says why and whom to write to instead of the composer. Every id and onClick handler of the old
-    layout is kept, so the activity and its helpers find the views they always did.
+    and name with "128 members, 37 online" under it, a chevron for the group dossier, the overflow menu),
+    the group video, the transcript, the composer with the line of what keeps a message from going and the
+    length counter, and, when you may only read, a bar that says why and whom to write to instead of the
+    composer. KHANDAQ (task 19A, GRP-14 and APP-09): no band under the bar, and none of the old header's
+    hidden views (members, invite, call, status icons).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -47,53 +47,64 @@
                 android:minHeight="@dimen/kq_size_target_android"
                 android:orientation="horizontal">
 
-                <de.hdodenhof.circleimageview.CircleImageView
-                    android:id="@+id/ml_group_avatar"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/ml_icon"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/ml_status_icon"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:visibility="gone" />
-
                 <com.zoffcc.applications.trifa.AirTileView
                     android:id="@+id/air_group_tile"
                     android:layout_width="@dimen/air_header_tile"
                     android:layout_height="@dimen/air_header_tile"
                     android:layout_gravity="center_vertical" />
 
-                <TextView
-                    android:id="@+id/ml_maintext"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
                     android:layout_marginStart="@dimen/kq_space_8"
                     android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/layout___name"
-                    android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Heading"
-                    android:textColor="@color/kq_ink" />
+                    android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/air_group_chevron"
-                    android:layout_width="@dimen/kq_size_icon_small"
-                    android:layout_height="@dimen/kq_size_icon_small"
-                    android:layout_marginStart="@dimen/kq_space_4"
-                    android:layout_marginEnd="@dimen/kq_space_4"
-                    android:contentDescription="@null"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/kq_ic_chevron_down"
-                    app:tint="@color/kq_ink_3" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/ml_maintext"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/layout___name"
+                            android:textAlignment="viewStart"
+                            android:textAppearance="@style/TextAppearance.KQ.Heading"
+                            android:textColor="@color/kq_ink" />
+
+                        <ImageView
+                            android:id="@+id/air_group_chevron"
+                            android:layout_width="@dimen/kq_size_icon_small"
+                            android:layout_height="@dimen/kq_size_icon_small"
+                            android:layout_marginStart="@dimen/kq_space_4"
+                            android:layout_marginEnd="@dimen/kq_space_4"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/kq_ic_chevron_down"
+                            app:tint="@color/kq_ink_3" />
+                    </LinearLayout>
+
+                    <!-- KHANDAQ (task 19A, GRP-14): "128 members, 37 online", the line under the name; the
+                         title reads it with the name. -->
+                    <TextView
+                        android:id="@+id/air_group_counts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFeatureSettings="tnum"
+                        android:importantForAccessibility="no"
+                        android:maxLines="1"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Caption"
+                        android:textColor="@color/kq_ink_3" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- As on iOS and in the conversation with one person: search and the group's live video are
@@ -134,59 +145,8 @@
                 android:visibility="gone"
                 app:iconifiedByDefault="false" />
 
-            <!-- Members and invite live in the overflow; kept hidden for their ids and handlers. -->
-            <ImageButton
-                android:id="@+id/ml_members_icon"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:contentDescription="@string/group_open_member_list"
-                android:visibility="gone" />
-
-            <ImageButton
-                android:id="@+id/add_friend_conference"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:onClick="show_add_friend_group"
-                android:visibility="gone" />
-
-            <ImageButton
-                android:id="@+id/ml_phone_icon"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:visibility="gone" />
-
         </LinearLayout>
     </androidx.appcompat.widget.Toolbar>
-
-    <!-- The band: how many are in the group and online now. A tap anywhere opens the group dossier. -->
-    <LinearLayout
-        android:id="@+id/air_group_band"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/air_bg_band"
-        android:clickable="true"
-        android:focusable="true"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/kq_space_16"
-        android:paddingTop="@dimen/kq_space_6"
-        android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/kq_space_8">
-
-        <TextView
-            android:id="@+id/air_group_counts"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:fontFeatureSettings="tnum"
-            android:importantForAccessibility="no"
-            android:maxLines="2"
-            android:textAlignment="viewStart"
-            android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_ink_2" />
-    </LinearLayout>
 
     <View
         android:id="@+id/air_group_rule"

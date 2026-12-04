@@ -243,7 +243,6 @@
     <string name="AddFriendActivity_4">无 ID</string>
     <string name="CallingActivity_0">视频延迟：</string>
     <string name="CallingActivity_23">视频延迟：</string>
-    <string name="ConferenceAudioActivity_10">用户列表</string>
     <string name="ConferenceAudioActivity_17">推送到聊天</string>
     <string name="ConferenceAudioActivity_18">正在聊天 ...</string>
     <string name="GroupActivityActive">在线：</string>
@@ -454,7 +453,6 @@
     <string name="layout___ipaddress">IP：</string>
     <string name="MainActivity_manually_logged_out_true">激活</string>
     <string name="MainActivity_manually_logged_out_false">退出登录</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">长按录制音频消息</string>
     <string name="pref_description_gainprocessing_active">半自动调整麦克风增益让声音更响亮。\n如果在通话期间遇到问题，请试着关闭此选项</string>
     <string name="pref_title_gainprocessing_active">麦克风增益</string>
     <string name="pref_title_rnnoise_active">背景噪音</string>
@@ -836,7 +834,6 @@
     <string name="message_list_open_friend_profile">打开联系人资料</string>
     <string name="main_profile_open">打开我的资料</string>
     <string name="group_open_group_info">打开群组信息</string>
-    <string name="group_open_member_list">成员</string>
     <string name="group_member_list_title">成员</string>
     <plurals name="group_header_member_count">
         <item quantity="other">%1$d 名成员，%2$d 人在线</item>

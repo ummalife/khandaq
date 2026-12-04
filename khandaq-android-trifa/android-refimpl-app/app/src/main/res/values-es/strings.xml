@@ -227,7 +227,6 @@
     <string name="AddFriendActivity_4">Sin ID</string>
     <string name="CallingActivity_0">Retraso de video:</string>
     <string name="CallingActivity_23">Retraso de vídeo:</string>
-    <string name="ConferenceAudioActivity_10">Lista de usuarios</string>
     <string name="ConferenceAudioActivity_17">Presione para hablar</string>
     <string name="ConferenceAudioActivity_18">hablando ...</string>
     <string name="GroupActivityActive">Activo:</string>
@@ -438,7 +437,6 @@
     <string name="layout___ipaddress">IP:</string>
     <string name="MainActivity_manually_logged_out_false">cerrar sesión</string>
     <string name="MainActivity_manually_logged_out_true">activar</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">Mantener pulsado para grabar un mensaje de audio</string>
     <string name="pref_title_rnnoise_active">Ruido de fondo</string>
     <string name="title_activity_export">Exportar</string>
     <string name="pref_title_gainprocessing_active">Ganancia del micrófono</string>

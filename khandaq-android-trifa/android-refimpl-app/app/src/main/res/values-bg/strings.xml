@@ -132,7 +132,6 @@
     <string name="AddFriendActivity_4">НямаID</string>
     <string name="CallingActivity_0">Закъснение на видеото:</string>
     <string name="CallingActivity_23">Закъснение на видеото:</string>
-    <string name="ConferenceAudioActivity_10">Списък на събеседниците</string>
     <string name="ConferenceAudioActivity_17">Докоснете, за да говорите</string>
     <string name="ConferenceAudioActivity_18">Говорене…</string>
     <string name="GroupActivityOffline">Без мрежа:</string>
@@ -298,7 +297,6 @@
     <string name="MessageListHolder_file_incoming_cancel_ft_title">Отказ от файла</string>
     <string name="MainActivity_join_trifa_groupchat">Khandaq Community</string>
     <string name="layout___join_khandaq_community">Khandaq Community</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">Задръжте, за да запишете гласово съобщение</string>
     <string name="incoming_filetransfer_size_too_large">Постъпващият файл е твърде голям. Могат да бъдат получени само файлове до 2 ГБ.</string>
     <string name="layout___group_name">Име на групов разговор</string>
     <string name="layout___group_id">Group ID</string>

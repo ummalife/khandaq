@@ -90,7 +90,6 @@ import com.vanniktech.emoji.listeners.OnSoftKeyboardCloseListener;
 import com.vanniktech.emoji.listeners.OnSoftKeyboardOpenListener;
 import com.zoffcc.applications.nativeaudio.NativeAudio;
 import com.zoffcc.applications.sorm.GroupMessage;
-import com.zoffcc.applications.sorm.GroupPeerDB;
 
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -98,7 +97,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -106,7 +104,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
@@ -117,6 +114,7 @@ import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.documentfile.provider.DocumentFile;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_vu_in;
@@ -139,8 +137,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.set_calling_audio_mode
 import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
 import static com.zoffcc.applications.trifa.HelperGroup.get_group_peernum_from_peer_pubkey;
 import static com.zoffcc.applications.trifa.HelperGroup.insert_into_group_message_db;
-import static com.zoffcc.applications.trifa.HelperGroup.is_group_active;
-import static com.zoffcc.applications.trifa.HelperGroup.is_group_we_left;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_get_index_video_incoming_peer_list;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_purge_video_incoming_peer_list;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_set_video_call_icon;
@@ -160,7 +156,6 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_frame_d
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_max_quantizer;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_incognito_keyboard;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_TMP_DIR;
-import static com.zoffcc.applications.trifa.MainActivity.SelectFriendSingleActivity_ID;
 import static com.zoffcc.applications.trifa.MainActivity.audio_out_buffer_mult;
 import static com.zoffcc.applications.trifa.MainActivity.context_s;
 import static com.zoffcc.applications.trifa.MainActivity.lookup_peer_listnum_pubkey;
@@ -177,21 +172,12 @@ import static com.zoffcc.applications.trifa.HelperGroup.GROUP_SEND_QUEUE_WHEN_UN
 import static com.zoffcc.applications.trifa.HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
 import static com.zoffcc.applications.trifa.HelperGroup.schedule_pending_group_message_flush;
 import static com.zoffcc.applications.trifa.HelperGroup.should_refresh_group_connect_header;
-import static com.zoffcc.applications.trifa.HelperGroup.GroupMemberDisplay;
-import static com.zoffcc.applications.trifa.HelperGroup.collect_group_members_for_display;
 import static com.zoffcc.applications.trifa.HelperGroup.format_group_list_status_subtitle;
-import static com.zoffcc.applications.trifa.HelperGroup.is_group_mesh_degraded;
-import static com.zoffcc.applications.trifa.HelperGroup.lookup_group_peer_by_pubkey;
-import static com.zoffcc.applications.trifa.HelperGroup.format_group_member_status_line;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_name;
-import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_peerlist;
-import static com.zoffcc.applications.trifa.HelperGroup.invite_friend_to_group;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_is_connected;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_offline_peer_count;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_count;
-import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_get_connection_status;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_get_name;
-import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_get_public_key;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_get_role;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_savedpeer_get_public_key;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_self_get_peer_id;
@@ -225,7 +211,6 @@ import static com.zoffcc.applications.trifa.ToxVars.MAX_GC_PACKET_CHUNK_SIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_HASH_LENGTH;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_FILESIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_VIDEO_AND_HEADER_SIZE;
-import static com.zoffcc.applications.trifa.ToxVars.TOX_PUBLIC_KEY_SIZE;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
@@ -240,7 +225,7 @@ public class GroupMessageListActivity extends AppCompatActivity
     EmojiPopup emojiPopup = null;
     ImageView insert_emoji = null;
     TextView ml_maintext = null;
-    /** KHANDAQ (redesign, E13): the header, the band, the line under the field and the read-only bar. */
+    /** KHANDAQ (redesign, E13): the header, the line under the field and the read-only bar. */
     AirGroupPanel airPanel = null;
     /** KHANDAQ (inbox #81): the photos of the contacts behind members came in or changed (AirMemberContacts). */
     private final Runnable member_photos_changed = this::redraw_member_photos;
@@ -269,8 +254,6 @@ public class GroupMessageListActivity extends AppCompatActivity
     static BlockingQueue<byte[]> ngc_audio_in_queue = new LinkedBlockingQueue<byte[]>(3 * 5);
     static BlockingQueue<byte[]> ngc_audio_out_queue = new LinkedBlockingQueue<byte[]>(3 * 5);
     //
-    ImageView ml_icon = null;
-    ImageView ml_status_icon = null;
     static View ngc_video_view_container = null;
     static CustomVideoImageView ngc_video_view = null;
     static CustomVideoImageView ngc_video_own_view = null;
@@ -288,7 +271,6 @@ public class GroupMessageListActivity extends AppCompatActivity
     static final int NGC_VIDEO_ICON_STATE_INACTIVE = 0;
     static final int NGC_VIDEO_ICON_STATE_INCOMING = 1;
     static final int NGC_VIDEO_ICON_STATE_ACTIVE = 2;
-    ImageButton ml_phone_icon = null;
     ImageButton ml_search_icon = null;
     // KHANDAQ (redesign, stage 3b): Search (slot 0) and the chevron step aside for a long name (AirHeaderFit).
     private AirHeaderFit headerFit = null;
@@ -338,10 +320,6 @@ public class GroupMessageListActivity extends AppCompatActivity
     static boolean oncreate_finished = false;
     SearchView messageSearchView = null;
     private static long update_group_all_users_last_trigger_ts = 0;
-    // KHANDAQ (inbox #5, 27.11): volatile, the member reader (GROUP_MEMBER_READER) compares and sets them while the
-    // main thread clears them (onResume, remove_group_user) to have the next read rebuild the side panel.
-    private volatile String last_drawer_peers_fingerprint = "";
-    private volatile String last_drawer_status_fingerprint = "";
     //
     static long last_processed_camera_frame = -1;
 
@@ -525,6 +503,10 @@ public class GroupMessageListActivity extends AppCompatActivity
             }
         }).build();
         DrawerBackHelper.attach(this, group_message_drawer);
+        // KHANDAQ (task 19A, APP-09): the old member list of this drawer is no longer filled (the group dossier lists
+        // the members and opens their profiles); the drawer stays only as the frame the screen hangs in, closed for
+        // good, so no swipe from the edge opens it empty.
+        group_message_drawer.getDrawerLayout().setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
         HelperToolbar.enableUpNavigation(this, toolbar);
 
@@ -632,9 +614,6 @@ public class GroupMessageListActivity extends AppCompatActivity
         insert_emoji = (ImageView) findViewById(R.id.insert_emoji);
         ml_maintext = (TextView) findViewById(R.id.ml_maintext);
         ChatBubbleUiHelper.apply_chat_input_bar_theme(findViewById(R.id.emoji_bar));
-        ml_icon = (ImageView) findViewById(R.id.ml_icon);
-        ml_status_icon = (ImageView) findViewById(R.id.ml_status_icon);
-        ml_phone_icon = (ImageButton) findViewById(R.id.ml_phone_icon);
         ml_video_icon = (ImageButton) findViewById(R.id.ml_video_icon);
         ml_search_icon = (ImageButton) findViewById(R.id.ml_search_icon);
         if (ml_search_icon != null)
@@ -1114,58 +1093,15 @@ public class GroupMessageListActivity extends AppCompatActivity
             }
         });
 
-        ml_phone_icon.setVisibility(View.GONE);
-        ml_status_icon.setVisibility(View.INVISIBLE);
-
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         applyGroupVideoIcon();
         ngc_video_view_container.setVisibility(View.GONE);
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ml_icon.setImageResource(R.drawable.circle_red);
-        set_group_connection_status_icon();
-
         final View groupHeaderTap = findViewById(R.id.ml_header_group_info_tap);
         if (groupHeaderTap != null)
         {
             groupHeaderTap.setOnClickListener(v -> open_group_info_activity());
-        }
-
-        // KHANDAQ (Figma single-row header): group avatar = teal circle + white group glyph.
-        final de.hdodenhof.circleimageview.CircleImageView groupAvatar = findViewById(R.id.ml_group_avatar);
-        if (groupAvatar != null)
-        {
-            groupAvatar.setImageDrawable(new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_group)
-                                                 .color(android.graphics.Color.WHITE).sizeDp(22));
-        }
-
-        final ImageButton membersIcon = (ImageButton) findViewById(R.id.ml_members_icon);
-        if (membersIcon != null)
-        {
-            final Drawable membersDrawable = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_group).color(
-                    getResources().getColor(R.color.icon_colors)).sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
-            membersIcon.setImageDrawable(membersDrawable);
-            membersIcon.setOnClickListener(v ->
-            {
-                try
-                {
-                    if (group_message_drawer != null)
-                    {
-                        if (group_message_drawer.isDrawerOpen())
-                        {
-                            group_message_drawer.closeDrawer();
-                        }
-                        else
-                        {
-                            group_message_drawer.openDrawer();
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                }
-            });
         }
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
@@ -1299,8 +1235,6 @@ public class GroupMessageListActivity extends AppCompatActivity
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         set_peer_count_header();
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        set_peer_names_and_avatars();
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
 
         ml_button_recaudio.setOnLongClickListener(new View.OnLongClickListener()
         {
@@ -1389,28 +1323,34 @@ public class GroupMessageListActivity extends AppCompatActivity
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
 
         HelperGeneric.logI(TAG, "onCreate:099");
+        // KHANDAQ (task 19A, APP-09): Information of the group's row in the list.
+        open_dossier_if_asked(getIntent());
         oncreate_finished = true;
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
     }
 
     /**
+     * KHANDAQ (task 19A, APP-09): Information of a group's row opens its conversation with the group dossier over it,
+     * as a contact's row opens theirs. Once: a screen built again (a turn of the phone) keeps this intent.
+     */
+    private void open_dossier_if_asked(@Nullable final Intent intent)
+    {
+        if ((intent == null) || !intent.getBooleanExtra(MessageListActivity.EXTRA_OPEN_DOSSIER, false))
+        {
+            return;
+        }
+        intent.removeExtra(MessageListActivity.EXTRA_OPEN_DOSSIER);
+        open_group_info_activity();
+    }
+
+    /**
      * KHANDAQ (inbox #81): every member tile this screen shows, with the photo of the contact behind the member now:
-     * the authors in the feed, who gets a message now, the member list. Main thread.
+     * the authors in the feed and the header. Main thread.
      */
     private void redraw_member_photos()
     {
         redraw_feed_member_photos();
         set_peer_count_header();
-        try
-        {
-            if (group_message_drawer != null && group_message_drawer.getAdapter() != null)
-            {
-                group_message_drawer.getAdapter().notifyDataSetChanged();
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
     }
 
     private static void redraw_feed_member_photos()
@@ -1422,204 +1362,82 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
     }
 
-    synchronized void set_peer_count_header()
+    /**
+     * KHANDAQ (task 19A, PWR-02): the header's reads, one at a time and at most one more waiting. Every member who
+     * came or went started a read of its own on a new thread, so a group coming online read itself once per member,
+     * each read O(members).
+     */
+    private final CoalescedRead header_reads = new CoalescedRead(this::read_peer_count_header);
+    /** KHANDAQ (task 19A, PWR-02): what the header's tick saw, so an unchanged group is not read whole. */
+    private final AirGroupPanel.Look header_look = new AirGroupPanel.Look();
+
+    /** Reads the header whole, off the main thread, and draws it. */
+    void set_peer_count_header()
     {
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        Thread t = new Thread()
+        header_reads.request(true);
+    }
+
+    /** The tick of the open conversation: the header is read whole only when a cheap look sees a change. */
+    private void tick_peer_count_header()
+    {
+        header_reads.request(false);
+    }
+
+    private void read_peer_count_header(final boolean whole)
+    {
+        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+        final AirGroupPanel panel = airPanel;
+        if (panel != null)
+        {
+            // KHANDAQ (redesign, E13): the name, "N members, M online", what keeps a message from going
+            // and whether this phone may write, read here and drawn in one go.
+            final AirGroupPanel.Snapshot snapshot = AirGroupPanel.readIfChanged(
+                    header_look, group_id, whole, System.currentTimeMillis());
+            if (snapshot != null && main_handler_s != null)
+            {
+                main_handler_s.post(() -> panel.show(snapshot));
+            }
+            return;
+        }
+        final long conference_num = tox_group_by_groupid__wrapper(group_id);
+        final String f_name = get_effective_group_title(conference_num, group_id);
+
+        Runnable myRunnable = new Runnable()
         {
             @Override
             public void run()
             {
-                if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-                final AirGroupPanel panel = airPanel;
-                if (panel != null)
+                try
                 {
-                    // KHANDAQ (redesign, E13): the name, "N members, M online now", who gets a message now
-                    // and whether this phone may write, read here and drawn in one go.
-                    final AirGroupPanel.Snapshot snapshot = AirGroupPanel.read(group_id);
-                    if (main_handler_s != null)
+                    final String members_subtitle = format_group_list_status_subtitle(
+                            GroupMessageListActivity.this, group_id);
+                    if (members_subtitle != null && !members_subtitle.isEmpty())
                     {
-                        main_handler_s.post(() -> panel.show(snapshot));
+                        ml_maintext.setText(f_name + "\n" + members_subtitle);
                     }
-                    return;
-                }
-                final long conference_num = tox_group_by_groupid__wrapper(group_id);
-                final String f_name = get_effective_group_title(conference_num, group_id);
-
-                Runnable myRunnable = new Runnable()
-                {
-                    @Override
-                    public void run()
+                    else if (tox_group_peer_count(conference_num) > -1)
                     {
-                        try
-                        {
-                            final String members_subtitle = format_group_list_status_subtitle(
-                                    GroupMessageListActivity.this, group_id);
-                            if (members_subtitle != null && !members_subtitle.isEmpty())
-                            {
-                                ml_maintext.setText(f_name + "\n" + members_subtitle);
-                            }
-                            else if (tox_group_peer_count(conference_num) > -1)
-                            {
-                                ml_maintext.setText(f_name + "\n" + format_group_list_status_subtitle(
-                                        GroupMessageListActivity.this, group_id));
-                            }
-                            else
-                            {
-                                ml_maintext.setText(f_name);
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            e.printStackTrace();
-                        }
+                        ml_maintext.setText(f_name + "\n" + format_group_list_status_subtitle(
+                                GroupMessageListActivity.this, group_id));
                     }
-                };
-
-                if (main_handler_s != null)
-                {
-                    main_handler_s.post(myRunnable);
+                    else
+                    {
+                        ml_maintext.setText(f_name);
+                    }
                 }
-                if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
             }
         };
-        t.start();
+
+        if (main_handler_s != null)
+        {
+            main_handler_s.post(myRunnable);
+        }
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-    }
-
-    static class group_list_peer
-    {
-        String peer_name;
-        String raw_name;
-        long peer_num;
-        String peer_pubkey;
-        int peer_connection_status;
-        boolean notification_silent;
-        boolean self;
-        boolean online;
-        long last_seen_ms;
-    }
-
-    /**
-     * KHANDAQ (inbox #5, 27.11): one thread reads the members of the side panel, so its callers never wait for
-     * it. The group's opening (onCreate, then onResume) and every member event called this on the main thread,
-     * which asked the database for the group's members and once more for every member, and then built the
-     * panel's rows with two more lookups each (create_group_drawer_peer_item): in a big group the screen stood
-     * still for half a second to a second each time it opened. Only the finished list goes to the main thread
-     * (sync_group_drawer_peers). A call while a read waits to start is answered by that read, which takes the
-     * state of the moment it starts.
-     */
-    private static final ExecutorService GROUP_MEMBER_READER = Executors.newSingleThreadExecutor(runnable ->
-    {
-        final Thread thread = new Thread(runnable, "grp-members-read");
-        thread.setDaemon(true);
-        return thread;
-    });
-    private final AtomicBoolean member_read_queued = new AtomicBoolean(false);
-
-    void set_peer_names_and_avatars()
-    {
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        if (!member_read_queued.compareAndSet(false, true))
-        {
-            return;
-        }
-        GROUP_MEMBER_READER.execute(() ->
-        {
-            member_read_queued.set(false);
-            // "-1" while the screen is paused: nothing to read, onResume reads again.
-            final String read_group_id = group_id;
-            if ((read_group_id == null) || "-1".equals(read_group_id))
-            {
-                return;
-            }
-            try
-            {
-                final List<group_list_peer> all_peers = read_group_drawer_peers(read_group_id);
-                // Paused or showing another group by now: the panel is not this read's any more.
-                if (read_group_id.equalsIgnoreCase(group_id))
-                {
-                    sync_group_drawer_peers(all_peers);
-                }
-            }
-            catch (Exception e)
-            {
-                HelperGeneric.logI(TAG, "set_peer_names_and_avatars:EE:" + e.getMessage());
-            }
-        });
-    }
-
-    /** The members of the side panel, from the database and toxcore: on GROUP_MEMBER_READER only. */
-    private static List<group_list_peer> read_group_drawer_peers(final String read_group_id)
-    {
-        final List<GroupMemberDisplay> members = collect_group_members_for_display(read_group_id);
-        final long conference_num = tox_group_by_groupid__wrapper(read_group_id);
-        final java.util.HashMap<String, Long> online_peer_nums = new java.util.HashMap<>();
-        final java.util.HashMap<String, Integer> online_connection_status = new java.util.HashMap<>();
-
-        if (conference_num >= 0)
-        {
-            final long num_peers = tox_group_peer_count(conference_num);
-            if (num_peers > 0)
-            {
-                final long[] peers = tox_group_get_peerlist(conference_num);
-                if (peers != null)
-                {
-                    for (long peer : peers)
-                    {
-                        try
-                        {
-                            final String pubkey = tox_group_peer_get_public_key(conference_num, peer);
-                            if (pubkey == null)
-                            {
-                                continue;
-                            }
-                            final String key = pubkey.toLowerCase();
-                            online_peer_nums.put(key, peer);
-                            online_connection_status.put(key,
-                                    tox_group_peer_get_connection_status(conference_num, peer));
-                        }
-                        catch (Exception ignored)
-                        {
-                        }
-                    }
-                }
-            }
-        }
-
-        final List<group_list_peer> all_peers = new ArrayList<>();
-        for (final GroupMemberDisplay member : members)
-        {
-            final group_list_peer glp = new group_list_peer();
-            glp.peer_pubkey = member.pubkey;
-            glp.peer_name = member.name;
-            glp.raw_name = member.name;
-            glp.self = member.self;
-            glp.online = member.online;
-            glp.last_seen_ms = member.last_seen_ms;
-            glp.peer_connection_status = member.connection_status;
-
-            if (member.pubkey != null)
-            {
-                final Long peer_num = online_peer_nums.get(member.pubkey.toLowerCase());
-                glp.peer_num = peer_num != null ? peer_num : Math.abs((long) member.pubkey.hashCode());
-                final Integer conn = online_connection_status.get(member.pubkey.toLowerCase());
-                if (conn != null)
-                {
-                    glp.peer_connection_status = conn;
-                }
-            }
-            else
-            {
-                glp.peer_num = 0L;
-            }
-
-            final GroupPeerDB peer_from_db = lookup_group_peer_by_pubkey(read_group_id, member.pubkey);
-            glp.notification_silent = peer_from_db != null && peer_from_db.notification_silent;
-            all_peers.add(glp);
-        }
-
-        return all_peers;
     }
 
     private void start_group_connect_header_refresh()
@@ -1634,8 +1452,7 @@ public class GroupMessageListActivity extends AppCompatActivity
             @Override
             public void run()
             {
-                set_peer_count_header();
-                set_group_connection_status_icon();
+                tick_peer_count_header();
                 // KHANDAQ (#246): keep refreshing for as long as this chat is on screen, not only
                 // while the group is joining or its mesh is degraded.
                 //
@@ -1648,8 +1465,9 @@ public class GroupMessageListActivity extends AppCompatActivity
                 // broken mesh.
                 //
                 // Cheap: stop_group_connect_header_refresh runs in onPause, so nothing ticks when
-                // the chat is not visible, and the counts come from a 1.5s cache. The faster
-                // cadence is kept for the states that actually change quickly.
+                // the chat is not visible, and a tick reads the group whole only when a few calls into
+                // toxcore see a change, or every 30 s (task 19A, AirGroupPanel.Look). The faster cadence
+                // is kept for the states that actually change quickly.
                 final long delay_ms = should_refresh_group_connect_header(group_id) ? 2000L : 5000L;
                 if (group_handler != null)
                 {
@@ -1738,6 +1556,10 @@ public class GroupMessageListActivity extends AppCompatActivity
     {
         // KHANDAQ (leak): release the static reply-bar view refs if they still point at this Activity.
         ChatReplyPreviewController.unbind(ml_new_group_message);
+        if (group_handler != null)
+        {
+            group_handler.removeCallbacks(update_group_all_users_later);
+        }
         super.onDestroy();
     }
 
@@ -1777,7 +1599,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                 (android.view.View) null,
                 findViewById(R.id.ml_header_group_info_tap),
                 ml_maintext,
-                ml_phone_icon,
+                null,
                 ml_video_icon,
                 this);
     }
@@ -1793,8 +1615,6 @@ public class GroupMessageListActivity extends AppCompatActivity
 
         // reset update trigger timestamp
         update_group_all_users_last_trigger_ts = 0;
-        last_drawer_peers_fingerprint = "";
-        last_drawer_status_fingerprint = "";
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         stop_group_video(this, true);
@@ -1848,11 +1668,9 @@ public class GroupMessageListActivity extends AppCompatActivity
                 HelperGroup.on_group_chat_foreground(fg_group_id);
                 // KHANDAQ (ANR): ensure_group_in_tox runs a native tox_group_join + a PBKDF2 savedata
                 // persist (HelperGroup.ensure_group_in_tox) that froze onResume on every group
-                // foreground. Its return is unused here, and set_group_connection_status_icon() self-
-                // posts to the main handler, so fold both into this existing background thread rather
-                // than blocking the UI thread.
+                // foreground. Its return is unused here, so it runs on this existing background thread
+                // rather than blocking the UI thread.
                 ensure_group_in_tox(fg_group_id);
-                set_group_connection_status_icon();
             }
             catch (Exception e)
             {
@@ -2503,61 +2321,6 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
 
         return null;
-    }
-
-    public void set_group_connection_status_icon()
-    {
-        Runnable myRunnable = new Runnable()
-        {
-            @Override
-            public void run()
-            {
-                try
-                {
-                    if (is_group_we_left(group_id_prev))
-                    {
-                        ml_icon.setImageResource(R.drawable.circle_pink);
-                    }
-                    else
-                    {
-                        if (is_group_active(group_id_prev))
-                        {
-                            final long group_num = tox_group_by_groupid__wrapper(group_id_prev);
-                            final int conn = tox_group_is_connected(group_num);
-                            if (conn ==
-                                TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value)
-                            {
-                                if (is_group_mesh_degraded(group_id_prev))
-                                {
-                                    ml_icon.setImageResource(R.drawable.circle_orange);
-                                }
-                                else
-                                {
-                                    ml_icon.setImageResource(R.drawable.circle_green);
-                                }
-                            }
-                            else
-                            {
-                                ml_icon.setImageResource(R.drawable.circle_orange);
-                            }
-                        }
-                        else
-                        {
-                            ml_icon.setImageResource(R.drawable.circle_red);
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                }
-            }
-        };
-
-        if (main_handler_s != null)
-        {
-            main_handler_s.post(myRunnable);
-        }
     }
 
     @Override
@@ -3788,41 +3551,32 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
     }
 
+    /** The call that waits for the end of the interval, one for all the calls inside it. */
+    private final Runnable update_group_all_users_later = () -> {
+        synchronized (GroupMessageListActivity.this)
+        {
+            update_group_all_users_last_trigger_ts = System.currentTimeMillis();
+        }
+        update_group_all_users_real();
+    };
+
+    /**
+     * At most one update per INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS; a call inside the interval is answered at its
+     * end. KHANDAQ (task 19A, PWR-02): by one waiting call on the main thread's queue; each such call started a
+     * sleeping thread of its own, which called this again when it woke, so a burst of names became as many threads.
+     */
     synchronized void update_group_all_users()
     {
-        // HelperGeneric.logI(TAG, "update_group_all_users:** CALL");
-        long currentTime = System.currentTimeMillis();
-
-        if (currentTime - update_group_all_users_last_trigger_ts >= INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS)
+        final long currentTime = System.currentTimeMillis();
+        final long wait_ms = INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS - (currentTime - update_group_all_users_last_trigger_ts);
+        if ((wait_ms <= 0) || (wait_ms > INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS) || (group_handler == null))
         {
             update_group_all_users_last_trigger_ts = currentTime;
-            // HelperGeneric.logI(TAG, "update_group_all_users:-> REAL");
             update_group_all_users_real();
+            return;
         }
-        else
-        {
-            long delta_t_ms = currentTime - update_group_all_users_last_trigger_ts;
-            // HelperGeneric.logI(TAG, "update_group_all_users:  TRIG delta ms=" + delta_t_ms);
-            long trigger_in_ms_again = INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS - delta_t_ms;
-            if ((trigger_in_ms_again < 1) || (trigger_in_ms_again > (INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS + 1)))
-            {
-                trigger_in_ms_again = INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS;
-            }
-            final long trigger_in_ms_again_ = trigger_in_ms_again + 2;
-            final Thread thread = new Thread(() -> {
-                try
-                {
-                    Thread.sleep(trigger_in_ms_again_);
-                    // HelperGeneric.logI(TAG, "update_group_all_users:__ CALL from Trigger");
-                    update_group_all_users();
-                }
-                catch (InterruptedException e)
-                {
-                    e.printStackTrace();
-                }
-            });
-            thread.start();
-        }
+        group_handler.removeCallbacks(update_group_all_users_later);
+        group_handler.postDelayed(update_group_all_users_later, wait_ms + 2);
     }
 
     void update_group_all_users_real()
@@ -3835,312 +3589,16 @@ public class GroupMessageListActivity extends AppCompatActivity
         {
             e.printStackTrace();
         }
-
-        try
-        {
-            set_peer_names_and_avatars();
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
     }
 
-    synchronized void remove_group_all_users()
-    {
-        try
-        {
-            Thread t = new Thread()
-            {
-                @Override
-                public void run()
-                {
-                    try
-                    {
-                        Runnable myRunnable = new Runnable()
-                        {
-                            @Override
-                            public void run()
-                            {
-                                try
-                                {
-                                    lookup_peer_listnum_pubkey.clear();
-                                    group_message_drawer.removeAllItems();
-                                }
-                                catch (Exception e2)
-                                {
-                                    e2.printStackTrace();
-                                }
-                            }
-                        };
-
-                        if (group_handler_s != null)
-                        {
-                            group_handler_s.post(myRunnable);
-                        }
-
-                        // TODO: hack to be synced with additions later
-                        Thread.sleep(120);
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-            };
-            t.start();
-            t.join();
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            HelperGeneric.logI(TAG, "remove_group_user:EE:" + e.getMessage());
-        }
-    }
-
-    synchronized void remove_group_user(String peer_pubkey)
-    {
-        if ((peer_pubkey == null) || peer_pubkey.isEmpty() || group_handler_s == null)
-        {
-            return;
-        }
-
-        final String key = peer_pubkey.toLowerCase();
-        group_handler_s.post(new Runnable()
-        {
-            @Override
-            public void run()
-            {
-                try
-                {
-                    if (group_message_drawer == null || group_message_drawer.getAdapter() == null)
-                    {
-                        return;
-                    }
-
-                    Long peer_num = lookup_peer_listnum_pubkey.get(key);
-                    if (peer_num == null)
-                    {
-                        final int item_count = group_message_drawer.getAdapter().getItemCount();
-                        for (int i = 0; i < item_count; i++)
-                        {
-                            final IDrawerItem drawer_item = group_message_drawer.getAdapter().getItem(i);
-                            if (!(drawer_item instanceof ConferenceCustomDrawerPeerItem))
-                            {
-                                continue;
-                            }
-                            final ConferenceCustomDrawerPeerItem peer_item =
-                                    (ConferenceCustomDrawerPeerItem) drawer_item;
-                            if (peer_item.peer_pubkey != null
-                                && peer_item.peer_pubkey.equalsIgnoreCase(key))
-                            {
-                                peer_num = peer_item.getIdentifier();
-                                break;
-                            }
-                        }
-                    }
-
-                    if (peer_num != null)
-                    {
-                        lookup_peer_listnum_pubkey.remove(key);
-                        group_message_drawer.removeItem(peer_num);
-                        last_drawer_peers_fingerprint = "";
-                        last_drawer_status_fingerprint = "";
-                    }
-                }
-                catch (Exception e2)
-                {
-                    Log.w(TAG, "remove_group_user:EE:" + e2.getMessage());
-                }
-            }
-        });
-    }
-
-    private String build_drawer_peers_fingerprint(final List<group_list_peer> peers)
-    {
-        final StringBuilder sb = new StringBuilder();
-        for (final group_list_peer peer : peers)
-        {
-            sb.append(peer.peer_pubkey).append('|').append(peer.online ? '1' : '0').append('|').
-                    append(peer.peer_name).append('|').append(peer.notification_silent).append('|').
-                    append(peer.self).append(';');
-        }
-        return sb.toString();
-    }
-
-    private String build_drawer_status_fingerprint(final List<group_list_peer> peers)
-    {
-        final StringBuilder sb = new StringBuilder();
-        for (final group_list_peer peer : peers)
-        {
-            sb.append(peer.peer_pubkey).append(':');
-            if (peer.online)
-            {
-                sb.append('O');
-            }
-            else
-            {
-                sb.append(peer.last_seen_ms / 60_000L);
-            }
-            sb.append(';');
-        }
-        return sb.toString();
-    }
-
-    synchronized void sync_group_drawer_peers(final List<group_list_peer> peers)
-    {
-        if ((peers == null) || (group_handler_s == null))
-        {
-            return;
-        }
-
-        final String structural_fp = build_drawer_peers_fingerprint(peers);
-        final String status_fp = build_drawer_status_fingerprint(peers);
-        if (structural_fp.equals(last_drawer_peers_fingerprint)
-            && status_fp.equals(last_drawer_status_fingerprint))
-        {
-            return;
-        }
-
-        final boolean structural_changed = !structural_fp.equals(last_drawer_peers_fingerprint);
-        last_drawer_peers_fingerprint = structural_fp;
-        last_drawer_status_fingerprint = status_fp;
-        final List<group_list_peer> peers_copy = new ArrayList<>(peers);
-
-        group_handler_s.post(new Runnable()
-        {
-            @Override
-            public void run()
-            {
-                try
-                {
-                    if (structural_changed)
-                    {
-                        rebuild_group_drawer_peers(peers_copy);
-                    }
-                    else
-                    {
-                        update_group_drawer_peer_descriptions(peers_copy);
-                    }
-                }
-                catch (Exception e2)
-                {
-                    e2.printStackTrace();
-                    HelperGeneric.logI(TAG, "sync_group_drawer_peers:EE:" + e2.getMessage());
-                }
-            }
-        });
-    }
-
-    private void rebuild_group_drawer_peers(final List<group_list_peer> peers_copy)
-    {
-        lookup_peer_listnum_pubkey.clear();
-        group_message_drawer.removeAllItems();
-        for (final group_list_peer peer : peers_copy)
-        {
-            group_message_drawer.addItem(create_group_drawer_peer_item(peer));
-        }
-    }
-
-    private void update_group_drawer_peer_descriptions(final List<group_list_peer> peers_copy)
-    {
-        final HashMap<String, group_list_peer> by_pubkey = new HashMap<>();
-        for (final group_list_peer peer : peers_copy)
-        {
-            if (peer.peer_pubkey != null)
-            {
-                by_pubkey.put(peer.peer_pubkey.toLowerCase(), peer);
-            }
-        }
-
-        final int item_count = group_message_drawer.getAdapter().getItemCount();
-        for (int i = 0; i < item_count; i++)
-        {
-            final IDrawerItem drawer_item = group_message_drawer.getAdapter().getItem(i);
-            if (!(drawer_item instanceof ConferenceCustomDrawerPeerItem))
-            {
-                continue;
-            }
-            final ConferenceCustomDrawerPeerItem peer_item = (ConferenceCustomDrawerPeerItem) drawer_item;
-            if (peer_item.peer_pubkey == null)
-            {
-                continue;
-            }
-            final group_list_peer peer = by_pubkey.get(peer_item.peer_pubkey.toLowerCase());
-            if (peer == null)
-            {
-                continue;
-            }
-            final String status_line = format_group_member_status_line(GroupMessageListActivity.this,
-                                                                       peer.online, peer.last_seen_ms);
-            peer_item.withDescription(status_line);
-            peer_item.setPeerOnline(peer.online);
-        }
-        group_message_drawer.getAdapter().notifyDataSetChanged();
-    }
-
-    private ConferenceCustomDrawerPeerItem create_group_drawer_peer_item(final group_list_peer peer)
-    {
-        final String status_line = format_group_member_status_line(GroupMessageListActivity.this, peer.online,
-                                                                   peer.last_seen_ms);
-
-        // KHANDAQ (inbox #5, 27.11): false, not friendlist_has_avatar_for_pubkey. The row draws its picture
-        // itself when it is shown (ChatBubbleUiHelper.fill_drawer_peer_icon) and nothing reads the flag, so
-        // asking the database and the encrypted files for it, for every member on the main thread, only held
-        // up the group's opening.
-        ConferenceCustomDrawerPeerItem new_item = new ConferenceCustomDrawerPeerItem(
-                false, peer.peer_pubkey, group_id, peer.peer_name).
-                withIdentifier(peer.peer_num).
-                withName(peer.peer_name).
-                withDescription(status_line).
-                setPeerOnline(peer.online).
-                setSelfPeer(peer.self).
-                withOnDrawerItemClickListener(new Drawer.OnDrawerItemClickListener()
-                {
-                    @Override
-                    public boolean onItemClick(View view, int position, IDrawerItem drawerItem)
-                    {
-                        open_group_peer_info_activity(view.getContext(), peer.peer_pubkey, group_id);
-                        return true;
-                    }
-                });
-
-        if (peer.self)
-        {
-            new_item.withTextColor(Color.parseColor("#FF5733"));
-        }
-        else if (peer.notification_silent)
-        {
-            new_item.withTextColor(Color.parseColor("#d7b442"));
-        }
-        return new_item;
-    }
-
-    public void show_add_friend_group(View view)
-    {
-        HelperGeneric.logI(TAG, "show_add_friend_group");
-        Intent intent = new Intent(this, FriendSelectSingleActivity.class);
-        intent.putExtra("group_id", group_id);
-        intent.putExtra("offline", 1);
-        startActivityForResult(intent, SelectFriendSingleActivity_ID);
-    }
-
-    // KHANDAQ (redesign, stage 3): search and the live video are header icons; the members, the invitation,
-    // the log filters and, below 400dp, the video are in the overflow.
+    // KHANDAQ (redesign, stage 3): search and the live video are header icons; the log filters and, below 400dp,
+    // the video are in the overflow (GroupChatOverflow).
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu)
     {
         getMenuInflater().inflate(R.menu.menu_group_chat_header, menu);
-        final android.view.MenuItem searchItem = menu.findItem(R.id.action_group_search);
-        if (searchItem != null)
-        {
-            searchItem.setVisible((headerFit != null) && headerFit.isOut(0));
-        }
-        final android.view.MenuItem videoItem = menu.findItem(R.id.action_group_video);
-        if (videoItem != null)
-        {
-            videoItem.setVisible(!getResources().getBoolean(R.bool.air_chat_video_in_header));
-        }
+        GroupChatOverflow.prepare(menu, (headerFit != null) && headerFit.isOut(0),
+                                  getResources().getBoolean(R.bool.air_chat_video_in_header));
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -4155,49 +3613,34 @@ public class GroupMessageListActivity extends AppCompatActivity
     @Override
     public boolean onOptionsItemSelected(android.view.MenuItem item)
     {
-        final int id = item.getItemId();
-        if (id == R.id.action_group_search)
+        if (GroupChatOverflow.select(item.getItemId(), overflowHost))
         {
-            enterGroupSearchMode();
-            return true;
-        }
-        else if (id == R.id.action_group_members)
-        {
-            toggleMembersDrawer();
-            return true;
-        }
-        else if (id == R.id.action_group_add)
-        {
-            show_add_friend_group(findViewById(R.id.toolbar));
-            return true;
-        }
-        else if (id == R.id.action_group_video)
-        {
-            toggle_group_video(findViewById(R.id.toolbar));
-            return true;
-        }
-        else if (id == R.id.action_group_filter_all)
-        {
-            apply_group_message_filter(MessageListFragment.ATTACH_ALL);
-            return true;
-        }
-        else if (id == R.id.action_group_filter_files)
-        {
-            apply_group_message_filter(MessageListFragment.ATTACH_FILES);
-            return true;
-        }
-        else if (id == R.id.action_group_filter_audio)
-        {
-            apply_group_message_filter(MessageListFragment.ATTACH_AUDIO);
-            return true;
-        }
-        else if (id == R.id.action_group_filter_voice)
-        {
-            apply_group_message_filter(MessageListFragment.ATTACH_VOICE);
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
+
+    /** What the items of the overflow do here (GroupChatOverflow). */
+    private final GroupChatOverflow.Host overflowHost = new GroupChatOverflow.Host()
+    {
+        @Override
+        public void search()
+        {
+            enterGroupSearchMode();
+        }
+
+        @Override
+        public void toggleVideo()
+        {
+            toggle_group_video(findViewById(R.id.toolbar));
+        }
+
+        @Override
+        public void filter(final int kind)
+        {
+            apply_group_message_filter(kind);
+        }
+    };
 
     /**
      * KHANDAQ (user request 17.08): the group chat gets the same attachment folders as a 1:1 chat —
@@ -4224,28 +3667,6 @@ public class GroupMessageListActivity extends AppCompatActivity
             {
                 // always=true: with data_values still null the reload would otherwise be skipped.
                 MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-    }
-
-    private void toggleMembersDrawer()
-    {
-        try
-        {
-            if (group_message_drawer != null)
-            {
-                if (group_message_drawer.isDrawerOpen())
-                {
-                    group_message_drawer.closeDrawer();
-                }
-                else
-                {
-                    group_message_drawer.openDrawer();
-                }
             }
         }
         catch (Exception e)
@@ -5728,29 +5149,7 @@ public class GroupMessageListActivity extends AppCompatActivity
             return;
         }
 
-        if (requestCode == SelectFriendSingleActivity_ID && resultCode == RESULT_OK && data != null &&
-            data.getData() != null)
-        {
-            try
-            {
-                final String result_data = data.getData().toString();
-                final String result_friend_pubkey = result_data.substring(2);
-                if (result_friend_pubkey.length() == TOX_PUBLIC_KEY_SIZE * 2)
-                {
-                    if (group_id.equals("-1"))
-                    {
-                        group_id = group_id_prev;
-                    }
-                    // E21: a failed invitation is said at the composer, not in a toast.
-                    invite_friend_to_group(group_id, result_friend_pubkey, text -> AirComposerNotice.say(text, true));
-                }
-            }
-            catch (Exception e)
-            {
-                Log.w(TAG, "onActivityResult:invite_friend_to_group:EE:" + e.getMessage());
-            }
-        }
-        else if ((requestCode == CAMERA_PHOTO_ID || requestCode == CAMERA_VIDEO_ID)
+        if ((requestCode == CAMERA_PHOTO_ID || requestCode == CAMERA_VIDEO_ID)
                 && resultCode == Activity.RESULT_OK)
         {
             final Uri captured = pending_camera_capture_uri;
@@ -6018,6 +5417,9 @@ public class GroupMessageListActivity extends AppCompatActivity
         final String new_group_id = intent.getStringExtra("group_id");
         if ((new_group_id == null) || new_group_id.equalsIgnoreCase(group_id))
         {
+            // KHANDAQ (task 19A, APP-09): Information of this group's row while its conversation is open. Another
+            // group's is answered by the screen built again for it (onCreate).
+            open_dossier_if_asked(intent);
             return;
         }
         try

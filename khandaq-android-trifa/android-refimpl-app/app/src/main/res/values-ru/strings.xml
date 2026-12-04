@@ -144,7 +144,6 @@
     <string name="message_list_open_friend_profile">Открыть профиль контакта</string>
     <string name="main_profile_open">Открыть мой профиль</string>
     <string name="group_open_group_info">Открыть информацию о группе</string>
-    <string name="group_open_member_list">Участники</string>
     <string name="group_member_list_title">Участники</string>
     <plurals name="group_header_member_count">
         <item quantity="one">%1$d участник, %2$d онлайн</item>
@@ -638,7 +637,6 @@
     <string name="share_id_label">ID:</string>
     <string name="CallingActivity_0">Задержка видео:</string>
     <string name="CallingActivity_23">Задержка видео:</string>
-    <string name="ConferenceAudioActivity_10">Список пользователей</string>
     <string name="ConferenceAudioActivity_17">Нажми, чтобы говорить</string>
     <string name="ConferenceAudioActivity_18">говорение</string>
     <string name="GroupActivityActive">Активный:</string>
@@ -1062,7 +1060,6 @@
     <string name="pref_title_toxirc_muted_peers_01">Беззвучные пользователи моста Toxirc</string>
     <string name="MainActivity_join_trifa_groupchat">Сообщество Khandaq</string>
     <string name="layout___join_khandaq_community">Сообщество Khandaq</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">долгое нажатие для записи аудиосообщения</string>
     <string name="voice_recording_cancel">Отмена</string>
     <string name="voice_recording_send">Отправить голосовое сообщение</string>
     <string name="voice_recording_pause">Приостановить запись</string>

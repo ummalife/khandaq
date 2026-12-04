@@ -409,30 +409,9 @@ final class AirDemoWorld
                             now - 90L * MINUTE);
         }
 
-        // What this phone has seen of them: Amina online for 2 h 10 min and in the evenings of the last five
-        // days, Yusuf this morning and last night, Ibrahim for the last 40 minutes.
-        AirContactMarks.noteOffline(KEY_AMINA);
-        AirContactMarks.noteOnline(KEY_AMINA, now - 130L * MINUTE);
-        for (long minutes = 0L; minutes <= 120L; minutes += 60L)
-        {
-            AirContactMarks.noteOnline(KEY_AMINA, now - minutes * MINUTE);
-        }
-        for (int day = 1; day <= 5; day++)
-        {
-            final long base = dayStart(now, -day);
-            for (int hour = 19; hour <= 21; hour++)
-            {
-                AirContactMarks.noteOnline(KEY_AMINA, base + hour * HOUR + 10L * MINUTE);
-            }
-        }
+        // Amina's key was checked three days ago (the dossier's Key check). KHANDAQ (task 19A): this phone keeps no
+        // history of when anyone was online.
         AirContactMarks.setVerified(KEY_AMINA, now - 3L * DAY);
-        AirContactMarks.noteOnline(KEY_YUSUF, now - 25L * MINUTE - HOUR);
-        AirContactMarks.noteOnline(KEY_YUSUF, now - 25L * MINUTE);
-        AirContactMarks.noteOnline(KEY_YUSUF, yesterday + 21L * HOUR + 5L * MINUTE);
-        AirContactMarks.noteOffline(KEY_YUSUF);
-        AirContactMarks.noteOffline(KEY_IBRAHIM);
-        AirContactMarks.noteOnline(KEY_IBRAHIM, now - 40L * MINUTE);
-        AirContactMarks.noteOnline(KEY_IBRAHIM, now);
     }
 
     /** Hundreds of chats, one of thousands of messages, and thousands more in the group you founded. */
@@ -783,8 +762,7 @@ final class AirDemoWorld
     /**
      * Every start of toxcore marks every contact offline (HelperFriend.set_all_friends_offline) and nothing
      * reports these contacts online again, so the rows are put back; one contact stands for all, since the
-     * reset touches every row at once. The time since when they are online is kept in memory only
-     * (AirContactMarks), so it is put back as well.
+     * reset touches every row at once.
      */
     private static void presenceLoop()
     {
@@ -819,24 +797,6 @@ final class AirDemoWorld
                 {
                     applyOnline(orma, state);
                     changed = true;
-                }
-                for (final Map.Entry<String, long[]> entry : state.online.entrySet())
-                {
-                    final long since = entry.getValue()[1];
-                    if (since <= 0L)
-                    {
-                        continue;
-                    }
-                    final Long shown = AirContactMarks.onlineSince(entry.getKey());
-                    if (shown == null || shown != since)
-                    {
-                        if (shown != null)
-                        {
-                            AirContactMarks.noteOffline(entry.getKey());
-                        }
-                        AirContactMarks.noteOnline(entry.getKey(), since);
-                        changed = true;
-                    }
                 }
                 if (changed)
                 {

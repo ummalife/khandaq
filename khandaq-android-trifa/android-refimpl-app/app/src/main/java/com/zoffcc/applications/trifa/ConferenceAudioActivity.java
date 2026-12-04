@@ -46,14 +46,10 @@ import android.widget.TextView;
 import com.google.speech.levelmeter.BarLevelDrawable;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
-import com.mikepenz.materialdrawer.AccountHeader;
-import com.mikepenz.materialdrawer.AccountHeaderBuilder;
 import com.mikepenz.materialdrawer.Drawer;
 import com.mikepenz.materialdrawer.DrawerBuilder;
 import com.mikepenz.materialdrawer.holder.StringHolder;
-import com.mikepenz.materialdrawer.model.ProfileDrawerItem;
 import com.mikepenz.materialdrawer.model.interfaces.IDrawerItem;
-import com.mikepenz.materialdrawer.model.interfaces.IProfile;
 import com.zoffcc.applications.nativeaudio.NativeAudio;
 import com.zoffcc.applications.sorm.FriendList;
 
@@ -107,8 +103,6 @@ public class ConferenceAudioActivity extends AppCompatActivity
 
     // main drawer ----------
     Drawer conference_message_drawer = null;
-    AccountHeader conference_message_drawer_header = null;
-    ProfileDrawerItem conference_message_profile_item = null;
     // long peers_in_list_next_num = 0;
     // main drawer ----------
 
@@ -191,30 +185,7 @@ public class ConferenceAudioActivity extends AppCompatActivity
         setSupportActionBar(toolbar);
         HelperToolbar.enableUpNavigation(this, toolbar);
 
-        final Drawable drawer_header_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_group).
-                color(getResources().getColor(R.color.md_dark_primary_text)).sizeDp(100);
-
-        conference_message_profile_item = new ProfileDrawerItem().
-                withName(getString(R.string.ConferenceAudioActivity_10)).
-                withIcon(drawer_header_icon);
-
-        // Create the AccountHeader
-        conference_message_drawer_header = new AccountHeaderBuilder().
-                withActivity(this).
-                withSelectionListEnabledForSingleProfile(false).
-                withTextColor(getResources().getColor(R.color.md_dark_primary_text)).
-                withHeaderBackground(R.color.colorHeader).
-                withCompactStyle(true).
-                addProfiles(conference_message_profile_item).
-                withOnAccountHeaderListener(new AccountHeader.OnAccountHeaderListener()
-                {
-                    @Override
-                    public boolean onProfileChanged(View view, IProfile profile, boolean currentProfile)
-                    {
-                        return false;
-                    }
-                }).build();
-
+        // KHANDAQ (task 19A, APP-09): no header in the member drawer: its one row, the list's title, did nothing.
         //        PrimaryDrawerItem item1 = new PrimaryDrawerItem().withIdentifier(1).
         //                withIdentifier(1L).
         //                withName("User1").
@@ -227,7 +198,6 @@ public class ConferenceAudioActivity extends AppCompatActivity
         // create the drawer and remember the `Drawer` result object
         conference_message_drawer = new DrawerBuilder().
                 withActivity(this).
-                withAccountHeader(conference_message_drawer_header).
                 withInnerShadow(false).
                 withRootView(R.id.drawer_container).
                 withShowDrawerOnFirstLaunch(false).
@@ -240,18 +210,8 @@ public class ConferenceAudioActivity extends AppCompatActivity
                     @Override
                     public boolean onItemClick(View view, int position, IDrawerItem drawerItem)
                     {
+                        // A member's row opens their profile itself; the drawer stays open behind it.
                         Log.i(TAG, "drawer:item=" + position);
-                        if (position == 1)
-                        {
-                            // profile
-                            try
-                            {
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
                         return true;
                     }
                 }).build();

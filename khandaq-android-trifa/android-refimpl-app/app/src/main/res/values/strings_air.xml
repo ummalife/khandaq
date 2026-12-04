@@ -99,10 +99,6 @@
     <!-- The conversation with one person (02-plan.md, screens 5, 6, 7, 10 and 16). Keys and wording
          as on iOS where the screen is the same. -->
     <string name="air_presence_typing">typing</string>
-    <string name="air_presence_direct">online, direct link</string>
-    <string name="air_presence_direct_since_format">online since %1$s, direct link</string>
-    <string name="air_presence_relay">online, via a relay</string>
-    <string name="air_presence_relay_since_format">online since %1$s, via a relay</string>
     <string name="air_presence_pending">waiting for a reply to the request</string>
     <string name="air_presence_in_group_format">online in «%1$s»</string>
     <string name="air_presence_away_just_now">offline for under a minute</string>
@@ -119,27 +115,12 @@
         <item quantity="other">offline for %1$d days</item>
     </plurals>
     <string name="air_presence_away_long">offline for over a week</string>
-    <string name="air_link_direct">direct link</string>
-    <string name="air_link_relay">link via a relay</string>
-    <string name="air_link_none">no link</string>
     <string name="air_path_relay">relay</string>
-    <string name="air_day_title">Last 24 hours</string>
     <string name="air_day_today">Today</string>
     <string name="air_day_yesterday">Yesterday</string>
-    <string name="air_day_range_format">%1$d:00 to %2$d:00</string>
-    <string name="air_day_a11y_format">online %1$s</string>
-    <string name="air_day_a11y_none">no marks</string>
-    <string name="air_day_now_online">Online now</string>
-    <string name="air_day_best_format">usually online %1$d:00 to %2$d:00</string>
-    <string name="air_day_empty">no marks yet</string>
-    <string name="air_day_hint_ranges_format">online in the past day: %1$s</string>
-    <string name="air_day_note">This phone marks the hours it sees the person online. The marks stay only here, for seven days.</string>
     <string name="air_delivery_sending">sending</string>
     <string name="air_delivery_failed">not sent</string>
     <string name="air_compose_placeholder">Message</string>
-    <string name="air_compose_hint_live_format">Goes right away: %1$s is online</string>
-    <string name="air_compose_hint_wait_format">Waits in transit: %1$s is offline. It will go on its own</string>
-    <string name="air_compose_hint_wait_link_format">Waits in transit: the direct link with %1$s is not up yet. It will go on its own</string>
     <!-- KHANDAQ (UX-1, 02.12.2026): our own node is not connected; as iOS and the desktop say it. -->
     <string name="air_compose_hint_self_connecting">Waits in transit: the app is connecting. It will go on its own</string>
     <string name="air_compose_hint_self_offline">Waits in transit: this phone has no network. It will go on its own</string>
@@ -180,14 +161,12 @@
     <string name="air_entry_read_more">Read more</string>
     <string name="air_entry_read_more_hint">Opens the whole message</string>
     <string name="air_long_text_title">Message</string>
-    <string name="air_chat_dossier_hint">Opens the dossier: link, last 24 hours, key</string>
+    <string name="air_chat_dossier_hint">Opens the dossier: link, key</string>
     <string name="air_dossier_close_hint">Closes the dossier</string>
     <string name="air_dossier_link_title">Link</string>
     <string name="air_dossier_link_direct">Direct, with no relay.</string>
     <string name="air_dossier_link_relay">Via a relay. It passes on encrypted messages and cannot see what they say.</string>
     <string name="air_dossier_link_none">No link right now. Messages wait in transit and go on their own.</string>
-    <string name="air_dossier_day_title">Last 24 hours</string>
-    <string name="air_dossier_best_format">Best time to write: %1$d:00 to %2$d:00, when they are online most often.</string>
     <string name="air_dossier_notifications_title">Notifications</string>
     <string name="air_dossier_push_on_format">Notifications get through. When %1$s is offline, the phone gets a signal with no text and fetches the messages itself.</string>
     <string name="air_dossier_push_off">No notifications: the other person\'s app has not turned them on. Messages arrive when they open Khandaq.</string>
@@ -310,28 +289,15 @@
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
     </plurals>
-    <string name="air_group_header_format">%1$s, %2$d online now</string>
-    <string name="air_group_header_none_format">%1$s, only you online now</string>
+    <string name="air_group_header_format">%1$s, %2$d online</string>
+    <string name="air_group_header_none_format">%1$s, only you online</string>
     <string name="air_group_header_offline_format">%1$s, not connected to the group</string>
     <!-- KHANDAQ (inbox #105): a public group says no total; with somebody online it says air_reach_group_online -->
-    <string name="air_group_header_open_none">only you online now</string>
+    <string name="air_group_header_open_none">only you online</string>
     <string name="air_group_header_open_offline">not connected to the group</string>
     <string name="air_group_hint_offline">No connection to the group: messages wait on this device and go once it connects</string>
     <string name="air_group_hint_alone">Only you are in the group so far: invite people from the group dossier</string>
     <string name="air_group_hint_none">Nobody is online: members get it when they come online</string>
-    <plurals name="air_group_hint_all_format">
-        <item quantity="one">All %1$d get it now: everyone is online</item>
-        <item quantity="other">All %1$d get it now: everyone is online</item>
-    </plurals>
-    <plurals name="air_group_hint_format">
-        <item quantity="one">%1$d of %2$d gets it now, the rest when they come online</item>
-        <item quantity="other">%1$d of %2$d get it now, the rest when they come online</item>
-    </plurals>
-    <plurals name="air_group_hint_open_format">
-        <item quantity="one">%1$d gets it now, the rest when they come online</item>
-        <item quantity="other">%1$d get it now, the rest when they come online</item>
-    </plurals>
-    <string name="air_group_hint_one_other">The other member is online and gets it now</string>
     <string name="air_group_dossier_hint">Opens the group dossier</string>
     <string name="air_group_read_only_observer">Read only. You are an observer: a moderator can give you the right to write.</string>
     <string name="air_group_read_only_moderators">Read only. Here only the moderators and the founder write.</string>

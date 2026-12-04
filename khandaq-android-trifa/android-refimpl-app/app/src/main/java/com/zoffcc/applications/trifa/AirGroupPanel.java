@@ -30,10 +30,11 @@ import java.util.Map;
 
 /**
  * KHANDAQ (redesign, stage 3, E13): the group conversation's parts of the design, over the activity that
- * still runs the transcript, the composer's buttons and the calls. The header (the group's tile and name),
- * the band with "9 members, 4 online now", the line under the field about who gets it with the length
- * counter, and the bar in place of the field when you may only read. The rules are AirGroupModel's; this
- * only reads toxcore off the main thread and draws.
+ * still runs the transcript, the composer's buttons and the calls. The header (the group's tile and name,
+ * with "9 members, 4 online" under the name), the line under the field with what keeps a message from going
+ * and the length counter, and the bar in place of the field when you may only read. The rules are
+ * AirGroupModel's; this only reads toxcore off the main thread and draws. KHANDAQ (task 19A, GRP-14): no
+ * band under the bar; under the field only no connection, alone, or nobody online.
  */
 final class AirGroupPanel
 {
@@ -45,7 +46,7 @@ final class AirGroupPanel
     private final View infoTap;
     private final AirTileView tile;
     private final TextView name;
-    private final View band;
+    /** The line under the group's name: "128 members, 37 online". */
     private final TextView counts;
     private final View composer;
     private final EditText field;
@@ -137,7 +138,6 @@ final class AirGroupPanel
         name = activity.findViewById(R.id.ml_maintext);
         // One line that ends in an ellipsis (AirChatPanel says why).
         name.setSingleLine(true);
-        band = activity.findViewById(R.id.air_group_band);
         counts = activity.findViewById(R.id.air_group_counts);
         composer = activity.findViewById(R.id.emoji_bar);
         field = activity.findViewById(R.id.ml_new_message);
@@ -171,7 +171,7 @@ final class AirGroupPanel
         AirChatPanel.styleReplyBar(activity);
         AirChatPanel.styleVoiceBar(activity, GroupMessageListActivity.voiceRecordingUiHelper);
 
-        // The band and the line under the field each read as one sentence.
+        // The title and the line under the field each read as one sentence.
         counts.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         counter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -181,8 +181,6 @@ final class AirGroupPanel
         // as the iOS line does (AirComposeHintView).
         hint.setMaxLines(Integer.MAX_VALUE);
 
-        AirUi.markAsButton(band);
-        band.setOnClickListener(v -> activity.open_group_info_activity());
         AirUi.markAsButton(infoTap);
         AirUi.markAsButton(ask);
         ask.setOnClickListener(v -> askModerator());
@@ -215,6 +213,76 @@ final class AirGroupPanel
     }
 
     // ---- reading ----
+
+    /**
+     * KHANDAQ (task 19A, PWR-02): what a tick of an open group sees for a few calls into toxcore: our own node's
+     * state, the group's number, whether it is connected, how many peers toxcore lists, our role, the voice and the
+     * privacy states. Null for a group with a stand-in (AirLiveOverride), which is read whole.
+     */
+    @androidx.annotation.Nullable
+    static String quickLook(@androidx.annotation.Nullable final String groupId)
+    {
+        if (groupId == null || AirLiveOverride.group(groupId) != null)
+        {
+            return null;
+        }
+        final long groupNum = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+        final StringBuilder look = new StringBuilder().append(AirNetworkActivity.stateNow()).append('|').append(groupNum);
+        if (groupNum >= 0)
+        {
+            try
+            {
+                look.append('|').append(MainActivity.tox_group_is_connected(groupNum))
+                    .append('|').append(MainActivity.tox_group_peer_count(groupNum))
+                    .append('|').append(MainActivity.tox_group_self_get_role(groupNum))
+                    .append('|').append(MainActivity.tox_group_get_voice_state(groupNum))
+                    .append('|').append(MainActivity.tox_group_get_privacy_state(groupNum));
+            }
+            catch (Throwable e)
+            {
+                return null;
+            }
+        }
+        return look.toString();
+    }
+
+    /**
+     * KHANDAQ (task 19A, PWR-02): whether a tick of an open group reads it whole. A whole read ({@link #read}) is
+     * O(members) in toxcore and the database, and the conversation's header ticked one every 2 to 5 s, its dossier one
+     * every 3 s, with nothing changed. A tick reads whole only when the {@link #quickLook} changed, or once
+     * {@link #WHOLE_EVERY_MS} passed since the last whole read, so the words that age (a member's "offline for 25
+     * minutes", the members seen in 30 days) still move on. A read asked for (a member came or went, a change of
+     * ours, the screen back in front) is always whole.
+     */
+    static final class Look
+    {
+        static final long WHOLE_EVERY_MS = 30_000L;
+
+        private String seenGroup = null;
+        private String seen = null;
+        private long wholeAtMs = 0L;
+
+        synchronized boolean readWhole(final String groupId, final boolean asked, final long nowMs)
+        {
+            final String look = quickLook(groupId);
+            if (!asked && look != null && look.equals(seen) && TextUtils.equals(groupId, seenGroup)
+                && nowMs >= wholeAtMs && nowMs - wholeAtMs < WHOLE_EVERY_MS)
+            {
+                return false;
+            }
+            seenGroup = groupId;
+            seen = look;
+            wholeAtMs = nowMs;
+            return true;
+        }
+    }
+
+    /** A tick's read: the group read whole, or null when {@code look} says nothing changed. */
+    @androidx.annotation.Nullable
+    static Snapshot readIfChanged(final Look look, final String groupId, final boolean asked, final long nowMs)
+    {
+        return look.readWhole(groupId, asked, nowMs) ? read(groupId) : null;
+    }
 
     /** The group as the panel shows it: toxcore and the database, so never on the main thread. */
     static Snapshot read(final String groupId)
@@ -460,7 +528,7 @@ final class AirGroupPanel
         // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members' presence is known:
         // the line says the state of our node in the words of the Network screen, with no count (head-and-field,
         // "Our own node is off or connecting"). toxcore keeps a group connected for a while after the network goes,
-        // so the counts of before stood there, "6 online now" with no network.
+        // so the counts of before stood there, "6 online" with no network.
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         final boolean nodeOnline = AirConversationModel.nodeOnline(own);
         final String header = nodeOnline ? headerText(activity, s.reach)
@@ -468,9 +536,6 @@ final class AirGroupPanel
         setText(counts, header);
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
-        final StringBuilder spoken = new StringBuilder(NameRules.isolate(s.title));
-        appendSentence(spoken, header);
-        setDescription(band, spoken.toString());
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
         appendSentence(title, header);
         setDescription(infoTap, title.toString());
@@ -518,8 +583,8 @@ final class AirGroupPanel
     }
 
     /**
-     * "9 members, 4 online now", or "52 online" in a public group: the line under the group's name, in the conversation
-     * and its dossier.
+     * "9 members, 4 online", or "52 online" in a public group: the line under the group's name, in the conversation and
+     * its dossier.
      */
     static String headerText(final Context context, final AirGroupModel.Reach reach)
     {
@@ -543,7 +608,11 @@ final class AirGroupPanel
         }
     }
 
-    /** The line under the field: who gets a message now (also the group dossier's note). */
+    /**
+     * The line under the field: what keeps a message from going now (also the group dossier's note); empty while it
+     * goes. KHANDAQ (task 19A, GRP-14): only the waiting kinds have words (docs/MEMBERS.md); who gets a message is
+     * the header's count and the dossier's.
+     */
     static String hintText(final Context context, final AirGroupModel.Reach reach)
     {
         switch (reach.hint())
@@ -555,17 +624,11 @@ final class AirGroupPanel
             case NOBODY:
                 return context.getString(R.string.air_group_hint_none);
             case ONE_OTHER:
-                return context.getString(R.string.air_group_hint_one_other);
             case ALL:
-                return context.getResources().getQuantityString(R.plurals.air_group_hint_all_format, reach.online,
-                                                                reach.online);
             case OPEN:
-                return context.getResources().getQuantityString(R.plurals.air_group_hint_open_format, reach.online,
-                                                                reach.online);
             case SOME:
             default:
-                return context.getResources().getQuantityString(R.plurals.air_group_hint_format, reach.online,
-                                                                reach.online, reach.recipients());
+                return "";
         }
     }
 
@@ -627,8 +690,9 @@ final class AirGroupPanel
             updateHintRow();
             return;
         }
-        setText(hint, hintText(activity, reach));
-        switch (reach.dot())
+        final String words = hintText(activity, reach);
+        setText(hint, words);
+        switch (words.isEmpty() ? AirConversationModel.ComposeHint.Dot.NONE : reach.dot())
         {
             case LIVE:
                 showDot(R.color.kq_live);

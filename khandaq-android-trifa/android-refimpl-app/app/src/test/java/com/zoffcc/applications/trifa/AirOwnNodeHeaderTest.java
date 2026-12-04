@@ -75,17 +75,10 @@ public class AirOwnNodeHeaderTest
         // Saved Messages and a removed contact have no presence line at all, our node on or off.
         assertTrue(presence.indexOf("if (saved || !s.exists)") < own);
 
-        final String band = between(panel, "private void bindBand(", "private String presenceText(");
-        assertTrue(band.contains("final AirModel.NetworkState own = AirNetworkActivity.stateNow();"));
-        assertTrue(band.contains("nodeOnline ? AirConversationModel.LinkState.of(s.reach)"));
-        assertTrue(band.contains(": AirConversationModel.LinkState.NONE;"));
-        // The strip says "Online now" only while live.
-        assertTrue(band.contains("final boolean live = nodeOnline && s.reach.isLive();"));
-        assertTrue(band.contains("presenceText(s, own)"));
-
-        // What TalkBack says for the title: the same words.
+        // KHANDAQ (task 19A, MSG-22): the line under the name shows these words, and TalkBack says the same.
         final String header = between(panel, "private void bindHeader(", "private static String photoKey(");
-        assertTrue(header.contains("presenceText(s, AirNetworkActivity.stateNow())"));
+        assertTrue(header.contains("final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());"));
+        assertTrue(header.contains("setText(presence, spokenPresence);"));
     }
 
     @Test

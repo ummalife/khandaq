@@ -58,7 +58,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirComposerNotice.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirContactMarks.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirConversationModel.java
-  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirDayStripView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirDossier.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirErrorCode.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirErrorDetails.java
@@ -113,6 +112,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CheckPasswordActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ConferenceMessageListHolder_text_incoming_not_read.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ConferenceMessageListHolder_text_outgoing_read.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/GroupChatOverflow.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/GroupInfoActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/GroupInfoMembersAdapter.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/GroupMemberActions.java
@@ -142,7 +142,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_band_bg.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_band_fg_focus.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_badge.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_band.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_button.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_button_ink.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_call_decline.xml

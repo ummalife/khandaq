@@ -119,7 +119,6 @@
     <string name="MainActivity_notification_new_message4">புதிய செய்தி</string>
     <string name="MainActivity_notification_new_message5">புதிய செய்தி</string>
     <string name="MainActivity_setup_push_tip_title">அமைவு புச் அறிவிப்பு</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">ஆடியோ செய்தியைப் பதிவு செய்ய நீண்ட அழுத்தவும்</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">சுயவிவரப் படத்தை அகற்று</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">உங்கள் சுயவிவரப் படத்தை அகற்ற விரும்புகிறீர்களா?</string>
     <string name="Aboutpage_2">செயலிழப்பு அறிக்கையை மின்னஞ்சல் வழியாக அனுப்பவும்</string>
@@ -131,7 +130,6 @@
     <string name="AddFriendActivity_3">தவறான நச்சுத்தன்மை</string>
     <string name="AddFriendActivity_4">நச்சுத்தன்மை இல்லை</string>
     <string name="CallingActivity_0">வீடியோ தாமதம்:</string>
-    <string name="ConferenceAudioActivity_10">பயனர் பட்டியல்</string>
     <string name="ConferenceAudioActivity_17">பேசத் தள்ளுங்கள்</string>
     <string name="ConferenceAudioActivity_18">பேசுகிறார் ...</string>
     <string name="GroupActivityActive">செயலில்:</string>

@@ -70,7 +70,6 @@
     <string name="layout___toxid">ID</string>
     <string name="GroupActivityOffline">Desconectados:</string>
     <string name="GroupActivityActive">Ativos:</string>
-    <string name="ConferenceAudioActivity_10">Lista de usuários</string>
     <string name="Aboutpage_5b">Versão:</string>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_info_dialog_title">INFORMAÇÕES</string>
@@ -339,7 +338,6 @@
     <string name="layout___ipaddress">IP:</string>
     <string name="MainActivity_manually_logged_out_true">ativar</string>
     <string name="MainActivity_manually_logged_out_false">Desconectar</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">Mantenha pressionado para gravar uma mensagem de áudio</string>
     <string name="pref_description_gainprocessing_active">ajusta o Ganho de Microfone semi-automaticamente para deixar o som mais alto.\nSe houver um problema durante chamadas tente desativar esta opção</string>
     <string name="title_activity_export">Exportar</string>
     <string name="pref_title_gainprocessing_active">Ganho de microfone</string>

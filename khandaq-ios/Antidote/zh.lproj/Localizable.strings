@@ -677,7 +677,7 @@
 "chat_reply_header_message" = "回复消息";
 "chat_reply_unknown_sender" = "未知";
 "chat_reply_deleted" = "已删除的消息";
-"chat_reply_target_missing" = "此聊天中没有被引用的消息";
+"chat_reply_target_missing" = "此设备上没有这条消息";
 "chat_location_title" = "位置";
 "chat_location_failed" = "无法确定你的位置，请重试。";
 "group_messages_select_action" = "选择消息";

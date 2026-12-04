@@ -664,7 +664,7 @@
 "chat_reply_header_message" = "Ответ на сообщение";
 "chat_reply_unknown_sender" = "Неизвестно";
 "chat_reply_deleted" = "Удалённое сообщение";
-"chat_reply_target_missing" = "Исходного сообщения нет в этом чате";
+"chat_reply_target_missing" = "Этого сообщения нет на этом устройстве";
 "chat_location_title" = "Геопозиция";
 "chat_location_failed" = "Не удалось определить геопозицию. Попробуйте ещё раз.";
 "group_messages_select_action" = "Выбрать сообщения";

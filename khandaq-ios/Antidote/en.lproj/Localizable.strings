@@ -663,7 +663,7 @@
 "chat_reply_header_message" = "Reply to a message";
 "chat_reply_unknown_sender" = "Unknown";
 "chat_reply_deleted" = "Deleted message";
-"chat_reply_target_missing" = "The quoted message is not in this chat";
+"chat_reply_target_missing" = "This message is not on this device";
 "chat_location_title" = "Location";
 "chat_location_failed" = "Couldn't determine your location. Try again.";
 "group_messages_select_action" = "Select messages";

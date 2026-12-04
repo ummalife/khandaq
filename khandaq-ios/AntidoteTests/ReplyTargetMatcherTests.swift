@@ -539,7 +539,10 @@ class ReplyTargetMatcherTests: XCTestCase {
 
     // MARK: - The hint
 
-    /// A quote whose message the chat does not hold says so, in each language of the app, as on Android.
+    /// A quote whose message the chat does not hold says so, in each language of the app, in the words of Android and the
+    /// desktop. KHANDAQ (inbox #141): it says the message is not on this device: one that never reached it (a group's
+    /// file while it was offline, history from before it joined) is in the chat for the others, and "not in this chat"
+    /// read as a fault.
     func testTheHintThatTheQuotedMessageIsNotInTheChatIsInEveryLanguageOfTheApp() throws {
         assertTranslated(["chat_reply_target_missing"])
         var hints: [String: String] = [:]
@@ -549,7 +552,10 @@ class ReplyTargetMatcherTests: XCTestCase {
             let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String])
             hints[language] = table["chat_reply_target_missing"]
         }
-        XCTAssertEqual(hints["en"], "The quoted message is not in this chat")
+        XCTAssertEqual(hints["en"], "This message is not on this device")
+        XCTAssertEqual(hints["ru"], "Этого сообщения нет на этом устройстве")
+        XCTAssertEqual(hints["ar"], "هذه الرسالة غير موجودة على هذا الجهاز")
+        XCTAssertEqual(hints["zh"], "此设备上没有这条消息")
         XCTAssertEqual(Set(hints.values).count, AppLanguage.supportedCodes.count, "two languages say it in the same words")
     }
 

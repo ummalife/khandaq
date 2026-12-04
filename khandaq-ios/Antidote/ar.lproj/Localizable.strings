@@ -677,7 +677,7 @@
 "chat_reply_header_message" = "رد على رسالة";
 "chat_reply_unknown_sender" = "غير معروف";
 "chat_reply_deleted" = "رسالة محذوفة";
-"chat_reply_target_missing" = "الرسالة المقتبسة غير موجودة في هذه الدردشة";
+"chat_reply_target_missing" = "هذه الرسالة غير موجودة على هذا الجهاز";
 "chat_location_title" = "الموقع";
 "chat_location_failed" = "تعذّر تحديد موقعك. حاول مرة أخرى.";
 "group_messages_select_action" = "تحديد الرسائل";

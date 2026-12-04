@@ -1408,6 +1408,13 @@
 "air_settings_report_problem" = "Сообщить о проблеме";
 "air_report_no_mail_app" = "Почтовое приложение не настроено. Адрес поддержки и сведения скопированы.";
 "air_settings_restore_network" = "Сбросить настройки сети";
+/* KHANDAQ (task 19C, NET-02): Settings, Network: the own SOCKS5 proxy. */
+"air_settings_own_proxy" = "Подключение через свой прокси";
+"air_settings_proxy_host" = "Адрес прокси";
+"air_settings_proxy_port" = "Порт прокси";
+"air_settings_proxy_note" = "Khandaq подключается через SOCKS5-прокси по этому адресу, и тогда только через ретрансляторы: UDP через него не идёт. Прокси не должен спрашивать пароль. Чтобы применить его, сеть перезапустится.";
+"air_settings_proxy_bad_host" = "Это не IP-адрес. Укажите адрес вида 127.0.0.1 или ::1: имя не подходит, потому что его поиск прошёл бы мимо прокси.";
+"air_settings_proxy_bad_port" = "Укажите порт от 1 до 65535.";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "В сети, напрямую";

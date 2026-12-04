@@ -1395,6 +1395,13 @@
 "air_settings_report_problem" = "报告问题";
 "air_report_no_mail_app" = "未设置邮件应用。已复制支持邮箱地址和详细信息。";
 "air_settings_restore_network" = "恢复默认网络设置";
+/* KHANDAQ (task 19C, NET-02): Settings, Network: the own SOCKS5 proxy. */
+"air_settings_own_proxy" = "通过你自己的代理连接";
+"air_settings_proxy_host" = "代理地址";
+"air_settings_proxy_port" = "代理端口";
+"air_settings_proxy_note" = "Khandaq 通过此地址的 SOCKS5 代理连接，此时只经中继服务器连接：UDP 不经过代理。代理不能要求输入密码。网络将重启以应用此设置。";
+"air_settings_proxy_bad_host" = "这不是 IP 地址。请填写 127.0.0.1 或 ::1 这样的地址：不接受域名，因为解析域名会绕过代理。";
+"air_settings_proxy_bad_port" = "请填写 1 到 65535 之间的端口。";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "在线，直连";

@@ -1406,6 +1406,13 @@
 "air_settings_report_problem" = "Report a problem";
 "air_report_no_mail_app" = "No mail app is set up. The address of support and the details are copied.";
 "air_settings_restore_network" = "Restore default network settings";
+/* KHANDAQ (task 19C, NET-02): Settings, Network: the own SOCKS5 proxy. */
+"air_settings_own_proxy" = "Connect through your own proxy";
+"air_settings_proxy_host" = "Proxy address";
+"air_settings_proxy_port" = "Proxy port";
+"air_settings_proxy_note" = "Khandaq connects through a SOCKS5 proxy at this address, and then only by relays: UDP does not go through it. The proxy must not ask for a password. The network restarts to apply it.";
+"air_settings_proxy_bad_host" = "That is not an IP address. Enter one such as 127.0.0.1 or ::1: a name is not accepted, because looking it up would go past the proxy.";
+"air_settings_proxy_bad_port" = "Enter a port from 1 to 65535.";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Online, direct";

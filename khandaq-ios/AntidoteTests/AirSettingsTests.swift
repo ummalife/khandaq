@@ -82,7 +82,8 @@ class AirSettingsTests: XCTestCase {
 
         let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
         let onNetwork = identifiers(network)
-        XCTAssertTrue(onNetwork.isSuperset(of: ["settings.udp", "settings.connections", "settings.restore"]))
+        XCTAssertTrue(onNetwork.isSuperset(of: ["settings.udp", "settings.connections", "settings.proxy",
+                                                "settings.restore"]))
         XCTAssertTrue(onNetwork.isDisjoint(with: ["settings.attachments.never", "settings.call-audio"]))
         let restore = try XCTUnwrap(network.view.allSubviews.compactMap { $0 as? AirSettingRow }
                                         .first { $0.accessibilityIdentifier == "settings.restore" })
@@ -582,6 +583,96 @@ class AirSettingsTests: XCTestCase {
             XCTAssertNotNil(controller.presentedViewController, "the restart is asked for")
             XCTAssertFalse(UserDefaultsManager().UDPEnabled, "nothing changes before the answer")
             XCTAssertFalse(udpSwitch.isOn)
+        }
+    }
+
+    /// KHANDAQ (task 19C, NET-02): the own proxy is a SOCKS5 proxy at an IP address, never a name, and a port from 1 to
+    /// 65535, as on Android; toxcore then goes through it over TCP only, as on the desktop.
+    func testTheOwnProxyIsAnIPAddressAndAPort() {
+        XCTAssertEqual(OwnProxy.make(host: " 127.0.0.1 ", port: "1080"), .proxy(OwnProxy(host: "127.0.0.1", port: 1080)))
+        XCTAssertEqual(OwnProxy.make(host: "::1", port: "9050"), .proxy(OwnProxy(host: "::1", port: 9050)))
+        XCTAssertEqual(OwnProxy.make(host: "proxy.example.org", port: "1080"), .refused(.badHost))
+        XCTAssertEqual(OwnProxy.make(host: "", port: "1080"), .refused(.badHost))
+        XCTAssertEqual(OwnProxy.make(host: "10.0.0.1", port: "0"), .refused(.badPort))
+        XCTAssertEqual(OwnProxy.make(host: "10.0.0.1", port: "70000"), .refused(.badPort))
+        XCTAssertEqual(OwnProxy.make(host: "10.0.0.1", port: "x"), .refused(.badPort))
+
+        let options = OCTToxOptions()
+        options.udpEnabled = true
+        OwnProxy(host: "127.0.0.1", port: 1080).apply(to: options)
+        XCTAssertEqual(options.proxyType, .socks5)
+        XCTAssertEqual(options.proxyHost, "127.0.0.1")
+        XCTAssertEqual(options.proxyPort, 1080)
+        XCTAssertFalse(options.udpEnabled, "through a proxy, TCP only")
+    }
+
+    /// The proxy's screen: Save refuses what cannot work under the fields and keeps nothing; a proxy that can work
+    /// asks before the restart and is kept; Restore default network settings takes it back to a new profile's.
+    func testTheProxyScreenRefusesWhatCannotWorkAndAsksBeforeTheRestart() throws {
+        let defaults = UserDefaultsManager()
+        let before = (defaults.ownProxyEnabled, defaults.ownProxyHost, defaults.ownProxyPort)
+        defer {
+            defaults.ownProxyEnabled = before.0
+            defaults.ownProxyHost = before.1
+            defaults.ownProxyPort = before.2
+        }
+        defaults.resetOwnProxy()
+        let screen = AirProxyController()
+        var asked = 0
+        var saved = 0
+        screen.confirm = { _, _, perform in
+            asked += 1
+            perform()
+        }
+        screen.onSaved = { saved += 1 }
+        screen.loadViewIfNeeded()
+        XCTAssertEqual(screen.portField.text, "1080")
+        let toggle = try XCTUnwrap(screen.useRow.allSubviews.compactMap { $0 as? UISwitch }.first)
+        toggle.isOn = true
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertTrue(screen.enabled)
+
+        screen.hostField.text = "proxy.example.org"
+        screen.saveTapped()
+        XCTAssertTrue(screen.hostField.hasError)
+        screen.hostField.text = "127.0.0.1"
+        screen.portField.text = "0"
+        screen.saveTapped()
+        XCTAssertTrue(screen.portField.hasError)
+        XCTAssertEqual(asked, 0)
+        XCTAssertFalse(defaults.ownProxyEnabled, "nothing is kept before it can work")
+
+        screen.portField.text = "9050"
+        screen.saveTapped()
+        XCTAssertEqual(asked, 1)
+        XCTAssertEqual(saved, 1)
+        XCTAssertEqual(OwnProxy.stored(defaults), OwnProxy(host: "127.0.0.1", port: 9050))
+
+        defaults.resetOwnProxy()
+        XCTAssertNil(OwnProxy.stored(defaults))
+        XCTAssertEqual(defaults.ownProxyPort, OwnProxy.defaultPort)
+        assertTranslated(["air_settings_own_proxy", "air_settings_proxy_host", "air_settings_proxy_port",
+                          "air_settings_proxy_note", "air_settings_proxy_bad_host", "air_settings_proxy_bad_port"])
+    }
+
+    /// With the own proxy on, Restore default network settings asks first, as with UDP off: the proxy goes only
+    /// with the restart. Network names the proxy with its state.
+    func testRestoringTheNetworkWithTheProxyOnAsksFirst() throws {
+        let key = "user-info/own-proxy-enabled"
+        let before = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(true, forKey: key)
+        defer {
+            UserDefaults.standard.set(before, forKey: key)
+        }
+        try withNetworkScreen(udp: true) { controller, _ in
+            controller.beginAppearanceTransition(true, animated: false)
+            controller.endAppearanceTransition()
+            XCTAssertEqual(controller.proxyRow.valueLabel.text, String(localized: "air_settings_system_on"))
+            let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                            .first { $0.accessibilityIdentifier == "settings.restore" })
+            restore.sendActions(for: .touchUpInside)
+            XCTAssertNotNil(controller.presentedViewController, "the restart is asked for")
+            XCTAssertTrue(UserDefaultsManager().ownProxyEnabled, "nothing changes before the answer")
         }
     }
 

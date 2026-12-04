@@ -20,6 +20,8 @@ class SettingsAdvancedController: AirScrollController {
     fileprivate let userDefaults = UserDefaultsManager()
 
     fileprivate let udpSwitch = UISwitch()
+    /// KHANDAQ (task 19C, NET-02): Connect through your own proxy, On or Off, opening its screen.
+    private(set) lazy var proxyRow = AirSettingRow(title: String(localized: "air_settings_own_proxy"))
 
     init(theme: Theme) {
         self.theme = theme
@@ -47,6 +49,9 @@ class SettingsAdvancedController: AirScrollController {
         connections.accessibilityIdentifier = "settings.connections"
         connections.addTarget(self, action: #selector(showNetworkDiagnostics), for: .touchUpInside)
         addSection(nil, rows: [udp, connections])
+        proxyRow.accessibilityIdentifier = "settings.proxy"
+        proxyRow.addTarget(self, action: #selector(showProxy), for: .touchUpInside)
+        addSection(nil, rows: [proxyRow])
 
         #if DEBUG
         let longer = AirSettingRow.toggle(title: String(localized: "settings_longer_bg_mode"), isOn: userDefaults.LongerbgMode,
@@ -62,9 +67,27 @@ class SettingsAdvancedController: AirScrollController {
         restore.addTarget(self, action: #selector(restoreDefaultsSettings), for: .touchUpInside)
         addSection(nil, rows: [restore])
     }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        proxyRow.setValue(userDefaults.ownProxyEnabled ? String(localized: "air_settings_system_on")
+                                                       : String(localized: "air_settings_system_off"))
+    }
 }
 
 private extension SettingsAdvancedController {
+    @objc func showProxy() {
+        let controller = AirProxyController()
+        controller.onSaved = { [weak self] in
+            guard let self = self, let delegate = self.delegate else {
+                return
+            }
+            self.navigationController?.popViewController(animated: true)
+            ToxOptionsRestartScheduler.requestRestart(from: self, delegate: delegate)
+        }
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
     @objc func showNetworkDiagnostics() {
         let controller = NetworkDiagnosticsDetailController(theme: theme)
         navigationController?.pushViewController(controller, animated: true)
@@ -101,8 +124,10 @@ private extension SettingsAdvancedController {
     /// while UDP stayed on; with UDP off it turned UDP on without the restart that applies it. Now UDP already on is
     /// the default, said in a toast; UDP off asks, and turns on with the restart.
     @objc func restoreDefaultsSettings() {
-        guard !userDefaults.UDPEnabled else {
+        // KHANDAQ (task 19C, NET-02): the own proxy goes back too; one that was on needs the restart as UDP off does.
+        guard !userDefaults.UDPEnabled || userDefaults.ownProxyEnabled else {
             userDefaults.resetUDPEnabled()
+            userDefaults.resetOwnProxy()
             udpSwitch.setOn(true, animated: true)
             AirToast.show(String(localized: "air_settings_network_restored"), in: view)
             return
@@ -117,7 +142,9 @@ private extension SettingsAdvancedController {
                 return
             }
             self.userDefaults.resetUDPEnabled()
+            self.userDefaults.resetOwnProxy()
             self.udpSwitch.setOn(self.userDefaults.UDPEnabled, animated: true)
+            self.proxyRow.setValue(String(localized: "air_settings_system_off"))
             ToxOptionsRestartScheduler.requestRestart(from: self, delegate: delegate)
         }
         present(sheet, animated: true, completion: nil)

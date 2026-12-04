@@ -215,6 +215,9 @@ class ChatGroupController: PortraitChatController {
         // KHANDAQ (leak): stop the 2s incoming-video poll on teardown; without this a mid-poll dealloc
         // left a repeating timer firing into a nil weak self on the main run loop.
         incomingVideoPollTimer?.invalidate()
+        if let observer = incomingVideoActivityObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         if let observer = connectionStatusObserver {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -789,10 +792,30 @@ class ChatGroupController: PortraitChatController {
         }
     }
 
+    /// KHANDAQ (04.12.2026): whether the 2 second poll of the live video may read the managers and draw the header. Not
+    /// once they went (a logout, a switch of profile), nor once the view left its window without viewWillDisappear (the
+    /// root replaced under it): a tick then unwrapped a manager that was gone.
+    var incomingVideoPollMayRun: Bool {
+        return submanagerGroups != nil && isViewLoaded && view.window != nil
+    }
+
+    /// One tick of the poll: the header drawn again, or the poll stopped when it may no longer run.
+    func pollIncomingVideo() {
+        guard incomingVideoPollMayRun else {
+            stopIncomingVideoMonitoring()
+            return
+        }
+        refreshIncomingVideoUI()
+    }
+
     private func startIncomingVideoMonitoring() {
         incomingVideoPollTimer?.invalidate()
-        incomingVideoPollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            self?.refreshIncomingVideoUI()
+        incomingVideoPollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] timer in
+            guard let self = self else {
+                timer.invalidate()
+                return
+            }
+            self.pollIncomingVideo()
         }
 
         if let timer = incomingVideoPollTimer {
@@ -803,7 +826,7 @@ class ChatGroupController: PortraitChatController {
                 forName: .octGroupLiveVideoActivity,
                 object: nil,
                 queue: .main) { [weak self] notification in
-            guard let self = self else {
+            guard let self = self, self.incomingVideoPollMayRun else {
                 return
             }
 

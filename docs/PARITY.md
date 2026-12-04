@@ -1035,19 +1035,24 @@ release. Nothing is listed as tested without a run.
   every sheet, plain dialog and popup marked); red on the code before it, and the whole unit suite. Not used by hand:
   no emulator, no phone; the emulator pass before the release looks at them.
 - GRP-17 and GRP-18 on iOS, the history for new members (inbox #137, 4 December): OCTNewMemberHistory runs every vector
-  of tools/history (NewMemberHistoryVectorTests, with the words of section 6 in the four languages and the numbers of the
-  note in Arabic digits); the store of the setting, the join, the serves and the previews (NewMemberHistoryStoreTests);
-  the window of a session in the history sync of a group, rows of days ago kept read and without a receipt, the 200
-  minutes for every other row, the bounds of a session (NewMemberHistorySessionTests); the answer, the serve oldest
-  first, busy on a low battery, and the preview of a picture, 320 px and under 36,701 bytes (NewMemberHistoryServeTests);
-  red on the code before it, and the whole AntidoteTests. A row of a session is read by moving the chat's read mark up
-  to it, unless a message that came live and is unread lies before it (iOS keeps no read mark per row). Not used by
-  hand: two devices in one group, a serve between an iPhone and an Android phone or the desktop, a serve over a relay,
-  a voice note of 1 MiB in parts, a preview in the viewer with VoiceOver, the founder's choice reaching a member that
-  joins, Khandaq Community joined anew: no second device or profile here may join a group, and test profiles never
-  post in Khandaq Community. Until that check with two clients, iOS serves the history of new members (GRP-18, a 02 60
-  answered) in Debug builds only: a Release or TestFlight build answers no 02 60 and serves the 130 minutes as before
-  (KQ_SERVE_NEW_MEMBER_HISTORY, objcTox.podspec); asking for the history and the founder's choice stay on.
+  of tools/history (NewMemberHistoryVectorTests, with the words of section 6 in the four languages and the numbers of
+  the note in Arabic digits); the store of the setting, the join, the serves and the previews
+  (NewMemberHistoryStoreTests); the window of a session in the history sync of a group, rows of days ago kept read and
+  without a receipt, the 200 minutes for every other row, the bounds of a session (NewMemberHistorySessionTests); the
+  answer, the serve oldest first, busy on a low battery, and the preview of a picture, 320 px and under 36,701 bytes
+  (NewMemberHistoryServeTests); red on the code before it, and the whole AntidoteTests. A row of a session is read by
+  moving the chat's read mark up to it, unless a message that came live and is unread lies before it (iOS keeps no read
+  mark per row). Not used by hand: two devices in one group, a serve between an iPhone and an Android phone or the
+  desktop, a serve over a relay, a voice note of 1 MiB in parts, a preview in the viewer with VoiceOver, the founder's
+  choice reaching a member that joins, Khandaq Community joined anew: no second device or profile here may join a group,
+  and test profiles never post in Khandaq Community. Until that check with two clients, iOS serves the history of new
+  members (GRP-18, a 02 60 answered) in Debug builds only: a Release or TestFlight build answers no 02 60 and serves the
+  130 minutes as before (KQ_SERVE_NEW_MEMBER_HISTORY, objcTox.podspec); asking for the history and the founder's choice
+  stay on. The first check with a desktop (4 December, a Debug build on the simulator serving a desktop that joined its
+  public group) ended the app at the first 02 60: the server read the profile on its own queues, and the Realm lives on
+  the main thread. Since 5 December every read of the server that reaches the Realm runs on the main thread
+  (OCTNewMemberHistoryServer; NewMemberHistoryServeTests, a request from another queue against a real Realm, red on the
+  code before it); the check with two clients is still to come.
 - TF 143033 on iOS, an action on a row of the log takes the message the row was drawn with (4 December; after TF 143032):
   an action started by a touch on a row read the message at the row the table gives the cell. While the table has not
   heard of a write of the profile on the main thread (TF 143032), each row of the source may hold another message

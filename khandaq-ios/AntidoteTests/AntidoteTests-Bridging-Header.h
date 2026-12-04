@@ -55,6 +55,8 @@
 // QA live F11 (deferred leave): the profile's key-value rows, which keep the chat ids of the pending leaves.
 - (NSString *)ngcValueForKey:(NSString *)key;
 - (BOOL)setNgcValue:(NSString *)value forKey:(NSString *)key;
+// 05.12.2026 (#713): the removal the store of the history for new members makes there (the prefix read is below).
+- (void)removeNgcValueForKey:(NSString *)key;
 // Who can join a group (new groups public by default): the Realm the dossier watches, written as the privacy
 // callback of toxcore writes it.
 @property (strong, nonatomic, readonly) RLMRealm *realm;

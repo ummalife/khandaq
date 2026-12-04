@@ -33,9 +33,9 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         }
     }
 
-    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): an album of 20 on a narrow phone while it goes, its line at the top
-    /// start corner over the rings it hides, and one whose items of the top row failed, two of them videos: nothing of a
-    /// cell is drawn under the line.
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): an album of 20 on a narrow phone while it goes, its line at the
+    /// bottom start corner over the rings it hides, and one whose last three items failed, two of them videos: nothing of
+    /// a cell is drawn under the line.
     func testAnAlbumOfTwentyOnANarrowPhone() {
         for rightToLeft in [false, true] {
             let going = albumEntry(states: Array(repeating: .loading, count: 20), videos: [], incoming: false, caption: nil,
@@ -43,16 +43,17 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
             verifyOnTheLog(going, style: .light, identifier: rightToLeft ? "sending-right-to-left" : "sending", width: 320,
                            rightToLeft: rightToLeft)
         }
-        let failed: [ChatGenericFileCellModel.State?] = (0..<20).map { $0 < 3 ? .cancelled : .done }
-        verifyOnTheLog(albumEntry(states: failed, videos: [1, 3], incoming: false, caption: nil).0, style: .light,
+        let failed: [ChatGenericFileCellModel.State?] = (0..<20).map { $0 >= 17 ? .cancelled : .done }
+        verifyOnTheLog(albumEntry(states: failed, videos: [17, 19], incoming: false, caption: nil).0, style: .light,
                        identifier: "not-sent", width: 320)
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): for every count of 2 to 20, on a narrow phone and a usual one, from
     /// the left and from the right, while an album of ours goes, one comes and one was not sent, each with photos and
-    /// videos in several states: the line stands at the grid's top start corner and covers neither the time nor anything
+    /// videos in several states: the line stands at the grid's bottom start corner, no wider than three fifths of the
+    /// grid, and covers neither the time nor anything
     /// of a cell. The ring and the length of a video it stands over are hidden while it does; the mark in the middle (Send
-    /// again, Download, a video's) goes below it, so that every item that failed says so on its own cell. No two marks of
+    /// again, Download, a video's) goes above it, so that every item that failed says so on its own cell. No two marks of
     /// a cell overlap: the length gives way where it cannot clear them. The mark is the same size in every cell of a row.
     /// Once the line goes, everything shows again, the mark in the middle of its cell, and a row where no length shows
     /// has the largest mark.
@@ -73,7 +74,7 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                 for rightToLeft in [false, true] {
                     for (kind, incoming, pattern) in kinds {
                         let what = "\(kind), \(count) items, \(Int(width)) wide" + (rightToLeft ? ", from the right" : "")
-                        // Turned by the count, so that each item of the pattern comes to the top start corner.
+                        // Turned by the count, so that from one count to the next other items come under the line.
                         let items = (0..<count).map { pattern[($0 + count) % pattern.count] }
                         let (cell, model) = albumEntry(states: items.map { $0.state },
                                                        videos: Set(items.indices.filter { items[$0].video }),
@@ -87,7 +88,8 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                         XCTAssertFalse(line.isHidden, "no line: \(what)")
                         let lineFrame = line.convert(line.bounds, to: cell)
                         let gridFrame = grid.convert(grid.bounds, to: cell)
-                        XCTAssertEqual(lineFrame.minY, gridFrame.minY + KQSpace.x6, accuracy: 0.5, "not at the top: \(what)")
+                        XCTAssertEqual(lineFrame.maxY, gridFrame.maxY - KQSpace.x6, accuracy: 0.5, "not at the bottom: \(what)")
+                        XCTAssertLessThanOrEqual(lineFrame.width, gridFrame.width * 3 / 5 + 0.5, "wider than 3/5: \(what)")
                         if rightToLeft {
                             XCTAssertEqual(lineFrame.maxX, gridFrame.maxX - KQSpace.x6, accuracy: 0.5, "not at the start: \(what)")
                         }
@@ -123,7 +125,7 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                             if has[0] && !shown.contains(0) {
                                 ringsHidden += 1
                             }
-                            if has[1] && tile.marks[1].frame.midY > tile.bounds.midY + 0.5 {
+                            if has[1] && tile.marks[1].frame.midY < tile.bounds.midY - 0.5 {
                                 marksMoved += 1
                             }
                             if has[1] {

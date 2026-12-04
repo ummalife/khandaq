@@ -92,8 +92,8 @@ enum MediaAlbumShapes {
     }
 }
 
-/// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the progress of the whole album, at its grid's top start corner, besides each
-/// cell's own.
+/// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the progress of the whole album, at its grid's bottom start corner, besides
+/// each cell's own.
 enum MediaAlbumProgress: Equatable {
     /// An album of ours while an item of it goes: the items that went whole of all of them, and the bytes that went of
     /// the bytes of all its items in percent, rounded down.
@@ -178,7 +178,7 @@ final class MediaAlbumTileView: UIControl {
     var onProgress: (() -> Void)?
     /// KHANDAQ (task 14): the line of the whole album, in this cell's own space, while it shows. Nothing of the cell is
     /// drawn under it: its ring and the length of its video hide, the line says what they would; its mark in the middle
-    /// goes below the line where it fits (markFrame). A tap on the cell and VoiceOver still do what they do.
+    /// goes above the line where it fits (markFrame). A tap on the cell and VoiceOver still do what they do.
     var lineFrame: CGRect? {
         didSet {
             if lineFrame != oldValue {
@@ -315,35 +315,34 @@ final class MediaAlbumTileView: UIControl {
     }
 
     /// The side of the mark in the middle of a cell of `size`: the largest of 36, 28 and 20 pt that keeps inside the
-    /// cell, fits below the `line` of the album where the line stands over the middle, and clears the `length` of the
+    /// cell, fits above the `line` of the album where the line stands over the middle, and clears the `length` of the
     /// cell's video with a gap, so that both show. A length that no side clears gives way to the largest (refreshMarks).
     static func markSide(in size: CGSize, length: CGRect?, line: CGRect?) -> CGFloat {
         let inside = [KQSize.control, KQSize.controlSmall].filter { $0 <= min(size.width, size.height) - 2 * KQSpace.x8 }
             + [KQSize.badge]
-        let belowTheLine = inside.filter { markFrame(side: $0, in: size, line: line) != nil }
-        let clearOfTheLength = belowTheLine.filter { side in
+        let clearOfTheLine = inside.filter { markFrame(side: $0, in: size, line: line) != nil }
+        let clearOfTheLength = clearOfTheLine.filter { side in
             guard let length = length, let mark = markFrame(side: side, in: size, line: line) else {
                 return true
             }
             return !mark.insetBy(dx: -KQSpace.x2, dy: -KQSpace.x2).intersects(length)
         }
-        return clearOfTheLength.first ?? belowTheLine.first ?? inside[0]
+        return clearOfTheLength.first ?? clearOfTheLine.first ?? inside[0]
     }
 
     /// Where the mark of `side` stands in a cell of `size`: in the middle; where the `line` of the album stands over the
-    /// middle, below the line, so that an item that failed says so on its own cell. Nil where it does not fit below the
+    /// middle, above the line, so that an item that failed says so on its own cell. Nil where it does not fit above the
     /// line: it stays in the middle, hidden under the line (refreshMarks).
     static func markFrame(side: CGFloat, in size: CGSize, line: CGRect?) -> CGRect? {
         var mark = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
         guard let line = line, line.intersects(mark) else {
             return mark
         }
-        let top = line.maxY + KQSpace.x2
-        let free = size.height - KQSpace.x2 - top
+        let free = line.minY - 2 * KQSpace.x2
         guard free >= side else {
             return nil
         }
-        mark.origin.y = top + (free - side) / 2
+        mark.origin.y = KQSpace.x2 + (free - side) / 2
         return mark
     }
 
@@ -503,9 +502,10 @@ final class MediaAlbumGridView: UIView {
 
     private(set) var tiles: [MediaAlbumTileView] = []
 
-    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of the whole album at the grid's top start corner, with
-    /// one bar under its words while an album of ours goes; the time of an entry without a caption keeps the bottom end
-    /// corner, and the ring of a cell the line stands over is hidden while it does.
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of the whole album at the grid's bottom start corner, no
+    /// wider than three fifths of the grid, as Android and the desktop draw it, with one bar under its words while an
+    /// album of ours goes; the time of an entry without a caption keeps the other bottom corner, and the ring of a cell
+    /// the line stands over is hidden while it does.
     private(set) var progress: MediaAlbumProgress?
     private static let progressBarHeight: CGFloat = 3
     private let progressPill = UIView()
@@ -593,16 +593,17 @@ final class MediaAlbumGridView: UIView {
             return
         }
         let inset = KQSpace.x6
-        let widest = max(0, bounds.width - 2 * inset - 2 * KQSpace.x6)
+        // At most three fifths of the grid: the time of the album may stand at its other bottom corner.
+        let widest = max(0, min(bounds.width - 2 * inset, bounds.width * 3 / 5) - 2 * KQSpace.x6)
         let text = progressLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
         let width = min(ceil(text.width), widest)
         let bar = progress.fraction == nil ? 0 : KQSpace.x2 + Self.progressBarHeight
         let height = ceil(text.height) + 2 * KQSpace.x2 + bar
         let pillWidth = width + 2 * KQSpace.x6
-        progressPill.frame = CGRect(x: mirrored ? bounds.width - inset - pillWidth : inset, y: inset,
+        progressPill.frame = CGRect(x: mirrored ? bounds.width - inset - pillWidth : inset, y: bounds.height - inset - height,
                                     width: pillWidth, height: height)
         progressLabel.frame = CGRect(x: KQSpace.x6, y: KQSpace.x2, width: width, height: ceil(text.height))
-        // In the top row of 6 items and more a cell is too small for both: what of it the line stands over is hidden.
+        // In the bottom row of 6 items and more a cell is too small for both: what of it the line stands over is hidden.
         for tile in tiles {
             tile.lineFrame = tile.isHidden ? nil : progressPill.convert(progressPill.bounds, to: tile)
         }

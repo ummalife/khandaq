@@ -1995,7 +1995,9 @@ messages or what a message can do.
 
 Counted on `origin/master` 7dec5db5d by the patterns of `scripts/check-appearance-literals.py`; generated token
 files, tests and vendored code are not counted. The counts are written in `scripts/appearance-literals.json` and
-may only fall.
+may only fall. Since 04.12.2026 the comments of Android XML are not read, and a hex colour of a layout or a drawable
+counts only in an attribute value, where Android reads one: an inbox number in a comment ("#110") read as a colour.
+The table below still counts them.
 
 | | Android | iOS | Desktop (macOS, Windows, Linux) |
 | --- | --- | --- | --- |

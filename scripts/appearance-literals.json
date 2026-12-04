@@ -2,15 +2,15 @@
   "android": {
     "colour in code": 170,
     "legacy colour resource in code": 159,
-    "hex colour in layout or drawable": 173,
-    "legacy @color in XML": 502,
-    "@android:color in XML": 103,
+    "hex colour in layout or drawable": 131,
+    "legacy @color in XML": 501,
+    "@android:color in XML": 102,
     "text size in sp in XML": 287,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,
     "family in XML": 48,
     "typeface in code": 5,
-    "radius in XML": 40,
+    "radius in XML": 39,
     "radius in code": 6
   },
   "ios": {

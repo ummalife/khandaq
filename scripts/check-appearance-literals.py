@@ -10,6 +10,10 @@ fails, and a change that removes some writes the new, lower counts (--update), s
     python3 -I scripts/check-appearance-literals.py            check against the written counts
     python3 -I scripts/check-appearance-literals.py --update   write the counts of this checkout
     python3 -I scripts/check-appearance-literals.py --list KIND   the files with literals of one kind, most first
+    python3 -I scripts/check-appearance-literals.py --self-test   the XML rules on made-up files
+
+In Android XML a comment is never counted (an inbox number such as "#110" reads as a colour), and a hex colour of a
+layout or a drawable only in an attribute value, where Android reads one.
 
 Standard library only.
 """
@@ -33,6 +37,22 @@ GENERATED = {
     DESKTOP / "src/widget/air/airtokens.h",
 }
 HEX = r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b"
+XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+XML_ATTRIBUTE_VALUE = re.compile(r"""=\s*("[^"]*"|'[^']*')""")
+
+
+def as_is(text):
+    return text
+
+
+def xml_without_comments(text):
+    """The XML with its comments taken out."""
+    return XML_COMMENT.sub(" ", text)
+
+
+def xml_attribute_values(text):
+    """The attribute values of the XML, its comments taken out, one per line."""
+    return "\n".join(match.group(1) for match in XML_ATTRIBUTE_VALUE.finditer(xml_without_comments(text)))
 
 
 def files(base, patterns, exclude=()):
@@ -49,7 +69,8 @@ def files(base, patterns, exclude=()):
 
 
 def kinds():
-    """{client: [(kind, files, pattern)]}: only literals, never the token references they should become."""
+    """{client: [(kind, files, pattern[, the part of a file read])]}: only literals, never the token references they
+    should become. Without a fourth item a file is read whole; Android XML is read without its comments."""
     android_code = files(ANDROID / "java/com/zoffcc", ["**/*.java", "**/*.kt"]) + files(ANDROID / "java/org/khandaq", ["**/*.java", "**/*.kt"])
     android_layout = files(ANDROID / "res", ["layout*/*.xml"])
     android_drawable = files(ANDROID / "res", ["drawable*/*.xml", "color*/*.xml"])
@@ -64,17 +85,21 @@ def kinds():
              r"Color\.(?:parseColor|rgb|argb|valueOf)\(|\bColor\.(?:WHITE|BLACK|RED|GREEN|BLUE|GRAY|DKGRAY|LTGRAY|YELLOW|CYAN|MAGENTA)\b"
              r"|\b0x(?:[fF]{2}|[0-9a-fA-F]{2})[0-9a-fA-F]{6}\b(?=[^;\n]*(?:olor|Paint|Tint|;))"),
             ("legacy colour resource in code", android_code, r"R\.color\.(?!kq_)\w+"),
-            ("hex colour in layout or drawable", android_layout + android_drawable, HEX),
-            ("legacy @color in XML", android_xml, r"@color/(?!kq_)\w+"),
-            ("@android:color in XML", android_xml, r"@android:color/(?:white|black|darker_gray|holo_\w+)"),
-            ("text size in sp in XML", android_layout + android_values, r"textSize\"?>?=?\"?\s*[\d.]+sp|<item name=\"android:textSize\">[\d.]+sp"),
+            ("hex colour in layout or drawable", android_layout + android_drawable, HEX, xml_attribute_values),
+            ("legacy @color in XML", android_xml, r"@color/(?!kq_)\w+", xml_without_comments),
+            ("@android:color in XML", android_xml, r"@android:color/(?:white|black|darker_gray|holo_\w+)",
+             xml_without_comments),
+            ("text size in sp in XML", android_layout + android_values,
+             r"textSize\"?>?=?\"?\s*[\d.]+sp|<item name=\"android:textSize\">[\d.]+sp", xml_without_comments),
             ("text size in dp or px in XML", android_layout + android_values,
-             r"textSize\"?>?=?\"?\s*[\d.]+(?:dp|dip|px)|<item name=\"android:textSize\">[\d.]+(?:dp|px)"),
+             r"textSize\"?>?=?\"?\s*[\d.]+(?:dp|dip|px)|<item name=\"android:textSize\">[\d.]+(?:dp|px)",
+             xml_without_comments),
             ("setTextSize in dp or px", android_code, r"setTextSize\(\s*(?:TypedValue\.)?COMPLEX_UNIT_(?:DIP|PX)"),
-            ("family in XML", android_layout + android_values, r"fontFamily\"?>?=?\"?\s*(?:sans-serif[\w-]*|serif|monospace|@font/khandaq_\w+)"),
+            ("family in XML", android_layout + android_values,
+             r"fontFamily\"?>?=?\"?\s*(?:sans-serif[\w-]*|serif|monospace|@font/khandaq_\w+)", xml_without_comments),
             ("typeface in code", android_code,
              r"Typeface\.(?:create|createFromAsset|DEFAULT|DEFAULT_BOLD|MONOSPACE|SANS_SERIF)\b|ResourcesCompat\.getFont\("),
-            ("radius in XML", android_xml, r"(?:[Rr]adius|cornerSize)\w*\"?>?=?\"?\s*[\d.]+dp"),
+            ("radius in XML", android_xml, r"(?:[Rr]adius|cornerSize)\w*\"?>?=?\"?\s*[\d.]+dp", xml_without_comments),
             ("radius in code", android_code, r"setCornerRadius\(\s*[\d.]+|[Rr]adius\w*\s*=\s*[\d.]+f?\s*\*|setCornerRadii\("),
         ],
         "ios": [
@@ -112,12 +137,13 @@ def count():
     totals, where = {}, {}
     for client, rules in kinds().items():
         totals[client] = {}
-        for kind, paths, pattern in rules:
+        for kind, paths, pattern, *part in rules:
             regex = re.compile(pattern)
+            read = part[0] if part else as_is
             per_file = Counter()
             for path in paths:
                 try:
-                    hits = len(regex.findall(path.read_text(encoding="utf-8", errors="replace")))
+                    hits = len(regex.findall(read(path.read_text(encoding="utf-8", errors="replace"))))
                 except OSError:
                     continue
                 if hits:
@@ -127,7 +153,39 @@ def count():
     return totals, where
 
 
+def self_test():
+    """The XML rules on made-up text: what Android reads as a colour counts, a comment or plain text does not."""
+    rules = {kind: (pattern, part[0]) for kind, _, pattern, *part in kinds()["android"] if part}
+    pattern, read = rules["hex colour in layout or drawable"]
+    cases = [
+        ('<View android:background="#FFF" />', 1),
+        ("<View android:background='#80112233' tools:text=\"#AABBCC\" />", 2),
+        ("<!-- KHANDAQ (inbox #110): the gap of #102 -->\n<View android:background=\"@color/kq_bg\" />", 0),
+        ("<!-- spans\n lines #abcdef\n-->\n<View android:tint=\"#123\" />", 1),
+        ("<color>#FFFFFF</color>", 0),
+        ('<item android:color="#00000073" /><!-- #114 -->', 1),
+    ]
+    failed = []
+    for text, expected in cases:
+        found = len(re.findall(pattern, read(text)))
+        if found != expected:
+            failed.append(f"{text!r}: {found} hex colours, expected {expected}")
+    pattern, read = rules["text size in sp in XML"]
+    for text, expected in (('<TextView android:textSize="14sp" />', 1), ('<!-- was android:textSize="14sp" -->', 0)):
+        found = len(re.findall(pattern, read(text)))
+        if found != expected:
+            failed.append(f"{text!r}: {found} sizes, expected {expected}")
+    for line in failed:
+        print("appearance literals self-test: " + line, file=sys.stderr)
+    if failed:
+        return 1
+    print("appearance literals self-test: ok")
+    return 0
+
+
 def main():
+    if "--self-test" in sys.argv:
+        return self_test()
     totals, where = count()
     if "--list" in sys.argv:
         wanted = sys.argv[sys.argv.index("--list") + 1]

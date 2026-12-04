@@ -78,7 +78,10 @@ static vpx_codec_iface_t *video_codec_encoder_interface(void)
 #define VIDEO_CODEC_DECODER_MAX_WIDTH  800 // its a dummy value, because the struct needs a value there
 #define VIDEO_CODEC_DECODER_MAX_HEIGHT 600 // its a dummy value, because the struct needs a value there
 
-#define VPX_MAX_DIST_START 40
+/* KHANDAQ (calls, VI4 of docs/DESIGN-call-quality.md): libvpx places a keyframe on its own at least every 100 frames,
+ * as the toxav of the desktop and Android does. At 40 a keyframe of a busy picture, some forty average frames, went
+ * out every 1.3 s at 30 fps; the first frame and the keyframes a receiver asks for still go at once. */
+#define VPX_MAX_DIST_START 100
 
 #define VPX_MAX_ENCODER_THREADS 4
 #define VPX_MAX_DECODER_THREADS 4

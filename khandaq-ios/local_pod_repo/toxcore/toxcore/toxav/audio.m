@@ -541,6 +541,17 @@ static OpusEncoder *create_audio_encoder(const Logger *log, uint32_t bit_rate, u
         goto FAILURE;
     }
 
+    /* KHANDAQ (calls, AU3 of docs/DESIGN-call-quality.md): a constant bit rate, as the toxav of the desktop and
+     * Android sends. libopus runs VBR by default, and the sizes of VBR packets follow the sounds spoken and give
+     * words away through the encryption (Wright et al., "Spot me if you can", IEEE S&P 2008). The same rate,
+     * so no cost; DTX stays off for the same reason. */
+    status = opus_encoder_ctl(rc, OPUS_SET_VBR(0));
+
+    if (status != OPUS_OK) {
+        LOGGER_ERROR(log, "Error while setting encoder ctl: %s", opus_strerror(status));
+        goto FAILURE;
+    }
+
     return rc;
 
 FAILURE:

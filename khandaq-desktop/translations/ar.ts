@@ -2825,6 +2825,36 @@
         <translation>لم يُرسل %1 الملف مجددًا. ربما لم يعد على جهازه.</translation>
     </message>
     <message>
+        <source>Send to the group?</source>
+        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <translation>إرسال إلى المجموعة؟</translation>
+    </message>
+    <message>
+        <source>About %1 to send to the group.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
+        <translation>سيستغرق الإرسال إلى المجموعة نحو %1.</translation>
+    </message>
+    <message>
+        <source>More than a day to send to the group.</source>
+        <comment>question before a long send to a group: the estimate is a day or more</comment>
+        <translation>سيستغرق الإرسال إلى المجموعة أكثر من يوم.</translation>
+    </message>
+    <message>
+        <source>Send in a personal chat</source>
+        <comment>question before a long send to a group: send the same files to one person instead</comment>
+        <translation>أرسِل في محادثة خاصة</translation>
+    </message>
+    <message>
+        <source>A personal chat takes files up to %1.</source>
+        <comment>question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB</comment>
+        <translation>تقبل المحادثة الخاصة ملفات حتى %1.</translation>
+    </message>
+    <message>
+        <source>%1 is blocked on this device: the files were not sent.</source>
+        <comment>after Send in a personal chat: %1 the person chosen, whom this device blocked</comment>
+        <translation>%1 محظور على هذا الجهاز: لم تُرسَل الملفات.</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>لم يُستقبل ملف حجمه %1: الحد الأقصى %2</translation>

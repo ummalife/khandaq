@@ -649,6 +649,12 @@ const Source sources[] = {
     {Text::FileTheirLimit, QT_TRANSLATE_NOOP3("Air", "Their Khandaq takes files up to %1.", "toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB")},
     {Text::FileDownloadAgain, QT_TRANSLATE_NOOP3("Air", "Download again", "file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again")},
     {Text::FileNotSentAgain, QT_TRANSLATE_NOOP3("Air", "%1 did not send it again. It may no longer be on their device.", "toast when a person did not offer a file again within 30 s of Download again: %1 is the person")},
+    {Text::LongSendTitle, QT_TRANSLATE_NOOP3("Air", "Send to the group?", "title of the question before a send to a group with a file over 500 MB")},
+    {Text::LongSendAbout, QT_TRANSLATE_NOOP3("Air", "About %1 to send to the group.", "question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min")},
+    {Text::LongSendMoreThanDay, QT_TRANSLATE_NOOP3("Air", "More than a day to send to the group.", "question before a long send to a group: the estimate is a day or more")},
+    {Text::LongSendPersonal, QT_TRANSLATE_NOOP3("Air", "Send in a personal chat", "question before a long send to a group: send the same files to one person instead")},
+    {Text::LongSendPersonalLimit, QT_TRANSLATE_NOOP3("Air", "A personal chat takes files up to %1.", "question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB")},
+    {Text::LongSendBlocked, QT_TRANSLATE_NOOP3("Air", "%1 is blocked on this device: the files were not sent.", "after Send in a personal chat: %1 the person chosen, whom this device blocked")},
     {Text::FileIncomingOverLimit, QT_TRANSLATE_NOOP3("Air", "A file of %1 did not come in: the limit is %2", "toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB")},
     {Text::FilesSendTitle, QT_TRANSLATE_N_NOOP3("Air", "Send %n file(s)?", "dialog before files go: the title; the files are listed under it, then Cancel and Send"), true},
     {Text::FilesSendMore, QT_TRANSLATE_N_NOOP3("Air", "%n more file(s)", "dialog before files go: under the files listed, how many more go with them"), true},
@@ -1474,6 +1480,14 @@ QString byteSizeText(qint64 bytes, const QLocale& locale)
 QString speedText(qint64 bytesPerSecond, const QLocale& locale)
 {
     return text(Text::TransferSpeed).arg(byteSizeText(bytesPerSecond, locale));
+}
+
+QString longSendTimeText(qint64 seconds)
+{
+    if (Air::LargeFiles::etaWords(seconds).kind == Air::LargeFiles::EtaWords::Kind::MoreThanDay) {
+        return text(Text::LongSendMoreThanDay);
+    }
+    return text(Text::LongSendAbout).arg(etaText(seconds));
 }
 
 QString etaText(qint64 seconds)

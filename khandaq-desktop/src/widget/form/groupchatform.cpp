@@ -1325,11 +1325,88 @@ void GroupChatForm::askToSendFiles(const QStringList& paths)
 
 void GroupChatForm::sendPreparedFiles(const QStringList& paths)
 {
+    const QPointer<GroupChatForm> self(this);
+    const auto toGroup = [self, paths] {
+        if (GroupChatForm* const form = self.data()) {
+            form->sendFilesToGroup(paths);
+        }
+    };
+    if (right == Air::ComposeRight::Write
+        && askLongSend(paths, QString(), false, Air::LargeFiles::groupSendCapBytes, toGroup)) {
+        return;
+    }
     sendFilesToGroup(paths);
 }
 
 void GroupChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption,
                                       bool asAlbum)
+{
+    if (right != Air::ComposeRight::Write) {
+        return;
+    }
+    const QPointer<GroupChatForm> self(this);
+    const auto toGroup = [self, paths, caption, asAlbum] {
+        if (GroupChatForm* const form = self.data()) {
+            form->sendAlbumToGroup(paths, caption, asAlbum);
+        }
+    };
+    if (askLongSend(paths, caption, asAlbum, Air::LargeFiles::groupSendCapBytes, toGroup)) {
+        return;
+    }
+    sendAlbumToGroup(paths, caption, asAlbum);
+}
+
+bool GroupChatForm::askLongSend(const QStringList& paths, const QString& caption, bool asAlbum,
+                                qint64 groupCap, std::function<void()> toGroup)
+{
+    QVector<qint64> sizes;
+    sizes.reserve(paths.size());
+    for (const QString& path : paths) {
+        const QFileInfo info(path);
+        sizes.append(info.isFile() ? info.size() : 0);
+    }
+    const Air::LargeFiles::LongSendPlan plan =
+        Air::LargeFiles::longSendPlan(sizes, groupCap, Air::LargeFiles::capBytes);
+    if (!plan.asks()) {
+        return false;
+    }
+    // The members it goes to now, and whether one is reached over a relay: the pace of the
+    // group's files (Air::UploadPace).
+    const Core::GroupSendPace pace = core.groupSendPace(static_cast<int>(group->getId()));
+    const qint64 seconds = Air::LargeFiles::longSendSeconds(plan.bytes, pace.members, pace.relayed);
+    const QLocale locale = Translator::locale();
+    QStringList words;
+    if (paths.size() == 1) {
+        words.append(AirStrings::text(AirStrings::Text::FileNameAndSize)
+                         .arg(Names::isolate(QFileInfo(paths.first()).fileName()),
+                              AirStrings::byteSizeText(plan.bytes, locale)));
+    }
+    words.append(AirStrings::longSendTimeText(seconds));
+    if (!plan.fitsPerson) {
+        words.append(AirStrings::text(AirStrings::Text::LongSendPersonalLimit)
+                         .arg(AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
+    }
+    AirDialog* const dialog = AirDialog::confirm(
+        this, AirStrings::text(AirStrings::Text::LongSendTitle), words.join(QLatin1Char('\n')),
+        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink, std::move(toGroup));
+    if (dialog == nullptr) {
+        // As a question that cannot show: nothing is sent.
+        return true;
+    }
+    if (plan.fitsPerson) {
+        const QPointer<GroupChatForm> self(this);
+        dialog->addChoice(AirStrings::text(AirStrings::Text::LongSendPersonal),
+                          [self, paths, caption, asAlbum] {
+                              if (GroupChatForm* const form = self.data()) {
+                                  emit form->personalSendAsked(paths, caption, asAlbum);
+                              }
+                          });
+    }
+    return true;
+}
+
+void GroupChatForm::sendAlbumToGroup(const QStringList& paths, const QString& caption,
+                                     bool asAlbum)
 {
     if (right != Air::ComposeRight::Write) {
         return;

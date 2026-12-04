@@ -448,5 +448,25 @@ bool longSendAsks(qint64 largestBytes);
  */
 qint64 longSendSeconds(qint64 sizeBytes, int members, bool relayed);
 
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): what a send to a group is, by the sizes of its
+ * files (Android GroupLongSend.Plan). A file over the group's cap, or of no size, is refused by the
+ * send itself: it neither asks nor counts.
+ */
+struct LongSendPlan
+{
+    /** The bytes of the files that go. */
+    qint64 bytes = 0;
+    /** The largest of them. */
+    qint64 largest = 0;
+    /** Whether every one of them fits a personal chat. */
+    bool fitsPerson = true;
+
+    /** Whether the send asks first (longSendAsks). */
+    bool asks() const;
+};
+
+LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 personCap);
+
 } // namespace LargeFiles
 } // namespace Air

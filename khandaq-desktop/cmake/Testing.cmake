@@ -380,6 +380,8 @@ auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 14, desktop part 2): the question before a long send to a group, with sparse files.
+auto_test(widget grouplongsend "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction, and what is seen.

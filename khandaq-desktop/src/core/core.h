@@ -116,6 +116,12 @@ public:
         qint64 neededBytes = 0;
         qint64 freeBytes = -1;
     };
+    /** KHANDAQ (task 14, desktop part 2): who a file into a group goes to now (groupSendPace). */
+    struct GroupSendPace
+    {
+        int members = 1;
+        bool relayed = false;
+    };
 
     static ToxCorePtr makeToxCore(const QByteArray& savedata, const ICoreSettings& settings,
                                   IBootstrapListGenerator& bootstrapNodes, ToxCoreErrors* err = nullptr);
@@ -597,10 +603,17 @@ public slots:
      * assembly is made from what its entry knows, and its sender asked for it, the whole of it while
      * nothing of it is here (packet 0x14 of 44 bytes, which every client answers); then it comes as
      * a file whose BEGIN came. Its sender serves it while it keeps it. Not started for a file over
-     * the v1 cap, one with no room, or one whose sender toxcore does not know.
+     * the cap (one over 200 MiB comes as v2), one with no room, or one whose sender toxcore does
+     * not know.
      */
     GroupFileFetch fetchGroupFile(int groupnumber, const ToxPk& sender, const QByteArray& fileId,
                                   const QString& fileName, qint64 fileSize);
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the members a file into the
+     * group goes to now, at least one, and whether one of them is reached over a relay: the pace
+     * the question before a long send counts with (Air::LargeFiles::longSendSeconds).
+     */
+    GroupSendPace groupSendPace(int groupnumber) const;
     /**
      * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member: what came of it goes
      * with its scratch file, none of it is asked for, and its BEGIN and chunks are dropped in this

@@ -109,6 +109,11 @@ public:
     /** The ids of the rows shown now, in their order. */
     QStringList shownIds() const;
     void focusSearch();
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): one chat at a time, and no
+     * comment (Send in a personal chat): a click moves the mark (Air::oneChatTap).
+     */
+    void setOneChat(bool one);
 
 signals:
     /** A chat was chosen or no longer is: Send counts them. */
@@ -134,6 +139,7 @@ private:
     QVector<Air::ForwardChat> ordered;
     QString privateOf;
     QStringList chosen;
+    bool oneChat = false;
     QString query;
     QHash<QString, AirChatPickerRow*> rowsById;
     AirTextField* search = nullptr;

@@ -166,6 +166,13 @@ public:
      */
     virtual QString forwardRefusal(bool withFiles) const;
     /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): files another chat sends
+     * here instead (Send in a personal chat, on the question before a long send to a group): as
+     * Send over their list sends them, with its checks, its words and its sound, an album as one
+     * and the caption after them (sendPreparedAlbum).
+     */
+    void sendFilesFrom(const QStringList& paths, const QString& caption, bool asAlbum);
+    /**
      * KHANDAQ (inbox #122): whether a message of this chat a forward took is still there, read at
      * Send: not deleted since, and its files still on this device.
      */

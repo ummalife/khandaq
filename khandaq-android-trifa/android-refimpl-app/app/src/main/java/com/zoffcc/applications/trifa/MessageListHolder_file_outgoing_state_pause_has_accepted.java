@@ -241,7 +241,7 @@ public class MessageListHolder_file_outgoing_state_pause_has_accepted extends Re
             {
                 if (event.getAction() == MotionEvent.ACTION_DOWN)
                 {
-                    AlertDialog.Builder builder = new AlertDialog.Builder(v.getContext());
+                    AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(v.getContext());
                     builder.setTitle(
                             v.getContext().getString(R.string.MessageListHolder_file_outgoing_cancel_ft_title));
                     builder.setMessage(

@@ -201,7 +201,7 @@ public class ProfileDetailsActivity extends AirScreenActivity
         final ScrollView scroll = new ScrollView(this);
         scroll.addView(choices, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                              ViewGroup.LayoutParams.WRAP_CONTENT));
-        final AlertDialog dialog = new AlertDialog.Builder(this)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
                 .setTitle(R.string.pd_timeout_title)
                 .setView(scroll)
                 .setNegativeButton(R.string.cancel, null)

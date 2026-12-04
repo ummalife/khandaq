@@ -510,7 +510,7 @@ public class ProfileContentFragment extends Fragment
         final View logoutRow = view.findViewById(R.id.profile_logout_row);
         if (logoutRow != null)
         {
-            logoutRow.setOnClickListener(v -> new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            logoutRow.setOnClickListener(v -> new ScreenshotGuard.DialogBuilder(requireContext())
                     .setMessage(R.string.profile_logout_confirm)
                     .setPositiveButton(R.string.profile_logout, (d, w) -> performLogout())
                     .setNegativeButton(android.R.string.cancel, null)
@@ -534,7 +534,7 @@ public class ProfileContentFragment extends Fragment
         profile_icon_remove.setOnClickListener(v -> {
             try
             {
-                AlertDialog ad = new AlertDialog.Builder(v.getContext()).
+                AlertDialog ad = new ScreenshotGuard.DialogBuilder(v.getContext()).
                         setNegativeButton(R.string.MainActivity_no_button, new DialogInterface.OnClickListener()
                         {
                             public void onClick(DialogInterface dialog, int id)
@@ -809,7 +809,7 @@ public class ProfileContentFragment extends Fragment
             }
             final CharSequence[] choices = {getString(R.string.air_you_photo_choose),
                                             getString(R.string.air_you_photo_remove)};
-            final AlertDialog dialog = new AlertDialog.Builder(requireContext()).setItems(choices, (d, which) -> {
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext()).setItems(choices, (d, which) -> {
                 if (which == 0)
                 {
                     launchAvatarPicker();

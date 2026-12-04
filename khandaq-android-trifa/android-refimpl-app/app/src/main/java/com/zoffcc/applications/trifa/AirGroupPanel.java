@@ -848,7 +848,7 @@ final class AirGroupPanel
         {
             items[i] = askLine(activity, moderators.get(i), now);
         }
-        new AlertDialog.Builder(activity).setTitle(activity.getString(
+        new ScreenshotGuard.DialogBuilder(activity).setTitle(activity.getString(
                 s.right.asksFounder() ? R.string.air_group_ask_founder : R.string.air_group_ask_moderator))
                 .setItems(items, (dialog, which) -> {
                     final AirGroupModel.Member member = moderators.get(which);

@@ -4995,7 +4995,7 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
         else
         {
-            AlertDialog.Builder builder = new AlertDialog.Builder(view.getContext());
+            AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(view.getContext());
             builder.setTitle(R.string.group_video_join_title);
             builder.setMessage(R.string.group_video_join_message);
 

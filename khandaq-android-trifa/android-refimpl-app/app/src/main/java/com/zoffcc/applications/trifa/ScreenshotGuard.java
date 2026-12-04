@@ -2,11 +2,16 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,6 +23,11 @@ import java.lang.ref.WeakReference;
  * from one place. Each screen is marked when it is made, from the setting itself, so the first screen after a start
  * is covered as every other one; a change reaches the screen in front at once and the others when they come back.
  * The lock screen is always kept out of screenshots and screen recordings.
+ * <p>
+ * KHANDAQ (task 18, A12b): a dialog, a sheet and a popup are windows of their own, which the mark of the screen under
+ * them does not cover: each is marked as the screen it opens over. The dialogs of AlertDialog.Builder are made by
+ * DialogBuilder and PlatformDialogBuilder, which mark them in create(); a sheet and a plain dialog are marked where
+ * they are made, a popup once it is shown.
  */
 final class ScreenshotGuard
 {
@@ -37,6 +47,115 @@ final class ScreenshotGuard
     static boolean wantsSecure(@NonNull final Class<?> screen, @NonNull final SharedPreferences prefs)
     {
         return PinActivity.class.isAssignableFrom(screen) || prefs.getBoolean(PREF_KEY, false);
+    }
+
+    /** Whether what opens in this context is kept out of screenshots: as the screen it opens over, else the setting. */
+    static boolean wantsSecure(@NonNull final Context context)
+    {
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        final Activity screen = screenOf(context);
+        return screen != null ? wantsSecure(screen.getClass(), prefs) : prefs.getBoolean(PREF_KEY, false);
+    }
+
+    @Nullable
+    private static Activity screenOf(@Nullable Context context)
+    {
+        while (context instanceof ContextWrapper)
+        {
+            if (context instanceof Activity)
+            {
+                return (Activity) context;
+            }
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** Marks or clears the window of a dialog or a sheet, before or after it is shown. */
+    static void mark(@NonNull final Dialog dialog)
+    {
+        final Window window = dialog.getWindow();
+        if (window == null)
+        {
+            return;
+        }
+        if (wantsSecure(dialog.getContext()))
+        {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+        else
+        {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
+
+    /** Marks or clears the window of a popup; it has one only once it is shown, so this is called after that. */
+    static void mark(@NonNull final PopupWindow popup)
+    {
+        final View content = popup.getContentView();
+        if (content == null || !popup.isShowing())
+        {
+            return;
+        }
+        final View root = content.getRootView();
+        if (!(root.getLayoutParams() instanceof WindowManager.LayoutParams))
+        {
+            return;
+        }
+        final WindowManager.LayoutParams params = (WindowManager.LayoutParams) root.getLayoutParams();
+        final boolean secure = wantsSecure(content.getContext());
+        if (secure == ((params.flags & WindowManager.LayoutParams.FLAG_SECURE) != 0))
+        {
+            return;
+        }
+        if (secure)
+        {
+            params.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+        }
+        else
+        {
+            params.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+        }
+        final WindowManager windows = (WindowManager) content.getContext().getSystemService(Context.WINDOW_SERVICE);
+        if (windows != null)
+        {
+            windows.updateViewLayout(root, params);
+        }
+    }
+
+    /** AlertDialog.Builder (AndroidX) whose dialog is marked when it is made, by create() and by show(). */
+    static final class DialogBuilder extends androidx.appcompat.app.AlertDialog.Builder
+    {
+        DialogBuilder(@NonNull final Context context)
+        {
+            super(context);
+        }
+
+        @NonNull
+        @Override
+        public androidx.appcompat.app.AlertDialog create()
+        {
+            final androidx.appcompat.app.AlertDialog dialog = super.create();
+            mark(dialog);
+            return dialog;
+        }
+    }
+
+    /** AlertDialog.Builder of the platform whose dialog is marked when it is made, by create() and by show(). */
+    static final class PlatformDialogBuilder extends android.app.AlertDialog.Builder
+    {
+        PlatformDialogBuilder(final Context context)
+        {
+            super(context);
+        }
+
+        @Override
+        public android.app.AlertDialog create()
+        {
+            final android.app.AlertDialog dialog = super.create();
+            mark(dialog);
+            return dialog;
+        }
     }
 
     /** Marks or clears the window of a screen by wantsSecure. */

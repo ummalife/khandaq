@@ -368,7 +368,7 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
         }
         final String url = url2;
 
-        final AlertDialog.Builder builder = new AlertDialog.Builder(this.context);
+        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this.context);
         builder.setMessage(url).setTitle(title).
                 setCancelable(false).
                 setPositiveButton("OK", new DialogInterface.OnClickListener()
@@ -399,7 +399,7 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
 
     private void showDialog_email(final Context c, final String title, final String email_addr)
     {
-        final AlertDialog.Builder builder = new AlertDialog.Builder(this.context);
+        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this.context);
         builder.setMessage(email_addr).setTitle(title).
                 setCancelable(false).
                 setPositiveButton("OK", new DialogInterface.OnClickListener()
@@ -434,7 +434,7 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
 
     private void showDialog_tox(final Context c, final String title, final String toxid)
     {
-        final AlertDialog.Builder builder = new AlertDialog.Builder(this.context);
+        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this.context);
         builder.setMessage(toxid.toUpperCase()).setTitle(title).
                 setCancelable(false).
                 setPositiveButton("OK", new DialogInterface.OnClickListener()

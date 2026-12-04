@@ -469,7 +469,7 @@ public class MaintenanceActivity extends AppCompatActivity implements StrongBuil
             {
                 try
                 {
-                    AlertDialog.Builder builder = new AlertDialog.Builder(this_context);
+                    AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this_context);
                     builder.setTitle(R.string.maintenance_report_bug_title);
                     builder.setMessage(R.string.maintenance_report_bug_message);
 
@@ -611,7 +611,7 @@ public class MaintenanceActivity extends AppCompatActivity implements StrongBuil
             @Override
             public void onClick(View v)
             {
-                new androidx.appcompat.app.AlertDialog.Builder(MaintenanceActivity.this)
+                new ScreenshotGuard.DialogBuilder(MaintenanceActivity.this)
                         .setTitle(R.string.restore_password_title)
                         .setMessage(R.string.restore_confirm)
                         .setNegativeButton(android.R.string.cancel, null)

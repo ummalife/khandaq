@@ -436,7 +436,7 @@ public class ToolbarActionMode implements ActionMode.Callback
 
         try
         {
-            new androidx.appcompat.app.AlertDialog.Builder(context).setItems(items,
+            new ScreenshotGuard.DialogBuilder(context).setItems(items,
                     new android.content.DialogInterface.OnClickListener()
                     {
                         @Override

@@ -103,7 +103,7 @@ public final class HelperCall
                                                                       final Runnable callWithoutVideo)
     {
         final boolean microphone = hasMicrophonePermission(activity);
-        final androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(
+        final androidx.appcompat.app.AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(
                 activity).setTitle(microphone ? R.string.air_call_camera_title : R.string.air_call_mic_title)
                          .setMessage(microphone ? R.string.air_call_camera_message : R.string.air_call_mic_message)
                          .setNegativeButton(R.string.air_call_cancel, null);

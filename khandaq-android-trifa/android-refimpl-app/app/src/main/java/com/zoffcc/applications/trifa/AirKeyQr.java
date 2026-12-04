@@ -102,7 +102,7 @@ final class AirKeyQr
         box.setPaddingRelative(boxSide, res.getDimensionPixelSize(R.dimen.kq_space_8), boxSide, 0);
         box.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                 .setTitle(heading)
                 .setView(box)
                 .setPositiveButton(R.string.MainActivity_button_ok, null)

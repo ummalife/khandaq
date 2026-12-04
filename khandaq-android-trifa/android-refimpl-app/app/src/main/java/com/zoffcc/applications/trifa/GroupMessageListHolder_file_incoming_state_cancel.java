@@ -932,7 +932,7 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         }
         final String url = url2;
 
-        final androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this.context);
+        final androidx.appcompat.app.AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this.context);
         builder.setMessage(url).setTitle(title).
                 setCancelable(false).
                 setPositiveButton("OK", new DialogInterface.OnClickListener()
@@ -963,7 +963,7 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
 
     private void showDialog_email(final Context c, final String title, final String email_addr)
     {
-        final androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this.context);
+        final androidx.appcompat.app.AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this.context);
         builder.setMessage(email_addr).setTitle(title).
                 setCancelable(false).
                 setPositiveButton("OK", new DialogInterface.OnClickListener()
@@ -998,7 +998,7 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
 
     private void showDialog_tox(final Context c, final String title, final String toxid)
     {
-        final androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this.context);
+        final androidx.appcompat.app.AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(this.context);
         builder.setMessage(toxid.toUpperCase()).setTitle(title).
                 setCancelable(false).
                 setPositiveButton("OK", new DialogInterface.OnClickListener()

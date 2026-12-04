@@ -259,7 +259,7 @@ final class PasswordBackupHelper
         box.setPadding(pad, pad / 2, pad, 0);
         final EditText pass = passwordField(activity, activity.getString(R.string.restore_password_enter));
         box.addView(pass);
-        new AlertDialog.Builder(activity)
+        new ScreenshotGuard.DialogBuilder(activity)
                 .setTitle(R.string.restore_password_title)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (d, w) ->
@@ -349,7 +349,7 @@ final class PasswordBackupHelper
                 {
                     try { stagedDb.delete(); stagedVfs.delete(); } catch (Exception ignored) {}
                     scrub(passphrase);
-                    new AlertDialog.Builder(activity)
+                    new ScreenshotGuard.DialogBuilder(activity)
                             .setTitle(R.string.restore_password_title)
                             .setMessage(activity.getString(R.string.restore_failed) + "\n"
                                     + (finalError != null ? finalError : ""))

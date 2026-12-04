@@ -43,6 +43,8 @@ final class AirQrFullScreen
         }
         final Resources res = activity.getResources();
         final Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        // KHANDAQ (task 18, A12b): Block screenshots covers the code as the screen under it.
+        ScreenshotGuard.mark(dialog);
         final int margin = res.getDimensionPixelSize(R.dimen.kq_space_24);
         final LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);

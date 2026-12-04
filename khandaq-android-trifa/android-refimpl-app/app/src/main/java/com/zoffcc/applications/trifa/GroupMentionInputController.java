@@ -266,6 +266,8 @@ final class GroupMentionInputController
                     View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
             final int popupHeight = content.getMeasuredHeight();
             popupWindow.showAsDropDown(anchorView, 0, -(anchorView.getHeight() + popupHeight));
+            // KHANDAQ (task 18, A12b): Block screenshots covers the list of members as the screen under it.
+            ScreenshotGuard.mark(popupWindow);
         });
     }
 

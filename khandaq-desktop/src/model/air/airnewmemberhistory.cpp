@@ -563,6 +563,26 @@ int accept(bool sessionOpen, bool fromServer, qint64 since, qint64 nowSeconds, q
                                                                                   : acceptDrop;
 }
 
+bool qaSkipsRecentSync(bool debugBuild, const QByteArray& value)
+{
+    return debugBuild && !value.isEmpty() && value != QByteArrayLiteral("0");
+}
+
+bool qaSkipsRecentSyncHere()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    return qaSkipsRecentSync(debugBuild, qgetenv(qaNoRecentSyncVariable));
+}
+
+int acceptOfNoServeHere()
+{
+    return qaSkipsRecentSyncHere() ? acceptDrop : acceptToday;
+}
+
 Request next(const Request& current, int status, int got, qint64 newest, int answerRows,
              qint64 coverFrom, int servesDone, int probesDone)
 {

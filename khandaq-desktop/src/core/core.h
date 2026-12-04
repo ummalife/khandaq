@@ -1081,7 +1081,8 @@ private:
      * KHANDAQ (0.2.63): asks the member with this key for the history of a public group (0x01),
      * at the pace of Air::HistoryRequestPace; the phones serve it as texts (0x02) and files
      * (0x03). Not while we, or they, only observe: toxcore carries no custom packet of an
-     * observer. Called with coreLoopLock held.
+     * observer, nor in a Debug run with Air::NewMemberHistory::qaNoRecentSyncVariable set (QA).
+     * Called with coreLoopLock held.
      */
     void requestGroupHistory(uint32_t groupId, const ToxPk& peerPk);
     /**
@@ -1094,7 +1095,9 @@ private:
      * relayer, of that time (rule 27): Air::NewMemberHistory::acceptSession, acceptDrop, or
      * acceptToday when no serve of the group is open or relayer is not its server. A row taken
      * under the session's window that would pass its own bounds (500 rows, 8 MiB, rule 30) is
-     * dropped too. Called with coreLoopLock held.
+     * dropped too, and so is one no serve takes in a Debug run with
+     * Air::NewMemberHistory::qaNoRecentSyncVariable set (acceptOfNoServeHere, QA). Called with
+     * coreLoopLock held.
      */
     int historySessionAccepts(uint32_t groupId, const ToxPk& relayer, qint64 time, qint64 bytes);
     /** A row historySessionAccepts took was kept: counted, and told. With coreLoopLock held. */

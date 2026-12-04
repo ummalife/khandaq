@@ -30,7 +30,6 @@
 class AirAttachmentsPanel;
 class AirButton;
 class AirPathPicture;
-class AirSwitch;
 class AirTile;
 class QBoxLayout;
 class QLabel;
@@ -85,7 +84,11 @@ public:
 
 signals:
     void renameRequested();
-    void muteChanged(bool muted);
+    /**
+     * KHANDAQ (task 19C, CNT-14): Mute notifications was clicked; the chat opens its menu, the one of
+     * the list and of the bell (AirMuteMenu), at globalPos.
+     */
+    void notificationsMenuRequested(const QPoint& globalPos);
     void verifiedChanged(bool verified);
     /** Remove was confirmed: the contact and the conversation go from this device. */
     void removeRequested();
@@ -118,8 +121,7 @@ private:
 
     QLabel* notifyTitle = nullptr;
     QLabel* noWake = nullptr;
-    QLabel* muteLabel = nullptr;
-    AirSwitch* muteSwitch = nullptr;
+    AirButton* muteButton = nullptr;
     QLabel* mutedNote = nullptr;
 
     QLabel* verifyTitle = nullptr;

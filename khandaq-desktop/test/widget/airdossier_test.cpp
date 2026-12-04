@@ -22,6 +22,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airattachmentspanel.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 
@@ -129,6 +130,7 @@ private slots:
     void copyIsTheWholeIdOnceItIsKnown();
     void noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline();
     void theDossierSaysTheLinkAndTheKeyOnceAndNoDay();
+    void muteNotificationsOpensTheMenuOfTheBell();
 
 private:
     DirectOpens directOpens;
@@ -402,6 +404,52 @@ void TestAirDossier::theDossierSaysTheLinkAndTheKeyOnceAndNoDay()
     QCOMPARE(shown(AirStrings::text(Text::DossierLinkTitle)), 1);
     QCOMPARE(shown(AirStrings::text(Text::DossierLinkRelay)), 1);
     QCOMPARE(shown(AirStrings::text(Text::DossierKeyTitle)), 1);
+}
+
+/**
+ * KHANDAQ (task 19C, CNT-14): Notifications in the dossier is Mute notifications, which asks the
+ * chat for the menu of the list and of the bell, in place of a switch that only muted for good;
+ * the line under it says while the conversation is muted.
+ */
+void TestAirDossier::muteNotificationsOpensTheMenuOfTheBell()
+{
+    using AirStrings::Text;
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirDossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    dossier->setInfo(info);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    dossier->open();
+
+    QVERIFY(dossier->findChildren<AirSwitch*>().isEmpty());
+    auto* const mute = dossier->findChild<AirButton*>(QStringLiteral("dossierNotifications"));
+    if (!mute) {
+        QFAIL("The dossier has no Mute notifications");
+    }
+    QCOMPARE(mute->text(), AirStrings::text(Text::MuteNotifications));
+    const auto noteShown = [dossier] {
+        for (const QLabel* const label : dossier->findChildren<QLabel*>()) {
+            if (label->text() == AirStrings::text(Text::DossierMutedNote)) {
+                return label->isVisibleTo(dossier);
+            }
+        }
+        return false;
+    };
+    QVERIFY(!noteShown());
+
+    QSignalSpy asked(dossier, &AirDossier::notificationsMenuRequested);
+    mute->click();
+    QCOMPARE(asked.count(), 1);
+    // Under the button, where its menu opens.
+    const QPoint at = asked.at(0).at(0).toPoint();
+    QCOMPARE(at, mute->mapToGlobal(QPoint(0, mute->height())));
+
+    info.muted = true;
+    dossier->setInfo(info);
+    QVERIFY(noteShown());
 }
 
 int main(int argc, char* argv[])

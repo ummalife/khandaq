@@ -123,17 +123,15 @@ AirDossier::AirDossier(QWidget* parent)
 
     left->addStretch();
 
-    // Notifications: whether they reach the person, and mute.
+    // Notifications: whether they reach the person, and mute. KHANDAQ (task 19C, CNT-14): Mute
+    // notifications opens the menu of the list and of the bell, as the phones' dossiers do, in
+    // place of a switch that could only mute for good.
     body = section(right, &notifyTitle);
     noWake = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(noWake);
-    auto* const muteRow = new QHBoxLayout();
-    muteRow->setContentsMargins(0, Space::s4, 0, 0);
-    muteLabel = makeLabel(TextRole::Body, Color::Ink, pageWidget, false);
-    muteSwitch = new AirSwitch(pageWidget);
-    muteRow->addWidget(muteLabel, 1);
-    muteRow->addWidget(muteSwitch);
-    body->addLayout(muteRow);
+    muteButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    muteButton->setObjectName(QStringLiteral("dossierNotifications"));
+    body->addWidget(muteButton, 0, Qt::AlignLeading);
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(mutedNote);
 
@@ -204,10 +202,8 @@ AirDossier::AirDossier(QWidget* parent)
             &AirAttachmentsPanel::openOnFiles);
     connect(attachmentsPanel, &AirAttachmentsPanel::fileOpenRequested, this,
             &AirDossier::fileOpenRequested);
-    connect(muteSwitch, &AirSwitch::toggled, this, [this](bool muted) {
-        info.muted = muted;
-        mutedNote->setVisible(muted);
-        emit muteChanged(muted);
+    connect(muteButton, &AirButton::clicked, this, [this] {
+        emit notificationsMenuRequested(muteButton->mapToGlobal(QPoint(0, muteButton->height())));
     });
     connect(verifyButton, &AirButton::clicked, this, [this] {
         if (!info.verifiedDate.isEmpty()) {
@@ -284,8 +280,7 @@ void AirDossier::retranslate()
     linkTitle->setText(AirStrings::text(Text::DossierLinkTitle));
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
     noWake->setText(AirStrings::text(Text::DossierNoWake));
-    muteLabel->setText(AirStrings::text(Text::DossierMute));
-    muteSwitch->setAccessibleName(muteLabel->text());
+    muteButton->setText(AirStrings::text(Text::MuteNotifications));
     mutedNote->setText(AirStrings::text(Text::DossierMutedNote));
     verifyTitle->setText(AirStrings::text(Text::DossierVerifyTitle));
     verifyMessage->setText(AirStrings::text(Text::VerifyMessage));
@@ -326,7 +321,6 @@ void AirDossier::restyle()
         {linkText, TextRole::Caption, Color::Ink2},
         {notifyTitle, TextRole::Label, Color::Ink3},
         {noWake, TextRole::Caption, Color::Ink2},
-        {muteLabel, TextRole::Body, Color::Ink},
         {mutedNote, TextRole::Caption, Color::Ink2},
         {verifyTitle, TextRole::Label, Color::Ink3},
         {verifyText, TextRole::Caption, Color::Ink2},
@@ -367,8 +361,6 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
         break;
     }
 
-    const QSignalBlocker blocker(muteSwitch);
-    muteSwitch->setChecked(info.muted);
     mutedNote->setVisible(info.muted);
 
     const bool verified = !info.verifiedDate.isEmpty();

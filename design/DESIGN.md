@@ -571,7 +571,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
 - **Dossier:** unfolds from the top under the bar in 440 ms while the conversation dims, the chevron
   turns; the same tap, a swipe up at its end, the dimmed area or the escape gesture close it.
   Sections: name and status with Rename; Link (direct or through a relay, drawn as a path), the one
-  place of the link; Notifications with Mute; Key verification, which points to the key below it; Key
+  place of the link; Notifications with Mute notifications, the menu of the list and the bell (on the
+  desktop since task 19C, CNT-14); Key verification, which points to the key below it; Key
   in groups of four with Copy key and QR code, the only place the key shows; Files; Clear history,
   which takes the messages and their files from this device only and keeps the contact (task 19C,
   CNT-12); then Block and Remove. All three ask first, the verb in the danger colour. Last day (the

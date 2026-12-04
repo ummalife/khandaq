@@ -76,6 +76,7 @@
 #include <QClipboard>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QMenu>
 #include <QMimeData>
 #include <QPushButton>
 #include <QRandomGenerator>
@@ -250,10 +251,14 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(headWidget, &ChatFormHeader::dossierToggled, this, &ChatForm::toggleDossier);
     connect(dossier, &AirDossier::openChanged, headWidget, &ChatFormHeader::setDossierOpen);
     connect(dossier, &AirDossier::renameRequested, this, &ChatForm::beginRename);
-    connect(dossier, &AirDossier::muteChanged, this, [this](bool muted) {
-        if (airLocal) {
-            airLocal->setMuted(f->getPublicKey(), muted);
+    // KHANDAQ (task 19C, CNT-14): Mute notifications in the dossier opens the menu of the bell.
+    connect(dossier, &AirDossier::notificationsMenuRequested, this, [this](const QPoint& globalPos) {
+        if (!airLocal) {
+            return;
         }
+        QMenu muteMenu(dossier);
+        AirMuteMenu::fill(muteMenu, AirMuteMenu::Chat{airLocal, f->getPublicKey()}, dossier);
+        muteMenu.exec(globalPos);
     });
     connect(dossier, &AirDossier::verifiedChanged, this, [this](bool verified) {
         if (airLocal) {

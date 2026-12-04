@@ -47,6 +47,8 @@
     <string name="air_pref_open_out_summary">Полученный файл открывается прямо в другом приложении, без сохранения на телефон. Вредоносное приложение тогда сможет прочитать и другие файлы, которые Khandaq хранит в зашифрованном виде.</string>
     <string name="air_pref_screen_off_title">Гасить экран у уха</string>
     <string name="air_pref_screen_off_summary">Во время голосового звонка экран гаснет, когда телефон у уха. Если потом он не включается, выключите это: экран будет только становиться пустым.</string>
+    <string name="air_pref_echo_title">Подавление эха</string>
+    <string name="air_pref_echo_summary">Убирает звук вашего динамика из микрофона, чтобы собеседник не слышал сам себя. Действует со следующего звонка.</string>
     <string name="air_pref_auto_level_title">Автоуровень микрофона</string>
     <string name="air_pref_auto_level_summary">В звонках тихий голос автоматически становится громче. Если звук искажается, выключите это.</string>
     <string name="air_pref_mic_boost_title">Усиление микрофона</string>

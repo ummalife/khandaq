@@ -205,12 +205,18 @@
 
         <SwitchPreference
             android:defaultValue="true"
+            android:key="aec_active"
+            android:summary="@string/air_pref_echo_summary"
+            android:title="@string/air_pref_echo_title" />
+
+        <SwitchPreference
+            android:defaultValue="true"
             android:key="gainprocessing_active"
             android:summary="@string/air_pref_auto_level_summary"
             android:title="@string/air_pref_auto_level_title" />
 
         <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="rnnoise_active"
             android:summary="@string/air_pref_noise_summary"
             android:title="@string/air_pref_noise_title" />

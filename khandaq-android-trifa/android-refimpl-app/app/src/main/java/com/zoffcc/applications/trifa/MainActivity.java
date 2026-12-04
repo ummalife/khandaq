@@ -538,6 +538,7 @@ public class MainActivity extends AppCompatActivity
     static int FRAME_SIZE_FIXED = 40; // this is only for recording audio!
     static int PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED; // !! 120 seems to work also !!
     static boolean PREF__X_zoom_incoming_video = false;
+    /** KHANDAQ (calls, CALL-05): Settings > Calls, Echo cancellation ("aec_active"), read when a call starts. */
     static boolean PREF__use_software_aec = true;
     static boolean PREF__allow_screen_off_in_audio_call = true;
     static boolean PREF__use_H264_hw_encoding = false;
@@ -577,7 +578,7 @@ public class MainActivity extends AppCompatActivity
     static int PREF__ngc_audio_samplerate = 48000;
     static int PREF__ngc_audio_channels = 1;
     static boolean PREF__gainprocessing_active = true;
-    static boolean PREF__rnnoise_active = false;
+    static boolean PREF__rnnoise_active = true;
     static boolean PREF__trust_all_webcerts = false; // HINT: !!be careful with this option!!
 
     static String versionName = "";
@@ -1455,12 +1456,22 @@ public class MainActivity extends AppCompatActivity
 
         try
         {
-            PREF__rnnoise_active = settings.getBoolean("rnnoise_active", false);
+            PREF__rnnoise_active = settings.getBoolean("rnnoise_active", true);
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__rnnoise_active = false;
+            PREF__rnnoise_active = true;
+        }
+
+        try
+        {
+            PREF__use_software_aec = settings.getBoolean("aec_active", true);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            PREF__use_software_aec = true;
         }
 
         //    PREF__use_camera_x = false;
@@ -4469,12 +4480,22 @@ public class MainActivity extends AppCompatActivity
 
         try
         {
-            PREF__rnnoise_active = settings.getBoolean("rnnoise_active", false);
+            PREF__rnnoise_active = settings.getBoolean("rnnoise_active", true);
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__rnnoise_active = false;
+            PREF__rnnoise_active = true;
+        }
+
+        try
+        {
+            PREF__use_software_aec = settings.getBoolean("aec_active", true);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            PREF__use_software_aec = true;
         }
         if (PREF__rnnoise_active)
         {

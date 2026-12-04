@@ -2420,9 +2420,12 @@ Chats (03.12.2026).
   The row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size,
   108 or 96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
-  200 % (`type-scale.android-steps`). The desktop's message font dialog goes: a chosen system font becomes our
-  family for its script, its pixel size the nearest message size (by Sizes, against 14.5 px at M); the interface
-  scale stays as it is. iOS has nothing to migrate.
+  200 % (`type-scale.android-steps`). The desktop's message font dialog goes: the pixel size of a chosen font
+  becomes the nearest message size (by Sizes, against 14.5 px at M), and its family is dropped by design, whatever
+  it was ("Times" at 18 px becomes XL in Plex): the faces of message text are ours, chosen per script under "Font
+  per script". The key it was kept in (`Appearance/messageFont` of the profile, `Chat/chatMessageFont` of
+  khandaq.ini before 0.2.98) is read once and not written again by the profile. The interface scale stays as it
+  is. iOS has nothing to migrate.
 
 ### Sync between devices
 

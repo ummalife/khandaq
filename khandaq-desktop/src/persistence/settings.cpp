@@ -24,6 +24,7 @@
 #include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
+#include "src/model/air/airtypescale.h"
 #include "src/nexus.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/profilelocker.h"
@@ -32,6 +33,7 @@
 #include "src/persistence/personalsettingsupgrader.h"
 #include "src/persistence/smileypack.h"
 #include "src/platform/interfacescale.h"
+#include "src/widget/air/airtokens.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #ifdef QTOX_PLATFORM_EXT
@@ -48,6 +50,7 @@
 #include <QErrorMessage>
 #include <QFile>
 #include <QFont>
+#include <QFontInfo>
 #include <QList>
 #include <QLocale>
 #include <QMutexLocker>
@@ -343,9 +346,9 @@ void Settings::loadGlobal()
 
     s.beginGroup("Chat");
     {
-        // KHANDAQ (task 16): the message font belongs to each profile too, as the mode.
+        // KHANDAQ (task 16): the message font of before belongs to each profile too, as the mode;
+        // a profile turns it into its message size (stage 4, loadPersonal).
         legacyChatMessageFont = s.value("chatMessageFont");
-        chatMessageFont = Style::getFont(Style::Font::Big);
     }
     s.endGroup();
 
@@ -718,20 +721,26 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         AppearanceDocument stored;
         const bool kept = stored.read(ps.value("document").toString().toUtf8());
         appearance = stored;
-        const QFont appFont = Style::getFont(Style::Font::Big);
+        // KHANDAQ (task 16, stage 4): a message font chosen before stage 4, kept beside the
+        // document or in khandaq.ini, becomes the message size nearest to its pixels; its family
+        // is dropped (design/DESIGN.md, "Migration").
+        QVariant chosenFont;
         if (kept) {
             themeMode = themeModeOf(appearance.mode());
-            // Kept beside the document only when it is not the app's, until stage 4 turns it
-            // into the type of the document.
-            const QVariant font = ps.value("messageFont");
-            chatMessageFont = font.isValid() ? font.value<QFont>() : appFont;
+            chosenFont = ps.value("messageFont");
         } else if (newProfile) {
             themeMode = ThemeMode::System;
-            chatMessageFont = appFont;
         } else {
             themeMode = legacyThemeModeOf(legacyThemeMode, themeColor);
-            chatMessageFont =
-                legacyChatMessageFont.isValid() ? legacyChatMessageFont.value<QFont>() : appFont;
+            chosenFont = legacyChatMessageFont;
+        }
+        if (!appearance.hasMessageSize()) {
+            const double size = messageSizeOfChosenFont(chosenFont);
+            if (size != AppearanceDocument::Text().messageSize) {
+                AppearanceDocument::Text text = appearance.text();
+                text.messageSize = size;
+                appearance.setText(text);
+            }
         }
         const auto densityBefore = compactBefore ? AppearanceDocument::Density::Compact
                                                  : AppearanceDocument::Density::Regular;
@@ -804,7 +813,6 @@ void Settings::leaveProfileAppearance()
     {
         QMutexLocker locker{&bigLock};
         themeMode = ThemeMode::System;
-        chatMessageFont = Style::getFont(Style::Font::Big);
         appearance = AppearanceDocument();
     }
     announceAppearance(before);
@@ -813,7 +821,7 @@ void Settings::leaveProfileAppearance()
 Settings::AppearanceInForce Settings::appearanceInForce() const
 {
     QMutexLocker locker{&bigLock};
-    return AppearanceInForce{themeMode, chatMessageFont, compactLayout};
+    return AppearanceInForce{themeMode, appearance.text(), compactLayout};
 }
 
 void Settings::announceAppearance(const AppearanceInForce& before)
@@ -822,8 +830,8 @@ void Settings::announceAppearance(const AppearanceInForce& before)
     if (now.mode != before.mode) {
         emit themeModeChanged(static_cast<int>(now.mode));
     }
-    if (now.messageFont != before.messageFont) {
-        emit chatMessageFontChanged(now.messageFont);
+    if (now.text != before.text) {
+        emit messageTextChanged();
     }
     if (now.compact != before.compact) {
         emit compactLayoutChanged(now.compact);
@@ -1086,17 +1094,15 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     }
     ps.endGroup();
 
-    // KHANDAQ (task 16): the appearance of the profile, its document and the message font the
-    // desktop keeps beside it while it is not the app's.
+    // KHANDAQ (task 16): the appearance of the profile, its document. The message font kept
+    // beside it before stage 4 is its message size now (loadPersonal); the file is written anew,
+    // so the old key goes.
     ps.beginGroup("Appearance");
     {
         appearance.setMode(documentModeOf(themeMode));
         appearance.setDensity(compactLayout ? AppearanceDocument::Density::Compact
                                             : AppearanceDocument::Density::Regular);
         ps.setValue("document", QString::fromUtf8(appearance.toJson()));
-        if (chatMessageFont != Style::getFont(Style::Font::Big)) {
-            ps.setValue("messageFont", chatMessageFont);
-        }
     }
     ps.endGroup();
 
@@ -1823,17 +1829,44 @@ void Settings::setMaxAutoAcceptSize(size_t size)
     }
 }
 
-const QFont& Settings::getChatMessageFont() const
+AppearanceDocument::Text Settings::getMessageText() const
 {
     QMutexLocker locker(&bigLock);
-    return chatMessageFont;
+    return appearance.text();
 }
 
-void Settings::setChatMessageFont(const QFont& font)
+void Settings::setMessageText(const AppearanceDocument::Text& text)
 {
-    if (setVal(chatMessageFont, font)) {
-        emit chatMessageFontChanged(font);
+    {
+        QMutexLocker locker(&bigLock);
+        if (appearance.text() == text) {
+            return;
+        }
+        appearance.setText(text);
     }
+    emit messageTextChanged();
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): the message size of a font chosen in the dialog of before: the
+ * nearest to its pixels, against the body at M (14.5). None chosen, or the app's own, is M.
+ */
+double Settings::messageSizeOfChosenFont(const QVariant& chosen)
+{
+    if (!chosen.isValid() || !chosen.canConvert<QFont>()) {
+        return AppearanceDocument::Text().messageSize;
+    }
+    const QFont font = chosen.value<QFont>();
+    if (font == Style::getFont(Style::Font::Big)) {
+        return AppearanceDocument::Text().messageSize;
+    }
+    const double pixels = font.pixelSize() > 0 ? font.pixelSize() : QFontInfo(font).pixelSize();
+    if (pixels <= 0) {
+        return AppearanceDocument::Text().messageSize;
+    }
+    const AirTokens::TypeStyle& body =
+        AirTokens::desktopType[static_cast<int>(AirTokens::TextRole::Body)];
+    return Air::TypeScale::fromPixelSize(pixels, body.pixelSize);
 }
 
 void Settings::setWidgetData(const QString& uniqueName, const QByteArray& data)

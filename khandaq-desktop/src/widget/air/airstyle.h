@@ -84,6 +84,13 @@ public:
      */
     QFont font(AirTokens::TextRole role, const QString& arabic) const;
     /**
+     * KHANDAQ (task 16, stage 4): message text at the person's settings (design/DESIGN.md, "Font
+     * settings"): the body role at the message size, times the scale of the interface, never above
+     * the clamp of message text (48 pixels of the screen; interfaceScale 1.0 is 100 %), and one
+     * step heavier with Heavier.
+     */
+    QFont messageFont(double messageSize, bool heavier, double interfaceScale = 1.0) const;
+    /**
      * The families of people's words for a choice for Arabic in a direction, in the order of tokens.json
      * cascade.chains (right to left is the Arabic-first order); the system's fallback comes after them.
      */

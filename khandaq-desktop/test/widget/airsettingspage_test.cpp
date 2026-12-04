@@ -316,10 +316,11 @@ void TestAirSettingsPage::namesTheSectionsAsThePhonesDoInEveryLanguage()
 
 void TestAirSettingsPage::eachSectionHoldsItsOwnRows()
 {
-    // Appearance keeps the look, the sizes and the message font (task 16); how chats show messages
-    // is in Chats, Group system messages first, as on the phones (SET-08).
+    // Appearance keeps the look and the sizes (task 16; the message font of the dialog went in
+    // stage 4, its size is the message size); how chats show messages is in Chats, Group system
+    // messages first, as on the phones (SET-08).
     const QStringList appearance = wordsIn(QStringLiteral("appearance"));
-    QVERIFY(appearance.contains(QStringLiteral("Message font")));
+    QVERIFY(!appearance.contains(QStringLiteral("Message font")));
     QVERIFY(appearance.contains(QStringLiteral("Chat list")));
     for (const QString& moved :
          {QStringLiteral("Conversations"), QStringLiteral("Group system messages"),

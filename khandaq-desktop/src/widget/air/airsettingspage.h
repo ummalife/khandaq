@@ -226,11 +226,9 @@ private:
     void openLanguageMenu(QWidget* anchor);
     /** The interface size: stored at once, in force after a restart, which it offers. */
     void openInterfaceSizeMenu(QWidget* anchor);
-    void openFontMenu(QWidget* anchor);
     void openSmileyMenu(QWidget* anchor);
     /** The sets of chat sounds, the chosen one marked: a pick is kept and heard once. */
     void openSoundSetMenu(QWidget* anchor);
-    void chooseChatFont();
     void chooseDownloadFolder();
     void askHistoryErase();
     void askImport();

@@ -62,8 +62,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDialog>
-#include <QFontInfo>
 #include <QGraphicsOpacityEffect>
 #include <QKeyEvent>
 #include <QLabel>
@@ -1204,20 +1202,6 @@ void AirSettingsPage::buildAppearance()
                        ? QString()
                        : AirStrings::text(Text::SettingsInterfaceSizeLater);
         });
-    // KHANDAQ (task 19C, SET-06): the message font stays here, with the sizes; how chats show
-    // messages is in Chats (DESIGN.md, "Settings on the phone").
-    menuRow(
-        look, words(Text::SettingsFont),
-        [this] {
-            const QFont font = settings.getChatMessageFont();
-            if (font == Style::getFont(Style::Font::Big)) {
-                return AirStrings::text(Text::SettingsFontApp);
-            }
-            return AirStrings::text(Text::SettingsFontValue)
-                .arg(font.family())
-                .arg(AirStrings::appNumber(QFontInfo(font).pixelSize()));
-        },
-        [this](QWidget* anchor) { openFontMenu(anchor); });
     segmentRow(
         look, words(Text::SettingsList),
         {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
@@ -1280,18 +1264,18 @@ void AirSettingsPage::buildChats()
         },
         [this](QWidget* anchor) { openSmileyMenu(anchor); }, nullptr, smileySample);
     const auto showSmileySample = [this, smileySample] {
-        // The font of the messages, as ChatMessage::bodyFont() makes it: the font of the app, or
-        // the one chosen in Appearance.
-        const QFont chosen = settings.getChatMessageFont();
+        // The font of the messages, as ChatMessage::bodyFont() makes it: the message size and
+        // Heavier of the profile (task 16, stage 4).
+        const AppearanceDocument::Text text = settings.getMessageText();
         smileySample->setSet(settings.getSmileyPack(), settings.getEmojiFontPointSize(),
-                             chosen == Style::getFont(Style::Font::Big) ? air().font(TextRole::Body)
-                                                                        : chosen);
+                             air().messageFont(text.messageSize, text.heavier,
+                                               InterfaceScale::inForce() / 100.0));
     };
     readers.push_back(showSmileySample);
     // The size is kept when its field is left, and the font is chosen in a dialog: neither reads
     // the page again.
     connect(&settings, &Settings::emojiFontPointSizeChanged, smileySample, showSmileySample);
-    connect(&settings, &Settings::chatMessageFontChanged, smileySample, showSmileySample);
+    connect(&settings, &Settings::messageTextChanged, smileySample, showSmileySample);
     QWidget* const sizeRow = numberRow(
         smileys, words(Text::SettingsSmileySize), words(Text::SettingsPixels),
         QStringLiteral("settingsSmileySize"), smileySizeMin, smileySizeMax,
@@ -1432,31 +1416,6 @@ void AirSettingsPage::openInterfaceSizeMenu(QWidget* anchor)
                        });
 }
 
-void AirSettingsPage::openFontMenu(QWidget* anchor)
-{
-    QMenu menu(anchor);
-    QActionGroup* const choices = choiceGroup(menu);
-    const bool asApp = settings.getChatMessageFont() == Style::getFont(Style::Font::Big);
-    QAction* const appFont = choices->addAction(AirStrings::text(Text::SettingsFontApp));
-    appFont->setCheckable(true);
-    appFont->setChecked(asApp);
-    QAction* const another = choices->addAction(AirStrings::text(Text::SettingsFontChoose));
-    another->setCheckable(true);
-    another->setChecked(!asApp);
-    menu.addActions(choices->actions());
-    const QPointer<AirSettingsPage> self(this);
-    QAction* const chosen = menu.exec(menuPoint(anchor));
-    if (!self || !chosen) {
-        return;
-    }
-    if (chosen == appFont) {
-        settings.setChatMessageFont(Style::getFont(Style::Font::Big));
-        refresh();
-    } else {
-        chooseChatFont();
-    }
-}
-
 void AirSettingsPage::openSmileyMenu(QWidget* anchor)
 {
     QMenu menu(anchor);
@@ -1474,22 +1433,6 @@ void AirSettingsPage::openSmileyMenu(QWidget* anchor)
         return;
     }
     settings.setSmileyPack(chosen->data().toString());
-    refresh();
-}
-
-void AirSettingsPage::chooseChatFont()
-{
-    const QPointer<AirSettingsPage> self(this);
-    bool ok = false;
-    const QFont chosen = QFontDialog::getFont(&ok, settings.getChatMessageFont(), window(),
-                                              AirStrings::text(Text::SettingsFont));
-    if (!self || !ok) {
-        return;
-    }
-    // Kept by its size in pixels, as the old Appearance tab kept it.
-    QFont font = chosen;
-    font.setPixelSize(std::max(1, QFontInfo(chosen).pixelSize()));
-    settings.setChatMessageFont(font);
     refresh();
 }
 

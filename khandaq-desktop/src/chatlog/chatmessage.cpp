@@ -34,7 +34,9 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airtypescale.h"
 #include "src/net/locationmaploader.h"
+#include "src/platform/interfacescale.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/style.h"
@@ -130,11 +132,11 @@ const SmileyPack* reactionPictures(const SmileyPack& smileyPack, const Settings&
 
 QFont ChatMessage::bodyFont(Settings& settings)
 {
-    const QFont chosen = settings.getChatMessageFont();
-    if (chosen == Style::getFont(Style::Font::Big)) {
-        return AirStyle::instance().font(AirTokens::TextRole::Body);
-    }
-    return chosen;
+    // KHANDAQ (task 16, stage 4): the message size and Heavier of the profile, the clamp counted
+    // in the pixels the scale of the interface draws.
+    const AppearanceDocument::Text text = settings.getMessageText();
+    return AirStyle::instance().messageFont(text.messageSize, text.heavier,
+                                            InterfaceScale::inForce() / 100.0);
 }
 
 ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QString& sender,
@@ -240,6 +242,8 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
         new Text(documentCache, settings, style, text, bodyFont(settings), false,
                  type == ACTION ? QString("%1 %2").arg(sender, words) : words, textType);
     body->setDocumentMargin(0);
+    // KHANDAQ (task 16, stage 4): the line spacing of the profile, on the words of the message.
+    body->setLineSpacing(Air::TypeScale::lineMultiple(settings.getMessageText().spacing));
     // KHANDAQ (owner, 28.11.2026): each paragraph by its own direction, as on the phones: an
     // Arabic one stands at the right in an English interface, and its time goes under it, as the
     // last line has no room left at its end (ChatLine::layoutAir).
@@ -461,7 +465,7 @@ ChatMessage::Ptr ChatMessage::createTypingNotification(DocumentCache& documentCa
 {
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
 
-    QFont baseFont = settings.getChatMessageFont();
+    QFont baseFont = bodyFont(settings);
 
     // Note: "[user]..." is just a placeholder. The actual text is set in
     // ChatForm::setFriendTyping()
@@ -490,7 +494,7 @@ ChatMessage::Ptr ChatMessage::createBusyNotification(DocumentCache& documentCach
         Settings& settings, Style& style)
 {
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
-    QFont baseFont = settings.getChatMessageFont();
+    QFont baseFont = bodyFont(settings);
     baseFont.setPixelSize(baseFont.pixelSize() + 2);
     baseFont.setBold(true);
 

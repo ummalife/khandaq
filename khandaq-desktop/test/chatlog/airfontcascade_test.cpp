@@ -24,6 +24,7 @@
 // come out of a text layout in the face the vectors name, read from the QRawFont of each glyph run.
 
 #include "src/chatlog/content/airlabel.h"
+#include "src/model/air/airtypescale.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 
@@ -156,6 +157,7 @@ private slots:
     void aTallerFaceMakesTheLineTaller();
     void theLineFollowsTheWordsAndTheDirection();
     void theRoleOfAnAuthorIsMeasuredWithTheName();
+    void messageTextTakesItsSizeAndHeavierAndTheClamp();
 };
 
 void TestAirFontCascade::cleanup()
@@ -308,6 +310,29 @@ void TestAirFontCascade::theRoleOfAnAuthorIsMeasuredWithTheName()
     QVERIFY(name.setRole(QString()));
     name.setWidth(400);
     QCOMPARE(name.boundingRect().height(), own);
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): message text is the body at the message size, one step heavier with
+ * Heavier, and never above 48 pixels of the screen, the scale of the interface counted.
+ */
+void TestAirFontCascade::messageTextTakesItsSizeAndHeavierAndTheClamp()
+{
+    const QFont body = AirStyle::instance().font(TextRole::Body);
+    const QFont usual = AirStyle::instance().messageFont(1.0, false);
+    QCOMPARE(usual.family(), body.family());
+    QCOMPARE(usual.pointSizeF(), body.pointSizeF());
+    QCOMPARE(usual.weight(), body.weight());
+    QCOMPARE(AirStyle::instance().messageFont(1.0, true).weight(),
+             Air::TypeScale::heavier(body.weight()));
+    // Twice the body, 29 pixels, in an interface of 100 %; 24 of 200 %, so 48 of the screen.
+    const qreal pointsPerPixel = body.pointSizeF() / 14.5;
+    const auto pixels = [pointsPerPixel](const QFont& font) {
+        return qRound(font.pointSizeF() / pointsPerPixel);
+    };
+    QCOMPARE(pixels(AirStyle::instance().messageFont(2.0, false)), 29);
+    QCOMPARE(pixels(AirStyle::instance().messageFont(2.0, false, 2.0)), 24);
+    QCOMPARE(pixels(AirStyle::instance().messageFont(1.0, false, 2.0)), 15);
 }
 
 int main(int argc, char* argv[])

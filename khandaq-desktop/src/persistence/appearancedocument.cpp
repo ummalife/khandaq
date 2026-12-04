@@ -31,6 +31,23 @@ const QLatin1String versionKey{"version"};
 const int version = 1;
 const QLatin1String modeKey{"mode"};
 const QLatin1String densityKey{"density"};
+const QLatin1String typeKey{"type"};
+const QLatin1String messageKey{"message"};
+const QLatin1String weightKey{"weight"};
+const QLatin1String spacingKey{"spacing"};
+
+QString spacingName(AppearanceDocument::Spacing spacing)
+{
+    switch (spacing) {
+    case AppearanceDocument::Spacing::Compact:
+        return QStringLiteral("compact");
+    case AppearanceDocument::Spacing::Relaxed:
+        return QStringLiteral("relaxed");
+    case AppearanceDocument::Spacing::Normal:
+        break;
+    }
+    return QStringLiteral("normal");
+}
 
 QString modeName(AppearanceDocument::Mode mode)
 {
@@ -107,4 +124,54 @@ void AppearanceDocument::setDensity(Density density)
     if (!object.contains(densityKey) || this->density(density) != density) {
         object.insert(densityKey, densityName(density));
     }
+}
+
+bool AppearanceDocument::Text::operator==(const Text& other) const
+{
+    return messageSize == other.messageSize && heavier == other.heavier && spacing == other.spacing;
+}
+
+bool AppearanceDocument::Text::operator!=(const Text& other) const
+{
+    return !(*this == other);
+}
+
+bool AppearanceDocument::hasMessageSize() const
+{
+    return object.value(typeKey).toObject().value(messageKey).isDouble();
+}
+
+AppearanceDocument::Text AppearanceDocument::text() const
+{
+    const QJsonObject type = object.value(typeKey).toObject();
+    Text text;
+    if (type.value(messageKey).isDouble()) {
+        text.messageSize =
+            Air::TypeScale::size(type.value(messageKey).toDouble(), Air::TypeScale::Kind::Message);
+    }
+    text.heavier = type.value(weightKey).toString() == QLatin1String("heavier");
+    const QString spacing = type.value(spacingKey).toString();
+    for (const Spacing known : {Spacing::Compact, Spacing::Relaxed}) {
+        if (spacing == spacingName(known)) {
+            text.spacing = known;
+        }
+    }
+    return text;
+}
+
+void AppearanceDocument::setText(const Text& text)
+{
+    QJsonObject type = object.value(typeKey).toObject();
+    const Text now = this->text();
+    if (!type.contains(messageKey) || now.messageSize != text.messageSize) {
+        type.insert(messageKey, text.messageSize);
+    }
+    if (!type.contains(weightKey) || now.heavier != text.heavier) {
+        type.insert(weightKey,
+                    text.heavier ? QStringLiteral("heavier") : QStringLiteral("regular"));
+    }
+    if (!type.contains(spacingKey) || now.spacing != text.spacing) {
+        type.insert(spacingKey, spacingName(text.spacing));
+    }
+    object.insert(typeKey, type);
 }

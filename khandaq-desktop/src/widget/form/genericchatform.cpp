@@ -237,7 +237,7 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
 
     // settings
     connect(&settings, &Settings::emojiFontPointSizeChanged, chatWidget, &ChatWidget::forceRelayout);
-    connect(&settings, &Settings::chatMessageFontChanged, this, &GenericChatForm::onChatMessageFontChanged);
+    connect(&settings, &Settings::messageTextChanged, this, &GenericChatForm::onMessageTextChanged);
 
     takesReplies = chatWidgetKind(chat) != ChatWidget::Kind::Notes;
     quotePreview = new ChatQuotePreview(this);
@@ -1498,14 +1498,14 @@ void GenericChatForm::focusInput()
     msgEdit->setFocus();
 }
 
-void GenericChatForm::onChatMessageFontChanged(const QFont& font)
+void GenericChatForm::onMessageTextChanged()
 {
-    // chat log
+    // KHANDAQ (task 16, stage 4): the log in the new size, weight and spacing; the message editor
+    // in the same type as the log.
+    const QFont font = ChatMessage::bodyFont(settings);
     chatWidget->fontChanged(font);
     chatWidget->forceRelayout();
-    // message editor: the same type as the log
-    std::ignore = font;
-    msgEdit->setFont(ChatMessage::bodyFont(settings));
+    msgEdit->setFont(font);
 }
 
 void GenericChatForm::setColorizedNames(bool enable)

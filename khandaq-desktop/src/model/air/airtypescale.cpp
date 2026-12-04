@@ -111,6 +111,14 @@ double linePx(double defaultLine, double defaultPx, double px, Spacing spacing)
     return rounded(defaultLine * (px / defaultPx) * (ratio / T::lineNormal));
 }
 
+double lineMultiple(Spacing spacing)
+{
+    const double ratio = spacing == Spacing::Compact   ? T::lineCompact
+                         : spacing == Spacing::Relaxed ? T::lineRelaxed
+                                                       : T::lineNormal;
+    return ratio / T::lineNormal;
+}
+
 int heavier(int weight)
 {
     for (const T::Heavier& pair : T::heavier) {

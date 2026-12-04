@@ -89,6 +89,7 @@ private slots:
     void pixelsAndLinesAreThoseOfTheVectors();
     void theLargestSizeWithTheLargestScaleIsTheClamp();
     void heavierAndTheOldDialogAreThoseOfTheVectors();
+    void theLineSpacingIsItsRatioToNormal();
 };
 
 void TestAirTypeScale::sizesAreThoseOfTheVectors()
@@ -170,6 +171,14 @@ void TestAirTypeScale::heavierAndTheOldDialogAreThoseOfTheVectors()
                                item.value(QStringLiteral("base")).toDouble()),
                  item.value(QStringLiteral("factor")).toDouble());
     }
+}
+
+/** KHANDAQ (task 16, stage 4): Compact and Relaxed as multiples of Normal, the face's own line. */
+void TestAirTypeScale::theLineSpacingIsItsRatioToNormal()
+{
+    QCOMPARE(Air::TypeScale::lineMultiple(Air::TypeScale::Spacing::Normal), 1.0);
+    QCOMPARE(Air::TypeScale::lineMultiple(Air::TypeScale::Spacing::Compact), 1.25 / 1.375);
+    QCOMPARE(Air::TypeScale::lineMultiple(Air::TypeScale::Spacing::Relaxed), 1.5 / 1.375);
 }
 
 QTEST_GUILESS_MAIN(TestAirTypeScale)

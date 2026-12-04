@@ -19,6 +19,7 @@
 
 #include "airstyle.h"
 
+#include "src/model/air/airtypescale.h"
 #include "src/persistence/settings.h"
 #include "src/platform/systemappearance.h"
 #include "src/widget/style.h"
@@ -161,6 +162,21 @@ QColor AirStyle::tone(int index) const
 QFont AirStyle::font(AirTokens::TextRole role) const
 {
     return font(role, QStringLiteral("plex"));
+}
+
+QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceScale) const
+{
+    const AirTokens::TypeStyle& body =
+        AirTokens::desktopType[static_cast<int>(AirTokens::TextRole::Body)];
+    QFont result = font(AirTokens::TextRole::Body);
+    // The clamp is of the pixels drawn: the scale of the interface multiplies the logical ones.
+    const double scale = interfaceScale > 0.0 ? interfaceScale : 1.0;
+    result.setPointSizeF(
+        pointsFromPixels(Air::TypeScale::messagePx(body.pixelSize, messageSize, scale) / scale));
+    if (heavier) {
+        result.setWeight(Air::TypeScale::heavier(body.weight));
+    }
+    return result;
 }
 
 QStringList AirStyle::wordFamilies(const QString& arabic, Qt::LayoutDirection direction)

@@ -1354,6 +1354,12 @@
 "air_settings_debug" = "Отладка";
 "air_settings_group_events_detail" = "Кто вошёл, вышел и сменил имя";
 "air_settings_preview" = "Показывать текст сообщений";
+/* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
+"air_settings_notify" = "Уведомлять о новых сообщениях";
+"air_settings_notification_sound" = "Звук";
+"air_settings_system_on" = "Вкл.";
+"air_settings_system_off" = "Выкл.";
+"air_settings_notify_system_note" = "Уведомления Khandaq включает и выключает iOS: нажатие откроет их страницу в её настройках.";
 "air_settings_preview_note" = "Текст сообщений и имена файлов видны на заблокированном экране. Без них уведомление скажет только «Новое сообщение».";
 "air_settings_chat_sounds" = "Звуки в чате";
 "air_settings_chat_sounds_note" = "Звук при отправке и получении сообщения в открытом чате";

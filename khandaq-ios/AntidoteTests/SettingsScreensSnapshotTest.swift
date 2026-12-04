@@ -86,7 +86,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testNotifications() {
         let controller = AirNotificationsController()
-        host(controller, size: CGSize(width: 390, height: 420), style: .light)
+        // The system state is pinned: the simulator's own would make the picture depend on it.
+        controller.readSystemState = { $0(SystemNotificationState(authorization: .authorized, sound: .enabled)) }
+        host(controller, size: CGSize(width: 390, height: 560), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

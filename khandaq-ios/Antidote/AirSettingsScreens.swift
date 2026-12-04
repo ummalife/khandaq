@@ -4,6 +4,7 @@
 
 import SnapKit
 import UIKit
+import UserNotifications
 
 // Settings screens of the redesign (E18): Settings lists its sections by task and each opens a screen
 // of its own. KHANDAQ (task 19C, SET-06): Appearance, Notifications, Sounds, Privacy, Chats, Data and storage, Calls,
@@ -122,17 +123,113 @@ enum AirLanguageSheet {
 /// G-29): Sounds is a section of its own, as on Android and the desktop.
 final class AirNotificationsController: AirScrollController {
     private let userDefaults = UserDefaultsManager()
+    /// KHANDAQ (task 19C, NOT-05): the system's state of Khandaq's notifications, read now; and how its page of
+    /// the settings opens. This phone's, or a test's own.
+    var readSystemState: (@escaping (SystemNotificationState) -> Void) -> Void = SystemNotificationState.read
+    var openURL: (URL) -> Void = { UIApplication.shared.open($0) }
+    private(set) lazy var notifyRow = AirSettingRow(title: String(localized: "air_settings_notify"))
+    private(set) lazy var soundRow = AirSettingRow(title: String(localized: "air_settings_notification_sound"))
+    private var activeObserver: NSObjectProtocol?
+
+    deinit {
+        if let activeObserver = activeObserver {
+            NotificationCenter.default.removeObserver(activeObserver)
+        }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "air_settings_notifications")
         view.accessibilityIdentifier = "settings.notifications.screen"
+        // KHANDAQ (task 19C, NOT-05): Notify about new messages and Sound, as on Android and the desktop. On iOS the
+        // system owns them: the rows say what it allows Khandaq now and open its page of the settings, and they are
+        // read again when the app comes back from there.
+        notifyRow.accessibilityIdentifier = "settings.notify"
+        soundRow.accessibilityIdentifier = "settings.notification-sound"
+        for row in [notifyRow, soundRow] {
+            row.onTap { [weak self] in
+                self?.openURL(SystemNotificationState.settingsURL())
+            }
+        }
+        addSection(nil, rows: [notifyRow, soundRow], note: String(localized: "air_settings_notify_system_note"))
         let preview = AirSettingRow.toggle(title: String(localized: "air_settings_preview"),
                                            isOn: userDefaults.showNotificationPreview,
                                            identifier: "settings.preview") { [weak self] on in
             self?.userDefaults.showNotificationPreview = on
         }
         addSection(nil, rows: [preview], note: String(localized: "air_settings_preview_note"))
+        activeObserver = NotificationCenter.default.addObserver(forName: .UIApplicationDidBecomeActive,
+                                                                object: nil, queue: .main) { [weak self] _ in
+            self?.refreshSystemState()
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshSystemState()
+    }
+
+    func refreshSystemState() {
+        readSystemState { [weak self] state in
+            self?.show(state)
+        }
+    }
+
+    private func show(_ state: SystemNotificationState) {
+        notifyRow.setValue(String(localized: state.notify ? "air_settings_system_on" : "air_settings_system_off"))
+        soundRow.setValue(String(localized: state.sound ? "air_settings_system_on" : "air_settings_system_off"))
+    }
+}
+
+/// KHANDAQ (task 19C, NOT-05): what the system allows Khandaq's notifications now. iOS owns the switches: an app can
+/// read them and open its own page of the settings, but not change them.
+struct SystemNotificationState: Equatable {
+    let notify: Bool
+    let sound: Bool
+
+    /// Notifications are on while the system lets the app notify at all; their sound only then.
+    init(authorization: UNAuthorizationStatus, sound: UNNotificationSetting) {
+        switch authorization {
+        case .authorized, .provisional, .ephemeral:
+            notify = true
+        case .denied, .notDetermined:
+            notify = false
+        @unknown default:
+            notify = false
+        }
+        self.sound = notify && sound == .enabled
+    }
+
+    /// The state now, read from the notification center and handed on the main queue.
+    static func read(_ done: @escaping (SystemNotificationState) -> Void) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let state = SystemNotificationState(authorization: settings.authorizationStatus, sound: settings.soundSetting)
+            DispatchQueue.main.async {
+                done(state)
+            }
+        }
+    }
+
+    /// The page of the settings to open: the app's notifications from iOS 16, else the app's own page.
+    static func settingsURLString(notificationPageExists: Bool) -> String {
+        guard notificationPageExists else {
+            return UIApplicationOpenSettingsURLString
+        }
+        if #available(iOS 16.0, *) {
+            return UIApplicationOpenNotificationSettingsURLString
+        }
+        return UIApplicationOpenSettingsURLString
+    }
+
+    static func settingsURL() -> URL {
+        let exists: Bool
+        if #available(iOS 16.0, *) {
+            exists = true
+        }
+        else {
+            exists = false
+        }
+        return URL(string: settingsURLString(notificationPageExists: exists))!
     }
 }
 

@@ -1352,6 +1352,12 @@
 "air_settings_debug" = "Debugging";
 "air_settings_group_events_detail" = "Who joined, left or changed their name";
 "air_settings_preview" = "Show message text";
+/* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
+"air_settings_notify" = "Notify about new messages";
+"air_settings_notification_sound" = "Sound";
+"air_settings_system_on" = "On";
+"air_settings_system_off" = "Off";
+"air_settings_notify_system_note" = "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.";
 "air_settings_preview_note" = "Message text and file names show on the lock screen. Turned off, a notification says only “New message”.";
 "air_settings_chat_sounds" = "Sounds in chat";
 "air_settings_chat_sounds_note" = "A sound when you send or receive a message in an open chat";

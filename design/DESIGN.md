@@ -1022,8 +1022,10 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **The segment** is a sunken track with the chosen option raised and outlined by a hairline. When the
   options no longer fit on one line (a long translation, the accessibility text sizes) they stand one
   under another at full width.
-- **Notifications:** Show message text, with what it means: "Message text and file names show on the
-  lock screen. Turned off, a notification says only "New message"."
+- **Notifications:** Notify about new messages and Sound, then Show message text, with what it means:
+  "Message text and file names show on the lock screen. Turned off, a notification says only "New
+  message"." On iOS the first two show what the system allows and open its page of the settings: the
+  system owns an app's notifications there (task 19C, NOT-05).
 - **Profile transfer:** Export profile and Import profile with what the file carries: "The profile file
   holds your ID and contacts. Chat history stays on this device." Import asks first, because it logs
   out of this profile, which then waits for its password.

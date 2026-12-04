@@ -348,6 +348,26 @@ class AirGroupModelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (UX-1, NET-01): while our own node is not online nobody gets a message now, and the list of an invite-only
+    /// group is headed as the members, to whoever may write too, as on every client (docs/MEMBERS.md). The open dossier
+    /// follows our node.
+    func testWithOurNodeNotOnlineTheDossierHeadsItsListAsTheMembers() throws {
+        let world = try dossierWorld(privacy: .private, role: .user)
+        world.dossier.loadViewIfNeeded()
+        let heading = { (self.view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text }
+        XCTAssertEqual(heading(), "Who gets a message now")
+        for state in [AirNetworkState.offline, .connecting, .restricted, .relay] {
+            AirSelfNetwork.update(state)
+            let title = state.isOnline ? "Who gets a message now" : "Members"
+            // A wait of its own, which ends: what does not come leaves nothing polling after the test.
+            let deadline = Date(timeIntervalSinceNow: 3)
+            while heading() != title, Date() < deadline {
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+            }
+            XCTAssertEqual(heading(), title, "our node \(state)")
+        }
+    }
+
     /// toxcore refuses an observer's private messages (gc_send_private_message returns -5 while your role
     /// is observer), whatever the voice state: an observer has no one to ask inside the group and cannot
     /// answer a moderator's private message. A member where only the moderators or the founder write

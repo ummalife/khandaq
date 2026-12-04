@@ -1245,7 +1245,7 @@ struct AirDossierContent {
 }
 
 /// The contact dossier, unfolded from the header over the conversation: the link, the last day, the
-/// notifications, the key check and the key itself, then "Block" and "Remove". Sections run in one
+/// notifications, the key check and the key itself, then "Clear history", "Block" and "Remove". Sections run in one
 /// column; the panel scrolls when it is taller than the screen.
 final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     var onClose: (() -> Void)?
@@ -1255,6 +1255,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     var onShowQR: (() -> Void)?
     var onRename: (() -> Void)?
     var onAttachments: (() -> Void)?
+    /// KHANDAQ (task 19C, CNT-12): Clear history, which asks first.
+    var onClearHistory: (() -> Void)?
     var onRemove: (() -> Void)?
     var onBlock: (() -> Void)?
 
@@ -1432,6 +1434,13 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         attachments.accessibilityIdentifier = "air.chat.dossier.attachments"
         attachments.addTarget(self, action: #selector(attachmentsTapped), for: .touchUpInside)
         content.addArrangedSubview(section(title: String(localized: "air_dossier_files_title"), views: [leadingAligned(attachments)]))
+
+        // KHANDAQ (task 19C, CNT-12): Clear history, as a group's dossier has it: this device's messages of the
+        // conversation go, the contact stays and the other person keeps theirs. It asks first.
+        let clear = AirButton(style: .danger, title: String(localized: "air_dossier_clear_history"))
+        clear.accessibilityIdentifier = "air.chat.dossier.clear"
+        clear.addTarget(self, action: #selector(clearHistoryTapped), for: .touchUpInside)
+        content.addArrangedSubview(leadingAligned(clear))
 
         // Block is this device's own: the contact goes the way "Remove" takes it and requests from the key
         // stop showing (AirBlockGuard); nothing is sent to the other side.
@@ -1679,6 +1688,10 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
     @objc private func attachmentsTapped() {
         onAttachments?()
+    }
+
+    @objc private func clearHistoryTapped() {
+        onClearHistory?()
     }
 
     @objc private func removeTapped() {

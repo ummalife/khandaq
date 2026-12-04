@@ -4853,6 +4853,9 @@ extension ChatPrivateController {
             }
             self.delegate?.chatPrivateControllerShowAttachments(self, forChat: self.chat)
         }
+        dossier.onClearHistory = { [weak self] in
+            self?.confirmClearHistory()
+        }
         dossier.onRemove = { [weak self] in
             self?.confirmContactRemoval()
         }
@@ -4902,6 +4905,23 @@ extension ChatPrivateController {
             _ = self?.navigationController?.popViewController(animated: true)
         })
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    /// KHANDAQ (task 19C, CNT-12): Clear history, as in a group's dossier: asked from below, the verb in the danger
+    /// colour; then the messages of the conversation and their files go from this device, as Delete all messages
+    /// takes them. The contact stays and nothing is sent: the other person keeps theirs.
+    fileprivate func confirmClearHistory() {
+        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_clear_history_title"),
+                                     message: String(localized: "air_dossier_clear_history_message"),
+                                     verb: String(localized: "air_dossier_clear_history"),
+                                     source: view) { [weak self] in
+            guard let self = self, !self.chat.isInvalidated else {
+                return
+            }
+            self.closeDossier()
+            self.submanagerChats.removeAllMessages(in: self.chat, removeChat: false)
+        }
+        present(sheet, animated: true, completion: nil)
     }
 
     fileprivate func confirmContactRemoval() {

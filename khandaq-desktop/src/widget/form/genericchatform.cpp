@@ -688,8 +688,13 @@ void GenericChatForm::onChatContextMenuRequested(QPoint pos)
     if (reacts) {
         // Ours is checked: choosing it again takes it back.
         const QString own = ownReactionOn(chatLog.at(entry));
+        // KHANDAQ (task 19C, SET-03): no faces while living beings are hidden
+        // (Air::quickReactions).
+        const bool hideLiving = settings.getHideLivingEmoji();
         for (QAction* const reaction : reactMenu->actions()) {
             reaction->setChecked(reaction->data().toString() == own);
+            reaction->setVisible(!hideLiving
+                                 || !Air::isLivingQuickReaction(reaction->data().toString()));
         }
     }
     prepareChatMenu(pos);

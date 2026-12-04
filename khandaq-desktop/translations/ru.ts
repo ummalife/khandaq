@@ -347,6 +347,16 @@
         </translation>
     </message>
     <message>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>Скрыть эмодзи с изображением живого</translation>
+    </message>
+    <message>
+        <source>Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>Убирает из набора лица, людей и животных, а из быстрых реакций лица. Кресты, звёзды, знаки зодиака, черти и ЛГБТ-символика скрыты всегда.</translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>accessible name of your own block at the top</comment>
         <translation>Вы</translation>

@@ -242,6 +242,8 @@ signals:
 
     // ChatView
     void useEmoticonsChanged(bool enabled);
+    /** KHANDAQ (task 19C, SET-03): Hide emoji of living beings was switched. */
+    void hideLivingEmojiChanged(bool enabled);
     void emojiFontPointSizeChanged(int size);
     void dontGroupWindowsChanged(bool enabled);
     void groupchatPositionChanged(bool enabled);
@@ -288,6 +290,13 @@ public:
 
     bool getUseEmoticons() const;
     void setUseEmoticons(bool newValue);
+    /**
+     * KHANDAQ (task 19C, SET-03): Settings, Chats, Hide emoji of living beings, as on the phones:
+     * the picker offers none of the two groups the Android picker drops, and the quick reactions
+     * no faces. Off at first.
+     */
+    bool getHideLivingEmoji() const;
+    void setHideLivingEmoji(bool newValue);
 
     QString getCurrentProfile() const;
     uint32_t getCurrentProfileId() const;
@@ -749,6 +758,7 @@ private:
     bool minimizeToTray;
     bool lightTrayIcon;
     bool useEmoticons;
+    bool hideLivingEmoji = false;
     bool checkUpdates;
     qint64 updateLastCheck = 0;
     /** By the platform key of the manifest. */

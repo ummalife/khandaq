@@ -446,7 +446,7 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
     const QString copiedLink = facts.link;
     auto* const popup = new AirMessagePopup(this);
     if (canReactTo(idx)) {
-        popup->setReactions(Air::quickReactions(), ownReactionOn(item),
+        popup->setReactions(Air::quickReactions(settings.getHideLivingEmoji()), ownReactionOn(item),
                             [this, idx](const QString& emoji) { reactTo(idx, emoji); });
     }
     using MenuAction = AirMessagePopup::Action;
@@ -938,7 +938,8 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
 
     auto* const popup = new AirMessagePopup(this);
     if (canReactTo(first)) {
-        popup->setReactions(Air::quickReactions(), ownReactionOn(chatLog.at(first)),
+        popup->setReactions(Air::quickReactions(settings.getHideLivingEmoji()),
+                            ownReactionOn(chatLog.at(first)),
                             [this, first](const QString& emoji) { reactTo(first, emoji); });
     }
     using MenuAction = AirMessagePopup::Action;

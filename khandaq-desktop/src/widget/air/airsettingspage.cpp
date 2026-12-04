@@ -1239,6 +1239,11 @@ void AirSettingsPage::buildChats()
         chats, words(Text::SettingsGroupEvents), words(Text::SettingsGroupEventsDetail),
         [this] { return settings.getShowGroupJoinLeaveMessages(); },
         [this](bool on) { settings.setShowGroupJoinLeaveMessages(on); });
+    // KHANDAQ (task 19C, SET-03): Hide emoji of living beings, as on the phones.
+    switchRow(
+        chats, words(Text::SettingsHideLivingEmoji), words(Text::SettingsHideLivingEmojiDetail),
+        [this] { return settings.getHideLivingEmoji(); },
+        [this](bool on) { settings.setHideLivingEmoji(on); });
     segmentRow(
         chats, words(Text::SettingsFormatting),
         {words(Text::SettingsFormattingPlain), words(Text::SettingsFormattingMarks),

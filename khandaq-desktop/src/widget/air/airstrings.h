@@ -904,6 +904,8 @@ enum class Text
     SettingsNameColors,
     SettingsGroupEvents,
     SettingsGroupEventsDetail,
+    SettingsHideLivingEmoji,
+    SettingsHideLivingEmojiDetail,
     SettingsSpelling,
     SettingsNotify,
     SettingsPreview,

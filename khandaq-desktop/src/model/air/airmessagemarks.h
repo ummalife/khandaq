@@ -219,6 +219,14 @@ private:
  */
 QStringList quickReactions();
 /**
+ * KHANDAQ (task 19C, SET-03): the quick reactions without the faces (laughing, surprised, crying)
+ * while Hide emoji of living beings is on, as on the phones; the heart, the hands and the fire
+ * stay (the lead, 04.12.2026).
+ */
+QStringList quickReactions(bool hideLivingBeings);
+/** KHANDAQ (task 19C, SET-03): one of the faces of quickReactions, which the switch takes away. */
+bool isLivingQuickReaction(const QString& emoji);
+/**
  * KHANDAQ (0.2.63): who our own reaction is kept under in EntryMarks, the marker the phones keep
  * theirs under. Nobody else's key gives it (LocalStore::hashedKey is hexadecimal).
  */

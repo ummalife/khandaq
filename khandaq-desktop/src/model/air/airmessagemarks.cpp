@@ -608,6 +608,23 @@ QStringList quickReactions()
             QString::fromUtf8("\xF0\x9F\x94\xA5")};
 }
 
+bool isLivingQuickReaction(const QString& emoji)
+{
+    // U+1F602, U+1F62E, U+1F622, as HelperMessageReaction.LIVING_QUICK_REACTIONS.
+    return emoji == QString::fromUtf8("\xF0\x9F\x98\x82")
+           || emoji == QString::fromUtf8("\xF0\x9F\x98\xAE")
+           || emoji == QString::fromUtf8("\xF0\x9F\x98\xA2");
+}
+
+QStringList quickReactions(bool hideLivingBeings)
+{
+    QStringList kept = quickReactions();
+    if (hideLivingBeings) {
+        kept.erase(std::remove_if(kept.begin(), kept.end(), isLivingQuickReaction), kept.end());
+    }
+    return kept;
+}
+
 QString ownReactionActor()
 {
     return QStringLiteral("-OWN-");

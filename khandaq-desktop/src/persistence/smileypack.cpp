@@ -352,6 +352,51 @@ bool isBlockedSequence(const QString& sequence)
 }
 
 /**
+ * KHANDAQ (task 19C, SET-03): the first code point of every emoji, and of each of its skin tones,
+ * of the two groups Android's picker drops while Hide emoji of living beings is on: the categories
+ * Smileys and People and Animals and Nature of com.vanniktech:emoji-google 0.9.0
+ * (KhandaqGoogleEmojiProvider.isLivingBeingCategory), read from the library, 1882 spellings
+ * in all, kept as ranges. A joined sequence begins with its person or its animal. Hearts and the
+ * hands are in that library's Smileys and People, so the picker leaves them out too, as Android's.
+ */
+struct CodePointRange
+{
+    uint first;
+    uint last;
+};
+const CodePointRange LIVING_BEING_STARTS[] = {
+    {0x2618, 0x2618}, {0x261D, 0x261D}, {0x2620, 0x2620}, {0x2639, 0x263A}, {0x26F7, 0x26F7},
+    {0x26F9, 0x26F9}, {0x270A, 0x270D}, {0x2763, 0x2764}, {0x1F331, 0x1F335}, {0x1F337, 0x1F33C},
+    {0x1F33E, 0x1F343}, {0x1F385, 0x1F385}, {0x1F3C2, 0x1F3C4}, {0x1F3C7, 0x1F3C7},
+    {0x1F3CA, 0x1F3CC}, {0x1F3F5, 0x1F3F5}, {0x1F400, 0x1F450}, {0x1F463, 0x1F483},
+    {0x1F485, 0x1F487}, {0x1F48B, 0x1F48C}, {0x1F48F, 0x1F491}, {0x1F493, 0x1F49F},
+    {0x1F4A2, 0x1F4A6}, {0x1F4A8, 0x1F4AF}, {0x1F54A, 0x1F54A}, {0x1F573, 0x1F575},
+    {0x1F577, 0x1F578}, {0x1F57A, 0x1F57A}, {0x1F590, 0x1F590}, {0x1F595, 0x1F596},
+    {0x1F5A4, 0x1F5A4}, {0x1F5E3, 0x1F5E3}, {0x1F5E8, 0x1F5E8}, {0x1F5EF, 0x1F5EF},
+    {0x1F600, 0x1F64F}, {0x1F6A3, 0x1F6A3}, {0x1F6B4, 0x1F6B6}, {0x1F6C0, 0x1F6C0},
+    {0x1F6CC, 0x1F6CC}, {0x1F90D, 0x1F93A}, {0x1F93C, 0x1F93E}, {0x1F940, 0x1F940},
+    {0x1F970, 0x1F971}, {0x1F973, 0x1F976}, {0x1F97A, 0x1F97A}, {0x1F981, 0x1F98F},
+    {0x1F992, 0x1F99D}, {0x1F99F, 0x1F9A2}, {0x1F9A5, 0x1F9A9}, {0x1F9AE, 0x1F9AE},
+    {0x1F9B4, 0x1F9B9}, {0x1F9BB, 0x1F9BB}, {0x1F9BE, 0x1F9BF}, {0x1F9CD, 0x1F9E1},
+};
+
+/**
+ * @brief Whether the text begins with an emoji of LIVING_BEING_STARTS
+ */
+bool startsWithLivingBeing(const QString& text)
+{
+    if (text.isEmpty()) {
+        return false;
+    }
+    int length = 0;
+    const uint first = codePointAt(text, 0, &length);
+    return std::any_of(std::begin(LIVING_BEING_STARTS), std::end(LIVING_BEING_STARTS),
+                       [first](const CodePointRange& range) {
+                           return first >= range.first && first <= range.last;
+                       });
+}
+
+/**
  * @brief Whether the text is one of BLOCKED_SINGLES, in any spelling and any skin tone
  */
 bool isBlockedSingle(const QString& emoticon)
@@ -873,6 +918,15 @@ bool SmileyPack::isOfferedInPicker(const QStringList& emoticonSet)
         }
     }
     return true;
+}
+
+/**
+ * @brief Whether the emoticon, given with all of its spellings, depicts a living being as Android's
+ * picker counts them (LIVING_BEING_STARTS): Hide emoji of living beings leaves it out of the picker
+ */
+bool SmileyPack::depictsLivingBeing(const QStringList& emoticonSet)
+{
+    return std::any_of(emoticonSet.cbegin(), emoticonSet.cend(), startsWithLivingBeing);
 }
 
 /**

@@ -146,6 +146,7 @@ private slots:
     void whoConfirmedOurTextStaysAfterARestart();
     void aGroupReactionNoNewerThanTheNewestChangesNothingAfterARestartToo();
     void ourReactionsOnAMessageGoWithTimesThatGrow();
+    void hideEmojiOfLivingBeingsTakesTheFacesOutOfTheQuickReactions();
 };
 
 void TestAirMessageMarks::friendEdit186IsIdMagicVersionHashTimeAndTheNewText()
@@ -574,6 +575,23 @@ void TestAirMessageMarks::entriesAreKeptUnderTheirConversation()
     QVERIFY(textEntryKey(chat, sender, 1700000000124) != text);
     QVERIFY(fileEntryKey(chat, authorKey) != file);
     QVERIFY(text != file);
+}
+
+/**
+ * KHANDAQ (task 19C, SET-03): with Hide emoji of living beings on, the quick reactions lose the
+ * faces and keep the heart, the hands and the fire, in their order, as on the phones.
+ */
+void TestAirMessageMarks::hideEmojiOfLivingBeingsTakesTheFacesOutOfTheQuickReactions()
+{
+    QCOMPARE(quickReactions(false), quickReactions());
+    const QStringList all = quickReactions();
+    const QStringList kept = quickReactions(true);
+    QCOMPARE(kept, (QStringList{all.at(0), all.at(1), all.at(2), all.at(6)}));
+    for (int i = 3; i <= 5; ++i) {
+        QVERIFY(isLivingQuickReaction(all.at(i)));
+    }
+    QVERIFY(!isLivingQuickReaction(all.at(0)));
+    QVERIFY(!isLivingQuickReaction(all.at(1)));
 }
 
 void TestAirMessageMarks::theQuickReactionsAreTheSevenOfThePhones()

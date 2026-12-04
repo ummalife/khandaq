@@ -28,6 +28,7 @@
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
@@ -334,6 +335,25 @@ void TestAirSettingsPage::eachSectionHoldsItsOwnRows()
     }
     QVERIFY(chats.indexOf(QStringLiteral("Group system messages"))
             < chats.indexOf(QStringLiteral("Text formatting")));
+    // KHANDAQ (task 19C, SET-03): Hide emoji of living beings, after Group system messages, as on
+    // the phones; it is off at first and its switch keeps the choice.
+    const int living = chats.indexOf(QStringLiteral("Hide emoji of living beings"));
+    QVERIFY(living > chats.indexOf(QStringLiteral("Group system messages")));
+    QVERIFY(living < chats.indexOf(QStringLiteral("Text formatting")));
+    AirSwitch* hideLiving = nullptr;
+    for (AirSwitch* const toggle : pane(QStringLiteral("chats"))->findChildren<AirSwitch*>()) {
+        if (toggle->accessibleName() == QStringLiteral("Hide emoji of living beings")) {
+            hideLiving = toggle;
+        }
+    }
+    QVERIFY(hideLiving);
+    const bool before = settings->getHideLivingEmoji();
+    settings->setHideLivingEmoji(false);
+    page->refresh();
+    QVERIFY(!hideLiving->isChecked());
+    hideLiving->click();
+    QVERIFY(settings->getHideLivingEmoji());
+    settings->setHideLivingEmoji(before);
 
     // Download attachments, its limit and its folder in Data and storage, no longer in Network.
     QWidget* const data = pane(QStringLiteral("data"));

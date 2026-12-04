@@ -47,4 +47,9 @@
         <file alias="IBMPlexSansArabic-SemiBold.ttf">font/plex/IBMPlexSansArabic-SemiBold.ttf</file>
         <file alias="OFL.txt">font/plex/OFL.txt</file>
     </qresource>
+    <qresource prefix="/font/naskh">
+        <file alias="NotoNaskhArabic-Regular.ttf">font/naskh/NotoNaskhArabic-Regular.ttf</file>
+        <file alias="NotoNaskhArabic-SemiBold.ttf">font/naskh/NotoNaskhArabic-SemiBold.ttf</file>
+        <file alias="OFL.txt">font/naskh/OFL.txt</file>
+    </qresource>
 </RCC>

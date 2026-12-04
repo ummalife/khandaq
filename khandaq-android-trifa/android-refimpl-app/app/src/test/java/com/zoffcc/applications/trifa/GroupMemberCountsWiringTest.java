@@ -24,8 +24,9 @@ public class GroupMemberCountsWiringTest
         final String read = bare(body(panel, "static Snapshot read(final String groupId)"));
         assertTrue(read.contains("read=HelperGroup.read_members_for_counts(groupId);"));
         assertTrue(read.contains("(display.listed?live:known).add(member);"));
+        // KHANDAQ (UX-1, NET-01): the group's privacy by toxcore's own word; its presence only while our node is online.
         assertTrue(read.contains("GroupMemberCounts.of(AirGroupModel.privacyToShow(toxPrivacy,connected,"
-                                 + "HelperGroup.stored_group_privacy(groupId)),connected,"));
+                                 + "HelperGroup.stored_group_privacy(groupId)),presenceKnown,"));
         assertTrue(read.contains("self,live,known,read.gone,read.own_previous,read.peer_count);"));
         // Not toxcore's saved peers, and the role of a member it does not list comes with the member's row.
         assertFalse(read.contains("count_authoritative_group_members("));
@@ -37,8 +38,10 @@ public class GroupMemberCountsWiringTest
         final String members = bare(body(dossier, "private void showMembers()"));
         assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.current,words);"));
         assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.old,words);"));
-        assertTrue(members.contains("R.string.air_group_members_seen_format,members.size()"));
-        assertTrue(members.contains("note=noteText(reach);"));
+        assertTrue(members.contains("setText(membersHeading,membersTitle(this,s.group,members.size(),writes));"));
+        assertTrue(bare(body(dossier, "static String membersTitle(")).contains(
+                "context.getString(R.string.air_group_members_seen_format,count)"));
+        assertTrue(members.contains("note=noteText(this,s.group);"));
         // The old ones under a heading of their own, which is there only with somebody under it.
         assertTrue(members.contains("if(!old.isEmpty()){AirScreenKit.addSection(membersHolder,"
                                     + "getString(R.string.air_group_members_old),null,"));

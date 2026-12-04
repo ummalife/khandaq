@@ -125,6 +125,15 @@ member), then online first, then, offline, the most recently seen first (no date
 compared as each client compares them today: without regard to case, by the language of the app. The search covers both
 parts, and its threshold counts both.
 
+## Our own node off or connecting
+
+While our own node is not online (no network, connecting, or no connection through this internet), nothing of the
+members' presence is known (NET-01, head-and-field, "Our own node is off or connecting"): the group counts as not
+connected and nobody in it is online, you neither. The header says the state of our node in the words of the Network
+screen in place of any count. The list of an invite-only group is headed "Members" to whoever may write too, not "Who
+gets a message now": nobody gets one then. A public group's list keeps its heading. The note over the list says what the
+line under the field says of our node.
+
 ## Unchanged
 
 The list of groups, who may write, mentions, invitations, what goes over the wire, what is stored.

@@ -727,6 +727,29 @@ def ios_swift(tokens, faces):
     for weight, system in IOS_WEIGHTS.items():
         out.append(f"            case {weight}: return {system}")
     out += ["            default: return .regular", "        }", "    }", "}", ""]
+
+    scale = tokens["type-scale"]
+    presets = scale["presets"]
+    out += [
+        "/// The person's text settings (task 16, stage 4; tokens.json \"type-scale\"): presets and ranges of the sizes,",
+        "/// the clamp of message text, the line spacing and Heavier. The rules are KQTypeScale.",
+        "enum KQTypeScaleTokens {",
+        "    /// XS, S, M, L, XL.",
+        "    static let presets: [CGFloat] = [" + ", ".join(number(presets[n]) for n in ("xs", "s", "m", "l", "xl")) + "]",
+    ]
+    for kind in ("message", "interface"):
+        for bound in ("min", "max", "step"):
+            out.append(f"    static let {kind}{bound.capitalize()}: CGFloat = {number(scale[kind][bound])}")
+    out += [
+        f"    static let messageMaxPx: CGFloat = {number(scale['message-max-px'])}",
+        f"    static let interfaceMaxFactor: CGFloat = {number(scale['interface-max-factor'])}",
+        f"    static let accessibilityLayoutFrom: CGFloat = {number(scale['accessibility-layout-from'])}",
+    ]
+    for name in ("compact", "normal", "relaxed"):
+        out.append(f"    static let line{name.capitalize()}: CGFloat = {number(scale['line-spacing'][name])}")
+    out.append("    static let heavier: [Int: Int] = ["
+               + ", ".join(f"{source}: {target}" for source, target in scale["heavier"].items()) + "]")
+    out += ["}", ""]
     return "\n".join(out)
 
 

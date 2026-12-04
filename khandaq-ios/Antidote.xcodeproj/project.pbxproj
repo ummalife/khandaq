@@ -203,6 +203,8 @@
 		KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */; };
 		1173F0721BC5D9DA00B88B7B /* default-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0711BC5D9DA00B88B7B /* default-theme.yaml */; };
 		1173F0761BC5D9DA00B88B7B /* ThemeAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */; };
+		B2BKTS020412000000000001 /* KQTypeScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BKTS010412000000000001 /* KQTypeScale.swift */; };
+		B2BKTS040412000000000001 /* KQTypeScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BKTS030412000000000001 /* KQTypeScaleTests.swift */; };
 		1173F07A1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
 		1173F07B1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
 		11770D6A1CBC120C00D34D6E /* FriendSelectController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11770D691CBC120C00D34D6E /* FriendSelectController.swift */; };
@@ -874,6 +876,8 @@
 		KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundPolicyTests.swift; sourceTree = "<group>"; };
 		1173F0711BC5D9DA00B88B7B /* default-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "default-theme.yaml"; sourceTree = "<group>"; };
 		1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeAppearance.swift; sourceTree = "<group>"; };
+		B2BKTS010412000000000001 /* KQTypeScale.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQTypeScale.swift; sourceTree = "<group>"; };
+		B2BKTS030412000000000001 /* KQTypeScaleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQTypeScaleTests.swift; sourceTree = "<group>"; };
 		1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "dark-theme.yaml"; sourceTree = "<group>"; };
 		11770D691CBC120C00D34D6E /* FriendSelectController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FriendSelectController.swift; sourceTree = "<group>"; };
 		11770D761CBC1C7A00D34D6E /* UIAlertControllerExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UIAlertControllerExtension.swift; sourceTree = "<group>"; };
@@ -1330,6 +1334,7 @@
 				B2BABS030212000000000001 /* AirAbsenceTests.swift */,
 				B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */,
 				B2BAPP030312000000000001 /* AppearanceProfileTests.swift */,
+				B2BKTS030412000000000001 /* KQTypeScaleTests.swift */,
 				KQUPD00000000000000F0009 /* UpdateVectorsTests.swift */,
 				KQUPD00000000000000F0010 /* SshSigTests.swift */,
 				KQUPD00000000000000F0011 /* UpdateCheckTests.swift */,
@@ -1667,6 +1672,7 @@
 				11FC10591D32EED000CE863E /* ResultsChange.swift */,
 				1173F06D1BC5D9BA00B88B7B /* Theme.swift */,
 				1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */,
+				B2BKTS010412000000000001 /* KQTypeScale.swift */,
 				1117829E1DC53AB4000C1721 /* ToxFactory.swift */,
 				1164C8D71BC922EB00B91107 /* UserDefaultsManager.swift */,
 				4E3D0F9427C9751300D5A068 /* LinearProgressBar.swift */,
@@ -2709,6 +2715,7 @@
 				11B253561C4AEA400068F47C /* ChatPrivateTitleView.swift in Sources */,
 				1173F06E1BC5D9BA00B88B7B /* Theme.swift in Sources */,
 				1173F0761BC5D9DA00B88B7B /* ThemeAppearance.swift in Sources */,
+				B2BKTS020412000000000001 /* KQTypeScale.swift in Sources */,
 				4E4EEA1F27DCECD3008B0E77 /* Bus.swift in Sources */,
 				1193AB481C1F4164006AA9E5 /* FriendListController.swift in Sources */,
 				11CFCD0F1C27499D0046BD94 /* UserStatusView.swift in Sources */,
@@ -2920,6 +2927,7 @@
 				B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */,
 				B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */,
 				B2BAPP040312000000000001 /* AppearanceProfileTests.swift in Sources */,
+				B2BKTS040412000000000001 /* KQTypeScaleTests.swift in Sources */,
 				KQUPD00000000000000B0009 /* UpdateVectorsTests.swift in Sources */,
 				KQUPD00000000000000B0010 /* SshSigTests.swift in Sources */,
 				KQUPD00000000000000B0011 /* UpdateCheckTests.swift in Sources */,

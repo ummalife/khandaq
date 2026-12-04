@@ -136,8 +136,9 @@ New, spoken only:
 
 ### Tests
 
-`open_at` gets the kept place, with cases in the vectors of task 19 B (`tools/chatlist-badges/badge_vectors.json`,
-section `open`), or in `tools/resume-position/` if that task has not merged when the first client starts here:
+`open_at` gets the kept place, with cases in `tools/resume-position/` (`resume_vectors.json`, sections `place`,
+`open` and `count`). They stand beside those of task 19 B rather than in its section `open`, whose every case each
+client's tests of the badges already runs through an `open_at` that knows no kept place:
 
 | Case | Given | Opens at |
 |---|---|---|
@@ -165,13 +166,14 @@ messages opens at a place 5 000 back without loading the history whole (iOS and 
 |---|---|---|---|---|---|---|
 | MSG-25 | A chat opens where it was left when nothing is unread, after a restart too; a button down to the latest messages with the count of those not seen (DESIGN-resume-position.md) | no | no | no | no | no |
 
-It goes into `docs/PARITY.md` with the first client commit (the ids MSG-21 to MSG-23 are left to task 19).
+It goes into `docs/PARITY.md` with the commit of the reference (the ids MSG-21 to MSG-23 are left to task 19).
 
 ### Order
 
-One commit per client, each with its row's mark, its string in four languages and its tests red on the code before:
-iOS first (the request came from it), then Android, then the desktop (the new button and `history.id` in the log's
-items).
+The reference and its cases come first, in a commit of their own (`tools/resume-position`, with the check in the CI and
+the MSG-25 row); the check names the tests of a client once its test files are all in the tree. Then one commit per
+client, each with its row's mark, its string in four languages and its tests red on the code before: the desktop (the
+new button and `history.id` in the log's items), then Android, then iOS (coordinator, 04.12.2026).
 
 ## 9. Decisions (04.12.2026)
 

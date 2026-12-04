@@ -1,0 +1,5809 @@
+{
+ "rule": "docs/DESIGN-resume-position.md, sections 2 to 6",
+ "countCap": 99,
+ "place": [
+  {
+   "letter": "p1",
+   "says": "The newest message is seen: the place is the end.",
+   "rows": [
+    {
+     "kind": "message",
+     "id": "m1",
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "kind": "message",
+     "id": "m2",
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "kind": "message",
+     "id": "m3",
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "kind": "message",
+     "id": "m4",
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "kind": "message",
+     "id": "m5",
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "kind": "message",
+     "id": "m6",
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "kind": "message",
+     "id": "m7",
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "kind": "message",
+     "id": "m8",
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "kind": "message",
+     "id": "m9",
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "kind": "message",
+     "id": "m10",
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "kind": "message",
+     "id": "m11",
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "kind": "message",
+     "id": "m12",
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "kind": "message",
+     "id": "m13",
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "kind": "message",
+     "id": "m14",
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "kind": "message",
+     "id": "m15",
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "kind": "message",
+     "id": "m16",
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "kind": "message",
+     "id": "m17",
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "kind": "message",
+     "id": "m18",
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "kind": "message",
+     "id": "m19",
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "kind": "message",
+     "id": "m20",
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "kind": "message",
+     "id": "m21",
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "kind": "message",
+     "id": "m22",
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "kind": "message",
+     "id": "m23",
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "kind": "message",
+     "id": "m24",
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "kind": "message",
+     "id": "m25",
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "kind": "message",
+     "id": "m26",
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "kind": "message",
+     "id": "m27",
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "kind": "message",
+     "id": "m28",
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "kind": "message",
+     "id": "m29",
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "kind": "message",
+     "id": "m30",
+     "top": 1856,
+     "bottom": 1916
+    },
+    {
+     "kind": "message",
+     "id": "m31",
+     "top": 1920,
+     "bottom": 1980
+    },
+    {
+     "kind": "message",
+     "id": "m32",
+     "top": 1984,
+     "bottom": 2044
+    },
+    {
+     "kind": "message",
+     "id": "m33",
+     "top": 2048,
+     "bottom": 2108
+    },
+    {
+     "kind": "message",
+     "id": "m34",
+     "top": 2112,
+     "bottom": 2172
+    },
+    {
+     "kind": "message",
+     "id": "m35",
+     "top": 2176,
+     "bottom": 2236
+    },
+    {
+     "kind": "message",
+     "id": "m36",
+     "top": 2240,
+     "bottom": 2300
+    },
+    {
+     "kind": "message",
+     "id": "m37",
+     "top": 2304,
+     "bottom": 2364
+    },
+    {
+     "kind": "message",
+     "id": "m38",
+     "top": 2368,
+     "bottom": 2428
+    },
+    {
+     "kind": "message",
+     "id": "m39",
+     "top": 2432,
+     "bottom": 2492
+    },
+    {
+     "kind": "message",
+     "id": "m40",
+     "top": 2496,
+     "bottom": 2556
+    },
+    {
+     "kind": "message",
+     "id": "m41",
+     "top": 2560,
+     "bottom": 2620
+    },
+    {
+     "kind": "message",
+     "id": "m42",
+     "top": 2624,
+     "bottom": 2684
+    },
+    {
+     "kind": "message",
+     "id": "m43",
+     "top": 2688,
+     "bottom": 2748
+    },
+    {
+     "kind": "message",
+     "id": "m44",
+     "top": 2752,
+     "bottom": 2812
+    },
+    {
+     "kind": "message",
+     "id": "m45",
+     "top": 2816,
+     "bottom": 2876
+    },
+    {
+     "kind": "message",
+     "id": "m46",
+     "top": 2880,
+     "bottom": 2940
+    },
+    {
+     "kind": "message",
+     "id": "m47",
+     "top": 2944,
+     "bottom": 3004
+    },
+    {
+     "kind": "message",
+     "id": "m48",
+     "top": 3008,
+     "bottom": 3068
+    },
+    {
+     "kind": "message",
+     "id": "m49",
+     "top": 3072,
+     "bottom": 3132
+    },
+    {
+     "kind": "message",
+     "id": "m50",
+     "top": 3136,
+     "bottom": 3196
+    }
+   ],
+   "view": {
+    "top": 2596,
+    "bottom": 3196
+   },
+   "expect": {
+    "at": "end"
+   }
+  },
+  {
+   "letter": "p2",
+   "says": "The first message row at least half visible is the anchor, its offset negative when its top is cut.",
+   "rows": [
+    {
+     "kind": "message",
+     "id": "m1",
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "kind": "message",
+     "id": "m2",
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "kind": "message",
+     "id": "m3",
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "kind": "message",
+     "id": "m4",
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "kind": "message",
+     "id": "m5",
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "kind": "message",
+     "id": "m6",
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "kind": "message",
+     "id": "m7",
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "kind": "message",
+     "id": "m8",
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "kind": "message",
+     "id": "m9",
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "kind": "message",
+     "id": "m10",
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "kind": "message",
+     "id": "m11",
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "kind": "message",
+     "id": "m12",
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "kind": "message",
+     "id": "m13",
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "kind": "message",
+     "id": "m14",
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "kind": "message",
+     "id": "m15",
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "kind": "message",
+     "id": "m16",
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "kind": "message",
+     "id": "m17",
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "kind": "message",
+     "id": "m18",
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "kind": "message",
+     "id": "m19",
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "kind": "message",
+     "id": "m20",
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "kind": "message",
+     "id": "m21",
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "kind": "message",
+     "id": "m22",
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "kind": "message",
+     "id": "m23",
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "kind": "message",
+     "id": "m24",
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "kind": "message",
+     "id": "m25",
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "kind": "message",
+     "id": "m26",
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "kind": "message",
+     "id": "m27",
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "kind": "message",
+     "id": "m28",
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "kind": "message",
+     "id": "m29",
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "kind": "message",
+     "id": "m30",
+     "top": 1856,
+     "bottom": 1916
+    },
+    {
+     "kind": "message",
+     "id": "m31",
+     "top": 1920,
+     "bottom": 1980
+    },
+    {
+     "kind": "message",
+     "id": "m32",
+     "top": 1984,
+     "bottom": 2044
+    },
+    {
+     "kind": "message",
+     "id": "m33",
+     "top": 2048,
+     "bottom": 2108
+    },
+    {
+     "kind": "message",
+     "id": "m34",
+     "top": 2112,
+     "bottom": 2172
+    },
+    {
+     "kind": "message",
+     "id": "m35",
+     "top": 2176,
+     "bottom": 2236
+    },
+    {
+     "kind": "message",
+     "id": "m36",
+     "top": 2240,
+     "bottom": 2300
+    },
+    {
+     "kind": "message",
+     "id": "m37",
+     "top": 2304,
+     "bottom": 2364
+    },
+    {
+     "kind": "message",
+     "id": "m38",
+     "top": 2368,
+     "bottom": 2428
+    },
+    {
+     "kind": "message",
+     "id": "m39",
+     "top": 2432,
+     "bottom": 2492
+    },
+    {
+     "kind": "message",
+     "id": "m40",
+     "top": 2496,
+     "bottom": 2556
+    },
+    {
+     "kind": "message",
+     "id": "m41",
+     "top": 2560,
+     "bottom": 2620
+    },
+    {
+     "kind": "message",
+     "id": "m42",
+     "top": 2624,
+     "bottom": 2684
+    },
+    {
+     "kind": "message",
+     "id": "m43",
+     "top": 2688,
+     "bottom": 2748
+    },
+    {
+     "kind": "message",
+     "id": "m44",
+     "top": 2752,
+     "bottom": 2812
+    },
+    {
+     "kind": "message",
+     "id": "m45",
+     "top": 2816,
+     "bottom": 2876
+    },
+    {
+     "kind": "message",
+     "id": "m46",
+     "top": 2880,
+     "bottom": 2940
+    },
+    {
+     "kind": "message",
+     "id": "m47",
+     "top": 2944,
+     "bottom": 3004
+    },
+    {
+     "kind": "message",
+     "id": "m48",
+     "top": 3008,
+     "bottom": 3068
+    },
+    {
+     "kind": "message",
+     "id": "m49",
+     "top": 3072,
+     "bottom": 3132
+    },
+    {
+     "kind": "message",
+     "id": "m50",
+     "top": 3136,
+     "bottom": 3196
+    },
+    {
+     "kind": "message",
+     "id": "m51",
+     "top": 3200,
+     "bottom": 3260
+    },
+    {
+     "kind": "message",
+     "id": "m52",
+     "top": 3264,
+     "bottom": 3324
+    },
+    {
+     "kind": "message",
+     "id": "m53",
+     "top": 3328,
+     "bottom": 3388
+    },
+    {
+     "kind": "message",
+     "id": "m54",
+     "top": 3392,
+     "bottom": 3452
+    },
+    {
+     "kind": "message",
+     "id": "m55",
+     "top": 3456,
+     "bottom": 3516
+    },
+    {
+     "kind": "message",
+     "id": "m56",
+     "top": 3520,
+     "bottom": 3580
+    },
+    {
+     "kind": "message",
+     "id": "m57",
+     "top": 3584,
+     "bottom": 3644
+    },
+    {
+     "kind": "message",
+     "id": "m58",
+     "top": 3648,
+     "bottom": 3708
+    },
+    {
+     "kind": "message",
+     "id": "m59",
+     "top": 3712,
+     "bottom": 3772
+    },
+    {
+     "kind": "message",
+     "id": "m60",
+     "top": 3776,
+     "bottom": 3836
+    },
+    {
+     "kind": "message",
+     "id": "m61",
+     "top": 3840,
+     "bottom": 3900
+    },
+    {
+     "kind": "message",
+     "id": "m62",
+     "top": 3904,
+     "bottom": 3964
+    },
+    {
+     "kind": "message",
+     "id": "m63",
+     "top": 3968,
+     "bottom": 4028
+    },
+    {
+     "kind": "message",
+     "id": "m64",
+     "top": 4032,
+     "bottom": 4092
+    },
+    {
+     "kind": "message",
+     "id": "m65",
+     "top": 4096,
+     "bottom": 4156
+    },
+    {
+     "kind": "message",
+     "id": "m66",
+     "top": 4160,
+     "bottom": 4220
+    },
+    {
+     "kind": "message",
+     "id": "m67",
+     "top": 4224,
+     "bottom": 4284
+    },
+    {
+     "kind": "message",
+     "id": "m68",
+     "top": 4288,
+     "bottom": 4348
+    },
+    {
+     "kind": "message",
+     "id": "m69",
+     "top": 4352,
+     "bottom": 4412
+    },
+    {
+     "kind": "message",
+     "id": "m70",
+     "top": 4416,
+     "bottom": 4476
+    },
+    {
+     "kind": "message",
+     "id": "m71",
+     "top": 4480,
+     "bottom": 4540
+    },
+    {
+     "kind": "message",
+     "id": "m72",
+     "top": 4544,
+     "bottom": 4604
+    },
+    {
+     "kind": "message",
+     "id": "m73",
+     "top": 4608,
+     "bottom": 4668
+    },
+    {
+     "kind": "message",
+     "id": "m74",
+     "top": 4672,
+     "bottom": 4732
+    },
+    {
+     "kind": "message",
+     "id": "m75",
+     "top": 4736,
+     "bottom": 4796
+    },
+    {
+     "kind": "message",
+     "id": "m76",
+     "top": 4800,
+     "bottom": 4860
+    },
+    {
+     "kind": "message",
+     "id": "m77",
+     "top": 4864,
+     "bottom": 4924
+    },
+    {
+     "kind": "message",
+     "id": "m78",
+     "top": 4928,
+     "bottom": 4988
+    },
+    {
+     "kind": "message",
+     "id": "m79",
+     "top": 4992,
+     "bottom": 5052
+    },
+    {
+     "kind": "message",
+     "id": "m80",
+     "top": 5056,
+     "bottom": 5116
+    }
+   ],
+   "view": {
+    "top": 2516,
+    "bottom": 3116
+   },
+   "expect": {
+    "at": "anchor",
+    "anchor": "m40",
+    "offset": -20
+   }
+  },
+  {
+   "letter": "p2b",
+   "says": "A message row cut by more than half at the top is no anchor: the next one is, at a positive offset.",
+   "rows": [
+    {
+     "kind": "message",
+     "id": "m1",
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "kind": "message",
+     "id": "m2",
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "kind": "message",
+     "id": "m3",
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "kind": "message",
+     "id": "m4",
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "kind": "message",
+     "id": "m5",
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "kind": "message",
+     "id": "m6",
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "kind": "message",
+     "id": "m7",
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "kind": "message",
+     "id": "m8",
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "kind": "message",
+     "id": "m9",
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "kind": "message",
+     "id": "m10",
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "kind": "message",
+     "id": "m11",
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "kind": "message",
+     "id": "m12",
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "kind": "message",
+     "id": "m13",
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "kind": "message",
+     "id": "m14",
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "kind": "message",
+     "id": "m15",
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "kind": "message",
+     "id": "m16",
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "kind": "message",
+     "id": "m17",
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "kind": "message",
+     "id": "m18",
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "kind": "message",
+     "id": "m19",
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "kind": "message",
+     "id": "m20",
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "kind": "message",
+     "id": "m21",
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "kind": "message",
+     "id": "m22",
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "kind": "message",
+     "id": "m23",
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "kind": "message",
+     "id": "m24",
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "kind": "message",
+     "id": "m25",
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "kind": "message",
+     "id": "m26",
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "kind": "message",
+     "id": "m27",
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "kind": "message",
+     "id": "m28",
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "kind": "message",
+     "id": "m29",
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "kind": "message",
+     "id": "m30",
+     "top": 1856,
+     "bottom": 1916
+    },
+    {
+     "kind": "message",
+     "id": "m31",
+     "top": 1920,
+     "bottom": 1980
+    },
+    {
+     "kind": "message",
+     "id": "m32",
+     "top": 1984,
+     "bottom": 2044
+    },
+    {
+     "kind": "message",
+     "id": "m33",
+     "top": 2048,
+     "bottom": 2108
+    },
+    {
+     "kind": "message",
+     "id": "m34",
+     "top": 2112,
+     "bottom": 2172
+    },
+    {
+     "kind": "message",
+     "id": "m35",
+     "top": 2176,
+     "bottom": 2236
+    },
+    {
+     "kind": "message",
+     "id": "m36",
+     "top": 2240,
+     "bottom": 2300
+    },
+    {
+     "kind": "message",
+     "id": "m37",
+     "top": 2304,
+     "bottom": 2364
+    },
+    {
+     "kind": "message",
+     "id": "m38",
+     "top": 2368,
+     "bottom": 2428
+    },
+    {
+     "kind": "message",
+     "id": "m39",
+     "top": 2432,
+     "bottom": 2492
+    },
+    {
+     "kind": "message",
+     "id": "m40",
+     "top": 2496,
+     "bottom": 2556
+    },
+    {
+     "kind": "message",
+     "id": "m41",
+     "top": 2560,
+     "bottom": 2620
+    },
+    {
+     "kind": "message",
+     "id": "m42",
+     "top": 2624,
+     "bottom": 2684
+    },
+    {
+     "kind": "message",
+     "id": "m43",
+     "top": 2688,
+     "bottom": 2748
+    },
+    {
+     "kind": "message",
+     "id": "m44",
+     "top": 2752,
+     "bottom": 2812
+    },
+    {
+     "kind": "message",
+     "id": "m45",
+     "top": 2816,
+     "bottom": 2876
+    },
+    {
+     "kind": "message",
+     "id": "m46",
+     "top": 2880,
+     "bottom": 2940
+    },
+    {
+     "kind": "message",
+     "id": "m47",
+     "top": 2944,
+     "bottom": 3004
+    },
+    {
+     "kind": "message",
+     "id": "m48",
+     "top": 3008,
+     "bottom": 3068
+    },
+    {
+     "kind": "message",
+     "id": "m49",
+     "top": 3072,
+     "bottom": 3132
+    },
+    {
+     "kind": "message",
+     "id": "m50",
+     "top": 3136,
+     "bottom": 3196
+    },
+    {
+     "kind": "message",
+     "id": "m51",
+     "top": 3200,
+     "bottom": 3260
+    },
+    {
+     "kind": "message",
+     "id": "m52",
+     "top": 3264,
+     "bottom": 3324
+    },
+    {
+     "kind": "message",
+     "id": "m53",
+     "top": 3328,
+     "bottom": 3388
+    },
+    {
+     "kind": "message",
+     "id": "m54",
+     "top": 3392,
+     "bottom": 3452
+    },
+    {
+     "kind": "message",
+     "id": "m55",
+     "top": 3456,
+     "bottom": 3516
+    },
+    {
+     "kind": "message",
+     "id": "m56",
+     "top": 3520,
+     "bottom": 3580
+    },
+    {
+     "kind": "message",
+     "id": "m57",
+     "top": 3584,
+     "bottom": 3644
+    },
+    {
+     "kind": "message",
+     "id": "m58",
+     "top": 3648,
+     "bottom": 3708
+    },
+    {
+     "kind": "message",
+     "id": "m59",
+     "top": 3712,
+     "bottom": 3772
+    },
+    {
+     "kind": "message",
+     "id": "m60",
+     "top": 3776,
+     "bottom": 3836
+    },
+    {
+     "kind": "message",
+     "id": "m61",
+     "top": 3840,
+     "bottom": 3900
+    },
+    {
+     "kind": "message",
+     "id": "m62",
+     "top": 3904,
+     "bottom": 3964
+    },
+    {
+     "kind": "message",
+     "id": "m63",
+     "top": 3968,
+     "bottom": 4028
+    },
+    {
+     "kind": "message",
+     "id": "m64",
+     "top": 4032,
+     "bottom": 4092
+    },
+    {
+     "kind": "message",
+     "id": "m65",
+     "top": 4096,
+     "bottom": 4156
+    },
+    {
+     "kind": "message",
+     "id": "m66",
+     "top": 4160,
+     "bottom": 4220
+    },
+    {
+     "kind": "message",
+     "id": "m67",
+     "top": 4224,
+     "bottom": 4284
+    },
+    {
+     "kind": "message",
+     "id": "m68",
+     "top": 4288,
+     "bottom": 4348
+    },
+    {
+     "kind": "message",
+     "id": "m69",
+     "top": 4352,
+     "bottom": 4412
+    },
+    {
+     "kind": "message",
+     "id": "m70",
+     "top": 4416,
+     "bottom": 4476
+    },
+    {
+     "kind": "message",
+     "id": "m71",
+     "top": 4480,
+     "bottom": 4540
+    },
+    {
+     "kind": "message",
+     "id": "m72",
+     "top": 4544,
+     "bottom": 4604
+    },
+    {
+     "kind": "message",
+     "id": "m73",
+     "top": 4608,
+     "bottom": 4668
+    },
+    {
+     "kind": "message",
+     "id": "m74",
+     "top": 4672,
+     "bottom": 4732
+    },
+    {
+     "kind": "message",
+     "id": "m75",
+     "top": 4736,
+     "bottom": 4796
+    },
+    {
+     "kind": "message",
+     "id": "m76",
+     "top": 4800,
+     "bottom": 4860
+    },
+    {
+     "kind": "message",
+     "id": "m77",
+     "top": 4864,
+     "bottom": 4924
+    },
+    {
+     "kind": "message",
+     "id": "m78",
+     "top": 4928,
+     "bottom": 4988
+    },
+    {
+     "kind": "message",
+     "id": "m79",
+     "top": 4992,
+     "bottom": 5052
+    },
+    {
+     "kind": "message",
+     "id": "m80",
+     "top": 5056,
+     "bottom": 5116
+    }
+   ],
+   "view": {
+    "top": 2600,
+    "bottom": 3200
+   },
+   "expect": {
+    "at": "anchor",
+    "anchor": "m42",
+    "offset": 24
+   }
+  },
+  {
+   "letter": "p3",
+   "says": "A day plate at the top is no anchor: the first message under it is.",
+   "rows": [
+    {
+     "kind": "message",
+     "id": "m1",
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "kind": "message",
+     "id": "m2",
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "kind": "message",
+     "id": "m3",
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "kind": "message",
+     "id": "m4",
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "kind": "message",
+     "id": "m5",
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "kind": "message",
+     "id": "m6",
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "kind": "message",
+     "id": "m7",
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "kind": "message",
+     "id": "m8",
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "kind": "message",
+     "id": "m9",
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "kind": "message",
+     "id": "m10",
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "kind": "day",
+     "top": 640,
+     "bottom": 668
+    },
+    {
+     "kind": "message",
+     "id": "m11",
+     "top": 672,
+     "bottom": 732
+    },
+    {
+     "kind": "message",
+     "id": "m12",
+     "top": 736,
+     "bottom": 796
+    },
+    {
+     "kind": "message",
+     "id": "m13",
+     "top": 800,
+     "bottom": 860
+    },
+    {
+     "kind": "message",
+     "id": "m14",
+     "top": 864,
+     "bottom": 924
+    },
+    {
+     "kind": "message",
+     "id": "m15",
+     "top": 928,
+     "bottom": 988
+    },
+    {
+     "kind": "message",
+     "id": "m16",
+     "top": 992,
+     "bottom": 1052
+    },
+    {
+     "kind": "message",
+     "id": "m17",
+     "top": 1056,
+     "bottom": 1116
+    },
+    {
+     "kind": "message",
+     "id": "m18",
+     "top": 1120,
+     "bottom": 1180
+    },
+    {
+     "kind": "message",
+     "id": "m19",
+     "top": 1184,
+     "bottom": 1244
+    },
+    {
+     "kind": "message",
+     "id": "m20",
+     "top": 1248,
+     "bottom": 1308
+    },
+    {
+     "kind": "message",
+     "id": "m21",
+     "top": 1312,
+     "bottom": 1372
+    },
+    {
+     "kind": "message",
+     "id": "m22",
+     "top": 1376,
+     "bottom": 1436
+    },
+    {
+     "kind": "message",
+     "id": "m23",
+     "top": 1440,
+     "bottom": 1500
+    },
+    {
+     "kind": "message",
+     "id": "m24",
+     "top": 1504,
+     "bottom": 1564
+    },
+    {
+     "kind": "message",
+     "id": "m25",
+     "top": 1568,
+     "bottom": 1628
+    },
+    {
+     "kind": "message",
+     "id": "m26",
+     "top": 1632,
+     "bottom": 1692
+    },
+    {
+     "kind": "message",
+     "id": "m27",
+     "top": 1696,
+     "bottom": 1756
+    },
+    {
+     "kind": "message",
+     "id": "m28",
+     "top": 1760,
+     "bottom": 1820
+    },
+    {
+     "kind": "message",
+     "id": "m29",
+     "top": 1824,
+     "bottom": 1884
+    },
+    {
+     "kind": "message",
+     "id": "m30",
+     "top": 1888,
+     "bottom": 1948
+    },
+    {
+     "kind": "message",
+     "id": "m31",
+     "top": 1952,
+     "bottom": 2012
+    },
+    {
+     "kind": "message",
+     "id": "m32",
+     "top": 2016,
+     "bottom": 2076
+    },
+    {
+     "kind": "message",
+     "id": "m33",
+     "top": 2080,
+     "bottom": 2140
+    },
+    {
+     "kind": "message",
+     "id": "m34",
+     "top": 2144,
+     "bottom": 2204
+    },
+    {
+     "kind": "message",
+     "id": "m35",
+     "top": 2208,
+     "bottom": 2268
+    },
+    {
+     "kind": "message",
+     "id": "m36",
+     "top": 2272,
+     "bottom": 2332
+    },
+    {
+     "kind": "message",
+     "id": "m37",
+     "top": 2336,
+     "bottom": 2396
+    },
+    {
+     "kind": "message",
+     "id": "m38",
+     "top": 2400,
+     "bottom": 2460
+    },
+    {
+     "kind": "message",
+     "id": "m39",
+     "top": 2464,
+     "bottom": 2524
+    },
+    {
+     "kind": "message",
+     "id": "m40",
+     "top": 2528,
+     "bottom": 2588
+    }
+   ],
+   "view": {
+    "top": 640,
+    "bottom": 1240
+   },
+   "expect": {
+    "at": "anchor",
+    "anchor": "m11",
+    "offset": 32
+   }
+  },
+  {
+   "letter": "p4",
+   "says": "A row taller than the log is the anchor while it covers the top, with its offset.",
+   "rows": [
+    {
+     "kind": "message",
+     "id": "m1",
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "kind": "message",
+     "id": "m2",
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "kind": "message",
+     "id": "m3",
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "kind": "message",
+     "id": "m4",
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "kind": "message",
+     "id": "m5",
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "kind": "message",
+     "id": "m6",
+     "top": 320,
+     "bottom": 2320
+    },
+    {
+     "kind": "message",
+     "id": "m7",
+     "top": 2324,
+     "bottom": 2384
+    },
+    {
+     "kind": "message",
+     "id": "m8",
+     "top": 2388,
+     "bottom": 2448
+    },
+    {
+     "kind": "message",
+     "id": "m9",
+     "top": 2452,
+     "bottom": 2512
+    },
+    {
+     "kind": "message",
+     "id": "m10",
+     "top": 2516,
+     "bottom": 2576
+    },
+    {
+     "kind": "message",
+     "id": "m11",
+     "top": 2580,
+     "bottom": 2640
+    },
+    {
+     "kind": "message",
+     "id": "m12",
+     "top": 2644,
+     "bottom": 2704
+    },
+    {
+     "kind": "message",
+     "id": "m13",
+     "top": 2708,
+     "bottom": 2768
+    },
+    {
+     "kind": "message",
+     "id": "m14",
+     "top": 2772,
+     "bottom": 2832
+    },
+    {
+     "kind": "message",
+     "id": "m15",
+     "top": 2836,
+     "bottom": 2896
+    },
+    {
+     "kind": "message",
+     "id": "m16",
+     "top": 2900,
+     "bottom": 2960
+    }
+   ],
+   "view": {
+    "top": 1020,
+    "bottom": 1620
+   },
+   "expect": {
+    "at": "anchor",
+    "anchor": "m6",
+    "offset": -700
+   }
+  },
+  {
+   "letter": "p5",
+   "says": "An empty log: the place is the end.",
+   "rows": [],
+   "view": {
+    "top": 0,
+    "bottom": 600
+   },
+   "expect": {
+    "at": "end"
+   }
+  },
+  {
+   "letter": "p6",
+   "says": "The unread plate and a service line are no anchor.",
+   "rows": [
+    {
+     "kind": "message",
+     "id": "m1",
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "kind": "message",
+     "id": "m2",
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "kind": "message",
+     "id": "m3",
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "kind": "message",
+     "id": "m4",
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "kind": "message",
+     "id": "m5",
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "kind": "message",
+     "id": "m6",
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "kind": "message",
+     "id": "m7",
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "kind": "message",
+     "id": "m8",
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "kind": "message",
+     "id": "m9",
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "kind": "message",
+     "id": "m10",
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "kind": "message",
+     "id": "m11",
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "kind": "message",
+     "id": "m12",
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "kind": "message",
+     "id": "m13",
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "kind": "message",
+     "id": "m14",
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "kind": "message",
+     "id": "m15",
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "kind": "message",
+     "id": "m16",
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "kind": "message",
+     "id": "m17",
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "kind": "message",
+     "id": "m18",
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "kind": "message",
+     "id": "m19",
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "kind": "message",
+     "id": "m20",
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "kind": "message",
+     "id": "m21",
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "kind": "message",
+     "id": "m22",
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "kind": "message",
+     "id": "m23",
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "kind": "message",
+     "id": "m24",
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "kind": "message",
+     "id": "m25",
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "kind": "message",
+     "id": "m26",
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "kind": "message",
+     "id": "m27",
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "kind": "message",
+     "id": "m28",
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "kind": "message",
+     "id": "m29",
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "kind": "message",
+     "id": "m30",
+     "top": 1856,
+     "bottom": 1916
+    },
+    {
+     "kind": "service",
+     "top": 1910,
+     "bottom": 1938
+    },
+    {
+     "kind": "unread",
+     "top": 1920,
+     "bottom": 1948
+    },
+    {
+     "kind": "message",
+     "id": "m31",
+     "top": 1952,
+     "bottom": 2012
+    },
+    {
+     "kind": "message",
+     "id": "m32",
+     "top": 2016,
+     "bottom": 2076
+    },
+    {
+     "kind": "message",
+     "id": "m33",
+     "top": 2080,
+     "bottom": 2140
+    },
+    {
+     "kind": "message",
+     "id": "m34",
+     "top": 2144,
+     "bottom": 2204
+    },
+    {
+     "kind": "message",
+     "id": "m35",
+     "top": 2208,
+     "bottom": 2268
+    },
+    {
+     "kind": "message",
+     "id": "m36",
+     "top": 2272,
+     "bottom": 2332
+    },
+    {
+     "kind": "message",
+     "id": "m37",
+     "top": 2336,
+     "bottom": 2396
+    },
+    {
+     "kind": "message",
+     "id": "m38",
+     "top": 2400,
+     "bottom": 2460
+    },
+    {
+     "kind": "message",
+     "id": "m39",
+     "top": 2464,
+     "bottom": 2524
+    },
+    {
+     "kind": "message",
+     "id": "m40",
+     "top": 2528,
+     "bottom": 2588
+    }
+   ],
+   "view": {
+    "top": 1920,
+    "bottom": 2320
+   },
+   "expect": {
+    "at": "anchor",
+    "anchor": "m31",
+    "offset": 32
+   }
+  }
+ ],
+ "open": [
+  {
+   "letter": "o1",
+   "says": "Nothing unread and nothing kept: the end.",
+   "row": {},
+   "kept": null,
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m40",
+     "time": 40000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "end",
+    "forget": false
+   }
+  },
+  {
+   "letter": "o5",
+   "says": "Nothing unread, kept m40 at -12: m40 at -12.",
+   "row": {},
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m40",
+     "time": 40000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "place",
+    "msg": "m40",
+    "offset": -12,
+    "forget": false
+   }
+  },
+  {
+   "letter": "o6",
+   "says": "Nothing unread, kept at the end: the end.",
+   "row": {},
+   "kept": {
+    "at": "end"
+   },
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m40",
+     "time": 40000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "end",
+    "forget": false
+   }
+  },
+  {
+   "letter": "o7",
+   "says": "Three unread, kept m40: the unread line.",
+   "row": {
+    "unread": 3
+   },
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m40",
+     "time": 40000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "unread",
+    "forget": false
+   }
+  },
+  {
+   "letter": "o8",
+   "says": "An unread mention, kept m40: the mention (task 19 B).",
+   "row": {
+    "mentionTarget": "m33"
+   },
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m40",
+     "time": 40000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "mention",
+    "msg": "m33",
+    "forget": false
+   }
+  },
+  {
+   "letter": "o8b",
+   "says": "A new reaction, kept m40: the message of the reaction (task 19 B).",
+   "row": {
+    "reactionTarget": "m21"
+   },
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m40",
+     "time": 40000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "reaction",
+    "msg": "m21",
+    "forget": false
+   }
+  },
+  {
+   "letter": "o9",
+   "says": "Kept m40, m40 deleted: the newest message not later than it, m39, at the same offset.",
+   "row": {},
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [
+    {
+     "id": "m1",
+     "time": 1000
+    },
+    {
+     "id": "m2",
+     "time": 2000
+    },
+    {
+     "id": "m3",
+     "time": 3000
+    },
+    {
+     "id": "m4",
+     "time": 4000
+    },
+    {
+     "id": "m5",
+     "time": 5000
+    },
+    {
+     "id": "m6",
+     "time": 6000
+    },
+    {
+     "id": "m7",
+     "time": 7000
+    },
+    {
+     "id": "m8",
+     "time": 8000
+    },
+    {
+     "id": "m9",
+     "time": 9000
+    },
+    {
+     "id": "m10",
+     "time": 10000
+    },
+    {
+     "id": "m11",
+     "time": 11000
+    },
+    {
+     "id": "m12",
+     "time": 12000
+    },
+    {
+     "id": "m13",
+     "time": 13000
+    },
+    {
+     "id": "m14",
+     "time": 14000
+    },
+    {
+     "id": "m15",
+     "time": 15000
+    },
+    {
+     "id": "m16",
+     "time": 16000
+    },
+    {
+     "id": "m17",
+     "time": 17000
+    },
+    {
+     "id": "m18",
+     "time": 18000
+    },
+    {
+     "id": "m19",
+     "time": 19000
+    },
+    {
+     "id": "m20",
+     "time": 20000
+    },
+    {
+     "id": "m21",
+     "time": 21000
+    },
+    {
+     "id": "m22",
+     "time": 22000
+    },
+    {
+     "id": "m23",
+     "time": 23000
+    },
+    {
+     "id": "m24",
+     "time": 24000
+    },
+    {
+     "id": "m25",
+     "time": 25000
+    },
+    {
+     "id": "m26",
+     "time": 26000
+    },
+    {
+     "id": "m27",
+     "time": 27000
+    },
+    {
+     "id": "m28",
+     "time": 28000
+    },
+    {
+     "id": "m29",
+     "time": 29000
+    },
+    {
+     "id": "m30",
+     "time": 30000
+    },
+    {
+     "id": "m31",
+     "time": 31000
+    },
+    {
+     "id": "m32",
+     "time": 32000
+    },
+    {
+     "id": "m33",
+     "time": 33000
+    },
+    {
+     "id": "m34",
+     "time": 34000
+    },
+    {
+     "id": "m35",
+     "time": 35000
+    },
+    {
+     "id": "m36",
+     "time": 36000
+    },
+    {
+     "id": "m37",
+     "time": 37000
+    },
+    {
+     "id": "m38",
+     "time": 38000
+    },
+    {
+     "id": "m39",
+     "time": 39000
+    },
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "place",
+    "msg": "m39",
+    "offset": -12,
+    "forget": false
+   }
+  },
+  {
+   "letter": "o10",
+   "says": "Kept m40, m40 deleted and nothing older: the end.",
+   "row": {},
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [
+    {
+     "id": "m41",
+     "time": 41000
+    },
+    {
+     "id": "m42",
+     "time": 42000
+    },
+    {
+     "id": "m43",
+     "time": 43000
+    },
+    {
+     "id": "m44",
+     "time": 44000
+    },
+    {
+     "id": "m45",
+     "time": 45000
+    },
+    {
+     "id": "m46",
+     "time": 46000
+    },
+    {
+     "id": "m47",
+     "time": 47000
+    },
+    {
+     "id": "m48",
+     "time": 48000
+    },
+    {
+     "id": "m49",
+     "time": 49000
+    },
+    {
+     "id": "m50",
+     "time": 50000
+    }
+   ],
+   "cleared": false,
+   "expect": {
+    "at": "end",
+    "forget": false
+   }
+  },
+  {
+   "letter": "o11",
+   "says": "Kept m40, the history cleared: the end, and the kept place goes.",
+   "row": {},
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [],
+   "cleared": true,
+   "expect": {
+    "at": "end",
+    "forget": true
+   }
+  },
+  {
+   "letter": "o12",
+   "says": "Kept m40, a chat with no messages any more: the end.",
+   "row": {},
+   "kept": {
+    "at": "anchor",
+    "anchor": "m40",
+    "time": 40000,
+    "offset": -12
+   },
+   "messages": [],
+   "cleared": false,
+   "expect": {
+    "at": "end",
+    "forget": false
+   }
+  }
+ ],
+ "count": [
+  {
+   "letter": "c1",
+   "says": "At the end: no button.",
+   "messages": [
+    {
+     "id": "m1",
+     "ours": false,
+     "seen": true,
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "id": "m2",
+     "ours": false,
+     "seen": true,
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "id": "m3",
+     "ours": false,
+     "seen": true,
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "id": "m4",
+     "ours": false,
+     "seen": true,
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "id": "m5",
+     "ours": false,
+     "seen": true,
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "id": "m6",
+     "ours": false,
+     "seen": true,
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "id": "m7",
+     "ours": false,
+     "seen": true,
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "id": "m8",
+     "ours": false,
+     "seen": true,
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "id": "m9",
+     "ours": false,
+     "seen": true,
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "id": "m10",
+     "ours": false,
+     "seen": true,
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "id": "m11",
+     "ours": false,
+     "seen": true,
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "id": "m12",
+     "ours": false,
+     "seen": true,
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "id": "m13",
+     "ours": false,
+     "seen": true,
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "id": "m14",
+     "ours": false,
+     "seen": true,
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "id": "m15",
+     "ours": false,
+     "seen": true,
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "id": "m16",
+     "ours": false,
+     "seen": true,
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "id": "m17",
+     "ours": false,
+     "seen": true,
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "id": "m18",
+     "ours": false,
+     "seen": true,
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "id": "m19",
+     "ours": false,
+     "seen": true,
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "id": "m20",
+     "ours": false,
+     "seen": true,
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "id": "m21",
+     "ours": false,
+     "seen": true,
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "id": "m22",
+     "ours": false,
+     "seen": true,
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "id": "m23",
+     "ours": false,
+     "seen": true,
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "id": "m24",
+     "ours": false,
+     "seen": true,
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "id": "m25",
+     "ours": false,
+     "seen": true,
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "id": "m26",
+     "ours": false,
+     "seen": true,
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "id": "m27",
+     "ours": false,
+     "seen": true,
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "id": "m28",
+     "ours": false,
+     "seen": true,
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "id": "m29",
+     "ours": false,
+     "seen": true,
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "id": "m30",
+     "ours": false,
+     "seen": true,
+     "top": 1856,
+     "bottom": 1916
+    }
+   ],
+   "view": {
+    "top": 1320,
+    "bottom": 1920
+   },
+   "hidden": false,
+   "expect": {
+    "shown": false,
+    "count": 0,
+    "text": ""
+   }
+  },
+  {
+   "letter": "c2",
+   "says": "Above the end with everything seen: the button without a count.",
+   "messages": [
+    {
+     "id": "m1",
+     "ours": false,
+     "seen": true,
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "id": "m2",
+     "ours": false,
+     "seen": true,
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "id": "m3",
+     "ours": false,
+     "seen": true,
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "id": "m4",
+     "ours": false,
+     "seen": true,
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "id": "m5",
+     "ours": false,
+     "seen": true,
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "id": "m6",
+     "ours": false,
+     "seen": true,
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "id": "m7",
+     "ours": false,
+     "seen": true,
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "id": "m8",
+     "ours": false,
+     "seen": true,
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "id": "m9",
+     "ours": false,
+     "seen": true,
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "id": "m10",
+     "ours": false,
+     "seen": true,
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "id": "m11",
+     "ours": false,
+     "seen": true,
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "id": "m12",
+     "ours": false,
+     "seen": true,
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "id": "m13",
+     "ours": false,
+     "seen": true,
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "id": "m14",
+     "ours": false,
+     "seen": true,
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "id": "m15",
+     "ours": false,
+     "seen": true,
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "id": "m16",
+     "ours": false,
+     "seen": true,
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "id": "m17",
+     "ours": false,
+     "seen": true,
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "id": "m18",
+     "ours": false,
+     "seen": true,
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "id": "m19",
+     "ours": false,
+     "seen": true,
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "id": "m20",
+     "ours": false,
+     "seen": true,
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "id": "m21",
+     "ours": false,
+     "seen": true,
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "id": "m22",
+     "ours": false,
+     "seen": true,
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "id": "m23",
+     "ours": false,
+     "seen": true,
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "id": "m24",
+     "ours": false,
+     "seen": true,
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "id": "m25",
+     "ours": false,
+     "seen": true,
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "id": "m26",
+     "ours": false,
+     "seen": true,
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "id": "m27",
+     "ours": false,
+     "seen": true,
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "id": "m28",
+     "ours": false,
+     "seen": true,
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "id": "m29",
+     "ours": false,
+     "seen": true,
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "id": "m30",
+     "ours": false,
+     "seen": true,
+     "top": 1856,
+     "bottom": 1916
+    }
+   ],
+   "view": {
+    "top": 0,
+    "bottom": 600
+   },
+   "hidden": false,
+   "expect": {
+    "shown": true,
+    "count": 0,
+    "text": ""
+   }
+  },
+  {
+   "letter": "c3",
+   "says": "Three messages of others below, not seen yet: a count of 3.",
+   "messages": [
+    {
+     "id": "m1",
+     "ours": false,
+     "seen": true,
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "id": "m2",
+     "ours": false,
+     "seen": true,
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "id": "m3",
+     "ours": false,
+     "seen": true,
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "id": "m4",
+     "ours": false,
+     "seen": true,
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "id": "m5",
+     "ours": false,
+     "seen": true,
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "id": "m6",
+     "ours": false,
+     "seen": true,
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "id": "m7",
+     "ours": false,
+     "seen": true,
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "id": "m8",
+     "ours": false,
+     "seen": true,
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "id": "m9",
+     "ours": false,
+     "seen": true,
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "id": "m10",
+     "ours": false,
+     "seen": true,
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "id": "m11",
+     "ours": false,
+     "seen": true,
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "id": "m12",
+     "ours": false,
+     "seen": true,
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "id": "m13",
+     "ours": false,
+     "seen": true,
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "id": "m14",
+     "ours": false,
+     "seen": true,
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "id": "m15",
+     "ours": false,
+     "seen": true,
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "id": "m16",
+     "ours": false,
+     "seen": true,
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "id": "m17",
+     "ours": false,
+     "seen": true,
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "id": "m18",
+     "ours": false,
+     "seen": true,
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "id": "m19",
+     "ours": false,
+     "seen": true,
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "id": "m20",
+     "ours": false,
+     "seen": true,
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "id": "m21",
+     "ours": false,
+     "seen": true,
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "id": "m22",
+     "ours": false,
+     "seen": true,
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "id": "m23",
+     "ours": false,
+     "seen": true,
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "id": "m24",
+     "ours": false,
+     "seen": true,
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "id": "m25",
+     "ours": false,
+     "seen": true,
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "id": "m26",
+     "ours": false,
+     "seen": true,
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "id": "m27",
+     "ours": false,
+     "seen": true,
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "id": "m28",
+     "ours": false,
+     "seen": false,
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "id": "m29",
+     "ours": false,
+     "seen": false,
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "id": "m30",
+     "ours": false,
+     "seen": false,
+     "top": 1856,
+     "bottom": 1916
+    }
+   ],
+   "view": {
+    "top": 0,
+    "bottom": 600
+   },
+   "hidden": false,
+   "expect": {
+    "shown": true,
+    "count": 3,
+    "text": "3"
+   }
+  },
+  {
+   "letter": "c4",
+   "says": "Ours are not counted.",
+   "messages": [
+    {
+     "id": "m1",
+     "ours": false,
+     "seen": true,
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "id": "m2",
+     "ours": false,
+     "seen": true,
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "id": "m3",
+     "ours": false,
+     "seen": true,
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "id": "m4",
+     "ours": false,
+     "seen": true,
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "id": "m5",
+     "ours": false,
+     "seen": true,
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "id": "m6",
+     "ours": false,
+     "seen": true,
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "id": "m7",
+     "ours": false,
+     "seen": true,
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "id": "m8",
+     "ours": false,
+     "seen": true,
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "id": "m9",
+     "ours": false,
+     "seen": true,
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "id": "m10",
+     "ours": false,
+     "seen": true,
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "id": "m11",
+     "ours": false,
+     "seen": true,
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "id": "m12",
+     "ours": false,
+     "seen": true,
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "id": "m13",
+     "ours": false,
+     "seen": true,
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "id": "m14",
+     "ours": false,
+     "seen": true,
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "id": "m15",
+     "ours": false,
+     "seen": true,
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "id": "m16",
+     "ours": false,
+     "seen": true,
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "id": "m17",
+     "ours": false,
+     "seen": true,
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "id": "m18",
+     "ours": false,
+     "seen": true,
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "id": "m19",
+     "ours": false,
+     "seen": true,
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "id": "m20",
+     "ours": false,
+     "seen": true,
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "id": "m21",
+     "ours": false,
+     "seen": true,
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "id": "m22",
+     "ours": false,
+     "seen": true,
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "id": "m23",
+     "ours": false,
+     "seen": true,
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "id": "m24",
+     "ours": false,
+     "seen": true,
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "id": "m25",
+     "ours": false,
+     "seen": true,
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "id": "m26",
+     "ours": true,
+     "seen": false,
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "id": "m27",
+     "ours": false,
+     "seen": false,
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "id": "m28",
+     "ours": true,
+     "seen": false,
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "id": "m29",
+     "ours": false,
+     "seen": false,
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "id": "m30",
+     "ours": false,
+     "seen": false,
+     "top": 1856,
+     "bottom": 1916
+    }
+   ],
+   "view": {
+    "top": 0,
+    "bottom": 600
+   },
+   "hidden": false,
+   "expect": {
+    "shown": true,
+    "count": 3,
+    "text": "3"
+   }
+  },
+  {
+   "letter": "c5",
+   "says": "Select, a search that filters the log or the files alone: no button.",
+   "messages": [
+    {
+     "id": "m1",
+     "ours": false,
+     "seen": true,
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "id": "m2",
+     "ours": false,
+     "seen": true,
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "id": "m3",
+     "ours": false,
+     "seen": true,
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "id": "m4",
+     "ours": false,
+     "seen": true,
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "id": "m5",
+     "ours": false,
+     "seen": true,
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "id": "m6",
+     "ours": false,
+     "seen": true,
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "id": "m7",
+     "ours": false,
+     "seen": true,
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "id": "m8",
+     "ours": false,
+     "seen": true,
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "id": "m9",
+     "ours": false,
+     "seen": true,
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "id": "m10",
+     "ours": false,
+     "seen": true,
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "id": "m11",
+     "ours": false,
+     "seen": true,
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "id": "m12",
+     "ours": false,
+     "seen": true,
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "id": "m13",
+     "ours": false,
+     "seen": true,
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "id": "m14",
+     "ours": false,
+     "seen": true,
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "id": "m15",
+     "ours": false,
+     "seen": true,
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "id": "m16",
+     "ours": false,
+     "seen": true,
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "id": "m17",
+     "ours": false,
+     "seen": true,
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "id": "m18",
+     "ours": false,
+     "seen": true,
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "id": "m19",
+     "ours": false,
+     "seen": true,
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "id": "m20",
+     "ours": false,
+     "seen": true,
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "id": "m21",
+     "ours": false,
+     "seen": true,
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "id": "m22",
+     "ours": false,
+     "seen": true,
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "id": "m23",
+     "ours": false,
+     "seen": true,
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "id": "m24",
+     "ours": false,
+     "seen": true,
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "id": "m25",
+     "ours": false,
+     "seen": true,
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "id": "m26",
+     "ours": false,
+     "seen": true,
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "id": "m27",
+     "ours": false,
+     "seen": true,
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "id": "m28",
+     "ours": false,
+     "seen": false,
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "id": "m29",
+     "ours": false,
+     "seen": false,
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "id": "m30",
+     "ours": false,
+     "seen": false,
+     "top": 1856,
+     "bottom": 1916
+    }
+   ],
+   "view": {
+    "top": 0,
+    "bottom": 600
+   },
+   "hidden": true,
+   "expect": {
+    "shown": false,
+    "count": 0,
+    "text": ""
+   }
+  },
+  {
+   "letter": "c6",
+   "says": "Past 99: 99+.",
+   "messages": [
+    {
+     "id": "m1",
+     "ours": false,
+     "seen": false,
+     "top": 0,
+     "bottom": 60
+    },
+    {
+     "id": "m2",
+     "ours": false,
+     "seen": false,
+     "top": 64,
+     "bottom": 124
+    },
+    {
+     "id": "m3",
+     "ours": false,
+     "seen": false,
+     "top": 128,
+     "bottom": 188
+    },
+    {
+     "id": "m4",
+     "ours": false,
+     "seen": false,
+     "top": 192,
+     "bottom": 252
+    },
+    {
+     "id": "m5",
+     "ours": false,
+     "seen": false,
+     "top": 256,
+     "bottom": 316
+    },
+    {
+     "id": "m6",
+     "ours": false,
+     "seen": false,
+     "top": 320,
+     "bottom": 380
+    },
+    {
+     "id": "m7",
+     "ours": false,
+     "seen": false,
+     "top": 384,
+     "bottom": 444
+    },
+    {
+     "id": "m8",
+     "ours": false,
+     "seen": false,
+     "top": 448,
+     "bottom": 508
+    },
+    {
+     "id": "m9",
+     "ours": false,
+     "seen": false,
+     "top": 512,
+     "bottom": 572
+    },
+    {
+     "id": "m10",
+     "ours": false,
+     "seen": false,
+     "top": 576,
+     "bottom": 636
+    },
+    {
+     "id": "m11",
+     "ours": false,
+     "seen": false,
+     "top": 640,
+     "bottom": 700
+    },
+    {
+     "id": "m12",
+     "ours": false,
+     "seen": false,
+     "top": 704,
+     "bottom": 764
+    },
+    {
+     "id": "m13",
+     "ours": false,
+     "seen": false,
+     "top": 768,
+     "bottom": 828
+    },
+    {
+     "id": "m14",
+     "ours": false,
+     "seen": false,
+     "top": 832,
+     "bottom": 892
+    },
+    {
+     "id": "m15",
+     "ours": false,
+     "seen": false,
+     "top": 896,
+     "bottom": 956
+    },
+    {
+     "id": "m16",
+     "ours": false,
+     "seen": false,
+     "top": 960,
+     "bottom": 1020
+    },
+    {
+     "id": "m17",
+     "ours": false,
+     "seen": false,
+     "top": 1024,
+     "bottom": 1084
+    },
+    {
+     "id": "m18",
+     "ours": false,
+     "seen": false,
+     "top": 1088,
+     "bottom": 1148
+    },
+    {
+     "id": "m19",
+     "ours": false,
+     "seen": false,
+     "top": 1152,
+     "bottom": 1212
+    },
+    {
+     "id": "m20",
+     "ours": false,
+     "seen": false,
+     "top": 1216,
+     "bottom": 1276
+    },
+    {
+     "id": "m21",
+     "ours": false,
+     "seen": false,
+     "top": 1280,
+     "bottom": 1340
+    },
+    {
+     "id": "m22",
+     "ours": false,
+     "seen": false,
+     "top": 1344,
+     "bottom": 1404
+    },
+    {
+     "id": "m23",
+     "ours": false,
+     "seen": false,
+     "top": 1408,
+     "bottom": 1468
+    },
+    {
+     "id": "m24",
+     "ours": false,
+     "seen": false,
+     "top": 1472,
+     "bottom": 1532
+    },
+    {
+     "id": "m25",
+     "ours": false,
+     "seen": false,
+     "top": 1536,
+     "bottom": 1596
+    },
+    {
+     "id": "m26",
+     "ours": false,
+     "seen": false,
+     "top": 1600,
+     "bottom": 1660
+    },
+    {
+     "id": "m27",
+     "ours": false,
+     "seen": false,
+     "top": 1664,
+     "bottom": 1724
+    },
+    {
+     "id": "m28",
+     "ours": false,
+     "seen": false,
+     "top": 1728,
+     "bottom": 1788
+    },
+    {
+     "id": "m29",
+     "ours": false,
+     "seen": false,
+     "top": 1792,
+     "bottom": 1852
+    },
+    {
+     "id": "m30",
+     "ours": false,
+     "seen": false,
+     "top": 1856,
+     "bottom": 1916
+    },
+    {
+     "id": "m31",
+     "ours": false,
+     "seen": false,
+     "top": 1920,
+     "bottom": 1980
+    },
+    {
+     "id": "m32",
+     "ours": false,
+     "seen": false,
+     "top": 1984,
+     "bottom": 2044
+    },
+    {
+     "id": "m33",
+     "ours": false,
+     "seen": false,
+     "top": 2048,
+     "bottom": 2108
+    },
+    {
+     "id": "m34",
+     "ours": false,
+     "seen": false,
+     "top": 2112,
+     "bottom": 2172
+    },
+    {
+     "id": "m35",
+     "ours": false,
+     "seen": false,
+     "top": 2176,
+     "bottom": 2236
+    },
+    {
+     "id": "m36",
+     "ours": false,
+     "seen": false,
+     "top": 2240,
+     "bottom": 2300
+    },
+    {
+     "id": "m37",
+     "ours": false,
+     "seen": false,
+     "top": 2304,
+     "bottom": 2364
+    },
+    {
+     "id": "m38",
+     "ours": false,
+     "seen": false,
+     "top": 2368,
+     "bottom": 2428
+    },
+    {
+     "id": "m39",
+     "ours": false,
+     "seen": false,
+     "top": 2432,
+     "bottom": 2492
+    },
+    {
+     "id": "m40",
+     "ours": false,
+     "seen": false,
+     "top": 2496,
+     "bottom": 2556
+    },
+    {
+     "id": "m41",
+     "ours": false,
+     "seen": false,
+     "top": 2560,
+     "bottom": 2620
+    },
+    {
+     "id": "m42",
+     "ours": false,
+     "seen": false,
+     "top": 2624,
+     "bottom": 2684
+    },
+    {
+     "id": "m43",
+     "ours": false,
+     "seen": false,
+     "top": 2688,
+     "bottom": 2748
+    },
+    {
+     "id": "m44",
+     "ours": false,
+     "seen": false,
+     "top": 2752,
+     "bottom": 2812
+    },
+    {
+     "id": "m45",
+     "ours": false,
+     "seen": false,
+     "top": 2816,
+     "bottom": 2876
+    },
+    {
+     "id": "m46",
+     "ours": false,
+     "seen": false,
+     "top": 2880,
+     "bottom": 2940
+    },
+    {
+     "id": "m47",
+     "ours": false,
+     "seen": false,
+     "top": 2944,
+     "bottom": 3004
+    },
+    {
+     "id": "m48",
+     "ours": false,
+     "seen": false,
+     "top": 3008,
+     "bottom": 3068
+    },
+    {
+     "id": "m49",
+     "ours": false,
+     "seen": false,
+     "top": 3072,
+     "bottom": 3132
+    },
+    {
+     "id": "m50",
+     "ours": false,
+     "seen": false,
+     "top": 3136,
+     "bottom": 3196
+    },
+    {
+     "id": "m51",
+     "ours": false,
+     "seen": false,
+     "top": 3200,
+     "bottom": 3260
+    },
+    {
+     "id": "m52",
+     "ours": false,
+     "seen": false,
+     "top": 3264,
+     "bottom": 3324
+    },
+    {
+     "id": "m53",
+     "ours": false,
+     "seen": false,
+     "top": 3328,
+     "bottom": 3388
+    },
+    {
+     "id": "m54",
+     "ours": false,
+     "seen": false,
+     "top": 3392,
+     "bottom": 3452
+    },
+    {
+     "id": "m55",
+     "ours": false,
+     "seen": false,
+     "top": 3456,
+     "bottom": 3516
+    },
+    {
+     "id": "m56",
+     "ours": false,
+     "seen": false,
+     "top": 3520,
+     "bottom": 3580
+    },
+    {
+     "id": "m57",
+     "ours": false,
+     "seen": false,
+     "top": 3584,
+     "bottom": 3644
+    },
+    {
+     "id": "m58",
+     "ours": false,
+     "seen": false,
+     "top": 3648,
+     "bottom": 3708
+    },
+    {
+     "id": "m59",
+     "ours": false,
+     "seen": false,
+     "top": 3712,
+     "bottom": 3772
+    },
+    {
+     "id": "m60",
+     "ours": false,
+     "seen": false,
+     "top": 3776,
+     "bottom": 3836
+    },
+    {
+     "id": "m61",
+     "ours": false,
+     "seen": false,
+     "top": 3840,
+     "bottom": 3900
+    },
+    {
+     "id": "m62",
+     "ours": false,
+     "seen": false,
+     "top": 3904,
+     "bottom": 3964
+    },
+    {
+     "id": "m63",
+     "ours": false,
+     "seen": false,
+     "top": 3968,
+     "bottom": 4028
+    },
+    {
+     "id": "m64",
+     "ours": false,
+     "seen": false,
+     "top": 4032,
+     "bottom": 4092
+    },
+    {
+     "id": "m65",
+     "ours": false,
+     "seen": false,
+     "top": 4096,
+     "bottom": 4156
+    },
+    {
+     "id": "m66",
+     "ours": false,
+     "seen": false,
+     "top": 4160,
+     "bottom": 4220
+    },
+    {
+     "id": "m67",
+     "ours": false,
+     "seen": false,
+     "top": 4224,
+     "bottom": 4284
+    },
+    {
+     "id": "m68",
+     "ours": false,
+     "seen": false,
+     "top": 4288,
+     "bottom": 4348
+    },
+    {
+     "id": "m69",
+     "ours": false,
+     "seen": false,
+     "top": 4352,
+     "bottom": 4412
+    },
+    {
+     "id": "m70",
+     "ours": false,
+     "seen": false,
+     "top": 4416,
+     "bottom": 4476
+    },
+    {
+     "id": "m71",
+     "ours": false,
+     "seen": false,
+     "top": 4480,
+     "bottom": 4540
+    },
+    {
+     "id": "m72",
+     "ours": false,
+     "seen": false,
+     "top": 4544,
+     "bottom": 4604
+    },
+    {
+     "id": "m73",
+     "ours": false,
+     "seen": false,
+     "top": 4608,
+     "bottom": 4668
+    },
+    {
+     "id": "m74",
+     "ours": false,
+     "seen": false,
+     "top": 4672,
+     "bottom": 4732
+    },
+    {
+     "id": "m75",
+     "ours": false,
+     "seen": false,
+     "top": 4736,
+     "bottom": 4796
+    },
+    {
+     "id": "m76",
+     "ours": false,
+     "seen": false,
+     "top": 4800,
+     "bottom": 4860
+    },
+    {
+     "id": "m77",
+     "ours": false,
+     "seen": false,
+     "top": 4864,
+     "bottom": 4924
+    },
+    {
+     "id": "m78",
+     "ours": false,
+     "seen": false,
+     "top": 4928,
+     "bottom": 4988
+    },
+    {
+     "id": "m79",
+     "ours": false,
+     "seen": false,
+     "top": 4992,
+     "bottom": 5052
+    },
+    {
+     "id": "m80",
+     "ours": false,
+     "seen": false,
+     "top": 5056,
+     "bottom": 5116
+    },
+    {
+     "id": "m81",
+     "ours": false,
+     "seen": false,
+     "top": 5120,
+     "bottom": 5180
+    },
+    {
+     "id": "m82",
+     "ours": false,
+     "seen": false,
+     "top": 5184,
+     "bottom": 5244
+    },
+    {
+     "id": "m83",
+     "ours": false,
+     "seen": false,
+     "top": 5248,
+     "bottom": 5308
+    },
+    {
+     "id": "m84",
+     "ours": false,
+     "seen": false,
+     "top": 5312,
+     "bottom": 5372
+    },
+    {
+     "id": "m85",
+     "ours": false,
+     "seen": false,
+     "top": 5376,
+     "bottom": 5436
+    },
+    {
+     "id": "m86",
+     "ours": false,
+     "seen": false,
+     "top": 5440,
+     "bottom": 5500
+    },
+    {
+     "id": "m87",
+     "ours": false,
+     "seen": false,
+     "top": 5504,
+     "bottom": 5564
+    },
+    {
+     "id": "m88",
+     "ours": false,
+     "seen": false,
+     "top": 5568,
+     "bottom": 5628
+    },
+    {
+     "id": "m89",
+     "ours": false,
+     "seen": false,
+     "top": 5632,
+     "bottom": 5692
+    },
+    {
+     "id": "m90",
+     "ours": false,
+     "seen": false,
+     "top": 5696,
+     "bottom": 5756
+    },
+    {
+     "id": "m91",
+     "ours": false,
+     "seen": false,
+     "top": 5760,
+     "bottom": 5820
+    },
+    {
+     "id": "m92",
+     "ours": false,
+     "seen": false,
+     "top": 5824,
+     "bottom": 5884
+    },
+    {
+     "id": "m93",
+     "ours": false,
+     "seen": false,
+     "top": 5888,
+     "bottom": 5948
+    },
+    {
+     "id": "m94",
+     "ours": false,
+     "seen": false,
+     "top": 5952,
+     "bottom": 6012
+    },
+    {
+     "id": "m95",
+     "ours": false,
+     "seen": false,
+     "top": 6016,
+     "bottom": 6076
+    },
+    {
+     "id": "m96",
+     "ours": false,
+     "seen": false,
+     "top": 6080,
+     "bottom": 6140
+    },
+    {
+     "id": "m97",
+     "ours": false,
+     "seen": false,
+     "top": 6144,
+     "bottom": 6204
+    },
+    {
+     "id": "m98",
+     "ours": false,
+     "seen": false,
+     "top": 6208,
+     "bottom": 6268
+    },
+    {
+     "id": "m99",
+     "ours": false,
+     "seen": false,
+     "top": 6272,
+     "bottom": 6332
+    },
+    {
+     "id": "m100",
+     "ours": false,
+     "seen": false,
+     "top": 6336,
+     "bottom": 6396
+    },
+    {
+     "id": "m101",
+     "ours": false,
+     "seen": false,
+     "top": 6400,
+     "bottom": 6460
+    },
+    {
+     "id": "m102",
+     "ours": false,
+     "seen": false,
+     "top": 6464,
+     "bottom": 6524
+    },
+    {
+     "id": "m103",
+     "ours": false,
+     "seen": false,
+     "top": 6528,
+     "bottom": 6588
+    },
+    {
+     "id": "m104",
+     "ours": false,
+     "seen": false,
+     "top": 6592,
+     "bottom": 6652
+    },
+    {
+     "id": "m105",
+     "ours": false,
+     "seen": false,
+     "top": 6656,
+     "bottom": 6716
+    },
+    {
+     "id": "m106",
+     "ours": false,
+     "seen": false,
+     "top": 6720,
+     "bottom": 6780
+    },
+    {
+     "id": "m107",
+     "ours": false,
+     "seen": false,
+     "top": 6784,
+     "bottom": 6844
+    },
+    {
+     "id": "m108",
+     "ours": false,
+     "seen": false,
+     "top": 6848,
+     "bottom": 6908
+    },
+    {
+     "id": "m109",
+     "ours": false,
+     "seen": false,
+     "top": 6912,
+     "bottom": 6972
+    },
+    {
+     "id": "m110",
+     "ours": false,
+     "seen": false,
+     "top": 6976,
+     "bottom": 7036
+    },
+    {
+     "id": "m111",
+     "ours": false,
+     "seen": false,
+     "top": 7040,
+     "bottom": 7100
+    },
+    {
+     "id": "m112",
+     "ours": false,
+     "seen": false,
+     "top": 7104,
+     "bottom": 7164
+    },
+    {
+     "id": "m113",
+     "ours": false,
+     "seen": false,
+     "top": 7168,
+     "bottom": 7228
+    },
+    {
+     "id": "m114",
+     "ours": false,
+     "seen": false,
+     "top": 7232,
+     "bottom": 7292
+    },
+    {
+     "id": "m115",
+     "ours": false,
+     "seen": false,
+     "top": 7296,
+     "bottom": 7356
+    },
+    {
+     "id": "m116",
+     "ours": false,
+     "seen": false,
+     "top": 7360,
+     "bottom": 7420
+    },
+    {
+     "id": "m117",
+     "ours": false,
+     "seen": false,
+     "top": 7424,
+     "bottom": 7484
+    },
+    {
+     "id": "m118",
+     "ours": false,
+     "seen": false,
+     "top": 7488,
+     "bottom": 7548
+    },
+    {
+     "id": "m119",
+     "ours": false,
+     "seen": false,
+     "top": 7552,
+     "bottom": 7612
+    },
+    {
+     "id": "m120",
+     "ours": false,
+     "seen": false,
+     "top": 7616,
+     "bottom": 7676
+    },
+    {
+     "id": "m121",
+     "ours": false,
+     "seen": false,
+     "top": 7680,
+     "bottom": 7740
+    },
+    {
+     "id": "m122",
+     "ours": false,
+     "seen": false,
+     "top": 7744,
+     "bottom": 7804
+    },
+    {
+     "id": "m123",
+     "ours": false,
+     "seen": false,
+     "top": 7808,
+     "bottom": 7868
+    },
+    {
+     "id": "m124",
+     "ours": false,
+     "seen": false,
+     "top": 7872,
+     "bottom": 7932
+    },
+    {
+     "id": "m125",
+     "ours": false,
+     "seen": false,
+     "top": 7936,
+     "bottom": 7996
+    },
+    {
+     "id": "m126",
+     "ours": false,
+     "seen": false,
+     "top": 8000,
+     "bottom": 8060
+    },
+    {
+     "id": "m127",
+     "ours": false,
+     "seen": false,
+     "top": 8064,
+     "bottom": 8124
+    },
+    {
+     "id": "m128",
+     "ours": false,
+     "seen": false,
+     "top": 8128,
+     "bottom": 8188
+    },
+    {
+     "id": "m129",
+     "ours": false,
+     "seen": false,
+     "top": 8192,
+     "bottom": 8252
+    },
+    {
+     "id": "m130",
+     "ours": false,
+     "seen": false,
+     "top": 8256,
+     "bottom": 8316
+    },
+    {
+     "id": "m131",
+     "ours": false,
+     "seen": false,
+     "top": 8320,
+     "bottom": 8380
+    },
+    {
+     "id": "m132",
+     "ours": false,
+     "seen": false,
+     "top": 8384,
+     "bottom": 8444
+    },
+    {
+     "id": "m133",
+     "ours": false,
+     "seen": false,
+     "top": 8448,
+     "bottom": 8508
+    },
+    {
+     "id": "m134",
+     "ours": false,
+     "seen": false,
+     "top": 8512,
+     "bottom": 8572
+    },
+    {
+     "id": "m135",
+     "ours": false,
+     "seen": false,
+     "top": 8576,
+     "bottom": 8636
+    },
+    {
+     "id": "m136",
+     "ours": false,
+     "seen": false,
+     "top": 8640,
+     "bottom": 8700
+    },
+    {
+     "id": "m137",
+     "ours": false,
+     "seen": false,
+     "top": 8704,
+     "bottom": 8764
+    },
+    {
+     "id": "m138",
+     "ours": false,
+     "seen": false,
+     "top": 8768,
+     "bottom": 8828
+    },
+    {
+     "id": "m139",
+     "ours": false,
+     "seen": false,
+     "top": 8832,
+     "bottom": 8892
+    },
+    {
+     "id": "m140",
+     "ours": false,
+     "seen": false,
+     "top": 8896,
+     "bottom": 8956
+    },
+    {
+     "id": "m141",
+     "ours": false,
+     "seen": false,
+     "top": 8960,
+     "bottom": 9020
+    },
+    {
+     "id": "m142",
+     "ours": false,
+     "seen": false,
+     "top": 9024,
+     "bottom": 9084
+    },
+    {
+     "id": "m143",
+     "ours": false,
+     "seen": false,
+     "top": 9088,
+     "bottom": 9148
+    },
+    {
+     "id": "m144",
+     "ours": false,
+     "seen": false,
+     "top": 9152,
+     "bottom": 9212
+    },
+    {
+     "id": "m145",
+     "ours": false,
+     "seen": false,
+     "top": 9216,
+     "bottom": 9276
+    },
+    {
+     "id": "m146",
+     "ours": false,
+     "seen": false,
+     "top": 9280,
+     "bottom": 9340
+    },
+    {
+     "id": "m147",
+     "ours": false,
+     "seen": false,
+     "top": 9344,
+     "bottom": 9404
+    },
+    {
+     "id": "m148",
+     "ours": false,
+     "seen": false,
+     "top": 9408,
+     "bottom": 9468
+    },
+    {
+     "id": "m149",
+     "ours": false,
+     "seen": false,
+     "top": 9472,
+     "bottom": 9532
+    },
+    {
+     "id": "m150",
+     "ours": false,
+     "seen": false,
+     "top": 9536,
+     "bottom": 9596
+    }
+   ],
+   "view": {
+    "top": 0,
+    "bottom": 600
+   },
+   "hidden": false,
+   "expect": {
+    "shown": true,
+    "count": 141,
+    "text": "99+"
+   }
+  }
+ ],
+ "glue": [
+  {
+   "letter": "cases",
+   "says": "Every case of the place, of where a chat opens and of the button down, through the client's own code.",
+   "tests": {
+    "android": [
+     "every_place_case",
+     "every_open_case",
+     "every_count_case"
+    ],
+    "desktop": [
+     "everyPlaceCase",
+     "everyOpenCase",
+     "everyCountCase"
+    ],
+    "ios": [
+     "testEveryPlaceCase",
+     "testEveryOpenCase",
+     "testEveryCountCase"
+    ]
+   }
+  }
+ ],
+ "testFiles": {
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ResumePlaceVectorsTest.java"
+  ],
+  "desktop": [
+   "khandaq-desktop/test/model/airresume_test.cpp"
+  ],
+  "ios": [
+   "khandaq-ios/AntidoteTests/ResumePlaceVectorsTests.swift"
+  ]
+ }
+}

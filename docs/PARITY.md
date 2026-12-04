@@ -1075,12 +1075,15 @@ release. Nothing is listed as tested without a run.
   fake toxcore (test_newmemberhistoryservice); the window of an open serve in Core and the files it hands on
   (test_coregrouptext); the first-hand marks of schema 18, kept and taken away with their rows (test_dbschema,
   test_history, test_chathistory); a file of the history (01 03, a preview, a voice note) at the time on its row,
-  between the texts of before and after it, after a restart too (test_chathistory, test_coregrouptext); the store, the
-  control and its words (test_airgroup, test_airgroupsettings, test_airgroupviews, test_airdigits); the preview words to
-  a screen reader and in the viewer (test_filetransferwidget, test_chatpreviewclick). Not used by hand on macOS, Windows
-  or Linux: a serve between the desktop and a phone either way, 7 days over a relay, a voice note of 1 MiB in parts, a
-  preview opened in the viewer and replaced by its picture, the founder's choice reaching a member that joins, Khandaq
-  Community joined anew, the 130 minutes served to an old client.
+  between the texts of before and after it, after a restart too (test_chathistory, test_coregrouptext); a file another
+  member relayed (01 03, a preview, a voice note) under "Author not confirmed" (DESIGN-ngc-signed-history-sync.md, 5 Dec
+  2026), one its author relayed or that came live under the author, after a restart too (test_chathistory,
+  test_coregroupfile, test_coregrouptext); the store, the control and its words (test_airgroup, test_airgroupsettings,
+  test_airgroupviews, test_airdigits); the preview words to a screen reader and in the viewer (test_filetransferwidget,
+  test_chatpreviewclick). Not used by hand on macOS, Windows or Linux: a serve between the desktop and a phone either
+  way, 7 days over a relay, a voice note of 1 MiB in parts, a preview opened in the viewer and replaced by its picture,
+  the founder's choice reaching a member that joins, Khandaq Community joined anew, the 130 minutes served to an old
+  client.
 - Task 18, D11 on the desktop (Block screenshots on Windows and macOS): tests on a Mac (test_captureguard: no window
   marked with the switch off; turned on, every window, one that shows later and a menu, not a widget inside a window;
   turned off or the profile closed, the windows let back in; test_settings: off until turned on, kept with each

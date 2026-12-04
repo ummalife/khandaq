@@ -712,6 +712,8 @@ void SessionChatLog::insertBrokenMessageAtIdx(ChatLogIdx idx, const ToxPk& sende
 void SessionChatLog::insertFileAtIdx(ChatLogIdx idx, const ToxPk& sender, QString senderName, const ChatLogFile& file)
 {
     auto item = ChatLogItem(sender, senderName, file);
+    // KHANDAQ (05.12.2026, K-01): a file another member relayed names nobody (History keeps it so).
+    item.setAuthorUnconfirmed(file.file.authorUnconfirmed);
 
     items.emplace(idx, std::move(item));
 }
@@ -1085,7 +1087,10 @@ void SessionChatLog::onFileUpdated(const ToxPk& sender, const ToxFile& file)
         // KHANDAQ (inbox #137, 04.12.2026): a relayed file stands at the time on its row, among
         // the texts of then (DisplayOrder), as ChatHistory keeps its row.
         const auto chatLogFile = ChatLogFile{file.entryTime(), file, {}};
-        items.emplace(currentTransfer.idx, ChatLogItem(sender, resolveSenderNameFromSender(sender), chatLogFile));
+        ChatLogItem item(sender, resolveSenderNameFromSender(sender), chatLogFile);
+        // KHANDAQ (05.12.2026, K-01): one another member relayed says "Author not confirmed".
+        item.setAuthorUnconfirmed(file.authorUnconfirmed);
+        items.emplace(currentTransfer.idx, std::move(item));
         messageIdx = currentTransfer.idx;
     } else if (fileIt != currentFileTransfers.end()) {
         messageIdx = fileIt->idx;

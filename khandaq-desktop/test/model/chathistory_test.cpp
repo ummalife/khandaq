@@ -444,6 +444,7 @@ private slots:
     void ourTextAStartSendsAgainIsFirstHandOnceItGoes();
     void aFileOfTheHistoryStandsAtItsOwnTime();
     void ourOldFileOfferedAgainMovesItsEntry();
+    void aFileAnotherMemberRelayedNamesNobodyAfterARestartToo();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -3020,6 +3021,89 @@ void TestChatHistory::ourOldFileOfferedAgainMovesItsEntry()
     QCOMPARE(chatHistory->getNextIdx(), next);
     history->sync();
     QCOMPARE(history->getNumMessagesForChat(chatId), next.get());
+}
+
+/**
+ * KHANDAQ (05.12.2026, K-01): a file of the history that another member than its author relayed
+ * (ToxFile::authorUnconfirmed, which Widget sets from Core's authorProved) shows under "Author not
+ * confirmed", as a relayed text does and as on iOS: the record of a file carries no signature, and
+ * the member who relays it puts any key on it. Its row keeps that through its end and a restart. A
+ * file its author relayed, and one that came live, name the author. Before, every relayed file
+ * showed under the name of the key it carried.
+ */
+void TestChatHistory::aFileAnotherMemberRelayedNamesNobodyAfterARestartToo()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    const QDateTime past = QDateTime::fromSecsSinceEpoch(QDateTime::currentSecsSinceEpoch() - 600);
+    // As Widget makes the entry of a file that came whole (startGroupFileEntry), then ends it once
+    // written (dispatchGroupFileToChatLog).
+    const auto comeWhole = [this](ToxFile came, const ToxPk& sender) {
+        chatHistory->onFileUpdated(sender, came);
+        came.status = ToxFile::TRANSMITTING;
+        came.progress.addSample(came.progress.getFileSize(), QTime::currentTime());
+        chatHistory->onFileUpdated(sender, came);
+        came.setFilePath(QStringLiteral("/files/") + came.fileName);
+        came.status = ToxFile::INITIALIZING;
+        chatHistory->onFileUpdated(sender, came);
+        came.status = ToxFile::FINISHED;
+        chatHistory->onFileUpdated(sender, came);
+    };
+    ToxFile byAnother = offeredFile(21, QByteArray(32, 'a'), QStringLiteral("claimed.jpg"),
+                                    ToxFile::RECEIVING);
+    byAnother.relayed = true;
+    byAnother.relayedTime = past;
+    byAnother.authorUnconfirmed = true;
+    comeWhole(byAnother, maryam);
+    ToxFile byItsAuthor = offeredFile(22, QByteArray(32, 'b'), QStringLiteral("hers.jpg"),
+                                      ToxFile::RECEIVING);
+    byItsAuthor.relayed = true;
+    byItsAuthor.relayedTime = past.addSecs(1);
+    comeWhole(byItsAuthor, maryam);
+    comeWhole(offeredFile(23, QByteArray(32, 'c'), QStringLiteral("live.jpg"), ToxFile::RECEIVING),
+              maryam);
+    // One that broke on its way names nobody either, as it stopped.
+    ToxFile stopped = offeredFile(24, QByteArray(32, 'd'), QStringLiteral("stopped.jpg"),
+                                  ToxFile::RECEIVING);
+    stopped.relayed = true;
+    stopped.relayedTime = past.addSecs(2);
+    stopped.authorUnconfirmed = true;
+    chatHistory->onFileUpdated(yusuf, stopped);
+    stopped.status = ToxFile::BROKEN;
+    chatHistory->onFileUpdated(yusuf, stopped);
+
+    const auto named = [this](size_t idx) {
+        const ChatLogItem& item = chatHistory->at(ChatLogIdx(idx));
+        return item.getContentType() == ChatLogItem::ContentType::fileTransfer
+               && !item.isAuthorUnconfirmed();
+    };
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+        }
+        QCOMPARE(chatHistory->getNextIdx().get(), before + 4);
+        QCOMPARE(chatHistory->at(ChatLogIdx(before)).getContentAsFile().file.fileName,
+                 QStringLiteral("claimed.jpg"));
+        QVERIFY(chatHistory->at(ChatLogIdx(before)).isAuthorUnconfirmed());
+        QVERIFY(named(before + 1));
+        QVERIFY(named(before + 2));
+        QVERIFY(chatHistory->at(ChatLogIdx(before + 3)).isAuthorUnconfirmed());
+        // The transcript read by time sees the same (IChatLog::entriesDated).
+        QStringList unconfirmed;
+        chatHistory->entriesDated(
+            past.addSecs(-60).toMSecsSinceEpoch(), QDateTime::currentMSecsSinceEpoch() + 60000,
+            [](const ChatLogItem& item) {
+                return item.getContentType() == ChatLogItem::ContentType::fileTransfer;
+            },
+            [&unconfirmed](const IChatLog::DatedPlace&, const ChatLogItem& item) {
+                if (item.isAuthorUnconfirmed()) {
+                    unconfirmed << item.getContentAsFile().file.fileName;
+                }
+            });
+        QCOMPARE(unconfirmed, (QStringList{QStringLiteral("claimed.jpg"),
+                                           QStringLiteral("stopped.jpg")}));
+    }
 }
 
 int main(int argc, char* argv[])

@@ -518,13 +518,15 @@ void TestCoreGroupFile::aRelayedFileThatNamesUsIsDroppedWithoutBurningItsId()
     // The key each file names, as the window gets it.
     QVector<ToxPk> senders;
     QVector<bool> relayed;
+    QVector<bool> proved;
     connect(core.get(), &Core::groupFileReceived, this,
             [&](int, const ToxPk& sender, const QString&, const QByteArray& data, const QDateTime&,
-                bool wasSynced, const QByteArray& id) {
+                bool wasSynced, const QByteArray& id, bool authorProved) {
                 QCOMPARE(data, bytes);
                 QCOMPARE(id, msgId);
                 senders.append(sender);
                 relayed.append(wasSynced);
+                proved.append(authorProved);
             },
             Qt::DirectConnection);
 
@@ -543,6 +545,9 @@ void TestCoreGroupFile::aRelayedFileThatNamesUsIsDroppedWithoutBurningItsId()
     hand(*core, group, peer, syncPacket(msgId, member, QStringLiteral("photo.png"), bytes), true);
     QCOMPARE(senders, (QVector<ToxPk>{ToxPk(member)}));
     QCOMPARE(relayed, (QVector<bool>{true}));
+    // KHANDAQ (05.12.2026, K-01): the member who relayed it is not the author it names: nothing
+    // proves that author, and its entry says "Author not confirmed".
+    QCOMPARE(proved, (QVector<bool>{false}));
 }
 
 void TestCoreGroupFile::theFilesSeenGoWithTheCore()

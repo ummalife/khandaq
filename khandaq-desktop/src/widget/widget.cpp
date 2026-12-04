@@ -1269,11 +1269,14 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileReceived, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName,
                    const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
-                   const QByteArray& fileId) {
+                   const QByteArray& fileId, bool authorProved) {
                 Air::GroupFileBytes bytes;
                 bytes.data = fileData;
                 bytes.size = fileData.size();
-                takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId);
+                // KHANDAQ (05.12.2026, K-01): one relayed by another member than its author names
+                // nobody (ToxFile::authorUnconfirmed).
+                takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
+                              wasSynced && !authorProved);
             });
     // KHANDAQ (task 14, desktop part 2): one of more than one packet comes by the file the core
     // put it together in, never read into memory.
@@ -1284,7 +1287,8 @@ void Widget::onCoreChanged(Core& core_)
                 Air::GroupFileBytes bytes;
                 bytes.path = path;
                 bytes.size = fileSize;
-                takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, false, fileId);
+                takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, false, fileId,
+                              false);
             });
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
     connect(core, &Core::groupFileSendStarted, this, &Widget::onGroupFileSendStarted);
@@ -4767,7 +4771,7 @@ void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sende
 
 void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& fileName,
                            const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                           bool wasSynced, const QByteArray& fileId)
+                           bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed)
 {
     // One that came with no BEGIN, whole in one packet or relayed from the history. One that is
     // coming already (its BEGIN made its entry) goes on in that entry.
@@ -4777,12 +4781,13 @@ void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& 
             return;
         }
         startGroupFileEntry(groupnumber, sender, fileName, bytes.size, fileId, true, wasSynced,
-                            false, timestamp);
+                            false, timestamp, authorUnconfirmed);
     }
     const GroupId cameIn = groupList->id2Key(groupnumber);
     groupFiles->then([=]() {
         if (groupList->id2Key(groupnumber) == cameIn) {
-            onGroupFileReceived(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId);
+            onGroupFileReceived(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
+                                authorUnconfirmed);
         } else {
             dropGroupFileBytes(bytes);
         }
@@ -4802,7 +4807,7 @@ void Widget::dropGroupFileBytes(const Air::GroupFileBytes& bytes)
 
 void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                                 bool wasSynced, const QByteArray& fileId)
+                                 bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // 0.2.57: the entry its offer made (startGroupFileEntry) goes on as this file's; where no
@@ -4871,6 +4876,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         // KHANDAQ (inbox #137, 04.12.2026): a relayed one at the time on its row.
         if (wasSynced) {
             entry.relayedTime = timestamp;
+            entry.authorUnconfirmed = authorUnconfirmed;
         }
         entry.status = ToxFile::INITIALIZING;
         // KHANDAQ (inbox #106, task 14): here, so its entry says Show (FileTransferWidget::facts).
@@ -4941,6 +4947,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // preview, a voice note of a serve): where no entry of it is made yet, it stands there.
     if (wasSynced) {
         file.relayedTime = timestamp;
+        file.authorUnconfirmed = authorUnconfirmed;
     }
     const GroupId writtenIn = groupId;
     groupFiles->read([this, folder, bytes, writtenIn, sender, fileName, file, wasSynced,
@@ -5368,7 +5375,8 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
 
 void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  qint64 fileSize, const QByteArray& fileId, bool whole,
-                                 bool relayed, bool waitsTap, const QDateTime& relayedTime)
+                                 bool relayed, bool waitsTap, const QDateTime& relayedTime,
+                                 bool authorUnconfirmed)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // No entry for a file whose sender toxcore cannot name yet, nor one of a member whose
@@ -5393,6 +5401,8 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
     // KHANDAQ (inbox #137, 04.12.2026): and it stands at the time on its row, not at now.
     if (relayed) {
         file.relayedTime = relayedTime;
+        // KHANDAQ (05.12.2026, K-01): and names nobody when another member relayed it.
+        file.authorUnconfirmed = authorUnconfirmed;
     }
     // One that stopped coming before has its entry of then back, as its BEGIN comes again. A whole
     // one makes its own, as it did once written: a member's copy relayed from the history never

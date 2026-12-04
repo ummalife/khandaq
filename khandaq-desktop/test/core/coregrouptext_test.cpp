@@ -916,7 +916,8 @@ void TestCoreGroupText::aTextOfAnOpenServeTakesTheWindowOfItsSession()
 /**
  * KHANDAQ (inbox #137, 04.12.2026): a file a serve put together goes on as a file of the history,
  * with the time on its row; a preview leaves the id of its picture free for the picture itself
- * (rule 31), a voice note takes its id as any file that came, and none is ours.
+ * (rule 31), a voice note takes its id as any file that came, and none is ours. KHANDAQ
+ * (05.12.2026, K-01): it names its author only when the server of the serve is that author.
  */
 void TestCoreGroupText::aPreviewLeavesTheIdOfItsPictureFree()
 {
@@ -926,11 +927,14 @@ void TestCoreGroupText::aPreviewLeavesTheIdOfItsPictureFree()
     QVERIFY(group >= 0);
     QVector<bool> relayed;
     QVector<QDateTime> times;
+    QVector<bool> proved;
     connect(core.get(), &Core::groupFileReceived,
-            [&relayed, &times](int, ToxPk, const QString&, const QByteArray&,
-                               const QDateTime& time, bool wasSynced) {
+            [&relayed, &times, &proved](int, ToxPk, const QString&, const QByteArray&,
+                                        const QDateTime& time, bool wasSynced, const QByteArray&,
+                                        bool authorProved) {
                 relayed.append(wasSynced);
                 times.append(time);
+                proved.append(authorProved);
             });
     const ToxPk author(QByteArray(ToxPk::size, 'a'));
     const QDateTime when = QDateTime::currentDateTime().addDays(-2);
@@ -956,6 +960,18 @@ void TestCoreGroupText::aPreviewLeavesTheIdOfItsPictureFree()
     QCOMPARE(relayed, (QVector<bool>{true, true, true}));
     // Each at the time on its row, where its entry stands (ToxFile::relayedTime).
     QCOMPARE(times, (QVector<QDateTime>{when, when, when}));
+    // KHANDAQ (05.12.2026, K-01): no serve is open here, so nobody proved their author.
+    QCOMPARE(proved, (QVector<bool>{false, false, false}));
+
+    // The server of an open serve relays a file: it names its author only when it is that author.
+    const ToxPk other(QByteArray(ToxPk::size, 'o'));
+    core->openHistorySession(group, author, 43, QDateTime::currentSecsSinceEpoch() - 3600);
+    QVERIFY(core->deliverHistoryFile(group, author, QStringLiteral("own.jpg"), QByteArray(10, 'k'),
+                                     when, QByteArray(32, '\x56'), true));
+    QVERIFY(core->deliverHistoryFile(group, other, QStringLiteral("hers.jpg"),
+                                     QByteArray(10, 'h'), when, QByteArray(32, '\x57'), true));
+    core->closeHistorySession(group, 43);
+    QCOMPARE(proved, (QVector<bool>{false, false, false, true, false}));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupText)

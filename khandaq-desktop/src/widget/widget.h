@@ -336,11 +336,15 @@ public slots:
      */
     void onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
                              const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                             bool wasSynced, const QByteArray& fileId);
-    /** KHANDAQ (task 14, desktop part 2): a file of a group that comes, in memory or by its path. */
+                             bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed);
+    /**
+     * KHANDAQ (task 14, desktop part 2): a file of a group that comes, in memory or by its path.
+     * KHANDAQ (05.12.2026, K-01): authorUnconfirmed, of a relayed one, another member than its
+     * author relayed it (ToxFile::authorUnconfirmed).
+     */
     void takeGroupFile(int groupnumber, const ToxPk& sender, const QString& fileName,
                        const Air::GroupFileBytes& bytes, const QDateTime& timestamp, bool wasSynced,
-                       const QByteArray& fileId);
+                       const QByteArray& fileId, bool authorUnconfirmed);
     /** KHANDAQ (task 14, desktop part 2): the file of the core of bytes goes, off this thread. */
     void dropGroupFileBytes(const Air::GroupFileBytes& bytes);
     void onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
@@ -1015,11 +1019,14 @@ private:
      * @param relayed A member relayed it from the history of the group: it alerts nobody (K-01).
      * @param relayedTime Of a relayed one, the time on its row, where its entry stands (inbox
      * #137); not read for any other, which stands at the time of its offer.
+     * @param authorUnconfirmed Of a relayed one, another member than its author relayed it: its
+     * entry says "Author not confirmed" (K-01); not read for any other.
      */
     void startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
                              qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed,
                              bool waitsTap = false,
-                             const QDateTime& relayedTime = QDateTime());
+                             const QDateTime& relayedTime = QDateTime(),
+                             bool authorUnconfirmed = false);
     /**
      * KHANDAQ (inbox #106, task 14): the files of members whose entry waits for a tap
      * (Core::groupFileWaitsTap), by the id of the file in its packets: Accept fetches one.

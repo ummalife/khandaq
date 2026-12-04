@@ -175,8 +175,13 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     func testCalls() {
+        // The rows as a new profile has them (CALL-05): High, both switches on, Standard; not what the simulator keeps.
+        let suiteName = "khandaq.tests.calls-snapshot"
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
         let controller = AirCallsController()
-        host(controller, size: CGSize(width: 390, height: 200), style: .light)
+        controller.defaults = UserDefaults(suiteName: suiteName)!
+        host(controller, size: CGSize(width: 390, height: 820), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

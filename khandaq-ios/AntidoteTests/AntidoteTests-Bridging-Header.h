@@ -709,6 +709,14 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 // KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, declared here so a test can read them.
 @interface OCTVideoEngine : NSObject
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
+// KHANDAQ (calls, CALL-05): the sizes of Camera resolution, Standard or HD.
++ (nonnull NSArray<NSString *> *)capturePresetsInOrderForHD:(BOOL)hd NS_SWIFT_NAME(capturePresetsInOrder(forHD:));
+@end
+
+// KHANDAQ (calls, CALL-05): the audio bit rate a call starts with, from Audio quality of Settings > Calls
+// (OCTSubmanagerCallsImpl.h), declared here so a test can read it. objcTox is unchanged by this declaration.
+@interface OCTSubmanagerCallsImpl : NSObject
++ (NSInteger)callAudioBitRate;
 @end
 
 // KHANDAQ (calls, 30.11): the floor of the toxav timer and the retry of a frame toxav was too busy to take
@@ -801,6 +809,8 @@ typedef OCTCallMediaSendResult (^OCTCallAudioSendBlock)(const SInt16 *_Nonnull p
                sampleCount:(OCTToxAVSampleCount)sampleCount
                   channels:(OCTToxAVChannels)channels
                 sampleRate:(OCTToxAVSampleRate)sampleRate;
+// KHANDAQ (calls, CALL-05): the unit's AGC, as Automatic microphone level of Settings > Calls says.
++ (UInt32)automaticLevel;
 @end
 
 @interface OCTCallAudioRateConverter : NSObject

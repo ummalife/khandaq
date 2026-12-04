@@ -336,4 +336,7 @@ typedef NS_ENUM(NSInteger, OCTToxAVAudioBitRate) {
     OCTToxAVAudioBitRate32 = 32,
 
     OCTToxAVAudioBitRate48 = 48,
+
+    // KHANDAQ (calls, CALL-05): High in Settings > Calls, as on Android and the desktop.
+    OCTToxAVAudioBitRate64 = 64,
 };

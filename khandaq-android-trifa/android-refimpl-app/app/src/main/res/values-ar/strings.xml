@@ -530,7 +530,7 @@
     <string name="settings_light_theme">المظهر الفاتح</string>
     <string name="settings_notif_preview">إظهار نص الرسائل</string>
     <string name="settings_hide_living_emoji">إخفاء الرموز التعبيرية لذوات الأرواح</string>
-    <string name="settings_hide_living_emoji_hint">تخفي الوجوه والأشخاص والحيوانات من لوحة الرموز. أما الصلبان والنجوم وأبراج الفلك والشياطين ورموز المثلية فهي مخفية دائمًا.</string>
+    <string name="settings_hide_living_emoji_hint">تخفي الوجوه والأشخاص والحيوانات من لوحة الرموز، والوجوه من التفاعلات السريعة. أما الصلبان والنجوم وأبراج الفلك والشياطين ورموز المثلية فهي مخفية دائمًا.</string>
     <string name="settings_group_system">رسائل النظام في المجموعات</string>
     <string name="settings_advanced">إعدادات متقدمة</string>
     <string name="settings_section_appearance">المظهر</string>

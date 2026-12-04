@@ -144,7 +144,7 @@ final class AirReactionBar
         final LinearLayout plate = pill(log.getContext(), own, this::pick);
 
         final RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-                width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding, log.getWidth() - 2 * margin),
+                width(HelperMessageReaction.quickReactions().length, target, padding, log.getWidth() - 2 * margin),
                 barHeight);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.addRule(RelativeLayout.CENTER_HORIZONTAL);
@@ -181,7 +181,7 @@ final class AirReactionBar
         plate.setOutlineProvider(null);
         plate.setElevation(res.getDimension(R.dimen.kq_space_4));
         ViewCompat.setAccessibilityPaneTitle(plate, context.getString(R.string.chat_react_action));
-        for (final String emoji : HelperMessageReaction.QUICK_REACTIONS)
+        for (final String emoji : HelperMessageReaction.quickReactions())
         {
             final TextView cell = new TextView(plate.getContext());
             cell.setText(emoji);
@@ -227,7 +227,7 @@ final class AirReactionBar
         {
             return;
         }
-        final int wide = width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding,
+        final int wide = width(HelperMessageReaction.quickReactions().length, target, padding,
                                log.getWidth() - 2 * margin);
         final ViewGroup.LayoutParams params = plate.getLayoutParams();
         if (params != null && params.width != wide)

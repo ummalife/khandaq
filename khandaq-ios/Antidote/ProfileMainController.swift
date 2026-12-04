@@ -22,10 +22,10 @@ struct AirYouMoreItem {
 }
 
 /// My profile (task 20, docs/DESIGN-my-profile.md), opened from the "you" block of the Air screen: who you are
-/// first (your photo with the state of your node, your name, the state in the words of the Network screen), your
-/// status on a card, the four actions of your link, then the compact card of your QR code, which opens full screen.
-/// Below them Details (the ID in its three parts, closed on every opening), Password and PIN, Log out and Delete the
-/// profile from this device, each asked once with what it does. Name and status are edited where they stand; More
+/// first (your photo with the state of your node, your name, the state in short words), your status on a card, the
+/// four actions of your link, then the compact card of your QR code, which opens full screen. Below them Details (how
+/// the node is linked and the ID in its three parts, closed on every opening), Password and PIN, Log out and Delete
+/// the profile from this device, each asked once with what it does. Name and status are edited where they stand; More
 /// in the bar holds Edit name, Edit status, Change photo, Show QR code and Log out, each also on the page.
 class ProfileMainController: AirScrollController {
     weak var delegate: ProfileMainControllerDelegate?
@@ -70,7 +70,7 @@ class ProfileMainController: AirScrollController {
     fileprivate lazy var tiles = AirYouTiles(tiles: [shareTile, copyLinkTile, copyTile, resetTile])
     let qrCard = AirYouQrCard()
     let details = AirYouDisclosure(title: String(localized: "air_you_details"))
-    fileprivate let idParts = AirIdPartsView()
+    fileprivate let idParts = AirIdPartsView(showsConnection: true)
     /// What Log out means: it changes when a profile without a password gets one (stage 4).
     fileprivate let logoutNote = AirKit.note("")
 
@@ -278,11 +278,13 @@ private extension ProfileMainController {
         buildMore()
     }
 
-    /// D6, F5: the state of our node, in the title words of the Network screen and the dot of the "you" block.
+    /// D6, F5: the state of our node in short words and the dot of the "you" block; how it is linked, in the words of
+    /// the Network screen's Link row, in Details.
     func showNetwork() {
         let state = networkState()
         presence.setState(state)
         photoButton.setState(state)
+        idParts.setConnection(state)
     }
 
     func buildMore() {
@@ -1018,12 +1020,20 @@ final class AirQRView: UIView {
 
 /// The three parts of your ID, each named, in groups of four.
 final class AirIdPartsView: UIView {
+    /// On My profile, above the ID: how our node is linked, in the words of the Network screen's Link row; it reads in
+    /// the language's direction. Sign-in shows the ID alone.
+    let connectionValue = AirKit.label(.body, color: KQColor.ink, lines: 0)
+    private weak var connection: UIView?
     private let keyValue = AirKit.label(.mono, color: KQColor.ink, lines: 0)
     private let antispamValue = AirKit.label(.mono, color: KQColor.ink, lines: 0)
     private let checkValue = AirKit.label(.mono, color: KQColor.ink, lines: 0)
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    override convenience init(frame: CGRect) {
+        self.init(showsConnection: false)
+    }
+
+    init(showsConnection: Bool) {
+        super.init(frame: .zero)
         backgroundColor = KQColor.surface
         layer.cornerRadius = KQRadius.card
         accessibilityIdentifier = "air.you.id"
@@ -1036,10 +1046,35 @@ final class AirIdPartsView: UIView {
         let stack = AirKit.column(rows, spacing: KQSpace.x12)
         // An ID reads left to right in every language.
         stack.semanticContentAttribute = .forceLeftToRight
-        addSubview(stack)
-        stack.snp.makeConstraints {
+        var column: UIView = stack
+        if showsConnection {
+            connectionValue.textAlignment = .natural
+            let connection = AirKit.column([caption(String(localized: "air_you_connection")), connectionValue],
+                                           spacing: KQSpace.x4)
+            connection.isAccessibilityElement = true
+            connection.accessibilityIdentifier = "air.you.connection"
+            column = AirKit.column([connection, stack], spacing: KQSpace.x12)
+            self.connection = connection
+            setConnection(.connecting)
+        }
+        addSubview(column)
+        column.snp.makeConstraints {
             $0.edges.equalToSuperview().inset(KQSpace.x16)
         }
+    }
+
+    /// Direct, via a relay, or not yet: the value of the Network screen's Link row for the state.
+    func setConnection(_ state: AirNetworkState) {
+        switch state {
+            case .direct:
+                connectionValue.text = String(localized: "air_network_link_direct")
+            case .relay:
+                connectionValue.text = String(localized: "air_network_link_relay")
+            case .connecting, .restricted, .offline:
+                connectionValue.text = String(localized: "air_network_link_none")
+        }
+        connection?.accessibilityLabel = String(localized: "air_you_connection")
+        connection?.accessibilityValue = connectionValue.text
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1058,9 +1093,14 @@ final class AirIdPartsView: UIView {
         set(checkValue, AirKeyFormat.lines(parts.check))
     }
 
-    private func part(_ name: String, _ value: UILabel) -> UIView {
+    private func caption(_ name: String) -> UILabel {
         let title = AirKit.label(.caption, color: KQColor.ink3)
         title.text = name
+        return title
+    }
+
+    private func part(_ name: String, _ value: UILabel) -> UIView {
+        let title = caption(name)
         value.isAccessibilityElement = true
         value.accessibilityLabel = name
         value.textAlignment = .left
@@ -1376,8 +1416,8 @@ final class AirYouHugRow: UIView {
     }
 }
 
-/// D6, F5: the state of your node under your name, in the title words of the Network screen (NET-01) after the dot
-/// of the "you" block. A tap opens the Network screen.
+/// D6, F5: the state of your node under your name in short words (online, connecting, offline) after the dot of the
+/// "you" block; how it is linked is said in Details. A tap opens the Network screen.
 final class AirYouPresencePill: UIControl {
     /// The dot stands on the first line of the words: when they wrap at the largest text sizes it stays beside that
     /// line, inside the pill, not halfway down the block. The row centres the dot's place and the words as before; the
@@ -1441,9 +1481,23 @@ final class AirYouPresencePill: UIControl {
 
     func setState(_ state: AirNetworkState) {
         network = state
-        words.text = AirNetworkReport(state: state).title
+        words.text = AirYouPresencePill.words(state)
         dot.backgroundColor = AirYouPresencePill.dotColor(state)
         accessibilityLabel = words.text
+    }
+
+    /// The pill's words: online, connecting (a restricted network too, as elsewhere in NET-01) or offline. How the
+    /// node is linked is said in Details.
+    static func words(_ state: AirNetworkState) -> String {
+        switch state {
+            case .direct, .relay:
+                return String(localized: "air_you_presence_online")
+            case .connecting, .restricted:
+                // The title of the Network screen for connecting, as it is.
+                return String(localized: "air_network_title_connecting")
+            case .offline:
+                return String(localized: "air_you_presence_offline")
+        }
     }
 
     /// The dot of a state, as the "you" block draws it.

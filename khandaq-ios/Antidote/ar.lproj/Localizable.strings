@@ -1314,6 +1314,9 @@
 "air_you_status_placeholder" = "سطر تراه جهات اتصالك";
 "air_you_saved" = "تم الحفظ";
 "air_you_details" = "التفاصيل";
+"air_you_presence_online" = "متصل";
+"air_you_presence_offline" = "غير متصل";
+"air_you_connection" = "الاتصال";
 "air_you_part_key" = "المفتاح";
 "air_you_part_antispam" = "مضاد الإزعاج";
 "air_you_part_check" = "التحقق";

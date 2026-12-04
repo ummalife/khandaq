@@ -1314,6 +1314,9 @@
 "air_you_status_placeholder" = "联系人能看到的一句话";
 "air_you_saved" = "已保存";
 "air_you_details" = "详细信息";
+"air_you_presence_online" = "在线";
+"air_you_presence_offline" = "离线";
+"air_you_connection" = "连接方式";
 "air_you_part_key" = "公钥";
 "air_you_part_antispam" = "防骚扰码";
 "air_you_part_check" = "校验";

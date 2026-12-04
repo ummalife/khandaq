@@ -438,16 +438,6 @@
             tools:text="https://" />
 
         <Button
-            android:id="@+id/new_nospam_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="20dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginRight="20dp"
-            android:layout_marginBottom="5dp"
-            android:text="@string/layout___new_random_nospam" />
-
-        <Button
             android:id="@+id/load_network_connections_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

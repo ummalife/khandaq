@@ -19,6 +19,9 @@
     <string name="air_you_status">الحالة</string>
     <string name="air_you_status_placeholder">سطر تراه جهات اتصالك</string>
     <string name="air_you_details">التفاصيل</string>
+    <string name="air_you_presence_online">متصل</string>
+    <string name="air_you_presence_offline">غير متصل</string>
+    <string name="air_you_connection">الاتصال</string>
     <string name="air_you_part_key">المفتاح</string>
     <string name="air_you_part_antispam">مضاد الإزعاج</string>
     <string name="air_you_part_check">التحقق</string>

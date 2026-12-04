@@ -19,6 +19,9 @@
     <string name="air_you_status">状态</string>
     <string name="air_you_status_placeholder">联系人能看到的一句话</string>
     <string name="air_you_details">详细信息</string>
+    <string name="air_you_presence_online">在线</string>
+    <string name="air_you_presence_offline">离线</string>
+    <string name="air_you_connection">连接方式</string>
     <string name="air_you_part_key">公钥</string>
     <string name="air_you_part_antispam">防骚扰码</string>
     <string name="air_you_part_check">校验</string>

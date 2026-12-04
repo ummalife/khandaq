@@ -464,8 +464,9 @@ public class AirYouScreenTest
         assertEquals(R.color.kq_ink_3, AirYouScreen.dotColor(AirModel.NetworkState.RESTRICTED));
         assertEquals(R.color.kq_danger, AirYouScreen.dotColor(AirModel.NetworkState.OFFLINE));
         final String screen = bare(code("AirYouScreen.java"));
-        assertTrue(body(screen, "void bindNetwork(final AirModel.NetworkState network)")
-                           .contains("presence.setText(AirNetworkActivity.titleOf(network));"));
+        final String bind = body(screen, "void bindNetwork(final AirModel.NetworkState network)");
+        assertTrue(bind.contains("presence.setText(presenceOf(network));"));
+        assertTrue(bind.contains("connectionPart.setText(AirNetworkActivity.linkOf(network));"));
         assertTrue(screen.contains("pill.setOnClickListener(v -> actions.openNetwork());"));
         final String fragment = bare(code("ProfileContentFragment.java"));
         assertTrue(body(fragment, "public void openNetwork()").contains("AirNetworkActivity.open(requireContext());"));
@@ -473,6 +474,54 @@ public class AirYouScreenTest
         // The card opens the code full screen.
         assertTrue(body(fragment, "public void showQr(final String link, @Nullable final String name)")
                            .contains("AirQrFullScreen.show(activity, link, name);"));
+    }
+
+    /**
+     * KHANDAQ (task 20, follow-up): the pill says only online, connecting (a restricted network too) or offline; how
+     * the node is linked is the Connection part of Details, first, in the words of the Network screen's Link row.
+     */
+    @Test
+    public void the_pill_says_online_connecting_or_offline_and_details_say_the_link()
+    {
+        assertEquals(R.string.air_you_presence_online, AirYouScreen.presenceOf(AirModel.NetworkState.DIRECT));
+        assertEquals(R.string.air_you_presence_online, AirYouScreen.presenceOf(AirModel.NetworkState.RELAY));
+        assertEquals(R.string.air_network_title_connecting, AirYouScreen.presenceOf(AirModel.NetworkState.CONNECTING));
+        assertEquals(R.string.air_network_title_connecting, AirYouScreen.presenceOf(AirModel.NetworkState.RESTRICTED));
+        assertEquals(R.string.air_you_presence_offline, AirYouScreen.presenceOf(AirModel.NetworkState.OFFLINE));
+        assertEquals(R.string.air_network_link_direct, AirNetworkActivity.linkOf(AirModel.NetworkState.DIRECT));
+        assertEquals(R.string.air_network_link_relay, AirNetworkActivity.linkOf(AirModel.NetworkState.RELAY));
+        assertEquals(R.string.air_network_link_none, AirNetworkActivity.linkOf(AirModel.NetworkState.CONNECTING));
+        assertEquals(R.string.air_network_link_none, AirNetworkActivity.linkOf(AirModel.NetworkState.RESTRICTED));
+        assertEquals(R.string.air_network_link_none, AirNetworkActivity.linkOf(AirModel.NetworkState.OFFLINE));
+        // The Network screen reads its Link row from the same place.
+        assertTrue(bare(code("AirNetworkActivity.java")).contains("final int linkRes = linkOf(next);"));
+        // Connection comes first in Details, before the parts of the ID.
+        final String screen = bare(code("AirYouScreen.java"));
+        final int connection = screen.indexOf("connectionPart = addConnectionPart(parts);");
+        final int key = screen.indexOf("keyPart = addPart(parts, R.string.air_you_part_key);");
+        assertTrue(connection > 0 && connection < key);
+        for (final String language : LANGUAGES)
+        {
+            for (final String name : new String[]{"air_you_presence_online", "air_you_presence_offline",
+                                                  "air_you_connection"})
+            {
+                assertFalse(language + " " + name, string(language, "strings_air.xml", name).isEmpty());
+            }
+            // Short words: the pill no longer says how the node is linked.
+            assertFalse(language, string(language, "strings_air.xml", "air_you_presence_online")
+                    .equals(string(language, "strings_air.xml", "air_network_title_direct")));
+        }
+    }
+
+    /** KHANDAQ (task 20, F2): the antispam changes only after Reset link's question; no button changes it at a tap. */
+    @Test
+    public void the_antispam_changes_only_after_the_question()
+    {
+        assertFalse(BubbleTokens.read("src/main/res/layout/fragment_profile_content.xml").contains("new_nospam_button"));
+        final String fragment = bare(code("ProfileContentFragment.java"));
+        final String call = "set_new_random_nospam_value();";
+        assertEquals(fragment.indexOf(call), fragment.lastIndexOf(call));
+        assertTrue(body(fragment, "private void askNewAntispam(").contains(call));
     }
 
     @Test

@@ -1327,6 +1327,9 @@
 "air_you_status_placeholder" = "Строка, которую видят контакты";
 "air_you_saved" = "Сохранено";
 "air_you_details" = "Подробности";
+"air_you_presence_online" = "В сети";
+"air_you_presence_offline" = "Не в сети";
+"air_you_connection" = "Связь";
 "air_you_part_key" = "Ключ";
 "air_you_part_antispam" = "Антиспам";
 "air_you_part_check" = "Проверка";

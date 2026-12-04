@@ -276,6 +276,23 @@ public final class AirNetworkActivity extends AirScreenActivity
                                           RestrictedNetworkMode.MODE.restricted());
     }
 
+    /** The value of the Link row: "Direct", "Via a relay", or "Not yet" while the node is not linked. */
+    static int linkOf(final AirModel.NetworkState state)
+    {
+        switch (state)
+        {
+            case DIRECT:
+                return R.string.air_network_link_direct;
+            case RELAY:
+                return R.string.air_network_link_relay;
+            case OFFLINE:
+            case RESTRICTED:
+            case CONNECTING:
+            default:
+                return R.string.air_network_link_none;
+        }
+    }
+
     /** The state in two or three words: "Online, direct", "Connecting", "No network". */
     static int titleOf(final AirModel.NetworkState state)
     {
@@ -305,31 +322,26 @@ public final class AirNetworkActivity extends AirScreenActivity
         }
         shown = next;
         final int titleRes = titleOf(next);
+        final int linkRes = linkOf(next);
         final int meaningRes;
-        final int linkRes;
         switch (next)
         {
             case DIRECT:
                 meaningRes = R.string.air_network_meaning_direct;
-                linkRes = R.string.air_network_link_direct;
                 break;
             case RELAY:
                 meaningRes = R.string.air_network_meaning_relay;
-                linkRes = R.string.air_network_link_relay;
                 break;
             case OFFLINE:
                 meaningRes = R.string.air_network_meaning_offline;
-                linkRes = R.string.air_network_link_none;
                 break;
             case RESTRICTED:
                 // C5: the one hint of the episode, for as long as it lasts.
                 meaningRes = R.string.air_network_meaning_restricted;
-                linkRes = R.string.air_network_link_none;
                 break;
             case CONNECTING:
             default:
                 meaningRes = R.string.air_network_meaning_connecting;
-                linkRes = R.string.air_network_link_none;
                 break;
         }
         final boolean alarm = next == AirModel.NetworkState.OFFLINE;

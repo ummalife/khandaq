@@ -19,6 +19,9 @@
     <string name="air_you_status">Status</string>
     <string name="air_you_status_placeholder">A line your contacts see</string>
     <string name="air_you_details">Details</string>
+    <string name="air_you_presence_online">Online</string>
+    <string name="air_you_presence_offline">Offline</string>
+    <string name="air_you_connection">Connection</string>
     <string name="air_you_part_key">Key</string>
     <string name="air_you_part_antispam">Antispam</string>
     <string name="air_you_part_check">Check</string>

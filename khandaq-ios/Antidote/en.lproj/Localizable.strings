@@ -1325,6 +1325,9 @@
 "air_you_status_placeholder" = "A line your contacts see";
 "air_you_saved" = "Saved";
 "air_you_details" = "Details";
+"air_you_presence_online" = "Online";
+"air_you_presence_offline" = "Offline";
+"air_you_connection" = "Connection";
 "air_you_part_key" = "Key";
 "air_you_part_antispam" = "Antispam";
 "air_you_part_check" = "Check";

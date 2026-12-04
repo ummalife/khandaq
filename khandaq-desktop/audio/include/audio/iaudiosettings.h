@@ -65,6 +65,14 @@ public:
     virtual bool getEchoCancellation() const = 0;
     virtual void setEchoCancellation(bool enabled) = 0;
 
+    // KHANDAQ (calls, CALL-05): the noise reduction and the automatic microphone level of calls,
+    // each its own row, on by default; they went with the echo canceller
+    // (docs/DESIGN-call-quality.md).
+    virtual bool getNoiseReduction() const = 0;
+    virtual void setNoiseReduction(bool enabled) = 0;
+    virtual bool getAutoMicLevel() const = 0;
+    virtual void setAutoMicLevel(bool enabled) = 0;
+
     // KHANDAQ (sounds v2, 30.11.2026): the set of chat sounds (docs/SOUNDS.md, rule 9), which the
     // test sound plays in (IAudioSink::getSound).
     virtual QString getSoundSet() const = 0;
@@ -81,4 +89,6 @@ public:
     DECLARE_SIGNAL(audioBitrateChanged, int bitrate);
     DECLARE_SIGNAL(enableTestSoundChanged, bool newValue);
     DECLARE_SIGNAL(echoCancellationChanged, bool enabled);
+    DECLARE_SIGNAL(noiseReductionChanged, bool enabled);
+    DECLARE_SIGNAL(autoMicLevelChanged, bool enabled);
 };

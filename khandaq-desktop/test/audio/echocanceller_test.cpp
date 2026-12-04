@@ -132,6 +132,7 @@ private slots:
     void aStereoMicrophoneIsMixedDown();
     void aSteadyNoiseGoesDown();
     void aNoiseThatStartsIsNotRaised();
+    void eachRowTurnsItsPartOff();
     void everyMicrophoneGoesOutAlike_data();
     void everyMicrophoneGoesOutAlike();
 };
@@ -670,6 +671,43 @@ void TestEchoCanceller::aNoiseThatStartsIsNotRaised()
     qInfo("the fan at %s dBFS goes out at %s dBFS at most (in 500 ms)", qPrintable(measured(fanIn)),
           qPrintable(measured(loudest)));
     QVERIFY2(loudest < fanIn + 5, qPrintable(measured(loudest)));
+}
+
+void TestEchoCanceller::eachRowTurnsItsPartOff()
+{
+    // KHANDAQ (calls, CALL-05): the rows of Settings > Calls. A fan at about -45 dBFS while the other
+    // side is still: it goes down with the noise reduction on, with the echo canceller on or off, and
+    // stays with it off; with all three off the microphone goes as it came.
+    const int samples = 6 * rate;
+    Random random(9);
+    std::vector<double> mic(static_cast<size_t>(samples));
+    double hum = 0;
+    for (size_t i = 0; i < mic.size(); ++i) {
+        hum = 0.9 * hum + 0.1 * random.next();
+        mic[i] = 1700 * hum;
+    }
+    const std::vector<double> silence(mic.size(), 0.0);
+    struct Rows
+    {
+        bool echo;
+        bool noise;
+        bool level;
+    };
+    std::vector<double> down;
+    for (const Rows rows : {Rows{true, true, false}, Rows{false, true, false}, Rows{true, false, false},
+                            Rows{false, false, false}}) {
+        EchoCanceller canceller(rate, frame, tailMs);
+        canceller.setProcessing(rows.echo, rows.noise, rows.level);
+        const std::vector<double> out = cancel(canceller, mic, 1, buffers(canceller, silence, 0));
+        down.push_back(decibels(power(mic, 3 * rate, 6 * rate - frame)
+                                / (power(out, 3 * rate, 6 * rate - frame) + 1e-12)));
+        qInfo("echo %d, noise %d, level %d: the fan down %s dB", rows.echo ? 1 : 0, rows.noise ? 1 : 0,
+              rows.level ? 1 : 0, qPrintable(measured(down.back())));
+    }
+    QVERIFY2(down[0] > 10, qPrintable(measured(down[0])));
+    QVERIFY2(down[1] > 10, qPrintable(measured(down[1])));
+    QVERIFY2(std::fabs(down[2]) < 3, qPrintable(measured(down[2])));
+    QVERIFY2(std::fabs(down[3]) < 0.5, qPrintable(measured(down[3])));
 }
 
 void TestEchoCanceller::everyMicrophoneGoesOutAlike_data()

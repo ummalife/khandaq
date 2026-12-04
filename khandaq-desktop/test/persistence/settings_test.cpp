@@ -76,6 +76,8 @@ private slots:
     void soundsInChatStartOn();
     void soundsInChatOffIsKept();
     void echoCancellationIsOnUntilTurnedOff();
+    void noiseReductionAndTheLevelAreOnUntilTurnedOff();
+    void theAudioQualityIsHighMediumOrLow();
     void theSoundSetIsDropsUntilChosen();
     void anUnknownSoundSetIsKept();
     void pinnedChatsAreKeptWithTheProfile();
@@ -276,6 +278,57 @@ void TestSettings::echoCancellationIsOnUntilTurnedOff()
     }
     Settings again(messages);
     QVERIFY(!again.getEchoCancellation());
+}
+
+void TestSettings::noiseReductionAndTheLevelAreOnUntilTurnedOff()
+{
+    // KHANDAQ (calls, CALL-05): rows of their own, which went with the echo canceller before.
+    {
+        Settings settings(messages);
+        QVERIFY(settings.getNoiseReduction());
+        QVERIFY(settings.getAutoMicLevel());
+        QSignalSpy noise(&settings, &Settings::noiseReductionChanged);
+        QSignalSpy level(&settings, &Settings::autoMicLevelChanged);
+        settings.setNoiseReduction(false);
+        settings.setNoiseReduction(false);
+        settings.setAutoMicLevel(false);
+        QCOMPARE(noise.count(), 1);
+        QCOMPARE(level.count(), 1);
+        // The echo canceller is a row of its own: it stays on.
+        QVERIFY(settings.getEchoCancellation());
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("Audio/noiseReduction")).toBool(), false);
+        QCOMPARE(ini.value(QStringLiteral("Audio/autoMicLevel")).toBool(), false);
+    }
+    Settings again(messages);
+    QVERIFY(!again.getNoiseReduction());
+    QVERIFY(!again.getAutoMicLevel());
+}
+
+void TestSettings::theAudioQualityIsHighMediumOrLow()
+{
+    // KHANDAQ (calls, CALL-05): High 64, Medium 32, Low 16 kbit/s, High by default, as on the phones;
+    // Very low (8) went, and a rate saved at it is Low.
+    {
+        Settings settings(messages);
+        QCOMPARE(settings.getAudioBitrate(), 64);
+        settings.setAudioBitrate(32);
+        QCOMPARE(settings.getAudioBitrate(), 32);
+        settings.setAudioBitrate(8);
+        QCOMPARE(settings.getAudioBitrate(), 16);
+        settings.saveGlobal();
+    }
+    {
+        QSettings ini(iniPath(), QSettings::IniFormat);
+        ini.setValue(QStringLiteral("Audio/audioBitrate"), 8);
+    }
+    Settings again(messages);
+    QCOMPARE(again.getAudioBitrate(), 16);
+    QCOMPARE(Settings::audioQualityOf(20), 16);
+    QCOMPARE(Settings::audioQualityOf(48), 64);
 }
 
 void TestSettings::theSoundSetIsDropsUntilChosen()

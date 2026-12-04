@@ -370,8 +370,10 @@ void Settings::loadGlobal()
         audioThreshold = s.value("audioThreshold", 0).toReal();
         outVolume = s.value("outVolume", 100).toInt();
         enableTestSound = s.value("enableTestSound", true).toBool();
-        audioBitrate = s.value("audioBitrate", 64).toInt();
+        audioBitrate = Settings::audioQualityOf(s.value("audioBitrate", 64).toInt());
         echoCancellation = s.value("echoCancellation", true).toBool();
+        noiseReduction = s.value("noiseReduction", true).toBool();
+        autoMicLevel = s.value("autoMicLevel", true).toBool();
     }
     s.endGroup();
 
@@ -996,6 +998,8 @@ void Settings::saveGlobal()
         s.setValue("enableTestSound", enableTestSound);
         s.setValue("audioBitrate", audioBitrate);
         s.setValue("echoCancellation", echoCancellation);
+        s.setValue("noiseReduction", noiseReduction);
+        s.setValue("autoMicLevel", autoMicLevel);
     }
     s.endGroup();
 
@@ -1190,6 +1194,32 @@ void Settings::setEchoCancellation(bool enabled)
 {
     if (setVal(echoCancellation, enabled)) {
         emit echoCancellationChanged(enabled);
+    }
+}
+
+bool Settings::getNoiseReduction() const
+{
+    QMutexLocker locker{&bigLock};
+    return noiseReduction;
+}
+
+void Settings::setNoiseReduction(bool enabled)
+{
+    if (setVal(noiseReduction, enabled)) {
+        emit noiseReductionChanged(enabled);
+    }
+}
+
+bool Settings::getAutoMicLevel() const
+{
+    QMutexLocker locker{&bigLock};
+    return autoMicLevel;
+}
+
+void Settings::setAutoMicLevel(bool enabled)
+{
+    if (setVal(autoMicLevel, enabled)) {
+        emit autoMicLevelChanged(enabled);
     }
 }
 
@@ -2247,9 +2277,23 @@ int Settings::getAudioBitrate() const
 
 void Settings::setAudioBitrate(int bitrate)
 {
-    if (setVal(audioBitrate, bitrate)) {
-        emit audioBitrateChanged(bitrate);
+    const int quality = audioQualityOf(bitrate);
+    if (setVal(audioBitrate, quality)) {
+        emit audioBitrateChanged(quality);
     }
+}
+
+/**
+ * KHANDAQ (calls, CALL-05): the audio quality of calls is High 64, Medium 32 or Low 16 kbit/s on
+ * every client (docs/DESIGN-call-quality.md, AU5); a rate saved before, as Very low 8, is the
+ * nearest of them.
+ */
+int Settings::audioQualityOf(int bitrate)
+{
+    if (bitrate >= 48) {
+        return 64;
+    }
+    return bitrate >= 24 ? 32 : 16;
 }
 
 QRect Settings::getScreenRegion() const

@@ -80,6 +80,22 @@
         <translation>В звонке убирает из микрофона звук ваших динамиков, чтобы собеседник не слышал эхо своего голоса.</translation>
     </message>
     <message>
+        <source>Noise reduction</source>
+        <translation>Подавление шума</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>В звонке убирает из вашего голоса ровный фоновый шум, например вентилятора или улицы.</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>Автоуровень микрофона</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>В звонке делает тихий голос громче, а громкий тише, чтобы собеседник слышал вас ровно.</translation>
+    </message>
+    <message>
         <source>Audio quality</source>
         <translation>Качество звука</translation>
     </message>

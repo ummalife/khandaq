@@ -53,6 +53,12 @@ int find(const QVector<VideoMode>& modes, const std::function<bool(const VideoMo
 
 VideoMode CallVideoMode::preferred(const QVector<VideoMode>& modes)
 {
+    const int chosen = preferredIndex(modes);
+    return chosen < 0 ? VideoMode() : modes[chosen];
+}
+
+int CallVideoMode::preferredIndex(const QVector<VideoMode>& modes)
+{
     int chosen = find(modes, [](const VideoMode& mode) {
         return mode.width == 640 && mode.height == 480 && about30(mode);
     });
@@ -95,7 +101,7 @@ VideoMode CallVideoMode::preferred(const QVector<VideoMode>& modes)
             }
         }
     }
-    return chosen < 0 ? VideoMode() : modes[chosen];
+    return chosen;
 }
 
 QSize CallVideoMode::capped(const QSize& size)

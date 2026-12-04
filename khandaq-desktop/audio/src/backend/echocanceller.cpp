@@ -147,25 +147,45 @@ void EchoCanceller::makeStates()
         echo.reset();
         return;
     }
-    // The preprocessor applies its gains only with its noise suppression on: they take out the
-    // noise down to noiseSuppressDb, and the echo the filter left; its AGC brings speech to agcLevel.
-    spx_int32_t on = 1;
     spx_int32_t off = 0;
-    spx_int32_t noiseDb = noiseSuppressDb;
     spx_int32_t echoDb = echoSuppressDb;
     spx_int32_t echoActiveDb = echoSuppressActiveDb;
-    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DENOISE, &on);
-    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_NOISE_SUPPRESS, &noiseDb);
     float level = agcLevel;
     spx_int32_t maxGain = agcMaxGainDb;
-    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC, &on);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC_LEVEL, &level);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC_MAX_GAIN, &maxGain);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DEREVERB, &off);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_SUPPRESS, &echoDb);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_SUPPRESS_ACTIVE,
                          &echoActiveDb);
-    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_STATE, echo.get());
+    applyProcessing();
+}
+
+void EchoCanceller::setProcessing(bool cancelEcho, bool reduceNoise, bool levelVoice)
+{
+    cancelsEcho = cancelEcho;
+    reducesNoise = reduceNoise;
+    levelsVoice = levelVoice;
+    applyProcessing();
+}
+
+void EchoCanceller::applyProcessing()
+{
+    if (!preprocess) {
+        return;
+    }
+    // The preprocessor applies its gains only with its noise suppression on: they take out the
+    // noise down to noiseSuppressDb, and the echo the filter left. With the noise reduction off but
+    // the echo canceller on, it stays on at 0 dB of noise, so that the echo the filter left goes.
+    spx_int32_t denoise = (reducesNoise || cancelsEcho) ? 1 : 0;
+    spx_int32_t noiseDb = reducesNoise ? noiseSuppressDb : 0;
+    spx_int32_t agc = levelsVoice ? 1 : 0;
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DENOISE, &denoise);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_NOISE_SUPPRESS, &noiseDb);
+    // Its AGC brings speech to agcLevel.
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC, &agc);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_STATE,
+                         cancelsEcho ? echo.get() : nullptr);
 }
 
 bool EchoCanceller::isValid() const
@@ -299,8 +319,14 @@ void EchoCanceller::capture(int16_t* data, unsigned channels)
     readAt += frame;
 
     mixDown(data, frame, channels, mono);
-    speex_echo_cancellation(echo.get(), mono.data(), far.data(), cleaned.data());
-    holdAgcOutsideSpeech();
+    if (cancelsEcho) {
+        speex_echo_cancellation(echo.get(), mono.data(), far.data(), cleaned.data());
+    } else {
+        std::copy(mono.begin(), mono.end(), cleaned.begin());
+    }
+    if (levelsVoice) {
+        holdAgcOutsideSpeech();
+    }
     speex_preprocess_run(preprocess.get(), cleaned.data());
     for (int i = 0; i < frame; ++i) {
         for (unsigned c = 0; c < channels; ++c) {

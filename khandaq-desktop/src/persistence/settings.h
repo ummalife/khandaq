@@ -428,12 +428,17 @@ public:
 
     int getAudioBitrate() const override;
     void setAudioBitrate(int bitrate) override;
+    static int audioQualityOf(int bitrate);
 
     bool getEnableTestSound() const override;
     void setEnableTestSound(bool newValue) override;
 
     bool getEchoCancellation() const override;
     void setEchoCancellation(bool enabled) override;
+    bool getNoiseReduction() const override;
+    void setNoiseReduction(bool enabled) override;
+    bool getAutoMicLevel() const override;
+    void setAutoMicLevel(bool enabled) override;
 
     SIGNAL_IMPL(Settings, inDevChanged, const QString& device)
     SIGNAL_IMPL(Settings, audioInDevEnabledChanged, bool enabled)
@@ -447,6 +452,8 @@ public:
     SIGNAL_IMPL(Settings, audioBitrateChanged, int bitrate)
     SIGNAL_IMPL(Settings, enableTestSoundChanged, bool newValue)
     SIGNAL_IMPL(Settings, echoCancellationChanged, bool enabled)
+    SIGNAL_IMPL(Settings, noiseReductionChanged, bool enabled)
+    SIGNAL_IMPL(Settings, autoMicLevelChanged, bool enabled)
 
     QString getVideoDev() const override;
     void setVideoDev(const QString& deviceSpecifier) override;
@@ -844,6 +851,9 @@ private:
     bool enableTestSound;
     // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls.
     bool echoCancellation = true;
+    // KHANDAQ (calls, CALL-05): the noise reduction and the automatic microphone level of calls.
+    bool noiseReduction = true;
+    bool autoMicLevel = true;
 
     // Video
     QString videoDev;

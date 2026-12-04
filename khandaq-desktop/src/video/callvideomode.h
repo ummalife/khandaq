@@ -41,6 +41,8 @@ constexpr int maxHeight = 720;
  * there is. None of more than 60 fps. A mode of 0x0 when none is left (no modes listed).
  */
 VideoMode preferred(const QVector<VideoMode>& modes);
+/** The index of preferred(modes) in modes, -1 when there is none. */
+int preferredIndex(const QVector<VideoMode>& modes);
 
 /**
  * The size a frame of a camera of size goes at: as it is within 1280x720, else the largest of its

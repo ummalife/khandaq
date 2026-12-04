@@ -129,9 +129,25 @@ public:
     }
     bool getEchoCancellation() const override
     {
-        return true;
+        return echo;
     }
     void setEchoCancellation(bool enabled) override
+    {
+        std::ignore = enabled;
+    }
+    bool getNoiseReduction() const override
+    {
+        return noise;
+    }
+    void setNoiseReduction(bool enabled) override
+    {
+        std::ignore = enabled;
+    }
+    bool getAutoMicLevel() const override
+    {
+        return level;
+    }
+    void setAutoMicLevel(bool enabled) override
     {
         std::ignore = enabled;
     }
@@ -185,7 +201,20 @@ public:
     {
         return {};
     }
+    QMetaObject::Connection connectTo_noiseReductionChanged(QObject*,
+                                                            Slot_noiseReductionChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_autoMicLevelChanged(QObject*, Slot_autoMicLevelChanged) const override
+    {
+        return {};
+    }
 
+    // The rows of Settings > Calls the processing of a call follows.
+    bool echo = true;
+    bool noise = true;
+    bool level = true;
     qreal threshold = 0;
     qreal gainDb = 0;
     QString soundSet;
@@ -508,6 +537,7 @@ private slots:
     void aLoopingToneGoesRound();
     void theLatencyOfTheOutputIsRead();
     void theGainOfTheSettingsGoesBeforeTheAgc();
+    void noiseAndLevelWorkWithTheEchoCancellerOff();
     void aCallSinkKeepsItsTargetQueued();
     void theThresholdSendsAWordWhole();
     void theMicrophoneTicksOnlyWithAListener();
@@ -668,6 +698,55 @@ void TestOpenAL::theGainOfTheSettingsGoesBeforeTheAgc()
     }
     QVERIFY2(std::fabs(loudnessOut[1] - loudnessOut[0]) < 3,
              qPrintable(measured(loudnessOut[1] - loudnessOut[0])));
+}
+
+void TestOpenAL::noiseAndLevelWorkWithTheEchoCancellerOff()
+{
+    // KHANDAQ (calls, CALL-05): with Echo cancellation off, a call's microphone went out as it came:
+    // the noise reduction and the level went with the echo canceller. Now each follows its row: a fan
+    // goes down with Noise reduction on, a quiet voice comes up with the level on, and with all three
+    // off the microphone goes as it is.
+    const int samples = 10 * rate;
+    std::vector<double> near = speech(samples, 77, 260);
+    std::fill(near.begin(), near.begin() + 6 * rate, 0.0);
+    Random random(9);
+    std::vector<double> fanAndVoice(near.size());
+    double hum = 0;
+    for (size_t i = 0; i < fanAndVoice.size(); ++i) {
+        hum = 0.9 * hum + 0.1 * random.next();
+        fanAndVoice[i] = near[i] + 1700 * hum;
+    }
+    struct Rows
+    {
+        bool noise;
+        bool level;
+    };
+    std::vector<double> fanDown;
+    std::vector<double> voiceUp;
+    for (const Rows rows : {Rows{true, false}, Rows{false, true}, Rows{false, false}}) {
+        FakeAudioSettings settings;
+        settings.echo = false;
+        settings.noise = rows.noise;
+        settings.level = rows.level;
+        LoopbackAudio audio(settings);
+        audio.reportedLatency = 40 * rate / 1000;
+        Call call(audio, 60, 0.0);
+        QVERIFY(call.ready());
+        call.near = rows.noise ? fanAndVoice : near;
+        call.run(std::vector<double>(samples, 0.0), [](int) {});
+        const std::vector<double> out = call.out();
+        fanDown.push_back(rows.noise ? decibels(power(call.microphone, 3 * rate, 6 * rate)
+                                                / (power(out, 3 * rate, 6 * rate) + 1e-12))
+                                     : 0.0);
+        voiceUp.push_back(loudness(out, 7 * rate, samples - frame)
+                          - loudness(call.microphone, 7 * rate, samples - frame));
+        qInfo("echo off, noise %d, level %d: the fan down %s dB, the voice up %s LU", rows.noise ? 1 : 0,
+              rows.level ? 1 : 0, qPrintable(measured(fanDown.back())),
+              qPrintable(measured(voiceUp.back())));
+    }
+    QVERIFY2(fanDown[0] > 10, qPrintable(measured(fanDown[0])));
+    QVERIFY2(voiceUp[1] > 6, qPrintable(measured(voiceUp[1])));
+    QVERIFY2(std::fabs(voiceUp[2]) < 1, qPrintable(measured(voiceUp[2])));
 }
 
 void TestOpenAL::aCallSinkKeepsItsTargetQueued()

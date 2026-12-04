@@ -164,8 +164,13 @@ private:
     void addCallSource(uint sourceId);
     void removeCallSource(uint sourceId);
     void setEchoCancellation(bool enabled);
+    void setNoiseReduction(bool enabled);
+    void setAutoMicLevel(bool enabled);
     void restartEchoCanceller();
     bool cancelsEcho() const;
+    bool processesCall() const;
+    bool processesAnything() const;
+    void applyProcessing();
     void holdBack(bool closed);
     void referenceChatSounds();
     void forgetChatSound(uint sourceId);
@@ -231,6 +236,9 @@ protected:
     std::unordered_set<uint> callSinks;
     std::unique_ptr<EchoCanceller> echoCanceller;
     bool echoCancellation = true;
+    // KHANDAQ (calls, CALL-05): the rows of Settings > Calls the processing of a call also follows.
+    bool noiseReduction = true;
+    bool autoMicLevel = true;
 
     /**
      * KHANDAQ (calls audio, 30.11.2026): a chat sound a source plays (playMono16Sound). While a

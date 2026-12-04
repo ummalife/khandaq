@@ -1269,15 +1269,23 @@ class PickedFileConfirmationTests: XCTestCase {
     private var lastChat: OCTChat?
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
+    /// What stood over the window of the app before the test.
+    private var shownBefore: UIViewController?
 
     override func setUp() {
         super.setUp()
+        shownBefore = Self.topOfTheApp()
         savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
         AppLanguage.set("en")
     }
 
     override func tearDown() {
+        // The alert of a video that could not be prepared stands over the window of the app: one the test left is
+        // taken down.
+        if let alert = Self.topOfTheApp() as? UIAlertController, alert !== shownBefore {
+            alert.presentingViewController?.dismiss(animated: false, completion: nil)
+        }
         window?.rootViewController?.dismiss(animated: false, completion: nil)
         window?.isHidden = true
         window = nil
@@ -1445,6 +1453,33 @@ class PickedFileConfirmationTests: XCTestCase {
         XCTAssertNil(SharedMediaHandoff.shared.take(forChat: personChat))
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 2.5 and 8.1): Retry after a video of an album that could not be prepared
+    /// sends it under the id it was to go under, so that it takes its own cell of the album; in a group and in a chat with
+    /// a person alike.
+    func testRetryOfAVideoThatCouldNotBePreparedKeepsItsId() throws {
+        let (group, groups, _) = try groupScreen()
+        let groupClips = try [clip(), missingClip()]
+        group.sendConfirmedPreviewItems(groupClips.map { MediaSendPreviewItem.video($0, fileName: nil) }, caption: "", asAlbum: true)
+        try retryVideo(at: groupClips[1])
+        runMainLoop(seconds: 20) { groups.sentFileMsgIds.count == 2 }
+        assertOneAlbum(groups.sentFileMsgIds, "in a group")
+
+        let (person, files, _) = try chatScreen()
+        let personClips = try [clip(), missingClip()]
+        person.sendConfirmedPreviewItems(personClips.map { MediaSendPreviewItem.video($0, fileName: nil) }, caption: "", asAlbum: true)
+        try retryVideo(at: personClips[1])
+        runMainLoop(seconds: 20) { files.sentFileIds.count == 2 }
+        assertOneAlbum(files.sentFileIds.map { $0.fileIdHex }, "to a person")
+    }
+
+    /// The two items of `ids` went as the items of one album, in its order.
+    private func assertOneAlbum(_ ids: [String?], _ what: String, file: StaticString = #file, line: UInt = #line) {
+        let tags = ids.map { MediaAlbum.readTag($0, at: .file) }
+        XCTAssertEqual(tags.map { $0?.index }, [0, 1] as [Int?], "a video of an album \(what) left it on Retry",
+                       file: file, line: line)
+        XCTAssertEqual(Set(tags.compactMap { $0?.album }).count, 1, "the items of one album \(what) in two", file: file, line: line)
+    }
+
     /// KHANDAQ (wave 1, 30.11.2026; task 14, 03.12.2026): the library of a group picks up to twenty photos and videos at
     /// once.
     func testTheGroupLibraryPicksUpToTwenty() throws {
@@ -1508,6 +1543,50 @@ class PickedFileConfirmationTests: XCTestCase {
         while !done() && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.02))
         }
+    }
+
+    /// A video the preprocessor hands over as it is.
+    private func clip() throws -> URL {
+        let url = missingClip()
+        try Data(repeating: 0x5A, count: 64 * 1024).write(to: url)
+        return url
+    }
+
+    /// Where a video is looked for and not found: its preparation fails.
+    private func missingClip() -> URL {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("retry-\(UUID().uuidString)").appendingPathExtension("mov")
+        directories.append(url)
+        return url
+    }
+
+    /// Waits for the alert of a video that could not be prepared over the window of the app, puts a video where it was
+    /// looked for (one the preprocessor hands over as it is) and taps Retry; the alert is taken down.
+    private func retryVideo(at source: URL) throws {
+        let retry = String(localized: "error_retry_button")
+        func shownAlert() -> UIAlertController? {
+            var top = UIApplication.shared.delegate?.window??.rootViewController
+            while let shown = top?.presentedViewController {
+                top = shown
+            }
+            return (top as? UIAlertController).flatMap { alert in alert.actions.contains { $0.title == retry } ? alert : nil }
+        }
+        runMainLoop(seconds: 20) { shownAlert() != nil }
+        let alert = try XCTUnwrap(shownAlert(), "no alert of a video that could not be prepared")
+        // Taken down at once, before anything that may fail, so that nothing of the test stays over the window of the
+        // app (tearDown takes down one that came late).
+        alert.presentingViewController?.dismiss(animated: false, completion: nil)
+        runMainLoop { shownAlert() == nil }
+        try Data(repeating: 0x5A, count: 64 * 1024).write(to: source)
+        try tap(retry, on: alert)
+    }
+
+    /// What stands over the window of the app, the last controller shown there.
+    private static func topOfTheApp() -> UIViewController? {
+        var top = UIApplication.shared.delegate?.window??.rootViewController
+        while let shown = top?.presentedViewController {
+            top = shown
+        }
+        return top
     }
 
     private func presenter() -> UIViewController {

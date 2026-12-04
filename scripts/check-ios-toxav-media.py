@@ -21,6 +21,10 @@ toxav_video_send_frame does, and checks the encoder's configuration (CBR, buffer
 change and a new size), that only the first frame is forced to be a keyframe, and that every first keyframe (of
 vc_new's encoder and of one made for a new size) stays within a few average frames.
 
+KHANDAQ (calls, AU3 and VI4 of docs/DESIGN-call-quality.md, 05.12): its Opus encoder ran VBR (libopus's default),
+whose packet sizes follow the speech and give words away through the encryption; it is CBR now, as zoff's toxav,
+and the harness checks every packet has one size. libvpx placed a keyframe of its own every 40 frames; it is 100,
+as zoff's, checked in the encoder's configuration.
 Its receiver decoded every video frame that came, whole or not, and every frame after a lost one, and never asked
 the sender for a keyframe (zoff's toxav, on the desktop and Android, asks with {172, 0} on its comm channel and
 answers the same); the picture stayed broken until the sender's next keyframe of its own. The harness also links

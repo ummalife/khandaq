@@ -535,6 +535,39 @@ static void check_positions(const char *what, const Received *got, int16_t (*wan
     }
 }
 
+/* KHANDAQ (calls, AU3 of docs/DESIGN-call-quality.md): the sender's packets keep one size whatever is said: CBR, as
+ * the toxav of the desktop and Android sends, so their sizes give nothing of the words away through the encryption.
+ * With libopus's default VBR they followed the speech. */
+static void test_audio_cbr(void)
+{
+    const int failures_before = g_failures;
+    enum { FRAMES = 120 };
+    static EncodedPacket packets[FRAMES];
+    encode_stream(packets, FRAMES);
+    int smallest = packets[0].len;
+    int largest = packets[0].len;
+
+    for (int i = 1; i < FRAMES; ++i) {
+        smallest = packets[i].len < smallest ? packets[i].len : smallest;
+        largest = packets[i].len > largest ? packets[i].len : largest;
+    }
+
+    CHECK(smallest == largest, "the audio packets run from %d to %d bytes: the encoder is in VBR", smallest, largest);
+    ACSession *sender = ac_new((Mono_Time *)1, NULL, NULL, 0, NULL, NULL);
+    CHECK(sender != NULL && ac_reconfigure_encoder(sender, 48000, RATE, 1) == 0, "cannot set up an audio session");
+
+    if (sender != NULL) {
+        opus_int32 vbr = -1;
+        opus_encoder_ctl(sender->encoder, OPUS_GET_VBR(&vbr));
+        CHECK(vbr == 0, "OPUS_GET_VBR is %d, not 0", (int)vbr);
+        ac_kill(sender);
+    }
+
+    if (g_failures == failures_before) {
+        printf("audio: CBR, every packet %d bytes, speech or not\n", largest);
+    }
+}
+
 static void test_audio_fec(void)
 {
     const int failures_before = g_failures;
@@ -709,6 +742,9 @@ static void test_video_sender(void)
     /* Constant bit rate with buffers of half a second to a second, also after the rate changed in place. */
     const vpx_codec_enc_cfg_t *cfg = vc->encoder->config.enc;
     CHECK(cfg->rc_end_usage == VPX_CBR, "the encoder is not in CBR (rc_end_usage %d)", (int)cfg->rc_end_usage);
+    /* KHANDAQ (calls, VI4): a keyframe of its own at least every 100 frames, as zoff's toxav; at 40 a busy picture's
+     * keyframe went out every 1.3 s. */
+    CHECK(cfg->kf_max_dist == 100, "libvpx places a keyframe at least every %u frames, not 100", cfg->kf_max_dist);
     CHECK(cfg->rc_buf_initial_sz == 500 && cfg->rc_buf_optimal_sz == 600 && cfg->rc_buf_sz == 1000,
           "rate control buffers %u/%u/%u ms, not 500/600/1000", cfg->rc_buf_initial_sz, cfg->rc_buf_optimal_sz,
           cfg->rc_buf_sz);
@@ -730,6 +766,8 @@ static void test_video_sender(void)
     bool resized_key = false;
     const int resized = send_video_frame(vc, 12, 2 * VW, 2 * VH, 4 * VKBPS, &resized_key);
     cfg = vc->encoder->config.enc;
+    CHECK(cfg->kf_max_dist == 100, "after a new size, a keyframe at least every %u frames, not 100",
+          cfg->kf_max_dist);
     CHECK(resized_key && cfg->g_w == 2 * VW && cfg->rc_end_usage == VPX_CBR && cfg->rc_buf_sz == 1000,
           "after a new size: keyframe %d, width %u, end usage %d, buffer %u ms", (int)resized_key, cfg->g_w,
           (int)cfg->rc_end_usage, cfg->rc_buf_sz);
@@ -1146,6 +1184,7 @@ static void test_keyframe_recovery(void)
 
 int main(void)
 {
+    test_audio_cbr();
     test_audio_fec();
     test_video_sender();
     test_keyframe_recovery();

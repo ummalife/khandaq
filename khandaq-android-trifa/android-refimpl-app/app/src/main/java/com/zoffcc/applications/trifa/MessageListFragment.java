@@ -899,6 +899,7 @@ public class MessageListFragment extends Fragment
                 // stays when the log comes (MessagelistAdapter.add_list_clear(List, long)), as in a group (inbox #68).
                 final MessagelistAdapter shown = adapter;
                 final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
+                final java.util.function.Predicate<Message> holds = read_holds();
                 final List<com.zoffcc.applications.sorm.Message> ml;
                 try
                 {
@@ -929,7 +930,7 @@ public class MessageListFragment extends Fragment
                             final int number_of_items_old = data_values.size();
                             final int incoming_old = incoming_rows(data_values);
                             // no early clear — shared list, see add_list_clear unchanged-skip
-                            adapter.add_list_clear(ml, readAfter);
+                            adapter.add_list_clear(ml, readAfter, holds);
                             if (scroll_to_end_if_at_bottom && is_at_bottom && (listingsView != null)
                                 && (adapter.getItemCount() > 0))
                             {
@@ -1352,6 +1353,25 @@ public class MessageListFragment extends Fragment
         final MessagelistAdapter shown = adapter;
         final Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
         return (m == null) ? null : ReplySwipeCallback.messageKey(m.id, m);
+    }
+
+    /**
+     * KHANDAQ (inbox #67, 04.12.2026): the rows a log read now, as get_messages() reads it, holds: the files of the kind
+     * chosen, the messages a search finds, or every one. A row a load keeps passes it, as the rows the load read did.
+     */
+    private java.util.function.Predicate<Message> read_holds()
+    {
+        if (show_only_files)
+        {
+            return m -> (m != null) && (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                        && !filter_attachments_by_kind(java.util.Collections.singletonList(m)).isEmpty();
+        }
+        final String query = search_messages_text;
+        if ((query == null) || query.isEmpty())
+        {
+            return m -> true;
+        }
+        return m -> (m != null) && HelperGeneric.sqlite_like_holds(m.text, query);
     }
 
     /** KHANDAQ (inbox #46, under a search): the list holds a search's messages only (get_messages). */

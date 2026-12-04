@@ -853,6 +853,7 @@ public class GroupMessageListFragment extends Fragment
                 // stays when the log comes (GroupMessagelistAdapter.add_list_clear(List, long)).
                 final GroupMessagelistAdapter shown = adapter;
                 final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
+                final java.util.function.Predicate<GroupMessage> holds = read_holds();
                 final java.util.List<GroupMessage> loaded;
                 try
                 {
@@ -885,7 +886,7 @@ public class GroupMessageListFragment extends Fragment
                         try
                         {
                             // no early clear — shared list, see add_list_clear unchanged-skip
-                            adapter.add_list_clear(loaded, readAfter);
+                            adapter.add_list_clear(loaded, readAfter, holds);
                             // KHANDAQ (testers' ideas, 0.2.67): back with unread messages and no mark yet.
                             if (unread_mark != null)
                             {
@@ -994,6 +995,26 @@ public class GroupMessageListFragment extends Fragment
         final GroupMessagelistAdapter shown = adapter;
         final GroupMessage m = (shown == null) ? null : shown.getMessageAtPosition(position);
         return (m == null) ? null : ReplySwipeCallback.messageKey(m.id, m);
+    }
+
+    /**
+     * KHANDAQ (inbox #67, 04.12.2026): the rows a log read now, as load_group_messages_for_display() reads it, holds:
+     * the files of the kind chosen, the messages a search finds, or every one. A row a load keeps passes it, as the rows
+     * the load read did.
+     */
+    private static java.util.function.Predicate<GroupMessage> read_holds()
+    {
+        if (group_show_only_files)
+        {
+            return m -> (m != null) && (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                        && !filter_group_attachments_by_kind(java.util.Collections.singletonList(m)).isEmpty();
+        }
+        final String query = group_search_messages_text;
+        if ((query == null) || query.isEmpty())
+        {
+            return m -> true;
+        }
+        return m -> (m != null) && HelperGeneric.sqlite_like_holds(m.text, query);
     }
 
     /**

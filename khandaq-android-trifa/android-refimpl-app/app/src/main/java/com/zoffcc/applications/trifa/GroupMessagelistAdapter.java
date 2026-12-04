@@ -383,6 +383,17 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
      */
     public void add_list_clear(final List<com.zoffcc.applications.sorm.GroupMessage> new_items, final long readAfter)
     {
+        add_list_clear(new_items, readAfter, null);
+    }
+
+    /**
+     * KHANDAQ (inbox #67, 04.12.2026): add_list_clear(List, long) of a log read under a search or the list of files. A
+     * row given while it was read stays only where readHolds says the read would hold it, as the rows the load read: a
+     * message sent meanwhile showed among what a search found, whatever its words. Null holds every row.
+     */
+    public void add_list_clear(final List<com.zoffcc.applications.sorm.GroupMessage> new_items, final long readAfter,
+                               @Nullable final java.util.function.Predicate<GroupMessage> readHolds)
+    {
         List<com.zoffcc.applications.sorm.GroupMessage> shown = new_items;
         try
         {
@@ -394,7 +405,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 }
                 // As the list has it now: changed since (update_item), or gone (remove_item).
                 final GroupMessage now = same_message_in(this.messagelistitems, added.row);
-                if ((now == null) || (same_message_in(shown, now) != null))
+                if ((now == null) || (same_message_in(shown, now) != null)
+                    || ((readHolds != null) && !readHolds.test(now)))
                 {
                     continue;
                 }

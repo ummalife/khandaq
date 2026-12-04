@@ -545,6 +545,17 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
      */
     public void add_list_clear(final List<com.zoffcc.applications.sorm.Message> new_items, final long readAfter)
     {
+        add_list_clear(new_items, readAfter, null);
+    }
+
+    /**
+     * KHANDAQ (inbox #67): add_list_clear(List, long) of a log read under a search or the list of files. A row given
+     * while it was read stays only where readHolds says the read would hold it, as the rows the load read: a message
+     * sent meanwhile showed among what a search found, whatever its words. Null holds every row.
+     */
+    public void add_list_clear(final List<com.zoffcc.applications.sorm.Message> new_items, final long readAfter,
+                               @Nullable final java.util.function.Predicate<Message> readHolds)
+    {
         List<com.zoffcc.applications.sorm.Message> shown = new_items;
         try
         {
@@ -556,7 +567,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 }
                 // As the list has it now: changed since (update_item), or gone (remove_item).
                 final Message now = same_message_in(this.messagelistitems, added.row);
-                if ((now == null) || (same_message_in(shown, now) != null) || AirTranscript.isTrayRow(now))
+                if ((now == null) || (same_message_in(shown, now) != null) || AirTranscript.isTrayRow(now)
+                    || ((readHolds != null) && !readHolds.test(now)))
                 {
                     continue;
                 }

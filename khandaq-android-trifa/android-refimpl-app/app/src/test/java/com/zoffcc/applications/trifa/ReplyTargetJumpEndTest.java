@@ -184,8 +184,8 @@ public class ReplyTargetJumpEndTest
         assertEquals(0, MessageListFragment.incoming_rows(null));
         final String fragment = source("MessageListFragment.java").replaceAll("\\s+", "");
         final int before = fragment.indexOf("finalintincoming_old=incoming_rows(data_values);");
-        // KHANDAQ (inbox #67): the load keeps the rows given while it read (MessageLogLoadTest).
-        final int load = fragment.indexOf("adapter.add_list_clear(ml,readAfter);", before);
+        // KHANDAQ (inbox #67): the load keeps the rows given while it read that it would hold (MessageLogLoadTest).
+        final int load = fragment.indexOf("adapter.add_list_clear(ml,readAfter,holds);", before);
         final int follow = fragment.indexOf("&&is_at_bottom&&(incoming_rows(data_values)==incoming_old)"
                                             + "&&(listingsView!=null)){", load);
         final int end = fragment.indexOf("listingsView.scrollToPosition(adapter.getItemCount()-1);}"

@@ -167,7 +167,25 @@ public class GroupLogLoadTest
         final int noted = load.indexOf("adds_so_far()");
         assertTrue(noted >= 0);
         assertTrue(noted < load.indexOf("load_group_messages_for_display()"));
-        assertTrue(load.contains("add_list_clear(loaded, readAfter)"));
+        // KHANDAQ (inbox #67): what the read holds is taken as it begins, with the count.
+        final int holds = load.indexOf("read_holds()");
+        assertTrue(holds >= 0);
+        assertTrue(holds < load.indexOf("load_group_messages_for_display()"));
+        assertTrue(load.contains("add_list_clear(loaded, readAfter, holds)"));
+    }
+
+    @Test
+    public void a_row_given_while_a_search_read_the_log_stays_only_if_the_search_finds_it()
+    {
+        // KHANDAQ (inbox #67, after #661): a message sent while a search read the log showed among what it found.
+        final GroupMessagelistAdapter list = shown(log(3));
+        final long readAfter = list.adds_so_far();
+        list.add_item(photo(4, T + 10 * MINUTE));
+        list.add_item(text(5, SELF, "The words you asked for", T + 11 * MINUTE));
+        list.add_list_clear(log(3), readAfter, m -> HelperGeneric.sqlite_like_holds(m.text, "WORDS"));
+
+        assertEquals(4, list.getItemCount());
+        assertEquals(5, list.get_item(3).id);
     }
 
     private GroupMessagelistAdapter shown(final List<GroupMessage> log)

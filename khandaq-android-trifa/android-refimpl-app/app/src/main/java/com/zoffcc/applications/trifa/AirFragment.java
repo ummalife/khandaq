@@ -112,6 +112,8 @@ public class AirFragment extends Fragment
     private HorizontalScrollView pillsScroll;
     private RecyclerView list;
     private AirAdapter adapter;
+    /** ProfileAppearance.generation() the rows were bound in. */
+    private int appearanceShown = ProfileAppearance.generation();
     private AirAdapter.EmptyFooter footer;
     private AirAdapter.CommandIdRow commandIdRow;
     /** KHANDAQ (redesign, E3): "Join the group with this key" for a group key or a group link on the line. */
@@ -281,6 +283,7 @@ public class AirFragment extends Fragment
     public void onResume()
     {
         super.onResume();
+        showAppearanceChosen();
         if (focusCommandOnResume && command != null && !isHidden())
         {
             focusCommandOnResume = false;
@@ -344,12 +347,27 @@ public class AirFragment extends Fragment
         super.onHiddenChanged(hidden);
         if (!hidden)
         {
+            showAppearanceChosen();
             AirRepository.requestRefreshNow();
         }
         else if (command != null && command.hasFocus())
         {
             command.clearFocus();
             hideKeyboard();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 16): the chat list chosen in Settings while this screen was under them or beside them, a tab of
+     * the same screen; its rows are bound again in the profile's density.
+     */
+    private void showAppearanceChosen()
+    {
+        final int appearance = ProfileAppearance.generation();
+        if (adapter != null && appearance != appearanceShown)
+        {
+            appearanceShown = appearance;
+            adapter.notifyDataSetChanged();
         }
     }
 
@@ -1352,6 +1370,7 @@ public class AirFragment extends Fragment
     private void setUpList(final Context context)
     {
         adapter = new AirAdapter(this);
+        appearanceShown = ProfileAppearance.generation();
         footer = new AirAdapter.EmptyFooter(this);
         commandIdRow = new AirAdapter.CommandIdRow(this);
         groupKeyRow = new GroupKeyRow(this::onGroupKeyRow);

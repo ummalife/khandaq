@@ -241,6 +241,10 @@
     <string name="air_theme_system">حسب النظام</string>
     <string name="air_theme_light">فاتحة</string>
     <string name="air_theme_dark">داكنة</string>
+    <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
+    <string name="air_settings_chat_list">قائمة المحادثات</string>
+    <string name="air_chat_list_regular">عادية</string>
+    <string name="air_chat_list_compact">مضغوطة</string>
     <string name="air_settings_notifications">الإشعارات</string>
     <string name="air_settings_transfer">نقل الملف الشخصي</string>
     <string name="air_settings_network">الشبكة</string>

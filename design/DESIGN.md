@@ -2443,6 +2443,12 @@ Chats (03.12.2026).
   (Latin and Cyrillic Plex or System, Arabic Plex, Naskh or System): message text takes the families of the cascade
   (`AirStyle::wordFamilies`), and with the system's Latin the runs of Arabic script take the faces of the choice for
   Arabic (`AirStyle::arabicRunFamilies`), whatever the interface face of the desktop draws.
+- **Android** (05.12.2026): "Chat list", Regular or Compact, under Settings > Appearance after the theme, sets
+  `density` of the profile's document (`ProfileAppearance.chooseDensity`); a profile made or moved in on the phone
+  starts Compact, one without the key reads as Regular. A row is at least `KqTypeScale.rowPx` of its token at the
+  scale the system's text size gives the body text (68 or 56 dp at the usual size), its tile `tile-phone` in both; the
+  compact one keeps 6 dp over and under its lines (`AirAdapter.showDensity`). The list draws itself again when it
+  comes back after a choice.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: the pixel size of a chosen font
   becomes the nearest message size (by Sizes, against 14.5 px at M), and its family is dropped by design, whatever

@@ -49,6 +49,9 @@ public class SettingsTabFragment extends Fragment
 
     /** The choices of ProfileAppearance in the order of the theme segment: match system, light, dark. */
     private static final String[] THEME_VALUES = {"0", "2", "1"};
+    /** The densities of the chat list in the order of its segment: Regular, Compact. */
+    private static final String[] CHAT_LIST_VALUES = {AppearanceDocument.DENSITY_REGULAR,
+                                                      AppearanceDocument.DENSITY_COMPACT};
 
     /** KHANDAQ (task 19C, G-28): where the open section is kept while the activity is rebuilt. */
     private static final String STATE_SECTION = "kq_settings_section";
@@ -277,7 +280,8 @@ public class SettingsTabFragment extends Fragment
         switch (section)
         {
             case APPEARANCE:
-                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
+                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs),
+                                                                                     chatListRow(context)));
                 break;
             case NOTIFICATIONS:
                 addNotificationRows(context, prefs);
@@ -672,16 +676,6 @@ public class SettingsTabFragment extends Fragment
      */
     private View themeRow(final Context context, final SharedPreferences prefs)
     {
-        final Resources res = getResources();
-        final LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.VERTICAL);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        row.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
-                               res.getDimensionPixelSize(R.dimen.kq_space_4));
-        final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
-        title.setText(R.string.air_settings_theme);
-        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(title, AirScreenKit.matchWidth());
         final String current = ProfileAppearance.choice();
         int selected = 0;
         for (int i = 0; i < THEME_VALUES.length; i++)
@@ -693,13 +687,59 @@ public class SettingsTabFragment extends Fragment
         }
         final CharSequence[] labels = {getString(R.string.air_theme_system), getString(R.string.air_theme_light),
                                        getString(R.string.air_theme_dark)};
-        // TalkBack: "Theme: Light", not a bare "Light". Three radio rows when the segment does not fit.
-        final LinearLayout segment = AirScreenKit.segment(context, getString(R.string.air_settings_theme), labels,
-                                                          selected, index -> {
+        return segmentRow(context, getString(R.string.air_settings_theme), labels, selected, index -> {
             final Activity activity = getActivity();
-            if (activity != null && Callstate.state == 0)
+            if (activity != null)
             {
                 ThemeTransitionHelper.applyThemeChoice(activity, THEME_VALUES[index]);
+            }
+        });
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 4): the chat list, Regular or Compact (design/DESIGN.md "Chat list"); the list shows
+     * it when it comes back.
+     */
+    static View chatListRow(final Context context)
+    {
+        final CharSequence[] labels = {context.getString(R.string.air_chat_list_regular),
+                                       context.getString(R.string.air_chat_list_compact)};
+        return segmentRow(context, context.getString(R.string.air_settings_chat_list), labels, chatListIndex(),
+                          SettingsTabFragment::pickChatList);
+    }
+
+    /** The segment of the open profile's chat list: 0 Regular, 1 Compact. */
+    static int chatListIndex()
+    {
+        return CHAT_LIST_VALUES[1].equals(ProfileAppearance.density()) ? 1 : 0;
+    }
+
+    static void pickChatList(final int index)
+    {
+        ProfileAppearance.chooseDensity(CHAT_LIST_VALUES[index]);
+    }
+
+    /**
+     * A choice of Appearance: its title over a segment. TalkBack says "Theme: Light", not a bare "Light"; the
+     * segment is radio rows when it does not fit.
+     */
+    static View segmentRow(final Context context, final CharSequence name, final CharSequence[] labels,
+                           final int selected, final AirScreenKit.SegmentListener listener)
+    {
+        final Resources res = context.getResources();
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        row.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
+                               res.getDimensionPixelSize(R.dimen.kq_space_4));
+        final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
+        title.setText(name);
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(title, AirScreenKit.matchWidth());
+        final LinearLayout segment = AirScreenKit.segment(context, name, labels, selected, index -> {
+            if (Callstate.state == 0)
+            {
+                listener.onSegmentPicked(index);
             }
         });
         final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();

@@ -46,6 +46,7 @@ final class ProfileAppearance
     private static AppearanceDocument document = null;
     @Nullable
     private static Store store = null;
+    private static int generation = 0;
 
     private ProfileAppearance()
     {
@@ -65,10 +66,17 @@ final class ProfileAppearance
         {
             kept = new AppearanceDocument();
             kept.setMode(modeOf(newProfile || legacyChoice == null ? SYSTEM : legacyChoice));
+            if (newProfile)
+            {
+                // KHANDAQ (task 16, stage 4): a profile made on the phone starts with the compact chat list; one
+                // from before reads as Regular, the row it showed.
+                kept.setDensity(AppearanceDocument.DENSITY_COMPACT);
+            }
             profile.write(kept.toJson());
         }
         document = kept;
         store = profile;
+        generation++;
         return choiceOf(kept.mode());
     }
 
@@ -81,6 +89,7 @@ final class ProfileAppearance
     {
         document = null;
         store = null;
+        generation++;
     }
 
     static synchronized boolean isOpen()
@@ -115,6 +124,54 @@ final class ProfileAppearance
             }
         }
         apply(choice);
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 4): the chat list of the open profile, regular or compact; before a profile opens,
+     * Regular.
+     */
+    @NonNull
+    static synchronized String density()
+    {
+        return document == null ? AppearanceDocument.DENSITY_REGULAR : document.density();
+    }
+
+    /**
+     * How many times the chat list was chosen, or a profile opened or closed, in this process: a screen made before a choice draws
+     * itself again when it comes back (AirFragment, the conversations).
+     */
+    static synchronized int generation()
+    {
+        return generation;
+    }
+
+    /** A choice of the chat list, written into the open profile. */
+    static void chooseDensity(@NonNull final String density)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || document.density().equals(density))
+            {
+                return;
+            }
+            document.setDensity(density);
+            keep();
+        }
+    }
+
+    /** Writes the open document and counts the choice; called holding the lock of the class. */
+    private static void keep()
+    {
+        generation++;
+        try
+        {
+            store.write(document.toJson());
+        }
+        catch (RuntimeException e)
+        {
+            // In force for this session all the same; the next open reads what was kept before.
+            Log.i(TAG, "keep:EE:" + e.getMessage());
+        }
     }
 
     /**

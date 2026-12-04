@@ -206,6 +206,10 @@
     <string name="air_theme_system">跟随系统</string>
     <string name="air_theme_light">浅色</string>
     <string name="air_theme_dark">深色</string>
+    <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
+    <string name="air_settings_chat_list">聊天列表</string>
+    <string name="air_chat_list_regular">标准</string>
+    <string name="air_chat_list_compact">紧凑</string>
     <string name="air_settings_notifications">通知</string>
     <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>

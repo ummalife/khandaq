@@ -160,6 +160,48 @@ public class ProfileAppearanceTest
     }
 
     @Test
+    public void a_new_profile_lists_its_chats_compact_and_one_from_before_as_it_did() throws Exception
+    {
+        assertEquals("before a profile opens", AppearanceDocument.DENSITY_REGULAR, ProfileAppearance.density());
+        ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_COMPACT);
+        assertEquals("nothing to keep it in", AppearanceDocument.DENSITY_REGULAR, ProfileAppearance.density());
+
+        final Row before = new Row(null);
+        ProfileAppearance.open(before, ProfileAppearance.DARK, false);
+        assertEquals(AppearanceDocument.DENSITY_REGULAR, ProfileAppearance.density());
+        assertFalse(before.json, new JSONObject(before.json).has("density"));
+        ProfileAppearance.close();
+
+        final Row made = new Row(null);
+        ProfileAppearance.open(made, null, true);
+        assertEquals(AppearanceDocument.DENSITY_COMPACT, ProfileAppearance.density());
+        assertEquals("compact", new JSONObject(made.json).getString("density"));
+        final int generation = ProfileAppearance.generation();
+        final int writes = made.writes;
+        ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_COMPACT);
+        assertEquals("the same choice writes nothing", writes, made.writes);
+        assertEquals(generation, ProfileAppearance.generation());
+        ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_REGULAR);
+        assertEquals("regular", new JSONObject(made.json).getString("density"));
+        assertTrue("the list draws itself again", ProfileAppearance.generation() > generation);
+        ProfileAppearance.close();
+        ProfileAppearance.open(made, null, false);
+        assertEquals(AppearanceDocument.DENSITY_REGULAR, ProfileAppearance.density());
+        ProfileAppearance.close();
+
+        // A density this version does not know reads as Regular and stays until another is chosen.
+        final String newer = "{\"format\":\"khandaq-appearance\",\"version\":2,\"density\":\"airy\"}";
+        final Row row = new Row(newer);
+        ProfileAppearance.open(row, null, false);
+        assertEquals(AppearanceDocument.DENSITY_REGULAR, ProfileAppearance.density());
+        ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_REGULAR);
+        assertEquals(newer, row.json);
+        ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_COMPACT);
+        assertEquals("compact", new JSONObject(row.json).getString("density"));
+        assertEquals(2, new JSONObject(row.json).getInt("version"));
+    }
+
+    @Test
     public void what_a_newer_version_wrote_is_kept() throws Exception
     {
         final String newer = "{\"format\":\"khandaq-appearance\",\"version\":3,\"mode\":\"dusk\",\"theme\":\"sand\","

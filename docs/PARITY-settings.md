@@ -206,12 +206,12 @@ the difference; anything else is a gap to close or a decision to take.
 Gaps found in the sections other tasks own; not closed here.
 
 - **Task 16, appearance.** The theme of the system was As in system in Android's English, Match system elsewhere,
-  until task 16 (its commit 2a). Text size, which stays in Appearance with a preview of a chat:
-  seven sizes on Android, under Network > Advanced; Interface size and Message font on the desktop; none on iOS
-  (APP-06). Chat list Regular or Compact on the desktop only, Compact by default; Android stores a compact list and
-  nothing reads it. Smileys as pictures, their set and size, Colored names in groups and Text formatting (Plain, Keep
-  the marks, Hide the marks) on the desktop only; with Group system messages and Hide emoji of living beings they
-  move from Appearance to Chats (agreed with task 16).
+  until task 16 (its commit 2a). Text size, which stays in Appearance with a preview of a chat: seven sizes on
+  Android, under Network > Advanced; Interface size and Message font on the desktop; none on iOS (APP-06). Chat list
+  Regular or Compact on the desktop, iOS and Android (05.12.2026), Compact for a new profile; Android's old compact
+  list switch (`compact_friendlist`) was never read and is not carried over. Smileys as pictures, their set and size,
+  Colored names in groups and Text formatting (Plain, Keep the marks, Hide the marks) on the desktop only; with Group
+  system messages and Hide emoji of living beings they move from Appearance to Chats (agreed with task 16).
 - **Task 18, the lock.** Lock after: Android offers Immediately, 1, 5 and 30 minutes, 1 minute by default; iOS At
   once, 30 seconds, 1, 2 and 5 minutes, At once by default (SEC-07 asks for at once, 1, 5, 15, 30 minutes and 1 hour).
   Face ID and Touch ID on iOS only. The desktop has the profile password and Log in automatically, no PIN. iOS shows

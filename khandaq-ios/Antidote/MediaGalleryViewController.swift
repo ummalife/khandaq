@@ -20,6 +20,9 @@ struct GalleryItem {
     let date: Date
     /// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): where the item stands in its album; nil out of one.
     var album: GalleryAlbumPlace? = nil
+    /// KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): "Preview only: ..." for a picture a new member
+    /// got as a preview; nil for any other.
+    var previewOnlyNote: String? = nil
 }
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an item's place among the items of its album the viewer has, and
@@ -335,7 +338,8 @@ final class MediaGalleryViewController: UIViewController {
             albumCounterLabel.text = nil
             albumCounterLabel.isHidden = true
         }
-        let caption = item.album?.caption ?? ""
+        // KHANDAQ (inbox #137, rule 31): a picture a new member got as a preview says so over the caption.
+        let caption = [item.previewOnlyNote ?? "", item.album?.caption ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
         albumCaptionLabel.text = caption.isEmpty ? nil : caption
         albumCaptionBox.isHidden = caption.isEmpty
     }

@@ -1630,6 +1630,14 @@
 "air_group_voice_all_note" = "Everyone except observers.";
 "air_group_settings_founder_only" = "The group's founder changes this.";
 "air_group_settings_saved" = "Saved";
+/* KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 6): the founder's choice History for new members, and a picture a new member got as a preview. %1$d is the most messages (500), %2$d the days (7). */
+"air_group_settings_history" = "History for new members";
+"air_group_settings_history_visible" = "Visible";
+"air_group_settings_history_hidden" = "Hidden";
+"air_group_settings_history_visible_note" = "New members get up to %1$d messages of the last %2$d days from a member who is online.";
+"air_group_settings_history_hidden_note_public" = "New members get only the messages of about the last 2 hours.";
+"air_group_settings_history_hidden_note_private" = "New members get no earlier messages.";
+"air_history_preview_only" = "Preview only: the picture was sent before you joined.";
 "air_group_password_remove" = "Remove the password";
 "air_group_password_removed" = "Password removed";
 "air_group_name_empty" = "The name cannot be empty.";

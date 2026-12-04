@@ -302,6 +302,26 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
                                          packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock;
 
+/**
+ * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md): the text and file rows of the group from `since` on (Unix
+ * seconds), private and system rows included for the rules to leave out, in the order the chat shows them, each made
+ * into what `rowBlock` gives on the queue of the realm (nil leaves a row out). `rowBlock` reads the message only: it may
+ * not call back into the realm manager.
+ */
+- (NSArray *)groupNewMemberHistoryRowsForGroupNumber:(uint32_t)groupNumber
+                                               since:(NSTimeInterval)since
+                                      rowFromMessage:(id _Nullable (^)(OCTMessageAbstract *message))rowBlock;
+
+/// KHANDAQ (inbox #137, rule 21): the time of the oldest first-hand text or file of the group here; 0 when it has none.
+- (NSTimeInterval)oldestFirstHandGroupMessageDateForGroupNumber:(uint32_t)groupNumber;
+
+/**
+ * KHANDAQ (inbox #137): what `packetsBlock` makes of the message with this unique identifier, on the queue of the realm,
+ * as groupHistorySyncPacketsForGroupNumber:packetFromMessage: does for every row; empty when the message is gone.
+ */
+- (NSArray<NSData *> *)groupHistoryPacketsForMessageWithUniqueIdentifier:(NSString *)uniqueIdentifier
+                                                       packetsFromMessage:(NSArray<NSData *> *(^)(OCTMessageAbstract *message))packetsBlock;
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId
                               peerId:(uint32_t)peerId

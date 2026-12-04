@@ -733,6 +733,33 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return []
     }
 
+    // MARK: - History for new members (inbox #137)
+
+    /// The founder's choice of History for new members in the demo groups, by chat id: Hidden until chosen.
+    private var newMemberHistoryVisible: [String: Bool] = [:]
+
+    func isNewMemberHistoryVisible(in chat: OCTChat) -> Bool {
+        guard let chatId = chat.groupChatIdHex?.uppercased() else {
+            return false
+        }
+        return KhandaqCommunity.isCommunity(chatIdHex: chatId) || newMemberHistoryVisible[chatId] == true
+    }
+
+    func canChooseNewMemberHistory(in chat: OCTChat) -> Bool {
+        return !KhandaqCommunity.isCommunity(chat) && selfRole(in: chat) == .founder
+    }
+
+    func setNewMemberHistoryVisible(_ visible: Bool, in chat: OCTChat) throws {
+        guard canChooseNewMemberHistory(in: chat), let chatId = chat.groupChatIdHex?.uppercased() else {
+            throw NSError(domain: "OCTSubmanagerGroupsMock", code: 1, userInfo: nil)
+        }
+        newMemberHistoryVisible[chatId] = visible
+    }
+
+    func isNewMemberHistoryPreview(_ message: OCTMessageAbstract) -> Bool {
+        return false
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

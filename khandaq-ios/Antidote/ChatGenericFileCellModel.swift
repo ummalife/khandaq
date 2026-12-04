@@ -30,6 +30,8 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var fileUTI: String?
     /// KHANDAQ: Telegram-style caption rendered under the media in the same cell.
     var caption: String?
+    /// KHANDAQ (inbox #137): "Preview only: ..." for a picture a new member got as a preview (rule 31); nil otherwise.
+    var previewOnlyNote: String?
     /// KHANDAQ (28.11.2026): the message a file sent as a reply answers, quoted over the attachment (ChatReplyQuoting).
     var replyMeta: MessageReplyHelper.ReplyMeta?
     var onReplyQuoteTap: (() -> Void)?

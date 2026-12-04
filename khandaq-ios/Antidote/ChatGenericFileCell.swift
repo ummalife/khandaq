@@ -560,6 +560,10 @@ private extension ChatGenericFileCell {
                 value.append(length)
             }
         }
+        // KHANDAQ (inbox #137, rule 31): a picture a new member got as a preview says so.
+        if let previewOnly = model.previewOnlyNote {
+            value.append(previewOnly)
+        }
         let row = fileRow.isHidden ? "" : fileRow.spokenText
         if !row.isEmpty {
             value.append(row)

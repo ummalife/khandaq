@@ -1,0 +1,405 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+#import "OCTNewMemberHistoryServer.h"
+#import "OCTLogging.h"
+
+#import <CommonCrypto/CommonDigest.h>
+#import <ImageIO/ImageIO.h>
+
+static const uint64_t kOCTNewMemberHistoryPreviewSourceMax = 64ull * 1024ull * 1024ull;
+static const double kOCTNewMemberHistoryDirectBytesPerSecond = 512.0 * 1024.0;
+static const double kOCTNewMemberHistoryRelayedBytesPerSecond = 64.0 * 1024.0;
+static const NSInteger kOCTNewMemberHistorySendTries = 10;
+
+@implementation OCTNewMemberHistoryServeItem
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _messageId = @"";
+        _authorKey = @"";
+        _authorName = @"";
+    }
+    return self;
+}
+
+@end
+
+@implementation OCTNewMemberHistoryBattery
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _percent = 100;
+    }
+    return self;
+}
+
+@end
+
+@interface OCTNewMemberHistoryServer ()
+@property (nonatomic, strong, readonly) OCTNewMemberHistoryStore *store;
+/// Answers go at once, also while a serve goes on: a new member waits 8 s for one (rule 17).
+@property (nonatomic, strong, readonly) dispatch_queue_t answerQueue;
+@property (nonatomic, strong, readonly) dispatch_queue_t serveQueue;
+@property (atomic, assign, readwrite, getter=isServing) BOOL serving;
+@end
+
+@implementation OCTNewMemberHistoryServer
+
+- (instancetype)initWithStore:(OCTNewMemberHistoryStore *)store
+{
+    self = [super init];
+    if (self) {
+        _store = store;
+        _answerQueue = dispatch_queue_create("new-member-history-answer", DISPATCH_QUEUE_SERIAL);
+        _serveQueue = dispatch_queue_create("new-member-history-serve", DISPATCH_QUEUE_SERIAL);
+        _retryDelay = 1.0;
+    }
+    return self;
+}
+
+- (void)handleRequest:(NSData *)data groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
+{
+    OCTNewMemberHistoryRequest *request = [OCTNewMemberHistory readRequest:data];
+    if (! request) {
+        return;
+    }
+    NSString *chatIdHex = self.chatIdForGroupNumberBlock ? self.chatIdForGroupNumberBlock(groupNumber).uppercaseString : nil;
+    NSString *asker = self.peerKeyBlock ? self.peerKeyBlock(groupNumber, peerId).uppercaseString : nil;
+    if (chatIdHex.length != 64 || asker.length != 64) {
+        return;
+    }
+    // toxcore lets an observer send no custom packet: nothing to answer with (rule 15).
+    if (self.selfIsObserverBlock && self.selfIsObserverBlock(groupNumber)) {
+        return;
+    }
+    OCTNewMemberHistoryBattery *battery = (self.batteryBlock ? self.batteryBlock() : nil) ?: [OCTNewMemberHistoryBattery new];
+    dispatch_async(self.answerQueue, ^{
+        [self answer:request groupNumber:groupNumber chatIdHex:chatIdHex asker:asker battery:battery];
+    });
+}
+
+- (void)answer:(OCTNewMemberHistoryRequest *)request
+   groupNumber:(uint32_t)groupNumber
+     chatIdHex:(NSString *)chatIdHex
+         asker:(NSString *)asker
+       battery:(OCTNewMemberHistoryBattery *)battery
+{
+    const NSTimeInterval nowTime = [self now];
+    const uint64_t now = (uint64_t)MAX(0.0, nowTime);
+    const OCTNewMemberHistorySetting setting = [self.store heldForChatId:chatIdHex];
+    OCTNewMemberHistorySelection *selection = [OCTNewMemberHistory selectRows:@[] since:0 until:0 most:0 now:now];
+
+    if (setting == OCTNewMemberHistorySettingVisible && self.rowsBlock) {
+        uint64_t low = MAX(request.since, now > kOCTNewMemberHistoryWindowSeconds ? now - kOCTNewMemberHistoryWindowSeconds : 0);
+        selection = [OCTNewMemberHistory selectRows:self.rowsBlock(groupNumber, low)
+                                              since:request.since
+                                              until:request.until
+                                               most:request.most
+                                                now:now];
+    }
+
+    OCTNewMemberHistoryServerState *state = [OCTNewMemberHistoryServerState new];
+    state.setting = setting;
+    state.servingNow = self.serving;
+    state.lastHour = [self.store servesInLastHourAt:nowTime];
+    state.lastDay = [self.store servesInLastDayAt:nowTime];
+    state.servedAskerToday = [self.store servedMember:asker inChatId:chatIdHex at:nowTime];
+    state.phone = YES;
+    state.charging = battery.charging;
+    state.battery = battery.percent;
+    state.saver = battery.saver;
+    state.rowsInWindow = (NSInteger)selection.send.count;
+    OCTNewMemberHistoryVerdict verdict = [OCTNewMemberHistory verdictOfState:state];
+
+    // One serve at a time on the device: taken here, before the answer says so.
+    BOOL taken = NO;
+    if (verdict == OCTNewMemberHistoryVerdictServing) {
+        @synchronized(self) {
+            taken = ! self.serving;
+            if (taken) {
+                self.serving = YES;
+            }
+        }
+        if (! taken) {
+            verdict = OCTNewMemberHistoryVerdictBusy;
+        }
+    }
+
+    const BOOL serving = verdict == OCTNewMemberHistoryVerdictServing;
+    NSData *answer = [OCTNewMemberHistory answerPacketWithSession:request.session
+                                                          verdict:verdict
+                                                        coverFrom:serving ? [self coverFromForChatId:chatIdHex groupNumber:groupNumber now:now] : 0
+                                                             rows:serving ? (NSInteger)selection.send.count : 0
+                                                            bytes:serving ? selection.bytes : 0];
+    BOOL answered = [self send:answer chatIdHex:chatIdHex peerKey:asker];
+    OCTLogInfo(@"new member history: asked by %@ in %@, verdict %ld, rows %lu, answered %d", [asker substringToIndex:8],
+               [chatIdHex substringToIndex:8], (long)verdict, (unsigned long)(serving ? selection.send.count : 0), answered);
+
+    if (! serving || ! answered) {
+        if (taken) {
+            self.serving = NO;
+        }
+        return;
+    }
+
+    [self.store recordServeOfMember:asker inChatId:chatIdHex at:nowTime];
+    dispatch_async(self.serveQueue, ^{
+        @try {
+            [self serve:selection session:request.session groupNumber:groupNumber chatIdHex:chatIdHex asker:asker];
+        }
+        @finally {
+            self.serving = NO;
+        }
+    });
+}
+
+/// Rule 21: when this device joined the group, else its oldest first-hand row there, else now.
+- (uint64_t)coverFromForChatId:(NSString *)chatIdHex groupNumber:(uint32_t)groupNumber now:(uint64_t)now
+{
+    uint64_t joined = [self.store joinedAtForChatId:chatIdHex];
+    if (joined > 0) {
+        return joined;
+    }
+    uint64_t oldest = self.oldestFirstHandBlock ? self.oldestFirstHandBlock(groupNumber) : 0;
+    return oldest > 0 ? oldest : now;
+}
+
+- (void)serve:(OCTNewMemberHistorySelection *)selection
+      session:(uint32_t)session
+  groupNumber:(uint32_t)groupNumber
+    chatIdHex:(NSString *)chatIdHex
+        asker:(NSString *)asker
+{
+    if (self.prepareBlock) {
+        self.prepareBlock(groupNumber);
+    }
+    NSInteger sent = 0;
+    uint64_t newest = 0;
+    OCTNewMemberHistoryStatus status = OCTNewMemberHistoryStatusComplete;
+
+    for (OCTNewMemberHistoryPick *pick in selection.send) {
+        if (! [self present:chatIdHex peerKey:asker]) {
+            OCTLogInfo(@"new member history: %@ left %@ during its serve", [asker substringToIndex:8], [chatIdHex substringToIndex:8]);
+            // Nobody to tell.
+            return;
+        }
+        OCTNewMemberHistoryServeItem *item = pick.row.tag;
+        BOOL ok = NO;
+        switch (pick.form) {
+            case OCTNewMemberHistoryFormText:
+            case OCTNewMemberHistoryFormWhole: {
+                [self pace];
+                NSArray<NSData *> *packets = self.packetsBlock ? self.packetsBlock(groupNumber, item) : @[];
+                if (packets.count == 0) {
+                    // Gone since the answer, or it cannot go: nothing sent, nothing counted.
+                    continue;
+                }
+                for (NSUInteger i = 0; i + 1 < packets.count; i++) {
+                    [self send:packets[i] chatIdHex:chatIdHex peerKey:asker];
+                }
+                ok = [self send:packets.lastObject chatIdHex:chatIdHex peerKey:asker];
+                break;
+            }
+            case OCTNewMemberHistoryFormVoice:
+                ok = [self sendVoice:item session:session chatIdHex:chatIdHex asker:asker];
+                break;
+            case OCTNewMemberHistoryFormPreview:
+                [self pace];
+                ok = [self sendPreview:item session:session chatIdHex:chatIdHex asker:asker];
+                break;
+            default:
+                continue;
+        }
+        if (ok) {
+            sent++;
+            newest = MAX(newest, pick.row.ts);
+        }
+        else if (pick.form == OCTNewMemberHistoryFormText || pick.form == OCTNewMemberHistoryFormWhole) {
+            // toxcore refused it ten times over (rule 23): the serve stops.
+            status = OCTNewMemberHistoryStatusStopped;
+            break;
+        }
+    }
+    [self send:[OCTNewMemberHistory endPacketWithSession:session status:status rows:sent newest:newest]
+     chatIdHex:chatIdHex
+       peerKey:asker];
+    OCTLogInfo(@"new member history: served %@ in %@, rows %ld, status %ld", [asker substringToIndex:8],
+               [chatIdHex substringToIndex:8], (long)sent, (long)status);
+}
+
+/// A voice note whole, as `02 63` and its parts, at the pace of group files (rule 23).
+- (BOOL)sendVoice:(OCTNewMemberHistoryServeItem *)item session:(uint32_t)session chatIdHex:(NSString *)chatIdHex asker:(NSString *)asker
+{
+    NSData *bytes = [self readFile:item.filePath most:kOCTNewMemberHistoryVoiceMax];
+    NSData *msgId = [OCTNewMemberHistory dataOfHex:item.msgIdHex];
+    if (bytes.length < 1 || msgId.length != 32 || item.authorKey.length != 64) {
+        return NO;
+    }
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(bytes.bytes, (CC_LONG)bytes.length, digest);
+    OCTNewMemberHistoryVoice *voice = [[OCTNewMemberHistoryVoice alloc] initWithSession:session
+                                                                                  msgId:msgId
+                                                                                 author:item.authorKey
+                                                                                     ts:item.ts
+                                                                                   name:item.authorName
+                                                                               filename:item.fileName ?: @""
+                                                                                   size:(uint32_t)bytes.length
+                                                                                 chunks:[OCTNewMemberHistory chunksOfSize:bytes.length]
+                                                                                 sha256:[NSData dataWithBytes:digest length:sizeof(digest)]];
+    if (! [self send:[OCTNewMemberHistory voicePacket:voice] chatIdHex:chatIdHex peerKey:asker]) {
+        return NO;
+    }
+    NSInteger index = 0;
+    for (NSUInteger at = 0; at < bytes.length; at += kOCTNewMemberHistoryChunkPayload, index++) {
+        NSUInteger length = MIN(kOCTNewMemberHistoryChunkPayload, bytes.length - at);
+        BOOL relayed = self.relayedBlock && self.relayedBlock(chatIdHex, asker);
+        double rate = relayed ? kOCTNewMemberHistoryRelayedBytesPerSecond : kOCTNewMemberHistoryDirectBytesPerSecond;
+        [NSThread sleepForTimeInterval:length / rate];
+        NSData *part = [OCTNewMemberHistory partPacketWithSession:session msgId:msgId index:index bytes:bytes offset:at length:length];
+        if (! [self send:part chatIdHex:chatIdHex peerKey:asker]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+/// A picture as a JPEG of at most 320 px on its longest side and 36,701 bytes (rule 9).
+- (BOOL)sendPreview:(OCTNewMemberHistoryServeItem *)item session:(uint32_t)session chatIdHex:(NSString *)chatIdHex asker:(NSString *)asker
+{
+    NSInteger width = 0;
+    NSInteger height = 0;
+    NSData *jpeg = item.fileSize <= kOCTNewMemberHistoryPreviewSourceMax
+        ? [OCTNewMemberHistoryServer previewJPEGOfFileAtPath:item.filePath width:&width height:&height]
+        : nil;
+    NSData *msgId = [OCTNewMemberHistory dataOfHex:item.msgIdHex];
+    if (! jpeg || msgId.length != 32 || item.authorKey.length != 64) {
+        return NO;
+    }
+    OCTNewMemberHistoryPreview *preview = [[OCTNewMemberHistoryPreview alloc] initWithSession:session
+                                                                                        msgId:msgId
+                                                                                       author:item.authorKey
+                                                                                           ts:item.ts
+                                                                                         name:item.authorName
+                                                                                     filename:item.fileName ?: @""
+                                                                                         size:item.fileSize
+                                                                                        width:width
+                                                                                       height:height
+                                                                                         jpeg:jpeg];
+    return [self send:[OCTNewMemberHistory previewPacket:preview] chatIdHex:chatIdHex peerKey:asker];
+}
+
++ (NSData *)previewJPEGOfFileAtPath:(NSString *)path width:(NSInteger *)width height:(NSInteger *)height
+{
+    if (path.length == 0) {
+        return nil;
+    }
+    NSDictionary<NSFileAttributeKey, id> *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil];
+    if (! attributes || attributes.fileSize > kOCTNewMemberHistoryPreviewSourceMax) {
+        return nil;
+    }
+    CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path], NULL);
+    if (! source) {
+        return nil;
+    }
+    NSDictionary *options = @{
+        (__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+        (__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform: @YES,
+        (__bridge NSString *)kCGImageSourceShouldCacheImmediately: @YES,
+        (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize: @(kOCTNewMemberHistoryPreviewSideMax),
+    };
+    CGImageRef image = CGImageSourceGetCount(source) > 0
+        ? CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options)
+        : NULL;
+    CFRelease(source);
+    if (! image) {
+        return nil;
+    }
+    const size_t imageWidth = CGImageGetWidth(image);
+    const size_t imageHeight = CGImageGetHeight(image);
+    NSData *result = nil;
+    if (imageWidth >= 1 && imageHeight >= 1
+        && imageWidth <= (size_t)kOCTNewMemberHistoryPreviewSideMax && imageHeight <= (size_t)kOCTNewMemberHistoryPreviewSideMax) {
+        for (NSNumber *quality in @[@0.75, @0.6, @0.45, @0.3]) {
+            NSMutableData *jpeg = [NSMutableData data];
+            CGImageDestinationRef destination = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)jpeg, CFSTR("public.jpeg"), 1, NULL);
+            if (! destination) {
+                break;
+            }
+            NSDictionary *properties = @{(__bridge NSString *)kCGImageDestinationLossyCompressionQuality: quality};
+            CGImageDestinationAddImage(destination, image, (__bridge CFDictionaryRef)properties);
+            BOOL finished = CGImageDestinationFinalize(destination);
+            CFRelease(destination);
+            const uint8_t *bytes = jpeg.bytes;
+            if (finished && jpeg.length >= 3 && jpeg.length <= kOCTNewMemberHistoryPreviewMax
+                && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) {
+                result = jpeg;
+                break;
+            }
+        }
+    }
+    CGImageRelease(image);
+    if (result) {
+        if (width) {
+            *width = (NSInteger)imageWidth;
+        }
+        if (height) {
+            *height = (NSInteger)imageHeight;
+        }
+    }
+    return result;
+}
+
+#pragma mark - Helpers
+
+/// The bytes of a file, at most `most`; nil for none, an empty one or a larger one.
+- (nullable NSData *)readFile:(nullable NSString *)path most:(uint64_t)most
+{
+    if (path.length == 0) {
+        return nil;
+    }
+    NSDictionary<NSFileAttributeKey, id> *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil];
+    if (! attributes || attributes.fileSize < 1 || attributes.fileSize > most) {
+        return nil;
+    }
+    NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
+    return data.length >= 1 && data.length <= most ? data : nil;
+}
+
+/// A private lossless packet to the member, tried again while toxcore refuses it, ten times at most (rule 23).
+- (BOOL)send:(NSData *)packet chatIdHex:(NSString *)chatIdHex peerKey:(NSString *)peerKey
+{
+    for (NSInteger attempt = 0; attempt < kOCTNewMemberHistorySendTries; attempt++) {
+        if (! [self present:chatIdHex peerKey:peerKey]) {
+            return NO;
+        }
+        if (self.sendBlock && self.sendBlock(chatIdHex, peerKey, packet)) {
+            return YES;
+        }
+        [NSThread sleepForTimeInterval:self.retryDelay];
+    }
+    return NO;
+}
+
+- (BOOL)present:(NSString *)chatIdHex peerKey:(NSString *)peerKey
+{
+    return ! self.presentBlock || self.presentBlock(chatIdHex, peerKey);
+}
+
+/// A text or a preview every 100 + random(0..100) ms (rule 23).
+- (void)pace
+{
+    [NSThread sleepForTimeInterval:(100 + arc4random_uniform(101)) / 1000.0];
+}
+
+- (NSTimeInterval)now
+{
+    return self.clockBlock ? self.clockBlock() : [[NSDate date] timeIntervalSince1970];
+}
+
+@end

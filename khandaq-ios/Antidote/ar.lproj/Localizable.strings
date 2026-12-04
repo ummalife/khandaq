@@ -1619,6 +1619,14 @@
 "air_group_voice_all_note" = "الجميع ما عدا المراقبين.";
 "air_group_settings_founder_only" = "يغيّر هذا مؤسس المجموعة.";
 "air_group_settings_saved" = "تم الحفظ";
+/* KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 6): the founder's choice History for new members, and a picture a new member got as a preview. %1$d is the most messages (500), %2$d the days (7). */
+"air_group_settings_history" = "السجل للأعضاء الجدد";
+"air_group_settings_history_visible" = "مرئي";
+"air_group_settings_history_hidden" = "مخفي";
+"air_group_settings_history_visible_note" = "يحصل الأعضاء الجدد على ما يصل إلى %1$d رسالة من آخر %2$d أيام من عضو متصل.";
+"air_group_settings_history_hidden_note_public" = "يحصل الأعضاء الجدد على رسائل آخر ساعتين تقريبًا فقط.";
+"air_group_settings_history_hidden_note_private" = "لا يحصل الأعضاء الجدد على الرسائل السابقة.";
+"air_history_preview_only" = "معاينة فقط: أُرسلت الصورة قبل انضمامك.";
 "air_group_password_remove" = "إزالة كلمة المرور";
 "air_group_password_removed" = "أُزيلت كلمة المرور";
 "air_group_name_empty" = "لا يمكن أن يكون الاسم فارغًا.";

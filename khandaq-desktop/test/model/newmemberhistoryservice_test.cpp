@@ -134,6 +134,9 @@ public:
                             const QByteArray& data, const QDateTime&, const QByteArray& fileId,
                             bool preview) override
     {
+        if (refuseDelivery) {
+            return false;
+        }
         Delivered one;
         one.author = author;
         one.fileName = fileName;
@@ -166,6 +169,7 @@ public:
     quint32 openSession = 0;
     qint64 openSince = 0;
     QVector<Delivered> delivered;
+    bool refuseDelivery = false;
 };
 
 NMH::Peer peer(int number, bool online = true, bool own = false, bool observer = false)
@@ -221,6 +225,7 @@ private slots:
     void aServeOpensAndItsEndDecidesWhatIsAskedNext();
     void hiddenEndsTheAttempt();
     void aPreviewAndAVoiceNoteOfTheServeAreKept();
+    void aPreviewAndAVoiceNoteStoredCountAsRowsOfTheServe();
     void theSettingIsTheFoundersAloneAndTheirsIsTold();
 
 private:
@@ -556,6 +561,74 @@ void TestNewMemberHistoryService::aPreviewAndAVoiceNoteOfTheServeAreKept()
                       NMH::part(request.session, voice.msgId, 0, bytes, 0, NMH::chunkPayload),
                       false);
     QCOMPARE(net->delivered.size(), 2);
+}
+
+/**
+ * KHANDAQ (05.12.2026): got is every row the new member stored from the serve (rule 19): a preview
+ * and a voice note the node took count as its texts and files do, with their bytes and their time,
+ * so a serve cut after them asks the next member for what is left after the newest; one the node
+ * did not take (it had that file already) counts for nothing.
+ */
+void TestNewMemberHistoryService::aPreviewAndAVoiceNoteStoredCountAsRowsOfTheServe()
+{
+    net->peers = {peer(4), peer(5)};
+    service->onJoinedAsNewMember(groupNumber, chatId);
+    service->onPeerCameOnline(groupNumber, ToxPk(key(4)));
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 1);
+    const NMH::Request request = NMH::readRequest(net->packetsOf(NMH::pktRequest).first());
+    const ToxPk server(key(4));
+    service->onPacket(groupNumber, server,
+                      NMH::answer(request.session, NMH::verdictServing, request.since, 4, 90000),
+                      false);
+    QCOMPARE(net->openSession, request.session);
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+
+    // A text the node kept, four days old.
+    service->onSessionRowTaken(groupNumber, request.session, now - 4 * 86400, 40);
+    // A preview, three days old.
+    NMH::Preview preview;
+    preview.session = request.session;
+    preview.msgId = QByteArray(32, '\x55');
+    preview.author = key(7);
+    preview.ts = now - 3 * 86400;
+    preview.name = QStringLiteral("Author");
+    preview.filename = QStringLiteral("photo.jpg");
+    preview.size = 400000;
+    preview.width = 320;
+    preview.height = 240;
+    preview.jpeg = QByteArray("\xFF\xD8\xFF\xE0", 4) + QByteArray(100, '\x01');
+    service->onPacket(groupNumber, server, NMH::preview(preview), false);
+    // A voice note, two days old: the newest row stored.
+    const QByteArray bytes(1000, '\x33');
+    NMH::Voice voice;
+    voice.session = request.session;
+    voice.msgId = QByteArray(32, '\x66');
+    voice.author = key(8);
+    voice.ts = now - 2 * 86400;
+    voice.name = QStringLiteral("Speaker");
+    voice.filename = QStringLiteral("note.file.m4a");
+    voice.size = bytes.size();
+    voice.chunks = NMH::chunksOf(bytes.size());
+    voice.sha256 = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+    service->onPacket(groupNumber, server, NMH::voice(voice), false);
+    service->onPacket(groupNumber, server,
+                      NMH::part(request.session, voice.msgId, 0, bytes, 0, bytes.size()), false);
+    QCOMPARE(net->delivered.size(), 2);
+    // A preview the node did not take, a day old: not a row stored.
+    net->refuseDelivery = true;
+    preview.msgId = QByteArray(32, '\x56');
+    preview.ts = now - 86400;
+    service->onPacket(groupNumber, server, NMH::preview(preview), false);
+    QVERIFY(!store->isNewMemberHistoryPreview(chatId, preview.msgId));
+
+    // Cut after them: the next member is asked for the rest after the newest row stored.
+    service->onPacket(groupNumber, server,
+                      NMH::end(request.session, NMH::statusStopped, 4, now - 86400), false);
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 2);
+    QCOMPARE(net->sent.last().to, ToxPk(key(5)));
+    const NMH::Request next = NMH::readRequest(net->packetsOf(NMH::pktRequest).last());
+    QCOMPARE(next.most, NMH::mostRows - 3);
+    QCOMPARE(next.since, now - 2 * 86400);
 }
 
 void TestNewMemberHistoryService::theSettingIsTheFoundersAloneAndTheirsIsTold()

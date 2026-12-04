@@ -175,6 +175,12 @@ private:
     void over(const QByteArray chatId);
     void drop(const QByteArray chatId);
     bool sessionFits(const Attempt& attempt, qint64 bytes) const;
+    /**
+     * KHANDAQ (05.12.2026): a row of the open serve was stored, a text or a file the node kept or a
+     * preview or a voice note the service delivered: counted in got, its bytes and its time
+     * (rule 19).
+     */
+    void stored(Attempt& attempt, qint64 time, qint64 bytes);
     bool inSessionWindow(const Attempt& attempt, qint64 ts) const;
 
     // The setting.

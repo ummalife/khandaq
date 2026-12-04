@@ -139,9 +139,9 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
 
 - **One chat chosen:** that chat opens, at its end (the desktop does so today, Telegram too) (F3).
 - **Several:** the picker closes, the chat the person was in stays, and a toast says "Forwarded to chats: 3".
-- **Something was not sent:** the toast names each chat that got nothing, with the reason in its own words: "Not sent
-  to «Lessons»: Read only." It stays until it is closed. A message that went into transit is sent,
-  not failed.
+- **Something was not sent:** the toast names each chat that did not take all of it (nothing, or the texts without a
+  file it refused), with the reason in its own words: "Not sent to «Lessons»: Read only." It stays until it is
+  closed. A message that went into transit is sent, not failed.
 - The sent sound plays once, and only when something went (G4). Select ends.
 
 ## 7. Sharing from another app (phones)
@@ -189,6 +189,7 @@ Forward, "Forward to", "Search chats", "No chat by that name", "Forwarded to %1"
 | toast, a message deleted meanwhile | A deleted message was not forwarded | Удалённое сообщение не переслано | لم تتم إعادة توجيه رسالة محذوفة | 已删除的消息未转发 |
 | a dimmed row of a read-only group | Read only | Только чтение | للقراءة فقط | 只读 |
 | Select bar, files not here | Files that are not on this device yet can't be forwarded | Файлы, которых ещё нет на этом устройстве, переслать нельзя | لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد | 尚未下载到此设备的文件无法转发 |
+| a dimmed Saved Messages, a forward with a file (the desktop, G6) | Text only on this computer | Только текст на этом компьютере | نص فقط على هذا الكمبيوتر | 此电脑上仅保存文字 |
 
 The cap is written into the words, not passed as a number: "20 чатов" and "20 دردشة" are right for 20 and wrong for many
 other numbers; a change of the cap changes the four strings.
@@ -196,7 +197,8 @@ other numbers; a change of the cap changes the four strings.
 ### Tests
 
 One rule, three ports: `tools/forward-targets/build_forward_target_vectors.py` writes `forward_target_vectors.json`
-with the first client commit, beside `tools/forwards/` (whose header rule it calls). Pure functions and cases:
+in a commit of its own before the clients, beside `tools/forwards/` (whose header rule it calls). Pure functions and
+cases:
 
 | Section | The function | Cases |
 |---|---|---|
@@ -218,14 +220,35 @@ the desktop's offscreen render; Android's Robolectric render, labelled as not a 
 | MSG-24 | Forward like Telegram: one picker of chats with a search, several chats at once with one Send and an optional comment, every kind of message to a person, a group and Saved Messages, the result said (DESIGN-forward-multi.md) | no | no | no | no | no |
 | MSG-05 | Forward, Saved Messages (corrected) | part (G1, G2) | part (G3, G4) | part (G5, G6) | part | part |
 
-The rows go into `docs/PARITY.md` with the first client commit; each client's commit turns its marks. The ids MSG-21 to
-MSG-23 are left free: the branches of task 19 claim MSG-21 twice already.
+The rows go into `docs/PARITY.md` with the commit of the reference; each client's commit turns its marks. The ids
+MSG-21 to MSG-23 are left free: the branches of task 19 claim MSG-21 twice already.
 
 ### Order
 
-One commit per client, each with its PARITY marks, its strings in four languages and its tests red on the code before:
-iOS first (the request came from it, and its picker is the furthest from the contract), then Android (G1, G2, G7),
-then the desktop (G5, G6). The reference and its vectors come with the iOS commit.
+The reference and its vectors come first, in a commit of their own (`tools/forward-targets`, with the check in the CI,
+the MSG-24 row and MSG-05 corrected); then one commit per client, in any order, each with its PARITY marks, its strings
+in four languages and its tests red on the code before: the desktop (G5; its picker was the nearest to the contract, so
+the reference was proved against it), Android (G1, G2, G7) and iOS (G3, G4). The check of the vectors names the tests
+of a client once its test files are all in the tree. G6 (files in the
+desktop's Saved Messages) comes with task 14 (desktop, part 2), which gives Saved Messages files, voice notes and
+forwards with files; until then the row of Saved Messages is dimmed for a forward with a file, with "Text only on this
+computer". Whichever of the two lands second lifts that row (`NotesForm::forwardRefusal`) and turns MSG-24.
+
+Android: the rule is `AirForwardTargets`, the picker's state `AirForwardPicker.Choice`, Send
+`AirForwardSend`, each against the same cases. A file of a forward is read once (a file kept encrypted is copied out
+once, under its name) and handed to each chat's own path: a person's transfer, the group's queue in order with its
+texts, a copy kept in Saved Messages. An album goes whole or not at all: its menu offers Forward once every item of it
+is here. A file over the limit of a chat is left out for that chat, and the toast names the chat with the words of the
+limit. A share to one chat without a comment keeps the way it went before (the text into the field, the preview of
+photos); with a comment, or to several, it goes at once as a forward does, the files copied into the app once while the
+share may still read them.
+
+iOS: the rule is `ForwardTargets`, the picker `ForwardPicker` (its state `ForwardPicker.Choice`), Send
+`MessageForwarder.send`, each against the same cases; the three action sheets of names (a message, the Select bar, an
+album) and the sheet of a share give way to it. The Select bar of a group offers Forward (G3); Select ends once the
+picker opens, and files not here yet keep it, with their words. A part a group refuses after Send is named in a toast
+that stays, with that refusal's words, and the sound plays once, only when something went (G4). A file is still copied
+once per chat, since the core moves the copy it sends.
 
 ## 10. Decisions (04.12.2026)
 

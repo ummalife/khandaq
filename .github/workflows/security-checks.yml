@@ -262,6 +262,8 @@ jobs:
         run: python3 -I tools/replies/build_reply_vectors.py --check
       - name: Forward vectors match their reference and name tests that exist (design/DESIGN.md)
         run: python3 -I tools/forwards/build_forward_vectors.py --check
+      - name: Forward target vectors match their reference and name tests that exist (docs/DESIGN-forward-multi.md)
+        run: python3 -I tools/forward-targets/build_forward_target_vectors.py --check
       - name: Web address vectors match their reference (docs/LINKS.md section 16)
         run: python3 -I tools/links/build_url_end_vectors.py --check
       - name: Update vectors match their reference, and the signature vectors verify (docs/UPDATES.md)

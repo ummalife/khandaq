@@ -1,0 +1,2406 @@
+{
+ "rule": "docs/DESIGN-forward-multi.md, sections 4 to 6",
+ "maxChats": 20,
+ "rows": [
+  {
+   "letter": "r1",
+   "says": "Saved Messages, the pins (the one pinned last first, then those of the product), the conversations by their latest message, then the contacts without one by name.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:C3",
+     "kind": "person",
+     "title": "Yusuf",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "saved",
+     "kind": "saved",
+     "title": "Saved Messages",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764570600000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574200000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0F",
+     "kind": "group",
+     "title": "Family",
+     "pinned": true,
+     "pinIndex": 1,
+     "latestMs": 1764575400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:D4",
+     "kind": "person",
+     "title": "Zainab",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0E",
+     "kind": "group",
+     "title": "Work",
+     "pinned": true,
+     "pinIndex": 0,
+     "latestMs": 1764572400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0A",
+     "kind": "group",
+     "title": "Khandaq Community",
+     "pinned": true,
+     "pinIndex": -1,
+     "latestMs": 1764575880000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "saved",
+      "dimmed": false
+     },
+     {
+      "id": "c:0E",
+      "dimmed": false
+     },
+     {
+      "id": "c:0F",
+      "dimmed": false
+     },
+     {
+      "id": "c:0A",
+      "dimmed": false
+     },
+     {
+      "id": "c:0C",
+      "dimmed": false
+     },
+     {
+      "id": "f:A1",
+      "dimmed": false
+     },
+     {
+      "id": "f:B2",
+      "dimmed": false
+     },
+     {
+      "id": "f:C3",
+      "dimmed": false
+     },
+     {
+      "id": "f:D4",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r2",
+   "says": "Saved Messages stands first unpinned too, and with no message.",
+   "chats": [
+    {
+     "id": "saved",
+     "kind": "saved",
+     "title": "Saved Messages",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "saved",
+      "dimmed": false
+     },
+     {
+      "id": "f:A1",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r3",
+   "says": "Presence plays no part: the order is the person's, and two chats of the same minute go by name, then by id.",
+   "chats": [
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764576000000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764576000000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:A0",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764576000000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "f:A0",
+      "dimmed": false
+     },
+     {
+      "id": "f:A1",
+      "dimmed": false
+     },
+     {
+      "id": "f:B2",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r4",
+   "says": "A chat that takes no forward now stays in its place, dimmed.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "Read only",
+     "gone": null
+    },
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574200000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "c:0C",
+      "dimmed": true
+     },
+     {
+      "id": "f:A1",
+      "dimmed": false
+     },
+     {
+      "id": "f:B2",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r5",
+   "says": "A group left, a blocked key, a request we have not accepted, an old conference and a relay friend are never listed.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": "left"
+    },
+    {
+     "id": "f:E5",
+     "kind": "person",
+     "title": "Blocked",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": "blocked"
+    },
+    {
+     "id": "f:F6",
+     "kind": "person",
+     "title": "Asks",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": "request"
+    },
+    {
+     "id": "c:10",
+     "kind": "group",
+     "title": "Old",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": "conference"
+    },
+    {
+     "id": "f:07",
+     "kind": "person",
+     "title": "Relay",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": "relay"
+    }
+   ],
+   "privateOf": null,
+   "query": "",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "f:A1",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r6",
+   "says": "A private message of a group does not go back to its group, where every member would read it.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0F",
+     "kind": "group",
+     "title": "Family",
+     "pinned": true,
+     "pinIndex": 1,
+     "latestMs": 1764575400000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": "c:0C",
+   "query": "",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "c:0F",
+      "dimmed": false
+     },
+     {
+      "id": "f:A1",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r7",
+   "says": "A search finds any part of a title, without regard to case or marks.",
+   "chats": [
+    {
+     "id": "f:11",
+     "kind": "person",
+     "title": "Émile Durand",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764576000000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:12",
+     "kind": "person",
+     "title": "Jérémie",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575999999,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:13",
+     "kind": "person",
+     "title": "Yusuf",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575999998,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "  EMI ",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "f:11",
+      "dimmed": false
+     },
+     {
+      "id": "f:12",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r8",
+   "says": "A search in Arabic finds a title with its vowel marks, one without them, and the other way round.",
+   "chats": [
+    {
+     "id": "f:21",
+     "kind": "person",
+     "title": "مُحَمَّد",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764576000000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:22",
+     "kind": "person",
+     "title": "محمد علي",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575999999,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:23",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575999998,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "مُحمد",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "f:21",
+      "dimmed": false
+     },
+     {
+      "id": "f:22",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r9",
+   "says": "A search in Chinese finds the characters typed.",
+   "chats": [
+    {
+     "id": "f:31",
+     "kind": "person",
+     "title": "王小明",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764576000000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:32",
+     "kind": "person",
+     "title": "李明",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575999999,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:33",
+     "kind": "person",
+     "title": "王芳",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575999998,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "王",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "f:31",
+      "dimmed": false
+     },
+     {
+      "id": "f:33",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r10",
+   "says": "Saved Messages answers to its title in the language of the app.",
+   "chats": [
+    {
+     "id": "saved",
+     "kind": "saved",
+     "title": "Избранное",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764570600000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "избр",
+   "chosen": [],
+   "expect": {
+    "rows": [
+     {
+      "id": "saved",
+      "dimmed": false
+     }
+    ],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r11",
+   "says": "No row matches: the list is empty and says so.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:C3",
+     "kind": "person",
+     "title": "Yusuf",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "saved",
+     "kind": "saved",
+     "title": "Saved Messages",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764570600000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574200000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0F",
+     "kind": "group",
+     "title": "Family",
+     "pinned": true,
+     "pinIndex": 1,
+     "latestMs": 1764575400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:D4",
+     "kind": "person",
+     "title": "Zainab",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0E",
+     "kind": "group",
+     "title": "Work",
+     "pinned": true,
+     "pinIndex": 0,
+     "latestMs": 1764572400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0A",
+     "kind": "group",
+     "title": "Khandaq Community",
+     "pinned": true,
+     "pinIndex": -1,
+     "latestMs": 1764575880000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "zzz",
+   "chosen": [],
+   "expect": {
+    "rows": [],
+    "chosen": []
+   }
+  },
+  {
+   "letter": "r12",
+   "says": "The chats marked stay marked while the search hides them, in the order they were marked.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:C3",
+     "kind": "person",
+     "title": "Yusuf",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "saved",
+     "kind": "saved",
+     "title": "Saved Messages",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764570600000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574200000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0F",
+     "kind": "group",
+     "title": "Family",
+     "pinned": true,
+     "pinIndex": 1,
+     "latestMs": 1764575400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:D4",
+     "kind": "person",
+     "title": "Zainab",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 0,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0E",
+     "kind": "group",
+     "title": "Work",
+     "pinned": true,
+     "pinIndex": 0,
+     "latestMs": 1764572400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0A",
+     "kind": "group",
+     "title": "Khandaq Community",
+     "pinned": true,
+     "pinIndex": -1,
+     "latestMs": 1764575880000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "ami",
+   "chosen": [
+    "c:0C",
+    "f:A1",
+    "saved"
+   ],
+   "expect": {
+    "rows": [
+     {
+      "id": "c:0F",
+      "dimmed": false
+     },
+     {
+      "id": "f:A1",
+      "dimmed": false
+     }
+    ],
+    "chosen": [
+     "c:0C",
+     "f:A1",
+     "saved"
+    ]
+   }
+  },
+  {
+   "letter": "r13",
+   "says": "A chat marked that goes while the picker is open takes its mark with it.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": "left"
+    },
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574200000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "privateOf": null,
+   "query": "",
+   "chosen": [
+    "c:0C",
+    "f:B2"
+   ],
+   "expect": {
+    "rows": [
+     {
+      "id": "f:A1",
+      "dimmed": false
+     },
+     {
+      "id": "f:B2",
+      "dimmed": false
+     }
+    ],
+    "chosen": [
+     "f:B2"
+    ]
+   }
+  }
+ ],
+ "choose": [
+  {
+   "letter": "c1",
+   "says": "A tap marks a chat, another tap takes the mark away; nothing goes until Send.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:B2",
+     "kind": "person",
+     "title": "Bilal",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574200000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "taps": [
+    "f:A1",
+    "c:0C",
+    "f:A1",
+    "f:B2"
+   ],
+   "expect": [
+    {
+     "tap": "f:A1",
+     "said": "marked",
+     "chosen": [
+      "f:A1"
+     ]
+    },
+    {
+     "tap": "c:0C",
+     "said": "marked",
+     "chosen": [
+      "f:A1",
+      "c:0C"
+     ]
+    },
+    {
+     "tap": "f:A1",
+     "said": "unmarked",
+     "chosen": [
+      "c:0C"
+     ]
+    },
+    {
+     "tap": "f:B2",
+     "said": "marked",
+     "chosen": [
+      "c:0C",
+      "f:B2"
+     ]
+    }
+   ]
+  },
+  {
+   "letter": "c2",
+   "says": "A row that takes no forward now takes no mark.",
+   "chats": [
+    {
+     "id": "f:A1",
+     "kind": "person",
+     "title": "Amina",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "c:0C",
+     "kind": "group",
+     "title": "Lessons",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "Read only",
+     "gone": null
+    }
+   ],
+   "taps": [
+    "c:0C",
+    "f:A1"
+   ],
+   "expect": [
+    {
+     "tap": "c:0C",
+     "said": "dimmed",
+     "chosen": []
+    },
+    {
+     "tap": "f:A1",
+     "said": "marked",
+     "chosen": [
+      "f:A1"
+     ]
+    }
+   ]
+  },
+  {
+   "letter": "c3",
+   "says": "A chat past the 20 is refused and says why; a mark taken away makes room again.",
+   "chats": [
+    {
+     "id": "f:01",
+     "kind": "person",
+     "title": "Person 01",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575940000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:02",
+     "kind": "person",
+     "title": "Person 02",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575880000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:03",
+     "kind": "person",
+     "title": "Person 03",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575820000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:04",
+     "kind": "person",
+     "title": "Person 04",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575760000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:05",
+     "kind": "person",
+     "title": "Person 05",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575700000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:06",
+     "kind": "person",
+     "title": "Person 06",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575640000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:07",
+     "kind": "person",
+     "title": "Person 07",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575580000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:08",
+     "kind": "person",
+     "title": "Person 08",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575520000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:09",
+     "kind": "person",
+     "title": "Person 09",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575460000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:0A",
+     "kind": "person",
+     "title": "Person 10",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575400000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:0B",
+     "kind": "person",
+     "title": "Person 11",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575340000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:0C",
+     "kind": "person",
+     "title": "Person 12",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575280000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:0D",
+     "kind": "person",
+     "title": "Person 13",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575220000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:0E",
+     "kind": "person",
+     "title": "Person 14",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575160000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:0F",
+     "kind": "person",
+     "title": "Person 15",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575100000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:10",
+     "kind": "person",
+     "title": "Person 16",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764575040000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:11",
+     "kind": "person",
+     "title": "Person 17",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574980000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:12",
+     "kind": "person",
+     "title": "Person 18",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574920000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:13",
+     "kind": "person",
+     "title": "Person 19",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574860000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:14",
+     "kind": "person",
+     "title": "Person 20",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574800000,
+     "refusal": "",
+     "gone": null
+    },
+    {
+     "id": "f:15",
+     "kind": "person",
+     "title": "Person 21",
+     "pinned": false,
+     "pinIndex": -1,
+     "latestMs": 1764574740000,
+     "refusal": "",
+     "gone": null
+    }
+   ],
+   "taps": [
+    "f:01",
+    "f:02",
+    "f:03",
+    "f:04",
+    "f:05",
+    "f:06",
+    "f:07",
+    "f:08",
+    "f:09",
+    "f:0A",
+    "f:0B",
+    "f:0C",
+    "f:0D",
+    "f:0E",
+    "f:0F",
+    "f:10",
+    "f:11",
+    "f:12",
+    "f:13",
+    "f:14",
+    "f:15",
+    "f:01",
+    "f:15"
+   ],
+   "expect": [
+    {
+     "tap": "f:01",
+     "said": "marked",
+     "chosen": [
+      "f:01"
+     ]
+    },
+    {
+     "tap": "f:02",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02"
+     ]
+    },
+    {
+     "tap": "f:03",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03"
+     ]
+    },
+    {
+     "tap": "f:04",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04"
+     ]
+    },
+    {
+     "tap": "f:05",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05"
+     ]
+    },
+    {
+     "tap": "f:06",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06"
+     ]
+    },
+    {
+     "tap": "f:07",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07"
+     ]
+    },
+    {
+     "tap": "f:08",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08"
+     ]
+    },
+    {
+     "tap": "f:09",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09"
+     ]
+    },
+    {
+     "tap": "f:0A",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A"
+     ]
+    },
+    {
+     "tap": "f:0B",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B"
+     ]
+    },
+    {
+     "tap": "f:0C",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C"
+     ]
+    },
+    {
+     "tap": "f:0D",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D"
+     ]
+    },
+    {
+     "tap": "f:0E",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E"
+     ]
+    },
+    {
+     "tap": "f:0F",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F"
+     ]
+    },
+    {
+     "tap": "f:10",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10"
+     ]
+    },
+    {
+     "tap": "f:11",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11"
+     ]
+    },
+    {
+     "tap": "f:12",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11",
+      "f:12"
+     ]
+    },
+    {
+     "tap": "f:13",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11",
+      "f:12",
+      "f:13"
+     ]
+    },
+    {
+     "tap": "f:14",
+     "said": "marked",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11",
+      "f:12",
+      "f:13",
+      "f:14"
+     ]
+    },
+    {
+     "tap": "f:15",
+     "said": "full",
+     "chosen": [
+      "f:01",
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11",
+      "f:12",
+      "f:13",
+      "f:14"
+     ]
+    },
+    {
+     "tap": "f:01",
+     "said": "unmarked",
+     "chosen": [
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11",
+      "f:12",
+      "f:13",
+      "f:14"
+     ]
+    },
+    {
+     "tap": "f:15",
+     "said": "marked",
+     "chosen": [
+      "f:02",
+      "f:03",
+      "f:04",
+      "f:05",
+      "f:06",
+      "f:07",
+      "f:08",
+      "f:09",
+      "f:0A",
+      "f:0B",
+      "f:0C",
+      "f:0D",
+      "f:0E",
+      "f:0F",
+      "f:10",
+      "f:11",
+      "f:12",
+      "f:13",
+      "f:14",
+      "f:15"
+     ]
+    }
+   ]
+  }
+ ],
+ "plan": [
+  {
+   "letter": "p1",
+   "says": "Each message goes as a message of its own, in the order of the log, to each chat in the order it was marked.",
+   "chosen": [
+    {
+     "id": "f:B2",
+     "kind": "person"
+    },
+    {
+     "id": "c:0C",
+     "kind": "group"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": false
+    },
+    {
+     "id": "m2",
+     "kind": "text",
+     "gone": false
+    }
+   ],
+   "comment": "",
+   "expect": {
+    "chats": [
+     {
+      "id": "f:B2",
+      "sends": [
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "people"
+       },
+       {
+        "send": "text",
+        "message": "m2",
+        "header": "people"
+       }
+      ]
+     },
+     {
+      "id": "c:0C",
+      "sends": [
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "people"
+       },
+       {
+        "send": "text",
+        "message": "m2",
+        "header": "people"
+       }
+      ]
+     }
+    ],
+    "deleted": 0
+   }
+  },
+  {
+   "letter": "p2",
+   "says": "The comment goes first, trimmed; a text into Saved Messages is written for Saved Messages.",
+   "chosen": [
+    {
+     "id": "saved",
+     "kind": "saved"
+    },
+    {
+     "id": "f:A1",
+     "kind": "person"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": false
+    }
+   ],
+   "comment": "  See this  \n",
+   "expect": {
+    "chats": [
+     {
+      "id": "saved",
+      "sends": [
+       {
+        "send": "comment",
+        "words": "See this"
+       },
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "saved"
+       }
+      ]
+     },
+     {
+      "id": "f:A1",
+      "sends": [
+       {
+        "send": "comment",
+        "words": "See this"
+       },
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "people"
+       }
+      ]
+     }
+    ],
+    "deleted": 0
+   }
+  },
+  {
+   "letter": "p3",
+   "says": "A comment of spaces goes not.",
+   "chosen": [
+    {
+     "id": "f:A1",
+     "kind": "person"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": false
+    }
+   ],
+   "comment": " \n\t",
+   "expect": {
+    "chats": [
+     {
+      "id": "f:A1",
+      "sends": [
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "people"
+       }
+      ]
+     }
+    ],
+    "deleted": 0
+   }
+  },
+  {
+   "letter": "p4",
+   "says": "A file goes as a file, an album as one album, a location as a text; into Saved Messages as copies.",
+   "chosen": [
+    {
+     "id": "c:0C",
+     "kind": "group"
+    },
+    {
+     "id": "saved",
+     "kind": "saved"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": false
+    },
+    {
+     "id": "m2",
+     "kind": "file",
+     "gone": false
+    },
+    {
+     "id": "m3",
+     "kind": "album",
+     "gone": false
+    },
+    {
+     "id": "m4",
+     "kind": "location",
+     "gone": false
+    }
+   ],
+   "comment": "",
+   "expect": {
+    "chats": [
+     {
+      "id": "c:0C",
+      "sends": [
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "people"
+       },
+       {
+        "send": "file",
+        "message": "m2"
+       },
+       {
+        "send": "album",
+        "message": "m3"
+       },
+       {
+        "send": "text",
+        "message": "m4",
+        "header": "people"
+       }
+      ]
+     },
+     {
+      "id": "saved",
+      "sends": [
+       {
+        "send": "text",
+        "message": "m1",
+        "header": "saved"
+       },
+       {
+        "send": "file",
+        "message": "m2"
+       },
+       {
+        "send": "album",
+        "message": "m3"
+       },
+       {
+        "send": "text",
+        "message": "m4",
+        "header": "saved"
+       }
+      ]
+     }
+    ],
+    "deleted": 0
+   }
+  },
+  {
+   "letter": "p5",
+   "says": "A message deleted while the picker was open is left out and counted.",
+   "chosen": [
+    {
+     "id": "f:A1",
+     "kind": "person"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": true
+    },
+    {
+     "id": "m2",
+     "kind": "file",
+     "gone": false
+    }
+   ],
+   "comment": "",
+   "expect": {
+    "chats": [
+     {
+      "id": "f:A1",
+      "sends": [
+       {
+        "send": "file",
+        "message": "m2"
+       }
+      ]
+     }
+    ],
+    "deleted": 1
+   }
+  },
+  {
+   "letter": "p6",
+   "says": "Every message deleted and no comment: nothing goes anywhere.",
+   "chosen": [
+    {
+     "id": "f:A1",
+     "kind": "person"
+    },
+    {
+     "id": "f:B2",
+     "kind": "person"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": true
+    }
+   ],
+   "comment": "",
+   "expect": {
+    "chats": [],
+    "deleted": 1
+   }
+  },
+  {
+   "letter": "p7",
+   "says": "Every message deleted, a comment: the comment still goes.",
+   "chosen": [
+    {
+     "id": "f:A1",
+     "kind": "person"
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "kind": "text",
+     "gone": true
+    }
+   ],
+   "comment": "Look",
+   "expect": {
+    "chats": [
+     {
+      "id": "f:A1",
+      "sends": [
+       {
+        "send": "comment",
+        "words": "Look"
+       }
+      ]
+     }
+    ],
+    "deleted": 1
+   }
+  }
+ ],
+ "result": [
+  {
+   "letter": "o1",
+   "says": "One chat chosen, and it took the forward: it opens, with no toast.",
+   "outcomes": [
+    {
+     "id": "c:0C",
+     "title": "Lessons",
+     "went": true,
+     "refusal": ""
+    }
+   ],
+   "deleted": 0,
+   "expect": {
+    "open": "c:0C",
+    "lines": [],
+    "held": false,
+    "sound": true
+   }
+  },
+  {
+   "letter": "o2",
+   "says": "Several chats: the person stays, and the toast counts them.",
+   "outcomes": [
+    {
+     "id": "f:A1",
+     "title": "Amina",
+     "went": true,
+     "refusal": ""
+    },
+    {
+     "id": "f:B2",
+     "title": "Bilal",
+     "went": true,
+     "refusal": ""
+    },
+    {
+     "id": "saved",
+     "title": "Saved Messages",
+     "went": true,
+     "refusal": ""
+    }
+   ],
+   "deleted": 0,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "forwarded",
+      3
+     ]
+    ],
+    "held": false,
+    "sound": true
+   }
+  },
+  {
+   "letter": "o3",
+   "says": "A chat that took nothing is named with why, and the toast stays until it is closed.",
+   "outcomes": [
+    {
+     "id": "f:A1",
+     "title": "Amina",
+     "went": true,
+     "refusal": ""
+    },
+    {
+     "id": "c:0C",
+     "title": "Lessons",
+     "went": false,
+     "refusal": "Read only"
+    }
+   ],
+   "deleted": 0,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "forwarded",
+      1
+     ],
+     [
+      "notSent",
+      "Lessons",
+      "Read only"
+     ]
+    ],
+    "held": true,
+    "sound": true
+   }
+  },
+  {
+   "letter": "o4",
+   "says": "A chat that took a part is named too: its text went, a file did not.",
+   "outcomes": [
+    {
+     "id": "f:A1",
+     "title": "Amina",
+     "went": true,
+     "refusal": ""
+    },
+    {
+     "id": "f:B2",
+     "title": "Bilal",
+     "went": true,
+     "refusal": "Bilal is offline."
+    }
+   ],
+   "deleted": 0,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "forwarded",
+      2
+     ],
+     [
+      "notSent",
+      "Bilal",
+      "Bilal is offline."
+     ]
+    ],
+    "held": true,
+    "sound": true
+   }
+  },
+  {
+   "letter": "o5",
+   "says": "One chat that took nothing does not open, and no sound plays.",
+   "outcomes": [
+    {
+     "id": "c:0C",
+     "title": "Lessons",
+     "went": false,
+     "refusal": "Read only"
+    }
+   ],
+   "deleted": 0,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "notSent",
+      "Lessons",
+      "Read only"
+     ]
+    ],
+    "held": true,
+    "sound": false
+   }
+  },
+  {
+   "letter": "o6",
+   "says": "Nothing went anywhere: no count, no sound.",
+   "outcomes": [
+    {
+     "id": "f:A1",
+     "title": "Amina",
+     "went": false,
+     "refusal": "No network."
+    },
+    {
+     "id": "c:0C",
+     "title": "Lessons",
+     "went": false,
+     "refusal": "Read only"
+    }
+   ],
+   "deleted": 0,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "notSent",
+      "Amina",
+      "No network."
+     ],
+     [
+      "notSent",
+      "Lessons",
+      "Read only"
+     ]
+    ],
+    "held": true,
+    "sound": false
+   }
+  },
+  {
+   "letter": "o7",
+   "says": "A message deleted meanwhile is said, after the rest.",
+   "outcomes": [
+    {
+     "id": "f:A1",
+     "title": "Amina",
+     "went": true,
+     "refusal": ""
+    },
+    {
+     "id": "f:B2",
+     "title": "Bilal",
+     "went": true,
+     "refusal": ""
+    }
+   ],
+   "deleted": 1,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "forwarded",
+      2
+     ],
+     [
+      "deleted"
+     ]
+    ],
+    "held": false,
+    "sound": true
+   }
+  },
+  {
+   "letter": "o8",
+   "says": "One chat that opens still hears of a message deleted meanwhile.",
+   "outcomes": [
+    {
+     "id": "f:A1",
+     "title": "Amina",
+     "went": true,
+     "refusal": ""
+    }
+   ],
+   "deleted": 2,
+   "expect": {
+    "open": "f:A1",
+    "lines": [
+     [
+      "deleted"
+     ]
+    ],
+    "held": false,
+    "sound": true
+   }
+  },
+  {
+   "letter": "o9",
+   "says": "Everything was deleted: nothing went, and the toast says why.",
+   "outcomes": [],
+   "deleted": 1,
+   "expect": {
+    "open": null,
+    "lines": [
+     [
+      "deleted"
+     ]
+    ],
+    "held": false,
+    "sound": false
+   }
+  }
+ ],
+ "glue": [
+  {
+   "letter": "cases",
+   "says": "Every case of the rows, the taps, the plan and the result, through the client's own code.",
+   "tests": {
+    "android": [
+     "every_row_case",
+     "every_choose_case",
+     "every_plan_case",
+     "every_result_case"
+    ],
+    "desktop": [
+     "everyRowCase",
+     "everyChooseCase",
+     "everyPlanCase",
+     "everyResultCase"
+    ],
+    "ios": [
+     "testEveryRowCase",
+     "testEveryChooseCase",
+     "testEveryPlanCase",
+     "testEveryResultCase"
+    ]
+   }
+  },
+  {
+   "letter": "list",
+   "says": "The picker lists the chats of the list of chats in the order of the rule, dims those whose Send is off with the words of their hint, and keeps its order while it is open.",
+   "tests": {
+    "android": [
+     "the_chats_of_the_list_become_the_rows_of_the_picker",
+     "the_rows_keep_their_place_when_presence_changes"
+    ],
+    "desktop": [
+     "theChatsOfTheListBecomeTheRowsOfThePicker",
+     "theRowsKeepTheirPlaceWhileThePickerIsOpen"
+    ],
+    "ios": [
+     "testTheChatsOfTheListBecomeTheRowsOfThePicker",
+     "testTheRowsKeepTheirPlaceWhenPresenceChanges"
+    ]
+   }
+  },
+  {
+   "letter": "choose",
+   "says": "A click marks a row and another takes the mark away, Space too; a chat past the 20 is refused with its words; the bar names the chats marked and Send counts them.",
+   "tests": {
+    "android": [
+     "a_tap_marks_a_row_and_the_bar_counts_them",
+     "a_dimmed_row_takes_no_mark",
+     "the_twenty_first_chat_is_refused",
+     "the_marks_stay_while_the_search_hides_them_and_go_with_their_chat"
+    ],
+    "desktop": [
+     "aClickMarksARowAndTheBarCountsThem",
+     "theKeysMoveMarkAndSend",
+     "aDimmedRowTakesNoMark",
+     "theTwentyFirstChatIsRefused"
+    ],
+    "ios": [
+     "testATapMarksARowAndTheBarCountsThem",
+     "testADimmedRowTakesNoMark",
+     "testTheTwentyFirstChatIsRefused",
+     "testTheMarksStayWhileTheSearchHidesThemAndGoWithTheirChat"
+    ]
+   }
+  },
+  {
+   "letter": "send",
+   "says": "Send goes to every chat chosen, Saved Messages included, each once, through a send path that counts what it is handed; a chat that fails is named and the others still get theirs.",
+   "tests": {
+    "android": [
+     "a_forward_goes_to_every_chat_chosen_each_once",
+     "a_chat_that_fails_is_named_and_the_others_get_theirs",
+     "two_messages_go_as_two_messages",
+     "a_file_here_is_taken_with_the_texts_and_goes_to_a_person_and_a_group"
+    ],
+    "desktop": [
+     "aForwardGoesToEveryChatChosenEachOnce",
+     "aChatThatFailsIsNamedAndTheOthersGetTheirs"
+    ],
+    "ios": [
+     "testAForwardGoesToEveryChatChosenEachOnce",
+     "testAChatThatFailsIsNamedAndTheOthersGetTheirs",
+     "testADeletedMessageIsLeftOutAndNothingPlays",
+     "testTheSelectBarOfAGroupOffersForward"
+    ]
+   }
+  },
+  {
+   "letter": "album",
+   "says": "An album goes on as one album with its caption, not as its files one by one.",
+   "tests": {
+    "android": [
+     "an_album_is_forwarded_as_one_album"
+    ],
+    "desktop": [
+     "anAlbumIsForwardedAsOneAlbum"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "words",
+   "says": "The most chats, and every word of the contract in the four languages.",
+   "tests": {
+    "android": [
+     "the_cap_is_the_one_of_the_rule",
+     "the_words_of_the_forward_are_translated"
+    ],
+    "desktop": [
+     "theCapIsTheOneOfTheRule",
+     "theWordsOfTheForwardAreTranslated"
+    ],
+    "ios": [
+     "testTheCapIsTheOneOfTheRule",
+     "testTheWordsOfTheForwardAreTranslated"
+    ]
+   }
+  }
+ ],
+ "testFiles": {
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardTargetVectorsTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardPickerTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardSendTest.java"
+  ],
+  "desktop": [
+   "khandaq-desktop/test/model/airforwardtargets_test.cpp",
+   "khandaq-desktop/test/widget/airchatpicker_test.cpp",
+   "khandaq-desktop/test/widget/chatreplycaption_test.cpp"
+  ],
+  "ios": [
+   "khandaq-ios/AntidoteTests/ForwardTargetVectorsTests.swift",
+   "khandaq-ios/AntidoteTests/ForwardPickerTests.swift"
+  ]
+ }
+}

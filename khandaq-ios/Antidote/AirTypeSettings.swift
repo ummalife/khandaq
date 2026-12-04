@@ -207,7 +207,7 @@ final class AirTypePreview: UIView {
     func fill() {
         let theme = try? ThemeAppearance.loadTheme()
         let lines: [(side: AirBubbleSide, text: String, time: String, status: AirEntryStatus)] = [
-            (.other, "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ — peace be upon you", "10:02", .none),
+            (.other, "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ، peace be upon you", "10:02", .none),
             (.own, "Ва алейкум ас-салям! Как дела?", "10:03", .seen),
             (.other, "Alhamdulillah, all is well. Увидимся в пятницу?", "10:04", .none),
         ]

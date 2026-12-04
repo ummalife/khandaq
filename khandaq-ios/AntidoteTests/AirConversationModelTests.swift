@@ -2714,7 +2714,7 @@ final class AirDossierHeadTests: XCTestCase {
         }
     }
 
-    private static func content(statusMessage: String) -> AirDossierContent {
+    fileprivate static func content(statusMessage: String) -> AirDossierContent {
         let initials = AirInitials.from("QA Contact")
         return AirDossierContent(name: "QA Contact",
                                  statusMessage: statusMessage,
@@ -2730,13 +2730,13 @@ final class AirDossierHeadTests: XCTestCase {
                                  key: String(repeating: "A", count: 64))
     }
 
-    private static func labels(in view: UIView) -> [UILabel] {
+    fileprivate static func labels(in view: UIView) -> [UILabel] {
         return view.subviews.flatMap { subview -> [UILabel] in
             ((subview as? UILabel).map { [$0] } ?? []) + labels(in: subview)
         }
     }
 
-    private static func control(_ identifier: String, in view: UIView) -> UIControl? {
+    fileprivate static func control(_ identifier: String, in view: UIView) -> UIControl? {
         for subview in view.subviews {
             if let found = subview as? UIControl, found.accessibilityIdentifier == identifier {
                 return found
@@ -2746,6 +2746,52 @@ final class AirDossierHeadTests: XCTestCase {
             }
         }
         return nil
+    }
+}
+
+/**
+ KHANDAQ (task 19C, CNT-12): Clear history in a contact's dossier, as a group's dossier has it and as Android and the
+ desktop do: a button in the danger colour before Block and Remove, which hands its question to the conversation.
+ */
+final class ContactClearHistoryTests: XCTestCase {
+    func testTheDossierHasClearHistoryInTheDangerColourBeforeBlockAndRemove() throws {
+        let dossier = AirDossierView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        dossier.configure(AirDossierHeadTests.content(statusMessage: ""))
+        dossier.open()
+        dossier.layoutIfNeeded()
+
+        let verb = String(localized: "air_dossier_clear_history")
+        let clear = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.clear", in: dossier) as? AirButton,
+                                  "the dossier has no Clear history")
+        XCTAssertEqual(clear.accessibilityLabel, verb)
+        let words = try XCTUnwrap(AirDossierHeadTests.labels(in: clear).first { $0.text == verb })
+        XCTAssertEqual(words.textColor, KQColor.danger)
+        let block = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.block", in: dossier))
+        XCTAssertLessThanOrEqual(clear.convert(clear.bounds, to: dossier).maxY,
+                                 block.convert(block.bounds, to: dossier).minY + 1, "Clear history is not before Block")
+
+        var asked = 0
+        dossier.onClearHistory = { asked += 1 }
+        dossier.onRemove = { XCTFail("Remove ran") }
+        dossier.onBlock = { XCTFail("Block ran") }
+        clear.sendActions(for: .touchUpInside)
+        XCTAssertEqual(asked, 1)
+    }
+
+    /// The verb is a group's Clear history in every language; the question says the other person keeps theirs.
+    func testTheWordsAreTheVerbOfAGroupsClearHistoryInEveryLanguage() throws {
+        for language in ["en", "ru", "ar", "zh"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), "no \(language).lproj")
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            func words(_ key: String) -> String {
+                return bundle.localizedString(forKey: key, value: nil, table: nil)
+            }
+            XCTAssertEqual(words("air_dossier_clear_history"), words("air_group_clear_history"), language)
+            for key in ["air_dossier_clear_history_title", "air_dossier_clear_history_message"] {
+                XCTAssertNotEqual(words(key), key, "\(key) in \(language)")
+                XCTAssertFalse(words(key).isEmpty, "\(key) in \(language)")
+            }
+        }
     }
 }
 

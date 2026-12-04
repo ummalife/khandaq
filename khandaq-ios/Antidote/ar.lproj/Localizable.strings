@@ -1122,6 +1122,9 @@
 "air_group_clear_history" = "مسح السجل";
 "air_group_clear_history_title" = "مسح سجل هذه المجموعة؟";
 "air_group_clear_history_message" = "تُحذف الرسائل من هذا الجهاز فقط، وتبقى لدى الأعضاء.";
+"air_dossier_clear_history" = "مسح السجل";
+"air_dossier_clear_history_title" = "مسح سجل هذه المحادثة؟";
+"air_dossier_clear_history_message" = "تُحذف الرسائل وملفاتها من هذا الجهاز فقط، وتبقى لدى الطرف الآخر.";
 "air_group_settings" = "إعدادات المجموعة";
 "air_group_settings_detail" = "اسمك في المجموعة، الموضوع، من ينضم ومن يكتب";
 "air_group_settings_detail_group_name" = "اسمك في المجموعة، اسم المجموعة، من ينضم ومن يكتب";

@@ -1122,6 +1122,9 @@
 "air_group_clear_history" = "清空历史";
 "air_group_clear_history_title" = "清空此群组的历史？";
 "air_group_clear_history_message" = "消息只会从本设备删除，成员那里仍会保留。";
+"air_dossier_clear_history" = "清空历史";
+"air_dossier_clear_history_title" = "清空此聊天的历史？";
+"air_dossier_clear_history_message" = "消息及其文件只会从本设备删除，对方那里仍会保留。";
 "air_group_settings" = "群组设置";
 "air_group_settings_detail" = "你在群组中的名字、主题、谁能加入、谁能发言";
 "air_group_settings_detail_group_name" = "你在群组中的名字、群组名称、谁能加入、谁能发言";

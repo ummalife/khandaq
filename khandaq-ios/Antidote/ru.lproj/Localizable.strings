@@ -1135,6 +1135,9 @@
 "air_group_clear_history" = "Очистить историю";
 "air_group_clear_history_title" = "Очистить историю группы?";
 "air_group_clear_history_message" = "Сообщения удалятся только с этого устройства, у участников они останутся.";
+"air_dossier_clear_history" = "Очистить историю";
+"air_dossier_clear_history_title" = "Очистить историю этого чата?";
+"air_dossier_clear_history_message" = "Сообщения и их файлы удалятся только с этого устройства, у собеседника они останутся.";
 "air_group_settings" = "Настройки группы";
 "air_group_settings_detail" = "Ваше имя в группе, тема, кто входит и кто пишет";
 "air_group_settings_detail_group_name" = "Ваше имя в группе, название, кто входит и кто пишет";

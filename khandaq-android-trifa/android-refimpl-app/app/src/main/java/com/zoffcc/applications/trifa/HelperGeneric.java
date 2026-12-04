@@ -5265,6 +5265,7 @@ public class HelperGeneric
                 orma.deleteFromConferenceMessage().execute();
                 orma.deleteFromGroupMessage().execute();
                 ChatBadgeBook.everythingGone(); // task 19 B: and the marks of the chat list
+                ChatResumeStore.everythingGone(); // inbox #123: and the places the chats were left at
                 orma.deleteFromGroupPeerDB().execute(); // KHANDAQ #202: stale peer rows survived import
                 orma.deleteFromConferencePeerCacheDB().execute();
                 orma.deleteFromFileDB().execute();
@@ -5502,6 +5503,7 @@ public class HelperGeneric
                 orma.deleteFromConferenceMessage().execute();
                 orma.deleteFromGroupMessage().execute();
                 ChatBadgeBook.everythingGone(); // task 19 B: and the marks of the chat list
+                ChatResumeStore.everythingGone(); // inbox #123: and the places the chats were left at
                 orma.deleteFromGroupPeerDB().execute(); // KHANDAQ #202: stale peer rows survived import
                 orma.deleteFromConferencePeerCacheDB().execute();
                 orma.deleteFromFileDB().execute();

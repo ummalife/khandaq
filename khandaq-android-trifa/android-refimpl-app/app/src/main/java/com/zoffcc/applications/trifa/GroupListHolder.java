@@ -434,6 +434,8 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     {
         // KHANDAQ (inbox #137): the setting heard for the group, the join and its attempt go with it.
         NewMemberHistoryClient.onLeft(group_identifier);
+        // KHANDAQ (inbox #123): and the place it was left at (DESIGN-resume-position.md section 5).
+        ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier));
         if (group_identifier != null)
         {
             // KHANDAQ (0.2.57, SPEC-community item 3): a person who leaves Khandaq Community is never put back. Marked

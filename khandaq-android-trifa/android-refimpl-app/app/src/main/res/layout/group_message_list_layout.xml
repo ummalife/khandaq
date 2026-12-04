@@ -103,6 +103,27 @@
         app:srcCompat="@drawable/kq_ic_chevron_down"
         app:tint="@color/kq_ink_2" />
 
+    <!-- KHANDAQ (inbox #123): the new messages of others below, over the top end corner of the down button
+         (ChatResumeView; DESIGN-resume-position.md section 6). The button says the count. -->
+    <TextView
+        android:id="@+id/unread_messages_notice_count"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/kq_size_badge"
+        android:layout_alignTop="@id/unread_messages_notice_button"
+        android:layout_alignEnd="@id/unread_messages_notice_button"
+        android:background="@drawable/air_bg_badge"
+        android:elevation="8dp"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:minWidth="@dimen/kq_size_badge"
+        android:paddingStart="@dimen/kq_space_6"
+        android:paddingEnd="@dimen/kq_space_6"
+        android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
+        android:textColor="@color/kq_on_ink"
+        android:visibility="gone" />
+
     <!-- KHANDAQ (task 19 B): the jump buttons to the new reactions and the unread mentions, over the down button
          (ChatBadgeJumps). -->
     <include

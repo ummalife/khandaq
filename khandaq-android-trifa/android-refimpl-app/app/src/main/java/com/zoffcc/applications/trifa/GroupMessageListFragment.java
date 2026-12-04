@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.do_fade_anim_on_fab;
@@ -69,6 +70,9 @@ public class GroupMessageListFragment extends Fragment
     static boolean group_show_only_files = false;
     static int group_attachment_filter_kind = MessageListFragment.ATTACH_ALL;
     FloatingActionButton unread_messages_notice_button = null;
+    // KHANDAQ (inbox #123): the count over the down button, and the new messages below it (ChatResumeView).
+    TextView unread_messages_notice_count = null;
+    final ChatResumeView resume_view = new ChatResumeView();
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the group was closed.
     AirUnreadMark unread_mark = null;
     // KHANDAQ (task 19 B): the jump buttons to the new reactions and the unread mentions, and what is seen of them.
@@ -107,6 +111,7 @@ public class GroupMessageListFragment extends Fragment
         unread_messages_notice_button = view.findViewById(R.id.unread_messages_notice_button);
         unread_messages_notice_button.setAnimation(null);
         unread_messages_notice_button.setVisibility(View.INVISIBLE);
+        unread_messages_notice_count = view.findViewById(R.id.unread_messages_notice_count);
         // KHANDAQ (redesign, stage 3b): the raised ground of the layout (kq_raised), as in a conversation
         // with one person; the old green tint is no longer set over it.
 
@@ -115,6 +120,8 @@ public class GroupMessageListFragment extends Fragment
         {
             current_group_id = mla.get_current_group_id();
         }
+        // KHANDAQ (inbox #123): open again, the group keeps the place it is left at.
+        ChatResumeStore.opened(resume_key());
         // HelperGeneric.logI(TAG, "current_conf_id=" + current_conf_id);
 
         // default is: at bottom
@@ -326,6 +333,8 @@ public class GroupMessageListFragment extends Fragment
                         }
                     }
                 }
+                // KHANDAQ (inbox #123): the new messages below that came into view, and the count over the button.
+                resume_refresh();
             }
         };
 
@@ -569,6 +578,9 @@ public class GroupMessageListFragment extends Fragment
         // KHANDAQ: voice playback is global (ChatVoicePlaybackManager) and keeps playing when the
         // user leaves this group — do NOT stop it here anymore (tester report).
 
+        // KHANDAQ (inbox #123): the place the group is left at is kept, while the log shows the group (no search
+        // that filters it, not the files alone).
+        keep_reading_place();
         // KHANDAQ (01.12.2026, inbox #104): what comes from here on until the group is back takes the mark.
         if (unread_mark != null)
         {
@@ -692,6 +704,14 @@ public class GroupMessageListFragment extends Fragment
                     }
                     final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
+                    // KHANDAQ (inbox #123): one of theirs that comes while the end is not in view is new below; what a
+                    // member had kept from before (was_synced) is not new.
+                    if ((m.direction == 0) && !m.was_synced && !is_at_bottom
+                        && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey))
+                    {
+                        resume_view.came(m.id);
+                        resume_refresh();
+                    }
                     // KHANDAQ (01.12.2026, inbox #104): what a phone that was cut off missed comes under its mark.
                     final boolean missed = (unread_mark != null) && unread_mark.follow(listingsView, null);
                     if ((arrival != null) && (adapter.getItemCount() > rows_before))
@@ -1050,6 +1070,102 @@ public class GroupMessageListFragment extends Fragment
             button.setContentDescription(button.getContext().getString(
                     reply_return.hasWayBack() ? R.string.air_chat_back_to_reply : R.string.air_chat_jump_latest));
         }
+        // KHANDAQ (inbox #123): to the end, it says the new messages below too.
+        resume_refresh();
+    }
+
+    /** KHANDAQ (inbox #123): the key the group's place is kept by, as its pins are (MessagePins). */
+    String resume_key()
+    {
+        return MessagePins.groupKey(current_group_id);
+    }
+
+    /** KHANDAQ (inbox #123): the rows of the log for ChatResumeView. */
+    private ChatResumeView.Rows resume_rows()
+    {
+        final GroupMessagelistAdapter shown = adapter;
+        return new ChatResumeView.Rows()
+        {
+            @Override
+            public int count()
+            {
+                return (shown == null) ? 0 : shown.getItemCount();
+            }
+
+            @Override
+            public long idAt(final int position)
+            {
+                final GroupMessage m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                return (m == null) ? 0L : m.id;
+            }
+
+            @Override
+            public long timeAt(final int position)
+            {
+                final GroupMessage m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                return (m == null) ? 0L : GroupMessageLayoutHelper.effectiveSortTimestampMs(m);
+            }
+
+            @Override
+            public boolean serviceAt(final int position)
+            {
+                final GroupMessage m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                return (m != null) && TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
+            }
+        };
+    }
+
+    /** KHANDAQ (inbox #123): the place the group is left at, kept while the log shows the group (section 3). */
+    private void keep_reading_place()
+    {
+        final Context c = getContext();
+        final RecyclerView list = listingsView;
+        final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
+        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || group_show_only_files
+            || search_filters_log())
+        {
+            return;
+        }
+        ChatResumeStore.write(MessagePins.prefs(c), resume_key(),
+                              ChatResumeView.placeOf(list, (LinearLayoutManager) manager, resume_rows()));
+    }
+
+    /**
+     * KHANDAQ (inbox #123): opened with nothing unread and no mark to go to, the log stands where the group was left
+     * (ChatResumeView.restore); false at its end.
+     */
+    boolean restore_reading_place()
+    {
+        final Context c = getContext();
+        final RecyclerView list = listingsView;
+        final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
+        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || group_show_only_files
+            || search_filters_log())
+        {
+            return false;
+        }
+        return ChatResumeView.restore(list, (LinearLayoutManager) manager, resume_rows(), MessagePins.prefs(c),
+                                      resume_key());
+    }
+
+    /** KHANDAQ (inbox #123): the new messages below now in view are no more; the count and the words follow. */
+    private void resume_refresh()
+    {
+        final RecyclerView list = listingsView;
+        final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
+        if (manager instanceof LinearLayoutManager)
+        {
+            if (ReplyTargetJump.showsTheEnd((LinearLayoutManager) manager))
+            {
+                resume_view.clear();
+            }
+            else
+            {
+                resume_view.seen(list, (LinearLayoutManager) manager, resume_rows());
+            }
+        }
+        resume_view.show(unread_messages_notice_button, unread_messages_notice_count, reply_return.hasWayBack(),
+                         !is_at_bottom);
     }
 
     /** KHANDAQ (owner, 29.11): a message's key at a row (as the swipe to reply knows it); null for none. */
@@ -1128,6 +1244,11 @@ public class GroupMessageListFragment extends Fragment
         // KHANDAQ (task 19 B): opened with nothing unread, the group stands at its first mention or reaction.
         if (badge_open_pending && (adapter != null) && (adapter.getItemCount() > 0))
         {
+            // KHANDAQ (inbox #123): and with no mark to go to either, where it was left (DESIGN-resume-position.md).
+            if ((badge_jumps == null) || !badge_jumps.leadsOnOpen())
+            {
+                restore_reading_place();
+            }
             badge_open_pending = false;
             if (badge_jumps != null)
             {

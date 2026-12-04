@@ -349,6 +349,22 @@ final class ChatBadgeJumps implements ChatBadgeBook.Listener
         }
     }
 
+    /**
+     * KHANDAQ (inbox #123): whether showFirst leads the chat just opened to a mark (a mention, a reaction) rather than
+     * leaving it to the kept place (DESIGN-resume-position.md section 4).
+     */
+    boolean leadsOnOpen()
+    {
+        final ChatBadgeBook book = ChatBadgeBook.get();
+        if (book == null || !state.logWhole())
+        {
+            return false;
+        }
+        final ChatBadges.Summary summary = book.summary(chat);
+        final ChatBadges.OpenAt at = ChatBadges.openAt(0, summary.mentions > 0, summary.reactions > 0);
+        return (at == ChatBadges.OpenAt.MENTION) || (at == ChatBadges.OpenAt.REACTION);
+    }
+
     /** Mark all as read of one button: the marks of that kind go from the chat (§5, decision D4). */
     void markRead(final ChatBadges.Kind kind)
     {

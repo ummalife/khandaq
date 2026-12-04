@@ -5420,6 +5420,7 @@ public class HelperGroup
                     HelperGeneric.logI(TAG, "group_conference_all_messages:del");
                     orma.deleteFromGroupMessage().group_identifierEq(group_identifier.toLowerCase()).execute();
                     ChatBadgeBook.chatGone(ChatBadgeBook.groupChat(group_identifier)); // task 19 B: and the marks
+                    ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier)); // inbox #123: and its place
                 }
                 catch (Exception e)
                 {
@@ -5439,6 +5440,8 @@ public class HelperGroup
             orma.deleteFromGroupDB().group_identifierEq(group_identifier.toLowerCase()).execute();
             // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
             ChatMuteStore.chatDeleted(group_identifier);
+            // KHANDAQ (inbox #123): and the place the group was left at (DESIGN-resume-position.md section 5).
+            ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier));
         }
         catch (Exception e)
         {

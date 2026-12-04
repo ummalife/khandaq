@@ -173,7 +173,8 @@ them by their version: each one of its version-2 branches names its packet id (`
     keeps today's rules. A session is open from the `02 61` with verdict 0 to its `02 65` or its cut (rule 18).
     It opens as that `02 61` is read, before any packet that comes after it is judged: the server sends its first
     rows right behind it, and toxcore may hand them over in the same iteration (the desktop opens it on the thread of
-    the node, not later on the thread of the window; iOS reads every packet in order on its main queue).
+    the node, not later on the thread of the window; Android on the thread of toxcore's callbacks, not later on the
+    loop of the attempt; iOS reads every packet in order on its main queue).
 28. A row of the session is kept **as a row of history sync is kept today**, with all its rules: the duplicate
     check by group, author and id; the private twin check; who it is named for (K-01 and KQ-03 on the phones: a text
     of an author whose key this device knows from a live announcement is "Author not confirmed" until the author's

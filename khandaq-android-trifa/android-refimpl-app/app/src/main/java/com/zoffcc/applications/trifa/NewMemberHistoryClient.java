@@ -41,20 +41,30 @@ final class NewMemberHistoryClient
     private static final Map<String, Attempt> ATTEMPTS = new HashMap<>();
     /** The open session of each group, read by the threads that store history rows without waiting on LOOP. */
     private static final ConcurrentHashMap<String, Session> OPEN = new ConcurrentHashMap<>();
+    /**
+     * KHANDAQ (05.12.2026): the request each group awaits an answer to, put on LOOP before the request goes and read on
+     * the thread of toxcore's callbacks (answerCame).
+     */
+    private static final ConcurrentHashMap<String, Awaited> AWAITED = new ConcurrentHashMap<>();
 
     /** An open session: its server, the start of its window, and what it stored (rules 19, 27 and 30). */
     private static final class Session
     {
         final String server;
         final long since;
+        /** The id of the request it serves. */
+        final int id;
         final AtomicInteger got = new AtomicInteger();
         final AtomicLong bytes = new AtomicLong();
         final AtomicLong newest = new AtomicLong();
+        /** Taken by the attempt on LOOP; until then only opened as its answer came (answerCame). */
+        volatile boolean mirrored;
 
-        Session(final String server, final long since)
+        Session(final String server, final long since, final int id)
         {
             this.server = server;
             this.since = since;
+            this.id = id;
         }
 
         boolean fits(final long more)
@@ -67,6 +77,23 @@ final class NewMemberHistoryClient
             got.incrementAndGet();
             bytes.addAndGet(more);
             newest.accumulateAndGet(ts, Math::max);
+        }
+    }
+
+    /** A request sent: to whom, its session and since, and when (a monotonic clock, in ms). */
+    private static final class Awaited
+    {
+        final String server;
+        final int session;
+        final long since;
+        final long askedMs;
+
+        Awaited(final String server, final int session, final long since, final long askedMs)
+        {
+            this.server = server;
+            this.session = session;
+            this.since = since;
+            this.askedMs = askedMs;
         }
     }
 
@@ -191,7 +218,59 @@ final class NewMemberHistoryClient
         final byte[] copy = Arrays.copyOf(data, (int) length);
         final String key = peerKey.toUpperCase(Locale.ROOT);
         final String group = groupId.toLowerCase(Locale.ROOT);
+        // KHANDAQ (05.12.2026): the answer that serves our request opens the session here, on the thread of toxcore's
+        // callbacks, before the rows the server sends right behind it are judged on this thread (rule 27); LOOP then
+        // takes it as the attempt's.
+        answerCame(group, key, copy, nowMs());
         LOOP.execute(() -> packet(groupNumber, group, key, copy));
+    }
+
+    /** A monotonic clock, in milliseconds. */
+    private static long nowMs()
+    {
+        return System.nanoTime() / 1_000_000L;
+    }
+
+    /** KHANDAQ (05.12.2026): our request goes to server: its answer is the one awaited in the group. */
+    static void awaitAnswer(final String groupId, final String server, final NewMemberHistory.Request request,
+                            final long nowMs)
+    {
+        if (groupId == null || server == null || request == null)
+        {
+            return;
+        }
+        AWAITED.put(groupId.toLowerCase(Locale.ROOT),
+                    new Awaited(server.toUpperCase(Locale.ROOT), request.session, request.since, nowMs));
+    }
+
+    /**
+     * KHANDAQ (05.12.2026): a packet of a member came, on the thread of toxcore's callbacks. An answer ({@code 02 61})
+     * to the request awaited from that member ends the wait; when it serves within ANSWER_WAIT_MS its session opens at
+     * once, unless the attempt holds one, so the rows that follow it on this thread are judged in it. True when it
+     * opened.
+     */
+    static boolean answerCame(final String groupId, final String peerKey, final byte[] data, final long nowMs)
+    {
+        if (groupId == null || peerKey == null || data == null || !NewMemberHistory.is(data, data.length,
+                                                                                         NewMemberHistory.PKT_ANSWER))
+        {
+            return false;
+        }
+        final String group = groupId.toLowerCase(Locale.ROOT);
+        final Awaited wait = AWAITED.get(group);
+        final NewMemberHistory.Answer answer = NewMemberHistory.readAnswer(data, data.length);
+        if (wait == null || answer == null || !peerKey.equalsIgnoreCase(wait.server) || answer.session != wait.session
+            || !AWAITED.remove(group, wait))
+        {
+            return false;
+        }
+        if (answer.verdict != NewMemberHistory.VERDICT_SERVING
+            || nowMs - wait.askedMs > NewMemberHistory.ANSWER_WAIT_MS)
+        {
+            return false;
+        }
+        final Session opened = new Session(wait.server, wait.since, wait.session);
+        return OPEN.compute(group, (k, held) -> held != null && held.mirrored ? held : opened) == opened;
     }
 
     /**
@@ -370,6 +449,7 @@ final class NewMemberHistoryClient
         a.probesDone++;
         a.asking = key;
         final NewMemberHistory.Request r = a.request;
+        awaitAnswer(a.groupId, key, r, nowMs());
         NewMemberHistoryServer.send(a.groupId, key, NewMemberHistory.request(r.session, r.since, r.until, r.most,
                                                                             r.flags));
         HelperGeneric.logI(TAG, "asked gid=" + HelperGroup.group_identifier_short(a.groupId, false) + " peer="
@@ -438,6 +518,10 @@ final class NewMemberHistoryClient
         final Attempt a = ATTEMPTS.get(groupId);
         if (a == null || a.request == null)
         {
+            if (data[7] == NewMemberHistory.PKT_ANSWER)
+            {
+                forget(groupId, peerKey, NewMemberHistory.readAnswer(data, data.length), null);
+            }
             return;
         }
         switch (data[7])
@@ -483,6 +567,7 @@ final class NewMemberHistoryClient
     {
         if (answer == null || a.session != null || !peerKey.equals(a.asking) || answer.session != a.request.session)
         {
+            forget(a.groupId, peerKey, answer, a.session);
             return;
         }
         cancelTimer(a);
@@ -490,7 +575,11 @@ final class NewMemberHistoryClient
         switch (answer.verdict)
         {
             case NewMemberHistory.VERDICT_SERVING:
-                a.session = new Session(peerKey, a.request.since);
+                // The session answerCame opened, with what it stored already, or a new one when it did not.
+                final Session held = OPEN.get(a.groupId);
+                a.session = held != null && !held.mirrored && peerKey.equalsIgnoreCase(held.server)
+                            && held.id == answer.session ? held : new Session(peerKey, a.request.since, answer.session);
+                a.session.mirrored = true;
                 OPEN.put(a.groupId, a.session);
                 a.servesDone++;
                 a.answerRows = answer.rows;
@@ -502,6 +591,21 @@ final class NewMemberHistoryClient
                 return;
             default:
                 askNext(a);
+        }
+    }
+
+    /**
+     * KHANDAQ (05.12.2026): an answer the attempt does not take: a session answerCame opened for it goes, never one
+     * the attempt holds.
+     */
+    private static void forget(final String groupId, final String peerKey, final NewMemberHistory.Answer answer,
+                               final Session kept)
+    {
+        final Session held = OPEN.get(groupId);
+        if (answer != null && held != null && held != kept && !held.mirrored && peerKey.equalsIgnoreCase(held.server)
+            && held.id == answer.session)
+        {
+            OPEN.remove(groupId, held);
         }
     }
 
@@ -562,6 +666,7 @@ final class NewMemberHistoryClient
     {
         final Attempt a = ATTEMPTS.remove(groupId);
         OPEN.remove(groupId);
+        AWAITED.remove(groupId);
         if (a != null)
         {
             cancelTimer(a);

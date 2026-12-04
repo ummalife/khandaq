@@ -1341,6 +1341,12 @@
 "air_settings_debug" = "调试";
 "air_settings_group_events_detail" = "谁加入、离开或改了名字";
 "air_settings_preview" = "显示消息内容";
+/* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
+"air_settings_notify" = "新消息提醒";
+"air_settings_notification_sound" = "声音";
+"air_settings_system_on" = "开启";
+"air_settings_system_off" = "关闭";
+"air_settings_notify_system_note" = "Khandaq 的通知由 iOS 开启和关闭：轻点即可打开其设置中的通知页面。";
 "air_settings_preview_note" = "消息内容和文件名会显示在锁屏上。关闭后，通知只显示“新消息”。";
 "air_settings_chat_sounds" = "聊天提示音";
 "air_settings_chat_sounds_note" = "在已打开的聊天中发送或收到消息时的提示音";

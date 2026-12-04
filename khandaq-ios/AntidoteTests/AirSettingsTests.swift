@@ -143,6 +143,57 @@ class AirSettingsTests: XCTestCase {
         assertTranslated(["air_settings_report_problem", "air_report_no_mail_app"])
     }
 
+    /// KHANDAQ (task 19C, NOT-05): Notify about new messages and Sound, as on Android and the desktop, show what iOS
+    /// allows Khandaq now: the system owns them. A tap opens their page in the settings (the app's notifications from
+    /// iOS 16, else the app's page), and the rows are read again when the screen comes back.
+    func testNotificationsShowTheSystemStateAndOpenItsPage() throws {
+        let allowed = SystemNotificationState(authorization: .authorized, sound: .enabled)
+        XCTAssertTrue(allowed.notify)
+        XCTAssertTrue(allowed.sound)
+        let quiet = SystemNotificationState(authorization: .authorized, sound: .disabled)
+        XCTAssertTrue(quiet.notify)
+        XCTAssertFalse(quiet.sound)
+        XCTAssertTrue(SystemNotificationState(authorization: .provisional, sound: .enabled).notify)
+        XCTAssertTrue(SystemNotificationState(authorization: .ephemeral, sound: .enabled).notify)
+        let denied = SystemNotificationState(authorization: .denied, sound: .enabled)
+        XCTAssertFalse(denied.notify)
+        XCTAssertFalse(denied.sound)
+        XCTAssertFalse(SystemNotificationState(authorization: .notDetermined, sound: .enabled).notify)
+
+        XCTAssertEqual(SystemNotificationState.settingsURLString(notificationPageExists: false),
+                       UIApplicationOpenSettingsURLString)
+        if #available(iOS 16.0, *) {
+            XCTAssertEqual(SystemNotificationState.settingsURLString(notificationPageExists: true),
+                           UIApplicationOpenNotificationSettingsURLString)
+            XCTAssertEqual(SystemNotificationState.settingsURL().absoluteString,
+                           UIApplicationOpenNotificationSettingsURLString)
+        }
+
+        let screen = AirNotificationsController()
+        var state = SystemNotificationState(authorization: .denied, sound: .enabled)
+        var opened: [URL] = []
+        screen.readSystemState = { done in done(state) }
+        screen.openURL = { opened.append($0) }
+        screen.loadViewIfNeeded()
+        screen.refreshSystemState()
+        let off = String(localized: "air_settings_system_off")
+        let on = String(localized: "air_settings_system_on")
+        XCTAssertEqual(screen.notifyRow.valueLabel.text, off)
+        XCTAssertEqual(screen.soundRow.valueLabel.text, off)
+        XCTAssertEqual(screen.notifyRow.titleLabel.text, String(localized: "air_settings_notify"))
+        screen.notifyRow.sendActions(for: .touchUpInside)
+        screen.soundRow.sendActions(for: .touchUpInside)
+        XCTAssertEqual(opened, [SystemNotificationState.settingsURL(), SystemNotificationState.settingsURL()])
+        // Back from the settings, the rows say the new state.
+        state = SystemNotificationState(authorization: .authorized, sound: .disabled)
+        NotificationCenter.default.post(name: NSNotification.Name.UIApplicationDidBecomeActive, object: nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        XCTAssertEqual(screen.notifyRow.valueLabel.text, on)
+        XCTAssertEqual(screen.soundRow.valueLabel.text, off)
+        assertTranslated(["air_settings_notify", "air_settings_notification_sound", "air_settings_system_on",
+                          "air_settings_system_off", "air_settings_notify_system_note"])
+    }
+
     /// KHANDAQ (task 19C, SET-13): Help > Copy diagnostics, as on Android and the desktop: the text the Network
     /// screen copies goes to the clipboard, and nowhere else.
     func testHelpCopiesTheDiagnostics() throws {

@@ -25,11 +25,15 @@
 
 #include "src/core/toxid.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtextpreview.h"
+#include "src/widget/air/airwidgets.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 
@@ -37,11 +41,13 @@
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QGraphicsView>
 #include <QImage>
 #include <QLabel>
 #include <QLayout>
 #include <QLocale>
 #include <QMenu>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTemporaryDir>
@@ -182,6 +188,8 @@ private slots:
     void theLanguageIsMatchSystemThenTheFourLanguages();
     void helpOpensTheQuestionsAndTheReport();
     void theLicencesAreLicensesInEveryLanguage();
+    void theTextSettingsAreChosenOverTheirPreview();
+    void textPreviewShots();
 
 private:
     QStringList shownSections() const;
@@ -316,10 +324,11 @@ void TestAirSettingsPage::namesTheSectionsAsThePhonesDoInEveryLanguage()
 
 void TestAirSettingsPage::eachSectionHoldsItsOwnRows()
 {
-    // Appearance keeps the look, the sizes and the message font (task 16); how chats show messages
-    // is in Chats, Group system messages first, as on the phones (SET-08).
+    // Appearance keeps the look and the sizes (task 16; the message font of the dialog went in
+    // stage 4, its size is the message size); how chats show messages is in Chats, Group system
+    // messages first, as on the phones (SET-08).
     const QStringList appearance = wordsIn(QStringLiteral("appearance"));
-    QVERIFY(appearance.contains(QStringLiteral("Message font")));
+    QVERIFY(!appearance.contains(QStringLiteral("Message font")));
     QVERIFY(appearance.contains(QStringLiteral("Chat list")));
     for (const QString& moved :
          {QStringLiteral("Conversations"), QStringLiteral("Group system messages"),
@@ -576,6 +585,120 @@ void TestAirSettingsPage::theLicencesAreLicensesInEveryLanguage()
         }
         QVERIFY2(words.contains(name.second), qPrintable(name.first));
     }
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): Appearance holds the message size (XS to XL and an exact size in
+ * steps of 5 %), Heavier, the line spacing and Default over a preview of the log's own entries,
+ * which grows with the size; each choice is the profile's at once.
+ */
+void TestAirSettingsPage::theTextSettingsAreChosenOverTheirPreview()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    const QStringList shown = wordsIn(QStringLiteral("appearance"));
+    for (const QString& title : {QStringLiteral("Message size"), QStringLiteral("Exact size"),
+                                 QStringLiteral("Heavier text"), QStringLiteral("Line spacing"),
+                                 QStringLiteral("Default")}) {
+        QVERIFY2(shown.contains(title), qPrintable(title));
+    }
+    const auto segmentNamed = [appearance](const QString& name) -> AirSegment* {
+        for (AirSegment* const segment : appearance->findChildren<AirSegment*>()) {
+            if (segment->accessibleName() == name) {
+                return segment;
+            }
+        }
+        return nullptr;
+    };
+    auto* const preview =
+        appearance->findChild<QGraphicsView*>(QStringLiteral("settingsTextPreview"));
+    QVERIFY(preview);
+    const int usual = preview->height();
+    QVERIFY(usual > 0);
+
+    AirSegment* const size = segmentNamed(QStringLiteral("Message size"));
+    QVERIFY(size);
+    QCOMPARE(size->current(), 2);
+    // XS to XL are said in full.
+    QStringList spoken;
+    for (int index = 0; index < 5; ++index) {
+        spoken.append(size->choice(index)->accessibleName());
+    }
+    QCOMPARE(spoken, (QStringList{QStringLiteral("Extra small"), QStringLiteral("Small"),
+                                  QStringLiteral("Medium"), QStringLiteral("Large"),
+                                  QStringLiteral("Extra large")}));
+    size->choice(4)->click();
+    QCOMPARE(settings->getMessageText().messageSize, 1.25);
+    QVERIFY2(preview->height() > usual, qPrintable(QString::number(preview->height())));
+
+    auto* const exact =
+        appearance->findChild<QSpinBox*>(QStringLiteral("settingsMessageSizeExact"));
+    QVERIFY(exact);
+    QCOMPARE(exact->value(), 125);
+    QCOMPARE(exact->singleStep(), 5);
+    QCOMPARE(exact->minimum(), 80);
+    QCOMPARE(exact->maximum(), 200);
+    exact->setValue(135);
+    emit exact->editingFinished();
+    QCOMPARE(settings->getMessageText().messageSize, 1.35);
+
+    AirSegment* const spacing = segmentNamed(QStringLiteral("Line spacing"));
+    QVERIFY(spacing);
+    QCOMPARE(spacing->current(), 1);
+    spacing->choice(2)->click();
+    QVERIFY(settings->getMessageText().spacing == Air::TypeScale::Spacing::Relaxed);
+
+    AirSwitch* heavier = nullptr;
+    for (AirSwitch* const toggle : appearance->findChildren<AirSwitch*>()) {
+        if (toggle->accessibleName() == QStringLiteral("Heavier text")) {
+            heavier = toggle;
+        }
+    }
+    QVERIFY(heavier);
+    heavier->click();
+    QVERIFY(settings->getMessageText().heavier);
+
+    auto* const reset =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsTextDefault"));
+    QVERIFY(reset);
+    QVERIFY(reset->isEnabled());
+    reset->click();
+    QVERIFY(settings->getMessageText() == AppearanceDocument::Text());
+    QCOMPARE(size->current(), 2);
+    QCOMPARE(exact->value(), 100);
+    QCOMPARE(preview->height(), usual);
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): the preview at M and at the largest size, Heavier and Relaxed, light
+ * and dark, drawn offscreen into the folder KHANDAQ_TEXT_SHOTS names.
+ */
+void TestAirSettingsPage::textPreviewShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_TEXT_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_TEXT_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    // The test has no smiley pack of its own: the words are drawn with the font, as with smileys off;
+    // in the faces of the app.
+    settings->setUseEmoticons(false);
+    AirStyle::installFonts();
+    AppearanceDocument::Text largest;
+    largest.messageSize = 2.0;
+    largest.heavier = true;
+    largest.spacing = Air::TypeScale::Spacing::Relaxed;
+    for (const bool large : {false, true}) {
+        settings->setMessageText(large ? largest : AppearanceDocument::Text());
+        AirTextPreview preview(*settings);
+        preview.resize(520, preview.sizeHint().height());
+        preview.show();
+        QCoreApplication::processEvents();
+        const QString name = large ? QStringLiteral("largest") : QStringLiteral("m");
+        const QString path = QDir(folder).filePath(QStringLiteral("text-%1.png").arg(name));
+        QVERIFY2(preview.grab().save(path), qPrintable(path));
+    }
+    settings->setMessageText(AppearanceDocument::Text());
 }
 
 int main(int argc, char* argv[])

@@ -252,6 +252,14 @@ void Text::setOwnDirection(bool ownDirection_)
     wordsChanged();
 }
 
+void Text::setLineSpacing(qreal multiple)
+{
+    if (!qFuzzyCompare(lineSpacing, multiple)) {
+        lineSpacing = multiple;
+        wordsChanged();
+    }
+}
+
 bool Text::runsAsInterface(const QString& paragraph)
 {
     return !hasStrongLetter(paragraph) && !hasFigure(paragraph);
@@ -655,6 +663,16 @@ void Text::fillDocument(qreal at)
                     format.setLayoutDirection(Qt::RightToLeft);
                     QTextCursor(block).setBlockFormat(format);
                 }
+            }
+        }
+
+        // KHANDAQ (task 16, stage 4): Compact and Relaxed lines in proportion to Normal, the
+        // face's own.
+        if (!qFuzzyCompare(lineSpacing, 1.0)) {
+            for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+                QTextBlockFormat format = block.blockFormat();
+                format.setLineHeight(lineSpacing * 100.0, QTextBlockFormat::ProportionalHeight);
+                QTextCursor(block).setBlockFormat(format);
             }
         }
 

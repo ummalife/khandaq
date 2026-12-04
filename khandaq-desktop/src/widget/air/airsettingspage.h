@@ -190,6 +190,7 @@ private:
                        const std::function<void(int)>& write, const Words& special = nullptr);
 
     void buildAppearance();
+    void buildTextSettings(Page& page);
     /** Language, a row of the list of sections after Appearance that opens its menu. */
     void addLanguageEntry();
     void buildNotifications();
@@ -226,11 +227,9 @@ private:
     void openLanguageMenu(QWidget* anchor);
     /** The interface size: stored at once, in force after a restart, which it offers. */
     void openInterfaceSizeMenu(QWidget* anchor);
-    void openFontMenu(QWidget* anchor);
     void openSmileyMenu(QWidget* anchor);
     /** The sets of chat sounds, the chosen one marked: a pick is kept and heard once. */
     void openSoundSetMenu(QWidget* anchor);
-    void chooseChatFont();
     void chooseDownloadFolder();
     void askHistoryErase();
     void askImport();

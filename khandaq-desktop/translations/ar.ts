@@ -3799,6 +3799,81 @@
         <translation>مضغوطة</translation>
     </message>
     <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>حجم الرسائل</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>الحجم بالضبط</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>صغير جدًا</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>صغير</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>متوسط</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>كبير</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>كبير جدًا</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>خط أثقل</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>تباعد الأسطر</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>متقارب</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>عادي</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>واسع</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>الافتراضي</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>إعادة الضبط</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>معاينة</translation>
+    </message>
+    <message>
         <source>Interface size</source>
         <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
         <translation>حجم الواجهة</translation>
@@ -3822,26 +3897,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>إعادة التشغيل</translation>
-    </message>
-    <message>
-        <source>Message font</source>
-        <comment>Settings, Appearance: font of the messages; also the title of the font dialog</comment>
-        <translation>خط الرسائل</translation>
-    </message>
-    <message>
-        <source>As in the app</source>
-        <comment>Settings, Appearance: message font choice, the font of the interface</comment>
-        <translation>كما في التطبيق</translation>
-    </message>
-    <message>
-        <source>%1, %2 px</source>
-        <comment>Settings, Appearance: %1 is the name of the font, %2 its size in pixels</comment>
-        <translation>%1، %2 بكسل</translation>
-    </message>
-    <message>
-        <source>Choose a font</source>
-        <comment>Settings, Appearance: opens the font dialog</comment>
-        <translation>اختيار خط</translation>
     </message>
     <message>
         <source>Text formatting</source>

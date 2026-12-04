@@ -69,6 +69,11 @@ public:
      */
     void setOwnDirection(bool ownDirection);
     /**
+     * KHANDAQ (task 16, stage 4): the line spacing of the words of a message, as a multiple of the
+     * line the face draws by itself (Air::TypeScale::lineMultiple); 1.0, Normal, leaves it so.
+     */
+    void setLineSpacing(qreal multiple);
+    /**
      * KHANDAQ (01.12.2026, #102): whether a paragraph runs as the interface does: one of emoji or
      * signs, without a letter of either direction and without a figure.
      */
@@ -194,6 +199,7 @@ private:
     /** Off: each paragraph stands by its own direction, as QTextOption has it. */
     bool startAligned = false;
     bool ownDirection = false;
+    qreal lineSpacing = 1.0;
     int emojiSide = 0;
     QFont defFont;
     TextType textType;

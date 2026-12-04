@@ -677,6 +677,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airstrings.h
   src/widget/air/airstyle.cpp
   src/widget/air/airstyle.h
+  src/widget/air/airtextpreview.cpp
+  src/widget/air/airtextpreview.h
   src/widget/air/airtokens.h
   src/widget/air/airtray.cpp
   src/widget/air/airtray.h

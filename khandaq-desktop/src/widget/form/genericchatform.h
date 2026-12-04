@@ -197,7 +197,7 @@ signals:
 
 public slots:
     void focusInput();
-    void onChatMessageFontChanged(const QFont& font);
+    void onMessageTextChanged();
     void setColorizedNames(bool enable);
     virtual void reloadTheme();
 

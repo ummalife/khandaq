@@ -65,6 +65,12 @@ double rolePx(double defaultPx, double factor, double systemScale);
 /** The line of a role drawn at px: grown with its size and with the spacing in proportion to Normal. */
 double linePx(double defaultLine, double defaultPx, double px, Spacing spacing);
 
+/**
+ * The line spacing as a multiple of the line a face draws by itself at its size, which is Normal: the line of any
+ * role grows in proportion to the chosen ratio over Normal (design/DESIGN.md, "Lines").
+ */
+double lineMultiple(Spacing spacing);
+
 /** A Qt weight with Heavier on; one not in the table stays. */
 int heavier(int weight);
 

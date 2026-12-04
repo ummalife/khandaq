@@ -23,6 +23,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
+#include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
 #if UPDATE_CHECK_ENABLED
 #include "src/net/updatecheck.h"
@@ -44,6 +45,7 @@
 #include "src/widget/air/airsettings.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtextpreview.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/air/airyou.h"
 #include "src/widget/contentlayout.h"
@@ -62,8 +64,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDialog>
-#include <QFontInfo>
 #include <QGraphicsOpacityEffect>
 #include <QKeyEvent>
 #include <QLabel>
@@ -1204,26 +1204,98 @@ void AirSettingsPage::buildAppearance()
                        ? QString()
                        : AirStrings::text(Text::SettingsInterfaceSizeLater);
         });
-    // KHANDAQ (task 19C, SET-06): the message font stays here, with the sizes; how chats show
-    // messages is in Chats (DESIGN.md, "Settings on the phone").
-    menuRow(
-        look, words(Text::SettingsFont),
-        [this] {
-            const QFont font = settings.getChatMessageFont();
-            if (font == Style::getFont(Style::Font::Big)) {
-                return AirStrings::text(Text::SettingsFontApp);
-            }
-            return AirStrings::text(Text::SettingsFontValue)
-                .arg(font.family())
-                .arg(AirStrings::appNumber(QFontInfo(font).pixelSize()));
-        },
-        [this](QWidget* anchor) { openFontMenu(anchor); });
     segmentRow(
         look, words(Text::SettingsList),
         {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
         [this] { return settings.getCompactLayout() ? 1 : 0; },
         [this](int index) { settings.setCompactLayout(index == 1); });
+    buildTextSettings(page);
     page.column->addStretch(1);
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): the text settings of the profile over a preview of the log's own
+ * entries (design/DESIGN.md, "Font settings"): the message size, XS to XL and an exact size in
+ * steps of 5 %, Heavier, the line spacing, and Default. A choice is drawn at once, in the log too.
+ */
+void AirSettingsPage::buildTextSettings(Page& page)
+{
+    QVBoxLayout* const text = group(page, words(Text::SettingsMessageSize), QStringLiteral("text"));
+    text->addWidget(new AirTextPreview(settings, text->parentWidget()));
+    const auto change = [this](const std::function<void(AppearanceDocument::Text&)>& edit) {
+        AppearanceDocument::Text chosen = settings.getMessageText();
+        edit(chosen);
+        settings.setMessageText(chosen);
+    };
+    std::vector<Words> presets;
+    for (const char* name : {"XS", "S", "M", "L", "XL"}) {
+        presets.push_back([name] { return QString::fromLatin1(name); });
+    }
+    QWidget* const sizeRow = segmentRow(
+        text, words(Text::SettingsMessageSize), presets,
+        [this] { return Air::TypeScale::presetOf(settings.getMessageText().messageSize); },
+        [change](int index) {
+            change([index](AppearanceDocument::Text& chosen) {
+                chosen.messageSize = Air::TypeScale::preset(index);
+            });
+        });
+    // XS to XL are short on the screen and said in full.
+    if (AirSegment* const sizes = sizeRow->findChild<AirSegment*>()) {
+        wordings.push_back([sizes] {
+            const Text spoken[] = {Text::SettingsSizeXs, Text::SettingsSizeS, Text::SettingsSizeM,
+                                   Text::SettingsSizeL, Text::SettingsSizeXl};
+            for (int index = 0; index < Air::TypeScale::presetCount; ++index) {
+                if (QAbstractButton* const choice = sizes->choice(index)) {
+                    choice->setAccessibleName(AirStrings::text(spoken[index]));
+                }
+            }
+        });
+    }
+    const int least = qRound(AirTokens::TypeScale::messageMin * 100);
+    const int most = qRound(AirTokens::TypeScale::messageMax * 100);
+    QWidget* const exactRow = numberRow(
+        text, words(Text::SettingsMessageSizeExact), [] { return QStringLiteral("%1%"); },
+        QStringLiteral("settingsMessageSizeExact"), least, most,
+        [this] { return qRound(settings.getMessageText().messageSize * 100); },
+        [change](int percent) {
+            change([percent](AppearanceDocument::Text& chosen) {
+                chosen.messageSize =
+                    Air::TypeScale::size(percent / 100.0, Air::TypeScale::Kind::Message);
+            });
+        });
+    const QString exactName = QStringLiteral("settingsMessageSizeExact");
+    if (auto* const field = exactRow->findChild<QSpinBox*>(exactName)) {
+        field->setSingleStep(qRound(AirTokens::TypeScale::messageStep * 100));
+    }
+    switchRow(
+        text, words(Text::SettingsHeavier), nullptr,
+        [this] { return settings.getMessageText().heavier; },
+        [change](bool on) {
+            change([on](AppearanceDocument::Text& chosen) { chosen.heavier = on; });
+        });
+    segmentRow(
+        text, words(Text::SettingsLineSpacing),
+        {words(Text::SettingsLineCompact), words(Text::SettingsLineNormal),
+         words(Text::SettingsLineRelaxed)},
+        [this] { return static_cast<int>(settings.getMessageText().spacing); },
+        [change](int index) {
+            change([index](AppearanceDocument::Text& chosen) {
+                chosen.spacing = static_cast<Air::TypeScale::Spacing>(index);
+            });
+        });
+    auto* const reset = new AirButton(AirButton::Kind::Plain, this);
+    reset->setObjectName(QStringLiteral("settingsTextDefault"));
+    QWidget* const defaultRow = row(text, words(Text::SettingsTextDefault), nullptr, reset);
+    wordings.push_back([reset] { reset->setText(AirStrings::text(Text::SettingsTextReset)); });
+    enablers.push_back([this, defaultRow] {
+        defaultRow->setEnabled(settings.getMessageText() != AppearanceDocument::Text());
+    });
+    connect(reset, &AirButton::clicked, this, [this] {
+        settings.setMessageText(AppearanceDocument::Text());
+        refresh();
+    });
+    // A choice made elsewhere (the next profile, Default) shows in the rows.
+    connect(&settings, &Settings::messageTextChanged, this, &AirSettingsPage::refresh);
 }
 
 // ---- Chats ----
@@ -1280,18 +1352,18 @@ void AirSettingsPage::buildChats()
         },
         [this](QWidget* anchor) { openSmileyMenu(anchor); }, nullptr, smileySample);
     const auto showSmileySample = [this, smileySample] {
-        // The font of the messages, as ChatMessage::bodyFont() makes it: the font of the app, or
-        // the one chosen in Appearance.
-        const QFont chosen = settings.getChatMessageFont();
+        // The font of the messages, as ChatMessage::bodyFont() makes it: the message size and
+        // Heavier of the profile (task 16, stage 4).
+        const AppearanceDocument::Text text = settings.getMessageText();
         smileySample->setSet(settings.getSmileyPack(), settings.getEmojiFontPointSize(),
-                             chosen == Style::getFont(Style::Font::Big) ? air().font(TextRole::Body)
-                                                                        : chosen);
+                             air().messageFont(text.messageSize, text.heavier,
+                                               InterfaceScale::inForce() / 100.0));
     };
     readers.push_back(showSmileySample);
     // The size is kept when its field is left, and the font is chosen in a dialog: neither reads
     // the page again.
     connect(&settings, &Settings::emojiFontPointSizeChanged, smileySample, showSmileySample);
-    connect(&settings, &Settings::chatMessageFontChanged, smileySample, showSmileySample);
+    connect(&settings, &Settings::messageTextChanged, smileySample, showSmileySample);
     QWidget* const sizeRow = numberRow(
         smileys, words(Text::SettingsSmileySize), words(Text::SettingsPixels),
         QStringLiteral("settingsSmileySize"), smileySizeMin, smileySizeMax,
@@ -1432,31 +1504,6 @@ void AirSettingsPage::openInterfaceSizeMenu(QWidget* anchor)
                        });
 }
 
-void AirSettingsPage::openFontMenu(QWidget* anchor)
-{
-    QMenu menu(anchor);
-    QActionGroup* const choices = choiceGroup(menu);
-    const bool asApp = settings.getChatMessageFont() == Style::getFont(Style::Font::Big);
-    QAction* const appFont = choices->addAction(AirStrings::text(Text::SettingsFontApp));
-    appFont->setCheckable(true);
-    appFont->setChecked(asApp);
-    QAction* const another = choices->addAction(AirStrings::text(Text::SettingsFontChoose));
-    another->setCheckable(true);
-    another->setChecked(!asApp);
-    menu.addActions(choices->actions());
-    const QPointer<AirSettingsPage> self(this);
-    QAction* const chosen = menu.exec(menuPoint(anchor));
-    if (!self || !chosen) {
-        return;
-    }
-    if (chosen == appFont) {
-        settings.setChatMessageFont(Style::getFont(Style::Font::Big));
-        refresh();
-    } else {
-        chooseChatFont();
-    }
-}
-
 void AirSettingsPage::openSmileyMenu(QWidget* anchor)
 {
     QMenu menu(anchor);
@@ -1474,22 +1521,6 @@ void AirSettingsPage::openSmileyMenu(QWidget* anchor)
         return;
     }
     settings.setSmileyPack(chosen->data().toString());
-    refresh();
-}
-
-void AirSettingsPage::chooseChatFont()
-{
-    const QPointer<AirSettingsPage> self(this);
-    bool ok = false;
-    const QFont chosen = QFontDialog::getFont(&ok, settings.getChatMessageFont(), window(),
-                                              AirStrings::text(Text::SettingsFont));
-    if (!self || !ok) {
-        return;
-    }
-    // Kept by its size in pixels, as the old Appearance tab kept it.
-    QFont font = chosen;
-    font.setPixelSize(std::max(1, QFontInfo(chosen).pixelSize()));
-    settings.setChatMessageFont(font);
     refresh();
 }
 

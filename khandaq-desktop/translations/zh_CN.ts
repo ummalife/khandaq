@@ -3684,6 +3684,81 @@
         <translation>紧凑</translation>
     </message>
     <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>消息字号</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>精确大小</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>特小</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>小</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>中</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>大</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>特大</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>加粗文字</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>行距</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>紧凑</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>标准</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>宽松</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>重置</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>预览</translation>
+    </message>
+    <message>
         <source>Interface size</source>
         <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
         <translation>界面大小</translation>
@@ -3707,26 +3782,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>重启</translation>
-    </message>
-    <message>
-        <source>Message font</source>
-        <comment>Settings, Appearance: font of the messages; also the title of the font dialog</comment>
-        <translation>消息字体</translation>
-    </message>
-    <message>
-        <source>As in the app</source>
-        <comment>Settings, Appearance: message font choice, the font of the interface</comment>
-        <translation>与应用一致</translation>
-    </message>
-    <message>
-        <source>%1, %2 px</source>
-        <comment>Settings, Appearance: %1 is the name of the font, %2 its size in pixels</comment>
-        <translation>%1，%2 像素</translation>
-    </message>
-    <message>
-        <source>Choose a font</source>
-        <comment>Settings, Appearance: opens the font dialog</comment>
-        <translation>选择字体</translation>
     </message>
     <message>
         <source>Text formatting</source>

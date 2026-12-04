@@ -41,6 +41,7 @@
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airtypescale.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
@@ -54,6 +55,7 @@
 #include "src/model/friend.h"
 #include "src/model/names/namerules.h"
 #include "src/model/sessionchatlog.h"
+#include "src/persistence/appearancedocument.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
@@ -337,6 +339,7 @@ private slots:
 
     void aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn();
     void theWidestBubbleFollowsTheColumnAndTheMessageSize();
+    void theWordsTakeTheLineSpacingOfTheProfile();
     void aTextIsMeasuredOnceForAWidth();
     void theMetaStandsOnTheLastLineWhenItFits();
     void theMetaTakesALineOfItsOwnWhenTheLastLineIsFull();
@@ -582,6 +585,42 @@ void TestAirEntryLayout::theWidestBubbleFollowsTheColumnAndTheMessageSize()
         QCOMPARE(parts.body.width(), insideOf(*entry).width());
         QCOMPARE(bubble.left(), AirBubble::columnOf(one.width).start + Space::s16
                                     + (one.tile ? AirBubble::tileRoom() : 0.0));
+    }
+}
+
+/**
+ * @brief KHANDAQ (task 16, stage 4): the words of a message take the line spacing of the profile:
+ * Compact and Relaxed lines in proportion to Normal, which is the face's own line.
+ */
+void TestAirEntryLayout::theWordsTakeTheLineSpacingOfTheProfile()
+{
+    const QString words =
+        QStringLiteral("We are taking the tent, the stove and two lamps, and the rest stays at "
+                       "home until the weekend, when we come back for it with the second car");
+    const Air::TypeScale::Spacing spacings[] = {Air::TypeScale::Spacing::Compact,
+                                                Air::TypeScale::Spacing::Normal,
+                                                Air::TypeScale::Spacing::Relaxed};
+    qreal heights[3] = {0, 0, 0};
+    for (int index = 0; index < 3; ++index) {
+        AppearanceDocument::Text text;
+        text.spacing = spacings[index];
+        settings->setMessageText(text);
+        const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
+        layOut(*entry, 600);
+        heights[index] = placed(*entry).body.height();
+    }
+    settings->setMessageText(AppearanceDocument::Text());
+    QVERIFY2(heights[0] < heights[1] && heights[1] < heights[2],
+             qPrintable(QStringLiteral("%1 %2 %3")
+                            .arg(heights[0])
+                            .arg(heights[1])
+                            .arg(heights[2])));
+    for (const int index : {0, 2}) {
+        const qreal expected = Air::TypeScale::lineMultiple(spacings[index]);
+        QVERIFY2(qAbs(heights[index] / heights[1] - expected) < 0.05,
+                 qPrintable(QStringLiteral("%1 of Normal, the ratio %2")
+                                .arg(heights[index] / heights[1])
+                                .arg(expected)));
     }
 }
 

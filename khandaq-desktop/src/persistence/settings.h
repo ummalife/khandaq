@@ -99,8 +99,6 @@ class Settings : public QObject,
     // ChatView
     Q_PROPERTY(bool groupchatPosition READ getGroupchatPosition WRITE setGroupchatPosition NOTIFY
                    groupchatPositionChanged FINAL)
-    Q_PROPERTY(QFont chatMessageFont READ getChatMessageFont WRITE setChatMessageFont NOTIFY
-                   chatMessageFontChanged FINAL)
     Q_PROPERTY(StyleType stylePreference READ getStylePreference WRITE setStylePreference NOTIFY
                    stylePreferenceChanged FINAL)
     Q_PROPERTY(QString timestampFormat READ getTimestampFormat WRITE setTimestampFormat NOTIFY
@@ -247,7 +245,8 @@ signals:
     void emojiFontPointSizeChanged(int size);
     void dontGroupWindowsChanged(bool enabled);
     void groupchatPositionChanged(bool enabled);
-    void chatMessageFontChanged(const QFont& font);
+    /** KHANDAQ (task 16, stage 4): the message size, Heavier or the line spacing changed. */
+    void messageTextChanged();
     void stylePreferenceChanged(StyleType type);
     void timestampFormatChanged(const QString& format);
     void dateFormatChanged(const QString& format);
@@ -580,8 +579,12 @@ public:
     void setAutoGroupInvite(const ToxPk& id, bool accept) override;
 
     // ChatView
-    const QFont& getChatMessageFont() const;
-    void setChatMessageFont(const QFont& font);
+    /**
+     * KHANDAQ (task 16, stage 4): the text settings of the open profile, `type` of its appearance
+     * document (design/DESIGN.md, "Font settings"); before a profile opens, the defaults.
+     */
+    AppearanceDocument::Text getMessageText() const;
+    void setMessageText(const AppearanceDocument::Text& text);
 
     const QString& getTimestampFormat() const;
     void setTimestampFormat(const QString& format);
@@ -732,11 +735,12 @@ private:
     struct AppearanceInForce
     {
         ThemeMode mode;
-        QFont messageFont;
+        AppearanceDocument::Text text;
         bool compact;
     };
     AppearanceInForce appearanceInForce() const;
     void announceAppearance(const AppearanceInForce& before);
+    static double messageSizeOfChosenFont(const QVariant& chosen);
 
 private slots:
     void savePersonal(QString profileName, const ToxEncrypt* passkey);
@@ -823,7 +827,6 @@ private:
     bool showSystemTray;
 
     // ChatView
-    QFont chatMessageFont;
     StyleType stylePreference;
     int firstColumnHandlePos;
     int secondColumnHandlePosFromRight;

@@ -17,6 +17,8 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airtypescale.h"
+#include "src/persistence/appearancedocument.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/settingsserializer.h"
@@ -86,6 +88,7 @@ private slots:
     void theAppearanceOfBeforeMovesIntoEveryProfile();
     void beforeAProfileOpensTheSystemDecides();
     void whatANewerVersionWroteIsKept();
+    void aFontOfBeforeBecomesItsSizeAndItsFamilyGoes();
     void theInterfaceSizeStaysWithTheComputer();
     void blockScreenshotsIsOffAndKeptWithEachProfile();
 
@@ -99,6 +102,10 @@ private:
     static bool openProfile(Settings& settings, const QString& profile, bool isNew);
     static bool saveProfile(Settings& settings, const QString& profile);
     static QFont chosenFont();
+    static AppearanceDocument::Text chosenText();
+    static double sizeOfChosenFont();
+    static QVariant storedPersonal(const QString& profile, const QString& group,
+                                   const QString& key);
 
     const QString home;
     QuietMessages messages;
@@ -190,6 +197,33 @@ QFont TestSettings::chosenFont()
     font.setPixelSize(font.pixelSize() + 5);
     font.setItalic(true);
     return font;
+}
+
+/** KHANDAQ (task 16, stage 4): text settings other than the defaults. */
+AppearanceDocument::Text TestSettings::chosenText()
+{
+    AppearanceDocument::Text text;
+    text.messageSize = 1.25;
+    text.heavier = true;
+    text.spacing = Air::TypeScale::Spacing::Relaxed;
+    return text;
+}
+
+/** The message size the font of the dialog of before becomes: the nearest to its pixels. */
+double TestSettings::sizeOfChosenFont()
+{
+    return Air::TypeScale::fromPixelSize(chosenFont().pixelSize(), 14.5);
+}
+
+QVariant TestSettings::storedPersonal(const QString& profile, const QString& group,
+                                      const QString& key)
+{
+    SettingsSerializer ini(personalPath(profile));
+    ini.load();
+    ini.beginGroup(group);
+    const QVariant value = ini.value(key);
+    ini.endGroup();
+    return value;
 }
 
 void TestSettings::aNewSettingOpensNoWindowOnAMessage()
@@ -424,27 +458,29 @@ void TestSettings::theSpeedOfNotesIsKeptAndAnUnknownOneIsTheNormal()
 }
 
 /**
- * KHANDAQ (task 16): the mode, the message font and the density of the chat list belong to the
+ * KHANDAQ (task 16): the mode, the text settings and the density of the chat list belong to the
  * profile (design/DESIGN.md, "One appearance document"): two profiles on one computer keep two.
  */
 void TestSettings::eachProfileKeepsAnAppearanceOfItsOwn()
 {
-    const QFont appFont = Style::getFont(Style::Font::Big);
+    const AppearanceDocument::Text defaults;
     {
         Settings settings(messages);
         QVERIFY(openProfile(settings, QStringLiteral("first"), true));
-        // A new profile: the system's mode, the app's font and the compact list.
+        // A new profile: the system's mode, the default text settings and the compact list.
         QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
-        QCOMPARE(settings.getChatMessageFont(), appFont);
+        QVERIFY(settings.getMessageText() == defaults);
         QVERIFY(settings.getCompactLayout());
         settings.setThemeMode(Settings::ThemeMode::Dark);
-        settings.setChatMessageFont(chosenFont());
+        QSignalSpy text(&settings, &Settings::messageTextChanged);
+        settings.setMessageText(chosenText());
+        QCOMPARE(text.count(), 1);
         settings.setCompactLayout(false);
         QVERIFY(saveProfile(settings, QStringLiteral("first")));
 
         QVERIFY(openProfile(settings, QStringLiteral("second"), true));
         QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
-        QCOMPARE(settings.getChatMessageFont(), appFont);
+        QVERIFY(settings.getMessageText() == defaults);
         QVERIFY(settings.getCompactLayout());
         settings.setThemeMode(Settings::ThemeMode::Light);
         QVERIFY(saveProfile(settings, QStringLiteral("second")));
@@ -462,24 +498,29 @@ void TestSettings::eachProfileKeepsAnAppearanceOfItsOwn()
              QStringLiteral("dark"));
     QCOMPARE(storedAppearance(QStringLiteral("first")).value(QStringLiteral("density")).toString(),
              QStringLiteral("regular"));
+    const QJsonObject type =
+        storedAppearance(QStringLiteral("first")).value(QStringLiteral("type")).toObject();
+    QCOMPARE(type.value(QStringLiteral("message")).toDouble(), 1.25);
+    QCOMPARE(type.value(QStringLiteral("weight")).toString(), QStringLiteral("heavier"));
+    QCOMPARE(type.value(QStringLiteral("spacing")).toString(), QStringLiteral("relaxed"));
 
     // The next start.
     Settings settings(messages);
     QVERIFY(openProfile(settings, QStringLiteral("first"), false));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
-    QCOMPARE(settings.getChatMessageFont(), chosenFont());
+    QVERIFY(settings.getMessageText() == chosenText());
     QVERIFY(!settings.getCompactLayout());
     QVERIFY(openProfile(settings, QStringLiteral("second"), false));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Light);
-    QCOMPARE(settings.getChatMessageFont(), appFont);
+    QVERIFY(settings.getMessageText() == defaults);
     QVERIFY(settings.getCompactLayout());
 }
 
 /**
  * KHANDAQ (task 16): khandaq.ini held the mode and the message font for every profile until
  * 0.2.98. Each profile takes them when it first opens, with the density of its own list, so nothing
- * it showed changes; khandaq.ini keeps them for the profiles still to open, and a new profile takes
- * nothing of them.
+ * it showed changes (the font as the message size nearest to its pixels, stage 4); khandaq.ini
+ * keeps them for the profiles still to open, and a new profile takes nothing of them.
  */
 void TestSettings::theAppearanceOfBeforeMovesIntoEveryProfile()
 {
@@ -492,7 +533,7 @@ void TestSettings::theAppearanceOfBeforeMovesIntoEveryProfile()
         Settings settings(messages);
         QVERIFY(openProfile(settings, QStringLiteral("old"), false));
         QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
-        QCOMPARE(settings.getChatMessageFont(), chosenFont());
+        QCOMPARE(settings.getMessageText().messageSize, sizeOfChosenFont());
         QVERIFY(!settings.getCompactLayout());
         settings.setThemeMode(Settings::ThemeMode::Light);
         QVERIFY(saveProfile(settings, QStringLiteral("old")));
@@ -507,14 +548,14 @@ void TestSettings::theAppearanceOfBeforeMovesIntoEveryProfile()
     Settings settings(messages);
     QVERIFY(openProfile(settings, QStringLiteral("other"), false));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
-    QCOMPARE(settings.getChatMessageFont(), chosenFont());
+    QCOMPARE(settings.getMessageText().messageSize, sizeOfChosenFont());
     QVERIFY(openProfile(settings, QStringLiteral("old"), false));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Light);
-    QCOMPARE(settings.getChatMessageFont(), chosenFont());
+    QCOMPARE(settings.getMessageText().messageSize, sizeOfChosenFont());
     QVERIFY(!settings.getCompactLayout());
     QVERIFY(openProfile(settings, QStringLiteral("new"), true));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
-    QCOMPARE(settings.getChatMessageFont(), Style::getFont(Style::Font::Big));
+    QVERIFY(settings.getMessageText() == AppearanceDocument::Text());
     QVERIFY(settings.getCompactLayout());
 
     // A profile whose appearance cannot be read takes what it showed before, as one from before.
@@ -537,18 +578,18 @@ void TestSettings::beforeAProfileOpensTheSystemDecides()
     writeIni(QStringLiteral("Chat"), QStringLiteral("chatMessageFont"), chosenFont());
     Settings settings(messages);
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
-    QCOMPARE(settings.getChatMessageFont(), Style::getFont(Style::Font::Big));
+    QVERIFY(settings.getMessageText() == AppearanceDocument::Text());
 
     QVERIFY(openProfile(settings, QStringLiteral("first"), true));
     settings.setThemeMode(Settings::ThemeMode::Light);
-    settings.setChatMessageFont(chosenFont());
+    settings.setMessageText(chosenText());
     QSignalSpy mode(&settings, &Settings::themeModeChanged);
-    QSignalSpy font(&settings, &Settings::chatMessageFontChanged);
+    QSignalSpy text(&settings, &Settings::messageTextChanged);
     QVERIFY(QMetaObject::invokeMethod(&settings, "leaveProfileAppearance", Qt::DirectConnection));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
-    QCOMPARE(settings.getChatMessageFont(), Style::getFont(Style::Font::Big));
+    QVERIFY(settings.getMessageText() == AppearanceDocument::Text());
     QCOMPARE(mode.count(), 1);
-    QCOMPARE(font.count(), 1);
+    QCOMPARE(text.count(), 1);
 }
 
 /**
@@ -561,11 +602,19 @@ void TestSettings::whatANewerVersionWroteIsKept()
                   QStringLiteral("{\"format\": \"khandaq-appearance\", \"version\": 3, "
                                  "\"mode\": \"dusk\", \"density\": \"cozy\", "
                                  "\"theme\": \"sand\", "
+                                 "\"type\": {\"message\": 1.12, \"weight\": \"black\", "
+                                 "\"spacing\": \"airy\", \"interface\": 1.1, "
+                                 "\"families\": {\"latin\": \"system\"}}, "
                                  "\"chats\": {\"0A1B\": {\"kind\": \"solid\"}}}"));
     Settings settings(messages);
     QVERIFY(openProfile(settings, QStringLiteral("newer"), false));
     QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
     QVERIFY(settings.getCompactLayout());
+    // A size is taken as the fine slider takes a number; a weight or a spacing not known reads as
+    // the default (task 16, stage 4).
+    QCOMPARE(settings.getMessageText().messageSize, 1.125);
+    QVERIFY(!settings.getMessageText().heavier);
+    QVERIFY(settings.getMessageText().spacing == Air::TypeScale::Spacing::Normal);
     QVERIFY(saveProfile(settings, QStringLiteral("newer")));
     QJsonObject stored = storedAppearance(QStringLiteral("newer"));
     QCOMPARE(stored.value(QStringLiteral("version")).toInt(), 3);
@@ -578,11 +627,61 @@ void TestSettings::whatANewerVersionWroteIsKept()
 
     settings.setThemeMode(Settings::ThemeMode::Dark);
     settings.setCompactLayout(false);
+    AppearanceDocument::Text heavier = settings.getMessageText();
+    heavier.heavier = true;
+    settings.setMessageText(heavier);
     QVERIFY(saveProfile(settings, QStringLiteral("newer")));
     stored = storedAppearance(QStringLiteral("newer"));
     QCOMPARE(stored.value(QStringLiteral("mode")).toString(), QStringLiteral("dark"));
     QCOMPARE(stored.value(QStringLiteral("density")).toString(), QStringLiteral("regular"));
     QCOMPARE(stored.value(QStringLiteral("theme")).toString(), QStringLiteral("sand"));
+    // Only what was chosen again is written; the rest of `type` stays as the newer version wrote.
+    const QJsonObject type = stored.value(QStringLiteral("type")).toObject();
+    QCOMPARE(type.value(QStringLiteral("weight")).toString(), QStringLiteral("heavier"));
+    QCOMPARE(type.value(QStringLiteral("spacing")).toString(), QStringLiteral("airy"));
+    QCOMPARE(type.value(QStringLiteral("message")).toDouble(), 1.12);
+    QCOMPARE(type.value(QStringLiteral("interface")).toDouble(), 1.1);
+    const QJsonObject families = type.value(QStringLiteral("families")).toObject();
+    QCOMPARE(families.value(QStringLiteral("latin")).toString(), QStringLiteral("system"));
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): a message font chosen in the dialog of before, of a family the
+ * settings of now do not carry, becomes the message size nearest to its pixels; the family is
+ * dropped (design/DESIGN.md, "Migration"), and so is the key it was kept in.
+ */
+void TestSettings::aFontOfBeforeBecomesItsSizeAndItsFamilyGoes()
+{
+    QFont times(QStringLiteral("Times"));
+    times.setPixelSize(18);
+    writePersonal(QStringLiteral("times"), QStringLiteral("Appearance"), QStringLiteral("document"),
+                  QStringLiteral("{\"format\": \"khandaq-appearance\", \"version\": 1, "
+                                 "\"mode\": \"light\"}"));
+    writePersonal(QStringLiteral("times"), QStringLiteral("Appearance"),
+                  QStringLiteral("messageFont"), times);
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("times"), false));
+        const AppearanceDocument::Text text = settings.getMessageText();
+        QCOMPARE(text.messageSize, Air::TypeScale::fromPixelSize(18, 14.5));
+        QCOMPARE(text.messageSize, 1.25);
+        QVERIFY(!text.heavier);
+        QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Light);
+        QVERIFY(saveProfile(settings, QStringLiteral("times")));
+    }
+    QVERIFY(!storedPersonal(QStringLiteral("times"), QStringLiteral("Appearance"),
+                            QStringLiteral("messageFont"))
+                 .isValid());
+    QCOMPARE(storedAppearance(QStringLiteral("times"))
+                 .value(QStringLiteral("type"))
+                 .toObject()
+                 .value(QStringLiteral("message"))
+                 .toDouble(),
+             1.25);
+    // Again: the size stays, and nothing of the family comes back.
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("times"), false));
+    QCOMPARE(settings.getMessageText().messageSize, 1.25);
 }
 
 /**

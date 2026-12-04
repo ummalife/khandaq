@@ -358,7 +358,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         hideKeyboard();
         final CharSequence[] choices = {getString(R.string.air_you_photo_choose),
                                         getString(R.string.air_you_photo_remove)};
-        final AlertDialog dialog = new AlertDialog.Builder(this).setItems(choices, (d, which) -> {
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this).setItems(choices, (d, which) -> {
             if (which == 0)
             {
                 choosePhoto();

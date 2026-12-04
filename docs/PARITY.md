@@ -116,7 +116,7 @@ and `?`.
 | NOT-04 | A call and a message sound while another notification of Khandaq is shown | yes | n/a | n/a | n/a | n/a | Android 16 gathers the notifications of an app and mutes the one that joins; the other systems do not. |
 | NOT-05 | Notify about new messages, and their sound, on or off in the app (Settings > Notifications: Notify about new messages, Show message text, Sound) | yes | no | yes | yes | yes | Task 19C. Android read both and had no row for them since the redesign, so a phone that had turned them off could not turn them on; the rows came back in the desktop's order. iOS: next, read by the app and its push extension; until then the system's page of the app is its only switch. |
 | SEC-01 | Lock the app: a PIN of 4 or 6 digits or a password, the lock vault, delays after wrong tries ([DESIGN-spaces.md](DESIGN-spaces.md)) | no | no | no | no | no | Wave 2, task 18 S1. Android and iOS have a 4-digit PIN that guards the screen only, which does not meet this row. iOS waits for libsodium 1.0.18 (the owner). |
-| SEC-02 | Keep the window out of screenshots | part | n/a | no | no | n/a | Task 18 ([DESIGN-spaces.md](DESIGN-spaces.md) 9.7). Android: every screen and the lock screen since A12; the windows of its dialogs next. D11 on Windows and macOS. iOS and Linux offer no such switch to a program. |
+| SEC-02 | Keep the window out of screenshots | yes | n/a | no | no | n/a | Task 18 ([DESIGN-spaces.md](DESIGN-spaces.md) 9.7). Android: every screen and the lock screen (A12), its dialogs, sheets and popups (A12b); the small menus of the system (PopupMenu), which show only the app's own words, are left as they are. D11 on Windows and macOS. iOS and Linux offer no such switch to a program. |
 | SEC-03 | Biometrics bound to a key in the system's key store, opening one space of the person's choice | no | no | no | no | no | Task 18 S1. Android 8.0 and 8.1: the PIN only (the platform has no BiometricPrompt and no library is added). macOS: Touch ID once the app is Developer ID signed (the owner). Windows: Windows Hello if the MinGW build can reach it, else the PIN only. Linux: fprintd releases no key, so the PIN only. |
 | SEC-04 | A second space behind its own PIN on the same lock screen | no | no | no | no | no | Task 18 S2. On the phones it gets push only through relay route ids (R1, R2). |
 | SEC-05 | Notifications per space: off, no text, no sender name, normal | no | no | no | no | no | Task 18. Today one switch hides the text (NOT-02). |
@@ -878,3 +878,8 @@ release. Nothing is listed as tested without a run.
   screen in front at once and a screen behind when it comes back, the lock screen always) and of its wiring (the
   application registers it, no screen marks its own window); red on the code before it, and the whole unit suite. Not
   used by hand: no emulator, no phone; a screenshot, a screen recording and the recent apps were not looked at.
+- Task 18, A12b on Android (Block screenshots on dialogs, sheets and popups): Robolectric tests of the dialogs of both
+  builders, made and shown, a sheet, a plain dialog and a popup, with the setting on and off (a popup does not carry
+  the mark of the screen under it, so it is marked itself), and of the wiring (no AlertDialog.Builder made directly,
+  every sheet, plain dialog and popup marked); red on the code before it, and the whole unit suite. Not used by hand:
+  no emulator, no phone; the emulator pass before the release looks at them.

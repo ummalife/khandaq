@@ -1791,7 +1791,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         labels.add(cancel);
         actions.add(() -> cancelTrayItem(id));
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                 .setItems(labels.toArray(new CharSequence[0]), (d, which) -> actions.get(which).run())
                 .setNegativeButton(R.string.cancel, null)
                 .create();
@@ -1801,7 +1801,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private void editTrayItem(final TrayItem item)
     {
         final EditText input = dialogField(item.body, true);
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                 .setTitle(R.string.air_tray_edit_title)
                 .setView(dialogBox(input))
                 .setPositiveButton(R.string.air_tray_save, null)
@@ -2386,7 +2386,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         keyParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_12);
         content.addView(key, keyParams);
         final String marked = publicKey;
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                 .setTitle(R.string.air_verify_title)
                 .setView(dialogBox(content))
                 .setNegativeButton(R.string.cancel, null)
@@ -2527,7 +2527,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final LinearLayout.LayoutParams errorParams = AirScreenKit.matchWidth();
         errorParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
         fieldAndError.addView(error, errorParams);
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                 .setTitle(R.string.air_dossier_rename_title)
                 .setView(dialogBox(activity, fieldAndError))
                 .setNegativeButton(R.string.cancel, (d, which) -> hideKeyboardFrom(activity, input))

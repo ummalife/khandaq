@@ -1723,7 +1723,7 @@ public class FriendListFragment extends Fragment
             // KHANDAQ (links, task 11): our link, as on the You screen (docs/LINKS.md §5).
             qr.setImageBitmap(ProfileContentFragment.encodeAsBitmap(
                     OwnLink.of(MainActivity.get_my_toxid(), TRIFAGlobals.global_my_name)));
-            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            new ScreenshotGuard.DialogBuilder(requireContext())
                     .setView(content)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();

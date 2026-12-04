@@ -231,7 +231,7 @@ public class PhotoMarkupActivity extends AppCompatActivity
         final android.widget.FrameLayout holder = new android.widget.FrameLayout(this);
         holder.setPadding(pad, pad / 2, pad, 0);
         holder.addView(field);
-        final AlertDialog dialog = new AlertDialog.Builder(this)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
                 .setTitle(R.string.photo_markup_add_text)
                 .setView(holder)
                 .setPositiveButton(android.R.string.ok, (d, which) -> canvas.addLabel(field.getText().toString()))

@@ -241,7 +241,7 @@ final class ChatMuteMenu
     {
         final List<String> values = soundChoices();
         final Ringtone[] playing = {null};
-        final AlertDialog dialog = new AlertDialog.Builder(context)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
                 .setTitle(R.string.air_chat_sound_choose)
                 .setSingleChoiceItems(soundWords(context), values.indexOf(chat.chatSound), (d, which) -> {
                     final String value = values.get(which);

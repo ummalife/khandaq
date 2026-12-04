@@ -4087,7 +4087,7 @@ public class MainActivity extends AppCompatActivity
             {
                 try
                 {
-                    AlertDialog ad = new AlertDialog.Builder(view.getContext()).setNegativeButton(
+                    AlertDialog ad = new ScreenshotGuard.DialogBuilder(view.getContext()).setNegativeButton(
                             R.string.MainActivity_no_button, new DialogInterface.OnClickListener()
                             {
                                 public void onClick(DialogInterface dialog, int id)
@@ -11119,7 +11119,7 @@ public class MainActivity extends AppCompatActivity
                 {
                     email_app.printStackTrace();
                     HelperGeneric.logI(TAG, "email:" + "Error starting Email App");
-                    new AlertDialog.Builder(c).setMessage(
+                    new ScreenshotGuard.DialogBuilder(c).setMessage(
                             R.string.MainActivity_error_starting_email_app).setPositiveButton(
                             R.string.MainActivity_button_ok, null).show();
                 }
@@ -11127,7 +11127,7 @@ public class MainActivity extends AppCompatActivity
             else
             {
                 HelperGeneric.logI(TAG, "email:" + "No Email App found");
-                new AlertDialog.Builder(c).setMessage(R.string.MainActivity_no_email_app_found).setPositiveButton(
+                new ScreenshotGuard.DialogBuilder(c).setMessage(R.string.MainActivity_no_email_app_found).setPositiveButton(
                         R.string.MainActivity_button_ok, null).show();
             }
         }

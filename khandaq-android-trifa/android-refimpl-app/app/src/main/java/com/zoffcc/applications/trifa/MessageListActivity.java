@@ -3979,7 +3979,7 @@ public class MessageListActivity extends AppCompatActivity
         {
             name = calling_friend_pk == null ? "" : calling_friend_pk.substring(0, Math.min(8, calling_friend_pk.length()));
         }
-        final androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+        final androidx.appcompat.app.AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
                 .setTitle(getString(R.string.air_call_offline_title_format, NameRules.isolate(AirConversationModel.shortName(name))))
                 .setMessage(HelperFriend.can_wake_friend_phone(calling_friend_pk) ? R.string.air_call_offline_push
                                                                                   : R.string.air_call_offline_wait)

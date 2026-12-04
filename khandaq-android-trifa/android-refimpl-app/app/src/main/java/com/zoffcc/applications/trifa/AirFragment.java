@@ -1986,6 +1986,8 @@ public class AirFragment extends Fragment
             return;
         }
         final BottomSheetDialog sheet = new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet);
+        // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
+        ScreenshotGuard.mark(sheet);
         final View content = LayoutInflater.from(sheet.getContext()).inflate(R.layout.air_create_sheet, null, false);
         bindSheetAction(sheet, content, R.id.air_create_contact, () -> activity.open_add_friend(null));
         // KHANDAQ (0.2.56): a new group opens as one anyone with its key can join; invitation only is a choice.

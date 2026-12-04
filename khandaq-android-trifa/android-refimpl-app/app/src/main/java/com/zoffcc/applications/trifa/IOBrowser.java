@@ -257,7 +257,7 @@ public class IOBrowser extends ListActivity
             }
             else
             {
-                new AlertDialog.Builder(this).setIcon(R.mipmap.ic_launcher).setTitle(
+                new ScreenshotGuard.PlatformDialogBuilder(this).setIcon(R.mipmap.ic_launcher).setTitle(
                         "[" + file.getName() + "] folder can't be read").setPositiveButton("OK",
                                                                                            new DialogInterface.OnClickListener()
                                                                                            {
@@ -275,7 +275,7 @@ public class IOBrowser extends ListActivity
         {
             // Log.i(TAG, "open URL: " + Uri.parse(IOCipherContentProvider.FILES_URI + cur_path + "/" + file.getName()));
             final Uri uri = Uri.parse(IOCipherContentProvider.FILES_URI + cur_path + "/" + file.getName());
-            new AlertDialog.Builder(this).setIcon(R.mipmap.ic_launcher).setTitle(file.getName()).setNeutralButton(
+            new ScreenshotGuard.PlatformDialogBuilder(this).setIcon(R.mipmap.ic_launcher).setTitle(file.getName()).setNeutralButton(
                     "View", new DialogInterface.OnClickListener()
                     {
                         @Override

@@ -1257,7 +1257,7 @@ public class HelperMessageReaction
             // the sizing below is what should normally make it unnecessary.
             scroll.setHorizontalScrollBarEnabled(true);
 
-            final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(context).
+            final android.app.AlertDialog dialog = new ScreenshotGuard.PlatformDialogBuilder(context).
                     setView(scroll).create();
 
             for (final String emoji : QUICK_REACTIONS)

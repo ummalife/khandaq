@@ -468,7 +468,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
         {
             if (v.equals(f_notification))
             {
-                AlertDialog.Builder builder = new AlertDialog.Builder(v.getContext());
+                AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(v.getContext());
                 builder.setTitle(v.getContext().getString(R.string.FriendListHolder_toggle_notification_silent_title));
                 builder.setMessage(v.getContext().getString(R.string.FriendListHolder_toggle_notification_silent_message));
 
@@ -604,7 +604,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
 
     static void show_confirm_addrelay_dialog(final View view, final FriendList f2)
     {
-        AlertDialog.Builder builder = new AlertDialog.Builder(view.getContext());
+        AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(view.getContext());
         builder.setTitle("add as Relay?");
         builder.setMessage("Do you want to add this Friend as your Relay?");
 

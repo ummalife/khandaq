@@ -70,6 +70,8 @@ final class AirSheet
                 super.dismiss();
             }
         };
+        // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
+        ScreenshotGuard.mark(dialog);
         context = dialog.getContext();
         final Resources res = context.getResources();
 

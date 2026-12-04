@@ -437,6 +437,8 @@ final class AirMessagePopup
     {
         decor.addOnAttachStateChangeListener(decorGone);
         window.showAtLocation(decor, Gravity.NO_GRAVITY, 0, 0);
+        // KHANDAQ (task 18, A12b): Block screenshots covers the menu as the screen under it.
+        ScreenshotGuard.mark(window);
         light();
         root.post(this::placeAndEnter);
     }

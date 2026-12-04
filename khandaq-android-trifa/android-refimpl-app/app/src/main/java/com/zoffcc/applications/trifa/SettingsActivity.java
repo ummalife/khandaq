@@ -611,7 +611,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                                 // other apps", a permission the app no longer holds (AndroidManifest.xml,
                                 // M-01), so on Android 10 and later nothing can start the app after a
                                 // restart; the dialog now says that in the app's language.
-                                final AlertDialog dialog = new AlertDialog.Builder(preference.getContext())
+                                final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(preference.getContext())
                                         .setTitle(R.string.air_pref_boot_title)
                                         .setMessage(R.string.air_pref_boot_message)
                                         .setPositiveButton(R.string.air_pref_ok, null)
@@ -643,7 +643,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     LayoutInflater li = LayoutInflater.from(preference.getContext());
                     View promptsView = li.inflate(R.layout.custom_bootstrap_prompt, null);
 
-                    AlertDialog.Builder alertDialogBuilder = new AlertDialog.Builder(preference.getContext());
+                    AlertDialog.Builder alertDialogBuilder = new ScreenshotGuard.DialogBuilder(preference.getContext());
 
                     alertDialogBuilder.setView(promptsView);
                     final EditText edit_bootstrap_udp_ip = (EditText) promptsView.findViewById(
@@ -1178,7 +1178,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             final ScrollView scroll = new ScrollView(activity);
             scroll.addView(choices, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                  ViewGroup.LayoutParams.WRAP_CONTENT));
-            final AlertDialog dialog = new AlertDialog.Builder(activity)
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                     .setTitle(dialogTitle(preference))
                     .setView(scroll)
                     .setNegativeButton(R.string.cancel, null)
@@ -1220,7 +1220,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             input.setFilters(source.getFilters());
             input.setText(preference.getText());
             input.setSelection(input.length());
-            final AlertDialog dialog = new AlertDialog.Builder(activity)
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                     .setTitle(dialogTitle(preference))
                     .setView(dialogBox(activity, input))
                     .setNegativeButton(R.string.cancel, null)
@@ -1290,7 +1290,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_size_target_android));
             sliderParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
             box.addView(slider, sliderParams);
-            final AlertDialog dialog = new AlertDialog.Builder(activity)
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
                     .setTitle(preference.getTitle())
                     .setView(dialogBox(activity, box))
                     .setNegativeButton(R.string.cancel, null)
@@ -1349,7 +1349,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         /** C7: why a proxy setting stays as it was, under the setting's title, with one button. */
         private void refuseProxySetting(final Preference preference, final int message)
         {
-            show(new AlertDialog.Builder(preference.getContext())
+            show(new ScreenshotGuard.DialogBuilder(preference.getContext())
                          .setTitle(preference.getTitle())
                          .setMessage(message)
                          .setPositiveButton(R.string.air_pref_ok, null)

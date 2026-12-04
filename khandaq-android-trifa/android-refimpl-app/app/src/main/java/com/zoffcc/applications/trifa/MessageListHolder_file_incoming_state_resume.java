@@ -224,7 +224,7 @@ public class MessageListHolder_file_incoming_state_resume extends RecyclerView.V
             {
                 if (event.getAction() == MotionEvent.ACTION_DOWN)
                 {
-                    AlertDialog.Builder builder = new AlertDialog.Builder(v.getContext());
+                    AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(v.getContext());
                     builder.setTitle(
                             v.getContext().getString(R.string.MessageListHolder_file_incoming_cancel_ft_title));
                     builder.setMessage(

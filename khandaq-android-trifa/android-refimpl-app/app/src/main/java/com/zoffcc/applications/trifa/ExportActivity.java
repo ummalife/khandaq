@@ -124,7 +124,7 @@ public class ExportActivity extends AppCompatActivity
             {
                 try
                 {
-                    AlertDialog.Builder builder = new AlertDialog.Builder(v.getContext());
+                    AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(v.getContext());
                     builder.setTitle(R.string.maintenance_export_all_files_title);
                     // KHANDAQ (audit #15): this used to name SD_CARD_FILES_EXPORT_DIR (= .../vfs_export/)
                     // + SD_CARD_FULL_FILES_EXPORT_DIR, a directory nothing is ever written to. The user

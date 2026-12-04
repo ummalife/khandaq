@@ -390,7 +390,7 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
 
     static void show_confirm_conference_leave_dialog(final View view, final ConferenceDB f2)
     {
-        AlertDialog.Builder builder = new AlertDialog.Builder(view.getContext());
+        AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(view.getContext());
         builder.setTitle("Leave Conference?");
         builder.setMessage("Do you want to leave this Conference?");
 
@@ -452,7 +452,7 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
 
     static void show_confirm_conference_del_dialog(final View view, final ConferenceDB f2)
     {
-        AlertDialog.Builder builder = new AlertDialog.Builder(view.getContext());
+        AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(view.getContext());
         builder.setTitle("Delete Conference?");
         builder.setMessage("Do you want to delete this Conference including all Messages?");
 

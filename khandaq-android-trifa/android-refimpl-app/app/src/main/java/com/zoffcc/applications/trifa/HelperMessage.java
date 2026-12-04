@@ -938,7 +938,7 @@ public class HelperMessage
                         final ConferenceMessage m = (ConferenceMessage) orma.selectFromConferenceMessage().idEq((Long) i.next()).get(0);
 
                         // @formatter:off
-                        final AlertDialog.Builder builder = new AlertDialog.Builder(c);
+                        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(c);
                         builder.
                                 setMessage(
                                         "id:"+m.id+"\n"+
@@ -1050,7 +1050,7 @@ public class HelperMessage
                         }
 
                         // @formatter:off
-                        final AlertDialog.Builder builder = new AlertDialog.Builder(c);
+                        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(c);
                         builder.
                                 setMessage(
                                         "id:"+m.id+"\n"+
@@ -1159,7 +1159,7 @@ public class HelperMessage
                         final Message m = (Message) orma.selectFromMessage().idEq(i.next()).get(0);
 
                         // @formatter:off
-                        final AlertDialog.Builder builder = new AlertDialog.Builder(c);
+                        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(c);
                         builder.
                                 setMessage(
                                         "id:"+m.id+"\n"+
@@ -1270,7 +1270,7 @@ public class HelperMessage
                                       ;
                         }
 
-                        final AlertDialog.Builder builder = new AlertDialog.Builder(c);
+                        final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(c);
                         builder.
                                 setMessage(
                                         "  ------------ MSG ------------  \n"+

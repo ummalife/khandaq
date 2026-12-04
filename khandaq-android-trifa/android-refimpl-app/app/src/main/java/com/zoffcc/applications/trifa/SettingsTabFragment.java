@@ -712,7 +712,7 @@ public class SettingsTabFragment extends Fragment
                 return; // never restart the UI mid-call
             }
             final int current = currentLanguageChoice();
-            final AlertDialog dialog = new AlertDialog.Builder(requireContext())
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
                     .setTitle(R.string.settings_language_title)
                     .setSingleChoiceItems(choices, current, (d, which) ->
                     {
@@ -767,7 +767,7 @@ public class SettingsTabFragment extends Fragment
             {
                 items[i] = getString(vibrationWord(KhandaqVibration.ALL.get(i)));
             }
-            final AlertDialog dialog = new AlertDialog.Builder(requireContext())
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
                     .setTitle(R.string.air_vibration)
                     .setSingleChoiceItems(items, KhandaqVibration.ALL.indexOf(KhandaqVibration.setting), (d, which) -> {
                         d.dismiss();
@@ -809,7 +809,7 @@ public class SettingsTabFragment extends Fragment
             final int current = clampDownloadMode(prefs.getInt("attachment_download_mode", 2));
             final CharSequence[] items = {getString(R.string.settings_dl_never), getString(R.string.settings_dl_wifi),
                                           getString(R.string.settings_dl_always)};
-            final AlertDialog dialog = new AlertDialog.Builder(requireContext())
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
                     .setTitle(R.string.settings_attachment_download)
                     .setSingleChoiceItems(items, current, (d, which) ->
                     {

@@ -93,7 +93,7 @@ final class AirErrorDetails
     static void show(final View anchor, final String code)
     {
         final Context context = anchor.getContext();
-        final AlertDialog dialog = new AlertDialog.Builder(context)
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
                 .setTitle(R.string.error_details)
                 .setMessage(context.getString(R.string.error_details_format, code))
                 .setPositiveButton(R.string.error_details_copy, (shown, which) -> copy(anchor, code))

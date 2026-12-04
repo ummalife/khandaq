@@ -26,7 +26,10 @@ final class AttachSheet
      */
     static BottomSheetDialog create(final Context context)
     {
-        return new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet);
+        final BottomSheetDialog sheet = new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet);
+        // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
+        ScreenshotGuard.mark(sheet);
+        return sheet;
     }
 
     static void showWhole(final BottomSheetDialog sheet)

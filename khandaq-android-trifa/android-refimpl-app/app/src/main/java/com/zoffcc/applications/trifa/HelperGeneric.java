@@ -5546,7 +5546,7 @@ public class HelperGeneric
                 try { if (progress.isShowing()) { progress.dismiss(); } } catch (Exception ignored) {}
                 try
                 {
-                    final AlertDialog.Builder builder = new AlertDialog.Builder(context);
+                    final AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(context);
                     builder.setTitle(context.getString(R.string.import_toxsave_ok_title));
                     builder.setMessage(context.getString(R.string.import_toxsave_ok_message));
                     builder.setCancelable(false);

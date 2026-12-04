@@ -41,6 +41,7 @@ import java.util.List;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_get_public_key__wrapper;
@@ -116,6 +117,9 @@ public class MessageListFragment extends Fragment
     static int attachment_filter_kind = ATTACH_ALL;
     static String search_messages_text = null;
     FloatingActionButton unread_messages_notice_button = null;
+    // KHANDAQ (inbox #123): the count over the down button, and the new messages below it (ChatResumeView).
+    TextView unread_messages_notice_count = null;
+    final ChatResumeView resume_view = new ChatResumeView();
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the chat was closed.
     AirUnreadMark unread_mark = null;
     // KHANDAQ (task 19 B): the jump button to the new reactions to our messages, and what is seen of them.
@@ -220,6 +224,9 @@ public class MessageListFragment extends Fragment
             unread_messages_notice_button = view.findViewById(R.id.unread_messages_notice_button);
             unread_messages_notice_button.setAnimation(null);
             unread_messages_notice_button.setVisibility(View.INVISIBLE);
+            unread_messages_notice_count = view.findViewById(R.id.unread_messages_notice_count);
+            // KHANDAQ (inbox #123): open again, the chat keeps the place it is left at.
+            ChatResumeStore.opened(resume_key());
             tint_jump_button(false);
         }
         catch (Exception e)
@@ -516,6 +523,8 @@ public class MessageListFragment extends Fragment
                         }
                     }
                 }
+                // KHANDAQ (inbox #123): the new messages below that came into view, and the count over the button.
+                resume_refresh();
             }
         };
 
@@ -764,6 +773,9 @@ public class MessageListFragment extends Fragment
         // KHANDAQ: voice playback is global (ChatVoicePlaybackManager) and keeps playing when the
         // user leaves this chat — do NOT stop it here anymore (tester report).
 
+        // KHANDAQ (inbox #123): the place the chat is left at is kept, while the log shows the chat (no search that
+        // filters it, not the files alone).
+        keep_reading_place();
         // KHANDAQ (01.12.2026, inbox #104): what comes from here on until the chat is back takes the mark.
         if (unread_mark != null)
         {
@@ -1240,6 +1252,12 @@ public class MessageListFragment extends Fragment
                     }
                     final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
+                    // KHANDAQ (inbox #123): one of theirs that comes while the end is not in view is new below.
+                    if (is_real_new_message && (m.direction == 0) && !is_at_bottom)
+                    {
+                        resume_view.came(m.id);
+                        resume_refresh();
+                    }
                     // KHANDAQ (01.12.2026, inbox #104): what a phone that was cut off missed comes under its mark.
                     final boolean missed = (unread_mark != null) && unread_mark.follow(listingsView, () -> {
                         if (!is_at_bottom)
@@ -1406,6 +1424,102 @@ public class MessageListFragment extends Fragment
             button.setContentDescription(button.getContext().getString(
                     reply_return.hasWayBack() ? R.string.air_chat_back_to_reply : R.string.air_chat_jump_latest));
         }
+        // KHANDAQ (inbox #123): to the end, it says the new messages below too.
+        resume_refresh();
+    }
+
+    /** KHANDAQ (inbox #123): the key the chat's place is kept by, as its pins are (MessagePins). */
+    String resume_key()
+    {
+        return MessagePins.directKey(query_friend_pubkey());
+    }
+
+    /** KHANDAQ (inbox #123): the rows of the log for ChatResumeView. */
+    private ChatResumeView.Rows resume_rows()
+    {
+        final MessagelistAdapter shown = adapter;
+        return new ChatResumeView.Rows()
+        {
+            @Override
+            public int count()
+            {
+                return (shown == null) ? 0 : shown.getItemCount();
+            }
+
+            @Override
+            public long idAt(final int position)
+            {
+                final Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                return (m == null) ? 0L : m.id;
+            }
+
+            @Override
+            public long timeAt(final int position)
+            {
+                final Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                return (m == null) ? 0L : m.sent_timestamp;
+            }
+
+            @Override
+            public boolean serviceAt(final int position)
+            {
+                final Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                return (m != null) && TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_friendpubkey);
+            }
+        };
+    }
+
+    /** KHANDAQ (inbox #123): the place the chat is left at, kept while the log shows the chat (section 3). */
+    private void keep_reading_place()
+    {
+        final Context c = getContext();
+        final RecyclerView list = listingsView;
+        final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
+        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || show_only_files
+            || search_filters_log())
+        {
+            return;
+        }
+        ChatResumeStore.write(MessagePins.prefs(c), resume_key(),
+                              ChatResumeView.placeOf(list, (LinearLayoutManager) manager, resume_rows()));
+    }
+
+    /**
+     * KHANDAQ (inbox #123): opened with nothing unread and no mark to go to, the log stands where the chat was left
+     * (ChatResumeView.restore); false at its end.
+     */
+    boolean restore_reading_place()
+    {
+        final Context c = getContext();
+        final RecyclerView list = listingsView;
+        final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
+        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || show_only_files
+            || search_filters_log())
+        {
+            return false;
+        }
+        return ChatResumeView.restore(list, (LinearLayoutManager) manager, resume_rows(), MessagePins.prefs(c),
+                                      resume_key());
+    }
+
+    /** KHANDAQ (inbox #123): the new messages below now in view are no more; the count and the words follow. */
+    private void resume_refresh()
+    {
+        final RecyclerView list = listingsView;
+        final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
+        if (manager instanceof LinearLayoutManager)
+        {
+            if (ReplyTargetJump.showsTheEnd((LinearLayoutManager) manager))
+            {
+                resume_view.clear();
+            }
+            else
+            {
+                resume_view.seen(list, (LinearLayoutManager) manager, resume_rows());
+            }
+        }
+        resume_view.show(unread_messages_notice_button, unread_messages_notice_count, reply_return.hasWayBack(),
+                         !is_at_bottom);
     }
 
     /** KHANDAQ (owner, 29.11): a message's key at a row (as the swipe to reply knows it); null for none. */
@@ -1476,6 +1590,11 @@ public class MessageListFragment extends Fragment
         // KHANDAQ (task 19 B): opened with nothing unread, the chat stands at its first new reaction.
         if (badge_open_pending && (adapter != null) && (adapter.getItemCount() > 0))
         {
+            // KHANDAQ (inbox #123): and with no mark to go to either, where it was left (DESIGN-resume-position.md).
+            if ((badge_jumps == null) || !badge_jumps.leadsOnOpen())
+            {
+                restore_reading_place();
+            }
             badge_open_pending = false;
             if (badge_jumps != null)
             {

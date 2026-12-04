@@ -1058,6 +1058,7 @@ public class HelperFriend
                 {
                     orma.deleteFromMessage().tox_friendpubkeyEq(friend_pubkey).execute();
                     ChatBadgeBook.chatGone(ChatBadgeBook.friendChat(friend_pubkey)); // task 19 B: and the marks
+                    ChatResumeStore.chatGone(MessagePins.directKey(friend_pubkey)); // inbox #123: and its place
                     // KHANDAQ (inbox #10, 27.11): every reply goes too, and what they quoted with them.
                     HelperReply.forgetDeletedReplyTargets(ReplyTargetTombstones.direct(friend_pubkey));
                 }
@@ -1089,6 +1090,8 @@ public class HelperFriend
                 }
                 // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
                 ChatMuteStore.chatDeleted(friend_pubkey);
+                // KHANDAQ (inbox #123): and the place the chat was left at (DESIGN-resume-position.md section 5).
+                ChatResumeStore.chatGone(MessagePins.directKey(friend_pubkey));
                 // KHANDAQ (0.2.60): group invitations kept for the contact go with them.
                 HelperGroup.forget_manual_group_invites_for_friend(friend_pubkey);
                 // KHANDAQ (0.2.64): and the key and the group presence they handed us for push previews.

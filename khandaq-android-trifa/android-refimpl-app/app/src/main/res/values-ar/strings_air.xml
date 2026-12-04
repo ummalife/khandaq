@@ -248,6 +248,7 @@
     <string name="air_dossier_remove_title_format">حذف %1$s من جهات الاتصال؟</string>
     <string name="air_dossier_remove_message">ستُحذف المحادثة من هذا الجهاز. للتراسل من جديد ستحتاجان إلى طلب جديد.</string>
     <string name="air_chat_jump_latest">إلى أحدث الرسائل</string>
+    <string name="air_chat_jump_latest_new">إلى أحدث الرسائل، الجديدة: %1$s</string>
     <string name="air_chat_back_to_reply">العودة إلى الرد</string>
     <string name="air_nc_greeting">مرحباً! هل من الممكن أن تقبل إضافتي في قائمتك؟</string>
     <string name="air_nc_id_label">معرّف الطرف الآخر</string>

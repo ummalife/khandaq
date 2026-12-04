@@ -283,6 +283,53 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         return (chat, realmManager.realm, groups)
     }
 
+    /// KHANDAQ (04.12.2026): a logout or a switch of profile lets the managers go while the screen of a member may stay a
+    /// moment longer. The next thing it hears reads none of them, and it stops listening for good: the read of the
+    /// members trapped on a manager that was gone (AirSelfNetwork.didChange after a logout, seen on a simulator). Here it
+    /// hears the band of the network, whose answer reads no manager, so the code before this trapped on nothing either.
+    func testTheScreenStopsListeningOnceItsManagersAreGone() throws {
+        let (chat, realm, _) = try group()
+        let boris = try addMember(peerId: 3, key: borisKey, name: "Boris", to: chat, realm)
+        weak var goneGroups: OCTSubmanagerGroupsMock?
+        weak var goneObjects: OCTSubmanagerObjectsMock?
+        try autoreleasepool {
+            let groups = OCTSubmanagerGroupsMock()
+            groups.realm = realm
+            let objects = OCTSubmanagerObjectsMock(realm: realm)
+            goneGroups = groups
+            goneObjects = objects
+            let screen = GroupPeerPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                                    chat: chat,
+                                                    peer: boris,
+                                                    submanagerGroups: groups,
+                                                    submanagerObjects: objects)
+            screen.loadViewIfNeeded()
+            self.screen = screen
+            // Realm's first answer for the thread comes on the next turn of the loop: it comes while the managers are
+            // here, as it does on a device, so nothing it does reads one that went.
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        }
+        let screen = try XCTUnwrap(self.screen)
+        XCTAssertNil(goneGroups, "nothing else holds the managers")
+        XCTAssertNil(goneObjects, "nothing else holds the managers")
+        XCTAssertFalse(Self.observers(of: screen).isEmpty, "the screen listens while it stands")
+
+        NotificationCenter.default.post(name: AirNetworkNotice.didChange, object: nil)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        let left = Self.observers(of: screen)
+        // Whatever the code under test did, nothing it still hears runs after this test without its managers.
+        left.forEach { NotificationCenter.default.removeObserver($0) }
+        XCTAssertTrue(left.isEmpty, "the screen stops listening once its managers are gone")
+    }
+
+    /// What the screen listens to, read without an accessor of its own.
+    private static func observers(of screen: GroupPeerPrivateController) -> [NSObjectProtocol] {
+        for child in Mirror(reflecting: screen).children where child.label == "observers" {
+            return child.value as? [NSObjectProtocol] ?? []
+        }
+        return []
+    }
+
     /// The private messages of the chat, objects of the app's class read by key.
     private func privateRows(in chat: OCTChat) throws -> [NSObject] {
         let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"), "no OCTMessageAbstract")

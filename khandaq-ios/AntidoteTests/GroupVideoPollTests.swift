@@ -79,6 +79,22 @@ final class GroupVideoPollTests: XCTestCase {
         screen.submanagerGroups = groups
     }
 
+    /// KHANDAQ (04.12.2026): the managers went (a logout): the next thing the screen hears reads none of them, and it
+    /// stops listening for good. Here it hears the band of the network, whose answer reads no manager, so the code before
+    /// this trapped on nothing either; the managers come back before anything else is heard.
+    func testTheScreenStopsListeningOnceItsManagersAreGone() throws {
+        let screen = try openGroup()
+        let groups: OCTSubmanagerGroups? = screen.submanagerGroups
+        XCTAssertFalse(screen.groupAirObservers.isEmpty, "the screen listens while it stands")
+
+        screen.submanagerGroups = nil
+        NotificationCenter.default.post(name: AirNetworkNotice.didChange, object: nil)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        let left = screen.groupAirObservers
+        screen.submanagerGroups = groups
+        XCTAssertTrue(left.isEmpty, "the screen stops listening once its managers are gone")
+    }
+
     // MARK: - Helpers
 
     /// The timer of the poll, read without an accessor of its own.

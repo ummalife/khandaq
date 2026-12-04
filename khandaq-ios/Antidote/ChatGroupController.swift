@@ -460,7 +460,10 @@ class ChatGroupController: PortraitChatController {
 
         refreshAlbumLog()
         messagesToken = messages.addNotificationBlock { [weak self] change in
-            self?.handleMessagesChange(change)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.handleMessagesChange(change)
         }
         // KHANDAQ (02.12.2026, inbox #104): made now, to hear the app go to the background; a touch anywhere in the
         // group is the person at work in it.
@@ -473,7 +476,7 @@ class ChatGroupController: PortraitChatController {
                 forName: .octGroupConnectionStatusChange,
                 object: nil,
                 queue: .main) { [weak self] notification in
-            guard let self = self,
+            guard let self = self, self.mayHear(),
                   let chatId = notification.userInfo?[kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey] as? String,
                   chatId == self.chat.uniqueIdentifier else {
                 return
@@ -488,14 +491,20 @@ class ChatGroupController: PortraitChatController {
             forName: .chatVoiceMessagePlayerStateDidChange,
             object: nil,
             queue: .main) { [weak self] notification in
-            self?.handleVoicePlayerStateChange(notification)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.handleVoicePlayerStateChange(notification)
         }
 
         // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this group from another app open its
         // send preview.
         groupAirObservers.append(NotificationCenter.default.addObserver(forName: SharedMediaHandoff.didChange, object: nil,
                                                                         queue: .main) { [weak self] _ in
-            self?.inputViewManager?.presentHandedMedia()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.inputViewManager?.presentHandedMedia()
         })
 
         // KHANDAQ (audit#2 finding 1): a signature arrives a moment AFTER the row it proves, and the
@@ -508,7 +517,7 @@ class ChatGroupController: PortraitChatController {
             forName: .octNgcSignedHistoryVerdictStored,
             object: nil,
             queue: .main) { [weak self] notification in
-            guard let self = self,
+            guard let self = self, self.mayHear(),
                   let groupIdHex = notification.object as? String,
                   groupIdHex.caseInsensitiveCompare(self.chat.groupChatIdHex ?? "") == .orderedSame else {
                 return
@@ -797,6 +806,35 @@ class ChatGroupController: PortraitChatController {
     /// root replaced under it): a tick then unwrapped a manager that was gone.
     var incomingVideoPollMayRun: Bool {
         return submanagerGroups != nil && isViewLoaded && view.window != nil
+    }
+
+    /// KHANDAQ (04.12.2026): whether the managers the screen holds weakly are still there. A logout or a switch of
+    /// profile lets them go while the screen may stay a moment longer; a notification heard then read one that was gone.
+    var managersAreThere: Bool {
+        return submanagerGroups != nil && submanagerObjects != nil && submanagerChats != nil
+    }
+
+    /// True while the screen may act on what it hears; once its managers went it stops listening for good, and false.
+    func mayHear() -> Bool {
+        guard managersAreThere else {
+            stopListening()
+            return false
+        }
+        return true
+    }
+
+    private func stopListening() {
+        groupAirObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        groupAirObservers.removeAll()
+        for observer in [connectionStatusObserver, voicePlayerObserver, signedHistoryVerdictObserver].compactMap({ $0 }) {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        connectionStatusObserver = nil
+        voicePlayerObserver = nil
+        signedHistoryVerdictObserver = nil
+        messagesToken?.invalidate()
+        messagesToken = nil
+        stopIncomingVideoMonitoring()
     }
 
     /// One tick of the poll: the header drawn again, or the poll stopped when it may no longer run.
@@ -2174,7 +2212,10 @@ private extension ChatGroupController {
         albumRowsSeen = nil
         refreshAlbumLog()
         messagesToken = messages.addNotificationBlock { [weak self] change in
-            self?.handleMessagesChange(change)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.handleMessagesChange(change)
         }
         tableView?.reloadData()
     }

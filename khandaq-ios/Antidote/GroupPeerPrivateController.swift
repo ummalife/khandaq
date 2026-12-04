@@ -113,6 +113,25 @@ class GroupPeerPrivateController: PortraitChatController {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
+    /// KHANDAQ (04.12.2026): whether the managers the screen holds weakly are still there. A logout or a switch of
+    /// profile lets them go while the screen may stay a moment longer; the read of the members then unwrapped a manager
+    /// that was gone (AirSelfNetwork.didChange heard after a logout).
+    var managersAreThere: Bool {
+        return submanagerGroups != nil && submanagerObjects != nil
+    }
+
+    /// True while the screen may act on what it hears; once its managers went it stops listening for good, and false.
+    private func mayHear() -> Bool {
+        guard managersAreThere else {
+            observers.forEach { NotificationCenter.default.removeObserver($0) }
+            observers.removeAll()
+            messagesToken?.invalidate()
+            messagesToken = nil
+            return false
+        }
+        return true
+    }
+
     override func loadView() {
         loadViewWithBackgroundColor(KQColor.bg)
         view.accessibilityIdentifier = "air.group.private"
@@ -189,29 +208,46 @@ class GroupPeerPrivateController: PortraitChatController {
 
         let center = NotificationCenter.default
         let chatId = chat.uniqueIdentifier
+        // KHANDAQ (04.12.2026): every notification first asks whether the managers are still there (mayHear): after a
+        // logout or a switch of profile the screen may outlive them, and one heard then read a manager that was gone.
         observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             if let id = note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String, id != chatId {
                 return
             }
-            self?.refreshMember(animated: true)
+            self.refreshMember(animated: true)
         })
         observers.append(center.addObserver(forName: .octGroupConnectionStatusChange, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             if let id = note.userInfo?[kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey] as? String, id != chatId {
                 return
             }
-            self?.refreshMember(animated: true)
+            self.refreshMember(animated: true)
         })
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             // KHANDAQ (UX-1, NET-01): the members are read again: while our own node is not online none of them is
             // online (AirGroupMemberCounts), so the member has no online mark and Send keeps the text in the field.
-            self?.refreshMember(animated: true)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshMember(animated: true)
         })
         // KHANDAQ (26.11.2026): once the member is a contact, the key of the group and Add to contacts leave the screen.
         observers.append(center.addObserver(forName: .octGroupContactAdded, object: nil, queue: .main) { [weak self] _ in
-            self?.refreshMember(animated: true)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshMember(animated: true)
         })
         observers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.networkBand.follow(AirNetworkNotice.shared, animated: true)
         })
         // KHANDAQ (inbox #81): the contact the member is known as changed their photo, or came or went: the header follows.
         contactPhotos.watchContacts(in: submanagerObjects) { [weak self] in
@@ -222,19 +258,26 @@ class GroupPeerPrivateController: PortraitChatController {
             self.refreshMember(animated: false)
         }
         observers.append(center.addObserver(forName: .UIContentSizeCategoryDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             // The time column and the fonts of the entries follow the text size.
-            self?.rowHeights.removeAll()
-            self?.tableView?.reloadData()
-            self?.updateTitleWidth()
-            self?.sizeIntro()
+            self.rowHeights.removeAll()
+            self.tableView?.reloadData()
+            self.updateTitleWidth()
+            self.sizeIntro()
         })
 
         messagesToken = messages.addNotificationBlock { [weak self] change in
-            self?.markPrivateThreadRead()
-            self?.noteArrival(change)
-            self?.tableView?.reloadData()
-            self?.scrollToBottom(animated: false)
-            self?.moveLogForArrival()
+            // The read mark reads the managers too (mayHear).
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.markPrivateThreadRead()
+            self.noteArrival(change)
+            self.tableView?.reloadData()
+            self.scrollToBottom(animated: false)
+            self.moveLogForArrival()
         }
 
         installTitleItem()
@@ -383,7 +426,7 @@ private extension GroupPeerPrivateController {
     /// the member it was opened for, says they are not in the group now and takes nothing to send; once they are back,
     /// under whatever number, it finds them again by the key.
     func refreshMember(animated: Bool) {
-        guard isViewLoaded, !chat.isInvalidated else {
+        guard isViewLoaded, !chat.isInvalidated, mayHear() else {
             return
         }
         // A member toxcore does not list now (inbox #50), one the device keeps by the key, is not in the group now for

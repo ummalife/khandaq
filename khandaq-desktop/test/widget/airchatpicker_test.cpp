@@ -31,6 +31,7 @@
 #include <QApplication>
 #include <QLabel>
 #include <QSignalSpy>
+#include <QTextDocument>
 #include <QTextEdit>
 #include <QtTest/QtTest>
 
@@ -181,6 +182,7 @@ private slots:
     void theTwentyFirstChatIsRefused();
     void aSearchHidesNoMark();
     void aHeldToastStaysUntilItIsClosed();
+    void aNameWithMarkupStaysTextInTheTooltip();
 };
 
 /**
@@ -277,8 +279,10 @@ void TestAirChatPicker::aClickMarksARowAndTheBarCountsThem()
     QVERIFY(rowOf(picker, friendId(4))->isChecked());
     QVERIFY(barOf(picker)->isVisible());
     QCOMPARE(labelOf(picker, "chatPickerNames")->toolTip(),
-             QLocale().createSeparatedList({Names::isolate(QStringLiteral("Person 4")),
-                                            Names::isolate(QStringLiteral("Saved Messages"))}));
+             Qt::convertFromPlainText(
+                 QLocale().createSeparatedList({Names::isolate(QStringLiteral("Person 4")),
+                                                Names::isolate(QStringLiteral("Saved Messages"))}),
+                 Qt::WhiteSpaceNormal));
     QVERIFY(verb->isEnabled());
     QCOMPARE(verb->text(), QStringLiteral("Send (2)"));
     QCOMPARE(verb->accessibleName(), QStringLiteral("Send to chats: 2"));
@@ -438,6 +442,26 @@ void TestAirChatPicker::aHeldToastStaysUntilItIsClosed()
     QVERIFY(close);
     QTest::mouseClick(close, Qt::LeftButton);
     QTRY_VERIFY(!alive);
+}
+
+/**
+ * A chat's name is the people's words: the names of the chats chosen show in the bar's tooltip
+ * as text, never as markup (NAMES.md 6.1).
+ */
+void TestAirChatPicker::aNameWithMarkupStaysTextInTheTooltip()
+{
+    PickerWindow shown;
+    AirChatPicker& picker = *shown.picker;
+    QVector<ForwardChat> chats = thirtyChats();
+    chats.append(chatOf(friendId(40), Air::EntryKind::Direct, QStringLiteral("<b>x</b>"), 500));
+    picker.setChats(chats);
+    QCoreApplication::processEvents();
+    QTest::mouseClick(rowOf(picker, friendId(40)), Qt::LeftButton);
+    const QString tip = labelOf(picker, "chatPickerNames")->toolTip();
+    QCOMPARE(tip, Qt::convertFromPlainText(Names::isolate(QStringLiteral("<b>x</b>")),
+                                           Qt::WhiteSpaceNormal));
+    QVERIFY2(tip.contains(QStringLiteral("&lt;b&gt;x&lt;/b&gt;")), qPrintable(tip));
+    QVERIFY2(!tip.contains(QStringLiteral("<b>x</b>")), qPrintable(tip));
 }
 
 int main(int argc, char* argv[])

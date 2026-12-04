@@ -43,13 +43,22 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/debug/res/values/air_demo_world.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/Aboutpage.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirAboutText.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirAbsence.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirAdapter.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirArrival.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBand.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBandRule.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBandView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBatteryQuestion.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBlockList.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBlockedActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbleDrawable.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbleFill.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbleLayout.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbleRow.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbleRun.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbleWidth.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirBubbles.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirByteSize.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirCallStage.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirCallStageController.java
@@ -59,11 +68,17 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirContactMarks.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirConversationModel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirDossier.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirEntryMetaLayout.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirEntryTextView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirErrorCode.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirErrorDetails.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFileEntry.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFileSendQuestion.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFirstLaunchActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFirstPhoto.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirForwardPicker.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirForwardSend.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirForwardTargets.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFragment.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupDossierActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupMemberChoices.java
@@ -75,9 +90,16 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirIdRulerView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirInviteStore.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirKeyQr.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLargeEmoji.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLinkMarkView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLinkQuestion.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirListView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLiveOverride.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLongTextActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMemberContacts.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMenuHighlight.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMenuHighlightUi.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMessageLinks.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMessageMenu.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMessagePopup.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirModel.java
@@ -85,25 +107,36 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNewContactActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNewContactModel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNewGroupActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNoNetworkBand.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirPathView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirPinnedMessageBar.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirProfileCheck.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirQrFullScreen.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirQrView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirQuestion.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirReactionBar.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirReactionsLayout.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirRepository.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirRequestStore.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirResume.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirRollingLabel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirScreenActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirScreenKit.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirSettingRow.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirSheet.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirSoundSetActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirStepKit.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirSystemLine.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTextDirection.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTileView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirToast.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTranscript.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUi.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUnreadMark.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUpdateRequiredActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUpdateWindow.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUtf8Limit.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirVoiceHold.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirYouScreen.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallAudioService.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallingWaitingActivity.java
@@ -119,6 +152,10 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/GroupPeerInfoActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/HelperCall.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/HelperMsgNotification.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/KqCmap.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/KqContrast.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/KqFontCascade.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/KqType.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MainHeaderBrandingHelper.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MessageListHolder_file_incoming_state_pause_not_yet_accepted.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MessageListHolder_file_outgoing_state_resume.java
@@ -422,6 +459,93 @@ CLIENT_FILES=(
   khandaq-desktop/src/video/videosurface.cpp
   khandaq-desktop/src/video/videosurface.h
   khandaq-desktop/src/widget/air
+  khandaq-desktop/src/widget/air/airaccessible.cpp
+  khandaq-desktop/src/widget/air/airaccessible.h
+  khandaq-desktop/src/widget/air/airattachmentspanel.cpp
+  khandaq-desktop/src/widget/air/airattachmentspanel.h
+  khandaq-desktop/src/widget/air/airband.cpp
+  khandaq-desktop/src/widget/air/airband.h
+  khandaq-desktop/src/widget/air/aircallparts.cpp
+  khandaq-desktop/src/widget/air/aircallparts.h
+  khandaq-desktop/src/widget/air/airchatparts.cpp
+  khandaq-desktop/src/widget/air/airchatparts.h
+  khandaq-desktop/src/widget/air/airchatpicker.cpp
+  khandaq-desktop/src/widget/air/airchatpicker.h
+  khandaq-desktop/src/widget/air/aircomposer.cpp
+  khandaq-desktop/src/widget/air/aircomposer.h
+  khandaq-desktop/src/widget/air/aircontroller.cpp
+  khandaq-desktop/src/widget/air/aircontroller.h
+  khandaq-desktop/src/widget/air/airdossier.cpp
+  khandaq-desktop/src/widget/air/airdossier.h
+  khandaq-desktop/src/widget/air/aireditmenu.cpp
+  khandaq-desktop/src/widget/air/aireditmenu.h
+  khandaq-desktop/src/widget/air/airgroupdossier.cpp
+  khandaq-desktop/src/widget/air/airgroupdossier.h
+  khandaq-desktop/src/widget/air/airgroupsetup.cpp
+  khandaq-desktop/src/widget/air/airgroupsetup.h
+  khandaq-desktop/src/widget/air/airgroupviews.cpp
+  khandaq-desktop/src/widget/air/airgroupviews.h
+  khandaq-desktop/src/widget/air/airlinkcard.cpp
+  khandaq-desktop/src/widget/air/airlinkcard.h
+  khandaq-desktop/src/widget/air/airlistview.cpp
+  khandaq-desktop/src/widget/air/airlistview.h
+  khandaq-desktop/src/widget/air/airlocal.cpp
+  khandaq-desktop/src/widget/air/airlocal.h
+  khandaq-desktop/src/widget/air/airmediaparts.cpp
+  khandaq-desktop/src/widget/air/airmediaparts.h
+  khandaq-desktop/src/widget/air/airmessagepopup.cpp
+  khandaq-desktop/src/widget/air/airmessagepopup.h
+  khandaq-desktop/src/widget/air/airmutemenu.cpp
+  khandaq-desktop/src/widget/air/airmutemenu.h
+  khandaq-desktop/src/widget/air/airnetworkband.cpp
+  khandaq-desktop/src/widget/air/airnetworkband.h
+  khandaq-desktop/src/widget/air/airnewcontact.cpp
+  khandaq-desktop/src/widget/air/airnewcontact.h
+  khandaq-desktop/src/widget/air/airnewgroup.cpp
+  khandaq-desktop/src/widget/air/airnewgroup.h
+  khandaq-desktop/src/widget/air/airoverlay.cpp
+  khandaq-desktop/src/widget/air/airoverlay.h
+  khandaq-desktop/src/widget/air/airownname.cpp
+  khandaq-desktop/src/widget/air/airownname.h
+  khandaq-desktop/src/widget/air/airpanels.cpp
+  khandaq-desktop/src/widget/air/airpanels.h
+  khandaq-desktop/src/widget/air/airpinnedbar.cpp
+  khandaq-desktop/src/widget/air/airpinnedbar.h
+  khandaq-desktop/src/widget/air/airpushtotalk.cpp
+  khandaq-desktop/src/widget/air/airpushtotalk.h
+  khandaq-desktop/src/widget/air/airqrbutton.cpp
+  khandaq-desktop/src/widget/air/airqrbutton.h
+  khandaq-desktop/src/widget/air/airsettings.cpp
+  khandaq-desktop/src/widget/air/airsettings.h
+  khandaq-desktop/src/widget/air/airsettingspage.cpp
+  khandaq-desktop/src/widget/air/airsettingspage.h
+  khandaq-desktop/src/widget/air/airsource.cpp
+  khandaq-desktop/src/widget/air/airsource.h
+  khandaq-desktop/src/widget/air/airstartparts.cpp
+  khandaq-desktop/src/widget/air/airstartparts.h
+  khandaq-desktop/src/widget/air/airstrings.cpp
+  khandaq-desktop/src/widget/air/airstrings.h
+  khandaq-desktop/src/widget/air/airstyle.cpp
+  khandaq-desktop/src/widget/air/airstyle.h
+  khandaq-desktop/src/widget/air/airtextpreview.cpp
+  khandaq-desktop/src/widget/air/airtextpreview.h
+  khandaq-desktop/src/widget/air/airtokens.h
+  khandaq-desktop/src/widget/air/airtray.cpp
+  khandaq-desktop/src/widget/air/airtray.h
+  khandaq-desktop/src/widget/air/airupdateband.cpp
+  khandaq-desktop/src/widget/air/airupdateband.h
+  khandaq-desktop/src/widget/air/airupdateflow.cpp
+  khandaq-desktop/src/widget/air/airupdateflow.h
+  khandaq-desktop/src/widget/air/airvoicerecorder.cpp
+  khandaq-desktop/src/widget/air/airvoicerecorder.h
+  khandaq-desktop/src/widget/air/airwalk.cpp
+  khandaq-desktop/src/widget/air/airwalk.h
+  khandaq-desktop/src/widget/air/airwidgets.cpp
+  khandaq-desktop/src/widget/air/airwidgets.h
+  khandaq-desktop/src/widget/air/airwraplabel.cpp
+  khandaq-desktop/src/widget/air/airwraplabel.h
+  khandaq-desktop/src/widget/air/airyou.cpp
+  khandaq-desktop/src/widget/air/airyou.h
   khandaq-desktop/src/widget/chatformheader.cpp
   khandaq-desktop/src/widget/chatformheader.h
   khandaq-desktop/src/widget/form/addfriendform.cpp
@@ -474,17 +598,25 @@ CLIENT_FILES=(
   khandaq-desktop/tools/gen-design-tokens.py
   khandaq-ios/Antidote/ActiveSessionCoordinator.swift
   khandaq-ios/Antidote/AddFriendController.swift
+  khandaq-ios/Antidote/AirAbsence.swift
+  khandaq-ios/Antidote/AirBubble.swift
+  khandaq-ios/Antidote/AirBubbleEntry.swift
+  khandaq-ios/Antidote/AirBubbleLight.swift
+  khandaq-ios/Antidote/AirBubbleMotion.swift
+  khandaq-ios/Antidote/AirBubbleViews.swift
   khandaq-ios/Antidote/AirCalls.swift
   khandaq-ios/Antidote/AirConversationModel.swift
   khandaq-ios/Antidote/AirConversationViews.swift
   khandaq-ios/Antidote/AirFileEntry.swift
   khandaq-ios/Antidote/AirFirstLaunch.swift
+  khandaq-ios/Antidote/AirGroupContacts.swift
   khandaq-ios/Antidote/AirGroupDossier.swift
   khandaq-ios/Antidote/AirGroupModel.swift
   khandaq-ios/Antidote/AirGroupViews.swift
   khandaq-ios/Antidote/AirListDataSource.swift
   khandaq-ios/Antidote/AirListModel.swift
   khandaq-ios/Antidote/AirLocalStores.swift
+  khandaq-ios/Antidote/AirMentionPicker.swift
   khandaq-ios/Antidote/AirNetworkScreen.swift
   khandaq-ios/Antidote/AirNewContactModel.swift
   khandaq-ios/Antidote/AirNewContactScreen.swift
@@ -493,7 +625,11 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/AirScreenKit.swift
   khandaq-ios/Antidote/AirSettingsScreens.swift
   khandaq-ios/Antidote/AirSignIn.swift
+  khandaq-ios/Antidote/AirSoundSettings.swift
+  khandaq-ios/Antidote/AirSystemLine.swift
+  khandaq-ios/Antidote/AirSystemLineCell.swift
   khandaq-ios/Antidote/AirTranscriptCell.swift
+  khandaq-ios/Antidote/AirTypeSettings.swift
   khandaq-ios/Antidote/AirUpdateWindow.swift
   khandaq-ios/Antidote/AirViews.swift
   khandaq-ios/Antidote/AppCoordinator.swift
@@ -523,6 +659,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/GroupInfoController.swift
   khandaq-ios/Antidote/GroupPeerActionsPresenter.swift
   khandaq-ios/Antidote/GroupPeerPrivateController.swift
+  khandaq-ios/Antidote/KQTypeScale.swift
   khandaq-ios/Antidote/KhandaqBackButton.swift
   khandaq-ios/Antidote/LoginCoordinator.swift
   khandaq-ios/Antidote/MediaGalleryCells.swift

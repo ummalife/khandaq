@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T11:47:08Z",
+  "generated_at": "2026-12-04T00:36:20Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,157 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.100",
+      "date": "2026-12-04",
+      "title": "Private groups that connect through a relay; files up to 2 GB in a chat with a person on Android; several pinned messages; Settings in 12 sections on Android; the app tells you when a new version is out",
+      "summary": "Members of a private group who can reach each other only through a relay now connect in seconds, after a restart too. On Android a file to a person can be up to 2 GB, with its speed and the time left, and a chat can pin several messages. Android Settings has the 12 sections of every client. The app tells you when a new version is out, on Android and the desktop. While you're offline, nobody shows as online, and messages and files wait and go out by themselves once you're back. Android gets 0.2.100 and the desktop 0.2.100; the iPhone is at TestFlight build 143032 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Private groups connect when members reach each other only through a relay",
+          "description": "Members of a private group who can reach each other only through a relay (a member restored after a restart, a member found without an address, a device without a direct route) stayed at \"Connecting\" for minutes and often never joined. They now connect in seconds, after a restart too, when at least one of the two has this version. Android and the desktop are built with this change (#625, #626, #658).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Android: files up to 2 GB in a chat with a person, with the speed and the time left",
+          "description": "A file to a person can now be up to 2 GB, sent and received; it was 200 MB. A file under way says how much has come, its speed and the time left, as \"1.2 GB of 2.1 GB, 3.4 MB/s, 5 min left\", and the phone stays awake while the bytes move, so a long file does not stop when the screen goes off. A file over the limit is refused at once, with its name, its size and the limit. A file in a group stays at 200 MB. The desktop and earlier versions take up to 200 MB, and the sender is told when one refuses a larger file (#617, #620, #628, #631, #638).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: several pinned messages in a chat",
+          "description": "Pin adds a message after the ones pinned before, up to 100, and Unpin takes away only its own pin. The plate shows the latest pin when the chat opens, counts \"Pinned Message 2 of 3\", and a tap goes to the message and moves on to the pin before it; the cross unpins the one shown. Pins stay on this phone (#656).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: Settings in the 12 sections of every client",
+          "description": "Settings opens a screen per section, in the order and with the names of the desktop and the iPhone: Appearance, Notifications, Sounds, Privacy, Chats, Data and storage, Calls, Profile transfer, Network, Startup, Help and About. Language stands on the first screen, and a new install follows the phone's language. Help holds the questions, Report a problem, which writes to support, and the diagnostics; Licenses open in the app. Notify about new messages and Sound are back in Notifications, and the switches of notifications, the encrypted backup, startup and background work act at once (#634, #637, #647, #655).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "The app tells you when a new version is out",
+          "description": "Android and the desktop tell you by themselves when a new version is out, in a window with what is new. The check reads one file signed with the release key and sends nothing about you; it never runs in the background or offline. On Android installed from Google Play, the update comes from Google Play. On the desktop the window takes the place of the band at the top (#584, #592).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "While you're offline, messages and files wait and go out by themselves once you're back",
+          "description": "While your phone or computer has no network or is still connecting, nobody shows as online in the chat list and the profiles, and messages and files wait and go out by themselves once you're back, into a group once its members have reconnected. A file that waits says \"Waits in transit: this phone has no network. It will go on its own\" (#593, #596, #597, #607, #608, #609, #614, #616).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Albums laid out by the shapes of their photos and videos",
+          "description": "Once its pictures are in, the grid of an album takes the shapes of its photos and videos instead of squares. On Android one photo or video, of an album or sent alone, yours or theirs, goes to the gallery with Save to the phone in its viewer. On the desktop a video in the viewer of an album shows its mark and its length (#576, #577, #585, #587, #591, #599).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "No \"Get it now\" strip in a group",
+          "description": "The strip of members online under the header of a group is gone; the header keeps its counts and opens the group's profile (#603, #604).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: pictures of encrypted media are no longer kept on disk",
+          "description": "Pictures and the frames of videos from the encrypted store are read straight from it and kept in memory only. The picture cache an earlier version left on the phone is removed (#600, #605, #606).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: the theme, the message font and the list density belong to the profile",
+          "description": "Each profile on a computer keeps its own theme, message font and density of the chat list, so a second profile no longer shows what the first one chose. A profile from an earlier version keeps what it showed (#652).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a large file sent to Saved Messages no longer freezes the app",
+          "description": "A file sent to Saved Messages, or forwarded there, is copied in the background, and \"Saving to Saved Messages\" shows under the field while it takes long (#648).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the wave of a voice note",
+          "description": "A voice note shows the wave the desktop and the iPhone draw and is at most as wide as on the iPhone (#654).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a voice note comes by itself",
+          "description": "A voice note up to 4 MB comes by itself under every setting of automatic download, on any network; other sounds follow the setting (#636).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: a file over the limit says its size",
+          "description": "\"video.mp4 (412.3 MB) is too large: a file can be up to 200 MB\", on every way a file is chosen, and Send again refuses a file that grew over the limit (#618).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Words in the faces of their script",
+          "description": "Arabic among Russian or English words is drawn in the app's Arabic face, and Cyrillic or Turkish among Arabic, Persian or Urdu words in the app's own face; on the desktop a line in a taller face is no longer cut (#571, #581).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a person or a group without a photo has one colour on every screen",
+          "description": "The older screens of Android, such as a contact's profile and search, draw the initials in the colours of the chat list (#589, #621).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: fixed",
+          "description": "A tap beside the menu of a message closes it (#653). A quote whose message never reached this device says \"This message is not on this device\" (#649). A member who sends the same name again no longer makes a \"changed their name\" line (#644). Pausing a file could mark another, finished file of the chat as paused (#579).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.99",
       "date": "2026-12-03",

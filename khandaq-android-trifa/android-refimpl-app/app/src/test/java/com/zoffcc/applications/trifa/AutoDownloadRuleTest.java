@@ -101,8 +101,10 @@ public class AutoDownloadRuleTest
                                   + " AutoDownloadPreference.isVoiceNoteName(name), false);"));
 
         final String helper = code("HelperGroup.java");
+        // KHANDAQ (inbox #106): a file declined or cancelled here first comes on a tap alone (GroupFileStopTest).
         assertTrue(flat(helper).contains("static boolean ngc_incoming_download_allowed(final String groupId, final"
-                                         + " String msgIdHash, final String fileName, final long size) { return"
+                                         + " String msgIdHash, final String fileName, final long size) { if"
+                                         + " (is_ngc_incoming_stopped(groupId, msgIdHash)) { return false; } return"
                                          + " KhandaqCommunity.fileComesByItself(groupId,"
                                          + " HelperFiletransfer.attachment_comes_by_itself(fileName, size)) ||"
                                          + " is_ngc_manual_download_requested(groupId, msgIdHash); }"));

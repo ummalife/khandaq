@@ -462,6 +462,59 @@ public final class NgcGroupFileTransfer
         return null;
     }
 
+    /**
+     * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member (HelperGroup.stop_ngc_incoming_file): its
+     * assembly goes, with the chunks kept for it and the tap that wanted a v2 file, and so do its part
+     * ({@code partPath} when no assembly holds it in this run) and its map of chunks. Its next chunks find no
+     * assembly and are dropped while it is stopped; nothing is sent to the group.
+     */
+    static void dropIncoming(final String groupId, final String msgIdHash, final String partPath)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return;
+        }
+        String path = partPath;
+        for (final Map.Entry<String, IncomingAssembly> entry : assemblies.entrySet())
+        {
+            final IncomingAssembly asm = entry.getValue();
+            if (asm.groupId != null && asm.msgId != null && asm.groupId.equalsIgnoreCase(groupId)
+                && bytebuffer_to_hexstring(ByteBuffer.wrap(asm.msgId), true).equalsIgnoreCase(msgIdHash))
+            {
+                assemblies.remove(entry.getKey());
+                dropOrphanList(entry.getKey());
+                if (asm.outPath != null)
+                {
+                    path = asm.outPath;
+                }
+            }
+        }
+        // Chunks of it that came before a BEGIN and wait for one expire by themselves: no BEGIN of it makes an
+        // assembly while it is stopped, so none of them is written.
+        forgetWanted(groupId.toLowerCase(Locale.ROOT), msgIdHash);
+        if (path == null || path.isEmpty())
+        {
+            return;
+        }
+        HelperGeneric.flush_close_vfs_write_cache(path);
+        deleteReceivedBitmap(path);
+        try
+        {
+            if (isIocipherVirtualPath(path))
+            {
+                new info.guardianproject.iocipher.File(path).delete();
+            }
+            else
+            {
+                new java.io.File(path).delete();
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "dropIncoming:" + e.getMessage());
+        }
+    }
+
     static boolean hasIncomingAssemblyInProgress(final String groupId, final String msgIdHash)
     {
         if (groupId == null || msgIdHash == null)

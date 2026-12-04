@@ -914,6 +914,11 @@ final class ChatTransferProgressHelper
                     // via FILE_REQUEST after the next app start.
                     HelperGroup.cancel_ngc_file_send_by_user(message.group_identifier, message.msg_id_hash);
                 }
+                else
+                {
+                    // KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member stops it here alone.
+                    HelperGroup.stop_ngc_incoming_file(message);
+                }
             }
 
             @Override
@@ -925,6 +930,8 @@ final class ChatTransferProgressHelper
                 }
                 else
                 {
+                    // KHANDAQ (inbox #106, task 14): a file stopped here is asked for again by this tap.
+                    HelperGroup.clear_ngc_incoming_stopped(message.group_identifier, message.msg_id_hash);
                     // KHANDAQ (#120): explicit user request → bypass the attachment-download policy for this file.
                     HelperGroup.mark_ngc_manual_download_requested(message.group_identifier, message.msg_id_hash);
                     HelperGroup.retry_group_incoming_file_download(message);

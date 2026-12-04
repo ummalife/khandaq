@@ -523,26 +523,24 @@ final class AirFileEntry
             case PENDING:
                 e.state = State.WAITING;
                 e.note = context.getString(groupWaitNote(outgoing, AirNetworkActivity.stateNow()));
-                if (outgoing)
-                {
-                    e.cancel = view -> calls.onCancel();
-                }
+                // KHANDAQ (inbox #106, task 14): a file of a member stops here too.
+                e.cancel = view -> calls.onCancel();
                 break;
             case TRANSFERRING:
                 e.state = State.MOVING;
                 sayLeft(context, e, groupRateKey(m));
-                if (outgoing)
-                {
-                    e.cancel = view -> calls.onCancel();
-                }
+                e.cancel = view -> calls.onCancel();
                 break;
             case FAILED:
                 if (!outgoing && e.done <= 0L
-                    && !HelperGroup.ngc_incoming_download_allowed(m))
+                    && !HelperGroup.ngc_incoming_download_allowed(m)
+                    && !HelperGroup.is_ngc_incoming_stopped(m.group_identifier, m.msg_id_hash))
                 {
-                    // Automatic download is off: the file waits until it is accepted.
+                    // Automatic download is off: the file waits until it is accepted, or declined
+                    // (inbox #106), which keeps nothing of it and tells the group nothing.
                     e.state = State.WAITING;
                     e.accept = view -> calls.onRetry();
+                    e.decline = view -> calls.onCancel();
                 }
                 else
                 {

@@ -3396,13 +3396,19 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
         screen.menuPasteboard = pasteboard
         let (table, row) = try albumRow(in: screen)
 
+        // A tap marks the row, and the screen hears of it (TF 143033: Copy and Delete act on the messages picked).
+        func mark() {
+            let indexPath = IndexPath(row: row, section: 0)
+            table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+            table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        }
         screen.toggleTableViewEditing(true, animated: false)
-        table.selectRow(at: IndexPath(row: row, section: 0), animated: false, scrollPosition: .none)
+        mark()
         screen.editMessagesCopyButtonPressed()
         XCTAssertEqual(pasteboard.string, "The garden")
 
         screen.toggleTableViewEditing(true, animated: false)
-        table.selectRow(at: IndexPath(row: row, section: 0), animated: false, scrollPosition: .none)
+        mark()
         screen.editMessagesDeleteButtonPressed()
         XCTAssertEqual(Set(groups.deletedHere + groups.deletedForEveryone), expected, "an album picked was not deleted whole")
         XCTAssertFalse(groups.deletedHere.contains(after.uniqueIdentifier))
@@ -3520,7 +3526,7 @@ final class PersonAlbumPickTests: XCTestCase {
             screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
         }, "the chat has no album")
 
-        let picked = screen.picked(at: [IndexPath(row: album, section: 0)])
+        let picked = screen.picked([screen.messageEntry(atDisplayIndex: album)])
         XCTAssertEqual(picked.count, 1)
         guard case .album(let taken)? = picked.first else {
             return XCTFail("an album picked was taken as one photo")
@@ -3529,7 +3535,7 @@ final class PersonAlbumPickTests: XCTestCase {
         XCTAssertEqual(Set(picked.flatMap { $0.rows }.map { $0.uniqueIdentifier }), Set(rows))
 
         // Any other entry stands for itself.
-        let newest = screen.picked(at: [IndexPath(row: 0, section: 0)])
+        let newest = screen.picked([screen.messageEntry(atDisplayIndex: 0)])
         guard case .message(let message)? = newest.first else {
             return XCTFail("a text picked was taken as an album")
         }
@@ -4441,6 +4447,318 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(try rowsOnTheNextTurn(afterAskingFor: 15, of: screen), matches, "the table was not told of the search")
     }
 
+    // MARK: - TF 143033: an action on a row takes the message the row was drawn with
+
+    /// A tap on a message of a group acts on that message, found again by its id, not on what its row holds now. The
+    /// newest message went on this thread and the table has not heard of it yet, so each row of the source holds the
+    /// message after the one the table shows there: read by the row, Reply, Edit and Delete took "Text 26" for "Text 27".
+    func testAGroupActsOnTheMessageTouchedWhileItsRowsMoveUnderTheTable() throws {
+        let (chat, realmManager) = try group()
+        let gone = try fill(chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = try shownCell(at: 3, of: table)
+        let touched = screen.messageEntry(atDisplayIndex: 3).message
+        XCTAssertEqual(touched.messageText?.text, "Text 27")
+        let touchedId = try XCTUnwrap(touched.uniqueIdentifier)
+
+        try delete([gone], of: realmManager)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 3).message.messageText?.text, "Text 26", "the rows did not move")
+
+        screen.chatMovableDateCellReplyPressed(cell)
+        XCTAssertEqual(screen.replyController.pendingMeta?.previewText, "Text 27", "Reply took another message")
+        screen.chatMovableDateCellEditPressed(cell)
+        XCTAssertEqual(screen.messageEditor.session?.messageId, touchedId, "Edit took another message")
+        screen.chatMovableDateCellDeletePressed(cell)
+        XCTAssertEqual(groups.deletedForEveryone + groups.deletedHere, [touchedId], "Delete took another message")
+        settle(for: 0.3)
+    }
+
+    /// The same for the oldest message, whose row is past the end of the source once the newest went: Realm threw for
+    /// it in a group (TF 143032), from a tap as from a pass of the layout. Every action takes the oldest message, and
+    /// Select in its menu picks it for Delete. Forward has no chats to offer here, and the bar of reactions shows no
+    /// message: they only read nothing past the end.
+    func testAGroupActsOnTheOldestMessageTouchedWhenItsRowIsPastTheEndOfTheSource() throws {
+        let (chat, realmManager) = try group()
+        let gone = try fill(chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.row-gone.\(UUID().uuidString)"),
+                                                    create: true))
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        screen.menuPasteboard = pasteboard
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = try shownCell(at: 30, of: table)
+        let oldest = screen.messageEntry(atDisplayIndex: 30).message
+        XCTAssertEqual(oldest.messageText?.text, "Text 0")
+        let oldestId = try XCTUnwrap(oldest.uniqueIdentifier)
+
+        try delete([gone], of: realmManager)
+        var canReply: Bool?
+        var menu: [ChatContextMenuAction] = []
+        let thrown = try objcException {
+            canReply = screen.chatCellCanReply(cell)
+            screen.chatMovableDateCellReplyPressed(cell)
+            screen.chatMovableDateCellEditPressed(cell)
+            screen.chatMovableDateCellCopyPressed(cell)
+            screen.chatMovableDateCellReactPressed(cell)
+            screen.chatMovableDateCellDeletePressed(cell)
+            menu = screen.groupContextActions(for: cell, message: oldest, indexPath: IndexPath(row: 30, section: 0))
+            menu.first { $0.title == String(localized: "chat_select_action") }?.handler()
+            screen.editMessagesDeleteButtonPressed()
+            screen.chatMovableDateCellForwardPressed(cell)
+        }
+        XCTAssertNil(thrown, "an action read past the end of the messages: \(thrown?.reason ?? "")")
+        guard thrown == nil else {
+            retire(screen, table: table)
+            return
+        }
+        XCTAssertEqual(canReply, true, "the oldest message cannot be answered with a swipe")
+        XCTAssertEqual(screen.replyController.pendingMeta?.previewText, "Text 0", "Reply took another message")
+        XCTAssertEqual(screen.messageEditor.session?.messageId, oldestId, "Edit took another message")
+        XCTAssertEqual(pasteboard.string, "Text 0", "Copy took another message")
+        XCTAssertTrue(menu.contains { $0.title == String(localized: "chat_select_action") }, "the oldest message has no menu")
+        XCTAssertEqual(groups.deletedForEveryone + groups.deletedHere, [oldestId, oldestId],
+                       "Delete, and Delete of the message Select picked, did not take the oldest message")
+        screen.presentedViewController?.dismiss(animated: false)
+        settle(for: 0.3)
+    }
+
+    /// The messages picked in a group are the ones Delete takes: the marks stay on them when their rows move, and one
+    /// gone meanwhile is passed over. A change of the messages reloads the log of a group, which took every mark off,
+    /// and Delete took nothing.
+    func testAGroupDeletesTheMessagesPickedOnceTheirRowsMoved() throws {
+        let (chat, realmManager) = try group()
+        let gone = try fill(chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.toggleTableViewEditing(true, animated: false)
+        table.layoutIfNeeded()
+        let retracted = screen.messageEntry(atDisplayIndex: 2).message
+        let picked = screen.messageEntry(atDisplayIndex: 3).message
+        XCTAssertEqual([retracted, picked].map { $0.messageText?.text }, ["Text 28", "Text 27"])
+        let pickedId = try XCTUnwrap(picked.uniqueIdentifier)
+        mark(2, of: table)
+        mark(3, of: table)
+
+        // The newest message goes, and "Text 28" is retracted: "Text 27" stands at row 1 once the table heard of it.
+        try delete([gone, retracted], of: realmManager)
+        settle(for: 0.3)
+        table.layoutIfNeeded()
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 1).message.uniqueIdentifier, pickedId)
+        XCTAssertEqual(table.indexPathsForSelectedRows, [IndexPath(row: 1, section: 0)], "the mark did not stay on the message picked")
+
+        screen.editMessagesDeleteButtonPressed()
+        XCTAssertEqual(groups.deletedForEveryone + groups.deletedHere, [pickedId], "Delete did not take the message picked alone")
+    }
+
+    /// A message that comes reloads the log of a group: the mark stays on the message picked, Copy takes it alone (the
+    /// one picked and unpicked again stays out), and the next editing starts with nothing picked.
+    func testAGroupCopiesTheMessagePickedAfterAMessageCameAndForgetsItWithTheEditing() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.row-gone.\(UUID().uuidString)"),
+                                                    create: true))
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        screen.menuPasteboard = pasteboard
+        let table = try XCTUnwrap(screen.tableView)
+        screen.toggleTableViewEditing(true, animated: false)
+        table.layoutIfNeeded()
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 3).message.messageText?.text, "Text 27")
+        mark(3, of: table)
+        mark(2, of: table)
+        unmark(2, of: table)
+
+        try store("Salaam", at: lastRead + 60, in: chat, realmManager, peer: 7, messageId: 300)
+        settle(for: 0.3)
+        table.layoutIfNeeded()
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 4).message.messageText?.text, "Text 27")
+        XCTAssertEqual(table.indexPathsForSelectedRows, [IndexPath(row: 4, section: 0)], "the mark did not stay on the message picked")
+        screen.editMessagesCopyButtonPressed()
+        XCTAssertEqual(pasteboard.string, "Text 27", "Copy did not take the message picked alone")
+
+        // Copy ended the editing.
+        screen.toggleTableViewEditing(true, animated: false)
+        screen.editMessagesDeleteButtonPressed()
+        XCTAssertEqual(groups.deletedForEveryone + groups.deletedHere, [], "the next editing took what was picked before")
+    }
+
+    /// Copy of the messages picked in a group while its table has not heard that their rows moved: the newest went, and
+    /// one picked was retracted. Left out of the run on the code before TF 143033: the end of the editing measured the
+    /// rows again with the count the table had, and UIKit threw on it.
+    func testAGroupCopiesTheMessagesPickedWhileItsTableIsBehind() throws {
+        try pickTwoInAGroupAndLoseOne { screen, _, pasteboard, _ in
+            screen.editMessagesCopyButtonPressed()
+            XCTAssertEqual(pasteboard.string, "Text 27", "Copy did not take the message picked that is still here alone")
+        }
+    }
+
+    /// Delete of the messages picked in a group while its table has not heard that their rows moved, as Copy.
+    func testAGroupDeletesTheMessagesPickedWhileItsTableIsBehind() throws {
+        try pickTwoInAGroupAndLoseOne { screen, groups, _, pickedId in
+            screen.editMessagesDeleteButtonPressed()
+            XCTAssertEqual(groups.deletedForEveryone + groups.deletedHere, [pickedId], "Delete took another message")
+        }
+    }
+
+    /// A tap on a message in a chat with a person acts on that message, as in a group: Pin, Edit, Reply and Delete took
+    /// "Text 26" for "Text 27" while the table had not heard that the newest message went.
+    func testAPersonsChatActsOnTheMessageTouchedWhileItsRowsMoveUnderTheTable() throws {
+        let (chat, realmManager) = try personChat()
+        let gone = try fill(chat, realmManager, editable: true)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.3)
+        let chatId: String = try XCTUnwrap(chat.uniqueIdentifier)
+        defer {
+            ChatPinStore.clearPin(forChat: chatId)
+        }
+        let table = try log(of: screen)
+        let cell = try shownCell(at: 3, of: table)
+        let touched = screen.messageEntry(atDisplayIndex: 3).message
+        let next = screen.messageEntry(atDisplayIndex: 4).message
+        XCTAssertEqual([touched, next].map { $0.messageText?.text }, ["Text 27", "Text 26"])
+        let touchedId = try XCTUnwrap(touched.uniqueIdentifier)
+
+        try delete([gone], of: realmManager)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 3).message.messageText?.text, "Text 26", "the rows did not move")
+
+        screen.chatMovableDateCellPinPressed(cell)
+        XCTAssertEqual(ChatPinStore.pinnedMessageId(forChat: chatId), touchedId, "Pin took another message")
+        screen.chatMovableDateCellEditPressed(cell)
+        XCTAssertEqual(try inputText(of: screen), "Text 27", "Edit took another message")
+        screen.chatMovableDateCellReplyPressed(cell)
+        XCTAssertTrue(try replyBarWords(of: screen).contains("Text 27"), "Reply took another message")
+        screen.chatMovableDateCellDeletePressed(cell)
+        let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "Delete asked nothing")
+        try tap(String(localized: "delete_for_everyone"), on: sheet)
+        try dismiss(sheet)
+        XCTAssertTrue(touched.isInvalidated, "Delete left the message touched")
+        XCTAssertFalse(next.isInvalidated, "Delete took another message")
+        settle(for: 0.3)
+    }
+
+    /// Copy in a chat with a person, as the other actions. Left out of the run on the code before TF 143033, which put
+    /// the words on the general pasteboard, the one of the Mac the simulator runs on.
+    func testAPersonsChatCopiesTheMessageTouchedWhileItsRowsMoveUnderTheTable() throws {
+        let (chat, realmManager) = try personChat()
+        let gone = try fill(chat, realmManager)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.3)
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.row-gone.\(UUID().uuidString)"),
+                                                    create: true))
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        screen.menuPasteboard = pasteboard
+        let table = try log(of: screen)
+        let cell = try shownCell(at: 3, of: table)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 3).message.messageText?.text, "Text 27")
+
+        try delete([gone], of: realmManager)
+        screen.chatMovableDateCellCopyPressed(cell)
+        XCTAssertEqual(pasteboard.string, "Text 27", "Copy took another message")
+        settle(for: 0.3)
+    }
+
+    /// The menu of a message in a chat with a person is the one of the message touched, and its actions take it: it is
+    /// pinned, so the menu offers to unpin it, and Edit in it edits it.
+    func testTheMenuOfAMessageInAPersonsChatActsOnItWhileItsRowsMoveUnderTheTable() throws {
+        let (chat, realmManager) = try personChat()
+        let gone = try fill(chat, realmManager, editable: true)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.3)
+        let chatId: String = try XCTUnwrap(chat.uniqueIdentifier)
+        defer {
+            ChatPinStore.clearPin(forChat: chatId)
+        }
+        let table = try log(of: screen)
+        let cell = try shownCell(at: 3, of: table)
+        let touched = screen.messageEntry(atDisplayIndex: 3).message
+        XCTAssertEqual(touched.messageText?.text, "Text 27")
+        ChatPinStore.setPinned(messageId: try XCTUnwrap(touched.uniqueIdentifier), forChat: chatId)
+
+        try delete([gone], of: realmManager)
+        let menu = screen.contextActions(for: cell, indexPath: IndexPath(row: 3, section: 0))
+        let titles = menu.map { $0.title }
+        XCTAssertTrue(titles.contains(String(localized: "air_pin_remove")), "the menu is not the one of the message touched: \(titles)")
+        try XCTUnwrap(menu.first { $0.title == String(localized: "chat_edit_action") }, "no Edit in \(titles)").handler()
+        XCTAssertEqual(try inputText(of: screen), "Text 27", "Edit in the menu took another message")
+        settle(for: 0.3)
+    }
+
+    /// Delete in a chat with a person takes the messages picked, one by Select in its menu and one by a tap, still
+    /// there when the question is answered: the newest went and one picked was retracted before Delete was pressed.
+    func testAPersonsChatDeletesTheMessagesPickedOnceTheirRowsMoved() throws {
+        let (chat, realmManager) = try personChat()
+        let gone = try fill(chat, realmManager)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.3)
+        let table = try log(of: screen)
+        let first = try shownCell(at: 2, of: table)
+        let retracted = screen.messageEntry(atDisplayIndex: 2).message
+        let picked = screen.messageEntry(atDisplayIndex: 3).message
+        let others = [4, 5].map { screen.messageEntry(atDisplayIndex: $0).message }
+        XCTAssertEqual(([retracted, picked] + others).map { $0.messageText?.text }, ["Text 28", "Text 27", "Text 26", "Text 25"])
+        screen.chatMovableDateCellMorePressed(first)
+        table.layoutIfNeeded()
+        mark(3, of: table)
+
+        try delete([gone, retracted], of: realmManager)
+        screen.editMessagesDeleteButtonPressed(UIBarButtonItem())
+        let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "Delete asked nothing")
+        // The table hears of it while the question is open.
+        settle(for: 0.3)
+        try tap(String(localized: "delete_for_everyone"), on: sheet)
+        try dismiss(sheet)
+        XCTAssertTrue(picked.isInvalidated, "Delete left the message picked")
+        XCTAssertFalse(others.contains { $0.isInvalidated }, "Delete took a message nobody picked")
+        settle(for: 0.3)
+    }
+
+    /// The marks of a chat with a person stay on the messages picked when the screen reloads its log (it does on a
+    /// search, on more of the history, on many changes of its messages), and Cancel forgets them: Select in the menu of
+    /// another message then picks that one alone.
+    func testAPersonsChatKeepsTheMarksWhenItsLogIsReloadedAndCancelForgetsThem() throws {
+        let (chat, realmManager) = try personChat()
+        try fill(chat, realmManager)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.3)
+        let table = try log(of: screen)
+        let cell = try shownCell(at: 3, of: table)
+        let first = screen.messageEntry(atDisplayIndex: 3).message
+        screen.chatMovableDateCellMorePressed(cell)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.indexPathsForSelectedRows, [IndexPath(row: 3, section: 0)], "the mark went with the reload")
+        screen.editMessagesDeleteButtonPressed(UIBarButtonItem())
+        let asked = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "Delete asked nothing")
+        try dismiss(asked)
+
+        screen.cancelEditingButtonPressed()
+        let other = try shownCell(at: 5, of: table)
+        let second = screen.messageEntry(atDisplayIndex: 5).message
+        screen.chatMovableDateCellMorePressed(other)
+        screen.editMessagesDeleteButtonPressed(UIBarButtonItem())
+        let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "Delete asked nothing")
+        try tap(String(localized: "delete_for_everyone"), on: sheet)
+        try dismiss(sheet)
+        XCTAssertTrue(second.isInvalidated, "Delete left the message picked")
+        XCTAssertFalse(first.isInvalidated, "Delete took a message picked in an editing that was cancelled")
+        settle(for: 0.3)
+    }
+
     // MARK: - Helpers
 
     /// Deletes `gone`, the newest of the 31 messages of the log on the screen, on this thread, and asks for the rows the
@@ -4505,14 +4823,19 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         return rows
     }
 
-    /// Thirty texts of ours a minute apart and a newer one, which is returned: more than the screen shows at once.
+    /// Thirty texts of ours a minute apart and a newer one, which is returned: more than the screen shows at once. Row
+    /// `n` of the log is "Text \(30 - n)" below the newest one. `editable`: with the hash an edit in a chat with a person
+    /// needs (ChatMessageEditRules.canEdit).
     @discardableResult
-    private func fill(_ chat: OCTChat, _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+    private func fill(_ chat: OCTChat, _ realmManager: OCTRealmManager, editable: Bool = false) throws -> OCTMessageAbstract {
         var newest: OCTMessageAbstract?
         try inOneWrite(realmManager) {
             for index in 0..<30 {
-                try store("Text \(index)", at: lastRead - 3_600 + Double(index) * 60, in: chat, realmManager,
-                          messageId: OCTToxMessageId(100 + index))
+                let text = try store("Text \(index)", at: lastRead - 3_600 + Double(index) * 60, in: chat, realmManager,
+                                     messageId: OCTToxMessageId(100 + index))
+                if editable {
+                    text.messageText?.msgv3HashHex = String(repeating: "5A", count: 32)
+                }
             }
             newest = try store("Gone soon", at: lastRead - 60, in: chat, realmManager, messageId: 200)
         }
@@ -4563,6 +4886,130 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         self.window = window
         personScreen = screen
         return screen
+    }
+
+    /// A group with "Text 28" and "Text 27" picked, then the newest message and "Text 28" gone on this thread; `act`
+    /// runs before the table hears of it, and must not make the table throw. It is given the screen, its groups, its
+    /// pasteboard and the id of "Text 27".
+    private func pickTwoInAGroupAndLoseOne(
+        _ act: @escaping (ChatGroupController, OCTSubmanagerGroupsMock, UIPasteboard, String) -> Void) throws {
+        let (chat, realmManager) = try group()
+        let gone = try fill(chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.row-gone.\(UUID().uuidString)"),
+                                                    create: true))
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        screen.menuPasteboard = pasteboard
+        let table = try XCTUnwrap(screen.tableView)
+        screen.toggleTableViewEditing(true, animated: false)
+        table.layoutIfNeeded()
+        let retracted = screen.messageEntry(atDisplayIndex: 2).message
+        let picked = screen.messageEntry(atDisplayIndex: 3).message
+        XCTAssertEqual([retracted, picked].map { $0.messageText?.text }, ["Text 28", "Text 27"])
+        let pickedId = try XCTUnwrap(picked.uniqueIdentifier)
+        mark(2, of: table)
+        mark(3, of: table)
+
+        try delete([gone, retracted], of: realmManager)
+        let thrown = try objcException {
+            act(screen, groups, pasteboard, pickedId)
+        }
+        XCTAssertNil(thrown, "the table was updated with a count it was not told: \(thrown?.reason ?? "")")
+        guard thrown == nil else {
+            retire(screen, table: table)
+            return
+        }
+        settle(for: 0.3)
+    }
+
+    /// A screen an Objective-C exception ran through, as one thrown by Realm for a row past the end: Swift does not give
+    /// back what its code held on the way, so the screen outlives the test, and its profile goes. The keyboard goes
+    /// down while it still has its profile; then it hears no more notifications, and its log asks it for nothing. A
+    /// keyboard of a later test laid out its log without its profile, and the app ended (Khandaq-2026-12-04-002402.ips,
+    /// a mutant of TF 143033).
+    private func retire(_ screen: UIViewController, table: UITableView) {
+        table.reloadData()
+        screen.view.endEditing(true)
+        settle(for: 0.5)
+        NotificationCenter.default.removeObserver(screen)
+        table.dataSource = nil
+        table.delegate = nil
+        table.reloadData()
+    }
+
+    /// The cell of the row `row` as the table shows it, the row scrolled into sight.
+    private func shownCell(at row: Int, of table: UITableView) throws -> ChatMovableDateCell {
+        let indexPath = IndexPath(row: row, section: 0)
+        table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell, "row \(row) shows no message")
+    }
+
+    /// The row `row` marked as a tap in editing marks it: the table selects it and tells the screen.
+    private func mark(_ row: Int, of table: UITableView) {
+        let indexPath = IndexPath(row: row, section: 0)
+        table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+        table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+    }
+
+    /// The row `row` unmarked as a tap in editing unmarks it.
+    private func unmark(_ row: Int, of table: UITableView) {
+        let indexPath = IndexPath(row: row, section: 0)
+        table.deselectRow(at: indexPath, animated: false)
+        table.delegate?.tableView?(table, didDeselectRowAt: indexPath)
+    }
+
+    /// Deletes `messages` in one write on this thread, as a retraction does: the table hears of it a turn of the loop
+    /// or more later.
+    private func delete(_ messages: [OCTMessageAbstract], of realmManager: OCTRealmManager) throws {
+        let realm: RLMRealm = realmManager.realm
+        try inOneWrite(realmManager) {
+            messages.forEach { realm.delete($0) }
+        }
+    }
+
+    /// Taps the action titled `title` as a person would: UIAlertAction keeps its handler to itself.
+    private func tap(_ title: String, on sheet: UIAlertController, file: StaticString = #file, line: UInt = #line) throws {
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == title }, "no \(title)", file: file, line: line)
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(title) does nothing", file: file, line: line)
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+
+    /// Takes `sheet` off the screen once it is on it, as a tap beside it does, and waits until it is gone: a sheet still
+    /// coming up is not taken off, and the next one the screen shows would not come up.
+    private func dismiss(_ sheet: UIAlertController, file: StaticString = #file, line: UInt = #line) throws {
+        let presenting = try XCTUnwrap(sheet.presentingViewController, "the sheet is not on the screen", file: file, line: line)
+        waitUntil(!sheet.isBeingPresented, "the sheet did not come up", file: file, line: line)
+        sheet.dismiss(animated: false)
+        waitUntil(presenting.presentedViewController == nil, "the sheet did not go", file: file, line: line)
+    }
+
+    private func waitUntil(_ condition: @autoclosure () -> Bool, _ what: String, file: StaticString = #file, line: UInt = #line) {
+        let deadline = Date(timeIntervalSinceNow: 30)
+        while !condition(), Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertTrue(condition(), what, file: file, line: line)
+    }
+
+    /// What the field of a person's chat holds, which the screen keeps to itself.
+    private func inputText(of screen: UIViewController) throws -> String {
+        return try XCTUnwrap(views(ChatInputView.self, in: screen.view).first, "the chat has no field").text
+    }
+
+    /// The words of the bar over the field of a person's chat: the message answered.
+    private func replyBarWords(of screen: UIViewController) throws -> [String] {
+        let bar = try XCTUnwrap(views(ChatReplyPreviewView.self, in: screen.view).first, "the chat has no reply bar")
+        return views(UILabel.self, in: bar).compactMap { $0.text }
+    }
+
+    private func views<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
+        return [view as? View].compactMap { $0 } + view.subviews.flatMap { views(type, in: $0) }
     }
 
     /// The log of a person's chat, which the screen keeps to itself.

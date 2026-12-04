@@ -1021,7 +1021,9 @@ extension UITableView {
     func airSetEditing(_ editing: Bool, animated: Bool) {
         let changed = editing != isEditing
         setEditing(editing, animated: animated)
-        guard changed else {
+        // KHANDAQ (TF 143033): not while the source has another count of rows than the table was told: UIKit throws on an
+        // update that leaves them out. The reload that tells the table measures every row in its width then.
+        guard changed, holdsTheRowsOfItsSource else {
             return
         }
         let measure = { self.performBatchUpdates(nil) }

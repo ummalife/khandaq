@@ -899,3 +899,31 @@ release. Nothing is listed as tested without a run.
   a voice note of 1 MiB in parts, a preview in the viewer with VoiceOver, the founder's choice reaching a member that
   joins, Khandaq Community joined anew: no second device or profile here may join a group, and test profiles never
   post in Khandaq Community.
+- TF 143033 on iOS, an action on a row of the log takes the message the row was drawn with (4 December; after TF 143032):
+  an action started by a touch on a row read the message at the row the table gives the cell. While the table has not
+  heard of a write of the profile on the main thread (TF 143032), each row of the source may hold another message
+  than the table shows there: in a person's chat Delete, Edit, Reply, Pin, Copy and Forward then took the message next
+  to the one touched, in a group too, and for a row past the new end Realm threw in a group. The messages picked for
+  Delete, Copy and Forward were the rows marked, which stayed where they were when the rows moved, and a group's reload
+  at every change of its messages took all the marks off. Now each row notes the id of the message it draws. The
+  actions of a message (Reply, Edit, Copy, Forward, React, Pin, Delete, Select), the swipe to reply, the long press and
+  the actions of its menu find that message again by its id, at whatever row it stands, and do nothing once it is gone;
+  a menu left open over a reload acts on the row that shows its message then. The messages picked are kept by id from
+  the moment they are picked (a tap on the row in editing, Select in the menu): Delete, Copy and Forward act on those
+  still here and pass over those gone, the marks follow them when the log is reloaded, and the next editing starts
+  with nothing picked. Delete of messages picked in a person's chat leaves alone those retracted while its question is
+  open. The start and the end of the editing measure the rows again only while the table holds the rows of its source:
+  UIKit threw on an update with another count, and the reload that tells the table measures them. iOS only, as TF
+  143032: the other clients do not read their rows from live Realm results. Checked by the unit tests on the
+  simulator (ChatRowGoneTests, eleven new, run twice: a group and a person's chat, the newest message
+  deleted on the main thread, then each action on a message the table still shows at its old row, on the oldest
+  message past the new end, messages picked before the table heard of it and one of them retracted, a message that
+  comes, a reload, Cancel); red on the code before it, as failures of the tests, not an end of the run, in eight of
+  them (the other three are left out there: on that code two make UIKit throw and one puts words on the general
+  pasteboard of the Mac); twenty-six mutants, each an action read by its row again or a part of the picking left out,
+  each killed by a failing test; after its failures one of them (Edit read by its row) ended the app once, through a
+  screen the caught Realm exception kept alive, and the tests now retire such a screen (not run again); the related
+  classes once (46 classes, 360 tests; the whole suite runs in the coordinator's batch)). Not checked: the long press itself (a unit test cannot make the gesture),
+  Forward and the bar of reactions in a person's chat (nothing a test can read: Forward has no chats to offer in the
+  test host), the swipe to reply in a person's chat (a moved row there holds another text, which can be answered as
+  well). Not used by hand: no phone.

@@ -564,9 +564,7 @@ extension UITableView {
     /// between read the source at places that had moved, past its end, and UIKit throws on a count it was not told. The
     /// change reloads the whole table once it is told (handleMessagesChange), these rows with it.
     func reloadVisibleRowsKeepingSelection(which: (IndexPath) -> Bool = { _ in true }) {
-        guard let source = dataSource, (0..<numberOfSections).allSatisfy({ section in
-            numberOfRows(inSection: section) == source.tableView(self, numberOfRowsInSection: section)
-        }) else {
+        guard holdsTheRowsOfItsSource else {
             return
         }
         let visible = (indexPathsForVisibleRows ?? []).filter(which)

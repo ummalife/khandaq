@@ -158,6 +158,14 @@ final class AirNotificationsController: AirScrollController {
             self?.userDefaults.showNotificationPreview = on
         }
         addSection(nil, rows: [preview], note: String(localized: "air_settings_preview_note"))
+        // KHANDAQ (task 19C, NOT-09): Sound while Busy, as on Android and the desktop; Busy is picked on My profile.
+        let busySound = AirSettingRow.toggle(title: String(localized: "air_settings_busy_sound"),
+                                             isOn: userDefaults.busySound,
+                                             identifier: "settings.busy-sound") { [weak self] on in
+            self?.userDefaults.busySound = on
+            AirOwnStatus.mirror()
+        }
+        addSection(nil, rows: [busySound], note: String(localized: "air_settings_busy_sound_note"))
         activeObserver = NotificationCenter.default.addObserver(forName: .UIApplicationDidBecomeActive,
                                                                 object: nil, queue: .main) { [weak self] _ in
             self?.refreshSystemState()

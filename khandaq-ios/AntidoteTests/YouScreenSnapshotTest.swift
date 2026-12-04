@@ -129,6 +129,35 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(controller.qrCard.shown, .beside)
     }
 
+    /// KHANDAQ (task 19C, CNT-11): Status, under the status card and above the actions, says Online, Away or Busy and
+    /// opens the three, the one of now checked; a pick goes to Tox. The page stays compact: items 1 to 5 still lie in
+    /// the first screen (the test above).
+    func testTheStatusRowStandsUnderTheStatusAndPicksOnlineAwayOrBusy() throws {
+        let controller = makeController()
+        host(controller, size: CGSize(width: 390, height: 844), style: .light)
+        defer {
+            AirOwnStatus.current = OCTToxUserStatus.none
+        }
+        let view: UIView = controller.view
+        let row = frame("air.you.ownStatus", in: view)
+        XCTAssertGreaterThan(row.minY, frame("air.you.statusCard", in: view).maxY)
+        XCTAssertLessThan(row.maxY, frame("air.you.share", in: view).minY)
+        XCTAssertEqual(controller.ownStatusRow.titleLabel.text, String(localized: "air_you_own_status"))
+        XCTAssertEqual(controller.ownStatusRow.valueLabel.text, String(localized: "air_you_own_status_online"))
+
+        let items = controller.ownStatusMenu().children.compactMap { $0 as? UIAction }
+        XCTAssertEqual(items.map { $0.title }, [String(localized: "air_you_own_status_online"),
+                                                String(localized: "air_you_own_status_away"),
+                                                String(localized: "air_you_own_status_busy")])
+        XCTAssertEqual(items.map { $0.state }, [.on, .off, .off])
+
+        controller.pickOwnStatus(.busy)
+        XCTAssertEqual(user?.userStatus, .busy)
+        XCTAssertEqual(AirOwnStatus.current, .busy)
+        XCTAssertEqual(controller.ownStatusRow.valueLabel.text, String(localized: "air_you_own_status_busy"))
+        XCTAssertEqual(controller.ownStatusMenu().children.compactMap { ($0 as? UIAction)?.state }, [.off, .off, .on])
+    }
+
     /// Section 3: every element of the page before keeps a place and does what it did; Change antispam is gone
     /// into Reset link (F2). The copies go to the clipboard of the test.
     func testEveryElementHasItsPlace() throws {

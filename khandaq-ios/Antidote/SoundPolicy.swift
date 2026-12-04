@@ -106,6 +106,8 @@ struct ChatSoundFacts {
     var inCall = false
     /// Settings > Notifications > Sounds in chat.
     var chatSoundsEnabled = true
+    /// KHANDAQ (task 19C, NOT-09): our status is Busy and Settings > Notifications > Sound while Busy is off.
+    var busyQuiet = false
     /// When message_in or notification last played.
     var lastChatSoundAt: Date?
     var now = Date()
@@ -321,6 +323,11 @@ enum ChatSoundPolicy {
     private static func ruledSound(for facts: ChatSoundFacts) -> KhandaqSound? {
         // Rule 6: during a call no chat sound plays.
         if facts.inCall {
+            return nil
+        }
+        // KHANDAQ (task 19C, NOT-09): while Busy, without Sound while Busy, none either, as on the desktop: the
+        // notification shows without its sound.
+        if facts.busyQuiet {
             return nil
         }
         switch facts.event {

@@ -13,6 +13,42 @@ protocol ProfileMainControllerDelegate: class {
     func profileMainControllerDidChangeUserName(_ controller: ProfileMainController)
 }
 
+/// KHANDAQ (task 19C, CNT-11, NOT-09): your own status, Online, Away or Busy, picked on My profile as the desktop's
+/// Status menu has it. Tox tells it to your contacts and keeps it in the profile. Nothing sets Away by itself on a phone.
+/// While Busy, with Settings > Notifications > Sound while Busy off, messages come without a sound, here and in the
+/// push extension, which reads it from the record the two share.
+enum AirOwnStatus {
+    static let all: [OCTToxUserStatus] = [OCTToxUserStatus.none, .away, .busy]
+
+    /// The status of the session: Tox's when the session starts, then the one picked on My profile.
+    static var current = OCTToxUserStatus.none {
+        didSet {
+            mirror()
+        }
+    }
+
+    static func words(_ status: OCTToxUserStatus) -> String {
+        switch status {
+            case .away:
+                return String(localized: "air_you_own_status_away")
+            case .busy:
+                return String(localized: "air_you_own_status_busy")
+            default:
+                return String(localized: "air_you_own_status_online")
+        }
+    }
+
+    /// Busy without Sound while Busy: no chat sound (ChatSoundFacts.busyQuiet).
+    static func quiet(status: OCTToxUserStatus = current, busySound: Bool = UserDefaultsManager().busySound) -> Bool {
+        return status == .busy && !busySound
+    }
+
+    /// The push extension's copy of `quiet()`.
+    static func mirror() {
+        PushPreviewStore.mirror(busyQuiet: quiet())
+    }
+}
+
 /// One item of More in the bar of My profile: what it is called, whether it can act now, what it does.
 struct AirYouMoreItem {
     let identifier: String
@@ -62,6 +98,8 @@ class ProfileMainController: AirScrollController {
                                     maxBytes: Int(kOCTToxMaxStatusMessageLength))
     fileprivate lazy var statusCard = AirYouStatusCard(field: statusArea,
                                                        glyph: AirYouGlyphButton(icon: "edit", label: String(localized: "air_you_edit_status")))
+    /// KHANDAQ (task 19C, CNT-11): Status, Online, Away or Busy, under the status card; it opens the three.
+    let ownStatusRow = AirNotifyRow(inset: KQSpace.x16, compact: true)
     let shareTile = AirYouTile(icon: "share", title: String(localized: "air_you_share"), danger: false)
     let copyLinkTile = AirYouTile(icon: "link", title: String(localized: "air_you_copy_link"), danger: false)
     let copyTile = AirYouTile(icon: "copy", title: String(localized: "air_you_copy"), danger: false)
@@ -181,6 +219,23 @@ private extension ProfileMainController {
         identity.spacing = KQSpace.x24
         identity.addArrangedSubview(who)
         identity.addArrangedSubview(statusCard)
+        // KHANDAQ (task 19C, CNT-11): your status for your contacts, one row on its plate under the status card.
+        ownStatusRow.titleLabel.text = String(localized: "air_you_own_status")
+        ownStatusRow.accessibilityLabel = ownStatusRow.titleLabel.text
+        ownStatusRow.accessibilityIdentifier = "air.you.ownStatus"
+        ownStatusRow.menuProvider = { [weak self] in
+            return self?.ownStatusMenu()
+        }
+        let ownStatusPlate = UIView()
+        ownStatusPlate.backgroundColor = KQColor.surface
+        ownStatusPlate.layer.cornerRadius = KQRadius.card
+        ownStatusPlate.clipsToBounds = true
+        ownStatusPlate.addSubview(ownStatusRow)
+        ownStatusRow.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        identity.addArrangedSubview(ownStatusPlate)
+        identity.setCustomSpacing(KQSpace.x8, after: statusCard)
 
         // 3. The four actions of your link.
         shareTile.accessibilityIdentifier = "air.you.share"
@@ -274,6 +329,7 @@ private extension ProfileMainController {
         }
         let photo = user.userAvatar().flatMap { UIImage(data: $0) }
         photoButton.configure(initials: AirInitials.from(NameDisplay.own(name)), photo: photo)
+        ownStatusRow.setValue(AirOwnStatus.words(user.userStatus))
         showNetwork()
         buildMore()
     }
@@ -513,6 +569,26 @@ private extension ProfileMainController {
 }
 
 extension ProfileMainController {
+    /// KHANDAQ (task 19C, CNT-11): Online, Away and Busy, the one of now checked; a pick goes to Tox, which tells the
+    /// contacts and keeps it in the profile.
+    func ownStatusMenu() -> UIMenu {
+        let now = submanagerUser?.userStatus ?? AirOwnStatus.current
+        let actions = AirOwnStatus.all.map { status -> UIAction in
+            let action = UIAction(title: AirOwnStatus.words(status)) { [weak self] _ in
+                self?.pickOwnStatus(status)
+            }
+            action.state = status == now ? .on : .off
+            return action
+        }
+        return UIMenu(title: "", children: actions)
+    }
+
+    func pickOwnStatus(_ status: OCTToxUserStatus) {
+        submanagerUser?.userStatus = status
+        AirOwnStatus.current = status
+        refresh()
+    }
+
     /// The verb of Reset link: a new antispam, the code drawn again, the toast of the new link.
     func resetLink() {
         guard let user = submanagerUser else {

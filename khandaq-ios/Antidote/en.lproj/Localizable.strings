@@ -1295,6 +1295,10 @@
 "air_you_name" = "Name";
 "air_you_name_placeholder" = "Your name";
 "air_you_status" = "Status";
+"air_you_own_status" = "Status";
+"air_you_own_status_online" = "Online";
+"air_you_own_status_away" = "Away";
+"air_you_own_status_busy" = "Busy";
 "air_you_status_placeholder" = "A line your contacts see";
 "air_you_saved" = "Saved";
 "air_you_details" = "Details";
@@ -1358,6 +1362,8 @@
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Notify about new messages";
 "air_settings_notification_sound" = "Sound";
+"air_settings_busy_sound" = "Sound while Busy";
+"air_settings_busy_sound_note" = "While your status is Busy (My profile, Status) messages come without a sound, unless this is on.";
 "air_settings_system_on" = "On";
 "air_settings_system_off" = "Off";
 "air_settings_notify_system_note" = "iOS turns the notifications of Khandaq on and off: a tap opens their page in its settings.";

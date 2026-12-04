@@ -1284,6 +1284,10 @@
 "air_you_name" = "名字";
 "air_you_name_placeholder" = "你的名字";
 "air_you_status" = "状态";
+"air_you_own_status" = "状态";
+"air_you_own_status_online" = "在线";
+"air_you_own_status_away" = "离开";
+"air_you_own_status_busy" = "忙碌";
 "air_you_status_placeholder" = "联系人能看到的一句话";
 "air_you_saved" = "已保存";
 "air_you_details" = "详细信息";
@@ -1347,6 +1351,8 @@
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "新消息提醒";
 "air_settings_notification_sound" = "声音";
+"air_settings_busy_sound" = "“忙碌”时也播放声音";
+"air_settings_busy_sound_note" = "当你的状态为“忙碌”（我的资料，状态）时，消息到达时不发出声音，除非开启此项。";
 "air_settings_system_on" = "开启";
 "air_settings_system_off" = "关闭";
 "air_settings_notify_system_note" = "Khandaq 的通知由 iOS 开启和关闭：轻点即可打开其设置中的通知页面。";

@@ -439,6 +439,17 @@ extension PushPreviewStore {
         }
         write("notify", data)
     }
+
+    /// KHANDAQ (task 19C, NOT-09): `busy`: one byte, 1 while our status is Busy and Sound while Busy is off; a push
+    /// then rings with no sound. Missing means not.
+    static func busyQuiet() -> Bool {
+        return read("busy") == Data([1])
+    }
+
+    /// Called by the app whenever the status or the switch changes. An unchanged value is not written again.
+    static func mirror(busyQuiet: Bool) {
+        write("busy", Data([busyQuiet ? 1 : 0]))
+    }
 }
 
 // MARK: - Names
@@ -517,8 +528,9 @@ enum PushSound {
 
     /// What decides a push's sound and how it shows (ChatSoundFacts).
     static func facts(eventKey: String?, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
-                      lastChatSoundAt: Date?, now: Date) -> ChatSoundFacts {
+                      lastChatSoundAt: Date?, now: Date, busyQuiet: Bool = false) -> ChatSoundFacts {
         var facts = ChatSoundFacts(event: ChatSoundEvent(pushEventKey: eventKey))
+        facts.busyQuiet = busyQuiet
         facts.appIsActive = false
         facts.inPushExtension = true
         facts.inCall = inCall
@@ -536,13 +548,15 @@ enum PushSound {
     /// mark for the app; any other keeps the relay's wish for a sound or none, with the file of the decision.
     @discardableResult
     static func apply(to content: UNMutableNotificationContent, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
-                      now: Date = Date(), defaults: UserDefaults = .standard) -> ChatSoundDecision {
+                      now: Date = Date(), defaults: UserDefaults = .standard,
+                      busyQuiet: Bool = PushPreviewStore.busyQuiet()) -> ChatSoundDecision {
         let decision = ChatSoundPolicy.decision(for: facts(eventKey: content.userInfo["khq_ev"] as? String,
                                                            chatKey: chatKey,
                                                            record: record,
                                                            inCall: inCall,
                                                            lastChatSoundAt: defaults.object(forKey: lastSoundKey) as? Date,
-                                                           now: now))
+                                                           now: now,
+                                                           busyQuiet: busyQuiet))
         switch decision.presentation {
             case .passive, .hidden:
                 content.sound = nil

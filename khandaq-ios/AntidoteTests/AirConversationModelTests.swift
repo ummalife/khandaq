@@ -80,6 +80,15 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(ChatSearchSteps(count: 3, current: 7, mayFindOlder: false).current, 2, "the steps stand past the matches")
     }
 
+    /// KHANDAQ (inbox #114): a field still empty has found nothing yet, and says nothing.
+    func testTheStepsOfAnEmptyQuerySayNothing() {
+        XCTAssertEqual(ChatSearchSteps.noQuery.counterText, "")
+        XCTAssertFalse(ChatSearchSteps.noQuery.canGoOlder)
+        XCTAssertFalse(ChatSearchSteps.noQuery.canGoNewer)
+        let ignored = ChatSearchSteps(count: 4, current: 1, mayFindOlder: true, hasQuery: false)
+        XCTAssertEqual(ignored, .noQuery, "steps without a query count matches")
+    }
+
     /// Nothing found is said once no history is left to look through; before that, up looks further back.
     func testASearchThatMatchesNothingSaysSoOnceNoHistoryIsLeft() {
         let none = ChatSearchSteps(count: 0, current: 0, mayFindOlder: false)
@@ -2523,6 +2532,91 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
         XCTAssertFalse(steps.olderButton.isEnabled, "up stays on with nothing older to find")
         XCTAssertEqual(screen.visibleMessages, loaded, "up loaded history with nothing in it")
+    }
+
+    /// KHANDAQ (inbox #114): a query that nothing in a long history matches says Nothing found at once, and the empty
+    /// feed loads no more of the history for it. Nothing found came only once the feed had loaded the whole history, a
+    /// portion at each turn while it stood empty at its end: about three seconds in a long chat, the feed empty and
+    /// nothing said.
+    func testAQueryNothingMatchesSaysNothingFoundAtOnceAndLoadsNoMoreHistory() throws {
+        let (chat, realmManager) = try group()
+        try inOneWrite(realmManager) {
+            for line in 1...GroupSearchStepsTests.historyLines {
+                try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        UIView.setAnimationsEnabled(false)
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        XCTAssertEqual(screen.tableView.numberOfRows(inSection: 0), 0)
+        XCTAssertEqual(steps.counterLabel.text, String(localized: "global_search_no_results"), "Nothing found is not said")
+        XCTAssertFalse(steps.olderButton.isEnabled, "up looks for what the history does not hold")
+        XCTAssertLessThan(screen.visibleMessages, GroupSearchStepsTests.historyLines,
+                          "the empty feed loaded the whole history to find nothing")
+
+        // Another query that nothing matches is looked through again; one that matches shows its match.
+        let search = try XCTUnwrap(screen.messageSearchController)
+        search.searchBar.text = "Line 59"
+        screen.updateSearchResults(for: search)
+        settle(for: 0.3)
+        XCTAssertGreaterThan(screen.tableView.numberOfRows(inSection: 0), 0)
+        XCTAssertNotEqual(steps.counterLabel.text, String(localized: "global_search_no_results"))
+        search.searchBar.text = "coffee"
+        screen.updateSearchResults(for: search)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, String(localized: "global_search_no_results"))
+    }
+
+    /// KHANDAQ (inbox #114): the search opened, or its query wiped out, shows the whole log and says nothing under it;
+    /// it said Nothing found over the messages.
+    func testAnEmptyQuerySaysNothingOverTheWholeLog() throws {
+        let screen = try openWithThreeMatches()
+        let search = try openSearch(on: screen, query: "")
+        let steps = screen.searchStepper.bar
+        XCTAssertGreaterThan(screen.tableView.numberOfRows(inSection: 0), 0)
+        XCTAssertTrue(steps.counterLabel.isHidden || (steps.counterLabel.text ?? "").isEmpty,
+                      "the open search says \"\(steps.counterLabel.text ?? "")\" before a query")
+        XCTAssertFalse(steps.olderButton.isEnabled)
+        XCTAssertFalse(steps.newerButton.isEnabled)
+
+        search.searchBar.text = "tea"
+        screen.updateSearchResults(for: search)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 3))
+        search.searchBar.text = ""
+        screen.updateSearchResults(for: search)
+        settle(for: 0.3)
+        XCTAssertTrue(steps.counterLabel.isHidden || (steps.counterLabel.text ?? "").isEmpty,
+                      "the query wiped out says \"\(steps.counterLabel.text ?? "")\"")
+    }
+
+    /// KHANDAQ (inbox #114): a query that only the history the feed has not loaded matches says nothing yet, and up
+    /// finds its match there, as before.
+    func testAQueryOnlyTheHistoryMatchesIsFoundByUp() throws {
+        let (chat, realmManager) = try group()
+        var old: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            old = try store("Tea at the old house", at: lastRead - 90_000, in: chat, realmManager, peer: 7)
+            for line in 1...GroupSearchStepsTests.historyLines {
+                try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        UIView.setAnimationsEnabled(false)
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        XCTAssertNotEqual(steps.counterLabel.text, String(localized: "global_search_no_results"),
+                          "Nothing found is said of what the history holds")
+        if screen.tableView.numberOfRows(inSection: 0) == 0 {
+            XCTAssertTrue(steps.olderButton.isEnabled, "up does not look through the history the feed has not loaded")
+            steps.olderButton.sendActions(for: .touchUpInside)
+            settle(for: 0.3)
+        }
+        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.uniqueIdentifier, old?.uniqueIdentifier)
     }
 
     /// While messages are picked, their bar stands over the field; the steps come back once the picking ends.

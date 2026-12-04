@@ -1746,7 +1746,9 @@ extension ChatPrivateController: UIScrollViewDelegate {
             return
         }
 
-        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height) {
+        // KHANDAQ (inbox #114): not while the history holds no more of what a search looks for.
+        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height),
+           !searchStepper.findsNothingOlder {
             let previous = visibleMessages
 
             visibleMessages = visibleMessages + Constants.MessagesPortionSize

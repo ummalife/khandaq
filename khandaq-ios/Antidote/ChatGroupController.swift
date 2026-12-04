@@ -1295,7 +1295,8 @@ extension ChatGroupController: UITableViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         let offset = scrollView.contentOffset.y
         if offset > scrollView.contentSize.height - scrollView.frame.size.height * 2 {
-            if visibleMessages < messages.count {
+            // KHANDAQ (inbox #114): not while the history holds no more of what a search looks for.
+            if visibleMessages < messages.count, !searchStepper.findsNothingOlder {
                 visibleMessages = min(visibleMessages + Constants.MessagesPortionSize, messages.count)
                 tableView.reloadData()
             }

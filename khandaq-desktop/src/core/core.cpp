@@ -4966,10 +4966,16 @@ bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fil
     if (preview ? ngcSeenFileMsgIds.contains(fileId) : ngcFileMsgIdSeen(fileId)) {
         return false;
     }
+    // KHANDAQ (05.12.2026, K-01): the server of the open serve relayed it; it names its author only
+    // when it is that author.
+    const auto open = historySessions.constFind(historyGroupChatId(group));
+    const bool fromAuthor =
+        open != historySessions.constEnd()
+        && Air::relayProvesAuthor(open->server.getByteArray(), author.getByteArray());
     qDebug() << "History for new members: a file of group" << group << "by"
              << author.toString().left(8) << (preview ? "as a preview," : "whole,") << data.size()
-             << "bytes";
-    emit groupFileReceived(group, author, fileName, data, time, true, fileId);
+             << "bytes" << (fromAuthor ? "from its author" : "relayed by another member");
+    emit groupFileReceived(group, author, fileName, data, time, true, fileId, fromAuthor);
     return true;
 }
 
@@ -5063,7 +5069,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
                  << fileData.size() << "bytes";
         // Live: toxcore authenticated this peer, and `sender` is that peer.
         emit groupFileReceived(static_cast<int>(groupId), sender, fileName, fileData,
-                               QDateTime::currentDateTime(), false, msgId);
+                               QDateTime::currentDateTime(), false, msgId, true);
         return;
     }
 
@@ -5535,8 +5541,12 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // KHANDAQ (K-01): SYNCED. `origSender` came out of the packet body, not from toxcore —
         // the peer that sent it to us is a different key entirely (logged above). Nothing has
         // authenticated the attribution.
+        // KHANDAQ (05.12.2026, K-01): a file proves its author only when the author relays it, as
+        // a text does; another member's copy shows under "Author not confirmed".
         emit groupFileReceived(static_cast<int>(groupId), origSender, fileName, fileData, when,
-                               true, msgId);
+                               true, msgId,
+                               Air::relayProvesAuthor(relayer.getByteArray(),
+                                                      origSender.getByteArray()));
         if (ofSession) {
             historySessionKept(groupId, tsSecs, fileBytes);
         }

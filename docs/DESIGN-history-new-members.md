@@ -176,7 +176,9 @@ them by their version: each one of its version-2 branches names its packet id (`
     of an author whose key this device knows from a live announcement is "Author not confirmed" until the author's
     own copy; on the desktop every text relayed by another member until then). Most rows of a new member come from
     authors it never met, so on the phones they keep their names; on the desktop they show "Author not confirmed"
-    until the author's own copy comes (DESIGN-ngc-signed-history-sync.md section 10).
+    until the author's own copy comes (DESIGN-ngc-signed-history-sync.md section 10). A **file** of the session
+    (`01 03`, `02 62`, `02 63`) has no signed form: on every client it is named for its author only when the server
+    of the session is that author, and shows "Author not confirmed" otherwise (05.12.2026, the same section).
 29. A row of the session is **read**: no notification, no sound, no unread count, no mention badge, no delivery
     receipt (`01 04`) to anyone, no input to the sequence-gap detector. The chat opens at its newest row.
 30. The rows of a session do not count against the budget of a run (5,000 rows and 8 MiB a group): a session is

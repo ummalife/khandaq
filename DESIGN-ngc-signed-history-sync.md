@@ -344,7 +344,8 @@ have changed the receipts (every copy another member relays after it would recor
 confirmation, which the gate withholds for a row no signature covers), and it would have answered
 "signed" for such a row. So it has one reader,
 `isGroupMessageAttributable`, asked after our keys, the signature and the policy; the report still
-names the author of a relayed row on a signature alone. Relayed files (`0x03`) are unchanged here.
+names the author of a relayed row on a signature alone. Relayed files (`0x03`) carry no signature: the
+revision of 5 Dec 2026 below says how every client names them.
 
 **Revised 30 Nov 2026 (inbox #88): the author's own relayed copy names the row on iOS too.** The row
 keeps no record of the member who relayed it, so the sync stores the proof when the copy comes
@@ -358,6 +359,20 @@ came. A file has no words to bind the proof to, so only the copy that makes the 
 Android: `kqhistownfile_<group>|<file id hash>|<author>` holds the row's unique identifier, and a row
 made again from another member's copy is another row. A copy another member relays names nobody, as
 before; the receipts are unchanged.
+
+**Revised 5 Dec 2026 (inbox #137): a relayed file names its author only when the author relayed it, on
+every client.** A file record (`0x03`, and the preview `02 62` and the voice note `02 63`/`02 64` of a
+serve to a new member, docs/DESIGN-history-new-members.md) has no signed form, so nothing but the
+member toxcore names as the sender of the packet can stand for its author: when that member is the
+author the record claims, the file is shown as theirs; when another member relayed it, it is shown under
+"Author not confirmed", as a relayed text nothing proved, whatever key it carries. A relaying member
+could otherwise put any file under the founder's name. Android stores such a row as
+`TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED` (`handle_incoming_sync_group_file`, `store_new_member_file`:
+`file_syncer_is_author`, `server_is_author`), iOS names it only through `kqhistownfile_` above
+(`isGroupMessageAttributable`), and the desktop, which followed neither until now, decides it in Core
+(`Air::relayProvesAuthor` against the member who sent the packet, or the server of the open serve) and
+keeps it in the row: `K01U` in `file_hash` (`History::unconfirmedFileRecord`), as a relayed text keeps it
+in `msgv3_id`. No later copy proves such a file on the desktop: a copy of a file id seen once is dropped.
 
 **Android too (task #53, 30 Nov 2026).** The author's live copy names the row there on the same terms
 (`GroupTextReceipts.liveCopyNamesRow`, `HelperGroup.name_kept_text_by_live_copy`). The row is the one

@@ -133,6 +133,13 @@ struct ToxFile
      */
     bool relayed = false;
     /**
+     * KHANDAQ (05.12.2026, K-01): of a relayed file, the member who relayed it is not the author it
+     * names (Air::relayProvesAuthor): its entry says "Author not confirmed", as a relayed text's
+     * does and as on iOS; the history keeps it so (History::addNewFileMessage). A file that only
+     * its author relayed names them.
+     */
+    bool authorUnconfirmed = false;
+    /**
      * KHANDAQ (inbox #137, 04.12.2026): of a relayed file (the history sync, the history for new
      * members), the time on its row, as the member who relayed it gives it; invalid for any other.
      * Its entry and its row in the history stand at that time (entryTime), among the texts of

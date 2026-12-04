@@ -892,9 +892,12 @@ signals:
     // dies at the version gate), so every synced row is unverified by construction — and until now
     // one was indistinguishable from a live one at the point where a notification is raised.
     // fileId: the 32-byte id of the file in its packets, which a deletion or a reaction points at.
+    // KHANDAQ (inbox #137, 05.12.2026): authorProved, of a synced file, says whether the member who
+    // relayed it is the author it names (Air::relayProvesAuthor), as for a relayed text; a file
+    // another member relayed shows under "Author not confirmed". Always true for a live one.
     void groupFileReceived(int groupnumber, ToxPk sender, const QString& fileName,
                            const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
-                           const QByteArray& fileId);
+                           const QByteArray& fileId, bool authorProved);
     /**
      * KHANDAQ (task 14, desktop part 2): a file of more than one packet came whole, live, and is
      * handed over by the file its chunks were put together in, at path, of fileSize bytes, never

@@ -30,6 +30,7 @@
 #include "src/core/toxpk.h"
 #include "src/core/chatid.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airhistorysync.h"
 
 namespace {
 MessageState getMessageState(bool isPending, bool isBroken)
@@ -699,8 +700,9 @@ History::generateNewFileTransferQueries(const ChatId& chatId, const ToxPk& sende
     queryString += ", ?";
     boundParams += insertionData.filePath.toUtf8();
     queryString += ", ?";
-    boundParams += insertionData.stamp == ToxFile::Stamp() ? QByteArray()
-                                                           : stampRecord(insertionData.stamp);
+    boundParams += insertionData.authorUnconfirmed          ? unconfirmedFileRecord()
+                   : insertionData.stamp == ToxFile::Stamp() ? QByteArray()
+                                                             : stampRecord(insertionData.stamp);
     queryString += QStringLiteral(", %1, %2, %3);")
                         .arg(insertionData.size)
                         .arg(insertionData.direction)
@@ -734,6 +736,11 @@ RawDatabase::Query History::generateFileFinished(RowId id, bool success, const Q
     }
 }
 
+QByteArray History::unconfirmedFileRecord()
+{
+    return Air::unconfirmedAuthorStamp(QByteArray());
+}
+
 QByteArray History::stampRecord(const ToxFile::Stamp& stamp)
 {
     QByteArray record = stampMark;
@@ -748,7 +755,8 @@ QByteArray History::stampRecord(const ToxFile::Stamp& stamp)
 void History::addNewFileMessage(const ChatId& chatId, const QByteArray& fileId,
                                 const QString& fileName, const QString& filePath, int64_t size,
                                 const ToxPk& sender, const QDateTime& time, QString const& dispName,
-                                ToxFile::FileDirection direction, const ToxFile::Stamp& stamp)
+                                ToxFile::FileDirection direction, const ToxFile::Stamp& stamp,
+                                bool authorUnconfirmed)
 {
     if (historyAccessBlocked()) {
         return;
@@ -775,6 +783,7 @@ void History::addNewFileMessage(const ChatId& chatId, const QByteArray& fileId,
     insertionData.size = size;
     insertionData.direction = direction;
     insertionData.stamp = stamp;
+    insertionData.authorUnconfirmed = authorUnconfirmed;
     clearedFiles.remove(fileId);
 
     auto queries = generateNewFileTransferQueries(chatId, sender, time, dispName, insertionData);
@@ -984,6 +993,8 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
             // a restart too (ToxFile::refusedHere). One its sender stopped waits all the same.
             file.refusedHere = direction == ToxFile::RECEIVING && status == ToxFile::CANCELED;
             file.stamp = stampOfRecord(row[fileHashOffset].toByteArray());
+            // KHANDAQ (05.12.2026, K-01): another member relayed it, nothing proved its author.
+            file.authorUnconfirmed = row[fileHashOffset].toByteArray() == unconfirmedFileRecord();
 
             it = std::next(row.begin(), senderOffset);
             const auto senderKey = ToxPk{(*it++).toByteArray()};
@@ -1276,6 +1287,8 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
         entry.dispName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
         entry.fileId = row[9].toByteArray();
         entry.msgV3Id = row[10].toByteArray();
+        entry.fileAuthorUnconfirmed =
+            entry.file && row[11].toByteArray() == unconfirmedFileRecord();
         entries += entry;
     };
 
@@ -1284,7 +1297,8 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
     QString queryString = QStringLiteral(
         "SELECT history.id, history.message_type, history.timestamp, text_messages.message, "
         "    file_name, file_path, file_transfers.direction, authors.public_key, "
-        "    aliases.display_name, file_restart_id, text_messages.msgv3_id "
+        "    aliases.display_name, file_restart_id, text_messages.msgv3_id, "
+        "    file_transfers.file_hash "
         "FROM history "
         "LEFT JOIN text_messages ON history.id = text_messages.id "
         "LEFT JOIN file_transfers ON history.id = file_transfers.id "

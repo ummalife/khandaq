@@ -134,6 +134,8 @@ struct FileDbInsertionData
     int direction;
     /** KHANDAQ (0.2.57): of a file of ours, what it was when it went (ToxFile::Stamp). */
     ToxFile::Stamp stamp;
+    /** KHANDAQ (05.12.2026, K-01): ToxFile::authorUnconfirmed (History::unconfirmedFileRecord). */
+    bool authorUnconfirmed = false;
 };
 Q_DECLARE_METATYPE(FileDbInsertionData)
 
@@ -245,6 +247,8 @@ public:
         QByteArray fileId;
         /** The msgV3 id of a text, or what a text of a group keeps there (HistMessage). */
         QByteArray msgV3Id;
+        /** KHANDAQ (05.12.2026, K-01): of a file, ToxFile::authorUnconfirmed. */
+        bool fileAuthorUnconfirmed = false;
     };
 
     /**
@@ -365,7 +369,16 @@ public:
                            const QString& fileName, const QString& filePath, int64_t size,
                            const ToxPk& sender, const QDateTime& time, QString const& dispName,
                            ToxFile::FileDirection direction,
-                           const ToxFile::Stamp& stamp = ToxFile::Stamp());
+                           const ToxFile::Stamp& stamp = ToxFile::Stamp(),
+                           bool authorUnconfirmed = false);
+    /**
+     * KHANDAQ (05.12.2026, K-01): what the row of a file of a group that another member relayed
+     * keeps in its file_hash, from its insert (addNewFileMessage with authorUnconfirmed) and
+     * through its end (setFileFinished): "K01U", as the msgv3_id of a relayed text keeps
+     * (Air::unconfirmedAuthorStamp). Such a file came whole in memory, so no hash of it is lost;
+     * a row read back with it gives ToxFile::authorUnconfirmed.
+     */
+    static QByteArray unconfirmedFileRecord();
     /**
      * KHANDAQ (0.2.57): what a row keeps of a stamp (ToxFile::Stamp) where an ended file keeps its
      * hash, which nothing reads back: a file of ours that stopped keeps what it was when it went,

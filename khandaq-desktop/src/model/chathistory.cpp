@@ -90,6 +90,15 @@ QString storedText(const Message& message)
 }
 
 /**
+ * KHANDAQ (05.12.2026, K-01): a file of a group that another member than its author relayed
+ * (ToxFile::authorUnconfirmed): its row keeps that it names nobody (History::unconfirmedFileRecord).
+ */
+bool unconfirmedFile(const ToxFile& file)
+{
+    return file.direction == ToxFile::RECEIVING && file.authorUnconfirmed;
+}
+
+/**
  * KHANDAQ (29.11.2026, owner item 2): an entry of the history as the conversation would load it
  * (loadHistoryIntoSessionChatLog), for ChatHistory::entriesDated: its author, its time and its
  * words or file. KHANDAQ (02.12.2026, inbox #115): and whether nobody confirmed its author, and
@@ -104,8 +113,11 @@ ChatLogItem datedItem(const History::DatedEntry& dated, bool friendChat)
     if (dated.file) {
         ToxFile file(0, 0, dated.fileName, dated.filePath, 0, dated.direction);
         file.resumeFileId = dated.fileId;
-        return ChatLogItem(dated.sender, name,
-                           ChatLogFile{dated.timestamp, file, Air::EntryMarks()});
+        file.authorUnconfirmed = !friendChat && dated.fileAuthorUnconfirmed;
+        ChatLogItem item(dated.sender, name, ChatLogFile{dated.timestamp, file, Air::EntryMarks()});
+        // KHANDAQ (05.12.2026, K-01): another member relayed it: it names nobody, as it is shown.
+        item.setAuthorUnconfirmed(file.authorUnconfirmed);
+        return item;
     }
     QString content = dated.text;
     const bool isAction = handleActionPrefix(content);
@@ -330,9 +342,11 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             // with a different order when loading from history
             // KHANDAQ (inbox #137, 04.12.2026): a relayed file at the time on its row, as the
             // session log makes its entry (ToxFile::entryTime).
+            // KHANDAQ (05.12.2026, K-01): and one another member relayed keeps that it names nobody.
             history->addNewFileMessage(chat.getPersistentId(), file.resumeFileId, file.fileName,
                                        file.filePath, file.progress.getFileSize(), sender,
-                                       file.entryTime(), username, file.direction, file.stamp);
+                                       file.entryTime(), username, file.direction, file.stamp,
+                                       unconfirmedFile(file));
             // KHANDAQ (28.11.2026): a file of ours sent as a reply keeps it, as its row its name.
             if (file.direction == ToxFile::SENDING) {
                 keepFileReply(file.resumeFileId, ToxPk(), file.replyHeader);
@@ -362,8 +376,9 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 break;
             }
             history->setFileFinished(file.resumeFileId, false, file.filePath,
-                                     file.hashGenerator ? file.hashGenerator->result()
-                                                        : QByteArray());
+                                     unconfirmedFile(file) ? History::unconfirmedFileRecord()
+                                     : file.hashGenerator  ? file.hashGenerator->result()
+                                                           : QByteArray());
             break;
         case ToxFile::CANCELED:
         case ToxFile::FINISHED: {
@@ -375,6 +390,10 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 // KHANDAQ (0.2.57): a file of ours that stopped keeps what it was when it went
                 // instead, so Send again after a restart knows whether it is still that file.
                 kept = History::stampRecord(file.stamp);
+            }
+            // KHANDAQ (05.12.2026, K-01): a file another member relayed keeps that mark there.
+            if (unconfirmedFile(file)) {
+                kept = History::unconfirmedFileRecord();
             }
             history->setFileFinished(file.resumeFileId, isSuccess, file.filePath, kept);
             // KHANDAQ (inbox #137, 04.12.2026): a file of the group that came whole live from its

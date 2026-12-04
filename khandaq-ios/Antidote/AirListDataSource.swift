@@ -47,6 +47,8 @@ final class AirListDataSource: NSObject {
     private let friends: Results<OCTFriend>
     private let requests: Results<OCTFriendRequest>
     private let transitMessages: Results<OCTMessageAbstract>
+    /// KHANDAQ (task 19 B): the marks of the chat list, in memory.
+    private let badgeBook: ChatBadgeBook
     private var tokens: [RLMNotificationToken] = []
     private var observers: [NSObjectProtocol] = []
     private var presenceTimer: Timer?
@@ -85,6 +87,7 @@ final class AirListDataSource: NSObject {
         friends = submanagerObjects.friends()
         requests = submanagerObjects.friendRequests()
         transitMessages = submanagerObjects.messages(predicate: AirListDataSource.transitPredicate)
+        badgeBook = ChatBadgeBook.of(submanagerObjects)
 
         super.init()
 
@@ -319,6 +322,10 @@ private extension AirListDataSource {
             }
             self.setNeedsRebuild()
         })
+        // KHANDAQ (task 19 B): a mark came or went, a reaction to an older message included: its row redraws.
+        observers.append(center.addObserver(forName: ChatBadgeBook.didChange, object: badgeBook, queue: .main) { [weak self] _ in
+            self?.setNeedsRebuild()
+        })
         // KHANDAQ (UX-1, NET-01): our own node went off or came back: presence goes from the rows, or comes back at once.
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
@@ -436,6 +443,8 @@ private extension AirListDataSource {
                                     ownNode: ownNode)
             }
             entry.pinOrder = pins.order(of: chat)
+            // KHANDAQ (task 19 B): the marks from the summary in memory; no query (docs/DESIGN-chatlist-badges.md §8).
+            badgeBook.show(on: &entry)
             entries.append(entry)
         }
 
@@ -1001,6 +1010,9 @@ private extension AirListDataSource {
 
     func open(_ entry: AirEntry) {
         if let chat = liveChat(entry.id) {
+            // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §4, D1): nothing unread: the first unread mention, else
+            // the first message with a new reaction, comes to the middle and takes the light, as a found message does.
+            ChatBadgeRows.pendOpen(of: entry, chatId: chat.uniqueIdentifier)
             delegate?.airList(self, didSelectChat: chat)
         }
         else if entry.kind == .contact,

@@ -28,6 +28,8 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
                 return OCTMessageAbstract.objects(in: realm, with: predicate)
             case .groupPeer:
                 return OCTGroupPeer.objects(in: realm, with: predicate)
+            case .chatBadge:
+                return OCTChatBadge.objects(in: realm, with: predicate)
         }
     }
     
@@ -45,7 +47,40 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
                 return OCTMessageAbstract.object(in: realm, forPrimaryKey: uniqueIdentifier)
             case .groupPeer:
                 return OCTGroupPeer.object(in: realm, forPrimaryKey: uniqueIdentifier)
+            case .chatBadge:
+                return OCTChatBadge.object(in: realm, forPrimaryKey: uniqueIdentifier)
         }
+    }
+
+    /// KHANDAQ (task 19 B): as OCTRealmManager does, in this realm.
+    func removeChatBadges(ofActor actor: String!) {
+        let gone = OCTChatBadge.objects(in: realm, with: NSPredicate(format: "actor ==[c] %@", actor ?? ""))
+        guard gone.count > 0 else {
+            return
+        }
+        realm.beginWriteTransaction()
+        realm.deleteObjects(gone)
+        try? realm.commitWriteTransaction()
+    }
+
+    /// KHANDAQ (task 19 B): as OCTRealmManager does, in this realm.
+    func removeChatBadgesInChat(withUniqueIdentifier chatUniqueIdentifier: String!,
+                                messageUniqueIdentifiers: [String]?,
+                                kind: Int) {
+        var parts = [NSPredicate(format: "chatUniqueIdentifier == %@", chatUniqueIdentifier)]
+        if let ids = messageUniqueIdentifiers {
+            parts.append(NSPredicate(format: "messageUniqueIdentifier IN %@", ids))
+        }
+        if kind != 0 {
+            parts.append(NSPredicate(format: "kind == %ld", kind))
+        }
+        let gone = OCTChatBadge.objects(in: realm, with: NSCompoundPredicate(andPredicateWithSubpredicates: parts))
+        guard gone.count > 0 else {
+            return
+        }
+        realm.beginWriteTransaction()
+        realm.deleteObjects(gone)
+        try? realm.commitWriteTransaction()
     }
     
     func change(_ friend: OCTFriend!, nickname: String!) {

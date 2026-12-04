@@ -15,6 +15,7 @@
 #import "OCTMessageCall.h"
 #import "OCTGroupPeer.h"
 #import "OCTGroupMember.h"
+#import "OCTChatBadge.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
 #import "OCTToxConstants.h"
@@ -25,7 +26,7 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 48; // 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 49; // 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
@@ -1223,6 +1224,11 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
         // KHANDAQ (inbox #10, 27.11): in the same write, so that the chat redraws its replies knowing it.
         [self recordDeletedReplyTargetsOfMessages:messages];
+        // KHANDAQ (task 19 B): the marks of the chat list on these messages go with them (§2.3).
+        if (removedIdentifiers.count > 0) {
+            [self.realm deleteObjects:[OCTChatBadge objectsInRealm:self.realm
+                                                             where:@"messageUniqueIdentifier IN %@", removedIdentifiers.allObjects]];
+        }
         [self removeMessagesWithSubmessages:messages];
 
         for (NSString *chatUniqueIdentifier in changedChats) {
@@ -1262,6 +1268,9 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
         if (deletedReplyTargets) {
             [self.realm deleteObject:deletedReplyTargets];
         }
+        // KHANDAQ (task 19 B): clearing the history, leaving the group or deleting the chat takes its marks (§2.3).
+        [self.realm deleteObjects:[OCTChatBadge objectsInRealm:self.realm
+                                                         where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier]];
         [self removeMessagesWithSubmessages:messages];
         if (removeChat) {
             // KHANDAQ (inbox #50): the members known in a group you left or removed go with it.
@@ -2835,6 +2844,10 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                // file was sent as (packets 191 and 0x45). nil on every existing file is right: none of them was
                // sent as a reply, so nothing is read or rewritten here either.
 
+               // KHANDAQ (task 19 B, 04.12.2026): 49 adds the OCTChatBadge table, a new class as in 41: Realm creates it
+               // empty and no existing row is read or rewritten. Empty is the rule (docs/DESIGN-chatlist-badges.md
+               // §2.1.8, §2.2.8): the reactions and mentions a profile held before are not new.
+
                // KHANDAQ (inbox #50, 29.11.2026): 46 adds the OCTGroupMember table, a new class as in 41: no
                // existing row is rewritten. It starts with what each group listed when the profile was last open
                // (doMigrationVersion46:), so the first start after the update shows those members too.
@@ -3318,6 +3331,157 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
 }
 
 // Delete an NSArray, RLMArray, or RLMResults of messages from this Realm.
+#pragma mark -  KHANDAQ (task 19 B) the marks of the chat list
+
+static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
+{
+    return message.sortTimestamp > 0 ? message.sortTimestamp : message.dateInterval;
+}
+
+- (void)setChatBadgeReactionOnMessage:(OCTMessageAbstract *)message actor:(NSString *)actor emoji:(NSString *)emoji
+{
+    NSParameterAssert(message);
+    NSParameterAssert(actor);
+
+    dispatch_sync(self.queue, ^{
+        if (message.isInvalidated || message.uniqueIdentifier.length == 0 || actor.length == 0) {
+            return;
+        }
+        NSString *identifier = [OCTChatBadge identifierForKind:OCTChatBadgeKindReaction
+                                       messageUniqueIdentifier:message.uniqueIdentifier
+                                                         actor:actor];
+        OCTChatBadge *kept = [OCTChatBadge objectInRealm:self.realm forPrimaryKey:identifier];
+        if (! kept && emoji.length == 0) {
+            return;
+        }
+        [self.realm beginWriteTransaction];
+        if (kept) {
+            [self.realm deleteObject:kept];
+        }
+        if (emoji.length > 0) {
+            OCTChatBadge *badge = [OCTChatBadge new];
+            badge.uniqueIdentifier = identifier;
+            badge.chatUniqueIdentifier = message.chatUniqueIdentifier ?: @"";
+            badge.messageUniqueIdentifier = message.uniqueIdentifier;
+            badge.kind = OCTChatBadgeKindReaction;
+            badge.actor = actor;
+            badge.emoji = emoji;
+            badge.messageOrder = OCTChatBadgeOrderOfMessage(message);
+            badge.cameDateInterval = [[NSDate date] timeIntervalSince1970];
+            [self.realm addObject:badge];
+        }
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (void)addChatBadgeMentionOnMessage:(OCTMessageAbstract *)message author:(NSString *)author
+{
+    NSParameterAssert(message);
+
+    dispatch_sync(self.queue, ^{
+        if (message.isInvalidated || message.uniqueIdentifier.length == 0) {
+            return;
+        }
+        NSString *identifier = [OCTChatBadge identifierForKind:OCTChatBadgeKindMention
+                                       messageUniqueIdentifier:message.uniqueIdentifier
+                                                         actor:nil];
+        if ([OCTChatBadge objectInRealm:self.realm forPrimaryKey:identifier]) {
+            return;
+        }
+        OCTChatBadge *badge = [OCTChatBadge new];
+        badge.uniqueIdentifier = identifier;
+        badge.chatUniqueIdentifier = message.chatUniqueIdentifier ?: @"";
+        badge.messageUniqueIdentifier = message.uniqueIdentifier;
+        badge.kind = OCTChatBadgeKindMention;
+        badge.actor = author.uppercaseString ?: @"";
+        badge.emoji = @"";
+        badge.messageOrder = OCTChatBadgeOrderOfMessage(message);
+        badge.cameDateInterval = [[NSDate date] timeIntervalSince1970];
+        [self.realm beginWriteTransaction];
+        [self.realm addObject:badge];
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (void)removeChatBadgeMentionOfMessage:(OCTMessageAbstract *)message
+{
+    NSParameterAssert(message);
+
+    dispatch_sync(self.queue, ^{
+        if (message.isInvalidated || message.uniqueIdentifier.length == 0) {
+            return;
+        }
+        NSString *identifier = [OCTChatBadge identifierForKind:OCTChatBadgeKindMention
+                                       messageUniqueIdentifier:message.uniqueIdentifier
+                                                         actor:nil];
+        OCTChatBadge *kept = [OCTChatBadge objectInRealm:self.realm forPrimaryKey:identifier];
+        if (! kept) {
+            return;
+        }
+        [self.realm beginWriteTransaction];
+        [self.realm deleteObject:kept];
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (BOOL)hasChatBadgeMentionOnMessage:(OCTMessageAbstract *)message
+{
+    NSParameterAssert(message);
+
+    __block BOOL has = NO;
+    dispatch_sync(self.queue, ^{
+        if (message.isInvalidated || message.uniqueIdentifier.length == 0) {
+            return;
+        }
+        NSString *identifier = [OCTChatBadge identifierForKind:OCTChatBadgeKindMention
+                                       messageUniqueIdentifier:message.uniqueIdentifier
+                                                         actor:nil];
+        has = [OCTChatBadge objectInRealm:self.realm forPrimaryKey:identifier] != nil;
+    });
+    return has;
+}
+
+- (void)removeChatBadgesInChatWithUniqueIdentifier:(NSString *)chatUniqueIdentifier
+                          messageUniqueIdentifiers:(NSArray<NSString *> *)messageUniqueIdentifiers
+                                              kind:(NSInteger)kind
+{
+    NSParameterAssert(chatUniqueIdentifier);
+
+    dispatch_sync(self.queue, ^{
+        NSMutableArray *parts = [NSMutableArray arrayWithObject:[NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@",
+                                                                 chatUniqueIdentifier]];
+        if (messageUniqueIdentifiers) {
+            [parts addObject:[NSPredicate predicateWithFormat:@"messageUniqueIdentifier IN %@", messageUniqueIdentifiers]];
+        }
+        if (kind != 0) {
+            [parts addObject:[NSPredicate predicateWithFormat:@"kind == %ld", (long)kind]];
+        }
+        RLMResults *gone = [OCTChatBadge objectsInRealm:self.realm
+                                          withPredicate:[NSCompoundPredicate andPredicateWithSubpredicates:parts]];
+        if (gone.count == 0) {
+            return;
+        }
+        [self.realm beginWriteTransaction];
+        [self.realm deleteObjects:gone];
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (void)removeChatBadgesOfActor:(NSString *)actor
+{
+    NSParameterAssert(actor);
+
+    dispatch_sync(self.queue, ^{
+        RLMResults *gone = [OCTChatBadge objectsInRealm:self.realm where:@"actor ==[c] %@", actor ?: @""];
+        if (actor.length == 0 || gone.count == 0) {
+            return;
+        }
+        [self.realm beginWriteTransaction];
+        [self.realm deleteObjects:gone];
+        [self.realm commitWriteTransaction];
+    });
+}
+
 - (void)removeMessagesWithSubmessages:(id)messages
 {
     for (OCTMessageAbstract *message in messages) {

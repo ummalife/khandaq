@@ -896,6 +896,12 @@
 "air_delivery_seen" = "seen";
 "air_transit_format" = "%d in transit";
 "air_unread_a11y" = "unread: %d";
+/* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
+"air_badge_reactions_a11y" = "new reactions: %d";
+"air_badge_mentions_a11y" = "mentions of you: %d";
+"air_badge_next_mention" = "Next mention, %d";
+"air_badge_next_reaction" = "Next reaction, %d";
+"air_badge_mark_all_read" = "Mark all as read";
 "air_hint_request_sent" = "request sent";
 "air_hint_saved" = "only on this device";
 "air_hint_no_messages" = "no messages yet";

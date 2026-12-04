@@ -67,6 +67,8 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
     fileprivate lazy var deletedReplyTargets = ChatDeletedReplyTargets(chat: chat, submanagerChats: submanagerChats)
     fileprivate var messagesToken: RLMNotificationToken?
+    /// KHANDAQ (task 19 B): the jump buttons of the marks of the chat list, and what is seen of them.
+    var badgeJumps: ChatBadgeJumps?
     fileprivate var visibleMessages: Int {
         didSet {
             displayMapCache = nil
@@ -324,6 +326,41 @@ class ChatPrivateController: PortraitChatController {
         createAirConversationViews()
         createEncryptionBanner()
         installConstraints()
+        createBadgeJumps()
+    }
+
+    /// KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §5): the `@` and reaction buttons above the button to the end.
+    private func createBadgeJumps() {
+        guard let tableView = tableView, let objects = submanagerObjects else {
+            return
+        }
+        let jumps = ChatBadgeJumps(chatId: chat.uniqueIdentifier,
+                                   book: ChatBadgeBook.of(objects),
+                                   tableView: tableView,
+                                   messageIds: { [weak self] indexPath in
+                                       return self?.badgeMessageIds(at: indexPath) ?? []
+                                   },
+                                   jump: { [weak self] message in
+                                       return self?.scrollToMessageAndLight(message) ?? false
+                                   },
+                                   suspended: { [weak self] in
+                                       guard let self = self else {
+                                           return true
+                                       }
+                                       return self.tableView?.isEditing == true || self.searchStepper.isOpen
+                                   })
+        jumps.install(in: view, above: newMessagesView)
+        badgeJumps = jumps
+    }
+
+    private func badgeMessageIds(at indexPath: IndexPath) -> [String] {
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return []
+        }
+        let messages = self.messages
+        return ChatBadgeLogRows.messageIds(ofRowAt: entry.storageIndex, message: entry.message, albumLog: albumLog,
+                                           messageAt: { $0 >= 0 && $0 < messages.count ? messages[$0] : nil },
+                                           isMergedCaption: { [weak self] in self?.isMergedCaptionRow(storageIndex: $0) ?? false })
     }
 
     // KHANDAQ design (Figma): encryption-info card pinned to the top of an empty chat.
@@ -603,6 +640,9 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
         absenceMark.left()
         isConversationOnScreen = false
+        // KHANDAQ (task 19 B): what stands seen now is written before the chat leaves the screen.
+        badgeJumps?.checkSeen()
+        badgeJumps?.isOnScreen = false
 
         // KHANDAQ: mark read on EXIT too — viewWillAppear alone misses messages that arrived while the
         // chat was open, leaving the unread badge stuck after the user has actually read everything.
@@ -641,6 +681,7 @@ class ChatPrivateController: PortraitChatController {
         reportSeenIfVisible()
         absenceMark.backIfShown()
         sharedMediaHanded()
+        badgeJumps?.isOnScreen = true
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): what was shared to this chat from another app opens its send
@@ -675,24 +716,38 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (#64): if this chat was opened from a global-search message hit, scroll to + briefly
     /// highlight that message.
     func scrollToGlobalSearchTargetIfNeeded() {
-        guard let messageId = GlobalSearchScrollTarget.take(forChatId: chat.uniqueIdentifier),
-              let tableView = tableView else {
+        guard let messageId = GlobalSearchScrollTarget.take(forChatId: chat.uniqueIdentifier), tableView != nil else {
             return
         }
 
         // KHANDAQ (Figma): the search jump takes priority over the first-unread jump.
         unreadBand.takeJump()
+        scrollToMessageAndLight(messageId)
+    }
 
+    /// KHANDAQ (#64; task 19 B, the jump buttons and the open at a mark): brings the row that shows `messageId` to the
+    /// middle and lights it, as a found message; false when the log does not hold it.
+    @discardableResult
+    func scrollToMessageAndLight(_ wantedId: String) -> Bool {
+        guard let tableView = tableView else {
+            return false
+        }
         // KHANDAQ (#7): the target may be older than the currently loaded window — the chat paginates
         // and only `visibleMessages` rows are loaded. Find its storage index and expand the window to
         // include it before looking up the display row, otherwise the scroll silently no-ops.
+        let messages = self.messages
         var storageIndex: Int?
-        for i in 0..<messages.count where messages[i].uniqueIdentifier == messageId {
+        for i in 0..<messages.count where messages[i].uniqueIdentifier == wantedId {
             storageIndex = i
             break
         }
-        guard let targetStorageIndex = storageIndex else {
-            return
+        guard let targetStorageIndex = storageIndex,
+              let messageId = ChatBadgeLogRows.rowMessageId(ofMessageAt: targetStorageIndex, albumLog: albumLog,
+                                                            messageAt: { $0 >= 0 && $0 < messages.count ? messages[$0] : nil },
+                                                            isMergedCaption: { [weak self] in
+                                                                self?.isMergedCaptionRow(storageIndex: $0) ?? false
+                                                            }) else {
+            return false
         }
         if targetStorageIndex >= visibleMessages {
             visibleMessages = min(messages.count, targetStorageIndex + Constants.MessagesPortionSize)
@@ -719,8 +774,9 @@ class ChatPrivateController: PortraitChatController {
                     }
                 }
             }
-            return
+            return true
         }
+        return false
     }
 
     override func keyboardWillShowAnimated(keyboardFrame frame: CGRect) {
@@ -1768,6 +1824,8 @@ extension ChatPrivateController: UIScrollViewDelegate {
         guard scrollView === tableView else {
             return
         }
+        // KHANDAQ (task 19 B): a look at what is seen once the log stands still for a moment.
+        badgeJumps?.scheduleSeenCheck()
 
         // KHANDAQ (inbox #114): not while the history holds no more of what a search looks for.
         if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height),
@@ -3613,6 +3671,8 @@ private extension ChatPrivateController {
         // KHANDAQ (TF 143033): what was picked goes with the editing it was picked in.
         forgetPickedMessages()
         tableView?.airSetEditing(editing, animated: animated)
+        // KHANDAQ (task 19 B): Select hides the jump buttons of the marks.
+        badgeJumps?.refresh()
 
         tableViewTapGestureRecognizer.isEnabled = !editing
         editMessagesToolbar.isHidden = !editing

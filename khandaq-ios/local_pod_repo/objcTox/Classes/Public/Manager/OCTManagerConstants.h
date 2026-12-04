@@ -17,6 +17,8 @@ typedef NS_ENUM(NSInteger, OCTFetchRequestType) {
     OCTFetchRequestTypeCall,
     OCTFetchRequestTypeMessageAbstract,
     OCTFetchRequestTypeGroupPeer,
+    /// KHANDAQ (task 19 B): the marks of the chat list (OCTChatBadge).
+    OCTFetchRequestTypeChatBadge,
 };
 
 typedef NS_ENUM(NSInteger, OCTMessageFileType) {

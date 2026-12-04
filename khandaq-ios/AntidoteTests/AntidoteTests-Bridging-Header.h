@@ -8,6 +8,8 @@
 #import <objcTox/OCTFriend.h>
 #import <objcTox/OCTFriendRequest.h>
 #import <objcTox/OCTGroupMember.h>
+#import <objcTox/OCTChatBadge.h>
+#import <objcTox/OCTChatBadgeRules.h>
 #import <objcTox/OCTGroupContactExchange.h>
 #import <objcTox/OCTManager.h>
 #import <objcTox/OCTManagerFactory.h>
@@ -90,6 +92,11 @@
 // KHANDAQ (inbox #10, 27.11): what a chat keeps of the messages removed from it, for the replies that quote them, and
 // the removal of a whole conversation, which takes it with the replies.
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat;
+// KHANDAQ (task 19 B): the marks of the chat list (OCTChatBadge), written and taken as objcTox does.
+- (void)setChatBadgeReactionOnMessage:(OCTMessageAbstract *)message actor:(NSString *)actor emoji:(NSString *)emoji
+    NS_SWIFT_NAME(setChatBadgeReaction(on:actor:emoji:));
+- (void)addChatBadgeMentionOnMessage:(OCTMessageAbstract *)message author:(NSString *)author
+    NS_SWIFT_NAME(addChatBadgeMention(on:author:));
 - (NSArray<NSString *> *)deletedReplyTargetsInChatWithUniqueIdentifier:(NSString *)chatUniqueIdentifier
     NS_SWIFT_NAME(deletedReplyTargets(inChatWithUniqueIdentifier:));
 // Beta 8253 (an edited note of Saved Messages): the Saved chat and a note in it as the app keeps them, and a text

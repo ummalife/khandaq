@@ -499,4 +499,32 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 
 - (OCTMessageAbstract *)addMessageCall:(OCTCall *)call;
 
+#pragma mark -  KHANDAQ (task 19 B) the marks of the chat list (OCTChatBadge, docs/DESIGN-chatlist-badges.md)
+
+/**
+ * The reaction mark of actor on message: replaced by one with emoji, or taken away when emoji is nil. A reaction that
+ * does not count (OCTChatBadgeRules) is passed with nil, so a mark it replaced goes.
+ */
+- (void)setChatBadgeReactionOnMessage:(OCTMessageAbstract *)message
+                                actor:(NSString *)actor
+                                emoji:(nullable NSString *)emoji;
+
+/// The mention mark of message, written by author; one per message.
+- (void)addChatBadgeMentionOnMessage:(OCTMessageAbstract *)message author:(NSString *)author;
+
+- (void)removeChatBadgeMentionOfMessage:(OCTMessageAbstract *)message;
+
+- (BOOL)hasChatBadgeMentionOnMessage:(OCTMessageAbstract *)message;
+
+/**
+ * Takes the marks of a chat away: those of the messages named (nil: of every message), of kind (0: of both kinds).
+ * Seen on the screen, Mark all as read, a message the log no longer has.
+ */
+- (void)removeChatBadgesInChatWithUniqueIdentifier:(NSString *)chatUniqueIdentifier
+                          messageUniqueIdentifiers:(nullable NSArray<NSString *> *)messageUniqueIdentifiers
+                                              kind:(NSInteger)kind;
+
+/// §2.3: a key blocked takes its marks, reactions and mentions, in every chat. actor in upper case.
+- (void)removeChatBadgesOfActor:(NSString *)actor;
+
 @end

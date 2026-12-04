@@ -102,6 +102,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // KHANDAQ (0.2.64): a push preview carries a message as the chat shows it, without the reply and
         // mention markup.
         OCTPushPreview.previewTextSanitizer = { GroupMentionHelper.notificationPreviewText($0) }
+        // KHANDAQ (task 19 B): objcTox asks the app whether a group message names our key, before any message comes.
+        ChatBadgeBook.installRules()
         // KHANDAQ (names, docs/NAMES.md §3.3): objcTox refuses an own name that breaks a rule of names.
         OwnNameCheck.install()
         // KHANDAQ (task 18, X2): the preview items an earlier version kept in the app's own Keychain group move into

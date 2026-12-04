@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+#import "OCTChatBadgeRules.h"
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTPushPreview.h"
@@ -2069,6 +2070,14 @@ serialize:
     [realmManager updateObject:found withBlock:^(OCTMessageAbstract *msg) {
         msg.reactionsJSON = newJson;
     }];
+    // KHANDAQ (task 19 B): the mark of the chat list (docs/DESIGN-chatlist-badges.md §2.1): their new reaction to ours
+    // makes one, one taken back takes it; the same again (a resend) changes nothing.
+    if (isNewReaction || ! add) {
+        BOOL counts = [OCTChatBadgeRules reactionCountsOnOurs:[found isOutgoing]
+                                                       fromUs:NO
+                                                      blocked:[OCTChatBadgeRules isBlockedKey:actor]];
+        [realmManager setChatBadgeReactionOnMessage:found actor:actor emoji:(isNewReaction && counts) ? emoji : nil];
+    }
 
     if (isNewReaction && [found isOutgoing]) {
         [self postReactionOnOwnMessage:found
@@ -2109,6 +2118,14 @@ serialize:
     [realmManager updateObject:found withBlock:^(OCTMessageAbstract *msg) {
         msg.reactionsJSON = newJson;
     }];
+    // KHANDAQ (task 19 B): the mark of the chat list (docs/DESIGN-chatlist-badges.md §2.1): their new reaction to ours
+    // makes one, one taken back takes it; the same again (a resend) changes nothing.
+    if (isNewReaction || ! add) {
+        BOOL counts = [OCTChatBadgeRules reactionCountsOnOurs:[found isOutgoing]
+                                                       fromUs:NO
+                                                      blocked:[OCTChatBadgeRules isBlockedKey:actor]];
+        [realmManager setChatBadgeReactionOnMessage:found actor:actor emoji:(isNewReaction && counts) ? emoji : nil];
+    }
 
     if (isNewReaction && [found isOutgoing]) {
         [self postReactionOnOwnMessage:found

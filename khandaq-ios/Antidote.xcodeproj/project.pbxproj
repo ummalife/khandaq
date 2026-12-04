@@ -382,6 +382,7 @@
 		KQW1PINST000000000000001 /* ChatPinsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1PINST000000000000002 /* ChatPinsTests.swift */; };
 		B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR051111000000000001 /* AirConversationModelTests.swift */; };
 		B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BABS030212000000000001 /* AirAbsenceTests.swift */; };
+		KQT19B041200000000000005 /* ChatBadgesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000006 /* ChatBadgesTests.swift */; };
 		B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */; };
 		B2BAPP040312000000000001 /* AppearanceProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAPP030312000000000001 /* AppearanceProfileTests.swift */; };
 		B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */; };
@@ -554,6 +555,8 @@
 		KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */; };
 		KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */; };
 		KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000002 /* ReplyHeads.swift */; };
+		KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000004 /* ChatBadgeJumps.swift */; };
+		KQT19B041200000000000001 /* ChatBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000002 /* ChatBadges.swift */; };
 		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
 		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
@@ -1066,6 +1069,7 @@
 		KQW1PINST000000000000002 /* ChatPinsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPinsTests.swift; sourceTree = "<group>"; };
 		B2BAIR051111000000000001 /* AirConversationModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModelTests.swift; sourceTree = "<group>"; };
 		B2BABS030212000000000001 /* AirAbsenceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirAbsenceTests.swift; sourceTree = "<group>"; };
+		KQT19B041200000000000006 /* ChatBadgesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadgesTests.swift; sourceTree = "<group>"; };
 		B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppearanceCascadeTests.swift; sourceTree = "<group>"; };
 		B2BAPP030312000000000001 /* AppearanceProfileTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppearanceProfileTests.swift; sourceTree = "<group>"; };
 		B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaScreensSnapshotTest.swift; sourceTree = "<group>"; };
@@ -1211,6 +1215,8 @@
 		KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMessageEditor.swift; sourceTree = "<group>"; };
 		KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyTargetMatcher.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000002 /* ReplyHeads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyHeads.swift; sourceTree = "<group>"; };
+		KQT19B041200000000000004 /* ChatBadgeJumps.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadgeJumps.swift; sourceTree = "<group>"; };
+		KQT19B041200000000000002 /* ChatBadges.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadges.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
@@ -1355,6 +1361,7 @@
 				KQW1PINST000000000000002 /* ChatPinsTests.swift */,
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
 				B2BABS030212000000000001 /* AirAbsenceTests.swift */,
+				KQT19B041200000000000006 /* ChatBadgesTests.swift */,
 				B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */,
 				B2BAPP030312000000000001 /* AppearanceProfileTests.swift */,
 				B2BKTS030412000000000001 /* KQTypeScaleTests.swift */,
@@ -1989,6 +1996,8 @@
 				KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */,
 				KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */,
 				KQHEADS02120000000000002 /* ReplyHeads.swift */,
+				KQT19B041200000000000004 /* ChatBadgeJumps.swift */,
+				KQT19B041200000000000002 /* ChatBadges.swift */,
 				KQHEADS02120000000000004 /* ForwardHeaders.swift */,
 				KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */,
 				11B0A0131C45229500DCE001 /* ChatGroupInputViewManager.swift */,
@@ -2863,6 +2872,8 @@
 				KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */,
 				KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */,
 				KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */,
+				KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */,
+				KQT19B041200000000000001 /* ChatBadges.swift in Sources */,
 				KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */,
 				KHNDQNETLOG007A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift in Sources */,
 				KHSHRINBOX003A1B2C3D4E5F6 /* ShareInboxStorage.swift in Sources */,
@@ -2968,6 +2979,7 @@
 				KQW1PINST000000000000001 /* ChatPinsTests.swift in Sources */,
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,
 				B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */,
+				KQT19B041200000000000005 /* ChatBadgesTests.swift in Sources */,
 				B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */,
 				B2BAPP040312000000000001 /* AppearanceProfileTests.swift in Sources */,
 				B2BKTS040412000000000001 /* KQTypeScaleTests.swift in Sources */,

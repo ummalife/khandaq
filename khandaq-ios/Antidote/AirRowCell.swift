@@ -19,6 +19,8 @@ final class AirRowCell: UITableViewCell {
     private let previewLabel = UILabel()
     private let transitFlag = AirTransitFlag()
     private let unreadBadge = AirCountBadge()
+    private let reactionDisc = AirReactionDisc()
+    private let atFlag = AirAtFlag()
     /// KHANDAQ (wave 1, 30.11.2026): the pin of a row pinned at the top of the list (ChatPinsStore).
     private let pinIcon = UIImageView(image: AirIcon.image("pin"))
     private let top = UIStackView()
@@ -75,7 +77,9 @@ final class AirRowCell: UITableViewCell {
             $0.size.equalTo(KQSize.iconSmall)
         }
 
-        let flags = UIStackView(arrangedSubviews: [pinIcon, transitFlag, unreadBadge])
+        // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3, D7): transit, new reaction, `@`, unread count, pin; the
+        // pin moved from the start to the end, where it gives way to a mark or a count.
+        let flags = UIStackView(arrangedSubviews: [transitFlag, reactionDisc, atFlag, unreadBadge, pinIcon])
         flags.axis = .horizontal
         flags.alignment = .center
         flags.spacing = KQSpace.x6
@@ -186,13 +190,24 @@ final class AirRowCell: UITableViewCell {
         previewLabel.text = entry.preview
         previewLabel.textColor = entry.previewStyle == .hint ? KQColor.ink3 : KQColor.ink2
 
-        pinIcon.isHidden = entry.pinOrder == nil
         transitFlag.configure(count: entry.transitCount)
         unreadBadge.apply(.unread)
         unreadBadge.setCount(entry.unreadCount, animated: false)
+        let shown = Set(AirRowCell.flags(of: entry))
+        reactionDisc.emoji = entry.reactionEmoji
+        reactionDisc.isHidden = !shown.contains(.reaction)
+        atFlag.isHidden = !shown.contains(.mention)
+        pinIcon.isHidden = !shown.contains(.pin)
 
         accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: reach)
         accessibilityIdentifier = AirRowCell.identifier(for: entry.kind)
+    }
+
+    /// KHANDAQ (task 19 B): the flags the row shows, in their order (ChatBadgeRows.flags).
+    static func flags(of entry: AirEntry) -> [ChatBadgeRows.Flag] {
+        let reactions = (entry.reactionEmoji ?? "").isEmpty ? 0 : entry.reactionCount
+        return ChatBadgeRows.flags(transit: entry.transitCount, reactions: reactions, mentions: entry.mentionCount,
+                                   unread: entry.unreadCount, pinned: entry.pinOrder != nil)
     }
 
     /// "air.row.direct", "air.row.group", "air.row.saved" or "air.row.contact": UI tests pick a row
@@ -292,6 +307,13 @@ final class AirRowCell: UITableViewCell {
         }
         if entry.unreadCount > 0 {
             parts.append(String(localized: "air_unread_a11y", entry.unreadCount))
+        }
+        // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3): after the unread part, with their counts.
+        if entry.reactionCount > 0 {
+            parts.append(String(localized: "air_badge_reactions_a11y", entry.reactionCount))
+        }
+        if entry.mentionCount > 0 {
+            parts.append(String(localized: "air_badge_mentions_a11y", entry.mentionCount))
         }
         if !entry.timeText.isEmpty {
             parts.append(entry.timeText)

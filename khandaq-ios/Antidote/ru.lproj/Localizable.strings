@@ -898,6 +898,12 @@
 "air_delivery_seen" = "прочитано";
 "air_transit_format" = "%d в пути";
 "air_unread_a11y" = "непрочитанных: %d";
+/* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
+"air_badge_reactions_a11y" = "новых реакций: %d";
+"air_badge_mentions_a11y" = "упоминаний вас: %d";
+"air_badge_next_mention" = "Следующее упоминание, %d";
+"air_badge_next_reaction" = "Следующая реакция, %d";
+"air_badge_mark_all_read" = "Отметить все как прочитанные";
 "air_hint_request_sent" = "запрос отправлен";
 "air_hint_saved" = "только на этом устройстве";
 "air_hint_no_messages" = "сообщений пока нет";

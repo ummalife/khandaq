@@ -32,7 +32,8 @@ TEST_FILES = {
                 "khandaq-desktop/test/persistence/dbschema_test.cpp",
                 "khandaq-desktop/test/widget/airlistview_test.cpp",
                 "khandaq-desktop/test/widget/chatbadgejump_test.cpp"],
-    "ios": ["khandaq-ios/AntidoteTests/ChatBadgesTests.swift"],
+    "ios": ["khandaq-ios/AntidoteTests/ChatBadgesTests.swift",
+            "khandaq-ios/AntidoteTests/GroupPacketCopiesTests.swift"],
 }
 COUNT_CAP = 99
 FLAG_ORDER = ["transit", "reaction", "mention", "unread", "pin"]
@@ -453,22 +454,29 @@ def glues():
              "by key.",
              desktop=["aGroupKeepsTheMarksOfOurKeyUntilTheyAreSeen", "aReactionToOurTextNotLoadedIsToldAndKeptInAGroup",
                       "aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople"],
-             android=["everyChatCaseOfTheVectors", "theAppTellsTheBookWhereItStoresAndDeletes"]),
+             android=["everyChatCaseOfTheVectors", "theAppTellsTheBookWhereItStoresAndDeletes"],
+             ios=["testAReactionToOurTextIsMarkedUntilItIsTakenBack",
+                  "testAMentionOfOurKeyIsMarkedLiveAndFromTheHistoryAndAnEditTakesItOut",
+                  "testAReactionOrAMentionFromABlockedKeyMakesNoMark", "testABlockedKeyLeavesItsMarksInEveryChat"]),
         glue("store", "The marks are written with the history of the device and read back at the start as they were; "
              "the step of the database adds an empty table, so nothing is backfilled.",
              desktop=["theMarksOfTheChatListComeBackAfterARestart", "test16to17"],
              android=["theMarksOfTheChatListComeBackAfterARestart",
                       "theStepOfTheDatabaseAddsTheTableEmptyAndRunsTwiceUnharmed",
-                      "theMarksOfMessagesThatWentUntoldGoAtTheStart"]),
+                      "theMarksOfMessagesThatWentUntoldGoAtTheStart"],
+             ios=["testTheMarksOfTheChatListComeBackAfterARestart"]),
         glue("row", "The row draws the marks in their order in both directions and says them with their counts.",
              desktop=["aNewReactionIsADiscBeforeTheMentionAndTheCount", "aScreenReaderHearsWhatARowShows"],
              android=["aNewReactionIsADiscBeforeTheMentionAndTheCount", "aScreenReaderHearsWhatARowShows",
-                      "everyFlagsCaseOfTheVectors"]),
+                      "everyFlagsCaseOfTheVectors"],
+             ios=["testANewReactionIsADiscBeforeTheMentionAndTheCount", "testThePicturesOfTheRow",
+                  "testThePicturesOfTheIpadRow"]),
         glue("seen", "An entry with a mark that stands seen on the screen leaves the marks; a conversation off the "
              "screen sees nothing.",
              desktop=["anEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays", "aConversationNotInFrontSeesNothing"],
              android=["anEntrySeenOnTheScreenLeavesTheBookAndOneBelowStays", "aConversationNotInFrontSeesNothing",
-                      "halfARowOnTheScreenIsSeenAndLessIsNot", "aLookDueAsTheConversationGoesIsMadeAtOnce"]),
+                      "halfARowOnTheScreenIsSeenAndLessIsNot", "aLookDueAsTheConversationGoesIsMadeAtOnce"],
+             ios=["testAnEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays"]),
         glue("buttons", "The jump buttons go to the first of their kind and count down, stand in their order, hide in "
              "Select, and Mark all as read takes one kind; a mark whose message is gone goes.",
              desktop=["theButtonsGoToTheFirstOfTheirKindAndCountDown",
@@ -477,16 +485,19 @@ def glues():
              android=["theButtonsGoToTheFirstOfTheirKindAndCountDown", "theButtonsHideInSelectAndInASearch",
                       "markAllAsReadClearsOneKind", "aMarkWhoseMessageIsGoneIsDroppedAndTheNextIsShown",
                       "bothMessageListsCarryTheButtonsAndOpenAsTheContractSays",
-                      "aMarkOfAMessageOnTheScreenNeverShowsAButton"]),
+                      "aMarkOfAMessageOnTheScreenNeverShowsAButton"],
+             ios=["testTheButtonsGoToTheFirstOfTheirKindAndCountDown", "testThePicturesOfTheButtons"]),
         glue("open", "A chat opened from its row with nothing unread stands at its first mention, else at its first "
              "reaction.",
              desktop=["aChatOpenedWithNothingUnreadStandsAtItsFirstMention"],
              android=["aChatOpenedWithNothingUnreadStandsAtItsFirstMention",
-                      "bothMessageListsCarryTheButtonsAndOpenAsTheContractSays"]),
+                      "bothMessageListsCarryTheButtonsAndOpenAsTheContractSays"],
+             ios=["testAChatOpenedWithNothingUnreadStandsAtItsFirstMention"]),
         glue("performance", "A large group (10 000 messages, 500 unread mentions) counts from its marks alone, and the "
              "row reads its summary from memory.",
              desktop=["aLargeGroupCountsFromItsMarksAlone", "theMarksOfTheChatListComeBackAfterARestart"],
-             android=["aLargeGroupCountsFromItsMarksAlone", "aRowOfTheListReadsMemoryOnly"]),
+             android=["aLargeGroupCountsFromItsMarksAlone", "aRowOfTheListReadsMemoryOnly"],
+             ios=["testALargeGroupCountsFromItsMarksAlone"]),
     ]
 
 

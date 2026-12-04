@@ -26,6 +26,8 @@ class RunningCoordinator {
         self.theme = theme
         self.window = window
         self.toxManager = toxManager
+        // KHANDAQ (task 19 B): the marks of the chat list read from the profile once, for the list and the chats.
+        _ = ChatBadgeBook.of(toxManager.objects)
         self.pinAuthorizationCoordinator = PinAuthorizationCoordinator(theme: theme,
                                                                        submanagerObjects: toxManager.objects,
                                                                        lockOnStartup: !skipAuthorizationChallenge)
@@ -70,6 +72,8 @@ extension RunningCoordinator: ActiveSessionCoordinatorDelegate {
     func activeSessionCoordinatorDeleteProfile(_ coordinator: ActiveSessionCoordinator) {
         // KHANDAQ (QA live, F11): the groups whose leave still waits for the notice's resends are left first.
         toxManager?.groups.leavePendingGroupsNow()
+        // KHANDAQ (task 19 B): the marks of the chat list let go of the profile's Realm before it goes.
+        ChatBadgeBook.forget()
         delegate?.runningCoordinatorDeleteProfile(self)
     }
 
@@ -98,6 +102,7 @@ extension RunningCoordinator {
         let session = activeSessionCoordinator
         activeSessionCoordinator = nil
         session?.shutdownForToxRestart()
+        ChatBadgeBook.forget()
         toxManager = nil
     }
 
@@ -147,6 +152,7 @@ private extension RunningCoordinator {
         // KHANDAQ (QA live, F11): a logout (also the way to another profile) leaves the groups whose leave still
         // waits for the notice's resends and saves the profile without them.
         toxManager?.groups.leavePendingGroupsNow()
+        ChatBadgeBook.forget()
         delegate?.runningCoordinatorDidLogout(self, importToxProfileFromURL: url)
     }
 }

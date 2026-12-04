@@ -1717,7 +1717,12 @@
      "aReactionToOurTextNotLoadedIsToldAndKeptInAGroup",
      "aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople"
     ],
-    "ios": []
+    "ios": [
+     "testAReactionToOurTextIsMarkedUntilItIsTakenBack",
+     "testAMentionOfOurKeyIsMarkedLiveAndFromTheHistoryAndAnEditTakesItOut",
+     "testAReactionOrAMentionFromABlockedKeyMakesNoMark",
+     "testABlockedKeyLeavesItsMarksInEveryChat"
+    ]
    }
   },
   {
@@ -1733,7 +1738,9 @@
      "theMarksOfTheChatListComeBackAfterARestart",
      "test16to17"
     ],
-    "ios": []
+    "ios": [
+     "testTheMarksOfTheChatListComeBackAfterARestart"
+    ]
    }
   },
   {
@@ -1749,7 +1756,11 @@
      "aNewReactionIsADiscBeforeTheMentionAndTheCount",
      "aScreenReaderHearsWhatARowShows"
     ],
-    "ios": []
+    "ios": [
+     "testANewReactionIsADiscBeforeTheMentionAndTheCount",
+     "testThePicturesOfTheRow",
+     "testThePicturesOfTheIpadRow"
+    ]
    }
   },
   {
@@ -1766,7 +1777,9 @@
      "anEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays",
      "aConversationNotInFrontSeesNothing"
     ],
-    "ios": []
+    "ios": [
+     "testAnEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays"
+    ]
    }
   },
   {
@@ -1787,7 +1800,10 @@
      "markAllReadTakesItsKindAlone",
      "aMarkWhoseMessageIsGoneLeavesTheButton"
     ],
-    "ios": []
+    "ios": [
+     "testTheButtonsGoToTheFirstOfTheirKindAndCountDown",
+     "testThePicturesOfTheButtons"
+    ]
    }
   },
   {
@@ -1801,7 +1817,9 @@
     "desktop": [
      "aChatOpenedWithNothingUnreadStandsAtItsFirstMention"
     ],
-    "ios": []
+    "ios": [
+     "testAChatOpenedWithNothingUnreadStandsAtItsFirstMention"
+    ]
    }
   },
   {
@@ -1816,7 +1834,9 @@
      "aLargeGroupCountsFromItsMarksAlone",
      "theMarksOfTheChatListComeBackAfterARestart"
     ],
-    "ios": []
+    "ios": [
+     "testALargeGroupCountsFromItsMarksAlone"
+    ]
    }
   }
  ],
@@ -1836,7 +1856,8 @@
    "khandaq-desktop/test/widget/chatbadgejump_test.cpp"
   ],
   "ios": [
-   "khandaq-ios/AntidoteTests/ChatBadgesTests.swift"
+   "khandaq-ios/AntidoteTests/ChatBadgesTests.swift",
+   "khandaq-ios/AntidoteTests/GroupPacketCopiesTests.swift"
   ]
  }
 }

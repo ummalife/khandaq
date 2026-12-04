@@ -848,6 +848,15 @@
 "settings_line_normal" = "عادي";
 "settings_line_relaxed" = "واسع";
 "settings_text_default" = "الافتراضي";
+"settings_font_per_script" = "الخط لكل كتابة";
+"settings_font_latin" = "اللاتينية والسيريلية";
+"settings_font_arabic" = "العربية";
+"settings_font_plex" = "Plex";
+"settings_font_naskh" = "النسخ";
+"settings_font_system" = "النظام";
+"settings_font_plex_spoken" = "IBM Plex";
+"settings_font_naskh_spoken" = "خط النسخ";
+"settings_font_system_spoken" = "خط النظام";
 "settings_text_preview" = "معاينة";
 "settings_theme_system" = "حسب النظام";
 "settings_theme_light" = "فاتح";

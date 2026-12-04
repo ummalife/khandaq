@@ -300,19 +300,21 @@ enum KQFont {
 
     /// A role at its default size whatever the person's text size, with the cascade of the others: the words
     /// of a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row)
-    /// keep their size as its glyphs do (design/DESIGN.md, Typography).
-    static func unscaled(_ role: KQFontRole, weight: Int? = nil) -> UIFont {
+    /// keep their size as its glyphs do (design/DESIGN.md, Typography). Message text names the person's faces
+    /// for Latin and Arabic (`chain`); our own words keep Plex.
+    static func unscaled(_ role: KQFontRole, weight: Int? = nil, latin: String = "plex", arabic: String = "plex") -> UIFont {
         let base = spec(role)
         let variant = Spec(family: base.family, weight: weight ?? base.weight, size: base.size, lineHeight: base.lineHeight, style: base.style)
-        return bundled(variant) ?? system(variant)
+        return bundled(variant, latin: latin, arabic: arabic) ?? system(variant)
     }
 
-    /// A role at a weight for an interface language and a choice for Arabic ("plex", "naskh" or
-    /// "system"), whatever the app's own language is: the tests of the cascade read it.
-    static func font(_ role: KQFontRole, weight: Int, language: String, arabic: String) -> UIFont {
+    /// A role at a weight for an interface language, a choice for Latin ("plex" or "system") and one for
+    /// Arabic ("plex", "naskh" or "system"), whatever the app's own language is: the tests of the cascade
+    /// read it.
+    static func font(_ role: KQFontRole, weight: Int, language: String, latin: String = "plex", arabic: String) -> UIFont {
         let base = spec(role)
         let variant = Spec(family: base.family, weight: weight, size: base.size, lineHeight: base.lineHeight, style: base.style)
-        let font = bundled(variant, language: language, arabic: arabic) ?? system(variant)
+        let font = bundled(variant, language: language, latin: latin, arabic: arabic) ?? system(variant)
         return UIFontMetrics(forTextStyle: variant.style).scaledFont(for: font)
     }
 
@@ -335,9 +337,17 @@ enum KQFont {
     /// tokens.json cascade.arabic-first: an interface in one of these languages puts the Arabic face first.
     static let arabicFirst: Set<String> = ["ar", "fa", "ur"]
 
-    /// The faces of people's words in order, the system's last (tokens.json cascade.chains): the person's
-    /// choice for Arabic (plex, naskh, system), ordered by the interface language.
-    static func chain(arabic: String, language: String) -> [String] {
+    /// The faces of people's words in order, the system's last (tokens.json cascade): the person's choice for
+    /// Arabic (plex, naskh, system), ordered by the interface language (chains); with the system's face for
+    /// Latin and Cyrillic, ui, the system's interface face, first in every language (latin-system).
+    static func chain(latin: String = "plex", arabic: String, language: String) -> [String] {
+        if latin == "system" {
+            switch arabic {
+                case "naskh": return ["ui", "naskh", "arabic", "system"]
+                case "system": return ["ui", "system"]
+                default: return ["ui", "arabic", "system"]
+            }
+        }
         let first = arabicFirst.contains(language)
         switch arabic {
             case "naskh": return first ? ["naskh", "arabic", "text", "system"] : ["text", "naskh", "arabic", "system"]
@@ -350,28 +360,38 @@ enum KQFont {
     private static var cascades: [String: UIFontDescriptor] = [:]
 
     /// A bundled face; for text, the first face of the chain the app carries with the others after it
-    /// in its cascade list, then the system's. The descriptor is built once per chain and weight.
-    private static func bundled(_ spec: Spec, language: String = AppLanguage.current, arabic: String = "plex") -> UIFont? {
+    /// in its cascade list, then the system's; ui is the system's face of the weight, with the faces of the
+    /// chain after it in its cascade list. The descriptor is built once per chain and weight.
+    private static func bundled(_ spec: Spec, language: String = AppLanguage.current, latin: String = "plex",
+                                arabic: String = "plex") -> UIFont? {
         guard spec.family == "text" else {
             return postScriptName(family: spec.family, weight: spec.weight).flatMap { UIFont(name: $0, size: spec.size) }
         }
-        let key = "\(arabic)/\(arabicFirst.contains(language))/\(spec.weight)"
+        let faces = chain(latin: latin, arabic: arabic, language: language)
+        let key = "\(faces.joined(separator: ","))/\(spec.weight)"
         cascadeLock.lock()
         defer { cascadeLock.unlock() }
         if let descriptor = cascades[key] {
             return UIFont(descriptor: descriptor, size: spec.size)
         }
-        let names = chain(arabic: arabic, language: language).compactMap { face -> String? in
+        let names = faces.compactMap { face -> String? in
             guard let name = postScriptName(family: face, weight: spec.weight), UIFont(name: name, size: spec.size) != nil else {
                 return nil
             }
             return name
         }
-        guard let first = names.first else {
-            return nil
+        let descriptor: UIFontDescriptor
+        if faces.first == "ui" {
+            let fallbacks = names.map { UIFontDescriptor(fontAttributes: [.name: $0]) }
+            descriptor = UIFont.systemFont(ofSize: spec.size, weight: systemWeight(spec.weight)).fontDescriptor
+                .addingAttributes([.cascadeList: fallbacks])
+        } else {
+            guard let first = names.first else {
+                return nil
+            }
+            let fallbacks = names.dropFirst().map { UIFontDescriptor(fontAttributes: [.name: $0]) }
+            descriptor = UIFontDescriptor(fontAttributes: [.name: first, .cascadeList: Array(fallbacks)])
         }
-        let fallbacks = names.dropFirst().map { UIFontDescriptor(fontAttributes: [.name: $0]) }
-        let descriptor = UIFontDescriptor(fontAttributes: [.name: first, .cascadeList: Array(fallbacks)])
         cascades[key] = descriptor
         return UIFont(descriptor: descriptor, size: spec.size)
     }

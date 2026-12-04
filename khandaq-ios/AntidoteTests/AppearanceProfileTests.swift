@@ -102,6 +102,35 @@ final class AppearanceProfileTests: XCTestCase {
         XCTAssertNotNil(type["families"])
     }
 
+    func testTheFacesPerScriptBelongToTheProfileAndKeepWhatANewerVersionWrote() throws {
+        // KHANDAQ (task 16, stage 4): `type.families` holds the face of Latin and Cyrillic and that of Arabic.
+        var stored: String?
+        ThemeAppearance.openProfile(stored: nil, before: .system) { stored = $0 }
+        XCTAssertEqual(ThemeAppearance.text.latin, "plex")
+        XCTAssertEqual(ThemeAppearance.text.arabic, "plex")
+        ThemeAppearance.chooseText(AppearanceText(latin: "system", arabic: "naskh"), announce: false)
+        ThemeAppearance.closeProfile()
+        XCTAssertEqual(ThemeAppearance.text, AppearanceText(), "the sign-in shows no profile's faces")
+        ThemeAppearance.openProfile(stored: stored, before: .system) { _ in }
+        XCTAssertEqual(ThemeAppearance.text, AppearanceText(latin: "system", arabic: "naskh"))
+        ThemeAppearance.closeProfile()
+
+        // A face not known here reads as Plex and stays stored; the families of a newer version stay.
+        let newer = #"{"format":"khandaq-appearance","version":3,"type":{"families":{"latin":"serif","arabic":"naskh","#
+            + #""cjk":"noto"}}}"#
+        var document = try XCTUnwrap(AppearanceDocument(json: newer))
+        XCTAssertEqual(document.text.latin, "plex")
+        XCTAssertEqual(document.text.arabic, "naskh")
+        var text = document.text
+        text.arabic = "system"
+        document.text = text
+        let type = try XCTUnwrap(document.object["type"] as? [String: Any])
+        let families = try XCTUnwrap(type["families"] as? [String: Any])
+        XCTAssertEqual(families["arabic"] as? String, "system")
+        XCTAssertEqual(families["latin"] as? String, "serif", "a face not chosen again stays as a newer version wrote it")
+        XCTAssertEqual(families["cjk"] as? String, "noto")
+    }
+
     func testWhatANewerVersionWroteIsKept() throws {
         let newer = "{\"format\": \"khandaq-appearance\", \"version\": 3, \"mode\": \"dusk\", \"theme\": \"sand\", "
             + "\"chats\": {\"0A1B\": {\"kind\": \"solid\"}}}"

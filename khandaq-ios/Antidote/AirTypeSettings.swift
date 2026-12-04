@@ -5,7 +5,8 @@
 import UIKit
 
 /// KHANDAQ (task 16, stage 4): the text settings of Settings > Appearance (design/DESIGN.md, "Font settings"): the
-/// size of message text (five presets and an exact size), Heavier, the line spacing and Default, over a preview of a
+/// size of message text (five presets and an exact size), Heavier, the face per script (Latin and Cyrillic: Plex or
+/// the system's; Arabic: Plex, Naskh or the system's), the line spacing and Default, over a preview of a
 /// conversation drawn by the real bubbles. A choice is saved into the open profile and makes the interface again in it
 /// (ThemeAppearance.chooseText), as a new theme does.
 final class AirTypeSettings {
@@ -39,6 +40,22 @@ final class AirTypeSettings {
                  String(localized: "settings_line_relaxed")],
         identifiers: AirTypeSettings.spacings.map { "settings.line-spacing.\($0.rawValue)" },
         selectedIndex: AirTypeSettings.spacings.firstIndex(of: ThemeAppearance.text.spacing) ?? 1)
+    private(set) lazy var latinControl = AirSegmentedControl(
+        label: String(localized: "settings_font_latin"),
+        titles: [String(localized: "settings_font_plex"), String(localized: "settings_font_system")],
+        identifiers: AppearanceText.latinFaces.map { "settings.font-latin.\($0)" },
+        selectedIndex: AppearanceText.latinFaces.firstIndex(of: ThemeAppearance.text.latin) ?? 0,
+        spokenTitles: AirTypeSettings.spokenFaceTitles(AppearanceText.latinFaces))
+    private(set) lazy var arabicControl = AirSegmentedControl(
+        label: String(localized: "settings_font_arabic"),
+        titles: [String(localized: "settings_font_plex"), String(localized: "settings_font_naskh"),
+                 String(localized: "settings_font_system")],
+        identifiers: AppearanceText.arabicFaces.map { "settings.font-arabic.\($0)" },
+        selectedIndex: AppearanceText.arabicFaces.firstIndex(of: ThemeAppearance.text.arabic) ?? 0,
+        spokenTitles: AirTypeSettings.spokenFaceTitles(AppearanceText.arabicFaces))
+    /// The names of the two choices of a face over their controls; VoiceOver hears each as its control's label.
+    let latinCaption = AirTypeSettings.caption(String(localized: "settings_font_latin"))
+    let arabicCaption = AirTypeSettings.caption(String(localized: "settings_font_arabic"))
     let defaultRow = AirSettingRow(title: String(localized: "settings_text_default"), opens: false)
     let preview = AirTypePreview()
 
@@ -48,7 +65,22 @@ final class AirTypeSettings {
     /// The sections of the settings, each its heading and its views in their order.
     var sections: [(title: String, views: [UIView])] {
         return [(String(localized: "settings_message_size"), [preview, sizeControl, exactRow, heavierRow]),
+                (String(localized: "settings_font_per_script"), [latinCaption, latinControl, arabicCaption, arabicControl]),
                 (String(localized: "settings_line_spacing"), [spacingControl, defaultRow])]
+    }
+
+    private static func caption(_ text: String) -> UILabel {
+        let label = AirKit.body(text)
+        label.isAccessibilityElement = false
+        return label
+    }
+
+    /// What VoiceOver says of each face: its full name, or "System font".
+    static func spokenFaceTitles(_ faces: [String]) -> [String] {
+        let spoken = ["plex": String(localized: "settings_font_plex_spoken"),
+                      "naskh": String(localized: "settings_font_naskh_spoken"),
+                      "system": String(localized: "settings_font_system_spoken")]
+        return faces.map { spoken[$0] ?? $0 }
     }
 
     init() {
@@ -65,6 +97,10 @@ final class AirTypeSettings {
         exactStepper.addTarget(target, action: #selector(Target.exactChosen), for: .valueChanged)
         exactRow.setAccessory(exactStepper)
         exactRow.accessibilityIdentifier = "settings.message-size.exact-row"
+        latinControl.accessibilityIdentifier = "settings.font-latin"
+        latinControl.addTarget(target, action: #selector(Target.latinChosen), for: .valueChanged)
+        arabicControl.accessibilityIdentifier = "settings.font-arabic"
+        arabicControl.addTarget(target, action: #selector(Target.arabicChosen), for: .valueChanged)
         spacingControl.accessibilityIdentifier = "settings.line-spacing"
         spacingControl.addTarget(target, action: #selector(Target.spacingChosen), for: .valueChanged)
         defaultRow.accessibilityIdentifier = "settings.text-default"
@@ -112,6 +148,20 @@ final class AirTypeSettings {
                 return
             }
             owner.choose { $0.spacing = AirTypeSettings.spacings[owner.spacingControl.selectedIndex] }
+        }
+
+        @objc func latinChosen() {
+            guard let owner = owner, owner.latinControl.selectedIndex >= 0 else {
+                return
+            }
+            owner.choose { $0.latin = AppearanceText.latinFaces[owner.latinControl.selectedIndex] }
+        }
+
+        @objc func arabicChosen() {
+            guard let owner = owner, owner.arabicControl.selectedIndex >= 0 else {
+                return
+            }
+            owner.choose { $0.arabic = AppearanceText.arabicFaces[owner.arabicControl.selectedIndex] }
         }
 
         @objc func defaultChosen() {

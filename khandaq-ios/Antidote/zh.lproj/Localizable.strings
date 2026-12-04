@@ -848,6 +848,15 @@
 "settings_line_normal" = "标准";
 "settings_line_relaxed" = "宽松";
 "settings_text_default" = "默认";
+"settings_font_per_script" = "按文字设置字体";
+"settings_font_latin" = "拉丁文和西里尔文";
+"settings_font_arabic" = "阿拉伯文";
+"settings_font_plex" = "Plex";
+"settings_font_naskh" = "Naskh";
+"settings_font_system" = "系统";
+"settings_font_plex_spoken" = "IBM Plex";
+"settings_font_naskh_spoken" = "Noto Naskh";
+"settings_font_system_spoken" = "系统字体";
 "settings_text_preview" = "预览";
 "settings_theme_system" = "跟随系统";
 "settings_theme_light" = "浅色";

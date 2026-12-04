@@ -2412,7 +2412,10 @@ Chats (03.12.2026).
   system's Bold Text turns Heavier on by itself and leaves the saved choice as it is. A choice makes the interface
   again, as a new theme does. The exact size is a stepper of 5 % steps beside the five presets. The app carries
   Noto Naskh Arabic, Regular and SemiBold, with its OFL beside them (`build.py` copies a font of `cascade.optional`
-  that names iOS and registers it in `UIAppFonts`); the row that chooses it comes with the face per script.
+  that names iOS and registers it in `UIAppFonts`). "Font per script" sets `type.families`: Latin and Cyrillic Plex
+  or System, Arabic Plex, Naskh or System, each named in full by VoiceOver; message text takes them
+  (`KQFont.chain`, `latin-system` of the cascade), our own words, the quote's name and the times stay Plex. `ui` is
+  the system font of the weight with the faces of the chain in its cascade list.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: a chosen system font becomes our
   family for its script, its pixel size the nearest message size (by Sizes, against 14.5 px at M); the interface

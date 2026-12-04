@@ -153,6 +153,70 @@ final class KQTypeScaleTests: XCTestCase {
         XCTAssertEqual(segments.map { $0.accessibilityTraits & UIAccessibilityTraitSelected != 0 }, [false, false, true, false, false])
     }
 
+    func testMessageTextTakesThePersonsFacesAndOurWordsKeepPlex() throws {
+        // KHANDAQ (task 16, stage 4): the face per script is for people's words (tokens.json cascade).
+        let usual = UITraitCollection(preferredContentSizeCategory: .large)
+        func cascade(_ font: UIFont) -> [String] {
+            return (font.fontDescriptor.object(forKey: .cascadeList) as? [UIFontDescriptor] ?? [])
+                .compactMap { $0.object(forKey: .name) as? String }
+        }
+        let plex = KQTypeScale.messageFont(AppearanceText(), traits: usual)
+        XCTAssertTrue(plex.fontName.hasPrefix("IBMPlexSans") && !plex.fontName.hasPrefix("IBMPlexSansArabic"), plex.fontName)
+        XCTAssertEqual(cascade(plex), ["IBMPlexSansArabic"])
+        let naskh = KQTypeScale.messageFont(AppearanceText(arabic: "naskh"), traits: usual)
+        XCTAssertTrue(naskh.fontName.hasPrefix("IBMPlexSans"), naskh.fontName)
+        XCTAssertEqual(cascade(naskh), ["NotoNaskhArabic-Regular", "IBMPlexSansArabic"])
+        let system = KQTypeScale.messageFont(AppearanceText(latin: "system", arabic: "naskh"), traits: usual)
+        XCTAssertTrue(system.fontName.hasPrefix(".SFUI"), system.fontName)
+        XCTAssertEqual(cascade(system), ["NotoNaskhArabic-Regular", "IBMPlexSansArabic"])
+        XCTAssertEqual(system.pointSize, plex.pointSize, "the face changes, not the size")
+        let both = KQTypeScale.messageFont(AppearanceText(latin: "system", arabic: "system"), traits: usual)
+        XCTAssertTrue(both.fontName.hasPrefix(".SFUI"), both.fontName)
+        XCTAssertEqual(cascade(both), [])
+
+        ThemeAppearance.openProfile(stored: nil, before: .system) { _ in }
+        defer { ThemeAppearance.closeProfile() }
+        ThemeAppearance.chooseText(AppearanceText(latin: "system", arabic: "naskh"), announce: false)
+        XCTAssertTrue(KQTypeScale.messageFont(ThemeAppearance.text, traits: usual).fontName.hasPrefix(".SFUI"))
+        XCTAssertTrue(KQFont.font(.body).fontName.hasPrefix("IBMPlexSans"), "our own words stay Plex")
+        XCTAssertEqual(cascade(KQFont.unscaled(.body)), ["IBMPlexSansArabic"])
+    }
+
+    func testVoiceOverSaysTheFacesInFullAndWhichIsChosen() {
+        // KHANDAQ (task 16, stage 4): Plex, Naskh and System are said as the faces they are, in every language.
+        for language in ["en", "ru", "ar", "zh"] {
+            let path = Bundle(for: AirTypeSettings.self).path(forResource: language, ofType: "lproj")
+            let bundle = path.flatMap(Bundle.init(path:))
+            let keys = ["settings_font_per_script", "settings_font_latin", "settings_font_arabic", "settings_font_plex",
+                        "settings_font_naskh", "settings_font_system", "settings_font_plex_spoken",
+                        "settings_font_naskh_spoken", "settings_font_system_spoken"]
+            let words = keys.map { bundle?.localizedString(forKey: $0, value: nil, table: nil) ?? $0 }
+            XCTAssertFalse(words.contains { $0.hasPrefix("settings_") }, language)
+        }
+        XCTAssertEqual(AirTypeSettings.spokenFaceTitles(AppearanceText.arabicFaces).count, 3)
+        ThemeAppearance.openProfile(stored: nil, before: .system) { _ in }
+        defer { ThemeAppearance.closeProfile() }
+        ThemeAppearance.chooseText(AppearanceText(arabic: "naskh"), announce: false)
+        let settings = AirTypeSettings()
+        func segments(of control: UIView, prefix: String) -> [UIView] {
+            var found: [UIView] = []
+            func collect(_ view: UIView) {
+                if let id = view.accessibilityIdentifier, id.hasPrefix(prefix) {
+                    found.append(view)
+                }
+                view.subviews.forEach(collect)
+            }
+            collect(control)
+            return found
+        }
+        let latin = segments(of: settings.latinControl, prefix: "settings.font-latin.")
+        let arabic = segments(of: settings.arabicControl, prefix: "settings.font-arabic.")
+        XCTAssertEqual(latin.map { $0.accessibilityLabel ?? "" }, AirTypeSettings.spokenFaceTitles(AppearanceText.latinFaces))
+        XCTAssertEqual(arabic.map { $0.accessibilityLabel ?? "" }, AirTypeSettings.spokenFaceTitles(AppearanceText.arabicFaces))
+        XCTAssertEqual(latin.map { $0.accessibilityTraits & UIAccessibilityTraitSelected != 0 }, [true, false])
+        XCTAssertEqual(arabic.map { $0.accessibilityTraits & UIAccessibilityTraitSelected != 0 }, [false, true, false])
+    }
+
     func testTheExactSizeIsWrittenAsTheAppsLanguageWritesIt() {
         // Not as the phone's region writes it ("%100" in a Turkish region under an English interface).
         XCTAssertEqual(AirTypeSettings.percent(1, language: "en"), "100%")

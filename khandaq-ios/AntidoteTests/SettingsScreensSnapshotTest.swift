@@ -80,15 +80,15 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testAppearance() {
         let controller = AirAppearanceController()
-        // Tall enough for the text settings and their preview (task 16, stage 4).
-        host(controller, size: CGSize(width: 390, height: 900), style: .light)
+        // Tall enough for the text settings, the faces per script and their preview (task 16, stage 4).
+        host(controller, size: CGSize(width: 390, height: 1100), style: .light)
         verifyView(controller.view)
     }
 
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 960), style: .dark)
+        host(controller, size: CGSize(width: width, height: 1180), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")
@@ -125,6 +125,27 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         preview.layoutIfNeeded()
         XCTAssertEqual(preview.traitCollection.preferredContentSizeCategory, .accessibilityExtraExtraExtraLarge)
         FBSnapshotVerifyView(preview, identifier: "largest")
+    }
+
+    /// KHANDAQ (task 16, stage 4): the preview in the system's face for Latin and Cyrillic and Naskh for Arabic: the
+    /// English and the Russian in the system's face, the Arabic with its marks in Naskh, our own words (the name in
+    /// the quote, the times) still Plex.
+    func testTheTextPreviewInTheSystemsLatinAndNaskh() {
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        defer { ThemeAppearance.closeProfile() }
+        ThemeAppearance.chooseText(AppearanceText(latin: "system", arabic: "naskh"), announce: false)
+        let shown = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 600))
+        shown.overrideUserInterfaceStyle = .light
+        shown.isHidden = false
+        defer { shown.isHidden = true }
+        let preview = AirTypePreview()
+        shown.addSubview(preview)
+        preview.fill()
+        let size = preview.sizeThatFits(CGSize(width: 375, height: CGFloat.greatestFiniteMagnitude))
+        preview.frame = CGRect(origin: .zero, size: size)
+        preview.backgroundColor = KQColor.bg
+        preview.layoutIfNeeded()
+        FBSnapshotVerifyView(preview, identifier: "system-naskh")
     }
 
     func testNotifications() {

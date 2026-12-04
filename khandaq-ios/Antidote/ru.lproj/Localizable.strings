@@ -861,6 +861,15 @@
 "settings_line_normal" = "Обычный";
 "settings_line_relaxed" = "Свободный";
 "settings_text_default" = "По умолчанию";
+"settings_font_per_script" = "Шрифт для письменности";
+"settings_font_latin" = "Латиница и кириллица";
+"settings_font_arabic" = "Арабское письмо";
+"settings_font_plex" = "Plex";
+"settings_font_naskh" = "Насх";
+"settings_font_system" = "Системный";
+"settings_font_plex_spoken" = "IBM Plex";
+"settings_font_naskh_spoken" = "Noto Naskh";
+"settings_font_system_spoken" = "Системный шрифт";
 "settings_text_preview" = "Как это выглядит";
 "settings_theme_system" = "Как в системе";
 "settings_theme_light" = "Светлая";

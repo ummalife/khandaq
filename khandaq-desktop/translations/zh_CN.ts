@@ -2623,6 +2623,11 @@
         <translation>重新下载</translation>
     </message>
     <message>
+        <source>%1 did not send it again. It may no longer be on their device.</source>
+        <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
+        <translation>%1 没有再次发送此文件。它可能已不在对方的设备上。</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>未接收 %1 的文件：上限为 %2</translation>

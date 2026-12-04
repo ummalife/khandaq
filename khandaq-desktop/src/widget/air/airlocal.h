@@ -267,10 +267,13 @@ public:
     void unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId);
     /**
      * KHANDAQ (inbox #106): a file of ours the person cancelled while it went into a group, under
-     * its fileEntryKey: nothing of it goes to a member who asks later (Air::LocalStore).
+     * its fileEntryKey: nothing of it goes to a member who asks later (Air::LocalStore). Between
+     * two people too: an ask for it again is not answered (docs/LARGE-FILES.md section 10), until
+     * it is sent again (clearSendCancelled).
      */
     bool isSendCancelled(const QString& key) const;
     void markSendCancelled(const QString& key);
+    void clearSendCancelled(const QString& key);
     /**
      * KHANDAQ (26.11.2026): a private message of a group that its feed shows, under its
      * textEntryKey; written at once, as the entry it marks is.

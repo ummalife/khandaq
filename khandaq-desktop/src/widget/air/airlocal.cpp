@@ -603,6 +603,13 @@ void AirLocal::markSendCancelled(const QString& key)
     }
 }
 
+void AirLocal::clearSendCancelled(const QString& key)
+{
+    if (store.clearSendCancelled(key)) {
+        saveLater.start();
+    }
+}
+
 Air::PrivateEntry AirLocal::privateEntry(const QString& key) const
 {
     return store.privateEntry(key);

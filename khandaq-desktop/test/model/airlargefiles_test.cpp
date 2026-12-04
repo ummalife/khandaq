@@ -117,6 +117,8 @@ private slots:
     void groupFilesStayAtTheV1CapWhileV2SendingIsOff();
     void aCancelAtOnceOfALargeFileIsTheirLimit();
     void aComputerTakesByItselfWhatItsChoiceAllows();
+    void aPersonAsksForAFileAgain();
+    void anAskForAFileAgainWaitsForItsPerson();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -433,6 +435,114 @@ void TestAirLargeFiles::aComputerTakesByItselfWhatItsChoiceAllows()
     QCOMPARE(computerAutoDownload(Air::AttachmentMode::Never, 0, voiceAutoBytes + 1, true, false),
              AutoDownload::Tap);
     QCOMPARE(voiceAutoBytes, Air::voiceNoteByItselfBytes);
+}
+
+/**
+ * KHANDAQ (inbox #106, section 10): the ask for a file again, what the sender answers and how
+ * often, against the vectors reofferPacket, reofferParse, reofferServes and reofferBudget.
+ */
+void TestAirLargeFiles::aPersonAsksForAFileAgain()
+{
+    const QJsonObject all = vectors();
+    const QJsonObject constants = all.value(QStringLiteral("constants")).toObject();
+    QCOMPARE(numberIn(constants, QStringLiteral("reofferPacketId")),
+             static_cast<qint64>(reofferPacketId));
+    QCOMPARE(numberIn(constants, QStringLiteral("reofferFileGapMs")), reofferFileGapMs);
+    QCOMPARE(numberIn(constants, QStringLiteral("reofferWindowMs")), reofferWindowMs);
+    QCOMPARE(numberIn(constants, QStringLiteral("reofferWindowMax")),
+             static_cast<qint64>(reofferWindowMax));
+    QCOMPARE(numberIn(constants, QStringLiteral("reofferWaitMs")), reofferWaitMs);
+
+    const QJsonObject packet = all.value(QStringLiteral("reofferPacket")).toObject();
+    const QByteArray fileId =
+        QByteArray::fromHex(packet.value(QStringLiteral("fileIdHex")).toString().toLatin1());
+    QCOMPARE(reofferPacket(fileId).toHex(),
+             packet.value(QStringLiteral("expectHex")).toString().toLatin1());
+    QVERIFY(reofferPacket(fileId.left(31)).isEmpty());
+
+    const QJsonArray parses = cases(QStringLiteral("reofferParse"));
+    QVERIFY(!parses.isEmpty());
+    for (const QJsonValue& row : parses) {
+        const QJsonObject c = row.toObject();
+        const QByteArray bytes =
+            QByteArray::fromHex(c.value(QStringLiteral("hex")).toString().toLatin1());
+        const QByteArray got = parseReoffer(reinterpret_cast<const uint8_t*>(bytes.constData()),
+                                            static_cast<size_t>(bytes.size()));
+        const QJsonValue expect = c.value(QStringLiteral("expect"));
+        QCOMPARE(got.toHex(), expect.isNull() ? QByteArray() : expect.toString().toLatin1());
+    }
+
+    const QJsonArray serves = cases(QStringLiteral("reofferServes"));
+    QVERIFY(serves.size() >= 7);
+    for (const QJsonValue& row : serves) {
+        const QJsonObject c = row.toObject();
+        const auto flag = [&c](const char* name) { return c.value(QLatin1String(name)).toBool(); };
+        QCOMPARE(reofferServes(flag("offeredToThem"), flag("here"), flag("same"),
+                               flag("cancelledHere"), flag("friend"), flag("deletedHere")),
+                 flag("expect"));
+    }
+
+    const QJsonArray budgets = cases(QStringLiteral("reofferBudget"));
+    QVERIFY(!budgets.isEmpty());
+    for (const QJsonValue& row : budgets) {
+        const QJsonObject c = row.toObject();
+        ReofferBudget budget;
+        QJsonArray answers;
+        for (const QJsonValue& event : c.value(QStringLiteral("events")).toArray()) {
+            const QJsonArray e = event.toArray();
+            answers.append(budget.answer(e.at(1).toString().toUtf8(),
+                                         static_cast<qint64>(e.at(0).toDouble())));
+        }
+        QCOMPARE(answers, c.value(QStringLiteral("expect")).toArray());
+    }
+}
+
+/**
+ * KHANDAQ (inbox #106, section 10): the asker's side. An ask goes once, while its person is online;
+ * one no offer answered in reofferWaitMs is said once; an offer of it later is still taken; a tap
+ * asks once more.
+ */
+void TestAirLargeFiles::anAskForAFileAgainWaitsForItsPerson()
+{
+    const QByteArray video(32, '\x0a');
+    const QByteArray photo(32, '\x0b');
+    ReofferAsks asks;
+    QVERIFY(asks.isEmpty());
+    asks.ask(video);
+    asks.ask(photo);
+    // The person is away: nothing went, and nothing is said however long it waits.
+    QCOMPARE(asks.due(), (QVector<QByteArray>{video, photo}));
+    QVERIFY(asks.unanswered(10 * reofferWaitMs).isEmpty());
+
+    // Both went at 1000; the photo is offered before the wait ends, the video is not.
+    asks.went(video, 1000);
+    asks.went(photo, 1000);
+    QVERIFY(asks.due().isEmpty());
+    QVERIFY(asks.take(photo));
+    QVERIFY(!asks.take(photo));
+    QVERIFY(asks.unanswered(1000 + reofferWaitMs - 1).isEmpty());
+    QCOMPARE(asks.unanswered(1000 + reofferWaitMs), QVector<QByteArray>{video});
+    // Said once; an offer of it later is still taken.
+    QVERIFY(asks.unanswered(1000 + 2 * reofferWaitMs).isEmpty());
+    QVERIFY(!asks.isEmpty());
+
+    // A tap asks once more, and its wait starts again.
+    asks.ask(video);
+    QCOMPARE(asks.due(), QVector<QByteArray>{video});
+    asks.went(video, 100000);
+    QVERIFY(asks.unanswered(100000 + reofferWaitMs - 1).isEmpty());
+    QCOMPARE(asks.unanswered(100000 + reofferWaitMs), QVector<QByteArray>{video});
+    QVERIFY(asks.take(video));
+    QVERIFY(asks.isEmpty());
+
+    // A bound: past the limit the oldest ask goes.
+    for (int i = 0; i <= ReofferAsks::limit; ++i) {
+        asks.ask(QByteArray(31, '\x01') + static_cast<char>(i));
+    }
+    // A copy of the limit: QCOMPARE takes a reference, which the constant of the class has no storage for.
+    QCOMPARE(asks.due().size(), static_cast<int>(ReofferAsks::limit));
+    QVERIFY(!asks.take(QByteArray(31, '\x01') + static_cast<char>(0)));
+    QVERIFY(asks.take(QByteArray(31, '\x01') + static_cast<char>(ReofferAsks::limit)));
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

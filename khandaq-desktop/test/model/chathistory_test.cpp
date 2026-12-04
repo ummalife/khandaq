@@ -439,6 +439,7 @@ private slots:
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
     void ourTextAStartSendsAgainIsFirstHandOnceItGoes();
     void aFileOfTheHistoryStandsAtItsOwnTime();
+    void ourOldFileOfferedAgainMovesItsEntry();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -2917,6 +2918,49 @@ void TestChatHistory::aFileOfTheHistoryStandsAtItsOwnTime()
         QVERIFY(order.standsBefore(older, fileEntry));
         QVERIFY(order.standsBefore(fileEntry, newer));
     }
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): our file a person asks for again goes under its id into the entry
+ * of it (ChatHistory::holdsSentFileEntry), also one older than the hundred entries a start loads:
+ * no entry is added, and the history keeps one row of it.
+ */
+void TestChatHistory::ourOldFileOfferedAgainMovesItsEntry()
+{
+    const ChatId& chatId = group->getPersistentId();
+    const QByteArray videoId(32, '\x5a');
+    const ToxPk self = idHandler.getSelfPublicKey();
+    ToxFile video = offeredFile(1, videoId, QStringLiteral("video.mp4"), ToxFile::SENDING);
+    chatHistory->onFileUpdated(self, video);
+    video.status = ToxFile::CANCELED;
+    chatHistory->onFileUpdated(self, video);
+    history->sync();
+    QCoreApplication::processEvents();
+    const History::SentFile sent = history->sentFile(chatId, videoId);
+    QVERIFY(sent.sentMs >= 0);
+    for (int i = 0; i < 150; ++i) {
+        history->addNewMessage(chatId, QStringLiteral("Later %1").arg(i), maryam,
+                               QDateTime::fromMSecsSinceEpoch(sent.sentMs + 1000 + i), true,
+                               ExtensionSet(), QStringLiteral("Maryam"));
+    }
+    open();
+    const ChatLogIdx next = chatHistory->getNextIdx();
+    QVERIFY(!chatHistory->findFileEntry(videoId, ToxFile::SENDING, nullptr));
+    // A file the history has no entry of is not there to move.
+    QVERIFY(!chatHistory->holdsSentFileEntry(QByteArray(32, '\x5b'), sent.sentMs));
+    QVERIFY(chatHistory->holdsSentFileEntry(videoId, sent.sentMs));
+    ToxFile shown;
+    QVERIFY(chatHistory->findFileEntry(videoId, ToxFile::SENDING, &shown));
+    QCOMPARE(shown.fileName, QStringLiteral("video.mp4"));
+    QCOMPARE(chatHistory->getNextIdx(), next);
+
+    // Offered again as CoreFile::sendFile does under its id: its entry moves, none is added.
+    ToxFile again = offeredFile(3, videoId, QStringLiteral("video.mp4"), ToxFile::SENDING);
+    again.continued = true;
+    chatHistory->onFileUpdated(self, again);
+    QCOMPARE(chatHistory->getNextIdx(), next);
+    history->sync();
+    QCOMPARE(history->getNumMessagesForChat(chatId), next.get());
 }
 
 int main(int argc, char* argv[])

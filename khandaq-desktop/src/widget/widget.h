@@ -38,6 +38,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxid.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airforwardtargets.h"
@@ -453,6 +454,12 @@ private slots:
      * go, as a toast over their conversation, or over the window when it has none.
      */
     void tellAboutFile(uint32_t friendId, const QString& words);
+    /**
+     * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): the person asks for a file of
+     * ours again: it is offered again under its id when Air::LargeFiles::reofferServes says so and
+     * their budget allows it; otherwise nothing is answered.
+     */
+    void onFileAskedAgain(uint32_t friendId, const QByteArray& fileId);
     void connectCircleWidget(CircleWidget& circleWidget);
     void connectFriendWidget(FriendWidget& friendWidget);
     void searchCircle(CircleWidget& circleWidget);
@@ -933,6 +940,8 @@ private:
     // yet
     QMap<ToxPk, QMetaObject::Connection> friendAlertConnections;
     QMap<ToxPk, std::shared_ptr<ChatHistory>> friendChatLogs;
+    /** KHANDAQ (inbox #106): the asks of each person for our files, answered within budget. */
+    QHash<ToxPk, Air::LargeFiles::ReofferBudget> reofferBudgets;
     QMap<ToxPk, std::shared_ptr<FriendChatroom>> friendChatrooms;
     QMap<ToxPk, ChatForm*> chatForms;
     std::map<ToxPk, std::unique_ptr<QTimer>> negotiateTimers;

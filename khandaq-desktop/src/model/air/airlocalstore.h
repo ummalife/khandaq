@@ -520,6 +520,8 @@ public:
     bool isSendCancelled(const QString& entryKey) const;
     /** Keeps the mark of a send cancelled; false for a text that is no entry key, or a key kept. */
     bool markSendCancelled(const QString& entryKey);
+    /** KHANDAQ (inbox #106, task 14): ours sent again after its cancel loses its mark. */
+    bool clearSendCancelled(const QString& entryKey);
     /**
      * The private messages of groups that their feeds show (Air::PrivateEntry), by textEntryKey.
      * KHANDAQ (29.11.2026, P0): a mark stays as long as the history may keep its entry, which

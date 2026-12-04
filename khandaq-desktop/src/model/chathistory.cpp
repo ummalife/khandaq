@@ -1695,6 +1695,20 @@ bool ChatHistory::findFileEntry(const QByteArray& fileId, ToxFile::FileDirection
     return sessionChatLog.findFileEntry(fileId, direction, found);
 }
 
+bool ChatHistory::holdsSentFileEntry(const QByteArray& fileId, qint64 sentMs) const
+{
+    if (sessionChatLog.findFileEntry(fileId, ToxFile::SENDING, nullptr)) {
+        return true;
+    }
+    if (!canUseHistory() || sentMs < 0) {
+        return false;
+    }
+    const size_t before = history->getNumMessagesForChatBeforeDate(
+        chat.getPersistentId(), QDateTime::fromMSecsSinceEpoch(sentMs));
+    ensureIdxInSessionChatLog(ChatLogIdx(before));
+    return sessionChatLog.findFileEntry(fileId, ToxFile::SENDING, nullptr);
+}
+
 bool ChatHistory::laterFileGoesTo(const ToxFile& file) const
 {
     return canUseHistory()

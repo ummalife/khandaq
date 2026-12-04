@@ -460,8 +460,8 @@ void TestAirMedia::aStoppedFileSaysWhichWayItWent()
     for (const ToxFile::FileStatus status : {ToxFile::BROKEN, ToxFile::CANCELED}) {
         Air::FileEntryState theirs = Air::fileEntryState(facts(status, true));
         QCOMPARE(theirs.note, FileNote::DownloadStopped);
-        // Tox cannot ask for it again: only they can send it once more.
-        QVERIFY(theirs.actions.isEmpty());
+        // KHANDAQ (inbox #106, task 14): its sender is asked to offer it again (packet 164).
+        QCOMPARE(theirs.actions, QVector<FileAction>{FileAction::DownloadAgain});
         QVERIFY(theirs.isProblem());
 
         Air::FileFacts ours = facts(status, false);
@@ -490,6 +490,8 @@ void TestAirMedia::aFileItsSenderCancelledSaysSo()
     // A transfer that broke was cancelled by nobody, and a file of ours says how it went for us.
     theirs.status = ToxFile::BROKEN;
     QCOMPARE(Air::fileEntryState(theirs).note, FileNote::DownloadStopped);
+    // KHANDAQ (inbox #106, task 14): so it is asked for again; one its sender cancelled is not.
+    QCOMPARE(Air::fileEntryState(theirs).actions, QVector<FileAction>{FileAction::DownloadAgain});
     Air::FileFacts ours = facts(ToxFile::CANCELED, false);
     ours.cancelledThere = true;
     QCOMPARE(Air::fileEntryState(ours).note, FileNote::NotSent);
@@ -535,8 +537,9 @@ void TestAirMedia::aGroupFileOfAMemberWaitsForATapAndStopsHere()
     note.group = true;
     note.voiceNote = true;
     QCOMPARE(Air::fileEntryState(note).actions, QVector<FileAction>{FileAction::Decline});
-    // A file of a person that stopped comes again only when they send it again.
-    QVERIFY(Air::fileEntryState(facts(ToxFile::BROKEN, true)).actions.isEmpty());
+    // KHANDAQ (inbox #106, task 14): a file of a person that stopped is asked for again.
+    QCOMPARE(Air::fileEntryState(facts(ToxFile::BROKEN, true)).actions,
+             QVector<FileAction>{FileAction::DownloadAgain});
     // A file that waits says only its size, on the line above.
     Air::FileFacts waits = facts(ToxFile::INITIALIZING, true);
     waits.group = true;

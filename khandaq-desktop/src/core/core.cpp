@@ -1808,6 +1808,13 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
                                                       static_cast<int>(length)));
         return;
     }
+    // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): the person asks for a file of
+    // ours again; the window answers it, or not (Widget::onFileAskedAgain).
+    const QByteArray askedId = Air::LargeFiles::parseReoffer(data, length);
+    if (!askedId.isEmpty()) {
+        emit core->getCoreFile()->fileAskedAgain(friendId, askedId);
+        return;
+    }
     core->ext->onLosslessPacket(friendId, data, length);
 }
 

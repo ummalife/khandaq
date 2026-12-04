@@ -30,6 +30,7 @@
 #include "src/model/air/airalbum.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
+#include "src/core/corefile.h"
 #include "src/core/khandaqlimits.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airmedia.h"
@@ -242,6 +243,7 @@ private slots:
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
     void aHeldFileOfCommunitySaysShowAndWaitsForATap();
     void aGroupFileThatWaitsForATapIsAcceptedDeclinedCancelledAndAskedForAgain();
+    void aFileOfAPersonThatStoppedIsAskedForAgain();
     void anAlbumOfCommunityThatIsHereShowsAll();
     void ourFileThatGoesIntoAGroupStopsOnCancel();
     void ourGroupFileSaysItWaitsForOurNode();
@@ -588,6 +590,42 @@ void TestFileTransferWidget::aGroupFileThatWaitsForATapIsAcceptedDeclinedCancell
     QCOMPARE(again->text(), QStringLiteral("Download again"));
     again->click();
     QCOMPARE(asked, (QList<bool>{true, false, false, true}));
+}
+
+/**
+ * @brief KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a file of a person that
+ * stopped, or was declined or cancelled here, offers Download again, which asks its sender to offer
+ * it again: the offer that answers is taken (CoreFile::takeAskedAgain). One its sender cancelled
+ * offers nothing.
+ */
+void TestFileTransferWidget::aFileOfAPersonThatStoppedIsAskedForAgain()
+{
+    // Transfer 0 of friend 11.
+    ToxFile file(0, 11, QStringLiteral("lecture.mp4"), QString(), 250000000, ToxFile::RECEIVING);
+    file.resumeFileId = QByteArray(32, '\x61');
+    file.status = ToxFile::CANCELED;
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::DownloadAgain});
+    CoreFile& coreFile = *core->getCoreFile();
+    QVERIFY(!coreFile.takeAskedAgain(11, file.resumeFileId));
+    auto* const again =
+        qobject_cast<QAbstractButton*>(actionOf(*card, Air::FileAction::DownloadAgain));
+    QVERIFY(again);
+    QCOMPARE(again->text(), QStringLiteral("Download again"));
+    again->click();
+    QVERIFY(coreFile.takeAskedAgain(11, file.resumeFileId));
+    QVERIFY(!coreFile.takeAskedAgain(11, file.resumeFileId));
+
+    // Its sender cancelled it: there is nothing to ask for.
+    file.cancelledThere = true;
+    card->onFileTransferUpdate(file);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(card->offeredActions().isEmpty());
 }
 
 /**

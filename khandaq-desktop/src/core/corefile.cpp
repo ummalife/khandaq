@@ -333,6 +333,9 @@ void CoreFile::cancelFileSend(uint32_t friendId, uint32_t fileId)
         }
     }
     file->status = ToxFile::CANCELED;
+    // KHANDAQ (inbox #106, task 14): the person here called it off: an ask for it again is not
+    // answered.
+    file->cancelledHere = true;
     // KHANDAQ (0.2.57): it waits no more: its entry says it was not sent (endWaitingFile).
     file->connectionLost = false;
     emit fileTransferCancelled(*file);
@@ -510,6 +513,39 @@ void CoreFile::finishFileRecvQuietly(uint32_t friendId, uint32_t fileId, uint64_
     qDebug() << "finishFileRecvQuietly: a file that is here already ends from byte" << offset;
     file->status = ToxFile::TRANSMITTING;
     quietFiles.insert(getFriendKey(friendId, fileId));
+}
+
+void CoreFile::askFileAgain(uint32_t friendId, const QByteArray& fileId)
+{
+    QMutexLocker locker{coreLoopLock};
+    if (fileId.size() == TOX_FILE_ID_LENGTH) {
+        askedAgain[friendId].ask(fileId);
+    }
+}
+
+bool CoreFile::takeAskedAgain(uint32_t friendId, const QByteArray& fileId)
+{
+    QMutexLocker locker{coreLoopLock};
+    const auto asks = askedAgain.find(friendId);
+    if (asks == askedAgain.end() || !asks->take(fileId)) {
+        return false;
+    }
+    if (asks->isEmpty()) {
+        askedAgain.erase(asks);
+    }
+    return true;
+}
+
+bool CoreFile::sendsFile(uint32_t friendId, const QByteArray& fileId) const
+{
+    QMutexLocker locker{coreLoopLock};
+    for (auto it = fileMap.cbegin(); it != fileMap.cend(); ++it) {
+        if ((it.key() >> 32) == friendId && it.value().direction == ToxFile::SENDING
+            && it.value().resumeFileId == fileId) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void CoreFile::markFileRecvRefused(uint32_t friendId, const QByteArray& resumeFileId)
@@ -972,6 +1008,7 @@ void CoreFile::onFriendLinkChanged(uint32_t friendId, int toxConnection)
 void CoreFile::forgetFriend(uint32_t friendId)
 {
     QMutexLocker locker{coreLoopLock};
+    askedAgain.remove(friendId);
     // Their files close with them; nothing says so, as their chat goes too.
     for (const uint64_t key : fileMap.keys()) {
         if (key >> 32 == friendId) {
@@ -998,6 +1035,32 @@ void CoreFile::process(qint64 nowMs)
     }
     for (const auto& back : due) {
         offerAgain(back.first, back.second);
+    }
+    // KHANDAQ (inbox #106, task 14): the asks for files again go while their person is online; one
+    // no offer answered in time is said once, and still waits for an offer.
+    QVector<uint32_t> unanswered;
+    for (auto it = askedAgain.begin(); it != askedAgain.end(); ++it) {
+        const uint32_t friendId = it.key();
+        Tox_Err_Friend_Query queryError;
+        const bool online = tox_friend_get_connection_status(tox, friendId, &queryError)
+                                != TOX_CONNECTION_NONE
+                            && queryError == TOX_ERR_FRIEND_QUERY_OK;
+        for (const QByteArray& fileId : online ? it->due() : QVector<QByteArray>()) {
+            const QByteArray packet = Air::LargeFiles::reofferPacket(fileId);
+            Tox_Err_Friend_Custom_Packet error;
+            const auto* const bytes = reinterpret_cast<const uint8_t*>(packet.constData());
+            if (tox_friend_send_lossless_packet(tox, friendId, bytes,
+                                                static_cast<size_t>(packet.size()), &error)) {
+                it->went(fileId, nowMs);
+                qDebug() << "process: asked friend" << friendId << "for a file again";
+            }
+        }
+        if (!it->unanswered(nowMs).isEmpty()) {
+            unanswered.append(friendId);
+        }
+    }
+    for (const uint32_t friendId : unanswered) {
+        emit fileNotOfferedAgain(friendId);
     }
     QVector<uint64_t> ended;
     for (auto it = waitingSince.cbegin(); it != waitingSince.cend(); ++it) {

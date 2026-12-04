@@ -2713,6 +2713,11 @@
         <translation>التنزيل مجددًا</translation>
     </message>
     <message>
+        <source>%1 did not send it again. It may no longer be on their device.</source>
+        <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
+        <translation>لم يُرسل %1 الملف مجددًا. ربما لم يعد على جهازه.</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>لم يُستقبل ملف حجمه %1: الحد الأقصى %2</translation>

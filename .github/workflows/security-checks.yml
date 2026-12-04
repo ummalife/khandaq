@@ -694,6 +694,11 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libopus-dev libvpx-dev pkg-config >/dev/null
           python3 scripts/check-ios-toxav-media.py
+      # KHANDAQ (calls, docs/DESIGN-call-quality.md, section 5): libopus 1.3.1 as the clients build it, each client's
+      # encoder settings on lost packets: CBR streams keep one packet size (AU3), 20 ms frames lose less speech than
+      # 40 ms (AU1), and whether expecting 10 % loss in zoff's toxav would pay (AU2, reported, not enforced).
+      - name: The Opus bench must agree with the call settings
+        run: python3 scripts/check-call-opus.py
       - name: iOS toxav must not pass a pointer of one type where another is taken
         run: python3 scripts/check-ios-toxav-pointer-types.py
       # KHANDAQ (RR2-12, 2026-08-23): the case list above pins defects somebody already understood.

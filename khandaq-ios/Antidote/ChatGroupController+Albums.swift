@@ -110,8 +110,7 @@ extension ChatGroupController {
     func confirmAlbumDelete(_ album: MediaAlbumLog.Album, sourceView: UIView) {
         let rows = album.allRows
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.sourceView = sourceView
-        alert.popoverPresentationController?.sourceRect = sourceView.bounds
+        AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
         if album.anchor.isOutgoing() {
             alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { [weak self] _ in
                 guard let self = self else { return }

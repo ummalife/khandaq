@@ -284,10 +284,7 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
             self?.confirmDelete(profile)
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        if let popover = sheet.popoverPresentationController {
-            popover.sourceView = forgotButton
-            popover.sourceRect = forgotButton.bounds
-        }
+        AirConfirm.place(sheet, at: forgotButton, rect: forgotButton.bounds)
         present(sheet, animated: true, completion: nil)
     }
 

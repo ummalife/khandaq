@@ -62,16 +62,18 @@ extension ChatGroupController {
         navigationItem.leftBarButtonItems = [titleView.makeBarItem()]
     }
 
-    /// The name runs as wide as the bar leaves it next to the back button and the buttons.
+    /// The name runs as wide as the bar leaves it next to the back button and the buttons, measured on the bar once it
+    /// has laid them out (ChatPrivateTitleView.fitName, TF 143033).
     func updateGroupTitleWidth() {
         guard let titleView = groupTitleView, view.bounds.width > 0 else {
             return
         }
         let slot = KQSize.targetIos + KQSpace.x8
-        let items = CGFloat(navigationItem.rightBarButtonItems?.count ?? 0)
+        let buttons = navigationItem.rightBarButtonItems ?? []
         let titleChrome = KQSize.tileDesk + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
-        let available = view.bounds.width - slot - items * slot - titleChrome - KQSpace.x16
-        titleView.maximumNameWidth = max(2 * KQSize.tilePhone, floor(available))
+        let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
+        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
+                          bar: navigationController?.navigationBar)
     }
 
     @objc func groupTitleTapped() {

@@ -791,13 +791,11 @@ final class AirGroupDossierController: AirScrollController {
         present(sheet, animated: true, completion: nil)
     }
 
-    /// KHANDAQ (inbox #51, 29.11.2026): a question of the dossier points at the row or the button it is about, as the
-    /// sheet of a member does. iOS 27 shows the iOS 26 design whatever the app asks, and an action sheet is a popover
-    /// there, by its source. With the whole screen for its source it had no room but the strip above the screen: it
-    /// stood squeezed in the navigation bar, over the title, its red verb cut in half.
+    /// A question of the dossier comes up from below with its Cancel on a phone, and points at the row or the button it
+    /// is about on an iPad (AirConfirm.place). KHANDAQ (inbox #51, 29.11.2026): with the whole screen for its source it
+    /// stood squeezed in the navigation bar of iOS 27, over the title; at its row (TF 143033), a see-through popover.
     private func anchor(_ sheet: UIAlertController, at source: UIView) {
-        sheet.popoverPresentationController?.sourceView = source
-        sheet.popoverPresentationController?.sourceRect = source.bounds
+        AirConfirm.place(sheet, at: source, rect: source.bounds)
     }
 
     @objc private func settingsTapped() {
@@ -988,7 +986,10 @@ final class AirGroupMemberSheet {
             self?.perform(action, on: member)
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        point(sheet, at: source, rect: rect)
+        // A question comes up from below with its Cancel on a phone, and points at the member on an iPad (TF 143033).
+        if AirConfirm.pointsAtSource() {
+            point(sheet, at: source, rect: rect)
+        }
         host.present(sheet, animated: true, completion: nil)
     }
 

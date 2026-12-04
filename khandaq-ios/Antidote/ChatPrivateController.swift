@@ -611,6 +611,8 @@ class ChatPrivateController: PortraitChatController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // The bar shows the title now: the name is fitted to it (TF 143033).
+        updateTitleWidth()
 
         if isActiveLocationSharingChat {
             LocationSharingCoordinator.shared.resume(for: self)
@@ -3618,7 +3620,7 @@ private extension ChatPrivateController {
             String(localized: "delete_single_message")
 
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.barButtonItem = barButtonItem
+        AirConfirm.place(alert, at: nil, barButtonItem: barButtonItem)
 
         alert.addAction(UIAlertAction(title: deleteButtonText, style: .destructive) { _ -> Void in
             deleteClosure()
@@ -3640,12 +3642,7 @@ private extension ChatPrivateController {
                                      deleteForMe: @escaping () -> Void,
                                      deleteForEveryone: @escaping () -> Void) {
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        if let barButtonItem = barButtonItem {
-            alert.popoverPresentationController?.barButtonItem = barButtonItem
-        } else if let sourceView = sourceView {
-            alert.popoverPresentationController?.sourceView = sourceView
-            alert.popoverPresentationController?.sourceRect = sourceView.bounds
-        }
+        AirConfirm.place(alert, at: sourceView, rect: sourceView?.bounds, barButtonItem: barButtonItem)
 
         if canDeleteForEveryone && !chat.isSavedMessages {
             alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { _ in
@@ -4103,16 +4100,18 @@ extension ChatPrivateController {
         }
     }
 
-    /// The name in the header runs as wide as the bar leaves it next to the back button and the buttons.
+    /// The name in the header runs as wide as the bar leaves it next to the back button and the buttons, measured on
+    /// the bar once it has laid them out (ChatPrivateTitleView.fitName, TF 143033).
     fileprivate func updateTitleWidth() {
         guard titleView != nil else {
             return
         }
         let slot = KQSize.targetIos + KQSpace.x8
-        let items = CGFloat(navigationItem.rightBarButtonItems?.count ?? 0)
+        let buttons = navigationItem.rightBarButtonItems ?? []
         let titleChrome = KQSize.tileDesk + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
-        let available = view.bounds.width - slot - items * slot - titleChrome - KQSpace.x16
-        titleView.maximumNameWidth = max(2 * KQSize.tilePhone, floor(available))
+        let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
+        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
+                          bar: navigationController?.navigationBar)
     }
 
     // MARK: Presence
@@ -4974,10 +4973,8 @@ extension ChatPrivateController {
         let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
                                       message: String(localized: "air_dossier_block_message"),
                                       preferredStyle: .actionSheet)
-        sheet.popoverPresentationController?.sourceView = view
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY, width: 0, height: 0)
-        // Inbox #51: iOS 27 sets a question from below in the middle of the screen, where an arrow points at nothing.
-        sheet.popoverPresentationController?.permittedArrowDirections = []
+        // From below with its Cancel on a phone (TF 143033); on an iPad from the bottom edge of the screen (inbox #51).
+        AirConfirm.place(sheet, at: view)
         sheet.addAction(UIAlertAction(title: String(localized: "air_dossier_block"), style: .destructive) { [weak self] _ in
             guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                 return

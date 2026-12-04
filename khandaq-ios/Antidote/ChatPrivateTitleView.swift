@@ -17,7 +17,7 @@ final class ChatPrivateTitleView: UIControl {
     /// button.
     var opensDossier = true {
         didSet {
-            chevron.isHidden = !opensDossier
+            chevron.isHidden = !opensDossier || isCompact
             isUserInteractionEnabled = opensDossier
             updateAccessibility()
             updateMenuRepresentation()
@@ -57,6 +57,17 @@ final class ChatPrivateTitleView: UIControl {
     private var tilePhoto: UIImage?
     /// The picture of the menu representation, made again when the tile changes.
     private var menuImage: UIImage?
+    /// The widest the name may run on the bar it was last fitted to (fitName), and for what.
+    private var fitted: (key: FitKey, width: CGFloat, compact: Bool)?
+    /// The tile alone, without the name and the chevron, where the bar has no room for a letter of the name.
+    private(set) var isCompact = false
+
+    private struct FitKey: Equatable {
+        let barWidth: CGFloat
+        let buttons: Int
+        let textSize: UIContentSizeCategory
+        let name: String
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -210,6 +221,77 @@ final class ChatPrivateTitleView: UIControl {
         return picture
     }
 
+    /// KHANDAQ (TF 143033): sets the widest the name may run: `estimate`, the room a classic bar leaves it (reckoned from
+    /// the width of the screen), or less, as `bar` shows it next to `trailing`. A bar of iOS 26 moves the buttons it has
+    /// no room for into its "⋯" menu; the name gives way instead, as wide as it can be with every button on the bar,
+    /// found on the bar itself (AirTitleRoom.fits) a few points at a time, before the bar is drawn. Where not even the
+    /// first letters fit, the title is its tile alone (isCompact); the name stays its spoken label and its large-text
+    /// title. Measured once for a width of the bar, a number of buttons, a text size and a name; until the bar shows the
+    /// title (a screen still on its way in) only the estimate is set, and the caller asks again once it has appeared.
+    func fitName(estimate: CGFloat, trailing: [UIBarButtonItem], navigationItem: UINavigationItem, bar: UINavigationBar?) {
+        let key = FitKey(barWidth: bar?.bounds.width ?? 0, buttons: trailing.count,
+                         textSize: traitCollection.preferredContentSizeCategory, name: name)
+        if let fitted = fitted, fitted.key == key {
+            setNameRoom(fitted.width, compact: fitted.compact)
+            return
+        }
+        let widest = max(AirTitleRoom.shortestName, floor(estimate))
+        setNameRoom(widest, compact: false)
+        guard let bar = bar, AirTitleRoom.canMeasure(self, trailing: trailing, bar: bar) else {
+            fitted = nil
+            return
+        }
+        func fits() -> Bool {
+            bar.layoutIfNeeded()
+            return AirTitleRoom.fits(self, trailing: trailing, navigationItem: navigationItem, bar: bar)
+        }
+        var width = widest
+        var compact = false
+        if !fits() {
+            // The widest name that leaves every button on the bar, to within 4 points.
+            var low = AirTitleRoom.shortestName
+            var high = widest
+            while high - low > KQSpace.x4 {
+                let middle = floor((low + high) / 2)
+                setNameRoom(middle, compact: false)
+                if fits() {
+                    low = middle
+                }
+                else {
+                    high = middle
+                }
+            }
+            width = low
+            setNameRoom(width, compact: false)
+            // A bar gives a button back from its menu only with room to spare: shorter until it does.
+            while !fits() && width > AirTitleRoom.shortestName {
+                width = max(AirTitleRoom.shortestName, width - KQSpace.x8)
+                setNameRoom(width, compact: false)
+            }
+            if !fits() {
+                compact = true
+                setNameRoom(width, compact: true)
+                bar.layoutIfNeeded()
+            }
+        }
+        fitted = (key, width, compact)
+    }
+
+    private func setNameRoom(_ width: CGFloat, compact: Bool) {
+        let compactChanged = compact != isCompact
+        if compactChanged {
+            isCompact = compact
+            nameLabel.isHidden = compact
+            chevron.isHidden = compact || !opensDossier
+        }
+        if abs(maximumNameWidth - width) > 0.5 {
+            maximumNameWidth = width
+        }
+        else if compactChanged {
+            reportSizeIfChanged()
+        }
+    }
+
     /// The chevron turns over with the dossier, over the same 440 ms (a fade of 120 ms with Reduce Motion).
     func setExpanded(_ expanded: Bool, animated: Bool) {
         guard expanded != isExpanded else {
@@ -269,5 +351,50 @@ final class ChatPrivateTitleView: UIControl {
             lastReportedSize = newSize
             onSizeChanged?()
         }
+    }
+}
+
+/// KHANDAQ (TF 143033): whether a navigation bar has room for the title next to the back button and the buttons. A
+/// classic bar gives each button a slot of 44 points with 8 between, and the title's room is reckoned from the width of
+/// the screen. The bar of iOS 26 sets the buttons in capsules of glass of its own measure, and what it had no room for
+/// went into its "⋯" menu while a long name kept its width: on a phone of 375 points the call and the video call of a
+/// person, the live audio and video of a group. So the room is seen on the bar itself once it has laid its items out
+/// (UIBarButtonItem.frame(in:), iOS 17; on iOS 15 and 16 a bar is classic and the reckoning holds).
+enum AirTitleRoom {
+    /// The shortest the name is cut to: its first letter and "...".
+    static let shortestName: CGFloat = KQSize.tileDesk
+
+    /// The bar shows `title` and has buttons to measure.
+    static func canMeasure(_ title: UIView, trailing: [UIBarButtonItem], bar: UINavigationBar) -> Bool {
+        guard #available(iOS 17.0, *) else {
+            return false
+        }
+        return !trailing.isEmpty && bar.window != nil && title.window != nil && title.isDescendant(of: bar) && bar.bounds.width > 0
+    }
+
+    /// Every one of `trailing` stands on `bar` past `title`, none under it, and the bar has no "⋯" menu. A button in
+    /// the menu has an empty frame, or a frame of the menu's own that stands before the title.
+    static func fits(_ title: UIView, trailing: [UIBarButtonItem], navigationItem: UINavigationItem, bar: UINavigationBar) -> Bool {
+        guard #available(iOS 17.0, *) else {
+            return true
+        }
+        if navigationItem.overflowPresentationSource != nil {
+            return false
+        }
+        let width = bar.bounds.width
+        let rightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        func leading(_ frame: CGRect) -> CGFloat {
+            return rightToLeft ? width - frame.maxX : frame.minX
+        }
+        let titleFrame = title.convert(title.bounds, to: bar)
+        let titleStart = leading(titleFrame)
+        let titleEnd = rightToLeft ? width - titleFrame.minX : titleFrame.maxX
+        for item in trailing {
+            guard let frame = item.frame(in: bar), !frame.isNull, !frame.isInfinite, frame.width > 0, frame.height > 0,
+                  frame.intersects(bar.bounds), leading(frame) > titleStart, leading(frame) >= titleEnd else {
+                return false
+            }
+        }
+        return true
     }
 }

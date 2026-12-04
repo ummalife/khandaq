@@ -195,6 +195,86 @@ final class HeaderBarItemsTests: XCTestCase {
         XCTAssertEqual(delegate.profiles, 1, "the profile in the menu did not open the profile")
     }
 
+    // MARK: - A narrow bar
+
+    /// TF 143033 (glass): the bar of iOS 26 sets its buttons in capsules wider than the 44 point slots the title
+    /// reckoned with, and moved the call and the video call of a person, the live audio and video of a group into its
+    /// "⋯" while a long name kept its width. On a phone of 375 and of 320 points every button of the header stands on
+    /// the bar, clear of the title, and the name is cut short instead; on the classic bar as well. Where not a letter
+    /// of the name fits (320 points under glass) the title is its tile alone.
+    func testTheButtonsOfANarrowHeaderStayOnTheBarAndTheNameIsCut() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("UIBarButtonItem.frame(in:) needs iOS 17")
+        }
+        let long = "Abdurrahman ibn Muhammad al-Khandaqi of the Book Club"
+        for width in [375.0, 320.0] {
+            for kind in ["person", "group"] {
+                let screen: UIViewController = kind == "person" ? try screens.openPersonChat(name: long, over: "Chats")
+                                                                : try screens.openGroup(name: long, over: "Chats")
+                let window = try XCTUnwrap(screens.window)
+                window.frame = CGRect(x: 0, y: 0, width: width, height: window.frame.height)
+                window.layoutIfNeeded()
+                settle(0.8)
+                let context = "a \(kind)'s header at \(Int(width)) points"
+                let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
+                let items = screen.navigationItem.rightBarButtonItems ?? []
+                XCTAssertEqual(items.count, 3, context)
+                XCTAssertNil(screen.navigationItem.overflowPresentationSource, "\(context): buttons in the menu behind \"⋯\"")
+                let title = try titleView(of: screen)
+                let titleFrame = title.convert(title.bounds, to: bar)
+                for item in items {
+                    let button = item.accessibilityLabel ?? "?"
+                    guard let frame = item.frame(in: bar), !frame.isNull, !frame.isEmpty else {
+                        XCTFail("\(context): \(button) is not on the bar")
+                        continue
+                    }
+                    XCTAssertTrue(bar.bounds.insetBy(dx: -0.5, dy: -0.5).contains(frame), "\(context): \(button) is off the bar")
+                    XCTAssertFalse(frame.intersects(titleFrame), "\(context): \(button) is under the title")
+                }
+                let name = try XCTUnwrap(label(in: title, text: long), "\(context): no name")
+                if title.isCompact {
+                    // No room for a letter of it: the tile alone, which still says the whole name.
+                    XCTAssertTrue(name.isHidden, context)
+                    XCTAssertEqual(title.accessibilityLabel, long, context)
+                }
+                else {
+                    XCTAssertGreaterThan(name.bounds.width, 0, "\(context): no room for the name")
+                    XCTAssertGreaterThan(name.intrinsicContentSize.width, name.bounds.width + 0.5, "\(context): the name is not cut short")
+                }
+                if width >= 375 {
+                    XCTAssertFalse(title.isCompact, "\(context): the name is gone")
+                }
+                screens.close()
+            }
+        }
+    }
+
+    // MARK: - Questions
+
+    /// TF 143033 (glass): a question comes up from below with its red verb and Cancel. From iOS 26 an action sheet that
+    /// has a source is a popover at the source on a phone too: the question of deleting a message of a group pointed at
+    /// the message, see-through over the conversation and without its Cancel.
+    func testTheQuestionOfDeletingAMessageComesFromBelowWithItsCancel() throws {
+        let screen = try screens.openGroup(over: "Chats")
+        settle(0.3)
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        screen.confirmDelete(of: message, sourceView: screen.view)
+        let deadline = Date().addingTimeInterval(5)
+        while (screen.presentedViewController == nil || screen.presentedViewController?.isBeingPresented == true) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "nothing asked")
+        XCTAssertEqual(sheet.preferredStyle, .actionSheet)
+        XCTAssertEqual(sheet.actions.filter { $0.style == .destructive }.count, 1, "one red verb")
+        XCTAssertEqual(sheet.actions.filter { $0.style == .cancel }.map { $0.title }, [String(localized: "alert_cancel")], "and Cancel")
+        XCTAssertNil(sheet.popoverPresentationController?.sourceView, "a popover at the message on a phone")
+        let gone = expectation(description: "the question went away")
+        sheet.dismiss(animated: false) {
+            gone.fulfill()
+        }
+        wait(for: [gone], timeout: 5)
+    }
+
     // MARK: - Checks
 
     /// No custom view, a title, an image and an action its target answers.
@@ -234,6 +314,14 @@ final class HeaderBarItemsTests: XCTestCase {
         }
         action.perform(selector, with: nil, with: nil)
         return true
+    }
+
+    /// The label of `view` that shows `text`.
+    private func label(in view: UIView, text: String) -> UILabel? {
+        if let label = view as? UILabel, label.text == text {
+            return label
+        }
+        return view.subviews.lazy.compactMap { self.label(in: $0, text: text) }.first
     }
 
     private func titleView(of screen: UIViewController) throws -> ChatPrivateTitleView {
@@ -326,10 +414,11 @@ final class HeaderScreens {
         self.screen = screen
     }
 
-    func openPersonChat(over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws -> ChatPrivateController {
+    func openPersonChat(name: String = "Amina", over list: String? = nil,
+                        style: UIUserInterfaceStyle = .unspecified) throws -> ChatPrivateController {
         let realmManager = try profile()
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
-        friend.nickname = "Amina"
+        friend.nickname = name
         friend.publicKey = String(repeating: "1A5A", count: 16)
         friend.capabilities2 = ""
         realmManager.add(friend)
@@ -348,23 +437,24 @@ final class HeaderScreens {
         return screen
     }
 
-    func groupChat(_ realmManager: OCTRealmManager) throws -> OCTChat {
+    func groupChat(_ realmManager: OCTRealmManager, name: String = "Book club") throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
         // Fixed, as the tile takes its tone from the identifier.
         chat.uniqueIdentifier = "header-bar-group-12"
         chat.groupChatIdHex = String(repeating: "7f3a91c0", count: 8)
         chat.isGroup = true
         chat.groupNumber = 12
-        chat.groupName = "Book club"
+        chat.groupName = name
         chat.groupPeerCount = 2
         realmManager.add(chat)
         return chat
     }
 
     func openGroup(delegate: GroupScreenRecorder = GroupScreenRecorder(), groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock(),
-                   over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws -> ChatGroupController {
+                   name: String = "Book club", over list: String? = nil,
+                   style: UIUserInterfaceStyle = .unspecified) throws -> ChatGroupController {
         let realmManager = try profile()
-        let chat = try groupChat(realmManager)
+        let chat = try groupChat(realmManager, name: name)
         let realm: RLMRealm = realmManager.realm
         groups.realm = realm
         let objects = OCTSubmanagerObjectsMock(realm: realm)
@@ -379,7 +469,8 @@ final class HeaderScreens {
         return screen
     }
 
-    func openMemberPrivate(over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws -> GroupPeerPrivateController {
+    func openMemberPrivate(name: String = "Bilal", over list: String? = nil,
+                           style: UIUserInterfaceStyle = .unspecified) throws -> GroupPeerPrivateController {
         let realmManager = try profile()
         let chat = try groupChat(realmManager)
         let realm: RLMRealm = realmManager.realm
@@ -388,7 +479,7 @@ final class HeaderScreens {
         peer.uniqueIdentifier = "\(chatKey):3"
         peer.chatUniqueIdentifier = chatKey
         peer.peerId = 3
-        peer.peerName = "Bilal"
+        peer.peerName = name
         peer.peerPublicKeyHex = String(repeating: "b1", count: 32)
         realm.beginWriteTransaction()
         realm.add(peer)

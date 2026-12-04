@@ -109,6 +109,9 @@ Rules on top of the generated palette below:
   image and cannot show a view of its own (TestFlight 143033: the header of a group read "search, ⋯",
   and the "⋯" was empty). The title of a conversation keeps its view and stands in that menu as its
   menu representation: the name and a picture, which open the dossier, dimmed where there is none.
+  The name is cut, not the buttons: the glass capsules of iOS 26 are wider than the 44 point slots
+  the title was reckoned with, so iOS measures the buttons on the bar once it has laid them out
+  (`ChatPrivateTitleView.fitName`, `AirTitleRoom`) and cuts the name until every button stands there.
   The bar shows the viewer from the item's title and image, or from the properties of the title's
   view, and lifting the finger there does nothing; that view has no interaction of its own: with
   one, the title showed nothing. The microphone records while it is held: the viewer opens with the hold, and lifting the
@@ -1336,7 +1339,9 @@ particular to Android, is listed here.
   notifications of their own kind, in the new channel `khandaq_requests` (Requests and invitations);
   every existing channel keeps its ID, so nobody's channel settings are reset.
 - **Errors and questions (E21, 3b):** dangerous actions ask from below with the verb on the button
-  (`AirQuestion`); a refusal or a failure in a conversation stands on the line under the field
+  (`AirQuestion`; on iOS `AirConfirm`, whose question has no source on a phone, since from iOS 26 a
+  sheet with a source is a see-through popover there without its Cancel, and points at its row or
+  button only on an iPad); a refusal or a failure in a conversation stands on the line under the field
   (`AirComposerNotice`), on other screens under the row or button it belongs to (`AirUi.sayUnder`); a
   screen that closes because of it (a viewer, a picker) leaves the words to the conversation under it.
   The line under the field wraps instead of being cut, as on iOS, both for these words and for the

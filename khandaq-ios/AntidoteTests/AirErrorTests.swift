@@ -94,10 +94,11 @@ class AirErrorTests: XCTestCase {
 
     /// Inbox #51: iOS 27 shows the iOS 26 design whatever the app asks, and a confirmation is a popover there, by its
     /// source. A question of a whole screen (Log out, Remove contact, Import a profile) took the screen's bounds for its
-    /// source and stood squeezed in the navigation bar over the title. It is anchored from below now, as "Block" is,
-    /// without an arrow, which would point at nothing: iOS 27 sets such a question in the middle of the screen. A
-    /// question of a control stands by the control.
-    func testAQuestionOfAWholeScreenStandsClearOfTheTitle() throws {
+    /// source and stood squeezed in the navigation bar over the title; one anchored to a control stood as a narrow
+    /// see-through popover by it, without its Cancel (TF 143033). On a phone a question has no source now and comes up
+    /// from below with its Cancel. On an iPad, which needs a source, it points at its control, or from below without an
+    /// arrow at a whole screen, or at a bar button.
+    func testAQuestionComesFromBelowOnAPhoneAndPointsAtItsSourceOnAnIpad() throws {
         let screen = UIViewController()
         let navigation = UINavigationController(rootViewController: UIViewController())
         ThemeChrome.apply(to: navigation, theme: ThemeAppearance.resolvedTheme())
@@ -115,20 +116,39 @@ class AirErrorTests: XCTestCase {
         control.frame = CGRect(x: 16, y: 240, width: 160, height: 44)
         screen.view.addSubview(control)
 
-        let anchored = AirConfirm.sheet(title: "Turn UDP off?", message: nil, verb: "Turn off", source: control) {}
-        if let popover = anchored.popoverPresentationController {
-            XCTAssertTrue(popover.sourceView === control)
-            XCTAssertEqual(popover.sourceRect, control.bounds)
+        let byControl = AirConfirm.sheet(title: "Turn UDP off?", message: nil, verb: "Turn off", source: control) {}
+        XCTAssertNil(byControl.popoverPresentationController?.sourceView, "a popover by its control on a phone")
+        XCTAssertEqual(byControl.actions.map { $0.style }, [.destructive, .cancel])
+
+        // A question as an iPad presents it: in a popover (an action sheet has none on a phone of the compatible design).
+        func ipadSheet() -> UIViewController {
+            let sheet = UIViewController()
+            sheet.modalPresentationStyle = .popover
+            return sheet
         }
+        let atControl = ipadSheet()
+        AirConfirm.place(atControl, at: control, idiom: .pad)
+        let controlPopover = try XCTUnwrap(atControl.popoverPresentationController)
+        XCTAssertTrue(controlPopover.sourceView === control)
+        XCTAssertEqual(controlPopover.sourceRect, control.bounds)
+        let atScreen = ipadSheet()
+        AirConfirm.place(atScreen, at: screen.view, idiom: .pad)
+        let screenPopover = try XCTUnwrap(atScreen.popoverPresentationController)
+        XCTAssertTrue(screenPopover.sourceView === screen.view)
+        XCTAssertEqual(screenPopover.sourceRect, CGRect(x: screen.view.bounds.midX, y: screen.view.bounds.maxY, width: 0, height: 0))
+        XCTAssertEqual(screenPopover.permittedArrowDirections, [])
+        let item = UIBarButtonItem(title: "Delete", style: .plain, target: nil, action: nil)
+        let atItem = ipadSheet()
+        AirConfirm.place(atItem, at: nil, barButtonItem: item, idiom: .pad)
+        XCTAssertTrue(try XCTUnwrap(atItem.popoverPresentationController).barButtonItem === item)
+        let onPhone = ipadSheet()
+        AirConfirm.place(onPhone, at: control, barButtonItem: item, idiom: .phone)
+        XCTAssertNil(onPhone.popoverPresentationController?.sourceView)
+        XCTAssertNil(onPhone.popoverPresentationController?.barButtonItem)
 
         let sheet = AirConfirm.sheet(title: "Log out?", message: "The profile stays on this iPhone.", verb: "Log out",
                                      style: .default, source: screen.view) {}
-        // A popover only where the system makes the sheet one (the design of iOS 27).
-        if let popover = sheet.popoverPresentationController {
-            XCTAssertTrue(popover.sourceView === screen.view)
-            XCTAssertEqual(popover.sourceRect, CGRect(x: screen.view.bounds.midX, y: screen.view.bounds.maxY, width: 0, height: 0))
-            XCTAssertEqual(popover.permittedArrowDirections, [])
-        }
+        XCTAssertNil(sheet.popoverPresentationController?.sourceView, "a popover over the title on a phone")
         screen.present(sheet, animated: false, completion: nil)
         let deadline = Date().addingTimeInterval(5)
         while (navigation.presentedViewController == nil || navigation.presentedViewController?.isBeingPresented == true)

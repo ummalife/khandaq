@@ -552,12 +552,7 @@ private final class AirSegment: UIControl {
 /// A confirmation on the phone (redesign stage 3, E21): a sheet from below that says what will happen
 /// in one sentence, with the verb on its button and Cancel apart.
 enum AirConfirm {
-    /// `source` anchors the sheet where it shows as a popover: a control, at its bounds; a whole screen (the view of
-    /// its controller), from below (E21) at the middle of its bottom edge, as "Block" in a contact's dossier is, and
-    /// without an arrow, as a member's sheet whose row is gone. KHANDAQ (inbox #51, 29.11.2026): iOS 27 shows the iOS 26
-    /// design whatever the app asks, and an action sheet is a popover there. With the bounds of a whole screen for its
-    /// source it had no room but the strip above the screen, and stood squeezed in the navigation bar over the title;
-    /// from below, iOS 27 sets it in the middle of the screen, where an arrow would point at nothing.
+    /// `source` anchors the sheet on an iPad (place).
     static func sheet(title: String?,
                       message: String?,
                       verb: String,
@@ -569,17 +564,45 @@ enum AirConfirm {
             perform()
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        if let source = source, let popover = sheet.popoverPresentationController {
+        place(sheet, at: source)
+        return sheet
+    }
+
+    /// Where a question stands. KHANDAQ (TF 143033): on a phone it comes up from below, its verb over Cancel, so it has
+    /// no source. iOS 27 shows the iOS 26 design whatever the app asks, and there an action sheet with a source is a
+    /// popover at that source on a phone too: by its row the question of Clear history in a group's dossier stood as a
+    /// narrow see-through popover over the rows, its title wrapped and no Cancel; with the bounds of a whole screen for
+    /// its source it had stood squeezed in the navigation bar over the title (inbox #51, 29.11.2026).
+    ///
+    /// An iPad shows an action sheet as a popover and must have its source: `barButtonItem`, or `source` at `rect`
+    /// (its bounds unless given), or a whole screen (the view of its controller) from below at the middle of its bottom
+    /// edge and without an arrow, which would point at nothing.
+    static func place(_ sheet: UIViewController,
+                      at source: UIView?,
+                      rect: CGRect? = nil,
+                      barButtonItem: UIBarButtonItem? = nil,
+                      idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom) {
+        guard pointsAtSource(idiom), let popover = sheet.popoverPresentationController else {
+            return
+        }
+        if let item = barButtonItem {
+            popover.barButtonItem = item
+        }
+        else if let source = source {
             popover.sourceView = source
-            if source.next is UIViewController {
+            if rect == nil && source.next is UIViewController {
                 popover.sourceRect = CGRect(x: source.bounds.midX, y: source.bounds.maxY, width: 0, height: 0)
                 popover.permittedArrowDirections = []
             }
             else {
-                popover.sourceRect = source.bounds
+                popover.sourceRect = rect ?? source.bounds
             }
         }
-        return sheet
+    }
+
+    /// A question points at its source only on an iPad (place).
+    static func pointsAtSource(_ idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom) -> Bool {
+        return idiom == .pad
     }
 }
 

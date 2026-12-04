@@ -493,8 +493,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.sourceView = sourceView
-        alert.popoverPresentationController?.sourceRect = sourceView.bounds
+        // From below with its Cancel on a phone, at the message on an iPad (AirConfirm.place, TF 143033).
+        AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
         if ChatGroupController.retractsForEveryone(message) {
             alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { [weak self] _ in
                 guard let self = self, !message.isInvalidated else { return }

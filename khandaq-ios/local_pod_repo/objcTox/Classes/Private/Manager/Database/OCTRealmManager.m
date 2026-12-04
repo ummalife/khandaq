@@ -1148,6 +1148,206 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     });
 }
 
+- (BOOL)storeGroupPeers:(NSArray<NSDictionary *> *)entries
+                forChat:(OCTChat *)chat
+              peerCount:(int32_t)peerCount
+                 seenAt:(NSTimeInterval)dateInterval
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+    __block BOOL writing = NO;
+
+    dispatch_sync(self.queue, ^{
+        RLMResults *stored = [OCTGroupPeer objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier];
+        NSMutableDictionary<NSString *, OCTGroupPeer *> *peersById = [NSMutableDictionary dictionaryWithCapacity:stored.count];
+        // KHANDAQ (#101): the last name a key had in this chat, for a row made anew for it on another peer id.
+        NSMutableDictionary<NSString *, NSString *> *namesByKey = [NSMutableDictionary dictionary];
+
+        for (OCTGroupPeer *peer in stored) {
+            peersById[peer.uniqueIdentifier] = peer;
+
+            if (peer.peerPublicKeyHex.length > 0 && peer.peerName.length > 0 && namesByKey[peer.peerPublicKeyHex] == nil) {
+                namesByKey[peer.peerPublicKeyHex] = peer.peerName;
+            }
+        }
+
+        void (^beginWriting)(void) = ^{
+            if (! writing) {
+                [self.realm beginWriteTransaction];
+                writing = YES;
+            }
+        };
+
+        NSMutableSet<NSString *> *listed = [NSMutableSet setWithCapacity:entries.count];
+
+        for (NSDictionary *entry in entries) {
+            uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
+            NSString *uniqueIdentifier = [NSString stringWithFormat:@"%@:%u", chatUniqueIdentifier, peerId];
+            NSString *name = entry[@"name"];
+            int32_t role = (int32_t)[entry[@"role"] integerValue];
+            NSString *key = [entry[@"peerPublicKeyHex"] length] > 0 ? [entry[@"peerPublicKeyHex"] lowercaseString] : nil;
+            const BOOL online = [entry[@"online"] boolValue];
+            [listed addObject:uniqueIdentifier];
+
+            OCTGroupPeer *peer = peersById[uniqueIdentifier];
+
+            if (! peer) {
+                beginWriting();
+                peer = [OCTGroupPeer new];
+                peer.uniqueIdentifier = uniqueIdentifier;
+                peer.chatUniqueIdentifier = chatUniqueIdentifier;
+                peer.peerId = (int32_t)peerId;
+                peer.peerRole = role;
+                NSString *resolvedName = name.length > 0 ? name : (key.length > 0 ? namesByKey[key] : nil);
+
+                if (resolvedName.length > 0) {
+                    peer.peerName = resolvedName;
+                }
+
+                if (key.length > 0) {
+                    peer.peerPublicKeyHex = key;
+                }
+
+                if (online && dateInterval > 0) {
+                    peer.peerLastSeenDateInterval = dateInterval;
+                }
+
+                [self.realm addObject:peer];
+                continue;
+            }
+
+            const BOOL renamed = name.length > 0 && ! [peer.peerName isEqualToString:name];
+            const BOOL roleChanged = peer.peerRole != role;
+            const BOOL keyChanged = key.length > 0 && ! [peer.peerPublicKeyHex isEqualToString:key];
+            // Seen online, to the minute: the dossier says how long ago in minutes and a month apart counts.
+            const BOOL seen = online && dateInterval - peer.peerLastSeenDateInterval >= 60.0;
+
+            if (! renamed && ! roleChanged && ! keyChanged && ! seen) {
+                continue;
+            }
+
+            beginWriting();
+
+            if (renamed) {
+                peer.peerName = name;
+            }
+
+            if (roleChanged) {
+                peer.peerRole = role;
+            }
+
+            if (keyChanged) {
+                peer.peerPublicKeyHex = key;
+            }
+
+            if (seen) {
+                peer.peerLastSeenDateInterval = dateInterval;
+            }
+        }
+
+        NSMutableArray<OCTGroupPeer *> *gone = [NSMutableArray array];
+
+        for (NSString *uniqueIdentifier in peersById) {
+            if (! [listed containsObject:uniqueIdentifier]) {
+                [gone addObject:peersById[uniqueIdentifier]];
+            }
+        }
+
+        if (gone.count > 0) {
+            beginWriting();
+            [self.realm deleteObjects:gone];
+        }
+
+        OCTChat *storedChat = [OCTChat objectInRealm:self.realm forPrimaryKey:chatUniqueIdentifier];
+
+        if (storedChat && storedChat.groupPeerCount != peerCount) {
+            beginWriting();
+            storedChat.groupPeerCount = peerCount;
+        }
+
+        if (writing) {
+            [self.realm commitWriteTransaction];
+        }
+    });
+
+    return writing;
+}
+
+- (void)updateGroupMetadataForChat:(OCTChat *)chat
+                             topic:(NSString *)topic
+                              name:(NSString *)groupName
+                          password:(NSString *)password
+                  topicLockEnabled:(BOOL)topicLockEnabled
+                         peerLimit:(int32_t)peerLimit
+                      privacyState:(OCTToxGroupPrivacyState)privacyState
+                        voiceState:(OCTToxGroupVoiceState)voiceState
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+    NSString *newTopic = topic.length > 0 ? topic : nil;
+    NSString *newPassword = password.length > 0 ? password : nil;
+
+    dispatch_sync(self.queue, ^{
+        OCTChat *stored = [OCTChat objectInRealm:self.realm forPrimaryKey:chatUniqueIdentifier];
+
+        if (! stored || stored.isInvalidated) {
+            return;
+        }
+
+        // The single updates' rules: a topic is kept only when there is one, and names a group with no name yet; a
+        // name only when toxcore has one (#15).
+        const BOOL topicChanged = newTopic != nil && ! [stored.groupTopic isEqualToString:newTopic];
+        NSString *name = groupName.length > 0 ? groupName : (stored.groupName.length == 0 ? newTopic : nil);
+        const BOOL nameChanged = name.length > 0 && ! [stored.groupName isEqualToString:name];
+        const BOOL passwordChanged = ! (stored.groupPassword == newPassword || [stored.groupPassword isEqualToString:newPassword]);
+        const BOOL topicLockChanged = stored.groupTopicLockEnabled != topicLockEnabled;
+        const BOOL peerLimitChanged = stored.groupPeerLimit != peerLimit;
+        const BOOL privacyChanged = stored.groupPrivacyState != (int32_t)privacyState;
+        const BOOL voiceChanged = stored.groupVoiceState != (int32_t)voiceState;
+
+        if (! topicChanged && ! nameChanged && ! passwordChanged && ! topicLockChanged && ! peerLimitChanged
+            && ! privacyChanged && ! voiceChanged) {
+            return;
+        }
+
+        [self.realm beginWriteTransaction];
+
+        if (topicChanged) {
+            stored.groupTopic = newTopic;
+        }
+
+        if (nameChanged) {
+            stored.groupName = name;
+        }
+
+        if (passwordChanged) {
+            stored.groupPassword = newPassword;
+        }
+
+        if (topicLockChanged) {
+            stored.groupTopicLockEnabled = topicLockEnabled;
+        }
+
+        if (peerLimitChanged) {
+            stored.groupPeerLimit = peerLimit;
+        }
+
+        if (privacyChanged) {
+            stored.groupPrivacyState = (int32_t)privacyState;
+        }
+
+        if (voiceChanged) {
+            stored.groupVoiceState = (int32_t)voiceState;
+        }
+
+        [self.realm commitWriteTransaction];
+    });
+}
+
 - (void)updateGroupPeerCount:(int32_t)peerCount forChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);

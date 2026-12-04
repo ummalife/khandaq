@@ -916,3 +916,395 @@ private final class MembersDataSource: NSObject {
         return false
     }
 }
+
+/**
+ Task 19A (PWR-02): what one presence event of a group costs on iOS, in a synthetic group of 128 and of 1000 members, on
+ the groups submanager of objcTox with a profile of the test's own (GroupTestBed) and a stand-in for Tox (MembersTox).
+
+ Counted, with bounds: the write transactions of the profile (RealmWrites) and the posts of octGroupPeersUpdated, each
+ of which every open group screen, dossier and the chat list answer. A read of the peers that finds the group as it was
+ writes nothing; one join writes what it adds; the 36 joins of a group coming online are read and posted at most a few
+ times. Before task 19A a read was up to 2N+3 writes, and a storm of 36 joins 36 reads and 36 posts. The times of the
+ simulator are only printed (T19A ios ...).
+ */
+final class GroupPresenceCostTests: XCTestCase {
+    private var bed: GroupTestBed?
+    private var tox: MembersTox?
+    private var dataSource: CostDataSource?
+    private var impl: OCTSubmanagerGroupsImpl?
+    private var ownNode: AirNetworkState = .connecting
+    private var writes: RealmWrites?
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+        writes = RealmWrites()
+    }
+
+    override func tearDown() {
+        writes?.remove()
+        writes = nil
+        AirSelfNetwork.update(ownNode)
+        impl = nil
+        dataSource = nil
+        tox = nil
+        if let chat = bed?.chat, !chat.isInvalidated {
+            UserDefaults.standard.removeObject(forKey: "KhandaqAnnouncedJoins:" + chat.uniqueIdentifier)
+        }
+        bed?.remove()
+        bed = nil
+        super.tearDown()
+    }
+
+    func testAPresenceEventInAGroupOf128CostsLittle() throws {
+        try measureGroup(members: 128, online: 37, storm: true)
+    }
+
+    func testAPresenceEventInAGroupOf1000CostsLittle() throws {
+        try measureGroup(members: 1000, online: 290, storm: false)
+    }
+
+    private func measureGroup(members: Int, online: Int, storm: Bool) throws {
+        let writes = try XCTUnwrap(self.writes, "the writes of the profile cannot be counted")
+        func peer(_ number: Int) -> MembersTox.Peer {
+            return MembersTox.Peer(peerId: UInt32(number), key: String(format: "%064lX", 0x1000 + number),
+                                   name: "Member \(number)", role: .user, online: true)
+        }
+        let groups = try start(listing: [])
+        let chat = try XCTUnwrap(bed?.chat)
+        var posts = 0
+        let center = try XCTUnwrap(dataSource?.center)
+        let token = center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: nil) { _ in posts += 1 }
+        defer {
+            center.removeObserver(token)
+        }
+
+        // All of them seen once, so the offline ones stay members this device knows; then the ones online now.
+        tox?.peers = (1..<members).map(peer)
+        groups.refreshPeers(for: chat)
+        tox?.peers = (1..<online).map(peer)
+        groups.refreshPeers(for: chat)
+        settle(0.4)
+
+        // 1. A read of the peers that finds the group as it was: objcTox runs one on every exit and connection change.
+        posts = 0
+        writes.count = 0
+        let refresh = median(runs: 5) { groups.refreshPeers(for: chat) }
+        report(members, "refreshPeersForChat", refresh, "writes=\(writes.count / 5) posts=\(posts / 5)")
+        XCTAssertEqual(writes.count, 0, "a read that found the group as it was wrote the profile")
+        XCTAssertEqual(posts, 5, "a read is told once")
+
+        // 2. What the header, the hint and the dossier read after each post.
+        let read = median(runs: 5) { _ = AirGroupMembers.counts(chat: chat, submanagerGroups: groups) }
+        report(members, "AirGroupMembers.counts", read, "members=\(AirGroupMembers.counts(chat: chat, submanagerGroups: groups).members.count)")
+
+        // 3. One join as objcTox handles it, after a quiet moment.
+        settle(0.4)
+        let joiner = online
+        tox?.peers.append(peer(joiner))
+        posts = 0
+        writes.count = 0
+        let join = median(runs: 1) {
+            impl?.tox(tox, groupPeerJoinWithGroupNumber: bed!.group, peerId: UInt32(joiner))
+        }
+        report(members, "one join", join, "writes=\(writes.count) posts=\(posts)")
+        XCTAssertLessThanOrEqual(writes.count, 5, "a join wrote more than what it adds (its row, its member, its line)")
+        XCTAssertEqual(posts, 1, "a join is told once")
+
+        // 4. A storm: the group comes online and its members join one by one, as fast as toxcore tells them.
+        if storm {
+            tox?.peers = []
+            groups.refreshPeers(for: chat)
+            settle(0.4)
+            posts = 0
+            writes.count = 0
+            let started = CACurrentMediaTime()
+            for number in 1..<online {
+                tox?.peers.append(peer(number))
+                impl?.tox(tox, groupPeerJoinWithGroupNumber: bed!.group, peerId: UInt32(number))
+            }
+            let joins = CACurrentMediaTime() - started
+            settle(0.5)
+            report(members, "storm of \(online - 1) joins", joins, "writes=\(writes.count) posts=\(posts)")
+            XCTAssertLessThanOrEqual(posts, 3, "the joins of a group coming online were read and told one by one")
+            XCTAssertLessThanOrEqual(writes.count, 2 * (online - 1), "the joins of a storm wrote the whole group each time")
+            let listed = AirGroupMembers.counts(chat: chat, submanagerGroups: groups).members.filter { $0.isListed && !$0.isSelf }.count
+            XCTAssertEqual(listed, online - 1, "the last state of the storm was lost")
+        }
+    }
+
+    private func median(runs: Int, _ step: () -> Void) -> CFTimeInterval {
+        var times: [CFTimeInterval] = []
+        for _ in 0..<runs {
+            let started = CACurrentMediaTime()
+            step()
+            times.append(CACurrentMediaTime() - started)
+        }
+        return times.sorted()[times.count / 2]
+    }
+
+    private func report(_ members: Int, _ step: String, _ seconds: CFTimeInterval, _ extra: String) {
+        print(String(format: "T19A ios members=%d step=%@ ms=%.2f %@", members, step, seconds * 1000, extra))
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 30)
+    }
+
+    private func start(listing peers: [MembersTox.Peer]) throws -> OCTSubmanagerGroups {
+        let bed = try self.bed ?? GroupTestBed(peerName: "AZ iOS")
+        self.bed = bed
+        let tox = MembersTox(real: bed.tox, selfKey: String(repeating: "5E", count: 32), peers: peers)
+        let dataSource = CostDataSource(tox: tox, realmManager: bed.realmManager)
+        let impl = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        impl.setValue(dataSource, forKey: "dataSource")
+        self.tox = tox
+        self.dataSource = dataSource
+        self.impl = impl
+        return impl as AnyObject as! OCTSubmanagerGroups
+    }
+}
+
+/**
+ Task 19A (PWR-02, inbox #124): what presence costs the screens. The chat list builds itself at most once a second for
+ members and contacts who come and go: it was built and sorted again at each, and a tester saw the app hang a little
+ while a group of 128 came online. A person's chat decodes their photo once for its bytes: a flip of typing decoded it
+ again, with the presence line worked out three times per change.
+ */
+final class PresenceScreensCostTests: XCTestCase {
+    private let screens = HeaderScreens()
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        // Our own node back while the screens still have their submanagers, then the screens go.
+        AirSelfNetwork.update(ownNode)
+        screens.close()
+        window?.isHidden = true
+        window = nil
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheListIsBuiltAtMostOnceASecondForMembersWhoComeAndGo() throws {
+        let list = try showList()
+        let counter = ListUpdates()
+        list.delegate = counter
+        kept.append(counter)
+        settle(1.2)
+        counter.updates = 0
+        // Ten reads of a group's members, 60 ms apart, as a group coming online tells them; then the quiet after.
+        for _ in 0..<10 {
+            NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil, userInfo: nil)
+            settle(0.06)
+        }
+        settle(1.2)
+        print("T19A ios list builds for 10 posts in 0.6 s: \(counter.updates)")
+        XCTAssertGreaterThanOrEqual(counter.updates, 1, "the list did not follow the members")
+        XCTAssertLessThanOrEqual(counter.updates, 2, "the list was built again for each member who came")
+    }
+
+    func testAChangeOfThePersonDecodesTheirPhotoNoMore() throws {
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        }
+        let screen = try screens.openPersonChat(over: "Chats", connection: .UDP, photo: photo)
+        settle(0.4)
+        let item = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.first)
+        guard #available(iOS 16.0, *) else {
+            throw XCTSkip("menu representations need iOS 16")
+        }
+        let before = try XCTUnwrap((item.menuRepresentation as? UIAction)?.image, "the title has no picture of the photo")
+        let friend = try XCTUnwrap(screens.friend)
+        let realm = try XCTUnwrap(friend.realm)
+        for typing in [true, false, true] {
+            realm.beginWriteTransaction()
+            friend.isTyping = typing
+            try realm.commitWriteTransaction()
+            settle(0.2)
+        }
+        let after = try XCTUnwrap((screen.navigationItem.leftBarButtonItems?.first?.menuRepresentation as? UIAction)?.image)
+        XCTAssertTrue(after === before, "a flip of typing decoded the photo again")
+    }
+
+    /// The chat list of a profile of the test's own with a person and a group, its table in a window (OwnNodeSendTests).
+    private func showList() throws -> AirListDataSource {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("list-cost-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "6E", count: 32)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        _ = realmManager.getOrCreateChat(with: friend)
+        let group = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        group.isGroup = true
+        group.groupNumber = 12
+        group.groupName = "Book club"
+        group.groupPeerCount = 128
+        group.lastActivityDateInterval = 1_800_000_000
+        realmManager.add(group)
+        let realm: RLMRealm = realmManager.realm
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.screen.bounds
+        let table = UITableView(frame: window.bounds)
+        window.addSubview(table)
+        window.isHidden = false
+        self.window = window
+        // The list holds its submanagers weakly: the test keeps them.
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        groups.onlinePeers[group.groupNumber] = [3]
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(),
+                                     tableView: table,
+                                     submanagerChats: chats,
+                                     submanagerGroups: groups,
+                                     submanagerObjects: objects,
+                                     submanagerFriends: friends)
+        kept += [realmManager, table, chats, groups, objects, friends, list]
+        list.willAppear()
+        return list
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 30)
+    }
+}
+
+/// Counts the builds of the chat list it is told of.
+private final class ListUpdates: AirListDataSourceDelegate {
+    var updates = 0
+
+    func airList(_ list: AirListDataSource, didSelectChat chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, didRequestGroupInfo chat: OCTChat) {}
+    func airList(_ list: AirListDataSource, present controller: UIViewController) {}
+    func airListDidUpdate(_ list: AirListDataSource) {
+        updates += 1
+    }
+    func airListSelectionDidChange(_ list: AirListDataSource) {}
+    func airList(_ list: AirListDataSource, didRequestSelectionStartingAt indexPath: IndexPath) {}
+}
+
+/// Counts the write transactions of every profile while it is installed: -[RLMRealm beginWriteTransaction] counts, then
+/// runs as it did. The app and this bundle each carry Realm, and objcTox writes with the app's (GroupTestBed.appClass),
+/// so both classes count. objcTox writes on its realm queue while the main thread waits for it (dispatch_sync); the
+/// count is read and set on the main thread between steps.
+final class RealmWrites {
+    private let lock = NSLock()
+    private var counted = 0
+    private var installed: [(method: Method, original: IMP)] = []
+
+    var count: Int {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return counted
+        }
+        set {
+            lock.lock()
+            counted = newValue
+            lock.unlock()
+        }
+    }
+
+    init?() {
+        let selector = #selector(RLMRealm.beginWriteTransaction)
+        var classes: [AnyClass] = [RLMRealm.self]
+        if let app = NSClassFromString("RLMRealm"), app !== RLMRealm.self {
+            classes.append(app)
+        }
+        typealias Begin = @convention(c) (AnyObject, Selector) -> Void
+        for cls in classes {
+            guard let method = class_getInstanceMethod(cls, selector) else {
+                continue
+            }
+            let original = method_getImplementation(method)
+            let begin = unsafeBitCast(original, to: Begin.self)
+            let counting: @convention(block) (AnyObject) -> Void = { [weak self] realm in
+                if let self = self {
+                    self.lock.lock()
+                    self.counted += 1
+                    self.lock.unlock()
+                }
+                begin(realm, selector)
+            }
+            method_setImplementation(method, imp_implementationWithBlock(counting))
+            installed.append((method, original))
+        }
+        guard !installed.isEmpty else {
+            return nil
+        }
+    }
+
+    /// Puts the methods back as they were.
+    func remove() {
+        for (method, original) in installed {
+            method_setImplementation(method, original)
+        }
+        installed = []
+    }
+}
+
+/// What the groups submanager asks its manager for (OCTSubmanagerDataSource), with the stand-in for Tox.
+private final class CostDataSource: NSObject {
+    private let tox: MembersTox
+    private let realmManager: OCTRealmManager
+    let center = NotificationCenter()
+
+    init(tox: MembersTox, realmManager: OCTRealmManager) {
+        self.tox = tox
+        self.realmManager = realmManager
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return false
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return center
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+}

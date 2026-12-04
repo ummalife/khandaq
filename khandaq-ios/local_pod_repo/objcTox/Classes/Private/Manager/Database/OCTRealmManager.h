@@ -462,6 +462,33 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (nullable OCTGroupPeer *)groupPeerForChat:(OCTChat *)chat peerId:(uint32_t)peerId;
 - (void)removeGroupPeersForChat:(OCTChat *)chat notInPeerIds:(NSSet<NSNumber *> *)peerIds;
 - (void)updateGroupPeerCount:(int32_t)peerCount forChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (task 19A, PWR-02): the peers toxcore lists now, stored in one write that touches only what changed: a peer row
+ * that is new, renamed, given another role or key, or online over a minute after its last mark; the rows of the peers
+ * toxcore no longer lists; the count. A refresh that found the group as it was writes nothing, so it makes no new
+ * version of the profile and wakes no screen. Each entry has @"peerId", @"name", @"role" (`OCTToxGroupRole`),
+ * @"peerPublicKeyHex" and @"online"; a new row for a key takes the last name the key had in the chat (#101).
+ * Returns whether anything was written.
+ */
+- (BOOL)storeGroupPeers:(NSArray<NSDictionary *> *)entries
+                forChat:(OCTChat *)chat
+              peerCount:(int32_t)peerCount
+                 seenAt:(NSTimeInterval)dateInterval;
+
+/**
+ * KHANDAQ (task 19A, PWR-02): the topic, name, password, topic lock, peer limit, privacy and voice state toxcore has for
+ * the group, in one write and only when one of them changed, with the rules of the single updates above (a topic
+ * names a group that has no name yet; an empty name is no name).
+ */
+- (void)updateGroupMetadataForChat:(OCTChat *)chat
+                             topic:(nullable NSString *)topic
+                              name:(nullable NSString *)groupName
+                          password:(nullable NSString *)password
+                  topicLockEnabled:(BOOL)topicLockEnabled
+                         peerLimit:(int32_t)peerLimit
+                      privacyState:(OCTToxGroupPrivacyState)privacyState
+                        voiceState:(OCTToxGroupVoiceState)voiceState;
 - (void)updateGroupTopic:(nullable NSString *)topic forChat:(OCTChat *)chat;
 - (void)updateGroupName:(nullable NSString *)groupName forChat:(OCTChat *)chat;
 - (void)updateGroupPassword:(nullable NSString *)password forChat:(OCTChat *)chat;

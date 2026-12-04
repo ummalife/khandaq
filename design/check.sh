@@ -15,6 +15,7 @@ python3 "$ROOT/scripts/version-site-assets.py" --check
 python3 -I "$ROOT/tools/appearance/build_theme_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"
+python3 -I "$ROOT/scripts/check-appearance-literals.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"

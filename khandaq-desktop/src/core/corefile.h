@@ -25,6 +25,7 @@
 #include "toxfile.h"
 #include "src/core/core.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/status.h"
 
 #include "util/compatiblerecursivemutex.h"
@@ -101,6 +102,18 @@ public:
      * under a number of its own already.
      */
     void markFileRecvRefused(uint32_t friendId, const QByteArray& resumeFileId);
+    /**
+     * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): Download again on a file of
+     * the person that stopped, was declined or was cancelled here. Its sender is asked to offer it
+     * again (packet 164) while they are online, at once or once they are back; the offer of it that
+     * comes is taken (takeAskedAgain). No offer within reofferWaitMs of the ask is said once
+     * (fileNotOfferedAgain); a later one is still taken.
+     */
+    void askFileAgain(uint32_t friendId, const QByteArray& fileId);
+    /** KHANDAQ (inbox #106): whether the person's offer of fileId was asked for; the ask ends. */
+    bool takeAskedAgain(uint32_t friendId, const QByteArray& fileId);
+    /** KHANDAQ (inbox #106): whether our file of this Tox file id goes to the person, or waits. */
+    bool sendsFile(uint32_t friendId, const QByteArray& fileId) const;
 
     unsigned corefileIterationInterval();
     /**
@@ -154,6 +167,10 @@ signals:
     void fileNoRoom(uint32_t friendId, const QString& fileName, qint64 neededBytes, qint64 freeBytes);
     /** KHANDAQ (task 14, section 5): writing a file of the person failed with room to spare. */
     void fileWriteFailed(uint32_t friendId);
+    /** KHANDAQ (inbox #106, section 10): the person asks for our file of this Tox file id again. */
+    void fileAskedAgain(uint32_t friendId, const QByteArray& fileId);
+    /** KHANDAQ (inbox #106, section 10): no offer answered an ask of ours to the person in time. */
+    void fileNotOfferedAgain(uint32_t friendId);
 
 private:
     CoreFile(Tox* core_, CompatibleRecursiveMutex& coreLoopLock_);
@@ -248,6 +265,11 @@ private:
      * when they came back (monotonic ms), or -1 until process() has seen them.
      */
     QHash<uint32_t, qint64> friendsBack;
+    /**
+     * KHANDAQ (inbox #106, task 14): the files of the people asked for again, by friend number;
+     * process sends each ask while its person is online. Under coreLoopLock.
+     */
+    QHash<uint32_t, Air::LargeFiles::ReofferAsks> askedAgain;
     /**
      * Incoming files that wait for their sender, by key: when the sender came back (monotonic ms),
      * or -1 while they are offline.

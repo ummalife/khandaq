@@ -1544,9 +1544,12 @@ void FileTransferWidget::act(Air::FileAction action)
         accept();
         return;
     case Air::FileAction::DownloadAgain:
-        // KHANDAQ (inbox #106, task 14): its sender is asked for it again, in this entry.
+        // KHANDAQ (inbox #106, task 14): its sender is asked for it again, in this entry; a person
+        // with packet 164 (docs/LARGE-FILES.md section 10), and the offer that answers it is taken.
         if (group) {
             emit groupFileWanted(fileInfo, true);
+        } else if (incoming && !fileInfo.resumeFileId.isEmpty()) {
+            coreFile.askFileAgain(fileInfo.friendId, fileInfo.resumeFileId);
         }
         return;
     }

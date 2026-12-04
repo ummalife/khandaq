@@ -1149,6 +1149,18 @@ void TestAirMessageMarks::aCancelledSendStaysAsLongAsTheHistory()
     QVERIFY(many.isSendCancelled(keys.last()));
     // Another group keeps its own.
     QVERIFY(many.isSendCancelled(elsewhere));
+
+    // KHANDAQ (inbox #106, task 14): ours sent again after its cancel loses its mark, after a
+    // restart too.
+    LocalStore again;
+    QVERIFY(again.markSendCancelled(key));
+    QVERIFY(again.clearSendCancelled(key));
+    QVERIFY(!again.clearSendCancelled(key));
+    QVERIFY(!again.isSendCancelled(key));
+    LocalStore againReloaded;
+    againReloaded.load(again.save(), QDateTime::currentDateTimeUtc());
+    QVERIFY(!againReloaded.isSendCancelled(key));
+    QVERIFY(againReloaded.markSendCancelled(key));
 }
 
 /**

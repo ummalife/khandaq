@@ -424,8 +424,10 @@ FileEntryState fileEntryState(const FileFacts& facts)
             state.note = facts.cancelledThere && facts.status == ToxFile::CANCELED
                              ? FileNote::CancelledThere
                              : FileNote::DownloadStopped;
-            // KHANDAQ (inbox #106, task 14): a group file is asked for again from its sender.
-            if (facts.group) {
+            // KHANDAQ (inbox #106, task 14): a group file is asked for again from its sender, and
+            // so is a file of a person (docs/LARGE-FILES.md section 10), but one its sender
+            // cancelled.
+            if (facts.group || !(facts.cancelledThere && facts.status == ToxFile::CANCELED)) {
                 state.actions = {FileAction::DownloadAgain};
             }
         } else {

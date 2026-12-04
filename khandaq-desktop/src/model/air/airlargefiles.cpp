@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace Air {
 namespace LargeFiles {
@@ -288,6 +289,122 @@ bool cancelledByTheirLimit(qint64 sizeBytes, bool accepted, qint64 positionBytes
 {
     return sizeBytes >= earlierAndroidRefusesFrom && !accepted && positionBytes <= 0
            && offeredAtMs > 0 && nowMs >= offeredAtMs && nowMs - offeredAtMs <= theirLimitCancelMs;
+}
+
+QByteArray reofferPacket(const QByteArray& fileId)
+{
+    if (fileId.size() != 32) {
+        return QByteArray();
+    }
+    QByteArray packet;
+    packet.append(static_cast<char>(reofferPacketId));
+    packet.append('K');
+    packet.append('Q');
+    packet.append('\x01');
+    packet.append(fileId);
+    return packet;
+}
+
+QByteArray parseReoffer(const uint8_t* data, size_t length)
+{
+    if (data == nullptr || length != static_cast<size_t>(reofferLength)
+        || data[0] != reofferPacketId || data[1] != 'K' || data[2] != 'Q' || data[3] != 1) {
+        return QByteArray();
+    }
+    return QByteArray(reinterpret_cast<const char*>(data + 4), 32);
+}
+
+bool reofferServes(bool offeredToThem, bool here, bool same, bool cancelledHere,
+                   bool friendNotBlocked, bool deletedHere)
+{
+    return offeredToThem && here && same && !cancelledHere && friendNotBlocked && !deletedHere;
+}
+
+bool ReofferBudget::answer(const QByteArray& fileId, qint64 nowMs)
+{
+    while (!answered.empty() && answered.front() <= nowMs - reofferWindowMs) {
+        answered.pop_front();
+    }
+    const auto last = lastByFile.constFind(fileId);
+    if ((last != lastByFile.constEnd() && nowMs - last.value() < reofferFileGapMs)
+        || static_cast<int>(answered.size()) >= reofferWindowMax) {
+        return false;
+    }
+    // A bound that changes no answer: a file answered a gap ago or more is free again anyway.
+    if (lastByFile.size() > 256) {
+        for (auto it = lastByFile.begin(); it != lastByFile.end();) {
+            it = nowMs - it.value() >= reofferFileGapMs ? lastByFile.erase(it) : std::next(it);
+        }
+    }
+    lastByFile.insert(fileId, nowMs);
+    answered.push_back(nowMs);
+    return true;
+}
+
+void ReofferAsks::ask(const QByteArray& fileId)
+{
+    for (Ask& kept : asks) {
+        if (kept.fileId == fileId) {
+            kept.askedMs = -1;
+            kept.told = false;
+            return;
+        }
+    }
+    if (asks.size() >= limit) {
+        asks.removeFirst();
+    }
+    Ask fresh;
+    fresh.fileId = fileId;
+    asks.append(fresh);
+}
+
+QVector<QByteArray> ReofferAsks::due() const
+{
+    QVector<QByteArray> ids;
+    for (const Ask& kept : asks) {
+        if (kept.askedMs < 0) {
+            ids.append(kept.fileId);
+        }
+    }
+    return ids;
+}
+
+void ReofferAsks::went(const QByteArray& fileId, qint64 nowMs)
+{
+    for (Ask& kept : asks) {
+        if (kept.fileId == fileId) {
+            kept.askedMs = nowMs;
+            return;
+        }
+    }
+}
+
+QVector<QByteArray> ReofferAsks::unanswered(qint64 nowMs)
+{
+    QVector<QByteArray> ids;
+    for (Ask& kept : asks) {
+        if (kept.askedMs >= 0 && !kept.told && nowMs - kept.askedMs >= reofferWaitMs) {
+            kept.told = true;
+            ids.append(kept.fileId);
+        }
+    }
+    return ids;
+}
+
+bool ReofferAsks::take(const QByteArray& fileId)
+{
+    for (int i = 0; i < asks.size(); ++i) {
+        if (asks.at(i).fileId == fileId) {
+            asks.removeAt(i);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ReofferAsks::isEmpty() const
+{
+    return asks.isEmpty();
 }
 
 bool longSendAsks(qint64 largestBytes)

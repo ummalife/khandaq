@@ -171,6 +171,13 @@ public:
      */
     ToxPk receivedFileSender(const QByteArray& fileId) const;
     /**
+     * KHANDAQ (inbox #106, task 14): whether our file with this Tox file id, which went at sentMs,
+     * has its entry in the session log, loaded from the history up to it when it is older than what
+     * was read: an offer of it again (CoreFile::sendFile under its id) then moves that entry
+     * instead of making a new one. False without the history when it is not there.
+     */
+    bool holdsSentFileEntry(const QByteArray& fileId, qint64 sentMs) const;
+    /**
      * KHANDAQ (28.11.2026): the reply a file of sender was sent as (packet 191 or 0x45, SPEC 28.11
      * item 2): their entry of that file shows it as a quote, and the entry store keeps it. One
      * whose entry is not shown yet waits for it a while (Air::FileReplyWaits); an entry of ours,

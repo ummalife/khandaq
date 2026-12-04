@@ -599,6 +599,9 @@ enum class Text
     FileIncomingOverLimit,
     // KHANDAQ (inbox #106, task 14): a file of a member asked for again.
     FileDownloadAgain,
+    // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a file of a person asked for
+    // again, unanswered.
+    FileNotSentAgain,
     // The dialog before files are sent (beta ideas 2026-11-20).
     FilesSendTitle,
     FilesSendMore,

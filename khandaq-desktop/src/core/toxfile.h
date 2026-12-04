@@ -156,6 +156,12 @@ struct ToxFile
      */
     bool held = false;
     /**
+     * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): ours, and the person here
+     * cancelled it (not its receiver): an ask for it again is not answered
+     * (Widget::onFileAskedAgain).
+     */
+    bool cancelledHere = false;
+    /**
      * KHANDAQ (28.11.2026): the head of the reply the file was sent as (Air::FileReply), which its
      * entry draws as a quote over it; empty for a file sent as no reply. Ours carries it from the
      * send on and goes with it each time the file is offered (packet 191); one of the person or of a

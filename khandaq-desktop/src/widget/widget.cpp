@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <chrono>
 
 #include <QApplication>
 #include <QClipboard>
@@ -720,6 +721,18 @@ void Widget::init()
             [this](uint32_t friendId, const QString& fileName, qint64 neededBytes, qint64 freeBytes) {
                 tellAboutFile(friendId, AirStrings::fileNoSpaceText(fileName, neededBytes, freeBytes,
                                                                      Translator::locale()));
+            },
+            Qt::QueuedConnection);
+    // KHANDAQ (inbox #106, task 14): a person asks for a file of ours again; ours asked of a person
+    // went unanswered.
+    connect(coreFile, &CoreFile::fileAskedAgain, this, &Widget::onFileAskedAgain,
+            Qt::QueuedConnection);
+    connect(coreFile, &CoreFile::fileNotOfferedAgain, this,
+            [this](uint32_t friendId) {
+                const Friend* const f = friendList->findFriend(friendList->id2Key(friendId));
+                const QString person = f ? Names::isolate(f->getDisplayedName()) : QString();
+                tellAboutFile(friendId,
+                              AirStrings::text(AirStrings::Text::FileNotSentAgain).arg(person));
             },
             Qt::QueuedConnection);
     connect(coreFile, &CoreFile::fileWriteFailed, this,
@@ -2036,6 +2049,17 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
 
     auto pk = f->getPublicKey();
 
+    // KHANDAQ (inbox #106, task 14): ours called off here is no file to offer again when the person
+    // asks for it (onFileAskedAgain); one offered again by its Send again is.
+    if (file.direction == ToxFile::SENDING && airLocal && !file.resumeFileId.isEmpty()) {
+        const QString key = Air::fileEntryKey(pk.toString(), file.resumeFileId);
+        if (file.status == ToxFile::CANCELED && file.cancelledHere) {
+            airLocal->markSendCancelled(key);
+        } else if (file.status == ToxFile::INITIALIZING) {
+            airLocal->clearSendCancelled(key);
+        }
+    }
+
     // KHANDAQ (0.2.57): one that waits for its sender is no offer: no alert, sound or unread mark,
     // and no download, each time the sender goes offline.
     const bool offered = Air::isOffer(file);
@@ -2060,6 +2084,20 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
                                   QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
                                   static_cast<qint64>(settings.getMaxAutoAcceptSize()),
                                   static_cast<qint64>(file.progress.getFileSize()));
+        // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): one asked for again
+        // (Download again) is taken when its sender offers it, where its downloads go, whatever the
+        // rule or a no of before says.
+        if (core->getCoreFile()->takeAskedAgain(file.friendId, file.resumeFileId)) {
+            facts.refused = false;
+            facts.here.refused = false;
+            if (facts.acceptFolder.isEmpty()) {
+                facts.acceptFolder = Air::autoAcceptFolder(
+                    settings.getAutoAcceptDir(f->getPublicKey()), true,
+                    settings.getGlobalAutoAcceptDir(),
+                    QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), 0,
+                    static_cast<qint64>(file.progress.getFileSize()));
+            }
+        }
         // KHANDAQ (0.2.57): files come by themselves by default now. A voice note keeps its own
         // place, the folder of the app where Listen takes it too, not the downloads.
         // KHANDAQ (inbox #86): and one comes by itself whatever Download attachments says, as on
@@ -2141,6 +2179,53 @@ void Widget::dispatchFileSendFailed(uint32_t friendId, const QString& fileName)
 
     chatForm.value()->addSystemInfoMessage(QDateTime::currentDateTime(),
                                            SystemMessageType::fileSendFailed, {fileName});
+}
+
+void Widget::onFileAskedAgain(uint32_t friendId, const QByteArray& fileId)
+{
+    const ToxPk friendPk = friendList->id2Key(friendId);
+    History* const history = profile.getHistory();
+    if (friendList->findFriend(friendPk) == nullptr || history == nullptr) {
+        return;
+    }
+    // Once its budget allows; an ask past it is dropped, as is one for a file that goes already.
+    const qint64 nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                             std::chrono::steady_clock::now().time_since_epoch())
+                             .count();
+    if (!reofferBudgets[friendPk].answer(fileId, nowMs)) {
+        qDebug() << "onFileAskedAgain: past the budget of friend" << friendId;
+        return;
+    }
+    CoreFile* const coreFile = core->getCoreFile();
+    if (coreFile->sendsFile(friendId, fileId)) {
+        return;
+    }
+    const History::SentFile sent = history->sentFile(friendPk, fileId);
+    const QFileInfo info(sent.filePath);
+    const bool offered = sent.size >= 0;
+    const bool deleted = offered && sent.filePath.isEmpty();
+    const bool here = info.isFile();
+    const bool same =
+        here
+        && Air::sentFileServable(true, info.size(), info.lastModified().toMSecsSinceEpoch(),
+                                 sent.size, sent.sentMs);
+    const bool cancelled =
+        airLocal && airLocal->isSendCancelled(Air::fileEntryKey(friendPk.toString(), fileId));
+    const bool notBlocked = !(airLocal && airLocal->isBlocked(friendPk));
+    if (!Air::LargeFiles::reofferServes(offered, here, same, cancelled, notBlocked, deleted)) {
+        qDebug() << "onFileAskedAgain: not offered again to friend" << friendId << "offered"
+                 << offered << "here" << here << "same" << same << "cancelled" << cancelled
+                 << "blocked" << !notBlocked << "deleted" << deleted;
+        return;
+    }
+    // Its entry moves again, as on Send again; one the chat cannot show is offered as nothing new.
+    const auto chatLog = friendChatLogs.value(friendPk);
+    if (!chatLog || !chatLog->holdsSentFileEntry(fileId, sent.sentMs)) {
+        qDebug() << "onFileAskedAgain: no entry of the file for friend" << friendId;
+        return;
+    }
+    qDebug() << "onFileAskedAgain: offered again to friend" << friendId;
+    coreFile->sendFile(friendId, sent.fileName, sent.filePath, info.size(), fileId, QString());
 }
 
 void Widget::tellAboutFile(uint32_t friendId, const QString& words)

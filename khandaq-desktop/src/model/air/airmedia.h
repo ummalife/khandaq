@@ -196,8 +196,9 @@ enum class FileAction
      */
     Show,
     /**
-     * KHANDAQ (inbox #106, task 14): a file of a member that stopped coming, was declined or was
-     * cancelled here: the tap asks its sender for it again (packet 0x14), in the same entry.
+     * KHANDAQ (inbox #106, task 14): a file of a member, or of a person, that stopped coming, was
+     * declined or was cancelled here: the tap asks its sender for it again (packet 0x14 in a group,
+     * 164 between two people), in the same entry.
      */
     DownloadAgain,
 };
@@ -222,8 +223,9 @@ enum class FileNote
      */
     WaitsOwnNode,
     /**
-     * Theirs stopped before the end, or was declined or cancelled here. A person's comes again
-     * only when they send it again; a group file is asked for again (FileAction::DownloadAgain).
+     * Theirs stopped before the end, or was declined or cancelled here. It is asked for again
+     * (FileAction::DownloadAgain): a group file from its sender with packet 0x14, a person's with
+     * packet 164 (docs/LARGE-FILES.md section 10).
      */
     DownloadStopped,
     /**

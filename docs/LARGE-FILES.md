@@ -408,7 +408,7 @@ answers nothing otherwise (vectors `reofferServes`):
 
 **The asker.**
 - Download again marks the entry wanted: the next offer of that id is accepted by itself and goes on from what is here
-  (Android and iOS do so already; the desktop gains it).
+  (Android and iOS do so already; the desktop does since its client of this section).
 - The ask goes at once while the person is online, else once when they come online next; a tap asks once.
 - If no offer of the id comes within 30 s of an ask that went, the entry says "%1 did not send it again. It may no
   longer be on their device." (section 7) and offers Download again; a later offer is still taken.

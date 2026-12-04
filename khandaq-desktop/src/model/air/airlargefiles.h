@@ -23,7 +23,9 @@
 #include "src/model/air/airpreferences.h"
 
 #include <QByteArray>
+#include <QHash>
 #include <QString>
+#include <QVector>
 #include <QtGlobal>
 
 #include <deque>
@@ -232,6 +234,80 @@ constexpr qint64 voiceAutoBytes = 4LL * 1024 * 1024;
  */
 AutoDownload computerAutoDownload(AttachmentMode mode, qint64 limitBytes, qint64 sizeBytes,
                                   bool voiceNote, bool community);
+
+/**
+ * KHANDAQ (inbox #106, section 10): asking a person for a file again. The ask is a friend lossless
+ * packet, A4 4B 51 01 and the Tox file id, 36 bytes (reofferPacket); the sender offers the file
+ * again under its id only when reofferServes says so and its budget of that person allows it
+ * (ReofferBudget). An ask that no offer answered within reofferWaitMs is said so on the asker's
+ * side.
+ */
+constexpr quint8 reofferPacketId = 164;
+constexpr qint64 reofferFileGapMs = 60000;
+constexpr qint64 reofferWindowMs = 10 * 60 * 1000;
+constexpr int reofferWindowMax = 8;
+constexpr qint64 reofferWaitMs = 30000;
+constexpr int reofferLength = 4 + 32;
+
+/** The ask for the file of Tox file id fileId (32 bytes); empty for another id. */
+QByteArray reofferPacket(const QByteArray& fileId);
+/** The Tox file id an ask names; empty for any other packet. */
+QByteArray parseReoffer(const uint8_t* data, size_t length);
+
+/**
+ * Whether the sender offers the file again: one it offered to that person, still at its path as it
+ * went (its size and its last change), not one it cancelled itself, to a person still its friend
+ * and not blocked, and not one whose message it deleted from its own history.
+ */
+bool reofferServes(bool offeredToThem, bool here, bool same, bool cancelledHere,
+                   bool friendNotBlocked, bool deletedHere);
+
+/**
+ * The asks of one person the sender answers: one file once in reofferFileGapMs at most, and
+ * reofferWindowMax asks in reofferWindowMs in all. Times of a steady clock.
+ */
+class ReofferBudget
+{
+public:
+    /** Whether the ask for fileId at nowMs is answered; one that is is counted. */
+    bool answer(const QByteArray& fileId, qint64 nowMs);
+
+private:
+    QHash<QByteArray, qint64> lastByFile;
+    std::deque<qint64> answered;
+};
+
+/**
+ * The files of one person asked for again, by Tox file id, on the asker's side: each ask goes while
+ * the person is online (due, then went), at once or once they are back. One that no offer answered
+ * within reofferWaitMs of its ask is said once (unanswered), and an offer of it later is still
+ * taken (take). A tap on one asked for already asks once more; past limit asks the oldest goes.
+ */
+class ReofferAsks
+{
+public:
+    static constexpr int limit = 64;
+
+    void ask(const QByteArray& fileId);
+    /** The ids whose ask has yet to go. */
+    QVector<QByteArray> due() const;
+    /** The ask for fileId went at nowMs. */
+    void went(const QByteArray& fileId, qint64 nowMs);
+    /** The files whose ask no offer answered by nowMs, each once. */
+    QVector<QByteArray> unanswered(qint64 nowMs);
+    /** Whether fileId was asked for; its ask ends. */
+    bool take(const QByteArray& fileId);
+    bool isEmpty() const;
+
+private:
+    struct Ask
+    {
+        QByteArray fileId;
+        qint64 askedMs = -1;
+        bool told = false;
+    };
+    QVector<Ask> asks;
+};
 
 /** Whether a send to a group whose largest file is largestBytes asks first (section 3). */
 bool longSendAsks(qint64 largestBytes);

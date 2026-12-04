@@ -2571,6 +2571,21 @@ bool LocalStore::markSendCancelled(const QString& entryKey)
     return true;
 }
 
+bool LocalStore::clearSendCancelled(const QString& entryKey)
+{
+    if (!cancelledSendKeys.remove(entryKey)) {
+        return false;
+    }
+    const auto order = cancelledSendOrder.find(conversationOf(entryKey));
+    if (order != cancelledSendOrder.end()) {
+        order->removeAll(entryKey);
+        if (order->isEmpty()) {
+            cancelledSendOrder.erase(order);
+        }
+    }
+    return true;
+}
+
 PrivateEntry LocalStore::privateEntry(const QString& entryKey) const
 {
     return privateEntries.value(entryKey);

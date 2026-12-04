@@ -5,10 +5,13 @@ A character of text is drawn by the first face of its chain that has it (its cma
 picks the face, not the language of the interface. The chain comes from tokens.json "cascade": the person's
 choice for Arabic (plex, naskh, system) and whether the interface language is written in Arabic script, which
 puts the Arabic face first. A combining mark stays in the face of the letter before it when that face has the
-mark. "system" is whatever the operating system falls back to.
+mark. "system" is whatever the operating system falls back to. When the person chooses the system's face for Latin
+and Cyrillic (type.families.latin "system"), the chain is cascade.latin-system's for their choice for Arabic in every
+interface language, and starts with "ui", the system's interface face: its cmap here is UI_BLOCKS, Latin, Greek and
+Cyrillic and none of Arabic, which SF Pro, Roboto and the desktops' interface faces all draw (04.12.2026).
 
-Each case of script_runs.json names pieces of its text and the face that must draw every character of each
-piece, spaces and joiners (ZWNJ, ZWJ, variation selectors) excepted: engines differ on those, and they draw
+Each case of script_runs.json (cases for the Plex face of Latin, latin-system.cases for the system's) names pieces
+of its text and the face that must draw every character of each piece, spaces and joiners (ZWNJ, ZWJ, variation selectors) excepted: engines differ on those, and they draw
 nothing of their own. The clients assert the same pieces: iOS from the fonts of the CoreText runs, the desktop
 from the QRawFont of each QGlyphRun, Android from its chain and, on Android 8 and 9, from where its spans lie.
 
@@ -34,6 +37,11 @@ FACE_FILES = {
     "naskh": FONTS / "naskh" / "NotoNaskhArabic-Regular.ttf",
 }
 IGNORED = {0x200C, 0x200D, 0xFE0E, 0xFE0F}
+# The system's interface face ("ui"): Basic Latin, Latin-1, Latin Extended A, B and Additional, the combining
+# diacritical marks, Greek, Cyrillic and its supplement, and the punctuation of General Punctuation (not its
+# spaces, joiners and direction marks).
+UI_BLOCKS = [(0x20, 0x7E), (0xA0, 0x24F), (0x300, 0x36F), (0x370, 0x3FF), (0x400, 0x52F), (0x1E00, 0x1EFF),
+             (0x2010, 0x2027), (0x2030, 0x205E)]
 
 
 def cmap(path):
@@ -80,7 +88,13 @@ def cmap(path):
     return points
 
 
-def chain(cascade, arabic, ui):
+def ui_coverage():
+    return {point for start, end in UI_BLOCKS for point in range(start, end + 1)}
+
+
+def chain(cascade, arabic, ui, latin="plex"):
+    if latin == "system":
+        return cascade["latin-system"][arabic]
     order = "arabic-first" if ui in cascade["arabic-first"] else "default"
     return cascade["chains"][arabic][order]
 
@@ -99,13 +113,20 @@ def faces_of(text, faces, coverage):
 
 def problems(vectors, cascade, coverage):
     found = []
-    for name, spec in vectors["chains"].items():
+    for latin, part in (("plex", vectors), ("system", vectors["latin-system"])):
+        found += part_problems(part, latin, cascade, coverage)
+    return found
+
+
+def part_problems(part, latin, cascade, coverage):
+    found = []
+    for name, spec in part["chains"].items():
         ui, arabic = name.split("/")
-        if chain(cascade, arabic, ui) != spec:
-            found.append(f"chain {name}: tokens.json gives {chain(cascade, arabic, ui)}, the vectors {spec}")
-    for case in vectors["cases"]:
+        if chain(cascade, arabic, ui, latin) != spec:
+            found.append(f"chain {latin}/{name}: tokens.json gives {chain(cascade, arabic, ui, latin)}, the vectors {spec}")
+    for case in part["cases"]:
         text = case["text"]
-        faces = faces_of(text, chain(cascade, case["arabic"], case["ui"]), coverage)
+        faces = faces_of(text, chain(cascade, case["arabic"], case["ui"], latin), coverage)
         for piece, expected in case["expect"]:
             start = text.find(piece)
             if start < 0:
@@ -125,12 +146,15 @@ def main():
     cascade = json.loads(TOKENS.read_text(encoding="utf-8"))["cascade"]
     vectors = json.loads(VECTORS.read_text(encoding="utf-8"))
     coverage = {face: cmap(path) for face, path in FACE_FILES.items()}
+    coverage["ui"] = ui_coverage()
     found = problems(vectors, cascade, coverage)
     for line in found:
         print(line, file=sys.stderr)
     if found:
         return 1
-    print(f"script_runs.json: {len(vectors['cases'])} cases and {len(vectors['chains'])} chains hold")
+    latin_system = vectors["latin-system"]
+    print(f"script_runs.json: {len(vectors['cases'])} cases and {len(vectors['chains'])} chains hold for Plex Latin, "
+          f"{len(latin_system['cases'])} cases and {len(latin_system['chains'])} chains for the system's")
     return 0
 
 

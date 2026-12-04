@@ -1,10 +1,11 @@
 {
- "about": "Font cascade vectors (task 16, design/DESIGN.md Appearance). Each case: the interface language, the person's choice for Arabic (plex, naskh, system), a text, and pieces of it with the face that must draw every character of the piece (spaces, ZWNJ, ZWJ and variation selectors excepted). Faces are the families of design/system/tokens.json (text, arabic) and cascade.optional (naskh); system is the operating system's fallback. Checked by script_runs_check.py against the cmaps of design/system/fonts.",
+ "about": "Font cascade vectors (task 16, design/DESIGN.md Appearance). Each case: the interface language, the person's choice for Arabic (plex, naskh, system), a text, and pieces of it with the face that must draw every character of the piece (spaces, ZWNJ, ZWJ and variation selectors excepted). Faces are the families of design/system/tokens.json (text, arabic) and cascade.optional (naskh); system is the operating system's fallback. Checked by script_runs_check.py against the cmaps of design/system/fonts. chains and cases are those of the Plex face for Latin and Cyrillic (type.families.latin \"plex\"); latin-system holds those of the system's face (\"system\"), whose chains start with ui, the system's interface face, in every interface language (04.12.2026). The reference gives ui Latin, Greek and Cyrillic and no Arabic (script_runs_check.UI_BLOCKS): what SF Pro, Roboto and the desktops' interface faces all draw.",
  "faces": {
   "text": "IBM Plex Sans",
   "arabic": "IBM Plex Sans Arabic",
   "naskh": "Noto Naskh Arabic",
-  "system": "the system's fallback"
+  "system": "the system's fallback",
+  "ui": "the system's interface face: SF Pro, Roboto, the desktop's UI font"
  },
  "chains": {
   "en/plex": [
@@ -463,5 +464,451 @@
     ]
    ]
   }
- ]
+ ],
+ "latin-system": {
+  "chains": {
+   "en/plex": [
+    "ui",
+    "arabic",
+    "system"
+   ],
+   "ru/plex": [
+    "ui",
+    "arabic",
+    "system"
+   ],
+   "tr/plex": [
+    "ui",
+    "arabic",
+    "system"
+   ],
+   "ar/plex": [
+    "ui",
+    "arabic",
+    "system"
+   ],
+   "fa/plex": [
+    "ui",
+    "arabic",
+    "system"
+   ],
+   "ur/plex": [
+    "ui",
+    "arabic",
+    "system"
+   ],
+   "en/naskh": [
+    "ui",
+    "naskh",
+    "arabic",
+    "system"
+   ],
+   "ru/naskh": [
+    "ui",
+    "naskh",
+    "arabic",
+    "system"
+   ],
+   "ar/naskh": [
+    "ui",
+    "naskh",
+    "arabic",
+    "system"
+   ],
+   "en/system": [
+    "ui",
+    "system"
+   ],
+   "ar/system": [
+    "ui",
+    "system"
+   ],
+   "ur/system": [
+    "ui",
+    "system"
+   ]
+  },
+  "cases": [
+   {
+    "name": "ui-mixed-ru-ui",
+    "ui": "ru",
+    "arabic": "plex",
+    "text": "Да, буду в 13:30 после зухра, إن شاء الله. See you there 🕌",
+    "expect": [
+     [
+      "Да",
+      "ui"
+     ],
+     [
+      "буду в",
+      "ui"
+     ],
+     [
+      "после зухра",
+      "ui"
+     ],
+     [
+      "إن شاء الله",
+      "arabic"
+     ],
+     [
+      "See you there",
+      "ui"
+     ],
+     [
+      "🕌",
+      "system"
+     ],
+     [
+      "13:30",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-mixed-ar-ui",
+    "ui": "ar",
+    "arabic": "plex",
+    "text": "السلام عليكم! Завтра в 13:30, ok?",
+    "expect": [
+     [
+      "السلام عليكم",
+      "arabic"
+     ],
+     [
+      "Завтра в",
+      "ui"
+     ],
+     [
+      "ok",
+      "ui"
+     ],
+     [
+      "13:30",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-turkish-in-ar-ui",
+    "ui": "ar",
+    "arabic": "plex",
+    "text": "Görüşürüz! İstanbul'da buluşalım",
+    "expect": [
+     [
+      "Görüşürüz",
+      "ui"
+     ],
+     [
+      "İstanbul'da",
+      "ui"
+     ],
+     [
+      "buluşalım",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-kazakh-in-ar-ui",
+    "ui": "ar",
+    "arabic": "plex",
+    "text": "Сәлем! Қош бол, Һади",
+    "expect": [
+     [
+      "Сәлем",
+      "ui"
+     ],
+     [
+      "Қош бол",
+      "ui"
+     ],
+     [
+      "Һади",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-persian-zwnj",
+    "ui": "fa",
+    "arabic": "plex",
+    "text": "سلام! فردا ساعت ۱۳:۳۰ در مسجد می‌بینمت",
+    "expect": [
+     [
+      "سلام",
+      "arabic"
+     ],
+     [
+      "فردا ساعت",
+      "arabic"
+     ],
+     [
+      "۱۳",
+      "arabic"
+     ],
+     [
+      "در مسجد",
+      "arabic"
+     ],
+     [
+      "می‌بینمت",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "ui-urdu",
+    "ui": "ur",
+    "arabic": "plex",
+    "text": "السلام علیکم! ٹھیک ہے",
+    "expect": [
+     [
+      "علیکم",
+      "arabic"
+     ],
+     [
+      "ٹھیک ہے",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "ui-urdu-system",
+    "ui": "ur",
+    "arabic": "system",
+    "text": "ٹھیک ہے، OK",
+    "expect": [
+     [
+      "ٹھیک ہے",
+      "system"
+     ],
+     [
+      "OK",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-quran-marks",
+    "ui": "en",
+    "arabic": "plex",
+    "text": "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ۝ ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ",
+    "expect": [
+     [
+      "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+      "arabic"
+     ],
+     [
+      "۝",
+      "arabic"
+     ],
+     [
+      "ذَٰلِكَ ٱلْكِتَٰبُ",
+      "arabic"
+     ],
+     [
+      "ۛ",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "ui-quran-naskh",
+    "ui": "en",
+    "arabic": "naskh",
+    "text": "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ, in the name of God",
+    "expect": [
+     [
+      "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+      "naskh"
+     ],
+     [
+      "in the name of God",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-naskh-ar-ui",
+    "ui": "ar",
+    "arabic": "naskh",
+    "text": "السلام عليكم! Завтра, ok?",
+    "expect": [
+     [
+      "السلام عليكم",
+      "naskh"
+     ],
+     [
+      "Завтра",
+      "ui"
+     ],
+     [
+      "ok",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-salawat-signs",
+    "ui": "ru",
+    "arabic": "plex",
+    "text": "Пророк ﷺ сказал: ﷽",
+    "expect": [
+     [
+      "Пророк",
+      "ui"
+     ],
+     [
+      "ﷺ",
+      "arabic"
+     ],
+     [
+      "сказал",
+      "ui"
+     ],
+     [
+      "﷽",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "ui-arabic-indic-digits",
+    "ui": "ru",
+    "arabic": "plex",
+    "text": "Встреча в ١٣:٣٠",
+    "expect": [
+     [
+      "Встреча в",
+      "ui"
+     ],
+     [
+      "١٣",
+      "arabic"
+     ],
+     [
+      "٣٠",
+      "arabic"
+     ]
+    ]
+   },
+   {
+    "name": "ui-arabic-indic-digits-naskh",
+    "ui": "ru",
+    "arabic": "naskh",
+    "text": "Встреча в ١٣:٣٠",
+    "expect": [
+     [
+      "Встреча в",
+      "ui"
+     ],
+     [
+      "١٣",
+      "naskh"
+     ]
+    ]
+   },
+   {
+    "name": "ui-latin-combining-mark",
+    "ui": "ru",
+    "arabic": "plex",
+    "text": "Café и кофе",
+    "expect": [
+     [
+      "Café",
+      "ui"
+     ],
+     [
+      "и кофе",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-arabic-system",
+    "ui": "en",
+    "arabic": "system",
+    "text": "مرحبا Ahmed",
+    "expect": [
+     [
+      "مرحبا",
+      "system"
+     ],
+     [
+      "Ahmed",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-greek",
+    "ui": "ru",
+    "arabic": "plex",
+    "text": "Καλημέρα, друг",
+    "expect": [
+     [
+      "Καλημέρα",
+      "ui"
+     ],
+     [
+      "друг",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-han",
+    "ui": "en",
+    "arabic": "plex",
+    "text": "你好 friend",
+    "expect": [
+     [
+      "你好",
+      "system"
+     ],
+     [
+      "friend",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-hebrew-devanagari",
+    "ui": "en",
+    "arabic": "plex",
+    "text": "שלום नमस्ते hello",
+    "expect": [
+     [
+      "שלום",
+      "system"
+     ],
+     [
+      "नमस्ते",
+      "system"
+     ],
+     [
+      "hello",
+      "ui"
+     ]
+    ]
+   },
+   {
+    "name": "ui-emoji-zwj",
+    "ui": "ar",
+    "arabic": "plex",
+    "text": "عائلة 👨‍👩‍👧",
+    "expect": [
+     [
+      "عائلة",
+      "arabic"
+     ],
+     [
+      "👨‍👩‍👧",
+      "system"
+     ]
+    ]
+   }
+  ]
+ }
 }

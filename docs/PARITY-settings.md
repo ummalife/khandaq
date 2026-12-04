@@ -75,7 +75,7 @@ rows that differ for the same thing:
 | Moving the profile | Export profile, Import profile | Export profile, Import profile | Export, Import | Export profile, Import profile |
 | Licences | Open source licenses | Acknowledgements | License | Licences |
 | The section About and its row | About, About | About | About | About Khandaq for the row of Android |
-| The theme of the system (task 16) | As in system (English only) | Match system | Match system | Match system, task 16 (its commit 2a) |
+| The theme of the system (task 16) | Match system (task 16, its commit 2a) | Match system | Match system | Match system, task 16 (its commit 2a) |
 | Leaving a group from the list | Leave | (in the dossier) Leave the group | Quit group | Leave the group |
 | Removing a contact from the list | Delete | Remove contact | Remove friend | Remove contact |
 
@@ -205,8 +205,8 @@ the difference; anything else is a gap to close or a decision to take.
 
 Gaps found in the sections other tasks own; not closed here.
 
-- **Task 16, appearance.** The theme of the system is As in system in Android's English, Match system elsewhere;
-  task 16 fixes it. Text size, which stays in Appearance with a preview of a chat:
+- **Task 16, appearance.** The theme of the system was As in system in Android's English, Match system elsewhere,
+  until task 16 (its commit 2a). Text size, which stays in Appearance with a preview of a chat:
   seven sizes on Android, under Network > Advanced; Interface size and Message font on the desktop; none on iOS
   (APP-06). Chat list Regular or Compact on the desktop only, Compact by default; Android stores a compact list and
   nothing reads it. Smileys as pictures, their set and size, Colored names in groups and Text formatting (Plain, Keep

@@ -117,7 +117,8 @@ public class NotificationPreferenceTest
     public void every_process_loads_them_and_follows_every_change()
     {
         final String app = java("MainApplication.java");
-        assertTrue(app.contains("NotificationPreference.load(sp); updateTheme(sp);"));
+        assertTrue(app.contains(
+                "NotificationPreference.load(sp); sp.registerOnSharedPreferenceChangeListener(sp_change_listener);"));
         final String listener = body(app, "sp_change_listener = (sharedPreferences, key) ->");
         assertTrue(listener.contains(
                 "if (NotificationPreference.concerns(key)) { NotificationPreference.load(sharedPreferences); }"));

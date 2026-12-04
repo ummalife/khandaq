@@ -85,7 +85,9 @@ public class LauncherKeepsOpenScreenTest
         final String check = "if(resumesRunningTask(isTaskRoot(),MainActivity.main_activity_s!=null,getIntent()))"
                              + "{Log.i(TAG,\"onCreate:theappiconwhiletheappruns,backtothescreentheuserleft\");"
                              + "finish();return;}";
-        assertTrue(create.startsWith("super.onCreate(savedInstanceState);Log.i(TAG,\"onCreate\");" + check));
+        // KHANDAQ (task 16, stage 2): only the system's mode is pinned before it, which does nothing by itself.
+        assertTrue(create.startsWith("ProfileAppearance.beforeProfile(this);super.onCreate(savedInstanceState);"
+                                     + "Log.i(TAG,\"onCreate\");" + check));
     }
 
     private static String source(final String name) throws java.io.IOException

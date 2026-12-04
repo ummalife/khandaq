@@ -1011,7 +1011,7 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   value, and stands in no section (04.12.2026, as Telegram has it): Match system first, then each
   language named in itself. A new language rebuilds the interface and comes back to the list.
 - **Appearance:** the theme as a segment, Match system, Light and Dark, in this order and under these
-  names on every client (Android said "As in system" until 03.12.2026), the system by default; then
+  names on every client (Android said "As in system" until 04.12.2026), the system by default; then
   the rows of task 16 above a live preview of a conversation: the message size, on the desktop the
   interface size and the message font, the chat list Regular or Compact ("Font settings" below); later
   the themes and the background. A new theme rebuilds the interface under a cross-fade of the whole
@@ -2120,6 +2120,17 @@ backed up, so the clients cannot drift apart.
   given at launch (`-user-info/theme-preference`, the store screenshots) holds for that run and is not saved. Not
   yet: the PIN screen of a running session is drawn in the profile's theme; it follows the system with the lock
   screen of task 18.
+- **Android** (stage 2, 04.12.2026): the document is the row `appearance` of `TRIFADatabaseGlobalsNew`
+  (`ProfileAppearance`). `dark_mode_pref` stays in the shared preferences as it was and is never written again: a
+  profile from before takes it when it first opens; a profile whose database was not there before (made or moved in
+  on the phone) starts as in the system. The sign-in opens the profile's database (`ProfileStore`) and reads its mode
+  there, so the main screen is made once, in it; MainActivity takes the database and neither resolves the key nor
+  opens it again. When the system brings the main screen back after the process died, MainActivity opens it itself,
+  as before, and is made once more when the profile's mode draws it the other way, before anything starts. The
+  start screen, the sign-in and the first launch keep the system's mode whatever the default of the app is, and the
+  launch screen of Android 12 and later is given back to the system (SET-05). The text size (`global_font_size`)
+  moves into the profile with stage 4, as `type.message`. Not yet: the app lock's PIN screen of a running session is
+  drawn in the profile's mode; it follows the system with the lock screen of task 18.
 - **Before a profile is open** (the password or PIN, the launch screen of SET-05, the choice of a profile on the
   desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
   (Air), whatever a profile chose: these screens never tell which space was opened last, so no appearance of a

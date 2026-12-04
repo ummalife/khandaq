@@ -108,6 +108,12 @@ public class CheckPasswordActivity extends AirScreenActivity
     }
 
     @Override
+    protected boolean beforeProfile()
+    {
+        return true;
+    }
+
+    @Override
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         Log.i(TAG, "onCreate");
@@ -693,6 +699,12 @@ public class CheckPasswordActivity extends AirScreenActivity
         // explicit logout; also reached by the auto-unlock path for skip-password users).
         DbSecretKeyStorage.setSessionLoggedIn(this, true);
         forgetNotOpened();
+        openStore(this::liftIntoAir);
+    }
+
+    /** The page lifts away into Air, once the profile is open. */
+    private void liftIntoAir()
+    {
         final View page = findViewById(R.id.air_screen_root);
         final Runnable enter = () -> {
             if (destroyed)
@@ -718,6 +730,46 @@ public class CheckPasswordActivity extends AirScreenActivity
             .withEndAction(enter).start();
     }
 
+    /**
+     * KHANDAQ (task 16, stage 2): the profile's database opens here, on a thread, with the mode the profile chose,
+     * which is in force before MainActivity is made, and MainActivity takes the database (ProfileStore): the key is
+     * not resolved again and the database not opened again. A key that opens nothing goes on to MainActivity, which
+     * says so as before; a database that does not open goes the way MainActivity sent it (ProfileStore.notOpened).
+     */
+    private void openStore(final Runnable enter)
+    {
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            ProfileStore.Opened opened = null;
+            boolean failed = false;
+            try
+            {
+                opened = ProfileStore.openForSignIn(app);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+                Log.i(TAG, "db:EE1:" + e.getMessage());
+                failed = true;
+            }
+            final ProfileStore.Opened done = opened;
+            final boolean notOpened = failed;
+            main.post(() -> {
+                if (notOpened)
+                {
+                    ProfileStore.notOpened(this);
+                    return;
+                }
+                if (done != null)
+                {
+                    ProfileStore.handOver(done.key);
+                    ProfileAppearance.apply(done.choice);
+                }
+                enter.run();
+            });
+        }, "kq-open").start();
+    }
+
     private void finishUnlock(final String try_password_hash)
     {
         PREF__DB_secrect_key__user_hash = try_password_hash;
@@ -727,9 +779,43 @@ public class CheckPasswordActivity extends AirScreenActivity
         DbSecretKeyStorage.setSessionLoggedIn(this, true);
         forgetNotOpened();
 
-        Intent main_act = new Intent(this, MainActivity.class);
-        startActivity(main_act);
-        finish();
+        // KHANDAQ (task 16, stage 2): the profile opens on this page, which says so, and its main screen comes in its
+        // mode.
+        showOpening();
+        openStore(() -> {
+            if (destroyed)
+            {
+                return;
+            }
+            Intent main_act = new Intent(this, MainActivity.class);
+            startActivity(main_act);
+            finish();
+        });
+    }
+
+    /** The page of a profile that opens by itself: its name, and the bar saying it opens. */
+    private void showOpening()
+    {
+        opening = true;
+        busy = true;
+        final ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null)
+        {
+            actionBar.setDisplayHomeAsUpEnabled(false);
+            actionBar.setTitle(null);
+        }
+        final String name = DbSecretKeyStorage.loadProfileName(this);
+        final CharSequence title = TextUtils.isEmpty(name) ? getString(R.string.air_signin_profile_fallback) : name;
+        setTitle(title);
+        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
+        nameView.setText(title);
+        nameView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        nameView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        ViewCompat.setAccessibilityHeading(nameView, true);
+        column.addView(nameView, AirScreenKit.matchWidth());
+        bar = new AirStepKit.MainBar(this, getString(R.string.air_signin_go), () -> {
+        });
+        bar.setBusy(getString(R.string.air_signin_opening));
     }
 
     private LinearLayout.LayoutParams spaced(final int topDimen)

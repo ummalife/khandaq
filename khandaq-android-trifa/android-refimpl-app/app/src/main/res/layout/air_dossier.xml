@@ -292,6 +292,20 @@
                     android:text="@string/air_dossier_files" />
             </LinearLayout>
 
+            <!-- KHANDAQ (task 19C, CNT-12): Clear history, as a group's dossier has it; it asks first. -->
+            <LinearLayout
+                android:id="@+id/air_dossier_clear"
+                style="@style/Widget.KQ.Air.ButtonRow"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_24">
+
+                <TextView
+                    style="@style/Widget.KQ.Air.ButtonRowText"
+                    android:layout_marginStart="0dp"
+                    android:text="@string/air_dossier_clear_history"
+                    android:textColor="@color/kq_danger" />
+            </LinearLayout>
+
             <!-- At the end: block and remove, each asks first. -->
             <LinearLayout
                 android:id="@+id/air_dossier_danger"

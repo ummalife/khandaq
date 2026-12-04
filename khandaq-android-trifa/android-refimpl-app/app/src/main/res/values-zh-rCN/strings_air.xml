@@ -445,6 +445,10 @@
     <string name="air_group_clear_history">清空历史</string>
     <string name="air_group_clear_history_title">清空此群组的历史？</string>
     <string name="air_group_clear_history_message">消息只会从本设备删除，成员那里仍会保留。</string>
+    <!-- KHANDAQ (task 19C, CNT-12): the contact dossier's Clear history, as a group's. -->
+    <string name="air_dossier_clear_history">清空历史</string>
+    <string name="air_dossier_clear_history_title">清空此聊天的历史？</string>
+    <string name="air_dossier_clear_history_message">消息及其文件只会从本设备删除，对方那里仍会保留。</string>
     <string name="air_group_remove_system_format">删除系统消息：%d 条</string>
     <string name="air_group_remove_system_message">将从本设备删除加入、退出和群组变更的通知。</string>
     <string name="air_group_remove_system_action">删除</string>

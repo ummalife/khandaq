@@ -500,6 +500,10 @@
     <string name="air_group_clear_history">مسح السجل</string>
     <string name="air_group_clear_history_title">مسح سجل هذه المجموعة؟</string>
     <string name="air_group_clear_history_message">تُحذف الرسائل من هذا الجهاز فقط، وتبقى لدى الأعضاء.</string>
+    <!-- KHANDAQ (task 19C, CNT-12): the contact dossier's Clear history, as a group's. -->
+    <string name="air_dossier_clear_history">مسح السجل</string>
+    <string name="air_dossier_clear_history_title">مسح سجل هذه المحادثة؟</string>
+    <string name="air_dossier_clear_history_message">تُحذف الرسائل وملفاتها من هذا الجهاز فقط، وتبقى لدى الطرف الآخر.</string>
     <string name="air_group_remove_system_format">حذف رسائل النظام: %d</string>
     <string name="air_group_remove_system_message">تُحذف من هذا الجهاز ملاحظات الانضمام والمغادرة وتغييرات المجموعة.</string>
     <string name="air_group_remove_system_action">حذف</string>

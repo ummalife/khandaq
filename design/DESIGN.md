@@ -572,8 +572,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   turns; the same tap, a swipe up at its end, the dimmed area or the escape gesture close it.
   Sections: name and status with Rename; Link (direct or through a relay, drawn as a path), the one
   place of the link; Notifications with Mute; Key verification, which points to the key below it; Key
-  in groups of four with Copy key and QR code, the only place the key shows; Files; then Block and
-  Remove, both behind a confirmation. Last day (the strip and "usually") went with task 19A.
+  in groups of four with Copy key and QR code, the only place the key shows; Files; Clear history,
+  which takes the messages and their files from this device only and keeps the contact (task 19C,
+  CNT-12); then Block and Remove. All three ask first, the verb in the danger colour. Last day (the
+  strip and "usually") went with task 19A.
 - **Local only:** mute and the verification date stay on this device. Mute silences this device's
   alerts; the push relay still sends its wake signal, and from 0.2.64 a wake that carries a sealed
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).

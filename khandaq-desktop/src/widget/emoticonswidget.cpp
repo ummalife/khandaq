@@ -50,9 +50,12 @@ EmoticonsWidget::EmoticonsWidget(SmileyPack& smileyPack, Settings& settings,
     const int itemsPerPage = maxRows * maxCols;
 
     // KHANDAQ (owner, 2026-11-14): what Android's picker does not offer is not offered here either.
+    // KHANDAQ (task 19C, SET-03): nor, while Hide emoji of living beings is on, what it drops then.
+    const bool hideLiving = settings.getHideLivingEmoji();
     QList<QStringList> emoticons;
     for (const QStringList& set : smileyPack.getEmoticons()) {
-        if (SmileyPack::isOfferedInPicker(set)) {
+        if (SmileyPack::isOfferedInPicker(set)
+            && !(hideLiving && SmileyPack::depictsLivingBeing(set))) {
             emoticons.append(set);
         }
     }

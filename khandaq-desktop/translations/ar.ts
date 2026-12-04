@@ -362,6 +362,16 @@
         </translation>
     </message>
     <message>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>إخفاء الرموز التعبيرية لذوات الأرواح</translation>
+    </message>
+    <message>
+        <source>Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>تخفي الوجوه والأشخاص والحيوانات من لوحة الرموز، والوجوه من التفاعلات السريعة. أما الصلبان والنجوم وأبراج الفلك والشياطين ورموز المثلية فهي مخفية دائمًا.</translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>accessible name of your own block at the top</comment>
         <translation>أنت</translation>

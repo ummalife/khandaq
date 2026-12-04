@@ -317,6 +317,7 @@ void Settings::loadGlobal()
         minimizeToTray = s.value("minimizeToTray", false).toBool();
         lightTrayIcon = s.value("lightTrayIcon", false).toBool();
         useEmoticons = s.value("useEmoticons", true).toBool();
+        hideLivingEmoji = s.value("hideLivingEmoji", false).toBool();
         showGroupJoinLeaveMessages = s.value("showGroupJoinLeaveMessages", false).toBool();
         spellCheckingEnabled = s.value("spellCheckingEnabled", true).toBool();
         themeColor = s.value("themeColor", 0).toInt();
@@ -949,6 +950,7 @@ void Settings::saveGlobal()
         s.setValue("minimizeToTray", minimizeToTray);
         s.setValue("lightTrayIcon", lightTrayIcon);
         s.setValue("useEmoticons", useEmoticons);
+        s.setValue("hideLivingEmoji", hideLivingEmoji);
         s.setValue("themeColor", themeColor);
         // KHANDAQ (task 16): as it was read, for the profiles that have not opened since.
         if (legacyThemeMode.isValid()) {
@@ -1293,6 +1295,19 @@ bool Settings::getUseEmoticons() const
 {
     QMutexLocker locker{&bigLock};
     return useEmoticons;
+}
+
+void Settings::setHideLivingEmoji(bool newValue)
+{
+    if (setVal(hideLivingEmoji, newValue)) {
+        emit hideLivingEmojiChanged(newValue);
+    }
+}
+
+bool Settings::getHideLivingEmoji() const
+{
+    QMutexLocker locker{&bigLock};
+    return hideLivingEmoji;
 }
 
 void Settings::setAutoSaveEnabled(bool newValue)

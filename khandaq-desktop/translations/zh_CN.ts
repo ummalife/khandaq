@@ -337,6 +337,16 @@
         </translation>
     </message>
     <message>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>隐藏含生物的表情符号</translation>
+    </message>
+    <message>
+        <source>Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>从表情面板中隐藏人脸、人物和动物，并从快捷回应中隐藏人脸。十字、星形、星座、恶魔和 LGBT 图案始终隐藏。</translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>accessible name of your own block at the top</comment>
         <translation>你</translation>

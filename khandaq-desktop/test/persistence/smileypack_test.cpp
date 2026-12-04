@@ -119,6 +119,7 @@ private slots:
     void testSmilifyMixedScripts();
     void testPickerLeavesOutWhatAndroidDoesNotOffer();
     void testPickerOffersTheRestOfThePack();
+    void testLivingBeingsAreTheTwoGroupsAndroidDrops();
     void testSequencesAreAsBigAsThePictures();
     void testEmojiFontRangesLeaveBlockedSequencesApart();
     void testPlainTextAsRichTextKeepsTheText();
@@ -443,6 +444,38 @@ void TestSmileyPack::testSmilifyMixedScripts()
                      + SmileyPack::getAsRichText("😊") + "عليكم"));
 }
 
+
+/**
+ * @brief KHANDAQ (task 19C, SET-03): what Hide emoji of living beings takes out of the picker is
+ * what Android's takes: faces, people with their skin tones and joined sequences, hands and hearts
+ * (Smileys and People of its library), animals and plants (Animals and Nature); not food, places,
+ * objects, symbols or flags, nor a text emoticon alone.
+ */
+void TestSmileyPack::testLivingBeingsAreTheTwoGroupsAndroidDrops()
+{
+    const QString family = QStringLiteral("👨") + ZERO_WIDTH_JOINER + QStringLiteral("👩")
+                           + ZERO_WIDTH_JOINER + QStringLiteral("👧");
+    const QString polarBear = QStringLiteral("🐻") + ZERO_WIDTH_JOINER + QStringLiteral("❄")
+                              + EMOJI_PRESENTATION;
+    const QStringList living = {
+        QStringLiteral("😀"), QStringLiteral("🙂"), QStringLiteral("👍🏽"), QStringLiteral("👋"),
+        family,               polarBear,            QStringLiteral("🐈"), QStringLiteral("🌸"),
+        QStringLiteral("❤") + EMOJI_PRESENTATION,  QStringLiteral("🦋"), QStringLiteral("🧕"),
+    };
+    for (const QString& emoji : living) {
+        QVERIFY2(SmileyPack::depictsLivingBeing({emoji}), qPrintable(emoji));
+    }
+    // A text spelling with the picture it stands for.
+    QVERIFY(SmileyPack::depictsLivingBeing({QStringLiteral(":)"), QStringLiteral("🙂")}));
+    const QStringList kept = {
+        QStringLiteral("🕌"), QStringLiteral("🕋"), QStringLiteral("☪"), QStringLiteral("🍎"),
+        QStringLiteral("🚗"), QStringLiteral("⭐"), QStringLiteral("🔥"), QStringLiteral("📿"),
+        QStringLiteral("🇷🇺"), QStringLiteral(":)"), QString(),
+    };
+    for (const QString& emoji : kept) {
+        QVERIFY2(!SmileyPack::depictsLivingBeing({emoji}), qPrintable(emoji));
+    }
+}
 
 /**
  * @brief Test that the picker does not offer what Android's picker does not (KhandaqEmojiFilter)

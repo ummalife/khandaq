@@ -926,6 +926,8 @@ const Source sources[] = {
     {Text::SettingsNameColors, QT_TRANSLATE_NOOP3("Air", "Colored names in groups", "Settings, Appearance: each member's name in a colour of its own")},
     {Text::SettingsGroupEvents, QT_TRANSLATE_NOOP3("Air", "Group system messages", "Settings, Appearance: switch")},
     {Text::SettingsGroupEventsDetail, QT_TRANSLATE_NOOP3("Air", "Who joined, left or changed their name", "Settings, Appearance: under Group system messages")},
+    {Text::SettingsHideLivingEmoji, QT_TRANSLATE_NOOP3("Air", "Hide emoji of living beings", "Settings, Chats: switch, as on the phones")},
+    {Text::SettingsHideLivingEmojiDetail, QT_TRANSLATE_NOOP3("Air", "Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.", "Settings, Chats: under Hide emoji of living beings")},
     {Text::SettingsSpelling, QT_TRANSLATE_NOOP3("Air", "Check spelling", "Settings, Appearance: in the message field")},
     {Text::SettingsNotify, QT_TRANSLATE_NOOP3("Air", "Notify about new messages", "Settings, Notifications: the switch the other rows depend on")},
     {Text::SettingsPreview, QT_TRANSLATE_NOOP3("Air", "Show message text", "Settings, Notifications: switch")},

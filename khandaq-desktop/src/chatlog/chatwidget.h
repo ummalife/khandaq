@@ -595,6 +595,12 @@ private:
     void refreshEntries();
     bool shouldRenderMessage(ChatLogIdx idx) const;
     /**
+     * KHANDAQ (inbox #67): whether the entry at idx, not drawn, stands after the lines drawn while
+     * they reach the end of the chat (drawnToEnd): it is drawn whatever came before it, and the
+     * entries between the last line drawn and it that the view missed go to missed, when given.
+     */
+    bool comesAfterTheLines(ChatLogIdx idx, std::vector<ChatLogIdx>* missed) const;
+    /**
      * KHANDAQ (29.11.2026, inbox #66): the first entry the view draws by itself: the first of the
      * log, or the first after the clear that cleared the view (clearedEnd).
      */
@@ -845,6 +851,11 @@ private:
      * 0 while it was not, or once a jump went back before it (reachIdx).
      */
     ChatLogIdx clearedEnd{0};
+    /**
+     * KHANDAQ (inbox #67): the lines drawn reach the end of the chat, as the window last set asked
+     * (setRenderedWindowStart) or the view was cleared: an entry that comes after them is drawn.
+     */
+    bool drawnToEnd = true;
     /** A left press landed on a name that opens a menu: a release on it, without a drag, opens it. */
     bool authorPressed = false;
     ChatLogIdx pressedAuthor{0};

@@ -1595,6 +1595,7 @@ void ChatWidget::clear()
     // (windowFloor).
     clearedEnd = chatLog.getNextIdx();
     displayOrder->setFloor(clearedEnd);
+    drawnToEnd = true;
 
     QVector<ChatLine::Ptr> savedLines;
 
@@ -2209,7 +2210,9 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
         const bool arrives = isNew && !chatLineStorage->contains(idx) && showsArrivals();
         const int scrolledBefore = verticalScrollBar()->value();
         // KHANDAQ (30.11.2026, inbox #72): a row a member relays may stand among the lines drawn:
-        // the view keeps what it shows.
+        // the view keeps what it shows. KHANDAQ (04.12.2026, inbox #67): what the view missed
+        // before it comes with it.
+        comesAfterTheLines(idx, &entries);
         entries.push_back(idx);
         renderEntries(entries, true);
         if (ours) {
@@ -2283,6 +2286,8 @@ void ChatWidget::setRenderedWindowStart(DisplayPos begin)
     // End of the window is pre-determined as a hardcoded window size relative
     // to the start
     auto end = displayOrder->clampedAdd(begin, maxWindowSize);
+    // KHANDAQ (04.12.2026, inbox #67): a window that reaches the end of the chat draws what comes.
+    drawnToEnd = end == displayOrder->end();
 
     // Use invalid + equal DisplayPos to force a full re-render if we do not
     // have an indexed message to compare to
@@ -2296,6 +2301,12 @@ void ChatWidget::setRenderedWindowStart(DisplayPos begin)
 
     // If the window is already where we have no work to do
     if (currentStart == begin) {
+        // KHANDAQ (04.12.2026, inbox #67): but for what it holds and the view missed at its end:
+        // the way back to the end of what we send drew nothing in a chat of less than a window.
+        if (currentEnd < end) {
+            renderMessages(currentEnd, end);
+            return;
+        }
         emit renderFinished();
         return;
     }
@@ -3482,6 +3493,11 @@ bool ChatWidget::shouldRenderMessage(ChatLogIdx idx) const
     if (chatLineStorage->empty()) {
         return true;
     }
+    // KHANDAQ (04.12.2026, inbox #67): not only right after a line drawn: one entry the view missed
+    // kept every later one away, ours too, until the chat was cleared.
+    if (comesAfterTheLines(idx, nullptr)) {
+        return true;
+    }
     if (!displayOrder->byTime()) {
         return chatLineStorage->contains(idx - 1) && idx + 1 == chatLog.getNextIdx();
     }
@@ -3503,6 +3519,29 @@ bool ChatWidget::shouldRenderMessage(ChatLogIdx idx) const
 ChatLogIdx ChatWidget::windowFloor() const
 {
     return std::max(chatLog.getFirstIdx(), clearedEnd);
+}
+
+bool ChatWidget::comesAfterTheLines(ChatLogIdx idx, std::vector<ChatLogIdx>* missed) const
+{
+    if (!drawnToEnd || !chatLineStorage->hasIndexedMessage() || chatLineStorage->contains(idx)
+        || idx < windowFloor() || !displayOrder->placed(idx)) {
+        return false;
+    }
+    // Past the last line drawn and what the view was cleared of.
+    const DisplayPos from = std::max(windowEnd(), displayOrder->begin());
+    const DisplayPos pos = displayOrder->posOf(idx);
+    if (pos < from) {
+        return false;
+    }
+    if (missed) {
+        for (DisplayPos at = from; at < pos; ++at) {
+            const ChatLogIdx before = displayOrder->idxAt(at);
+            if (before >= windowFloor() && !chatLineStorage->contains(before)) {
+                missed->push_back(before);
+            }
+        }
+    }
+    return true;
 }
 
 bool ChatWidget::standsBefore(ChatLogIdx idx, ChatLogIdx other) const

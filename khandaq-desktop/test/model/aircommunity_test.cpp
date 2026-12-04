@@ -680,6 +680,12 @@ void TestAirCommunity::aReportMailStaysWithinWhatWindowsTakes()
 }
 
 namespace {
+// KHANDAQ (task 14): where the window put the bytes of a held file, in the profile's cache.
+QString heldPath(uint32_t number, char fill)
+{
+    return QStringLiteral("/cache/held-files/%1-%2.held").arg(QChar::fromLatin1(fill)).arg(number);
+}
+
 Community::HeldFiles::File heldFile(uint32_t number, const QByteArray& group, qint64 size,
                                     const QString& name = QStringLiteral("photo.jpg"),
                                     char fill = 'f')
@@ -687,7 +693,7 @@ Community::HeldFiles::File heldFile(uint32_t number, const QByteArray& group, qi
     ToxFile entry(number, 0, name, QString(), static_cast<uint64_t>(size), ToxFile::RECEIVING);
     // The id in its packets: one per message.
     entry.resumeFileId = QByteArray(28, '\0') + QByteArray::number(number).rightJustified(4, '0');
-    return {group, ToxPk(QByteArray(32, '\x0c')), entry, QByteArray(static_cast<int>(size), fill)};
+    return {group, ToxPk(QByteArray(32, '\x0c')), entry, heldPath(number, fill), size};
 }
 
 QVector<uint32_t> numbersOf(const QVector<Community::HeldFiles::File>& files)
@@ -728,7 +734,8 @@ void TestAirCommunity::heldFilesAreTakenByTheNumberOfTheirEntry()
     Community::HeldFiles::File file;
     QVERIFY(held.take(700002, file));
     QCOMPARE(file.entry.fileNum, uint32_t{700002});
-    QCOMPARE(file.data, QByteArray(5, 'f'));
+    QCOMPARE(file.path, heldPath(700002, 'f'));
+    QCOMPARE(file.size, qint64{5});
     QCOMPARE(file.groupChatId, Community::chatId());
     QCOMPARE(file.sender, ToxPk(QByteArray(32, '\x0c')));
     QCOMPARE(held.bytes(), qint64{3});
@@ -747,7 +754,7 @@ void TestAirCommunity::aFileStaysHeldUntilItIsWritten()
     held.hold(heldFile(700002, Community::chatId(), 5, QStringLiteral("b.jpg"), 'b'));
     Community::HeldFiles::File file;
     QVERIFY(held.find(700002, file));
-    QCOMPARE(file.data, QByteArray(5, 'b'));
+    QCOMPARE(file.path, heldPath(700002, 'b'));
     QCOMPARE(file.entry.fileName, QStringLiteral("b.jpg"));
     QVERIFY(held.find(700002, file));
     QCOMPARE(held.count(), 2);
@@ -757,7 +764,7 @@ void TestAirCommunity::aFileStaysHeldUntilItIsWritten()
     QVERIFY(held.take(700002, file));
     QVERIFY(!held.find(700002, file));
     QVERIFY(held.find(700001, file));
-    QCOMPARE(file.data, QByteArray(3, 'a'));
+    QCOMPARE(file.path, heldPath(700001, 'a'));
 }
 
 void TestAirCommunity::theOldestHeldFilesMakeRoomForNewOnes()
@@ -794,7 +801,8 @@ void TestAirCommunity::aGroupThatGoesTakesItsHeldFiles()
     held.hold(heldFile(1, Community::chatId(), 4));
     held.hold(heldFile(2, otherGroup, 6));
     held.hold(heldFile(3, Community::chatId(), 8));
-    held.forgetGroup(Community::chatId());
+    // KHANDAQ (task 14): the files that go are said, for the window to remove them from the cache.
+    QCOMPARE(numbersOf(held.forgetGroup(Community::chatId())), (QVector<uint32_t>{1, 3}));
     QCOMPARE(held.count(), 1);
     QCOMPARE(held.bytes(), qint64{6});
     Community::HeldFiles::File file;
@@ -849,7 +857,8 @@ void TestAirCommunity::namesPlayNoPartInWhatAcceptWrites()
         Community::HeldFiles::File file;
         QVERIFY(held.take(number, file));
         QCOMPARE(file.entry.fileNum, number);
-        QCOMPARE(file.data, QByteArray(10 * megabyte, static_cast<char>('0' + number)));
+        QCOMPARE(file.path, heldPath(number, static_cast<char>('0' + number)));
+        QCOMPARE(file.size, 10 * megabyte);
     }
     // Dots in front take no way around the limit.
     for (uint32_t number = 10; number < 40; ++number) {

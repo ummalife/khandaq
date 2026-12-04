@@ -159,9 +159,11 @@ bool savesFileAtOnce(const QByteArray& groupChatId, bool fromSelf, bool relayed)
 
 /**
  * The files of Khandaq Community that came and wait for a tap. The group file packets push every
- * byte to every member, so the files are here already: they are held in memory, out of the
- * download folder, their entries shown without a picture until Accept writes them. Up to
- * limitBytes together, the oldest going first to make room; none is kept across a restart.
+ * byte to every member, so the files are here already: they are held out of the download folder,
+ * their entries shown without a picture until Show moves them there. KHANDAQ (task 14): each in a
+ * file of the profile's cache (Widget::heldFilesFolder), never in memory. Up to limitBytes
+ * together, the oldest going first to make room; none is kept across a restart, and the window
+ * removes the files of those that go.
  */
 class HeldFiles
 {
@@ -174,7 +176,12 @@ public:
         ToxPk sender;
         /** Its entry in the transcript, which waits; the number is unique while the app runs. */
         ToxFile entry;
-        QByteArray data;
+        /**
+         * KHANDAQ (task 14): where its bytes are, in the profile's cache, and how many. No default
+         * here: the build is C++11, where one would end the brace initialization of a File.
+         */
+        QString path;
+        qint64 size;
     };
 
     /**
@@ -200,8 +207,11 @@ public:
     bool find(const QByteArray& groupChatId, const QByteArray& fileId, File& file) const;
     /** Takes out the file of the entry with this number, once written; false when none is held. */
     bool take(uint32_t number, File& file);
-    /** The group is gone: its files go with it, and a join again starts over (known). */
-    void forgetGroup(const QByteArray& groupChatId);
+    /**
+     * The group is gone: its files go with it, and a join again starts over (known). KHANDAQ
+     * (task 14): they are returned, for the window to remove their files.
+     */
+    QVector<File> forgetGroup(const QByteArray& groupChatId);
     qint64 bytes() const;
     int count() const;
 

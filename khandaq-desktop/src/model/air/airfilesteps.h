@@ -109,11 +109,20 @@ QString freeGroupFilePath(const QString& folder, const QString& fileName);
 /**
  * KHANDAQ (0.2.91): writes a file of a group that came whole (data) to the first free path in
  * folder (freeGroupFilePath), the folder made first when it is not there. exclusive: never over a
- * file that came to that path meanwhile, and all of data or nothing, as Accept on a held file of
- * Khandaq Community writes it; otherwise as a file of a group was always written, once it opens.
+ * file that came to that path meanwhile. KHANDAQ (task 14): all of data or nothing, either way: a
+ * write that fails, as on a full disk, leaves no file cut short that would show as come.
  * Off the main thread.
  * @return The path written; empty when nothing was.
  */
 QString writeGroupFile(const QString& folder, const QString& fileName, const QByteArray& data,
                        bool exclusive);
+
+/**
+ * KHANDAQ (task 14): moves the file at source, a held file of Khandaq Community in the profile's
+ * cache, to the first free path in folder (freeGroupFilePath), the folder made first: renamed on
+ * the same volume, copied and then removed on another. Never over a file there; all of it or
+ * nothing, the source staying where it was when nothing moved. Off the main thread.
+ * @return The path it went to; empty when it did not.
+ */
+QString moveGroupFile(const QString& folder, const QString& fileName, const QString& source);
 } // namespace Air

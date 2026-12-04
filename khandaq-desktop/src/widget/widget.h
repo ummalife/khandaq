@@ -759,6 +759,19 @@ private:
     void sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry);
     /** Their entries say the download stopped: the files went to make room, or were too big. */
     void stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& files);
+    /** KHANDAQ (task 14): the files of these held files go from the cache, off this thread. */
+    void removeHeldFiles(const QVector<Air::Community::HeldFiles::File>& files);
+    /**
+     * KHANDAQ (task 14): where the held files of Khandaq Community wait for Show: the profile's
+     * folder of the cache. Emptied as the window starts: nothing is held across a restart.
+     */
+    QString heldFilesFolder() const;
+    /**
+     * KHANDAQ (task 14): a file of Khandaq Community written to the cache (path, empty when it could
+     * not be) is held there for Show, and its entry made, as onGroupFileReceived left it.
+     */
+    void holdGroupFile(const GroupId& groupId, const ToxPk& sender, ToxFile entry,
+                       const QString& path, bool arrived, bool wasSynced, const QString& fileName);
     /** The contacts New group offers to invite. */
     QVector<Air::InviteCandidate> inviteCandidates() const;
     /** The legacy form, kept for importing a file of IDs. */

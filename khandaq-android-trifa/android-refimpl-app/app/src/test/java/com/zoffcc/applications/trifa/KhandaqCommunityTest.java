@@ -202,6 +202,60 @@ public class KhandaqCommunityTest
         }
     }
 
+    // ---- KHANDAQ (QA, 05.12.2026): a test profile of a debug build stays out (desktop: KHANDAQ_QA_NO_COMMUNITY) ----
+
+    @Test
+    public void the_qa_file_keeps_a_debug_build_out_and_a_release_build_never_reads_it() throws IOException
+    {
+        final File files = Files.createTempDirectory("khandaq-qa-files").toFile();
+        try
+        {
+            assertFalse("no file: a debug build joins as every build", KhandaqCommunity.qaKeepsOut(true, files));
+            assertFalse(KhandaqCommunity.qaKeepsOut(true, null));
+            final File qa = new File(files, KhandaqCommunity.QA_NO_COMMUNITY_FILE);
+            assertTrue(qa.createNewFile());
+            assertTrue("the file keeps a debug build out", KhandaqCommunity.qaKeepsOut(true, files));
+            assertFalse("a release build ignores it", KhandaqCommunity.qaKeepsOut(false, files));
+            assertTrue(qa.delete());
+            assertTrue(qa.mkdir());
+            assertFalse("only a file counts", KhandaqCommunity.qaKeepsOut(true, files));
+            assertTrue(qa.delete());
+        }
+        finally
+        {
+            assertTrue(files.delete());
+        }
+    }
+
+    @Test
+    public void with_the_qa_file_nothing_is_joined_and_no_mark_is_read_or_written()
+    {
+        // joinIfDue asks before the store of the profile is made: no mark is read or written and no join runs, and
+        // the build is asked by BuildConfig.DEBUG in the code, not only by run-as reaching the file.
+        final String source = read(JAVA + "CommunityAutoJoin.java");
+        final String joinIfDue = bare(method(source, "private static void joinIfDue(final int session)"));
+        final int gate = joinIfDue.indexOf("if(qaKeepsOut()){return;}");
+        assertTrue(joinIfDue, gate >= 0);
+        assertTrue(gate < joinIfDue.indexOf("profileStore()"));
+        assertTrue(gate < joinIfDue.indexOf("KhandaqCommunity.autoJoin("));
+        final String qaKeepsOut = bare(method(source, "private static boolean qaKeepsOut()"));
+        assertTrue(qaKeepsOut, qaKeepsOut.contains("KhandaqCommunity.qaKeepsOut(BuildConfig.DEBUG,"));
+        assertEquals("joinIfDue is the one place that joins by itself", 1,
+                     count(source, "KhandaqCommunity.autoJoin("));
+    }
+
+    @Test
+    public void without_the_qa_file_a_profile_joins_once()
+    {
+        final ProfileStore store = new ProfileStore(new HashMap<>(), TOX_ID);
+        final Join join = new Join(true);
+        assertTrue(KhandaqCommunity.autoJoin(store, true, false, join));
+        assertTrue(KhandaqCommunity.noteGroupKept(store, true));
+        assertFalse(KhandaqCommunity.autoJoin(store, true, false, join));
+        assertEquals(1, join.calls);
+        assertTrue(store.autoJoinDone());
+    }
+
     @Test
     public void offline_or_already_in_it_nothing_is_tried()
     {

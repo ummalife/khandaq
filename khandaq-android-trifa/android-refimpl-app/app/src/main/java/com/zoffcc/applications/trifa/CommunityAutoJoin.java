@@ -1,8 +1,12 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.util.Log;
 
+import org.khandaq.messenger.BuildConfig;
+
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -29,6 +33,8 @@ final class CommunityAutoJoin
      * profile import, a logout and login) stops at its next step and does not hold up the join of this one.
      */
     private static final AtomicInteger JOINING_SESSION = new AtomicInteger(NO_SESSION);
+    /** KHANDAQ (QA, 05.12.2026): whether the log said once that a QA profile stays out (qaKeepsOut). */
+    private static final AtomicBoolean QA_KEPT_OUT_LOGGED = new AtomicBoolean(false);
 
     /**
      * Khandaq Community refused us as full (waitForRoom): the tox session of the last refusal, how many came in a row
@@ -88,6 +94,11 @@ final class CommunityAutoJoin
     {
         // Not the person's profile (#244): a stand-in identity joins nothing and marks nothing.
         if ((TrifaToxService.orma == null) || !sessionGoesOn(session) || MainActivity.identity_load_blocked)
+        {
+            return;
+        }
+        // KHANDAQ (QA, 05.12.2026): a test profile of a debug build stays out, before any mark is read or written.
+        if (qaKeepsOut())
         {
             return;
         }
@@ -335,6 +346,24 @@ final class CommunityAutoJoin
         {
             Log.w(TAG, "deleted:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (QA, 05.12.2026): KhandaqCommunity.qaKeepsOut for this build and this app's files. BuildConfig.DEBUG is
+     * false in a release build, which then never looks at the file. Said once in the log.
+     */
+    private static boolean qaKeepsOut()
+    {
+        final Context context = (MainActivity.context_s != null) ? MainActivity.context_s : MainActivity.tox_service_fg;
+        final boolean out = KhandaqCommunity.qaKeepsOut(BuildConfig.DEBUG,
+                                                        (context == null) ? null : context.getFilesDir());
+        if (out && !QA_KEPT_OUT_LOGGED.getAndSet(true))
+        {
+            Log.i(TAG, "qa_no_community: " + KhandaqCommunity.QA_NO_COMMUNITY_FILE
+                       + " found, Khandaq Community is not joined by itself");
+            NetworkDiagnosticsLog.log("community", "QA: kept out (" + KhandaqCommunity.QA_NO_COMMUNITY_FILE + ")");
+        }
+        return out;
     }
 
     /** QA only (QaGroupBroadcastReceiver, debug builds): the running profile's marks are removed. */

@@ -716,6 +716,9 @@ const Source sources[] = {
     {Text::YouStatusPlaceholder, QT_TRANSLATE_NOOP3("Air", "A line your contacts see", "You: placeholder of the status field")},
     {Text::YouSaved, QT_TRANSLATE_NOOP3("Air", "Saved", "You: toast once the name or the status is saved")},
     {Text::YouDetails, QT_TRANSLATE_NOOP3("Air", "Details", "You: section with the parts of your ID")},
+    {Text::YouConnection, QT_TRANSLATE_NOOP3("Air", "Connection", "You, Details: row, how our node is linked (the Link row of Settings, Network)")},
+    {Text::YouPresenceOnline, QT_TRANSLATE_NOOP3("Air", "Online", "You: the state pill, our node is online (directly or via a relay)")},
+    {Text::YouPresenceOffline, QT_TRANSLATE_NOOP3("Air", "Offline", "You: the state pill, the computer has no network")},
     {Text::YouPartKey, QT_TRANSLATE_NOOP3("Air", "Key", "You: the first part of the ID, 64 characters")},
     {Text::YouPartAntispam, QT_TRANSLATE_NOOP3("Air", "Antispam", "You: the second part of the ID, 8 characters")},
     {Text::YouPartCheck, QT_TRANSLATE_NOOP3("Air", "Check", "You: the last part of the ID, 4 characters")},
@@ -1596,6 +1599,22 @@ QString networkLinkText(Air::NetworkReport::Link link)
         break;
     }
     return text(Text::NetworkLinkNone);
+}
+
+QString presenceText(Air::NetworkState state)
+{
+    switch (state) {
+    case Air::NetworkState::Direct:
+    case Air::NetworkState::Relay:
+        return text(Text::YouPresenceOnline);
+    case Air::NetworkState::Connecting:
+    case Air::NetworkState::Restricted:
+        // The title of the Network section for connecting, as it is.
+        return text(Text::NetworkTitleConnecting);
+    case Air::NetworkState::Offline:
+        break;
+    }
+    return text(Text::YouPresenceOffline);
 }
 
 QString sectionTitle(Air::SectionKind kind)

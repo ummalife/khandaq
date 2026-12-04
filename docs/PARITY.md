@@ -293,16 +293,16 @@ release. Nothing is listed as tested without a run.
 - MED-14 on Android: unit tests on the JVM (the refusal in the four languages, the limit worked out from the cap, the sound after the files that fit, the entry of a group file written before its copy, the copy counted to the end of a file whose provider gives no size, to a group and to a person, where such a file was called empty and one whose provider gave a size not its own was not sent without a word). Not used by hand: on the emulator the system of the phone restarted twice under the load of the Mac before the app opened. By hand first: a video of 300 MB and of 500 MB from the gallery into a chat and into a group, one of 150 MB into a group (its entry at once, the bar of the copy, Cancel), a document over the limit, a file shared from another app, a restart during the copy of a group file.
 - PRF-04, the state in short words (task 20, follow-up, 4 December): users found the technical words of the pill
   under the name ("Online, direct") too much for the first screen (task 19). The pill now says Online, Connecting
-  (the Network screen's title, for a restricted network too) or Offline, and how the node is linked (Direct, Via a
-  relay, Not yet: the Network screen's Link row as it is) stands first in Details as Connection, in the language's
-  direction; sign-in, which shows an ID too, has no Connection. No ellipsis in the words, as the design asks.
-  Android's legacy debug button that changed the antispam at a tap (`new_nospam_button`, only in a debug build with
-  trace logging, under the page) is removed: Reset link, which asks first, is the one way. On iOS and Android; the
-  desktop still says the Network screen's titles in its pill until its own commit, which waits for the order of
-  desktop merges. Checked by unit tests: iOS (the words and the Connection value for the five states, the dot on
-  the first line of a pill that wraps in Russian and Arabic at the largest text, sign-in without Connection, the
-  snapshots), Android (the words, the Link values, Connection first, the strings in four languages, no change of the
-  antispam outside the question), and each client's whole suite. Not used by hand on a phone.
+  (the Network screen's title, for a restricted network too) or Offline on every client, and how the node is linked
+  (Direct, Via a relay, Not yet: the Network screen's Link row as it is) stands first in Details as Connection, in
+  the language's direction; sign-in, which shows an ID too, has no Connection. No ellipsis in the words, as the
+  design asks. Android's legacy debug button that changed the antispam at a tap (`new_nospam_button`, only in a
+  debug build with trace logging, under the page) is removed: Reset link, which asks first, is the one way. Checked
+  by unit tests: iOS (the words and the Connection value for the five states, the dot on the first line of a pill
+  that wraps in Russian and Arabic at the largest text, sign-in without Connection, the snapshots), Android (the
+  words, the Link values, Connection first, the strings in four languages, no change of the antispam outside the
+  question), the desktop offscreen (the words, Connection for the five states and its direction, the element list),
+  and each client's whole suite and the strict Windows build. Not used by hand on a device or a computer.
 - PRF-04 on iOS (task 20): unit tests on the simulator (AirYouTests: the card's code read back by CIDetector at 2x and
   3x at level M as before, without a name and with the longest name hint, whole pixels a module and four modules of
   white round it, the symbol, the sides, the tile columns; YouScreenSnapshotTest: snapshots in light, dark, right to

@@ -681,8 +681,8 @@ AirPresencePill::AirPresencePill(QWidget* parent)
 void AirPresencePill::setState(Air::NetworkState state)
 {
     network = state;
-    // The words of the Network screen (NET-01), the title of the state.
-    setText(AirStrings::networkTitle(state));
+    // Short words: online, connecting or offline; how the node is linked stands in Details.
+    setText(AirStrings::presenceText(state));
     setAccessibleName(text());
     updateGeometry();
     update();
@@ -1030,7 +1030,9 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     qrButton->setObjectName(QStringLiteral("youQrCard"));
     qrButton->code()->setObjectName(QStringLiteral("youQr"));
 
-    // Details: the ID in its three named parts, left to right in every language; closed at first.
+    // Details, closed at first: how our node is linked, in the words of the Link row of Settings,
+    // Network, in the direction of the interface; then the ID in its three named parts, left to
+    // right in every language.
     auto* const details = new QVBoxLayout();
     details->setSpacing(Space::s8);
     detailsButton = new Disclosure(content);
@@ -1038,16 +1040,28 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     details->addWidget(detailsButton, 0, Qt::AlignLeading);
     idPlate = new Plate(content);
     idPlate->setObjectName(QStringLiteral("youId"));
-    idPlate->setLayoutDirection(Qt::LeftToRight);
-    auto* const parts = new QHBoxLayout(idPlate);
-    parts->setContentsMargins(Space::s16, Space::s16, Space::s16, Space::s16);
+    auto* const plateColumn = new QVBoxLayout(idPlate);
+    plateColumn->setContentsMargins(Space::s16, Space::s16, Space::s16, Space::s16);
+    plateColumn->setSpacing(Space::s12);
+    auto* const connection = new QVBoxLayout();
+    connection->setSpacing(Space::s4);
+    connectionTitle = makeLabel(TextRole::Caption, Color::Ink3, idPlate, false);
+    connectionValue = makeLabel(TextRole::Body, Color::Ink, idPlate);
+    connectionValue->setObjectName(QStringLiteral("youConnection"));
+    connection->addWidget(connectionTitle);
+    connection->addWidget(connectionValue);
+    plateColumn->addLayout(connection);
+    auto* const idRow = new QWidget(idPlate);
+    idRow->setLayoutDirection(Qt::LeftToRight);
+    auto* const parts = new QHBoxLayout(idRow);
+    parts->setContentsMargins(0, 0, 0, 0);
     parts->setSpacing(Space::s24);
     const char* const partNames[3] = {"youKey", "youAntispamPart", "youCheck"};
     for (int i = 0; i < 3; ++i) {
         auto* const part = new QVBoxLayout();
         part->setSpacing(Space::s4);
-        partTitles[i] = makeLabel(TextRole::Caption, Color::Ink3, idPlate, false);
-        partValues[i] = makeLabel(TextRole::Mono, Color::Ink, idPlate, false);
+        partTitles[i] = makeLabel(TextRole::Caption, Color::Ink3, idRow, false);
+        partValues[i] = makeLabel(TextRole::Mono, Color::Ink, idRow, false);
         partValues[i]->setObjectName(QLatin1String(partNames[i]));
         partValues[i]->setTextInteractionFlags(Qt::TextSelectableByMouse);
         part->addWidget(partTitles[i]);
@@ -1056,6 +1070,7 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
         parts->addLayout(part);
     }
     parts->addStretch(1);
+    plateColumn->addWidget(idRow);
     idPlate->hide();
     details->addWidget(idPlate);
     page->addLayout(details);
@@ -1216,6 +1231,7 @@ void AirYouPage::setNetwork(Air::NetworkState state)
     network = state;
     presence->setState(state);
     photoButton->setStateDot(AirPresencePill::dotColor(state));
+    connectionValue->setText(AirStrings::networkLinkText(Air::NetworkReport::make(state).link));
 }
 
 void AirYouPage::paintEvent(QPaintEvent*)
@@ -1372,7 +1388,9 @@ void AirYouPage::retranslate()
     statusField->edit()->setAccessibleName(AirStrings::text(Text::YouStatus));
     statusEdit->setToolTip(AirStrings::text(Text::YouEditStatus));
     statusEdit->setAccessibleName(AirStrings::text(Text::YouEditStatus));
-    presence->setState(network);
+    setNetwork(network);
+    connectionTitle->setText(AirStrings::text(Text::YouConnection));
+    connectionValue->setAccessibleName(AirStrings::text(Text::YouConnection));
     detailsButton->setText(AirStrings::text(Text::YouDetails));
     detailsButton->updateGeometry();
     const Text partTexts[3] = {Text::YouPartKey, Text::YouPartAntispam, Text::YouPartCheck};

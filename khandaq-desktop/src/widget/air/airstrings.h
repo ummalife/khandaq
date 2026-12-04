@@ -686,6 +686,9 @@ enum class Text
     YouStatusPlaceholder,
     YouSaved,
     YouDetails,
+    YouConnection,
+    YouPresenceOnline,
+    YouPresenceOffline,
     YouPartKey,
     YouPartAntispam,
     YouPartCheck,
@@ -1247,6 +1250,12 @@ QString importProblemText(ProfileFile::Contents::Problem problem);
 QString networkTitle(Air::NetworkState state);
 QString networkMeaning(Air::NetworkState state);
 QString networkLinkText(Air::NetworkReport::Link link);
+/**
+ * KHANDAQ (task 20): the state pill of My profile in short words: online, connecting (a restricted
+ * network too, as the line under your name has it) or offline. How the node is linked stands in
+ * Details, in the words of the Link row (networkLinkText).
+ */
+QString presenceText(Air::NetworkState state);
 QString sectionTitle(Air::SectionKind kind);
 QString deliveryText(Air::Delivery delivery);
 QString emptyTitle(Air::EmptyState state);

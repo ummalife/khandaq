@@ -586,6 +586,15 @@ void Widget::init()
     youPage->setPhoto(airSource->selfAvatar());
     connect(airSource, &AirSource::selfAvatarChanged, youPage,
             [this] { youPage->setPhoto(airSource->selfAvatar()); });
+    // KHANDAQ (My profile, task 20): the state of your node under your name, as the band has it;
+    // a press on it opens the state of the network, in Settings, as the line in the band does.
+    youPage->setNetwork(airSource->networkState());
+    connect(airSource, &AirSource::networkChanged, youPage,
+            [this] { youPage->setNetwork(airSource->networkState()); });
+    connect(youPage, &AirYouPage::networkRequested, this, [this] {
+        onShowSettings();
+        settingsScreen().showSection(AirSettingsPage::Section::Network);
+    });
 
     // Made before the check runs, so that an update it finds reaches About.
     settingsScreen();
@@ -3009,7 +3018,7 @@ QString Widget::fromDialogType(DialogType type)
     case DialogType::SettingDialog:
         return AirStrings::text(AirStrings::Text::Settings);
     case DialogType::ProfileDialog:
-        return AirStrings::text(AirStrings::Text::You);
+        return AirStrings::text(AirStrings::Text::YouPageTitle);
     case DialogType::NotesDialog:
         return AirStrings::text(AirStrings::Text::SavedTitle);
     }
@@ -6006,7 +6015,7 @@ void Widget::retranslateUi()
     contactMenu->setText(tr("Contacts"));
     changeStatusMenu->menuAction()->setText(tr("Change status"));
     // Named as the page it opens is named.
-    editProfileAction->setText(AirStrings::text(AirStrings::Text::You));
+    editProfileAction->setText(AirStrings::text(AirStrings::Text::YouPageTitle));
     logoutAction->setText(AirStrings::text(AirStrings::Text::YouLogout));
     addContactAction->setText(tr("Add contact..."));
     nextConversationAction->setText(tr("Next conversation"));

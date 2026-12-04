@@ -21,22 +21,39 @@
 
 #include "src/core/toxid.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airqr.h"
 #include "src/model/links/links.h"
 #include "src/model/names/namerules.h"
 #include "src/model/profile/iprofileinfo.h"
+#include "src/persistence/paths.h"
+#include "src/persistence/settings.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/style.h"
+#include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QDir>
+#include <QFile>
 #include <QLabel>
 #include <QMenu>
+#include <QPainter>
+#include <QScrollArea>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTextEdit>
+#include <QTimer>
 #include <QtTest/QtTest>
+
+#include <atomic>
+#include <memory>
 
 using AirStrings::Text;
 
@@ -72,6 +89,10 @@ public:
     }
     ToxId getSelfId() const override
     {
+        // KHANDAQ (task 20): before the node made one there is no ID.
+        if (noId) {
+            return ToxId();
+        }
         // The check of the ID goes with its antispam, as Tox makes it.
         return ToxId(key + antispam
                      + (antispam == QStringLiteral("12345678") ? QStringLiteral("077D")
@@ -176,6 +197,7 @@ public:
     QString renamedTo;
     QString avatarPath;
     bool encrypted = true;
+    bool noId = false;
     bool passwordWorks = true;
     bool refuseNames = false;
     RenameResult renameResult = RenameResult::OK;
@@ -245,7 +267,11 @@ QString linkOf(const FakeProfileInfo& info)
 /** Opens Share profile and takes one of its items, as a click on it does. */
 bool share(QWidget* page, const char* item)
 {
-    page->findChild<AirButton*>(QStringLiteral("youShare"))->click();
+    auto* const button = page->findChild<QAbstractButton*>(QStringLiteral("youShare"));
+    if (!button) {
+        return false;
+    }
+    button->click();
     QMenu* const menu = page->findChild<QMenu*>(QStringLiteral("youShareMenu"));
     if (!menu) {
         return false;
@@ -260,6 +286,84 @@ bool share(QWidget* page, const char* item)
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     return true;
 }
+
+/**
+ * KHANDAQ (task 20): opens More and takes one of its items, as a click on it does: QMenu hides itself
+ * before it triggers the action, so the page has the focus back when the item runs.
+ */
+bool more(QWidget* page, const char* item)
+{
+    auto* const button = page->findChild<QAbstractButton*>(QStringLiteral("youMore"));
+    if (!button) {
+        return false;
+    }
+    button->click();
+    QMenu* const menu = page->findChild<QMenu*>(QStringLiteral("youMoreMenu"));
+    if (!menu) {
+        return false;
+    }
+    QAction* const action = menu->findChild<QAction*>(QLatin1String(item));
+    if (!action || !action->isEnabled()) {
+        menu->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return false;
+    }
+    menu->close();
+    // A window system gives the window its activation back when the menu closes; the offscreen
+    // platform of the tests does not, so the test does it.
+    QApplication::setActiveWindow(page->window());
+    action->trigger();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return true;
+}
+
+/** Where a widget stands on the page. */
+QRect placeOf(QWidget* page, QWidget* widget)
+{
+    return QRect(widget->mapTo(page, QPoint(0, 0)), widget->size());
+}
+
+/** The picture on the ground of the card, as the screen shows it, in gray for the decoder. */
+QImage onGround(const QImage& picture)
+{
+    // At the ratio of the picture, so it is drawn pixel for pixel and not at its logical size.
+    QImage ground(picture.size(), QImage::Format_ARGB32_Premultiplied);
+    ground.setDevicePixelRatio(picture.devicePixelRatio());
+    ground.fill(AirStyle::instance().color(AirTokens::Color::Surface));
+    QPainter painter(&ground);
+    painter.drawImage(QPoint(0, 0), picture);
+    painter.end();
+    return ground.convertToFormat(QImage::Format_Grayscale8);
+}
+
+/** What the quirc of the app reads in a gray picture. */
+QStringList decoded(const QImage& gray)
+{
+    QStringList texts;
+    for (const QByteArray& bytes : Air::qrDecode()(gray)) {
+        texts.append(QString::fromUtf8(bytes));
+    }
+    return texts;
+}
+
+/** IMessageBoxManager that says nothing: the Settings of the theme tests never asks. */
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&,
+                     bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo&) override {}
+};
 
 /** The clipboard of the test's own platform only, never the one of the computer. */
 bool clipboardIsOurs()
@@ -280,11 +384,29 @@ void typeAndEnter(AirTextField* field, const QString& text)
 class TestAirYouPage : public QObject
 {
     Q_OBJECT
+public:
+    explicit TestAirYouPage(const QString& home_)
+        : home{QDir::cleanPath(home_)}
+    {
+    }
+
 private slots:
+    void initTestCase();
+    void cleanupTestCase();
     void showsTheIdAndItsParts();
+    void whoYouAreComesFirstAndTheCodeIsCompact();
+    void theCardStandsBesideWhoYouAreWhenThereIsRoom();
+    void theCodeOnThePageScans();
+    void everyElementHasItsPlace();
     void copiesTheIdAndTheQrCode();
     void copiesTheLinkAndTheInvitation();
-    void resetLinkIsTheAntispamChange();
+    void resetLinkAsksFirstInTheDangerColours();
+    void beforeTheIdTheActionsWait();
+    void moreDoesWhatItSays();
+    void theCodeOpensFullScreen();
+    void thePresenceSaysTheStateOfTheNode();
+    void nameAndStatusAreEditedWhereTheyStand();
+    void detailsOpenAndClose();
     void nameIsSavedWhenEditingEnds();
     void anEmptiedNameTakesTheNameBack();
     void aRefusedNameIsNotCalledSaved();
@@ -293,7 +415,6 @@ private slots:
     void escapeTakesTheEditBack();
     void fieldsKeepToTheBytesToxCarries();
     void theStatusMayBeEmpty();
-    void antispamAsksFirst();
     void passwordFollowsTheProfile();
     void removingThePasswordAsksFirst();
     void renameSaysWhatHappened();
@@ -302,9 +423,29 @@ private slots:
     void theFirstLaunchTileOffersAPhoto();
     void logoutSaysWhatItMeans();
     void deletingAsksWithTheProfileName();
-    void columnsStandSideBySideWhenThereIsRoom();
+    void noWordIsCutInAnyLanguage();
+    void theWordsInFourLanguages();
     void wordsStandAtTheStartEdge();
+    void screenshots();
+
+private:
+    const QString home;
+    QuietMessages messages;
+    Style style;
+    /** The settings the pictures change the theme with; made by screenshots only. */
+    std::unique_ptr<Settings> settings;
 };
+
+void TestAirYouPage::initTestCase()
+{
+    Q_INIT_RESOURCE(translations);
+}
+
+void TestAirYouPage::cleanupTestCase()
+{
+    Translator::translate(QStringLiteral("en"));
+    settings.reset();
+}
 
 void TestAirYouPage::showsTheIdAndItsParts()
 {
@@ -326,25 +467,190 @@ void TestAirYouPage::showsTheIdAndItsParts()
     QCOMPARE(named<QLabel>(&page, "youFileName")->text(), QStringLiteral("amina.tox"));
 }
 
+/**
+ * KHANDAQ (task 20, DESIGN-my-profile.md 2.1, test 1): who you are first, the tiles, then the code
+ * at qr-compact: the photo at avatar-large over your name, the code under the tiles, all of it in
+ * the first screen of a narrow window.
+ */
+void TestAirYouPage::whoYouAreComesFirstAndTheCodeIsCompact()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(560, 900);
+    page.show();
+    QCoreApplication::processEvents();
+    QWidget* const photo = named<QWidget>(&page, "youPhoto");
+    QWidget* const name = named<QWidget>(&page, "youName");
+    QWidget* const qr = named<QWidget>(&page, "youQr");
+    QWidget* const card = named<QWidget>(&page, "youQrCard");
+    QWidget* const share = named<QWidget>(&page, "youShare");
+    QVERIFY(photo && name && qr && share);
+    QCOMPARE(qr->size(), QSize(AirTokens::Size::qrCompact, AirTokens::Size::qrCompact));
+    QVERIFY(placeOf(&page, name).bottom() < placeOf(&page, qr).top());
+    QCOMPARE(photo->size(), QSize(AirTokens::Size::avatarLarge, AirTokens::Size::avatarLarge));
+    QVERIFY(placeOf(&page, photo).bottom() < placeOf(&page, name).top());
+    QVERIFY(placeOf(&page, name).bottom() < placeOf(&page, share).top());
+    QVERIFY(card);
+    QVERIFY(placeOf(&page, share).bottom() < placeOf(&page, card).top());
+    // The code takes a fifth of the height at most, and the whole card is in the first screen.
+    QVERIFY(qr->height() * 5 <= page.height());
+    QVERIFY(placeOf(&page, card).bottom() < page.height());
+}
+
+/**
+ * KHANDAQ (task 20, DESIGN-my-profile.md 2.2): from 576 of room the card of the code stands upright
+ * at the end of who you are, the tiles under both; under that, the order of the phones. Right to
+ * left the card is at the left.
+ */
+void TestAirYouPage::theCardStandsBesideWhoYouAreWhenThereIsRoom()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QCoreApplication::processEvents();
+    QWidget* const photo = named<QWidget>(&page, "youPhoto");
+    QWidget* const status = named<QWidget>(&page, "youStatusCard");
+    QWidget* const card = named<QWidget>(&page, "youQrCard");
+    QWidget* const share = named<QWidget>(&page, "youShare");
+    QWidget* const reset = named<QWidget>(&page, "youResetLink");
+    QVERIFY(photo && status && card && share && reset);
+    QVERIFY(placeOf(&page, card).left() > placeOf(&page, photo).right());
+    QVERIFY(placeOf(&page, card).top() < placeOf(&page, photo).bottom());
+    // Upright: the code over its words.
+    QVERIFY(placeOf(&page, named<QWidget>(&page, "youQr")).top() - placeOf(&page, card).top()
+            <= AirTokens::Space::s16 + 1);
+    // The hint right under the title, not at the far end of the card.
+    QLabel* const title = named<AirYouQrButton>(&page, "youQrCard")->titleLabel();
+    QLabel* const hint = named<AirYouQrButton>(&page, "youQrCard")->hintLabel();
+    QVERIFY(placeOf(&page, hint).top() - placeOf(&page, title).bottom() <= AirTokens::Space::s8);
+    const int above = std::max(placeOf(&page, card).bottom(), placeOf(&page, status).bottom());
+    QVERIFY(placeOf(&page, share).top() > above);
+    // The four tiles in one row, under both.
+    QCOMPARE(placeOf(&page, reset).top(), placeOf(&page, share).top());
+    QVERIFY(placeOf(&page, reset).right() >= placeOf(&page, card).left());
+
+    // The edge of 576: the viewport of the page, not the page, is what has room.
+    QScrollArea* const scroller = page.findChild<QScrollArea*>();
+    const auto roomOf = [&page, scroller](int room) {
+        for (int i = 0; i < 3; ++i) {
+            page.resize(page.width() + room + 2 * AirTokens::Space::s32
+                            - scroller->viewport()->width(),
+                        900);
+            QCoreApplication::processEvents();
+        }
+    };
+    const int besideRoom = AirYouPage::besideRoom;
+    QCOMPARE(besideRoom, 576);
+    roomOf(besideRoom);
+    QVERIFY(placeOf(&page, card).left() > placeOf(&page, photo).right());
+    roomOf(besideRoom - 1);
+    QVERIFY(placeOf(&page, card).top() > placeOf(&page, share).bottom());
+    // Beside its words in the card: the words together in the middle of its height.
+    QVERIFY(placeOf(&page, hint).top() - placeOf(&page, title).bottom() <= AirTokens::Space::s8);
+
+    page.setLayoutDirection(Qt::RightToLeft);
+    page.resize(1100, 900);
+    QCoreApplication::processEvents();
+    QVERIFY(placeOf(&page, card).right() < placeOf(&page, photo).left());
+}
+
+/**
+ * KHANDAQ (task 20, DESIGN-my-profile.md 4.4): the code the page draws at qr-compact reads back as
+ * your link, without a name and with the longest name hint, at device pixel ratios 1 and 2: each
+ * module the same whole number of pixels and at least qr-module-min, four modules of white round it,
+ * the version of level M.
+ */
+void TestAirYouPage::theCodeOnThePageScans()
+{
+    for (const QString& name : {QString(), QString(32, QChar(0x0414))}) {
+        FakeProfileInfo info;
+        info.username = name;
+        AirYouPage page(info);
+        page.resize(560, 900);
+        page.show();
+        QCoreApplication::processEvents();
+        auto* const card = named<AirQrCard>(&page, "youQr");
+        const QString link = linkOf(info);
+        QCOMPARE(link.toUtf8().size(), name.isEmpty() ? 107 : 194);
+        const int modules = card->code().side;
+        QCOMPARE(modules, Air::qrModules(link).side);
+        QCOMPARE(card->size(), QSize(AirTokens::Size::qrCompact, AirTokens::Size::qrCompact));
+        QCOMPARE(decoded(onGround(card->grab().toImage())), QStringList{link});
+        for (const qreal ratio : {1.0, 2.0}) {
+            const QImage gray = onGround(card->picture(ratio));
+            QCOMPARE(decoded(gray), QStringList{link});
+            QRect dark;
+            for (int y = 0; y < gray.height(); ++y) {
+                const uchar* const line = gray.constScanLine(y);
+                for (int x = 0; x < gray.width(); ++x) {
+                    if (line[x] < 128) {
+                        dark |= QRect(x, y, 1, 1);
+                    }
+                }
+            }
+            const QString where = QStringLiteral("%1 modules at %2").arg(modules).arg(ratio);
+            QVERIFY2(dark.width() == dark.height(), qPrintable(where));
+            QVERIFY2(dark.width() % modules == 0, qPrintable(where));
+            const int pitch = dark.width() / modules;
+            QVERIFY2(pitch >= qRound(AirTokens::Size::qrModuleMin * ratio), qPrintable(where));
+            const int quiet = Air::qrQuietModules * pitch;
+            QVERIFY2(dark.left() >= quiet && dark.top() >= quiet, qPrintable(where));
+            QVERIFY2(gray.width() - 1 - dark.right() >= quiet, qPrintable(where));
+            QVERIFY2(gray.height() - 1 - dark.bottom() >= quiet, qPrintable(where));
+        }
+    }
+}
+
+/**
+ * KHANDAQ (task 20, DESIGN-my-profile.md 3, test 2): every element of the page before keeps a place,
+ * Change antispam is gone into Reset link, and Share profile keeps the ways of the code itself.
+ */
+void TestAirYouPage::everyElementHasItsPlace()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    for (const char* const name :
+         {"youPhoto", "youName", "youEditName", "youNameError", "youPresence", "youStatusCard",
+          "youStatus", "youEditStatus", "youShare", "youCopyLink", "youCopyId", "youResetLink",
+          "youQrCard", "youQr", "youMore", "youDetails", "youId", "youKey", "youAntispamPart",
+          "youCheck", "youPassword", "youPasswordRemove", "youFileName", "youRename", "youExport",
+          "youShowFolder", "youLogout", "youDelete"}) {
+        QVERIFY2(named<QWidget>(&page, name), name);
+    }
+    QVERIFY(!named<QWidget>(&page, "youAntispam"));
+    for (const char* const tile : {"youShare", "youCopyLink", "youCopyId", "youResetLink"}) {
+        QVERIFY2(named<QAbstractButton>(&page, tile), tile);
+    }
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QCOMPARE(named<QAbstractButton>(&page, "youShare")->text(), AirStrings::text(Text::YouShare));
+    QCOMPARE(named<QAbstractButton>(&page, "youResetLink")->text(),
+             AirStrings::text(Text::YouResetLink));
+    // Share profile: the invitation and the code itself; Reset link is a tile of its own.
+    named<QAbstractButton>(&page, "youShare")->click();
+    QMenu* const menu = page.findChild<QMenu*>(QStringLiteral("youShareMenu"));
+    QVERIFY(menu);
+    for (const char* const item : {"youCopyInvitation", "youCopyQr", "youSaveQr"}) {
+        QVERIFY2(menu->findChild<QAction*>(QLatin1String(item)), item);
+    }
+    QVERIFY(!menu->findChild<QAction*>(QStringLiteral("youResetLink")));
+    menu->close();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(named<QLabel>(&page, "youFileName")->text(), QStringLiteral("amina.tox"));
+}
+
 void TestAirYouPage::copiesTheIdAndTheQrCode()
 {
     FakeProfileInfo info;
     AirYouPage page(info);
     page.resize(1100, 900);
     page.show();
-    // Copy ID stands right under the ID it copies; the buttons of the code under the code.
-    QWidget* const id = named<QWidget>(&page, "youId");
-    QWidget* const copyId = named<QWidget>(&page, "youCopyId");
-    QWidget* const qr = named<QWidget>(&page, "youQr");
-    QWidget* const copyQr = named<QWidget>(&page, "youCopyLink");
-    QCoreApplication::processEvents();
-    const auto at = [&page](QWidget* widget) { return widget->mapTo(&page, QPoint(0, 0)); };
-    QVERIFY(at(copyId).y() >= at(id).y() + id->height());
-    QVERIFY(at(copyId).y() - (at(id).y() + id->height()) <= 48);
-    QCOMPARE(at(copyId).x(), at(id).x());
-    QVERIFY(at(copyQr).y() >= at(qr).y() + qr->height());
-    QVERIFY(at(copyQr).x() < at(id).x());
-    named<AirButton>(&page, "youCopyId")->click();
+    QVERIFY(named<QAbstractButton>(&page, "youCopyId"));
+    named<QAbstractButton>(&page, "youCopyId")->click();
     QCOMPARE(info.idCopies, 1);
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouIdCopied)));
     // KHANDAQ (links, task 11): Copy QR code is in Share profile, with the rest.
@@ -364,7 +670,7 @@ void TestAirYouPage::copiesTheLinkAndTheInvitation()
     AirYouPage page(info);
     page.resize(1100, 900);
     page.show();
-    named<AirButton>(&page, "youCopyLink")->click();
+    named<QAbstractButton>(&page, "youCopyLink")->click();
     QCOMPARE(QApplication::clipboard()->text(), linkOf(info));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouLinkCopied)));
     QVERIFY(share(&page, "youCopyInvitation"));
@@ -372,16 +678,21 @@ void TestAirYouPage::copiesTheLinkAndTheInvitation()
              AirStrings::text(Text::YouInvitationText).arg(linkOf(info)));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouInvitationCopied)));
     // Copy ID is still there and still copies the ID.
-    named<AirButton>(&page, "youCopyId")->click();
+    named<QAbstractButton>(&page, "youCopyId")->click();
     QCOMPARE(info.idCopies, 1);
     // The link follows the name.
     info.setUsername(QStringLiteral("Amina"));
-    named<AirButton>(&page, "youCopyLink")->click();
+    named<QAbstractButton>(&page, "youCopyLink")->click();
     QCOMPARE(QApplication::clipboard()->text(), linkOf(info));
     QCOMPARE(Links::parseLink(QApplication::clipboard()->text()).nameHint, QStringLiteral("Amina"));
 }
 
-void TestAirYouPage::resetLinkIsTheAntispamChange()
+/**
+ * KHANDAQ (task 20, F1, F2, F8, test 4): Reset link is a tile and the one change of the antispam:
+ * its question names the links, the codes and the old ID, starts on Cancel as a question that
+ * removes something does, and nothing changes before its verb.
+ */
+void TestAirYouPage::resetLinkAsksFirstInTheDangerColours()
 {
     FakeProfileInfo info;
     AirYouPage page(info);
@@ -389,22 +700,276 @@ void TestAirYouPage::resetLinkIsTheAntispamChange()
     page.show();
     QApplication::setActiveWindow(&page);
     const QString before = linkOf(info);
-    QVERIFY(share(&page, "youResetLink"));
+    auto* const reset = named<QAbstractButton>(&page, "youResetLink");
+    QVERIFY(reset);
+    reset->click();
     AirDialog* const question = openDialog(&page);
     QVERIFY(question);
     QVERIFY(dialogSays(question, AirStrings::text(Text::YouResetLinkMessage)));
+    QVERIFY(AirStrings::text(Text::YouResetLinkMessage).contains(QStringLiteral("old ID")));
+    QCOMPARE(QApplication::focusWidget()->objectName(), QStringLiteral("dialogCancel"));
     press(question, "dialogCancel");
     QCOMPARE(info.antispam, QStringLiteral("297A3343"));
+    QVERIFY(named<AirQrCard>(&page, "youQr")->code().dark == Air::qrModules(before).dark);
 
-    QVERIFY(share(&page, "youResetLink"));
+    reset->click();
     press(openDialog(&page), "dialogConfirm");
     QCOMPARE(info.antispam, QStringLiteral("12345678"));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouLinkReset)));
-    // The code holds the new link; the old one names the old antispam.
+    // The code holds the new link; the old one names the old antispam; Details the new part.
     const QString after = linkOf(info);
     QVERIFY(after != before);
     QVERIFY(named<AirQrCard>(&page, "youQr")->code().dark == Air::qrModules(after).dark);
     QCOMPARE(Links::parseLink(after).nospam, QStringLiteral("12345678"));
+    QCOMPARE(named<QLabel>(&page, "youAntispamPart")->text(), QStringLiteral("1234 5678"));
+}
+
+/**
+ * KHANDAQ (task 20, F9, test 5): before your ID exists the four tiles and the card are off, the
+ * card says so and Show QR code waits; they come on with the ID.
+ */
+void TestAirYouPage::beforeTheIdTheActionsWait()
+{
+    FakeProfileInfo info;
+    info.noId = true;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    for (const char* const tile : {"youShare", "youCopyLink", "youCopyId", "youResetLink"}) {
+        QVERIFY2(named<QWidget>(&page, tile) && !named<QWidget>(&page, tile)->isEnabled(), tile);
+    }
+    auto* const card = named<QAbstractButton>(&page, "youQrCard");
+    QVERIFY(card);
+    QVERIFY(!card->isEnabled());
+    const auto cardSays = [card](const QString& words) {
+        for (const QLabel* const label : card->findChildren<QLabel*>()) {
+            if (label->text() == words) {
+                return true;
+            }
+        }
+        return false;
+    };
+    QVERIFY(cardSays(AirStrings::text(Text::YouIdLoading)));
+    QCOMPARE(named<AirQrCard>(&page, "youQr")->code().side, 0);
+    named<QAbstractButton>(&page, "youCopyId")->click();
+    card->click();
+    QCOMPARE(info.idCopies, 0);
+    QVERIFY(!openDialog(&page));
+    QVERIFY(!more(&page, "youMoreShowQr"));
+
+    info.noId = false;
+    emit info.idChanged(info.getSelfId());
+    for (const char* const tile : {"youShare", "youCopyLink", "youCopyId", "youResetLink"}) {
+        QVERIFY2(named<QWidget>(&page, tile)->isEnabled(), tile);
+    }
+    QVERIFY(card->isEnabled());
+    QVERIFY(cardSays(AirStrings::text(Text::YouQrScan)));
+    QVERIFY(named<AirQrCard>(&page, "youQr")->code().side > 0);
+}
+
+/**
+ * KHANDAQ (task 20, F3, test 6): More holds five items, and each does what the page does: the name
+ * and the status take the caret, the photo menu opens, the code opens full screen, Log out asks.
+ */
+void TestAirYouPage::moreDoesWhatItSays()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    QVERIFY(named<QAbstractButton>(&page, "youMore"));
+    named<QAbstractButton>(&page, "youMore")->click();
+    QMenu* const menu = page.findChild<QMenu*>(QStringLiteral("youMoreMenu"));
+    QVERIFY(menu);
+    QStringList items;
+    for (const QAction* const action : menu->actions()) {
+        if (!action->isSeparator()) {
+            items.append(action->objectName());
+        }
+    }
+    QCOMPARE(items, (QStringList{QStringLiteral("youMoreEditName"), QStringLiteral("youMoreEditStatus"),
+                                 QStringLiteral("youMoreChangePhoto"), QStringLiteral("youMoreShowQr"),
+                                 QStringLiteral("youMoreLogout")}));
+    menu->close();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    QVERIFY(more(&page, "youMoreEditName"));
+    QVERIFY(named<AirTextField>(&page, "youName")->edit()->hasFocus());
+    QVERIFY(more(&page, "youMoreEditStatus"));
+    QVERIFY(named<AirTextField>(&page, "youStatus")->edit()->hasFocus());
+    QCOMPARE(info.nameSaves, 0);
+
+    // The photo menu runs a loop of its own: a timer of the test sees it and closes it.
+    QStringList photoItems;
+    QTimer closer;
+    closer.setInterval(50);
+    QObject::connect(&closer, &QTimer::timeout, [&photoItems] {
+        if (auto* const popup = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+            for (const QAction* const action : popup->actions()) {
+                photoItems.append(action->text());
+            }
+            popup->close();
+        }
+    });
+    closer.start();
+    QVERIFY(more(&page, "youMoreChangePhoto"));
+    QTRY_VERIFY(photoItems.contains(AirStrings::text(Text::YouPhotoChoose)));
+    closer.stop();
+
+    QVERIFY(more(&page, "youMoreShowQr"));
+    AirDialog* const full = openDialog(&page);
+    QVERIFY(full);
+    QCOMPARE(full->objectName(), QStringLiteral("youQrDialog"));
+    press(full, "dialogCancel");
+
+    QVERIFY(more(&page, "youMoreLogout"));
+    AirDialog* const question = openDialog(&page);
+    QVERIFY(question);
+    QVERIFY(dialogSays(question, AirStrings::text(Text::YouLogoutMessage)));
+    press(question, "dialogCancel");
+    QCOMPARE(info.logouts, 0);
+}
+
+/**
+ * KHANDAQ (task 20, D2, test 7): a press on the card opens the code as large as the dialog holds,
+ * whole pixels a module, with Copy QR code, Save QR code and Close; the desktop has no brightness to
+ * raise (DESIGN-my-profile.md 4.3).
+ */
+void TestAirYouPage::theCodeOpensFullScreen()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    QVERIFY(named<QAbstractButton>(&page, "youQrCard"));
+    named<QAbstractButton>(&page, "youQrCard")->click();
+    AirDialog* const full = openDialog(&page);
+    QVERIFY(full);
+    auto* const code = full->findChild<AirQrCard*>(QStringLiteral("youQrFullCode"));
+    QVERIFY(code);
+    QVERIFY(code->code().dark == named<AirQrCard>(&page, "youQr")->code().dark);
+    QVERIFY(code->width() > AirTokens::Size::qrCompact);
+    QVERIFY(code->width() <= AirTokens::Size::qrMax);
+    QCOMPARE(decoded(onGround(code->grab().toImage())), QStringList{linkOf(info)});
+    QVERIFY(dialogSays(full, AirStrings::text(Text::YouQrTitle)));
+    QVERIFY(dialogSays(full, info.username));
+    QCOMPARE(full->findChild<AirButton*>(QStringLiteral("dialogChoice0"))->text(),
+             AirStrings::text(Text::YouSaveQr));
+    QCOMPARE(full->findChild<AirButton*>(QStringLiteral("dialogCancel"))->text(),
+             AirStrings::text(Text::Close));
+    press(full, "dialogConfirm");
+    const int side = named<AirQrCard>(&page, "youQr")->code().side + 8;
+    QCOMPARE(info.copiedQr.size(), QSize(side * 12, side * 12));
+    QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouQrCopied)));
+
+    named<QAbstractButton>(&page, "youQrCard")->click();
+    press(openDialog(&page), "dialogCancel");
+    QTRY_VERIFY(!openDialog(&page));
+}
+
+/**
+ * KHANDAQ (task 20, D6, F5): under your name the state of your node in the words of the Network
+ * screen, its dot on your photo in the colours of the "you" block; a press opens the Network screen.
+ */
+void TestAirYouPage::thePresenceSaysTheStateOfTheNode()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    auto* const pill = named<QAbstractButton>(&page, "youPresence");
+    auto* const photo = named<QWidget>(&page, "youPhoto");
+    QVERIFY(pill);
+    // The middle of the dot at the bottom end corner of the photo.
+    const int ring = AirTokens::Size::iconSmall + 2 * qRound(AirTokens::Stroke::focus);
+    const QPoint dot(photo->width() - ring / 2, photo->height() - ring / 2);
+    const auto dotColor = [photo, dot] {
+        return QColor(photo->grab().toImage().pixel(dot * photo->devicePixelRatioF()));
+    };
+    const AirStyle& airStyle = AirStyle::instance();
+    page.setNetwork(Air::NetworkState::Direct);
+    QCOMPARE(pill->text(), AirStrings::networkTitle(Air::NetworkState::Direct));
+    QCOMPARE(dotColor(), airStyle.color(AirTokens::Color::Live));
+    page.setNetwork(Air::NetworkState::Connecting);
+    QCOMPARE(pill->text(), AirStrings::networkTitle(Air::NetworkState::Connecting));
+    QCOMPARE(dotColor(), airStyle.color(AirTokens::Color::Ink3));
+    page.setNetwork(Air::NetworkState::Offline);
+    QCOMPARE(pill->text(), AirStrings::text(Text::NetworkTitleOffline));
+    QCOMPARE(dotColor(), airStyle.color(AirTokens::Color::Danger));
+
+    QSignalSpy opened(&page, &AirYouPage::networkRequested);
+    pill->click();
+    QCOMPARE(opened.count(), 1);
+
+    // A state that comes before the page is shown: the pill takes the width of its new words, none
+    // of them cut, in both directions.
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        FakeProfileInfo early;
+        AirYouPage later(early);
+        later.setLayoutDirection(direction);
+        later.setNetwork(Air::NetworkState::Direct);
+        later.resize(560, 900);
+        later.show();
+        QCoreApplication::processEvents();
+        auto* const shown = named<AirPresencePill>(&later, "youPresence");
+        QCOMPARE(shown->text(), AirStrings::networkTitle(Air::NetworkState::Direct));
+        QVERIFY2(shown->width() >= shown->sizeHint().width(),
+                 qPrintable(QStringLiteral("%1 < %2").arg(shown->width()).arg(shown->sizeHint().width())));
+        QCOMPARE(shown->shownText(), shown->text());
+    }
+}
+
+/**
+ * KHANDAQ (task 20, DESIGN-my-profile.md 3, Editing): the edit glyphs and a press on the status card
+ * put the caret in the field, all of it chosen; what is saved and when stays as before.
+ */
+void TestAirYouPage::nameAndStatusAreEditedWhereTheyStand()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    auto* const name = named<AirTextField>(&page, "youName");
+    auto* const status = named<AirTextField>(&page, "youStatus");
+    QVERIFY(named<QAbstractButton>(&page, "youEditName") && named<QAbstractButton>(&page, "youEditStatus"));
+    QVERIFY(named<QWidget>(&page, "youStatusCard"));
+    named<QAbstractButton>(&page, "youEditName")->click();
+    QVERIFY(name->edit()->hasFocus());
+    QCOMPARE(name->edit()->textCursor().selectedText(), info.username);
+    named<QAbstractButton>(&page, "youEditStatus")->click();
+    QVERIFY(status->edit()->hasFocus());
+    QCOMPARE(status->edit()->textCursor().selectedText(), info.status);
+    // The card around the status takes a press for its field.
+    name->edit()->setFocus();
+    QTest::mouseClick(named<QWidget>(&page, "youStatusCard"), Qt::LeftButton, Qt::NoModifier,
+                      QPoint(AirTokens::Space::s4, AirTokens::Space::s4));
+    QVERIFY(status->edit()->hasFocus());
+    QCOMPARE(info.nameSaves, 0);
+    QCOMPARE(info.statusSaves, 0);
+    // The name stands in the middle, as wide as it is.
+    QVERIFY(name->width() < page.width() / 2);
+}
+
+/** KHANDAQ (task 20): Details are closed at first; opened, they show the three parts of the ID. */
+void TestAirYouPage::detailsOpenAndClose()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    auto* const details = named<QAbstractButton>(&page, "youDetails");
+    QVERIFY(details);
+    QCOMPARE(details->text(), AirStrings::text(Text::YouDetails));
+    QVERIFY(!named<QWidget>(&page, "youId")->isVisible());
+    details->click();
+    QVERIFY(named<QWidget>(&page, "youId")->isVisible());
+    QCOMPARE(named<QLabel>(&page, "youCheck")->text(), QStringLiteral("5908"));
+    details->click();
+    QVERIFY(!named<QWidget>(&page, "youId")->isVisible());
 }
 
 void TestAirYouPage::nameIsSavedWhenEditingEnds()
@@ -615,28 +1180,6 @@ void TestAirYouPage::theStatusMayBeEmpty()
     QCOMPARE(info.status, QString());
 }
 
-void TestAirYouPage::antispamAsksFirst()
-{
-    FakeProfileInfo info;
-    AirYouPage page(info);
-    page.resize(1100, 900);
-    page.show();
-    QApplication::setActiveWindow(&page);
-    named<AirButton>(&page, "youAntispam")->click();
-    AirDialog* const question = openDialog(&page);
-    QVERIFY(question);
-    QVERIFY(dialogSays(question, AirStrings::text(Text::YouAntispamMessage)));
-    // Cancel changes nothing.
-    press(question, "dialogCancel");
-    QCOMPARE(info.antispam, QStringLiteral("297A3343"));
-
-    named<AirButton>(&page, "youAntispam")->click();
-    press(openDialog(&page), "dialogConfirm");
-    QCOMPARE(info.antispam, QStringLiteral("12345678"));
-    QCOMPARE(named<QLabel>(&page, "youAntispamPart")->text(), QStringLiteral("1234 5678"));
-    QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouAntispamDone)));
-}
-
 void TestAirYouPage::passwordFollowsTheProfile()
 {
     FakeProfileInfo info;
@@ -828,30 +1371,81 @@ void TestAirYouPage::deletingAsksWithTheProfileName()
     QCOMPARE(info.removals, 1);
 }
 
-void TestAirYouPage::columnsStandSideBySideWhenThereIsRoom()
+/**
+ * KHANDAQ (task 20, test 8): in English, Russian, Arabic and Chinese, wide and narrow, no word of a
+ * tile is cut and none runs out of its tile, the state is not cut short, and the words of the card
+ * fit where they stand.
+ */
+void TestAirYouPage::noWordIsCutInAnyLanguage()
 {
-    FakeProfileInfo info;
-    AirYouPage page(info);
-    page.resize(1100, 900);
-    page.show();
-    QCoreApplication::processEvents();
-    QWidget* const qr = named<QWidget>(&page, "youQr");
-    QWidget* const name = named<QWidget>(&page, "youName");
-    const auto at = [&page](QWidget* widget) { return widget->mapTo(&page, QPoint(0, 0)); };
-    // The QR code first, at the start edge, the fields beside it.
-    QVERIFY(at(qr).x() < at(name).x());
-    QVERIFY(at(name).y() < at(qr).y() + qr->height());
+    for (const QString& language :
+         {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"), QStringLiteral("zh_CN")}) {
+        Translator::translate(language);
+        FakeProfileInfo info;
+        AirYouPage page(info);
+        page.setNetwork(Air::NetworkState::Restricted);
+        page.show();
+        for (const int width : {1100, 640, 420, 360}) {
+            page.resize(width, 900);
+            QCoreApplication::processEvents();
+            const QString where = language + QStringLiteral(" %1").arg(width);
+            for (AirYouTile* const tile : page.findChildren<AirYouTile*>()) {
+                QVERIFY2(tile->isWide() || tile->fitsUpright(tile->width()),
+                         qPrintable(where + tile->objectName()));
+                QVERIFY2(tile->height() >= tile->heightForWidth(tile->width()),
+                         qPrintable(where + tile->objectName()));
+            }
+            auto* const pill = named<QWidget>(&page, "youPresence");
+            QVERIFY2(pill->width() >= pill->sizeHint().width(), qPrintable(where));
+            auto* const card = named<AirYouQrButton>(&page, "youQrCard");
+            QVERIFY2(card->shape() != AirYouQrButton::Shape::Beside
+                         || card->wordsFitBeside(card->width()),
+                     qPrintable(where));
+            QVERIFY2(placeOf(&page, card).right() < page.width(), qPrintable(where));
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(QGuiApplication::layoutDirection(), Qt::LeftToRight);
+}
 
-    // Narrow: the fields go under the code.
-    page.resize(560, 900);
-    QCoreApplication::processEvents();
-    QVERIFY(at(name).y() > at(qr).y() + qr->height());
-
-    // Right to left: the code stands at the right, the start edge there.
-    page.setLayoutDirection(Qt::RightToLeft);
-    page.resize(1100, 900);
-    QCoreApplication::processEvents();
-    QVERIFY(at(qr).x() > at(name).x());
+/** KHANDAQ (task 20, DESIGN-my-profile.md 6): the new words in Russian, Arabic and Chinese. */
+void TestAirYouPage::theWordsInFourLanguages()
+{
+    struct Words
+    {
+        QString language;
+        QStringList words;
+    };
+    const QVector<Text> texts{Text::YouPageTitle, Text::YouQrTitle, Text::YouQrScan,
+                              Text::YouShare, Text::YouResetLinkMessage};
+    const QVector<Words> all{
+        {QStringLiteral("en"),
+         {QStringLiteral("My profile"), QStringLiteral("My QR code"), QStringLiteral("Scan to add me"),
+          QStringLiteral("Share profile"),
+          QStringLiteral("Old links, QR codes and your old ID will stop taking new requests. Your "
+                         "contacts stay.")}},
+        {QStringLiteral("ru"),
+         {QStringLiteral("Мой профиль"), QStringLiteral("Мой QR-код"),
+          QStringLiteral("Отсканируйте, чтобы добавить меня"), QStringLiteral("Поделиться профилем"),
+          QStringLiteral("Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. "
+                         "Контакты останутся.")}},
+        {QStringLiteral("ar"),
+         {QStringLiteral("ملفي الشخصي"), QStringLiteral("رمز QR الخاص بي"),
+          QStringLiteral("امسح الرمز لإضافتي"), QStringLiteral("مشاركة الملف الشخصي"),
+          QStringLiteral("ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى "
+                         "جهات اتصالك.")}},
+        {QStringLiteral("zh_CN"),
+         {QStringLiteral("我的资料"), QStringLiteral("我的二维码"), QStringLiteral("扫码添加我"),
+          QStringLiteral("分享个人资料"),
+          QStringLiteral("旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。")}},
+    };
+    for (const Words& language : all) {
+        Translator::translate(language.language);
+        for (int i = 0; i < texts.size(); ++i) {
+            QCOMPARE(AirStrings::text(texts.at(i)), language.words.at(i));
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 void TestAirYouPage::wordsStandAtTheStartEdge()
@@ -873,14 +1467,66 @@ void TestAirYouPage::wordsStandAtTheStartEdge()
     QCOMPARE(edge(file), int(Qt::AlignLeft | Qt::AlignAbsolute));
 }
 
+/**
+ * KHANDAQ (task 20): the page in both themes, wide and narrow, left to right and in Arabic, drawn
+ * offscreen into the folder KHANDAQ_YOU_SHOTS names.
+ */
+void TestAirYouPage::screenshots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_YOU_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_YOU_SHOTS names no folder for the pictures");
+    }
+    // A Settings reads and writes the settings file of the Khandaq of this computer: it is made
+    // only when that file lies in the home of the test.
+    const QString settingsFolder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !settingsFolder.startsWith(home + QLatin1Char('/'))) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings.reset(new Settings(messages));
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        QCOMPARE(AirStyle::instance().isDark(), dark);
+        for (const QString& language : {QStringLiteral("en"), QStringLiteral("ar")}) {
+            Translator::translate(language);
+            for (const QSize& size : {QSize(1100, 900), QSize(560, 900)}) {
+                FakeProfileInfo info;
+                AirYouPage page(info);
+                page.setNetwork(Air::NetworkState::Direct);
+                page.resize(size);
+                page.show();
+                QCoreApplication::processEvents();
+                const QString path = QDir(folder).filePath(
+                    QStringLiteral("you-%1-%2-%3.png")
+                        .arg(QLatin1String(dark ? "dark" : "light"), language)
+                        .arg(size.width()));
+                QVERIFY2(page.grab().save(path), qPrintable(path));
+            }
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
 int main(int argc, char* argv[])
 {
     // The widgets need a platform, not a screen: CI runs the tests without a display.
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
     }
+    // KHANDAQ (task 20): the themes of the pictures come from a Settings, which reads and writes the
+    // settings of the home folder: the test gets a home of its own, which goes with it.
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
+    }
     QApplication app(argc, argv);
-    TestAirYouPage test;
+    AirStyle::installFonts();
+    TestAirYouPage test(home.isValid() ? home.path() : QString());
     return QTest::qExec(&test, argc, argv);
 }
 

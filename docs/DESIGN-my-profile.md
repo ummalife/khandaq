@@ -80,7 +80,7 @@ On a 390 x 844 phone items 1 to 5 fit the first screen; the code takes under a f
 ### 2.2 Desktop (macOS, Windows, Linux), iPad, Android tablets
 
 The content column keeps `text-measure` (760), centred, as today. The page heading "My profile" in `display` with
-More (an `AirButton` with the `more` glyph) at its end; the desktop has no back button (its sidebar stays).
+More (an `AirIconButton` with the `more` glyph) at its end; the desktop has no back button (its sidebar stays).
 
 - **Room of at least 576** (`list-column` 352 + `space-32` + the QR column of 160 + 2 x `space-16`): the identity
   block and the status card stand at the start, the QR card at the end, upright (the code over its two lines). The

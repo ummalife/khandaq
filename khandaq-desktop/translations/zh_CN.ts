@@ -3028,11 +3028,6 @@
         <translation>你的 ID 二维码</translation>
     </message>
     <message>
-        <source>Scanned in New contact on a phone</source>
-        <comment>You: under the QR code</comment>
-        <translation>在手机的“新联系人”中扫描</translation>
-    </message>
-    <message>
         <source>Copy ID</source>
         <comment>You: copies your whole ID</comment>
         <translation>复制 ID</translation>
@@ -3148,31 +3143,6 @@
         <translation>校验</translation>
     </message>
     <message>
-        <source>Change antispam</source>
-        <comment>You: button</comment>
-        <translation>更换防骚扰码</translation>
-    </message>
-    <message>
-        <source>Change antispam?</source>
-        <comment>You: question before changing the antispam</comment>
-        <translation>更换防骚扰码？</translation>
-    </message>
-    <message>
-        <source>Your old ID will stop taking new requests. Contacts stay; the ID and the QR code change.</source>
-        <comment>You: consequence of changing the antispam</comment>
-        <translation>旧 ID 将不再接收新的请求。联系人会保留，ID 和二维码会更换。</translation>
-    </message>
-    <message>
-        <source>Change</source>
-        <comment>You: the verb of the antispam question</comment>
-        <translation>更换</translation>
-    </message>
-    <message>
-        <source>Antispam changed: share the new ID</source>
-        <comment>You: toast after changing the antispam</comment>
-        <translation>防骚扰码已更换：请分享新的 ID</translation>
-    </message>
-    <message>
         <source>Copy link</source>
         <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
         <translation>复制链接</translation>
@@ -3213,9 +3183,9 @@
         <translation>重置你的链接？</translation>
     </message>
     <message>
-        <source>Old links and QR codes will stop working. Your contacts stay.</source>
-        <comment>You: consequence of resetting the link</comment>
-        <translation>旧的链接和二维码将失效。你的联系人会保留。</translation>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -3226,6 +3196,56 @@
         <source>Link reset: share the new one</source>
         <comment>You: toast after resetting the link</comment>
         <translation>链接已重置：请分享新链接</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>我的资料</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>我的二维码</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>扫码添加我</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>全屏显示二维码</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>编辑名字</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>编辑状态</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>更换头像</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>显示二维码</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>正在加载你的 ID</translation>
     </message>
     <message>
         <source>Invitation</source>

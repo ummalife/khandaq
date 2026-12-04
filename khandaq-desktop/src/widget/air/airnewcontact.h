@@ -72,6 +72,19 @@ public:
     void setText(const QString& text);
     void setPlaceholder(const QString& text);
     void setInvalid(bool invalid);
+    /**
+     * KHANDAQ (My profile, task 20): a field that reads as text where it stands: no frame and no
+     * ground at rest, a sunken ground under the pointer, and the frame of a field while it has the
+     * focus or holds what cannot go.
+     */
+    void setQuietAtRest(bool quiet);
+    /** KHANDAQ (task 20): the role of the type scale the text is set in; body unless said. */
+    void setTextRole(AirTokens::TextRole role);
+    /**
+     * KHANDAQ (task 20): the text and the placeholder centred, and the field no wider than its
+     * text wants: a name under a photo, with what follows it right after it.
+     */
+    void setHugsText(bool hugs);
 
     bool hasHeightForWidth() const override;
     int heightForWidth(int width) const override;
@@ -96,11 +109,18 @@ private:
     /** The text, its font or the placeholder changed: the height is measured again. */
     void remeasure();
 
+    /** The width the text or, while it is empty, the placeholder takes on one line. */
+    int textWidth() const;
+
     Kind kind;
     QTextEdit* field = nullptr;
     QString placeholder;
     bool invalid = false;
     bool hovered = false;
+    bool quietAtRest = false;
+    bool hugsText = false;
+    /** The role set by setTextRole; -1 while the kind decides. */
+    int textRole = -1;
     /** The last height measured, and for which width. */
     mutable int measuredWidth = -1;
     mutable int measuredHeight = 0;

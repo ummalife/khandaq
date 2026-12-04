@@ -769,6 +769,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                     MediaAlbumActions.downloadAll(tiles: tiles)
                 case .showAll:
                     MediaAlbumActions.showAll(tiles: tiles)
+                case .sendAgain:
+                    MediaAlbumActions.sendAgainAll(tiles: tiles)
             }
         }
     }

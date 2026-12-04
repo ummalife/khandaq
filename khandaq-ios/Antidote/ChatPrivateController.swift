@@ -1107,6 +1107,10 @@ extension ChatPrivateController {
                                        incoming: incoming)
         tile.progressObject = scratch.progressObject
         scratch.progressObject = nil
+        // KHANDAQ (task 14): only an item of ours that failed goes again from its cell; one called off does not.
+        if !incoming && !item.isFailedOutgoingFile {
+            tile.retryHandle = nil
+        }
         return tile
     }
 
@@ -1142,6 +1146,8 @@ extension ChatPrivateController {
                 MediaAlbumActions.downloadAll(tiles: tiles)
             case .showAll:
                 MediaAlbumActions.showAll(tiles: tiles)
+            case .sendAgain:
+                MediaAlbumActions.sendAgainAll(tiles: tiles)
             case .forward:
                 MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: cell)
             case .delete:
@@ -2261,7 +2267,7 @@ extension ChatPrivateController {
                     break
                 case .select:
                     self.chatMovableDateCellMorePressed(cell)
-                case .copyCaption, .saveAll, .downloadAll, .showAll:
+                case .copyCaption, .saveAll, .downloadAll, .showAll, .sendAgain:
                     break
             }
         }

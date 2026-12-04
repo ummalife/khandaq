@@ -643,6 +643,101 @@ final class MediaAlbumMenuTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 14): what failed, in one place (OCTMessageAbstract.isFailedOutgoingFile): a file of ours cancelled
+    /// without the mark of a person's cancel. Not one called off, not one that went or goes, not one of theirs. A file
+    /// cancelled before the mark was kept has none, and counts as failed.
+    func testAFileOfOursFailedWhenNobodyCalledItOff() throws {
+        func row(_ type: OCTMessageFileType, _ pausedBy: OCTMessageFilePausedBy, theirs: Bool = false) throws -> OCTMessageAbstract {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileType = type
+            file.pausedBy = pausedBy
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.senderUniqueIdentifier = theirs ? "friend" : nil
+            message.messageFile = file
+            return message
+        }
+        let none = OCTMessageFilePausedBy.none
+        XCTAssertTrue(try row(.canceled, none).isFailedOutgoingFile, "a file of ours that failed")
+        XCTAssertTrue(try row(.canceled, .connection).isFailedOutgoingFile, "a file of ours that failed while it waited")
+        XCTAssertFalse(try row(.canceled, .userCancel).isFailedOutgoingFile, "a file of ours a person called off failed")
+        for type in [OCTMessageFileType.waitingConfirmation, .loading, .paused, .ready] {
+            XCTAssertFalse(try row(type, none).isFailedOutgoingFile, "a file of ours of type \(type.rawValue) failed")
+        }
+        XCTAssertFalse(try row(.canceled, none, theirs: true).isFailedOutgoingFile, "a file of theirs failed")
+        let text = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        XCTAssertFalse(text.isFailedOutgoingFile, "a message with no file failed")
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2 and 1.4), as the desktop's test of the grid: the album's menu has
+    /// Send again while an item of ours failed, and it sends those alone, each as a tap on its cell does; one a person
+    /// called off (its cell has no Send again) and one that went are not sent. "Not sent" counts both that did not go.
+    func testSendAgainOfAnAlbumSendsTheItemsOfOursThatFailed() throws {
+        var sent: [String] = []
+        func tile(_ id: String, _ state: ChatGenericFileCellModel.State, again: Bool = true,
+                  incoming: Bool = false) -> MediaAlbumTileModel {
+            var tile = MediaAlbumTileModel()
+            tile.messageId = id
+            tile.state = state
+            tile.incoming = incoming
+            tile.bytes = 64_000
+            if again {
+                tile.retryHandle = { sent.append(id) }
+            }
+            return tile
+        }
+        func offers(_ tiles: [MediaAlbumTileModel]) throws -> Bool {
+            return MediaAlbumActions.menuFacts(for: try album(caption: nil), tiles: tiles).canSendAgain
+        }
+        let going = [tile("a", .done), tile("b", .loading), tile("c", .waitingConfirmation)]
+        XCTAssertFalse(try offers(going), "Send again while nothing failed")
+        MediaAlbumActions.sendAgainAll(tiles: going)
+        XCTAssertEqual(sent, [], "an item that went or goes was sent again")
+
+        let failed = [tile("a", .done), tile("b", .cancelled), tile("c", .done)]
+        XCTAssertEqual(MediaAlbumProgress.of(failed, count: 3, incoming: false), .notSent(1))
+        XCTAssertTrue(try offers(failed), "no Send again for an item that failed")
+        MediaAlbumActions.sendAgainAll(tiles: failed)
+        XCTAssertEqual(sent, ["b"])
+
+        sent = []
+        let calledOff = [tile("a", .done), tile("b", .cancelled, again: false), tile("c", .done)]
+        XCTAssertEqual(MediaAlbumProgress.of(calledOff, count: 3, incoming: false), .notSent(1))
+        XCTAssertFalse(try offers(calledOff), "Send again for an item the person called off")
+        MediaAlbumActions.sendAgainAll(tiles: calledOff)
+        XCTAssertEqual(sent, [])
+
+        let both = [tile("a", .cancelled), tile("b", .cancelled, again: false), tile("c", .done), .empty]
+        XCTAssertEqual(MediaAlbumProgress.of(both, count: 4, incoming: false), .notSent(2))
+        MediaAlbumActions.sendAgainAll(tiles: both)
+        XCTAssertEqual(sent, ["a"])
+
+        // Theirs that stopped coming is Download all's.
+        sent = []
+        let theirs = [tile("a", .cancelled, incoming: true), tile("b", .done, incoming: true)]
+        XCTAssertFalse(try offers(theirs), "Send again for an item of theirs")
+        MediaAlbumActions.sendAgainAll(tiles: theirs)
+        XCTAssertEqual(sent, [])
+
+        var menu = ChatMessageMenuFacts()
+        menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canDownload: true, canShowAll: false, canSendAgain: true)
+        XCTAssertEqual(ChatMessageMenu.items(for: menu),
+                       [.reply, .pin, .forward, .saveAll, .downloadAll, .sendAgain, .delete, .select])
+        XCTAssertEqual(ChatMessageMenuItem.sendAgain.title, String(localized: "air_file_retry_outgoing"))
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.5): Send again of the menu in each language, the words of a file's
+    /// own Send again. Russian, Arabic and Chinese as Unicode scalars.
+    func testSendAgainIsWordedInEachLanguage() throws {
+        let expected: [String: String] = [
+            "en": "Send again",
+            "ru": "\u{41E}\u{442}\u{43F}\u{440}\u{430}\u{432}\u{438}\u{442}\u{44C} \u{441}\u{43D}\u{43E}\u{432}\u{430}",
+            "ar": "\u{627}\u{644}\u{625}\u{631}\u{633}\u{627}\u{644} \u{645}\u{62C}\u{62F}\u{62F}\u{64B}\u{627}",
+            "zh": "\u{91CD}\u{65B0}\u{53D1}\u{9001}"]
+        for (language, words) in expected {
+            XCTAssertEqual(try strings(language)["air_file_retry_outgoing"], words, language)
+        }
+    }
+
     /// Download all starts every item that waits for Accept or stopped coming, and nothing else.
     func testDownloadAllStartsTheItemsThatWait() throws {
         var started: [String] = []

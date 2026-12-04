@@ -72,6 +72,14 @@ typedef NS_ENUM(NSInteger, OCTMessageFilePausedBy) {
      * cancelled it while nothing was live, so the next offer of it is refused.
      */
     OCTMessageFilePausedByConnection = 1 << 2,
+
+    /**
+     * KHANDAQ (task 14): no pause. A file of ours, cancelled, that a person called off: the user here, or the friend
+     * on their side, as the desktop marks it (CANCELED, not BROKEN). A cancelled file of ours without it failed, and
+     * Send again of an album offers it; one cancelled before the mark was kept has none, and counts as failed. Only
+     * on a cancelled file of ours: sending it again clears it.
+     */
+    OCTMessageFilePausedByUserCancel = 1 << 3,
 };
 
 typedef NS_ENUM(NSInteger, OCTMessageCallEvent) {

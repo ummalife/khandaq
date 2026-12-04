@@ -1788,6 +1788,41 @@ final class PersonFileStateTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the person's cancel of a file of ours marks it called off
+    /// (OCTMessageFilePausedByUserCancel, bit 3 of pausedBy, as profiles keep it), on its way or waiting for the friend;
+    /// the friend's cancel of it too, as the desktop marks both (CANCELED, not BROKEN). A file of theirs keeps the marks
+    /// it had: the person's no while it came, nothing once the friend called it off.
+    func testACancelOfAFileOfOursMarksItCalledOff() throws {
+        XCTAssertEqual(OCTMessageFilePausedBy.userCancel.rawValue, 1 << 3, "profiles keep the mark by its bit")
+        let bed = try objcTox()
+        let none = OCTMessageFilePausedBy.none
+        let going = try bed.store(.loading, pausedBy: none, theirs: false, fileNumber: 1)
+        let queued = try bed.store(.waitingConfirmation, pausedBy: none, theirs: false,
+                                   fileNumber: kOCTToxFileNumberFailure)
+        let coming = try bed.store(.loading, pausedBy: none, theirs: true, fileNumber: 3)
+        for file in [going, queued, coming] {
+            try bed.files.cancelFileTransfer(file)
+        }
+        let refused = try bed.store(.loading, pausedBy: none, theirs: false, fileNumber: 4)
+        let stopped = try bed.store(.loading, pausedBy: none, theirs: true, fileNumber: 5)
+        bed.files.tox(nil, fileReceive: .cancel, friendNumber: bed.friendNumber, fileNumber: 4)
+        bed.files.tox(nil, fileReceive: .cancel, friendNumber: bed.friendNumber, fileNumber: 5)
+
+        let expected: [(OCTMessageAbstract, OCTMessageFilePausedBy, String)] = [
+            (going, .userCancel, "ours on its way, called off here"),
+            (queued, .userCancel, "ours waiting for the friend, called off here"),
+            (coming, .connection, "theirs, called off here while it came"),
+            (refused, .userCancel, "ours, called off by the friend"),
+            (stopped, none, "theirs, called off by the friend"),
+        ]
+        for (file, pausedBy, what) in expected {
+            XCTAssertEqual(file.messageFile?.fileType, .canceled, what)
+            XCTAssertEqual(file.messageFile?.pausedBy, pausedBy, what)
+        }
+        XCTAssertFalse(going.isFailedOutgoingFile, "a file the person called off failed")
+        XCTAssertFalse(refused.isFailedOutgoingFile, "a file the friend called off failed")
+    }
+
     // MARK: - Helpers
 
     /// A chat with Amina that holds one file of ours, `plan.pdf`, of `type` and `pausedBy`; the files manager keeps the

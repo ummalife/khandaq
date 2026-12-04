@@ -12,7 +12,8 @@ enum MediaAlbumActions {
         return ChatMessageMenuAlbum(caption: album.captionText,
                                     canSave: tiles.contains { $0.path != nil },
                                     canDownload: tiles.contains { downloadHandle(of: $0) != nil },
-                                    canShowAll: tiles.contains { showHandle(of: $0) != nil })
+                                    canShowAll: tiles.contains { showHandle(of: $0) != nil },
+                                    canSendAgain: tiles.contains { sendAgainHandle(of: $0) != nil })
     }
 
     /// The menu's facts of `album`: what it copies, saves and downloads, and the link Copy Link takes from its caption,
@@ -41,6 +42,16 @@ enum MediaAlbumActions {
         let handles = tiles.compactMap { showHandle(of: $0) }
         for show in handles {
             show()
+        }
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again: every item of ours that failed goes again, each under
+    /// its id as a tap on its cell sends it; one a person called off, and one that went or goes, do not. What goes is
+    /// read first: each one sent redraws the album.
+    static func sendAgainAll(tiles: [MediaAlbumTileModel]) {
+        let handles = tiles.compactMap { sendAgainHandle(of: $0) }
+        for send in handles {
+            send()
         }
     }
 
@@ -74,11 +85,33 @@ enum MediaAlbumActions {
         }
     }
 
+    /// The cell of an item of ours that failed has Send again (albumTile keeps it for those alone).
+    private static func sendAgainHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {
+        guard !tile.incoming, !tile.isEmpty, tile.state == .cancelled else {
+            return nil
+        }
+        return tile.retryHandle
+    }
+
     private static func showHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {
         guard tile.incoming, !tile.isEmpty, tile.showsOnTap, tile.state == .waitingConfirmation else {
             return nil
         }
         return tile.startLoadingHandle
+    }
+}
+
+/// KHANDAQ (task 14, DESIGN-media-albums.md 1.2 and 1.4): what failed, in one place, for the cells of an album, its menu
+/// and its tests.
+extension OCTMessageAbstract {
+    /// A file of ours, cancelled, that nobody called off (OCTMessageFilePausedByUserCancel): it failed, and Send again
+    /// offers it. One a person called off did not fail; one cancelled before the mark was kept has none, and counts as
+    /// failed. "Not sent" of the album counts both.
+    var isFailedOutgoingFile: Bool {
+        guard !isInvalidated, isOutgoing(), let file = messageFile, file.fileType == .canceled else {
+            return false
+        }
+        return (file.pausedBy.rawValue & OCTMessageFilePausedBy.userCancel.rawValue) == 0
     }
 }
 

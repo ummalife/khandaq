@@ -582,6 +582,10 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         // ("Download again", acceptFileTransfer). With nothing live the cancel cannot tell them; with a transfer
         // live it may not reach them (the connection goes first), and they offer it again, or send it again.
         file.pausedBy = (incoming && underWay) ? OCTMessageFilePausedByConnection : OCTMessageFilePausedByNone;
+        // KHANDAQ (task 14): ours, called off by the person, did not fail (OCTMessageFilePausedByUserCancel).
+        if (! incoming) {
+            file.pausedBy = OCTMessageFilePausedByUserCancel;
+        }
         file.transferredBytes = 0;
     }];
 
@@ -912,9 +916,11 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
                 [self noteIncomingTransferActivityOfFriend:[self friendForMessage:message]];
             }
 
+            // KHANDAQ (task 14): ours, called off by the friend, did not fail either (OCTMessageFilePausedByUserCancel).
+            BOOL ours = (message.senderUniqueIdentifier == nil);
             [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
                 file.fileType = OCTMessageFileTypeCanceled;
-                file.pausedBy = OCTMessageFilePausedByNone;
+                file.pausedBy = ours ? OCTMessageFilePausedByUserCancel : OCTMessageFilePausedByNone;
                 file.transferredBytes = 0;
             }];
             break;

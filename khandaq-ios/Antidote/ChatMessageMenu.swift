@@ -31,6 +31,8 @@ enum ChatMessageMenuItem: Equatable {
     case downloadAll
     /// KHANDAQ (02.12.2026, inbox #106): every item of Khandaq Community that is here already and waits for the tap.
     case showAll
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): every item of ours that failed goes again.
+    case sendAgain
 
     var title: String {
         switch self {
@@ -66,6 +68,8 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "media_album_download_all")
             case .showAll:
                 return String(localized: "media_album_show_all")
+            case .sendAgain:
+                return String(localized: "air_file_retry_outgoing")
         }
     }
 
@@ -104,6 +108,8 @@ enum ChatMessageMenuItem: Equatable {
                 return "arrow.down.circle"
             case .showAll:
                 return "eye"
+            case .sendAgain:
+                return "arrow.clockwise"
         }
     }
 
@@ -141,6 +147,8 @@ struct ChatMessageMenuAlbum: Equatable {
     var canDownload = false
     /// KHANDAQ (02.12.2026, inbox #106): one of its items is of Khandaq Community, here already, and waits for the tap.
     var canShowAll = false
+    /// KHANDAQ (task 14): one of its items is of ours and failed (OCTMessageAbstract.isFailedOutgoingFile).
+    var canSendAgain = false
 }
 
 enum ChatMessageMenu {
@@ -190,6 +198,9 @@ enum ChatMessageMenu {
             }
             if album.canDownload {
                 items.append(.downloadAll)
+            }
+            if album.canSendAgain {
+                items.append(.sendAgain)
             }
         }
         items.append(.delete)

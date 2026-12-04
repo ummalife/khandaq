@@ -103,8 +103,24 @@ MESSAGE_PX = [(16, 1.0, 1.0), (16, 0.8, 1.0), (16, 0.875, 1.0), (16, 1.25, 1.0),
 ROLE_PX = [(13, 1.0, 1.0), (13, 1.5, 1.0), (13, 1.5, 2.0), (17, 0.85, 1.0), (11, 1.25, 3.12)]
 LINE_PX = [(22, 16, 16, "compact"), (22, 16, 16, "normal"), (22, 16, 16, "relaxed"), (22, 16, 48, "normal"),
            (22, 16, 48, "relaxed"), (21, 14.5, 14.5, "compact"), (21, 14.5, 29, "relaxed")]
+# The rows of the chat list on the phones at M, at both spacings, at XL, at the smallest interface size and at the
+# largest step: the largest interface size with a system scale that hits the cap of twice the default.
+ROW_PX = [(1.0, 1.0, "normal"), (1.0, 1.0, "compact"), (1.0, 1.0, "relaxed"), (1.25, 1.0, "normal"),
+          (0.85, 1.0, "normal"), (1.5, 3.12, "normal"), (1.5, 3.12, "relaxed")]
 WEIGHTS = [300, 400, 500, 600, 700]
 PIXEL_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 24, 32, 40]
+
+
+def row_vectors(model, scale):
+    """Each row of "rows" in tokens.json at the inputs of ROW_PX: its height and its lines from the tokens."""
+    tokens = model.tokens
+    out = []
+    for name, row in tokens["type-scale"]["rows"].items():
+        height = tokens["size"][row["height"]]
+        lines = [tokens["font"]["role"][role]["phone"] for role in row["lines"]]
+        out += [{"row": name, "height": height, "lines": lines, "factor": f, "system": system, "spacing": spacing,
+                 "px": scale.row_px(height, lines, f, system, spacing)} for f, system, spacing in ROW_PX]
+    return out
 
 
 def type_vectors(model):
@@ -119,6 +135,7 @@ def type_vectors(model):
                     for d, f, system in ROLE_PX],
         "line_px": [{"default_line": line, "default_px": d, "px": px, "spacing": spacing,
                      "line": scale.line_px(line, d, px, spacing)} for line, d, px, spacing in LINE_PX],
+        "row_px": row_vectors(model, scale),
         "heavier": [{"weight": w, "heavier": scale.heavier(w)} for w in WEIGHTS],
         "android_steps": [{"sp": int(sp), "factor": scale.from_android_step(sp)}
                           for sp in model.tokens["type-scale"]["android-steps"]],

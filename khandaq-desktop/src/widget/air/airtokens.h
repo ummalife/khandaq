@@ -274,6 +274,7 @@ constexpr int qrModuleMin = 2;
 constexpr int rowDesk = 56;
 constexpr int rowDeskCompact = 44;
 constexpr int rowPhone = 68;
+constexpr int rowPhoneCompact = 56;
 constexpr int skeletonLine = 12;
 constexpr int switchHeight = 24;
 constexpr int switchKnob = 18;

@@ -181,6 +181,7 @@ enum KQSize {
     static let targetIos: CGFloat = 44
     static let targetAndroid: CGFloat = 48
     static let rowPhone: CGFloat = 68
+    static let rowPhoneCompact: CGFloat = 56
     static let rowDesk: CGFloat = 56
     static let rowDeskCompact: CGFloat = 44
     static let listColumn: CGFloat = 352

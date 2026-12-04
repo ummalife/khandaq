@@ -2081,8 +2081,13 @@ backed up, so the clients cannot drift apart.
 - `background`: the background of every chat; `chats` maps a chat key (a person's public key or a group's chat
   id, upper case hex, as `docs/NAMES.md` keys them) to a background of its own.
 - `density`: the chat list, `regular` or `compact`. Regular is the row of today on the phones (`row-phone`) and
-  the desktop's `row-desk`; Compact is the desktop's `row-desk-compact` and, on the phones, the compact row stage 4
-  adds. A client that offers the choice writes `compact` into a new profile. A profile without the key reads as
+  the desktop's `row-desk`; Compact is the desktop's `row-desk-compact` and, on the phones, `row-phone-compact`:
+  56, the height of `row-desk`, with the photo at `tile-phone` (40) and the same two lines, the name (`body` at 600)
+  and the last message (`label`) (04.12.2026). A row of the phones grows by what its two lines grew over their
+  height at M, at the interface size, the system's text size and the line spacing, and never goes below its token,
+  so it never clips them (`type-scale.rows`, `derive.TypeScale.row_px`, vectors `"type"` `row_px`): at the largest
+  step, the largest interface size with the cap of twice the default, Compact is 96 and Regular 108 at Normal, 103.27
+  and 115.27 at Relaxed. A client that offers the choice writes `compact` into a new profile. A profile without the key reads as
   what its client drew before the choice: `regular` on the phones (Android's `compact_friendlist` was never read,
   so it is not carried over), the desktop's `compactLayout` as it is. So no installation changes its look by
   itself.
@@ -2784,6 +2789,7 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `target-ios` | 44 |
 | `target-android` | 48 |
 | `row-phone` | 68 |
+| `row-phone-compact` | 56 |
 | `row-desk` | 56 |
 | `row-desk-compact` | 44 |
 | `list-column` | 352 |

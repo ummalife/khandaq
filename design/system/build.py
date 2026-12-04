@@ -341,6 +341,9 @@ def validate_appearance(tokens):
             raise TokenError(f"type-scale android-steps {size}: {target} is not a message size")
     if scale["message-max-px"] < tokens["font"]["role"]["body"]["phone"][0] * scale["presets"]["xl"]:
         raise TokenError("type-scale message-max-px must leave room for the largest preset")
+    for name, row in scale["rows"].items():
+        if row["height"] not in tokens["size"] or not set(row["lines"]) <= set(tokens["font"]["role"]):
+            raise TokenError(f"type-scale rows {name}: its height must be a size token and its lines roles")
     cascade = tokens["cascade"]
     families = set(tokens["font"]["family"]) | set(cascade["optional"]) | {"system"}
     for choice, orders in cascade["chains"].items():

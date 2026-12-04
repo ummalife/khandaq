@@ -31,6 +31,7 @@
     <dimen name="kq_size_target_ios">44dp</dimen>
     <dimen name="kq_size_target_android">48dp</dimen>
     <dimen name="kq_size_row_phone">68dp</dimen>
+    <dimen name="kq_size_row_phone_compact">56dp</dimen>
     <dimen name="kq_size_row_desk">56dp</dimen>
     <dimen name="kq_size_row_desk_compact">44dp</dimen>
     <dimen name="kq_size_list_column">352dp</dimen>

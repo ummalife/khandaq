@@ -203,7 +203,7 @@ public class NgcHistoryDowngradePolicyTest
         final String helper = AntispamOnRequestTest.code(read(JAVA + "HelperGroup.java"));
         final String ask = "NgcHistoryDowngradePolicy.isRecentEnoughToNotify(m.sent_timestamp, System.currentTimeMillis())";
         for (final String path : new String[]{"static boolean group_message_add_from_sync(",
-                                              "private static void group_file_add_from_sync("})
+                                              "private static boolean group_file_add_from_sync("})
         {
             final String body = method(helper, path);
             assertBefore(body, ask, "NgcHistorySyncBudget.allowNotification(");
@@ -284,7 +284,7 @@ public class NgcHistoryDowngradePolicyTest
         assertBefore(method(helper, "static void handle_incoming_sync_group_file("), ask, "group_file_add_from_sync(");
         assertBefore(method(helper, "static boolean group_message_add_from_sync("),
                      "if (NgcHistoryDowngradePolicy.claimsOwnKey(", "insert_into_group_message_db(");
-        final String fileRow = method(helper, "private static void group_file_add_from_sync(");
+        final String fileRow = method(helper, "private static boolean group_file_add_from_sync(");
         assertTrue(fileRow.contains("m.direction = 0;"));
         assertFalse(fileRow.contains("m.direction = 1;"));
         // The relay's record takes that same insert.

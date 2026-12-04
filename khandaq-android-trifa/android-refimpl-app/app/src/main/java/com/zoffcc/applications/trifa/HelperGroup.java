@@ -538,6 +538,8 @@ public class HelperGroup
 
         // KHANDAQ (owner, 28.11): the reply of a member's file may have come before its row (HelperFileReply).
         HelperFileReply.consumeWaitingGroup(m);
+        // KHANDAQ (inbox #137): the full picture of a preview a new member got takes its place.
+        NewMemberHistoryClient.beforeInsert(m);
         long row_id = orma.insertIntoGroupMessage(m);
 
         try
@@ -4080,6 +4082,8 @@ public class HelperGroup
         }
 
         add_group_wrapper(0, new_group_num, group_identifier, resolved_privacy_state);
+        // KHANDAQ (inbox #137): the founder's record starts here; a group made here asks nobody for history.
+        NewMemberHistoryClient.onJoined(group_identifier, false);
         if (success_string_id != 0)
         {
             display_toast(context_s.getString(success_string_id), false, 300);
@@ -7345,10 +7349,16 @@ public class HelperGroup
      * may get a delivery receipt (GroupTextReceipts.forHistoryCopy): a copy kept already, deleted here, dropped or past
      * the budget is none.
      */
+    /**
+     * KHANDAQ (inbox #137): with {@code new_member_row}, a row of a new member's session (docs/DESIGN-history-new-
+     * members.md, rules 29 and 30): stored read, with no notification and no unread mark, and bounded by the session,
+     * not by the budget of the run.
+     */
     static boolean group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
                                                long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
                                                String message, long length, long sent_timestamp_in_ms,
-                                               String message_id, int sync_type, final String peer_name)
+                                               String message_id, int sync_type, final String peer_name,
+                                               final boolean new_member_row)
     {
         // HelperGeneric.logI(TAG,
         //       "group_message_add_from_sync:cf_num=" + group_identifier + " pnum=" + peer_number2 + " msg=" + message);
@@ -7477,7 +7487,7 @@ public class HelperGroup
             NgcHistorySyncBudget.seed(sync_budget, already_stored);
         }
         final int synced_text_bytes = message.getBytes(StandardCharsets.UTF_8).length;
-        if (!NgcHistorySyncBudget.fits(sync_budget, synced_text_bytes))
+        if (!new_member_row && !NgcHistorySyncBudget.fits(sync_budget, synced_text_bytes))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: history budget exhausted for group, dropping synced msg");
             return false;
@@ -7514,12 +7524,18 @@ public class HelperGroup
             }
         }
 
+        if (new_member_row)
+        {
+            do_notification = false;
+            do_badge_update = false;
+        }
+
         GroupMessage m = new GroupMessage();
         m.is_new = do_badge_update;
         m.tox_group_peer_pubkey = peer_pubkey;
         m.direction = 0; // msg received
         m.TOX_MESSAGE_TYPE = 0;
-        m.read = false;
+        m.read = new_member_row;
         m.tox_group_peername = peer_name;
         m.group_identifier = group_identifier.toLowerCase(Locale.ROOT);
         m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
@@ -7594,7 +7610,10 @@ public class HelperGroup
         }
 
         // KHANDAQ (audit2 #1): the row is stored, so book it against the per-group budget.
-        NgcHistorySyncBudget.recordAccepted(sync_budget, synced_text_bytes);
+        if (!new_member_row)
+        {
+            NgcHistorySyncBudget.recordAccepted(sync_budget, synced_text_bytes);
+        }
 
         HelperFriend.refresh_chat_list_group_row_wrapper(group_identifier);
         HelperFriend.add_all_friends_clear_wrapper(0);
@@ -7653,6 +7672,17 @@ public class HelperGroup
                                                                  PushPreviewSender.previewText(m.text), m.text));
         }
         return new_msg_id != -1;
+    }
+
+    /** A row history sync brought, as every caller but a new member's session stores it. */
+    static boolean group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
+                                               long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
+                                               String message, long length, long sent_timestamp_in_ms,
+                                               String message_id, int sync_type, final String peer_name)
+    {
+        return group_message_add_from_sync(group_identifier, syncer_pubkey, peer_number2, peer_pubkey,
+                                           a_TOX_MESSAGE_TYPE, message, length, sent_timestamp_in_ms, message_id,
+                                           sync_type, peer_name, false);
     }
 
     static void send_group_image(final GroupMessage g)
@@ -12205,8 +12235,11 @@ public class HelperGroup
         HelperGeneric.logI(TAG, "finish_public_group_join:gn=" + new_group_num + " privacy=" + privacy_state +
                 " id=" + resolved_group_identifier);
 
+        // KHANDAQ (inbox #137): a group this device did not hold makes it a new member (rule 8).
+        final boolean new_member = !NewMemberHistoryClient.heldHere(resolved_group_identifier);
         add_group_wrapper(0, new_group_num, resolved_group_identifier, privacy_state);
         clear_group_group_we_left(resolved_group_identifier);
+        NewMemberHistoryClient.onJoined(resolved_group_identifier, new_member);
 
         if (show_toast)
         {
@@ -13249,7 +13282,7 @@ public class HelperGroup
     }
 
     /** @return true when the record went into toxcore's queue for the peer */
-    private static boolean send_ngch_syncmsg(final String group_identifier, final String peer_pubkey, final GroupMessage m)
+    static boolean send_ngch_syncmsg(final String group_identifier, final String peer_pubkey, final GroupMessage m)
     {
         try
         {
@@ -13365,13 +13398,14 @@ public class HelperGroup
         }
     }
 
-    private static void send_ngch_syncfile(final String group_identifier, final String peer_pubkey, final GroupMessage m)
+    /** @return true when the record went into toxcore's queue for the peer */
+    static boolean send_ngch_syncfile(final String group_identifier, final String peer_pubkey, final GroupMessage m)
     {
         try
         {
             if (m == null)
             {
-                return;
+                return false;
             }
 
             // KHANDAQ (security): this reads a file and sends its bytes to a peer, so the path it opens
@@ -13381,7 +13415,7 @@ public class HelperGroup
             if (sync_path == null)
             {
                 HelperGeneric.logI(TAG, "send_ngch_syncfile: refusing name that leaves the group directory");
-                return;
+                return false;
             }
 
             final info.guardianproject.iocipher.File f1 = new info.guardianproject.iocipher.File(sync_path);
@@ -13400,7 +13434,7 @@ public class HelperGroup
             if (f_length < 1L || NgcGroupFileTransfer.shouldUseChunkedTransfer(f_length))
             {
                 HelperGeneric.logI(TAG, "send_ngch_syncfile: skip chunked/large file size=" + f_length);
-                return;
+                return false;
             }
 
             Random rand = new Random();
@@ -13420,7 +13454,7 @@ public class HelperGroup
             if (data_length_ < (header_length + 1) || (data_length_ > 40000))
             {
                 HelperGeneric.logI(TAG, "send_ngch_syncfile: some error in calculating data length");
-                return;
+                return false;
             }
 
             final int data_length = (int)data_length_;
@@ -13560,12 +13594,14 @@ public class HelperGroup
                                                                                                  peer_pubkey), 1, data,
                                                               data_length);
             // HelperGeneric.logI(TAG, "send_ngch_syncfile: sending request:result=" + result);
+            return is_ngc_custom_packet_send_ok(result);
         }
         catch(Exception e)
         {
             e.printStackTrace();
             HelperGeneric.logI(TAG, "send_ngch_syncfile:EE:" + e.getMessage());
         }
+        return false;
     }
 
     /**
@@ -13676,7 +13712,19 @@ public class HelperGroup
 
             // HelperGeneric.logI(TAG, "handle_incoming_sync_group_message:timestamp=" + timestamp);
 
-            if (timestamp > ((System.currentTimeMillis() / 1000) + (60 * 5)))
+            // KHANDAQ (inbox #137): a row of a new member's open session takes the session's window, up to 7 days
+            // (docs/DESIGN-history-new-members.md, rule 27); any other row keeps the 200 minutes.
+            final int new_member_window = NewMemberHistoryClient.accept(group_identifier, syncer_pubkey, timestamp);
+            final boolean new_member_row = new_member_window == NewMemberHistory.ACCEPT_SESSION;
+            if (new_member_window == NewMemberHistory.ACCEPT_DROP)
+            {
+                return;
+            }
+            if (new_member_row)
+            {
+                // Within the session's window: kept whatever its age.
+            }
+            else if (timestamp > ((System.currentTimeMillis() / 1000) + (60 * 5)))
             {
                 long delta_t = timestamp - (System.currentTimeMillis() / 1000);
                 // HelperGeneric.logI(TAG, "handle_incoming_sync_group_message:delta t=" + delta_t + " do NOT sync messages from the future");
@@ -13796,7 +13844,7 @@ public class HelperGroup
                             + "author that signs, relayed by another peer: kept without its author, msgid="
                             + message_id_tox);
                 }
-                else
+                else if (!new_member_row)
                 {
                     check_group_message_sequence_gap(group_number, message_seq_number);
                 }
@@ -13935,14 +13983,20 @@ public class HelperGroup
                                                                    original_sender_peerpubkey,
                                                                    TRIFA_MSG_TYPE_TEXT.value, message_str,
                                                                    message_str.length(), (timestamp * 1000),
-                                                                   message_id_tox, sync_type_for_row, peer_name);
+                                                                   message_id_tox, sync_type_for_row, peer_name,
+                                                                   new_member_row);
+                if (stored && new_member_row)
+                {
+                    NewMemberHistoryClient.rowStored(group_identifier, syncer_pubkey, timestamp,
+                                                     text_byte_buf.length);
+                }
 
                 // KHANDAQ (inbox #65): no receipt for a row nobody proved: it would tell a forger it landed.
                 // KHANDAQ (K-01, inbox #72, 30.11.2026): nor for any row named by nobody, a key gone stale relayed by
                 // another member included, nor for a copy that stored nothing (GroupTextReceipts.forHistoryCopy): one
                 // kept already under another key, deleted here, past the budget. The receipt went to the member the
                 // packet names for each of them.
-                if (GroupTextReceipts.forHistoryCopy(stored, sync_type_for_row
+                if (!new_member_row && GroupTextReceipts.forHistoryCopy(stored, sync_type_for_row
                                                              == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value)
                     && message_id_tox != null && message_id_tox.length() >= 4)
                 {
@@ -14080,7 +14134,19 @@ public class HelperGroup
 
             //HelperGeneric.logI(TAG, "handle_incoming_sync_group_file:timestamp=" + timestamp);
 
-            if (timestamp > ((System.currentTimeMillis() / 1000) + (60 * 5)))
+            // KHANDAQ (inbox #137): a row of a new member's open session takes the session's window, up to 7 days
+            // (docs/DESIGN-history-new-members.md, rule 27); any other row keeps the 200 minutes.
+            final int new_member_window = NewMemberHistoryClient.accept(group_identifier, syncer_pubkey, timestamp);
+            final boolean new_member_row = new_member_window == NewMemberHistory.ACCEPT_SESSION;
+            if (new_member_window == NewMemberHistory.ACCEPT_DROP)
+            {
+                return;
+            }
+            if (new_member_row)
+            {
+                // Within the session's window: kept whatever its age.
+            }
+            else if (timestamp > ((System.currentTimeMillis() / 1000) + (60 * 5)))
             {
                 long delta_t = timestamp - (System.currentTimeMillis() / 1000);
                 // HelperGeneric.logI(TAG, "handle_incoming_sync_group_file:delta t=" + delta_t + " do NOT sync files from the future");
@@ -14158,10 +14224,14 @@ public class HelperGroup
                 peer_name = resolve_synced_peer_name(group_identifier, original_sender_peerpubkey, sender_peer_num,
                                                      peer_name);
 
-                group_file_add_from_sync(group_identifier, syncer_pubkey, sender_peer_num, original_sender_peerpubkey,
-                                            file_byte_buf, filename, peer_name,
-                                            (timestamp * 1000), message_id_hash,
-                                            file_sync_type);
+                final boolean stored = group_file_add_from_sync(group_identifier, syncer_pubkey, sender_peer_num,
+                                                                original_sender_peerpubkey, file_byte_buf, filename,
+                                                                peer_name, (timestamp * 1000), message_id_hash,
+                                                                file_sync_type, new_member_row);
+                if (stored && new_member_row)
+                {
+                    NewMemberHistoryClient.rowStored(group_identifier, syncer_pubkey, timestamp, file_byte_buf.length);
+                }
             }
             catch(Exception e)
             {
@@ -14176,14 +14246,82 @@ public class HelperGroup
         }
     }
 
-    private static void group_file_add_from_sync(final String group_identifier, final String syncer_pubkey,
-                                                 final long sender_peer_num,
-                                                 final String original_sender_peerpubkey,
-                                                 final byte[] file_byte_buf, final String filename,
-                                                 final String peer_name,
-                                                 final long timestamp, final String message_id_hash,
-                                                 final int aTRIFA_SYNC_TYPE)
+    /**
+     * KHANDAQ (inbox #137): a file of a new member's session, a preview ({@code 02 62}) or a voice note ({@code 02 63}
+     * and its parts), kept as a file row of history sync is: the same checks of the author, the duplicate check by
+     * its id, stored read and quiet (docs/DESIGN-history-new-members.md, rules 28 to 32). A preview is marked so.
+     * Returns whether a row was stored.
+     */
+    static boolean store_new_member_file(final long group_number, final String server_pubkey, final String author,
+                                         final long timestamp_seconds, final String name_from_wire,
+                                         final String filename, final String message_id_hash, final byte[] bytes,
+                                         final boolean preview)
     {
+        try
+        {
+            final String group_identifier = tox_group_by_groupnum__wrapper(group_number);
+            if (group_identifier == null || author == null || bytes == null || bytes.length < 1)
+            {
+                return false;
+            }
+            final String author_key = author.toUpperCase(Locale.ROOT);
+            if (is_group_muted_or_kicked_peer(group_identifier, author_key)
+                || NgcHistoryDowngradePolicy.claimsOwnKey(tox_group_self_get_public_key(group_number), author_key))
+            {
+                return false;
+            }
+            try
+            {
+                final List<GroupMessage> held = orma.selectFromGroupMessage().group_identifierEq(group_identifier)
+                        .tox_group_peer_pubkeyEq(author_key).msg_id_hashEq(message_id_hash).toList();
+                if (held != null && !held.isEmpty())
+                {
+                    return false;
+                }
+            }
+            catch (Exception ignored)
+            {
+            }
+            // Named as a relayed 01 03 is (handle_incoming_sync_group_file): by its author's own serve only.
+            final boolean server_is_author = server_pubkey != null && server_pubkey.equalsIgnoreCase(author_key);
+            final NgcHskDirectory.Record author_hsk = NgcHskDirectory.decode(
+                    HelperGeneric.get_g_opts(NgcHskDirectory.rowKey(group_identifier, author_key)));
+            final NgcHistoryDowngradePolicy.Decision decision =
+                    NgcHistoryDowngradePolicy.decide(author_hsk, false, System.currentTimeMillis());
+            final int sync_type =
+                    (server_is_author && NgcHistoryDowngradePolicy.rendersAsClaimedAuthor(decision, true))
+                    ? TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value
+                    : TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+            final long sender_peer_num = get_group_peernum_from_peer_pubkey(group_identifier, author_key);
+            final String peer_name = resolve_synced_peer_name(group_identifier, author_key, sender_peer_num,
+                                                              name_from_wire);
+            final boolean stored = group_file_add_from_sync(group_identifier, server_pubkey, sender_peer_num,
+                                                            author_key, bytes, filename, peer_name,
+                                                            timestamp_seconds * 1000L, message_id_hash, sync_type,
+                                                            true);
+            if (stored && preview && context_s != null)
+            {
+                NewMemberHistoryStore.markPreview(NewMemberHistoryStore.prefs(context_s), group_identifier,
+                                                  message_id_hash, true);
+            }
+            return stored;
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "store_new_member_file:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean group_file_add_from_sync(final String group_identifier, final String syncer_pubkey,
+                                                    final long sender_peer_num,
+                                                    final String original_sender_peerpubkey,
+                                                    final byte[] file_byte_buf, final String filename,
+                                                    final String peer_name,
+                                                    final long timestamp, final String message_id_hash,
+                                                    final int aTRIFA_SYNC_TYPE, final boolean new_member_row)
+    {
+        boolean stored_new_member_file_row = false;
         boolean do_notification = true;
         boolean do_badge_update = true;
         String group_id = group_identifier;
@@ -14195,7 +14333,7 @@ public class HelperGroup
         if (HelperMessageDelete.isDeletedGroupFile(group_identifier, original_sender_peerpubkey, message_id_hash))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync: deleted here, not stored again");
-            return;
+            return false;
         }
 
         // KHANDAQ (audit 2026-08-20): this path had NEITHER of the two controls that every
@@ -14222,7 +14360,7 @@ public class HelperGroup
                                            (file_byte_buf == null) ? 0L : file_byte_buf.length))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync:attachment download not allowed -> dropping synced file");
-            return;
+            return false;
         }
 
         final NgcHistorySyncBudget.State sync_budget = NgcHistorySyncBudget.stateFor(group_identifier);
@@ -14243,10 +14381,10 @@ public class HelperGroup
             NgcHistorySyncBudget.seed(sync_budget, already_stored);
         }
         final int synced_file_bytes = (file_byte_buf == null) ? 0 : file_byte_buf.length;
-        if (!NgcHistorySyncBudget.fits(sync_budget, synced_file_bytes))
+        if (!new_member_row && !NgcHistorySyncBudget.fits(sync_budget, synced_file_bytes))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync: history budget exhausted for group, dropping synced file");
-            return;
+            return false;
         }
         // Charged where the cost is actually incurred, next to the write — NOT here. This function
         // returns early further down when the row turns out to be a duplicate, and charging up front
@@ -14268,7 +14406,7 @@ public class HelperGroup
             if (group_id.compareTo("-1") == 0)
             {
                 AirComposerNotice.sayInGroup(group_id, context_s.getString(R.string.air_group_file_unreadable), true);
-                return;
+                return false;
             }
 
             // KHANDAQ (stage 5): no row for the group is the same case as a row for another group.
@@ -14276,7 +14414,7 @@ public class HelperGroup
                 || group_temp.group_identifier.toLowerCase().compareTo(group_id.toLowerCase()) != 0)
             {
                 AirComposerNotice.sayInGroup(group_id, context_s.getString(R.string.air_group_file_unreadable), true);
-                return;
+                return false;
             }
 
             String groupname = null;
@@ -14310,12 +14448,18 @@ public class HelperGroup
 
             String filename_corrected = get_incoming_filetransfer_local_filename(filename, group_id.toLowerCase());
 
+            if (new_member_row)
+            {
+                do_notification = false;
+                do_badge_update = false;
+            }
+
             GroupMessage m = new GroupMessage();
             m.is_new = do_badge_update;
             m.tox_group_peer_pubkey = original_sender_peerpubkey;
             m.direction = 0; // msg received
             m.TOX_MESSAGE_TYPE = 0;
-            m.read = false;
+            m.read = new_member_row;
             m.tox_group_peername = peer_name;
             m.private_message = 0;
             m.group_identifier = group_id.toLowerCase();
@@ -14356,9 +14500,13 @@ public class HelperGroup
             f2.mkdirs();
 
             save_group_incoming_file(m.path_name, m.file_name, file_byte_buf, 0, file_byte_buf.length);
+            stored_new_member_file_row = true;
             // Booked here, where the bytes actually reach the disk, so duplicates and early returns
             // above cost nothing. See the budget block at the top of this method.
-            NgcHistorySyncBudget.recordAccepted(sync_budget, synced_file_bytes);
+            if (!new_member_row)
+            {
+                NgcHistorySyncBudget.recordAccepted(sync_budget, synced_file_bytes);
+            }
 
             if (group_message_list_activity != null)
             {
@@ -14414,6 +14562,7 @@ public class HelperGroup
         {
             e.printStackTrace();
         }
+        return stored_new_member_file_row;
     }
 
     private static void update_group_message_in_list(final GroupMessage gmsg)

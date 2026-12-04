@@ -430,6 +430,8 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
      */
     static void leave_group(final String group_identifier)
     {
+        // KHANDAQ (inbox #137): the setting heard for the group, the join and its attempt go with it.
+        NewMemberHistoryClient.onLeft(group_identifier);
         if (group_identifier != null)
         {
             // KHANDAQ (0.2.57, SPEC-community item 3): a person who leaves Khandaq Community is never put back. Marked

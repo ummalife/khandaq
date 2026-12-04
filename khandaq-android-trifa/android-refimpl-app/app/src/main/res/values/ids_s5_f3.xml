@@ -18,4 +18,8 @@
     <item name="air_gs_field_note" type="id" />
     <item name="air_gs_save" type="id" />
     <item name="air_gs_password_remove" type="id" />
+    <item name="air_gs_history_visible_row" type="id" />
+    <item name="air_gs_history_hidden_row" type="id" />
+    <item name="air_gs_history_note" type="id" />
+    <item name="air_file_spoken_preview" type="id" />
 </resources>

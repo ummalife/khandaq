@@ -433,8 +433,9 @@ public class KhandaqCommunityTest
         // the Community the gate says no for any date, so the synced file is refused before anything is written:
         // it never shows in the chat. The gate itself takes no date.
         final String group = read(JAVA + "HelperGroup.java");
-        final String synced = bare(method(group, "private static void group_file_add_from_sync("));
-        assertTrue(synced.contains("{booleando_notification=true;booleando_badge_update=true;"));
+        final String synced = bare(method(group, "private static boolean group_file_add_from_sync("));
+        assertTrue(synced.contains("{booleanstored_new_member_file_row=false;booleando_notification=true;"
+                                   + "booleando_badge_update=true;"));
         // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the gate knows the file by its name and size.
         final String asked = "if(!ngc_incoming_download_allowed(group_identifier,message_id_hash,filename,"
                              + "(file_byte_buf==null)?0L:file_byte_buf.length)){";
@@ -443,7 +444,7 @@ public class KhandaqCommunityTest
         // (bare() takes the spaces out of the log text too.)
         assertTrue(synced.substring(gate).startsWith(asked
                                                      + "HelperGeneric.logI(TAG,\"group_file_add_from_sync:attachment"
-                                                     + "downloadnotallowed->droppingsyncedfile\");return;}"));
+                                                     + "downloadnotallowed->droppingsyncedfile\");returnfalse;}"));
         final String beforeGate = synced.substring(0, gate);
         assertFalse("nothing is stored before the gate", beforeGate.contains("insert_into_group_message_db"));
         assertFalse("nothing is written before the gate", beforeGate.contains("save_"));

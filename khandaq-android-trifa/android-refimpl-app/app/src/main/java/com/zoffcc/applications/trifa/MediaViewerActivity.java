@@ -119,6 +119,45 @@ public class MediaViewerActivity extends AppCompatActivity
         else
         {
             showImage(vfsPath, exportPath, storageFramework);
+            sayIfPreview();
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #137): a picture a new member got as a preview says so, on the screen and to TalkBack
+     * (docs/DESIGN-history-new-members.md, rule 31).
+     */
+    private void sayIfPreview()
+    {
+        if (!ChatMediaHelper.CHAT_GROUP.equals(getIntent().getStringExtra(ChatMediaHelper.EXTRA_MESSAGE_CHAT)))
+        {
+            return;
+        }
+        final long id = getIntent().getLongExtra(ChatMediaHelper.EXTRA_MESSAGE_ID, -1L);
+        try
+        {
+            final java.util.List<com.zoffcc.applications.sorm.GroupMessage> rows =
+                    TrifaToxService.orma.selectFromGroupMessage().idEq(id).toList();
+            if (rows == null || rows.isEmpty())
+            {
+                return;
+            }
+            final com.zoffcc.applications.sorm.GroupMessage m = rows.get(0);
+            if (!NewMemberHistoryStore.isPreview(NewMemberHistoryStore.prefs(this), m.group_identifier,
+                                                 m.msg_id_hash))
+            {
+                return;
+            }
+            final String words = getString(R.string.air_history_preview_only);
+            if (photoView != null)
+            {
+                photoView.setContentDescription(words);
+            }
+            AirComposerNotice.say(words, false);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "sayIfPreview:EE:" + e.getMessage());
         }
     }
 

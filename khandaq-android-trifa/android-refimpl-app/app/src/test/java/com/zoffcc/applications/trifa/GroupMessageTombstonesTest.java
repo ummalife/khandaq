@@ -570,7 +570,7 @@ public class GroupMessageTombstonesTest
                      "find_group_message_by_msgid_and_text(");
         assertTrue(bare(code("MainActivity.java")).contains("group_message_add_from_sync(real_conference_id,"));
 
-        final String historyFile = bare(body(helper, "private static void group_file_add_from_sync("));
+        final String historyFile = bare(body(helper, "private static boolean group_file_add_from_sync("));
         assertBefore(historyFile, "HelperMessageDelete.isDeletedGroupFile(group_identifier,original_sender_peerpubkey,"
                                   + "message_id_hash)", "ngc_incoming_download_allowed(");
 

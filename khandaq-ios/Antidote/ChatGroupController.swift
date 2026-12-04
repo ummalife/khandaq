@@ -80,7 +80,6 @@ class ChatGroupController: PortraitChatController {
     }()
 
     var editMessagesToolbar: UIToolbar!
-    var editMessagesToolbarBottomConstraint: Constraint?
     var messageSearchQuery = ""
     var messageSearchController: UISearchController?
     /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches, in the place of the field while the search is open.
@@ -1231,6 +1230,13 @@ class ChatGroupController: PortraitChatController {
 }
 
 extension ChatGroupController: UITableViewDataSource {
+    /// KHANDAQ (inbox #111): a row that stands for nothing of its own (a caption folded into its photo, the items of an
+    /// album drawn by its entry) takes no part in Select: it has no height, and the mark of the row stood out of it,
+    /// half a circle under the photo. Its message is picked with the one that draws it.
+    func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        return !isFoldedRow(indexPath.row)
+    }
+
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         // KHANDAQ (inbox #53, 29.11.2026): the counter of an open search follows the rows the log shows.
         searchStepper.setNeedsRefresh()

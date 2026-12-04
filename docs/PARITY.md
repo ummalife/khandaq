@@ -1051,3 +1051,12 @@ release. Nothing is listed as tested without a run.
   the simulator: a group's dossier going through each state of our node (AirGroupModelTests), with the classes of the
   dossier and of the group; red on the code before it, as a failure of the test. Not used by hand: no phone, no
   VoiceOver.
+- Task 18, D2 on the desktop, its first part (the wrong tries and the running clock, with no screen yet):
+  test_locktries against the shared vectors of tools/spaces (the delays and the budget, the running clock over
+  reboots and a wall clock moved either way, auto-lock), a record read back and a changed one refused, the copy in a
+  second place, a record that fails counted as five wrong tries and going on from the copy's running time (no wait
+  longer than its step), the edge of the budget's day, and the clocks of this computer; mutants of the counter, the
+  clock and the record, each killed but one that changes nothing; the whole desktop suite on a Mac and a strict
+  Windows build. Not used
+  by hand: nothing counts a try until the lock screen (the second part of D2); the clocks of Windows and Linux are
+  built, not run, and no reboot was made.

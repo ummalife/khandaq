@@ -542,6 +542,8 @@ class ChatGroupController: PortraitChatController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // The bar shows the title now: the name is fitted to it (TF 143033).
+        updateGroupTitleWidth()
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.

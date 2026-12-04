@@ -290,6 +290,8 @@ class GroupPeerPrivateController: PortraitChatController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // The bar shows the title now: the name is fitted to it (TF 143033).
+        updateTitleWidth()
         markPrivateThreadRead()
         scrollToBottom(animated: false)
         if focusesFieldOnAppear {
@@ -368,7 +370,10 @@ private extension GroupPeerPrivateController {
         }
         let slot = KQSize.targetIos + KQSpace.x8
         let titleChrome = KQSize.tileDesk + KQSpace.x8 + 2 * KQSpace.x4
-        titleView.maximumNameWidth = max(2 * KQSize.tilePhone, floor(view.bounds.width - 2 * slot - titleChrome - KQSpace.x16))
+        let buttons = navigationItem.rightBarButtonItems ?? []
+        let available = view.bounds.width - 2 * slot - titleChrome - KQSpace.x16
+        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
+                          bar: navigationController?.navigationBar)
     }
 
     /// The member as the group lists them now: by key, since the peer number may have changed.

@@ -931,11 +931,13 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(groups.callsInsideAWrite, [])
     }
 
-    /// Inbox #51: the questions of the dossier stand by the rows they are about, not over its title. iOS 27 shows the
-    /// iOS 26 design whatever the app asks, and an action sheet is a popover there, by its source: anchored to the whole
-    /// screen, which starts under the app's opaque navigation bar, the question of Clear history stood squeezed in the
-    /// bar, its red verb cut in half. The dossier is shown as the app shows it, scrolled to its end as the tester had it.
-    func testTheQuestionsOfTheDossierStandByTheirRowsNotOverTheTitle() throws {
+    /// The questions of the dossier come up from below with their verb and Cancel, not over its title. Inbox #51: iOS 27
+    /// shows the iOS 26 design whatever the app asks, and an action sheet is a popover there, by its source: anchored to
+    /// the whole screen, the question of Clear history stood squeezed in the bar, its red verb cut in half. Anchored to
+    /// its row then (TF 143033), it stood as a narrow see-through popover over the rows, its title wrapped and no Cancel.
+    /// On a phone a question has no source now, and only an iPad points it at its row (AirConfirm.place). The dossier is
+    /// shown as the app shows it, scrolled to its end as the tester had it.
+    func testTheQuestionsOfTheDossierComeFromBelowWithTheirCancel() throws {
         let world = try dossierWorld(privacy: .public, role: .user, groups: SystemLineGroups())
         let navigation = UINavigationController(rootViewController: UIViewController())
         ThemeChrome.apply(to: navigation, theme: ThemeAppearance.resolvedTheme())
@@ -959,11 +961,11 @@ class AirGroupModelTests: XCTestCase {
             control.sendActions(for: .touchUpInside)
             let sheet = try XCTUnwrap(presentation(of: navigation) as? UIAlertController, "\(identifier) asked nothing")
             XCTAssertEqual(sheet.preferredStyle, .actionSheet, identifier)
-            // A popover only where the system makes the sheet one (the design of iOS 27).
-            if let popover = sheet.popoverPresentationController {
-                XCTAssertTrue(popover.sourceView === control, identifier)
-                XCTAssertEqual(popover.sourceRect, control.bounds, identifier)
-            }
+            XCTAssertEqual(sheet.actions.filter { $0.style == .destructive }.count, 1, "\(identifier): one red verb")
+            XCTAssertEqual(sheet.actions.filter { $0.style == .cancel }.map { $0.title }, [String(localized: "alert_cancel")],
+                           "\(identifier): and Cancel")
+            XCTAssertNil(sheet.popoverPresentationController?.sourceView, "\(identifier): a popover at its row on a phone")
+            XCTAssertNil(sheet.popoverPresentationController?.barButtonItem, identifier)
             let frame = sheet.view.convert(sheet.view.bounds, to: window)
             XCTAssertGreaterThanOrEqual(frame.minY, navigation.navigationBar.frame.maxY - 0.5, "\(identifier): over the title")
             let gone = expectation(description: "\(identifier): the question went away")

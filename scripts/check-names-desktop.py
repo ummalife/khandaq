@@ -127,9 +127,8 @@ TOOLTIPS_REVIEWED = {
         "the folder of this profile on this computer",
     ("src/widget/chatformheader.cpp", "text"): "setToolTipAndName: AirStrings at every caller",
     ("src/widget/chatformheader.cpp",
-     "dossierEnabled ? AirStrings::appDigits(AirStrings::text( dossierOpen ? Text::DossierCloseHint : openHint)) "
-     ": QString()"):
-        "AirStrings, in the digits of the app's language (#544)",
+     "dossierEnabled ? AirStrings::text(dossierOpen ? Text::DossierCloseHint : openHint) : QString()"):
+        "AirStrings; the hints carry no digits since task 19A (#691)",
     ("src/widget/emoticonswidget.cpp", "set.join(\" \")"): "the codes of an emoticon of the pack",
     ("src/widget/extensionstatus.cpp", "hoverText"): "tr()",
     ("src/widget/form/addfriendform.cpp",

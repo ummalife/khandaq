@@ -92,6 +92,12 @@
 - (void)tox:(OCTTox *)tox friendMessageDeleteWithFileIdHex:(NSString *)fileIdHex friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): the friend asks for a file of ours again (packet
+ * 164, OCTFileReoffer), by its Tox file id (64 hex, upper case).
+ */
+- (void)tox:(OCTTox *)tox friendAsksFileAgainWithFileIdHex:(NSString *)fileIdHex friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (#192): the friend added/removed a reaction on a message in our 1:1 chat ("KQ"
  * lossless packet id 188). Addressed by the message's msgV3 hash (uppercase hex).
  */

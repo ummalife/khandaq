@@ -41,6 +41,12 @@ class AutomationCoordinator: NSObject {
                                                   fileName: fileName, fileSize: fileSize))
         }
 
+        // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a blocked person's ask for a file of ours again
+        // is not answered.
+        submanagerFiles.friendBlockedPolicy = { publicKey in
+            AirLocalStore.shared.isBlocked(publicKey: publicKey)
+        }
+
         // KHANDAQ (0.2.57): a file of theirs offered again after the connection went (no new message, so no
         // insertion below) goes by the same rule as a new one.
         submanagerFiles.reofferAutoAcceptPolicy = { [weak self] message in

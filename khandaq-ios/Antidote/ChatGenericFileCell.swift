@@ -31,6 +31,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var fileModel: ChatGenericFileCellModel?
     private var personName: String?
     private var personOnline = true
+    private var notSentAgain = false
     private var ownNodeWait: AirNetworkState?
 
     /// The way the file goes; ChatOutgoingFileCell says false.
@@ -152,6 +153,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         openHandle = fileModel.openHandle
         personName = fileModel.personName
         personOnline = fileModel.personOnline
+        notSentAgain = fileModel.notSentAgain
         ownNodeWait = fileModel.ownNodeWait
 
         let isVoice = fileModel.isVoiceMessage
@@ -507,7 +509,8 @@ private extension ChatGenericFileCell {
                                      available: availableActions(),
                                      personName: personName,
                                      personOnline: personOnline,
-                                     ownNodeWait: ownNodeWait)
+                                     ownNodeWait: ownNodeWait,
+                                     notSentAgain: notSentAgain)
     }
 
     func entryStatus() -> AirEntryStatus {

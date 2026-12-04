@@ -46,7 +46,8 @@ struct AirFileEntryText: Equatable {
                      available: Set<AirFileAction>,
                      personName: String?,
                      personOnline: Bool,
-                     ownNodeWait: AirNetworkState? = nil) -> AirFileEntryText {
+                     ownNodeWait: AirNetworkState? = nil,
+                     notSentAgain: Bool = false) -> AirFileEntryText {
         var text = AirFileEntryText()
         let wanted: [AirFileAction]
         switch state {
@@ -86,6 +87,11 @@ struct AirFileEntryText: Equatable {
                 wanted = [.resume, .cancel]
             case .cancelled:
                 text.note = String(localized: incoming ? "air_file_failed_incoming" : "air_file_failed_outgoing")
+                // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): asked for it again, its sender did not
+                // offer it within 30 s (OCTSubmanagerFiles.fileWasNotSentAgain).
+                if incoming, notSentAgain, let name = personName, !name.isEmpty {
+                    text.note = String(localized: "air_file_not_sent_again_format", name)
+                }
                 text.noteIsProblem = true
                 wanted = [.retry]
             case .done:

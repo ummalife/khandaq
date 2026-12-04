@@ -18,6 +18,19 @@
 @property (copy, nonatomic, nullable) BOOL (^reofferAutoAcceptPolicy)(OCTMessageAbstract *__nonnull message);
 
 /**
+ * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): whether a person is blocked on this device, by their
+ * public key. A blocked person's ask for a file of ours again is not answered. nil: nobody is.
+ */
+@property (copy, nonatomic, nullable) BOOL (^friendBlockedPolicy)(NSString *__nonnull publicKey);
+
+/**
+ * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): Download again (acceptFileTransfer:) on a file of a
+ * person that no transfer carries asks them to offer it again (packet 164). Whether that ask went and no offer of the
+ * file answered it within 30 s: its entry says so, and offers Download again. Until the next tap on it.
+ */
+- (BOOL)fileWasNotSentAgain:(nonnull OCTMessageAbstract *)message;
+
+/**
  * Send given data to particular chat. After sending OCTMessageAbstract with messageFile will be added to this chat.
  * You can monitor progress using this message.
  *

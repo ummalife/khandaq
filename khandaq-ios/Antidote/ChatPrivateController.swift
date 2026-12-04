@@ -3258,6 +3258,8 @@ private extension ChatPrivateController {
             model.personName = AirTranscript.shortName(personName(friend))
         }
         model.personOnline = isFriendOnline
+        // KHANDAQ (inbox #106, task 14): asked for it again, the person did not offer it in time.
+        model.notSentAgain = submanagerFiles.fileWasNotSentAgain(message)
 
         // Telegram-style merged caption (the text message sent right after this file).
         if messageSearchQuery.isEmpty {

@@ -60,6 +60,8 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     /// in a group.
     var personName: String?
     var personOnline = true
+    /// KHANDAQ (inbox #106, task 14): a file of the person asked for again that they did not offer again in time.
+    var notSentAgain = false
     /// KHANDAQ (UX-1, NET-01): the state of our own node while our file into a group waits on this device for it
     /// (ChatGroupController.waitForOwnNode): the entry says it in the words of the line under the field. Nil otherwise.
     var ownNodeWait: AirNetworkState?

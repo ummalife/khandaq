@@ -1247,6 +1247,8 @@
 "air_file_left_format" = "Осталось %@";
 "air_file_paused" = "На паузе";
 "air_file_failed_incoming" = "Загрузка прервалась";
+/* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
+"air_file_not_sent_again_format" = "%@ не отправил(а) файл снова. Возможно, его уже нет на устройстве.";
 "air_file_failed_outgoing" = "Не отправлено";
 "air_file_waits_accept_format" = "Ждёт, когда %@ примет файл";
 "air_file_waits_online_format" = "Уйдёт, когда %@ будет в сети";

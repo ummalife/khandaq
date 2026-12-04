@@ -170,6 +170,9 @@ docs/**
 # KHANDAQ (chat list badges, task 19 B): new reactions and unread mentions on the chat list in every client, with
 # tools/chatlist-badges/ (vectors and the reference); it travels with the code, like the spaces contract.
 !docs/DESIGN-chatlist-badges.md
+# KHANDAQ (the quality of calls, CALL-05): what a call sends, how it is cleaned up and the call settings of every
+# client; it travels with the code, like the other contracts.
+!docs/DESIGN-call-quality.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

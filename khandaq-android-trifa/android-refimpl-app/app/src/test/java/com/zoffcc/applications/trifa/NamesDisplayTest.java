@@ -357,13 +357,13 @@ public class NamesDisplayTest
     {
         final String dir = "khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/";
         // The forward sheet lists the chat list's rows, whose titles the readers cleaned (AirRepository), and says
-        // the chosen one in a sentence isolated.
+        // the chats chosen, in the bar and in the toast, isolated (KHANDAQ, inbox #122).
         final String picker = source(dir + "AirForwardPicker.java");
-        assertTrue(picker.contains("final AirRepository.Data[] chats = {AirRepository.snapshot()};"));
-        assertTrue(picker.contains("all.addAll(chats[0].entries);"));
-        assertTrue(picker.contains("holder.name.setText(entry.title);"));
-        assertTrue(picker.contains("final String title = NameRules.isolate(chosen.title);"));
-        assertEquals(2, count(picker, "context.getString(R.string.air_forward_done, title)"));
+        assertTrue(picker.contains("final AirRepository.Data[] data = {AirRepository.snapshot()};"));
+        assertTrue(picker.contains("choice.fill(chatsOf(data[0].entries, leftGroups(data[0].sources),"));
+        assertTrue(picker.contains("holder.name.setText(chat.title);"));
+        assertTrue(picker.contains("titles.add(NameRules.isolate(chat.title));"));
+        assertEquals(1, count(picker, "context.getString(R.string.air_forward_not_sent, NameRules.isolate(line.title),"));
 
         // The pinned message's plate shows its words as a copy takes them: a service line's member by the name
         // rules, never the name as it came.

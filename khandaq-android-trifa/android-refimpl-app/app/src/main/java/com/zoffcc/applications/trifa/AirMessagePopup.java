@@ -193,6 +193,8 @@ final class AirMessagePopup
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
+        // KHANDAQ (inbox #122): a file of its own whose bytes are here can be forwarded, as its album cell says.
+        held.facts.fileHere = isFile && !callRow && (held.album == null) && MediaAlbumUi.Cell.hereDirect(m);
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection();
         held.status = isFile ? AirFileEntry.outgoingDirectStatus(m, AirTranscript.personOnline)
@@ -234,6 +236,7 @@ final class AirMessagePopup
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, true, isText, true, held);
+        held.facts.fileHere = isFile && (held.album == null) && MediaAlbumUi.Cell.hereGroup(m);
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection();
         held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
@@ -970,18 +973,12 @@ final class AirMessagePopup
                 break;
             case FORWARD:
             {
-                if (held.album != null)
-                {
-                    // Its items that are here go to Saved Messages as a new album (DESIGN-media-albums.md 5.2).
-                    end.run();
-                    MediaAlbumActions.forwardToSaved(activity, held.album);
-                    break;
-                }
-                // The line of origin is taken from the message while it is still selected.
-                final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(
-                        activity, Collections.singletonList(held.id), !held.group);
+                // KHANDAQ (inbox #122): to any chats, several at once (AirForwardPicker); an album goes on whole, as one
+                // album with its caption. What it is, is taken while the message is still selected.
+                final AirForwardSend.Source source = AirForwardSend.sourceOf(activity, held.group,
+                                                                             Collections.singletonList(held.id));
                 end.run();
-                AirForwardPicker.open(activity, text);
+                AirForwardPicker.forward(activity, source);
                 break;
             }
             case SELECT:

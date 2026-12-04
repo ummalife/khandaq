@@ -464,6 +464,60 @@ public final class MediaSendPreviewHelper
     }
 
     /**
+     * KHANDAQ (inbox #122): files of a forward (AirForwardSend), on this device already, to a person or a group as
+     * {@link #sendConfirmedMedia} sends what was picked: an album by its plan ({@code album}, a new id for this chat;
+     * null for files of their own) with its caption after its files, or files of their own with the caption after
+     * them. No sound: the forward plays once for all its chats. The files were held to the limit of the chat before.
+     * {@code publicKey}: the person's, for the caption. Main thread.
+     */
+    static void sendForwardedMedia(final Context context, final List<Uri> uris, @Nullable final String caption,
+                                   final String target, final long friendnum, @Nullable final String groupId,
+                                   @Nullable final MediaAlbum.Plan album, @Nullable final String publicKey)
+    {
+        if ((context == null) || (uris == null) || uris.isEmpty())
+        {
+            return;
+        }
+        if (TARGET_GROUP.equals(target))
+        {
+            // The group's queue stages them in order, and sends the caption with its last file.
+            OutgoingAttachmentQueue.enqueueGroupUris(context, uris, groupId, false, caption, album);
+            return;
+        }
+        final OutgoingFilePreparation.Batch batch = OutgoingFilePreparation.ACTIVE.openBatch();
+        try
+        {
+            for (int index = 0; index < uris.size(); index++)
+            {
+                final Uri uri = uris.get(index);
+                final String[] item = MediaAlbumSend.item(album, index);
+                final String name = (item != null) ? item[1] : uri.getLastPathSegment();
+                final long size = (uri.getPath() == null) ? 0L : new java.io.File(uri.getPath()).length();
+                // Its row is written now, with the album's id of the item; the copy for sending runs in the background.
+                MediaAlbumSend.writing(item, () -> MessageListActivity.add_outgoing_file(
+                        context, friendnum, uri.toString(), name, uri, size, false,
+                        MessageListActivity.is_chat_on_screen(publicKey), true));
+            }
+        }
+        finally
+        {
+            OutgoingFilePreparation.ACTIVE.closeBatch(batch);
+        }
+        if ((caption == null) || (publicKey == null))
+        {
+            return;
+        }
+        // After the copies of its files, as the caption of a send from the preview goes; not when none was queued.
+        final String captionId = ((album != null) && MediaAlbum.captionFits(caption)) ? album.captionId : null;
+        MessageListActivity.after_outgoing_file_preparations(() -> {
+            if (batch.captionGoes())
+            {
+                MessageListActivity.send_caption_text(publicKey, caption, caption, captionId);
+            }
+        });
+    }
+
+    /**
      * Send picked URIs through the legacy attachment path (async friendnum wait, proven stable).
      * KHANDAQ (owner task 4): {@code album}, when not null, is the plan of a send to a person, the uris its items in
      * index order.

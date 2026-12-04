@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,107 +18,119 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (wave 1, 30.11.2026): Forward goes to the chat chosen (AirForwardPicker): Saved Messages, a person or a group,
- * and only there; the choice lists Saved Messages first, then the chats in the order of Air, narrowed by the search,
- * without conferences and the groups left.
+ * KHANDAQ (wave 1, 30.11.2026): Forward goes to the chats chosen (AirForwardPicker): Saved Messages, people and
+ * groups, without conferences and the groups left.
+ * KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md section 4): the rows of the picker are the chats of the list in the
+ * order of the rule (Saved Messages, the pins, the latest message, then the contacts without a conversation), never by
+ * presence; a group whose Send is off stays in its place, dimmed, with the words of why. The cases every client shares
+ * are in ForwardTargetVectorsTest; these hold the glue round them.
  */
 public class AirForwardPickerTest
 {
     private static final String AMINA = AirRepository.FRIEND_PREFIX + "A1B2C3D4";
     private static final String BILAL = AirRepository.FRIEND_PREFIX + "B1B2C3D4";
+    private static final String YUSUF = AirRepository.FRIEND_PREFIX + "C1B2C3D4";
     private static final String STUDY = AirRepository.GROUP_PREFIX + "5717d1";
+    private static final String LESSONS = AirRepository.GROUP_PREFIX + "1e5500";
     private static final String LEFT = AirRepository.GROUP_PREFIX + "1eft00";
     private static final String OLD_CONFERENCE = AirRepository.CONFERENCE_PREFIX + "c0ffee";
+    private static final String READ_ONLY = "Read only";
 
-    @Test
-    public void the_text_goes_to_the_chat_chosen_and_nowhere_else()
+    /** The list of chats of a profile: in the order of Air, by presence first, as Air shows it. */
+    private static List<AirModel.Entry> list()
     {
-        final Recorder sink = new Recorder();
-        assertTrue(AirForwardPicker.send(BILAL, text("Forwarded from Amina\nsalam"), sink));
-        assertEquals(Collections.singletonList("friend B1B2C3D4: Forwarded from Amina\nsalam"), sink.sent);
-
-        sink.sent.clear();
-        assertTrue(AirForwardPicker.send(STUDY, text("the notes"), sink));
-        assertEquals(Collections.singletonList("group 5717d1: the notes"), sink.sent);
-
-        sink.sent.clear();
-        assertTrue(AirForwardPicker.send(AirRepository.SAVED_ID, text("keep"), sink));
-        assertEquals(Collections.singletonList("saved: keep"), sink.sent);
-    }
-
-    @Test
-    public void people_get_the_text_written_for_people_and_saved_messages_the_one_kept_here()
-    {
-        final FavoritesChatHelper.ForwardText text = new FavoritesChatHelper.ForwardText("kept here", "for people");
-        final Recorder sink = new Recorder();
-        assertTrue(AirForwardPicker.send(BILAL, text, sink));
-        assertTrue(AirForwardPicker.send(STUDY, text, sink));
-        assertTrue(AirForwardPicker.send(AirRepository.SAVED_ID, text, sink));
-        assertEquals(Arrays.asList("friend B1B2C3D4: for people", "group 5717d1: for people", "saved: kept here"),
-                     sink.sent);
-    }
-
-    @Test
-    public void nothing_is_sent_without_text_or_to_a_row_that_is_no_chat_of_today()
-    {
-        final Recorder sink = new Recorder();
-        assertFalse(AirForwardPicker.send(OLD_CONFERENCE, text("text"), sink));
-        assertFalse(AirForwardPicker.send(AirRepository.FRIEND_PREFIX, text("text"), sink));
-        assertFalse(AirForwardPicker.send(AirRepository.GROUP_PREFIX, text("text"), sink));
-        assertFalse(AirForwardPicker.send("request:A1", text("text"), sink));
-        assertFalse(AirForwardPicker.send(null, text("text"), sink));
-        assertFalse(AirForwardPicker.send(AMINA, text(""), sink));
-        assertFalse(AirForwardPicker.send(AMINA, text("  \n"), sink));
-        assertFalse(AirForwardPicker.send(AMINA, FavoritesChatHelper.ForwardText.NONE, sink));
-        assertFalse(AirForwardPicker.send(AMINA, null, sink));
-        assertTrue(sink.sent.isEmpty());
-    }
-
-    @Test
-    public void saved_messages_stands_first_then_the_chats_as_air_orders_them()
-    {
-        final List<AirModel.Entry> entries = Arrays.asList(
+        return Arrays.asList(
+                entry(BILAL, "Bilal", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 10),
                 entry(AMINA, "Amina", AirModel.EntryKind.DIRECT, AirModel.Reach.away(3600), 50),
                 entry(STUDY, "Study circle", AirModel.EntryKind.GROUP, AirModel.Reach.group(2), 40),
-                entry(BILAL, "Bilal", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 10),
+                entry(LESSONS, "Lessons", AirModel.EntryKind.GROUP, AirModel.Reach.group(5), 45),
+                entry(YUSUF, "Yusuf", AirModel.EntryKind.CONTACT, AirModel.Reach.DIRECT, 0),
                 entry(OLD_CONFERENCE, "Old conference", AirModel.EntryKind.GROUP, AirModel.Reach.group(1), 90),
                 entry(LEFT, "Left group", AirModel.EntryKind.GROUP, AirModel.Reach.group(0), 80),
                 entry(AirRepository.SAVED_ID, "Saved Messages", AirModel.EntryKind.SAVED, AirModel.Reach.LOCAL, 1)
                         .withPin(AirModel.Entry.PIN_SAVED));
-        final Set<String> left = Collections.singleton(LEFT);
+    }
 
-        // Pinned, then online, then away, as in Air; Saved Messages first whatever its pin.
-        assertEquals(Arrays.asList(AirRepository.SAVED_ID, STUDY, BILAL, AMINA),
-                     ids(AirForwardPicker.candidates(entries, left, "")));
-        final List<AirModel.Entry> pinnedAmina = new ArrayList<>(entries);
-        pinnedAmina.set(0, entries.get(0).withPin(1));
-        assertEquals(Arrays.asList(AirRepository.SAVED_ID, AMINA, STUDY, BILAL),
-                     ids(AirForwardPicker.candidates(pinnedAmina, left, null)));
-        // Not pinned, Saved Messages still stands first.
-        final List<AirModel.Entry> unpinnedSaved = new ArrayList<>(entries);
-        unpinnedSaved.set(5, entry(AirRepository.SAVED_ID, "Saved Messages", AirModel.EntryKind.SAVED,
-                                   AirModel.Reach.LOCAL, 1));
-        assertEquals(Arrays.asList(AirRepository.SAVED_ID, STUDY, BILAL, AMINA),
-                     ids(AirForwardPicker.candidates(unpinnedSaved, left, "")));
+    @Test
+    public void the_chats_of_the_list_become_the_rows_of_the_picker()
+    {
+        final Set<String> left = Collections.singleton(LEFT);
+        final List<String> asked = new ArrayList<>();
+        final List<AirForwardTargets.Chat> chats = AirForwardPicker.chatsOf(list(), left, groupId -> {
+            asked.add(groupId);
+            return LESSONS.endsWith(groupId) ? READ_ONLY : "";
+        });
+        // The groups we are in are asked whether they take a forward now, the group left is not.
+        assertEquals(Arrays.asList("5717d1", "1e5500"), asked);
+
+        final List<AirForwardTargets.Chat> rows = AirForwardTargets.rows(chats, null, "");
+        // Saved Messages, then by the latest message (not by presence: Bilal is online and stands after Amina), then
+        // the contacts without a conversation; no conference, no group left.
+        assertEquals(Arrays.asList(AirRepository.SAVED_ID, AMINA, LESSONS, STUDY, BILAL, YUSUF), ids(rows));
+        // The read-only group stays in its place, dimmed, with its words; it takes no mark.
+        final AirForwardTargets.Chat lessons = rows.get(2);
+        assertTrue(lessons.dimmed());
+        assertEquals(READ_ONLY, lessons.refusal);
+        final List<String> chosen = new ArrayList<>();
+        assertEquals(AirForwardTargets.Tap.DIMMED, AirForwardTargets.tap(chosen, lessons));
+        assertTrue(chosen.isEmpty());
+        // Each row keeps the row of the list it stands for: its tile and its reach.
+        assertEquals("Amina", rows.get(1).entry.title);
+        assertEquals(AirForwardTargets.Kind.SAVED, rows.get(0).kind);
+        assertEquals(AirForwardTargets.Kind.GROUP, rows.get(3).kind);
+        assertEquals(AirForwardTargets.Kind.PERSON, rows.get(5).kind);
+    }
+
+    @Test
+    public void the_rows_keep_their_place_when_presence_changes()
+    {
+        // Bilal goes offline and Amina comes online: the order is the one of the latest message all the same.
+        final List<AirModel.Entry> before = list();
+        final List<AirModel.Entry> after = new ArrayList<>(before);
+        after.set(0, entry(BILAL, "Bilal", AirModel.EntryKind.DIRECT, AirModel.Reach.away(60), 10));
+        after.set(1, entry(AMINA, "Amina", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 50));
+        final Set<String> left = Collections.singleton(LEFT);
+        assertEquals(ids(AirForwardPicker.candidates(before, left, "")),
+                     ids(AirForwardPicker.candidates(after, left, "")));
+        assertEquals(Arrays.asList(AirRepository.SAVED_ID, AMINA, LESSONS, STUDY, BILAL, YUSUF),
+                     ids(AirForwardPicker.candidates(after, left, "")));
+    }
+
+    @Test
+    public void the_pins_stand_after_saved_messages_the_one_pinned_last_first()
+    {
+        final List<AirModel.Entry> entries = new ArrayList<>(list());
+        entries.set(0, entries.get(0).withPin(2));
+        entries.set(2, entries.get(2).withPin(1));
+        final String community = AirRepository.GROUP_PREFIX + KhandaqCommunity.CHAT_ID.toLowerCase(Locale.ROOT);
+        entries.add(new AirModel.Entry(community, AirModel.EntryKind.GROUP, "Khandaq Community",
+                                       AirModel.Reach.group(9), "", AirModel.PreviewStyle.MESSAGE, null, "", 99, 0, 0,
+                                       false, null, AirModel.Tone.index(community), true));
+        assertEquals(Arrays.asList(AirRepository.SAVED_ID, STUDY, BILAL, community, AMINA, LESSONS, YUSUF),
+                     ids(AirForwardPicker.candidates(entries, Collections.singleton(LEFT), null)));
     }
 
     @Test
     public void the_search_narrows_the_chats_by_name()
     {
-        final List<AirModel.Entry> entries = Arrays.asList(
-                entry(AMINA, "Amina", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 50),
-                entry(STUDY, "Study circle", AirModel.EntryKind.GROUP, AirModel.Reach.group(2), 40),
-                entry(BILAL, "Bilal", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 10),
-                entry(LEFT, "Study, the old one", AirModel.EntryKind.GROUP, AirModel.Reach.group(0), 80),
-                entry(AirRepository.SAVED_ID, "Saved Messages", AirModel.EntryKind.SAVED, AirModel.Reach.LOCAL, 1));
         final Set<String> left = Collections.singleton(LEFT);
-
-        assertEquals(Collections.singletonList(STUDY), ids(AirForwardPicker.candidates(entries, left, " stu")));
-        // Online, newest first, as in Air.
-        assertEquals(Arrays.asList(AMINA, STUDY, BILAL), ids(AirForwardPicker.candidates(entries, left, "I")));
+        assertEquals(Collections.singletonList(STUDY), ids(AirForwardPicker.candidates(list(), left, " stu")));
+        // Any part of the title, case folded, in the order of the rule.
+        assertEquals(Arrays.asList(AMINA, STUDY, BILAL), ids(AirForwardPicker.candidates(list(), left, "I")));
         assertEquals(Collections.singletonList(AirRepository.SAVED_ID),
-                     ids(AirForwardPicker.candidates(entries, left, "saved")));
-        assertTrue(AirForwardPicker.candidates(entries, left, "nobody").isEmpty());
+                     ids(AirForwardPicker.candidates(list(), left, "saved")));
+        // The group left is found by no search.
+        assertTrue(AirForwardPicker.candidates(list(), left, "left").isEmpty());
+        assertTrue(AirForwardPicker.candidates(list(), left, "nobody").isEmpty());
+    }
+
+    @Test
+    public void a_private_message_of_a_group_is_not_forwarded_back_to_that_group()
+    {
+        final List<AirForwardTargets.Chat> chats = AirForwardPicker.chatsOf(list(), Collections.singleton(LEFT),
+                                                                            id -> "");
+        assertFalse(ids(AirForwardTargets.rows(chats, STUDY, "")).contains(STUDY));
+        assertTrue(ids(AirForwardTargets.rows(chats, null, "")).contains(STUDY));
     }
 
     @Test
@@ -158,14 +169,88 @@ public class AirForwardPickerTest
         sources.put(BILAL, null);
         assertEquals(Collections.singleton(LEFT), AirForwardPicker.leftGroups(sources));
 
-        final Set<String> excluded = new HashSet<>(Collections.singleton(LEFT));
-        assertFalse(AirForwardPicker.takesForward(
-                entry(LEFT, "Left", AirModel.EntryKind.GROUP, AirModel.Reach.group(0), 1), excluded));
-        assertTrue(AirForwardPicker.takesForward(
-                entry(STUDY, "Study", AirModel.EntryKind.GROUP, AirModel.Reach.group(0), 1), excluded));
-        assertFalse(AirForwardPicker.takesForward(
-                entry(OLD_CONFERENCE, "Old", AirModel.EntryKind.GROUP, AirModel.Reach.group(0), 1), excluded));
-        assertFalse(AirForwardPicker.takesForward(null, excluded));
+        // G7: the share from another app lists the chats of this picker, so the groups left are gone from it too.
+        final List<AirForwardTargets.Chat> chats = AirForwardPicker.chatsOf(list(), AirForwardPicker.leftGroups(sources),
+                                                                            id -> "");
+        assertFalse(ids(AirForwardTargets.rows(chats, null, "")).contains(LEFT));
+        assertFalse(ids(AirForwardTargets.rows(chats, null, "")).contains(OLD_CONFERENCE));
+    }
+
+    // ---- choosing (vectors: "choose") ----
+
+    @Test
+    public void a_tap_marks_a_row_and_the_bar_counts_them()
+    {
+        final AirForwardPicker.Choice choice = choice(null);
+        final List<AirForwardTargets.Chat> rows = choice.rows();
+        assertTrue(choice.marked().isEmpty());
+        assertEquals(AirForwardTargets.Tap.MARKED, choice.tap(rows.get(3)));
+        assertEquals(AirForwardTargets.Tap.MARKED, choice.tap(rows.get(0)));
+        assertEquals(AirForwardTargets.Tap.MARKED, choice.tap(rows.get(1)));
+        // The bar names them in the order they were marked; Send counts them.
+        assertEquals(Arrays.asList(STUDY, AirRepository.SAVED_ID, AMINA), ids(choice.marked()));
+        assertEquals(AirForwardTargets.Tap.UNMARKED, choice.tap(rows.get(0)));
+        assertEquals(Arrays.asList(STUDY, AMINA), ids(choice.marked()));
+        // The rows stay where they were.
+        assertEquals(ids(rows), ids(choice.rows()));
+    }
+
+    @Test
+    public void a_dimmed_row_takes_no_mark()
+    {
+        final AirForwardPicker.Choice choice = choice(null);
+        final AirForwardTargets.Chat lessons = choice.rows().get(2);
+        assertEquals(LESSONS, lessons.id);
+        assertEquals(AirForwardTargets.Tap.DIMMED, choice.tap(lessons));
+        assertTrue(choice.marked().isEmpty());
+    }
+
+    @Test
+    public void the_twenty_first_chat_is_refused()
+    {
+        final List<AirModel.Entry> many = new ArrayList<>();
+        for (int i = 1; i <= AirForwardTargets.MAX_CHATS + 1; i++)
+        {
+            final String id = AirRepository.FRIEND_PREFIX + String.format(Locale.ROOT, "%08X", i);
+            many.add(entry(id, "Person " + i, AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 1000 - i));
+        }
+        final AirForwardPicker.Choice choice = new AirForwardPicker.Choice(null);
+        choice.fill(AirForwardPicker.chatsOf(many, Collections.<String>emptySet(), id -> ""));
+        final List<AirForwardTargets.Chat> rows = choice.rows();
+        for (int i = 0; i < AirForwardTargets.MAX_CHATS; i++)
+        {
+            assertEquals(AirForwardTargets.Tap.MARKED, choice.tap(rows.get(i)));
+        }
+        assertEquals(AirForwardTargets.Tap.FULL, choice.tap(rows.get(AirForwardTargets.MAX_CHATS)));
+        assertEquals(AirForwardTargets.MAX_CHATS, choice.marked().size());
+        // A mark taken away makes room again.
+        assertEquals(AirForwardTargets.Tap.UNMARKED, choice.tap(rows.get(0)));
+        assertEquals(AirForwardTargets.Tap.MARKED, choice.tap(rows.get(AirForwardTargets.MAX_CHATS)));
+    }
+
+    @Test
+    public void the_marks_stay_while_the_search_hides_them_and_go_with_their_chat()
+    {
+        final AirForwardPicker.Choice choice = choice(null);
+        choice.tap(choice.rows().get(1));
+        choice.tap(choice.rows().get(3));
+        choice.search("bil");
+        assertEquals(Collections.singletonList(BILAL), ids(choice.rows()));
+        assertEquals(Arrays.asList(AMINA, STUDY), ids(choice.marked()));
+        choice.search("");
+        // The chats are taken again and Study circle was left meanwhile: its mark goes with it.
+        choice.fill(AirForwardPicker.chatsOf(list(), new java.util.HashSet<>(Arrays.asList(LEFT, STUDY)), id -> ""));
+        assertEquals(Collections.singletonList(AMINA), ids(choice.marked()));
+        assertFalse(ids(choice.rows()).contains(STUDY));
+    }
+
+    /** The picker over {@link #list()}, with Lessons read only. */
+    private static AirForwardPicker.Choice choice(final String privateOf)
+    {
+        final AirForwardPicker.Choice choice = new AirForwardPicker.Choice(privateOf);
+        choice.fill(AirForwardPicker.chatsOf(list(), Collections.singleton(LEFT),
+                                             groupId -> LESSONS.endsWith(groupId) ? READ_ONLY : ""));
+        return choice;
     }
 
     private static AirModel.Entry entry(final String id, final String title, final AirModel.EntryKind kind,
@@ -175,43 +260,13 @@ public class AirForwardPickerTest
                                   false, null, AirModel.Tone.index(id));
     }
 
-    private static List<String> ids(final List<AirModel.Entry> entries)
+    private static List<String> ids(final List<?> rows)
     {
         final List<String> ids = new ArrayList<>();
-        for (final AirModel.Entry entry : entries)
+        for (final Object row : rows)
         {
-            ids.add(entry.id);
+            ids.add((row instanceof AirModel.Entry) ? ((AirModel.Entry) row).id : ((AirForwardTargets.Chat) row).id);
         }
         return ids;
-    }
-
-    /** The same words for Saved Messages and for people. */
-    private static FavoritesChatHelper.ForwardText text(final String words)
-    {
-        return new FavoritesChatHelper.ForwardText(words, words);
-    }
-
-    /** What would have been sent, and where. */
-    private static final class Recorder implements AirForwardPicker.Sink
-    {
-        final List<String> sent = new ArrayList<>();
-
-        @Override
-        public void toSaved(final String text)
-        {
-            sent.add("saved: " + text);
-        }
-
-        @Override
-        public void toFriend(final String publicKey, final String text)
-        {
-            sent.add("friend " + publicKey + ": " + text);
-        }
-
-        @Override
-        public void toGroup(final String groupId, final String text)
-        {
-            sent.add("group " + groupId + ": " + text);
-        }
     }
 }

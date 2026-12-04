@@ -620,5 +620,13 @@
     <string name="air_forward_title">Переслать в</string>
     <string name="air_forward_search">Поиск чатов</string>
     <string name="air_forward_none">Нет чата с таким названием</string>
-    <string name="air_forward_done">Переслано: %1$s</string>
+    <string name="air_forward_comment_hint">Добавить комментарий</string>
+    <string name="air_forward_send_format">Отправить (%d)</string>
+    <string name="air_forward_send_spoken">Отправить в чаты: %d</string>
+    <string name="air_forward_full">Можно выбрать не больше 20 чатов</string>
+    <string name="air_forward_done_many">Переслано в чаты: %d</string>
+    <string name="air_forward_not_sent">Не отправлено в %1$s: %2$s</string>
+    <string name="air_forward_deleted">Удалённое сообщение не переслано</string>
+    <string name="air_forward_read_only">Только чтение</string>
+    <string name="air_forward_files_away">Файлы, которых ещё нет на этом устройстве, переслать нельзя</string>
 </resources>

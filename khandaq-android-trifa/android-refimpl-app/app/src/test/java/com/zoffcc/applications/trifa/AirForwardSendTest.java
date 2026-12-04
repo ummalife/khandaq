@@ -1,0 +1,333 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+
+import com.zoffcc.applications.sorm.InMemoryOrma;
+import com.zoffcc.applications.sorm.Message;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md sections 3, 5 and 6): what Send of a forward does round the rule
+ * (AirForwardSend): the messages taken from the chat, read again at Send, and handed to every chat chosen through a
+ * send path, here one that records what it is handed. Before, a forward went to one chat, with the texts only, joined
+ * into one message (G1, G2), and an album went to Saved Messages only.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class AirForwardSendTest
+{
+    private static final String AMINA_KEY = "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4";
+    private static final String AMINA = AirRepository.FRIEND_PREFIX + AMINA_KEY;
+    private static final String LESSONS = AirRepository.GROUP_PREFIX
+                                          + "5717d1e05717d1e05717d1e05717d1e05717d1e05717d1e05717d1e05717d1e0";
+    private static final String FAILED = "Failed";
+
+    private InMemoryOrma db;
+    private Context context;
+
+    @Before
+    public void setUp()
+    {
+        context = new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication());
+        db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+    }
+
+    @After
+    public void tearDown()
+    {
+        TrifaToxService.orma = null;
+    }
+
+    // ---- the send glue (vectors: "send", "album") ----
+
+    @Test
+    public void a_forward_goes_to_every_chat_chosen_each_once()
+    {
+        final Recorder sink = new Recorder();
+        final List<AirForwardTargets.Chat> chosen = Arrays.asList(person(), group(), saved());
+        final List<AirForwardSend.Ready> ready = Arrays.asList(
+                AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "kept here", "for people"),
+                AirForwardSend.Ready.file(new File("notes.pdf"), "notes.pdf"),
+                AirForwardSend.Ready.album(Arrays.asList(new File("1.jpg"), new File("2.mp4")),
+                                           Arrays.asList("1.jpg", "2.mp4"), Arrays.asList(false, true), "The trip"),
+                AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.LOCATION, "pin kept", "pin"));
+
+        final List<AirForwardTargets.Outcome> outcomes = send(chosen, ready, "  Look  ", sink);
+
+        // Each chat once, in the order marked, the comment first, then each message as a message of its own.
+        assertEquals(Arrays.asList(
+                AMINA + " [TEXT Look, TEXT for people, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin]",
+                LESSONS + " [TEXT Look, TEXT for people, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin]",
+                AirRepository.SAVED_ID
+                + " [TEXT Look, TEXT kept here, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin kept]"),
+                     sink.calls);
+        final AirForwardTargets.Result result = AirForwardTargets.result(outcomes, 0);
+        assertNull(result.open);
+        assertEquals(Collections.singletonList(
+                new AirForwardTargets.ToastLine(AirForwardTargets.ToastLine.Kind.FORWARDED, 3, "", "")), result.lines);
+        assertTrue(result.sound);
+        assertEquals("Forwarded to chats: 3", AirForwardPicker.toastText(context, result.lines));
+    }
+
+    @Test
+    public void a_chat_that_fails_is_named_and_the_others_get_theirs()
+    {
+        final Recorder sink = new Recorder();
+        sink.failing.add(AMINA);
+        final List<AirForwardTargets.Outcome> outcomes = send(
+                Arrays.asList(person(), group(), saved()),
+                Collections.singletonList(AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "k", "p")), "",
+                sink);
+        assertEquals(Arrays.asList(LESSONS + " [TEXT p]", AirRepository.SAVED_ID + " [TEXT k]"), sink.calls);
+        final AirForwardTargets.Result result = AirForwardTargets.result(outcomes, 0);
+        assertTrue(result.held);
+        assertTrue(result.sound);
+        assertEquals("Forwarded to chats: 2\nNot sent to " + NameRules.isolate("Amina") + ": " + FAILED,
+                     AirForwardPicker.toastText(context, result.lines));
+
+        // A message deleted meanwhile is said after the rest; one chat that took it opens, with the words under it.
+        final AirForwardTargets.Result one = AirForwardTargets.result(
+                Collections.singletonList(new AirForwardTargets.Outcome(LESSONS, "Lessons", true, "")), 1);
+        assertEquals(LESSONS, one.open);
+        assertEquals("A deleted message was not forwarded", AirForwardPicker.toastText(context, one.lines));
+    }
+
+    /** G2: two messages chosen go as two messages, not one text of both. */
+    @Test
+    public void two_messages_go_as_two_messages()
+    {
+        final Recorder sink = new Recorder();
+        send(Collections.singletonList(person()),
+             Arrays.asList(AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "one", "one"),
+                           AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "two", "two")), "", sink);
+        assertEquals(Collections.singletonList(AMINA + " [TEXT one, TEXT two]"), sink.calls);
+    }
+
+    @Test
+    public void an_album_is_forwarded_as_one_album()
+    {
+        final Recorder sink = new Recorder();
+        final List<File> files = Arrays.asList(new File("1.jpg"), new File("2.jpg"), new File("3.jpg"));
+        final List<String> names = Arrays.asList("1.jpg", "2.jpg", "3.jpg");
+        final List<Boolean> videos = Arrays.asList(false, false, false);
+        send(Arrays.asList(person(), group()),
+             Collections.singletonList(AirForwardSend.Ready.album(files, names, videos, "Caption")), "", sink);
+        assertEquals(Arrays.asList(AMINA + " [ALBUM Caption [1.jpg, 2.jpg, 3.jpg]]",
+                                   LESSONS + " [ALBUM Caption [1.jpg, 2.jpg, 3.jpg]]"), sink.calls);
+        // Each chat gets an album of its own: a new id, its items in their order, its caption.
+        final MediaAlbum.Plan first = MediaAlbumSend.planForNames(names, videos, "Caption");
+        final MediaAlbum.Plan second = MediaAlbumSend.planForNames(names, videos, "Caption");
+        assertNotNull(first);
+        assertNotNull(second);
+        assertNotEquals(first.albumId, second.albumId);
+        assertTrue(first.hasCaption);
+        assertEquals(3, first.itemIds.size());
+    }
+
+    // ---- what Forward takes from the chat (G1) ----
+
+    @Test
+    public void a_file_here_is_taken_with_the_texts_and_goes_to_a_person_and_a_group() throws Exception
+    {
+        final File kept = File.createTempFile("kq-forward", ".pdf");
+        kept.deleteOnExit();
+        try (FileOutputStream out = new FileOutputStream(kept))
+        {
+            out.write("the notes".getBytes(StandardCharsets.UTF_8));
+        }
+        final long text = db.insertIntoMessage(direct("Salam", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value));
+        final Message file = direct("", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
+        file.direction = 1;
+        file.filedb_id = -1;
+        file.filename_fullpath = kept.getAbsolutePath();
+        final long fileId = db.insertIntoMessage(file);
+        final long pin = db.insertIntoMessage(direct(HelperLocationMessage.encode(41.0, 29.0),
+                                                     TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value));
+
+        // Chosen out of order: they go in the order of the log.
+        final AirForwardSend.Source source = AirForwardSend.sourceOf(context, false,
+                                                                     new HashSet<>(Arrays.asList(pin, fileId, text)));
+        assertFalse(source.filesAway);
+        assertNull(source.privateOf);
+        final List<AirForwardSend.Ready> ready = new ArrayList<>();
+        for (final AirForwardSend.Pick pick : source.picks)
+        {
+            ready.add(AirForwardSend.readyOf(context, pick, false));
+        }
+        assertEquals(Arrays.asList(AirForwardTargets.Fact.Kind.TEXT, AirForwardTargets.Fact.Kind.FILE,
+                                   AirForwardTargets.Fact.Kind.LOCATION), kinds(ready));
+        assertEquals(kept, ready.get(1).files.get(0));
+        assertTrue(ready.get(0).toPeople, ready.get(0).toPeople.contains("Salam"));
+
+        final Recorder sink = new Recorder();
+        send(Arrays.asList(person(), group()), ready, "", sink);
+        assertEquals(2, sink.calls.size());
+        for (final String call : sink.calls)
+        {
+            assertTrue(call, call.contains(", FILE [" + kept.getName() + "], "));
+        }
+
+        // Deleted since it was chosen: gone, and said.
+        db.deleteFromMessage().idEq(text).execute();
+        assertTrue(AirForwardSend.readyOf(context, source.picks.get(0), false).gone);
+    }
+
+    @Test
+    public void a_file_not_here_yet_stops_the_forward_and_a_call_line_is_left_out()
+    {
+        final Message coming = direct("", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
+        coming.direction = 0;
+        coming.filedb_id = -1;
+        final long comingId = db.insertIntoMessage(coming);
+        final long text = db.insertIntoMessage(direct("Salam", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value));
+        assertTrue(AirForwardSend.sourceOf(context, false, Arrays.asList(text, comingId)).filesAway);
+        assertEquals("Files that are not on this device yet can't be forwarded",
+                     context.getString(org.khandaq.messenger.R.string.air_forward_files_away));
+
+        final Message call = direct("Missed call", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value);
+        call.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
+        call.message_id = -1;
+        final long callId = db.insertIntoMessage(call);
+        final AirForwardSend.Source source = AirForwardSend.sourceOf(context, false, Arrays.asList(callId, text));
+        assertEquals(1, source.picks.size());
+        assertEquals(text, source.picks.get(0).id);
+    }
+
+    // ---- the words (vectors: "words") ----
+
+    @Test
+    public void the_words_of_the_forward_are_translated() throws Exception
+    {
+        final String[] names = {"air_forward_comment_hint", "air_forward_send_format", "air_forward_send_spoken",
+                                "air_forward_full", "air_forward_done_many", "air_forward_not_sent",
+                                "air_forward_deleted", "air_forward_read_only", "air_forward_files_away"};
+        for (final String folder : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
+        {
+            final String xml = new String(Files.readAllBytes(new File("src/main/res/" + folder + "/strings_air.xml")
+                                                                     .toPath()), StandardCharsets.UTF_8);
+            final Map<String, String> words = new HashMap<>();
+            final Matcher m = Pattern.compile("<string name=\"(air_forward_[a-z_]+)\">([^<]*)</string>").matcher(xml);
+            while (m.find())
+            {
+                words.put(m.group(1), m.group(2));
+            }
+            for (final String name : names)
+            {
+                assertTrue(folder + " " + name, words.containsKey(name) && !words.get(name).trim().isEmpty());
+            }
+            // The cap is written into the words (section 9): a change of it changes them.
+            assertTrue(folder, words.get("air_forward_full").contains(String.valueOf(AirForwardTargets.MAX_CHATS)));
+            assertTrue(folder, words.get("air_forward_not_sent").contains("%1$s")
+                               && words.get("air_forward_not_sent").contains("%2$s"));
+        }
+        assertEquals("Send (3)", AirForwardPicker.sendLabel(context, 3));
+        assertEquals("Send to chats: 3", AirForwardPicker.sendSpoken(context, 3));
+        assertEquals("You can choose up to 20 chats",
+                     context.getString(org.khandaq.messenger.R.string.air_forward_full));
+    }
+
+    // ---- helpers ----
+
+    private List<AirForwardTargets.Outcome> send(final List<AirForwardTargets.Chat> chosen,
+                                                 final List<AirForwardSend.Ready> ready, final String comment,
+                                                 final AirForwardSend.Sink sink)
+    {
+        final List<AirForwardTargets.Fact> facts = new ArrayList<>();
+        for (final AirForwardSend.Ready one : ready)
+        {
+            facts.add(one.fact());
+        }
+        final Map<String, AirForwardTargets.Chat> byId = new HashMap<>();
+        for (final AirForwardTargets.Chat chat : chosen)
+        {
+            byId.put(chat.id, chat);
+        }
+        return AirForwardSend.each(AirForwardTargets.plan(chosen, facts, comment), byId, ready, FAILED, sink);
+    }
+
+    private static AirForwardTargets.Chat person()
+    {
+        return new AirForwardTargets.Chat(AMINA, AirForwardTargets.Kind.PERSON, "Amina", false, -1, 3L, "",
+                                          AirForwardTargets.Gone.NONE, null);
+    }
+
+    private static AirForwardTargets.Chat group()
+    {
+        return new AirForwardTargets.Chat(LESSONS, AirForwardTargets.Kind.GROUP, "Lessons", false, -1, 2L, "",
+                                          AirForwardTargets.Gone.NONE, null);
+    }
+
+    private static AirForwardTargets.Chat saved()
+    {
+        return new AirForwardTargets.Chat(AirRepository.SAVED_ID, AirForwardTargets.Kind.SAVED, "Saved Messages",
+                                          false, -1, 1L, "", AirForwardTargets.Gone.NONE, null);
+    }
+
+    private static Message direct(final String words, final int type)
+    {
+        final Message message = new Message();
+        message.tox_friendpubkey = AMINA_KEY;
+        message.direction = 0;
+        message.TRIFA_MESSAGE_TYPE = type;
+        message.text = words;
+        return message;
+    }
+
+    private static List<AirForwardTargets.Fact.Kind> kinds(final List<AirForwardSend.Ready> ready)
+    {
+        final List<AirForwardTargets.Fact.Kind> kinds = new ArrayList<>();
+        for (final AirForwardSend.Ready one : ready)
+        {
+            kinds.add(one.gone ? null : one.kind);
+        }
+        return kinds;
+    }
+
+    /** A send path that records what each chat is handed, and fails for the chats named. */
+    private static final class Recorder implements AirForwardSend.Sink
+    {
+        final List<String> calls = new ArrayList<>();
+        final Set<String> failing = new HashSet<>();
+
+        @Override
+        public AirForwardTargets.Outcome take(final AirForwardTargets.Chat chat, final List<AirForwardSend.Piece> pieces)
+        {
+            if (failing.contains(chat.id))
+            {
+                throw new IllegalStateException("no network");
+            }
+            calls.add(chat.id + " " + pieces);
+            return new AirForwardTargets.Outcome(chat.id, chat.title, true, "");
+        }
+    }
+}

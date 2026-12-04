@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.zoffcc.applications.sorm.FileDB;
@@ -21,7 +22,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 /**
  * KHANDAQ (owner task 4): what the menu of a media album does with the whole album (DESIGN-media-albums.md, 1.4 and
  * section 5): Reply and the reactions anchor on item 0, Delete takes every row of it, Download all accepts what is
- * offered, Save all puts what is here into the gallery, Forward sends what is here to Saved Messages as a new album.
+ * offered, Save all puts what is here into the gallery, Forward sends the album on as a new album (inbox #122: to any
+ * chats chosen).
  */
 final class MediaAlbumActions
 {
@@ -42,13 +44,18 @@ final class MediaAlbumActions
             return;
         }
         facts.album = true;
-        for (final MediaAlbumUi.Cell cell : cells(context, album))
+        // KHANDAQ (inbox #122, DESIGN-forward-multi.md section 3): Forward sends the album whole, so every item of it
+        // is here first; one still coming takes Forward away.
+        final List<MediaAlbumUi.Cell> cells = cells(context, album);
+        boolean whole = !cells.isEmpty() && !album.items.contains(null);
+        for (final MediaAlbumUi.Cell cell : cells)
         {
-            facts.albumHere |= cell.here;
+            whole &= cell.here;
             facts.albumSavable |= cell.here;
             facts.albumWaiting |= cell.waiting;
             facts.albumFailed |= cell.failedOurs();
         }
+        facts.albumHere = whole;
     }
 
     /**
@@ -321,70 +328,28 @@ final class MediaAlbumActions
     }
 
     /**
-     * Forward (5.2): the items that are here go to Saved Messages as a new album, in the same order, with the caption
-     * as its caption; one item goes as a photo or video with the caption after it.
+     * Forward (5.2). KHANDAQ (inbox #122): the album whole, its items in their order and its caption, which every chat
+     * chosen gets as one album with a new id (AirForwardSend). Null while an item of it is not on this device: one still
+     * coming is not forwarded (DESIGN-forward-multi.md section 3).
      */
-    static void forwardToSaved(final Context context, final MediaAlbumUi.Album album)
+    @Nullable
+    static AirForwardSend.Pick forwardPick(final Context context, final MediaAlbumUi.Album album)
     {
-        if (album == null)
+        if ((album == null) || album.items.contains(null))
         {
-            return;
+            return null;
         }
-        final Context app = context.getApplicationContext();
-        final List<Object> rows = new ArrayList<>();
-        final List<String> names = new ArrayList<>();
-        final List<Boolean> kinds = new ArrayList<>();
+        final List<Long> ids = new ArrayList<>();
+        final List<Boolean> videos = new ArrayList<>();
         for (final MediaAlbumUi.Cell cell : cells(context, album))
         {
-            if (cell.here)
+            if (!cell.here)
             {
-                rows.add((cell.message != null) ? cell.message : cell.groupMessage);
-                names.add(nameOf(cell));
-                kinds.add(cell.video);
+                return null;
             }
+            ids.add(cell.id);
+            videos.add(cell.video);
         }
-        if (rows.isEmpty())
-        {
-            return;
-        }
-        final String caption = album.captionText(context);
-        new Thread(() -> {
-            final boolean refresh = FavoritesChatHelper.shouldRefreshFavoritesMessageView();
-            final MediaAlbum.Plan plan = MediaAlbumSend.planForNames(names, kinds, caption);
-            int sent = 0;
-            for (int index = 0; index < rows.size(); index++)
-            {
-                final Object row = rows.get(index);
-                final boolean done = MediaAlbumSend.writing(MediaAlbumSend.item(plan, index), () -> {
-                    return (row instanceof Message)
-                           ? FavoritesChatHelper.forwardDirectMessageFileToFavorites(app, (Message) row, refresh)
-                           : FavoritesChatHelper.forwardGroupMessageFileToFavorites(app, (GroupMessage) row,
-                                                                                     refresh);
-                });
-                sent += done ? 1 : 0;
-            }
-            if ((caption != null) && (sent > 0))
-            {
-                FavoritesChatHelper.sendTextMessage(caption, refresh,
-                                                    ((plan != null) && MediaAlbum.captionFits(caption))
-                                                    ? plan.captionId : null);
-            }
-            if (sent > 0)
-            {
-                KhandaqSounds.messageSent();
-                display_toast(app.getString(R.string.forward_to_favorites_done), false, 300);
-            }
-        }, "khandaq-album-forward").start();
-    }
-
-    private static String nameOf(final MediaAlbumUi.Cell cell)
-    {
-        final String path = (cell.message != null) ? cell.message.filename_fullpath : cell.groupMessage.file_name;
-        if (path == null)
-        {
-            return "";
-        }
-        final int slash = path.lastIndexOf('/');
-        return (slash >= 0) ? path.substring(slash + 1) : path;
+        return ids.isEmpty() ? null : AirForwardSend.Pick.album(ids, videos, album.captionText(context));
     }
 }

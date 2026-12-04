@@ -46,8 +46,8 @@ public class SoundWiringTest
         // No retry, resend, delivery watchdog or service loop is among them.
         assertEquals(new TreeSet<>(Arrays.asList("AirForwardPicker.java", "ConferenceMessageListActivity.java",
                                                  "FavoritesChatHelper.java", "GroupMessageListActivity.java",
-                                                 "MediaAlbumActions.java", "MediaSendPreviewHelper.java",
-                                                 "MessageListActivity.java", "ShareActivity.java")), found);
+                                                 "MediaSendPreviewHelper.java", "MessageListActivity.java",
+                                                 "ShareActivity.java")), found);
         assertEquals(4, count(code("MessageListActivity.java"), SENT));
         assertEquals(5, count(code("GroupMessageListActivity.java"), SENT));
         assertEquals(2, count(code("MediaSendPreviewHelper.java"), SENT));
@@ -55,7 +55,12 @@ public class SoundWiringTest
         assertEquals(3, count(code("ShareActivity.java"), SENT));
         assertEquals(1, count(code("FavoritesChatHelper.java"), SENT));
         // KHANDAQ (wave 1, 30.11.2026): a forward to the chat chosen plays once, whatever it carries.
+        // KHANDAQ (inbox #122, G4 of DESIGN-forward-multi.md): to all the chats chosen, once, when something went; an
+        // album too (MediaAlbumActions no longer sends it to Saved Messages on its own).
         assertEquals(1, count(code("AirForwardPicker.java"), SENT));
+        assertTrue(flat(body(code("AirForwardPicker.java"), "static void told(")).contains(
+                "if (result.sound) { " + SENT + " }"));
+        assertFalse(code("AirForwardSend.java").contains("KhandaqSounds"));
     }
 
     @Test

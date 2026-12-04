@@ -249,8 +249,9 @@ public class MediaAlbumWiringTest
         assertTrue(popup.contains("MediaAlbumActions.putFacts(context,held.album,facts);"));
         assertTrue(popup.contains("caseDOWNLOAD_ALL:MediaAlbumActions.downloadAll(activity,held.album);"));
         assertTrue(popup.contains("caseSAVE_ALL:MediaAlbumActions.saveAll(activity,held.album);"));
-        assertTrue(popup.contains("if(held.album!=null){end.run();MediaAlbumActions.forwardToSaved(activity,"
-                                  + "held.album);break;}"));
+        // KHANDAQ (inbox #122): Forward takes the album whole, as one album with its caption, to the chats chosen.
+        assertTrue(java("AirForwardSend.java").contains(
+                "finalPickpick=MediaAlbumActions.forwardPick(context,album);if(pick==null){returnSource.filesAway(group);}"));
         assertTrue(java("AirReactionBar.java").contains(
                 "finallongid=(messageId==NONE)?NONE:MediaAlbumActions.firstItemOf(group,messageId);"));
         assertInOrder(java("ToolbarActionMode.java"), "caseR.id.action_delete:",

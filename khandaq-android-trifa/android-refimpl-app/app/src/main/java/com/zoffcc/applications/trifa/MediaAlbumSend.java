@@ -76,14 +76,22 @@ final class MediaAlbumSend
         return plan;
     }
 
-    /** The album of items already kept (a forward to Saved Messages), by their names and kinds; null for fewer than 2. */
+    /**
+     * The album of items already kept (a forward), by their names and kinds; null for fewer than 2. KHANDAQ (inbox
+     * #122): its caption is kept as {@link #planFor} keeps it, for the wake of item 0 of a forward to a person.
+     */
     static MediaAlbum.Plan planForNames(final List<String> names, final List<Boolean> kinds, final String caption)
     {
         if ((names == null) || (names.size() < MediaAlbum.MIN_COUNT) || (names.size() > MediaAlbum.MAX_COUNT))
         {
             return null;
         }
-        return MediaAlbum.plan(names, kinds, caption, RANDOM);
+        final MediaAlbum.Plan plan = MediaAlbum.plan(names, kinds, caption, RANDOM);
+        if ((plan != null) && plan.hasCaption)
+        {
+            CAPTIONS.put(plan.albumId, caption.trim());
+        }
+        return plan;
     }
 
     /** The name the attachment path gives the file of {@code uri}, as it resolves it (MessageListActivity.add_attachment). */

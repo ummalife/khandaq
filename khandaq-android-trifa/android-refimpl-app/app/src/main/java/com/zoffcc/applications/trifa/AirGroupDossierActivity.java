@@ -407,7 +407,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             Log.i(TAG, "read:system:EE:" + e.getMessage());
         }
         // KHANDAQ (0.2.56): toxcore's privacy state of a group it has not synced is not the group's; the stored one is.
-        final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.reach.connected, storedPrivacy);
+        final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.groupConnected, storedPrivacy);
         return new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left, systemCount);
     }
 
@@ -425,7 +425,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         shown = s;
         name.setText(s.group.title);
-        counts.setText(AirGroupPanel.headerText(this, s.group.reach));
+        counts.setText(AirGroupPanel.headerLine(this, s.group));
 
         final int role = roleWords(s.selfRole, s.group.right);
         roleSection.setVisibility(role == 0 ? View.GONE : View.VISIBLE);
@@ -633,19 +633,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final boolean searchable = searchOffered;
         search.setVisibility(searchable ? View.VISIBLE : View.GONE);
         final boolean writes = s.group.right == AirGroupModel.ComposeRight.WRITE;
-        final AirGroupModel.Reach reach = s.group.reach;
-        final String heading;
-        switch (reach.heading())
-        {
-            case SEEN:
-                heading = AirUi.localDigits(this, getString(R.string.air_group_members_seen_format, members.size()));
-                break;
-            case MEMBERS:
-            default:
-                heading = getString(writes ? R.string.air_group_who_gets_now : R.string.air_group_members);
-                break;
-        }
-        setText(membersHeading, heading);
+        setText(membersHeading, membersTitle(this, s.group, members.size(), writes));
 
         // KHANDAQ (inbox #105): the current members, then those not seen for a long time under a heading of their own.
         final String words = searchable ? query : "";
@@ -660,7 +648,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         else if (writes)
         {
-            note = noteText(reach);
+            note = noteText(this, s.group);
         }
         else
         {
@@ -701,18 +689,46 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
     }
 
-    /** The note over the members, for whoever may write: who gets a message now. */
-    private String noteText(final AirGroupModel.Reach reach)
+    /**
+     * The heading over the {@code count} members: in a public group the members this device has seen; else who gets a
+     * message now, to whoever may write. KHANDAQ (UX-1, NET-01): "Members" while our own node is not online, when
+     * nobody gets one, as on every client (docs/MEMBERS.md).
+     */
+    static String membersTitle(final Context context, final AirGroupPanel.Snapshot group, final int count,
+                               final boolean writes)
     {
+        switch (group.reach.heading())
+        {
+            case SEEN:
+                return AirUi.localDigits(context, context.getString(R.string.air_group_members_seen_format, count));
+            case MEMBERS:
+            default:
+                return context.getString(writes && AirConversationModel.nodeOnline(group.ownNode)
+                                         ? R.string.air_group_who_gets_now : R.string.air_group_members);
+        }
+    }
+
+    /**
+     * The note over the members, for whoever may write: who gets a message now. KHANDAQ (UX-1, NET-01): our own node
+     * first, in the words under the field of the chat (AirGroupPanel.showHint), as on iOS.
+     */
+    static String noteText(final Context context, final AirGroupPanel.Snapshot group)
+    {
+        final AirConversationModel.ComposeHint ownNode = AirConversationModel.ComposeHint.ownNode(group.ownNode);
+        if (ownNode != null)
+        {
+            return context.getString(AirChatPanel.ownNodeText(ownNode));
+        }
+        final AirGroupModel.Reach reach = group.reach;
         switch (reach.note())
         {
             case ONLINE:
-                return getString(R.string.air_group_who_gets_now_open_note_format, reach.online);
+                return context.getString(R.string.air_group_who_gets_now_open_note_format, reach.online);
             case ONLINE_OF:
-                return getString(R.string.air_group_who_gets_now_note_format, reach.online, reach.recipients());
+                return context.getString(R.string.air_group_who_gets_now_note_format, reach.online, reach.recipients());
             case HINT:
             default:
-                return AirGroupPanel.hintText(this, reach);
+                return AirGroupPanel.hintText(context, reach);
         }
     }
 

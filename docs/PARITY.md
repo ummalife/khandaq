@@ -122,7 +122,7 @@ and `?`.
 | SEC-05 | Notifications per space: off, no text, no sender name, normal | no | no | no | no | no | Task 18. Today one switch hides the text (NOT-02). |
 | SEC-06 | A forgotten PIN: the profile password, a recovery key, Erase everything | no | no | no | no | no | Task 18. |
 | SEC-07 | Auto-lock at once, after 1, 5, 15, 30 minutes or 1 hour, at screen off; a manual Lock | no | no | no | no | no | Task 18 S1. Android and iOS lock after an interval today, with the screen-only PIN of SEC-01 and lists of their own: Android at once, 1, 5, 30 minutes (1 minute by default), iOS at once, 30 seconds, 1, 2, 5 minutes (at once by default). The same list everywhere, and 1 minute for a first lock (DESIGN-spaces.md 13.1). |
-| NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | |
+| NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | While our own node is not online nobody is online anywhere, and a group's dossier heads its members "Members" ([MEMBERS.md](MEMBERS.md)). |
 | NET-02 | Proxy | yes | no | yes | yes | yes | iOS: wave 3. |
 | NET-06 | Restore default network settings | yes | yes | yes | yes | yes | Task 19C. iOS has one network setting, UDP: with UDP on, the default, the button says the settings are the defaults; with UDP off it asks and turns UDP on with the restart that applies it (it used to restart for nothing and show UDP off while it stayed on). The desktop sets UDP, IPv6, the local network and the proxy back. Android: next, with its network settings out of Advanced. Android since task 19C: Settings > Network > Restore default network settings, in the danger style, asks, then Tor, the own proxy with its address and Direct connections only go back to a new profile's values, taken at the next start as each of them is. |
 | SET-01 | Language, theme | yes | yes | yes | yes | yes | Light, dark and the system's. Authored themes, black and your own colours: APP-01, APP-02. Task 16, stage 2: the theme belongs to the profile, with the message font and the density of the list; the screens before a profile opens follow the system. The desktop does it (`test_settings`), iOS too (`AppearanceProfileTests`); Android keeps it for the device until its commit. Known gap on iOS: the PIN screen of a running session is drawn in the profile's theme, not the system's; it goes with the lock screen of task 18. |
@@ -941,3 +941,21 @@ release. Nothing is listed as tested without a run.
   and Enter erase nothing, and the press of a screen reader is asked once more), the tests of AirDialog and of the
   screens that use it, and the whole app built for Windows with STRICT_OPTIONS. Not used by hand: the hold with a
   mouse and a keyboard, and VoiceOver, Narrator or Orca on the erase, on macOS, Windows or Linux.
+- NET-01 on Android, a group's dossier while our own node is off, connecting or on a restricted network (UX-1, 4
+  December; head-and-field, "Our own node is off or connecting"; the rule of iOS above, after task 17): toxcore counts
+  a group connected, and its members online, for a while after the network goes, so a group's dossier said "9 members,
+  4 online now" under "No network" and drew its members online. A group is read with our node now
+  (AirGroupPanel.read): while our node is not online the group counts as not connected and nobody in it is online, you
+  neither, in its dossier, in a member's dossier and in the list of whom to ask alike, as iOS reads it
+  (AirGroupMembers.counts). The line under the group's name in its dossier says the state of our node in the words of
+  the Network screen, as the header of the chat does, and the note over the members, to whoever may write, says what
+  the line under the field says; the dossier reads the group again when our node changes (its poll). The privacy of
+  the group and the roles stay toxcore's word. The heading over the members of an invite-only group is "Members" then
+  to whoever may write too, as on the desktop: nobody gets a message now (the rule of every client, docs/MEMBERS.md;
+  iOS follows in a change of its own). Checked by the unit tests on the JVM, run twice: the words with the app's
+  strings (AirOwnNodeGroupDossierTest) and the wiring of the reading and the dossier read from the sources
+  (AirOwnNodeGroupDossierWiringTest, GroupMemberCountsWiringTest), with the tests of the header, the list and the
+  group's presence; red on the code before it, as failures of the two wiring tests (the test of the words calls what
+  that code does not have, so it is left out there); eight mutants that do not look at our node, each killed by a
+  failing test; the whole JVM suite once. Not used by hand: no emulator, no phone, no TalkBack. The desktop's group
+  dossier follows our node since presence and Send on the desktop (above).

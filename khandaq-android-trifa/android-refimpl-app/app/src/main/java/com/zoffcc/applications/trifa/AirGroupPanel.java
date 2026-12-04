@@ -115,9 +115,17 @@ final class AirGroupPanel
         /** In the order of the dossier, both parts. */
         final List<AirGroupModel.Member> members;
         final AirGroupModel.ComposeRight right;
+        /**
+         * KHANDAQ (UX-1, NET-01): our own node when the group was read. While it is not online the counts and the list
+         * have nobody online in them, and the dossier says its state in place of a count.
+         */
+        final AirModel.NetworkState ownNode;
+        /** toxcore's word on the group's connection, our node aside: whether its privacy state is the group's. */
+        final boolean groupConnected;
 
         Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
-                 final AirGroupModel.ComposeRight right)
+                 final AirGroupModel.ComposeRight right, final AirModel.NetworkState ownNode,
+                 final boolean groupConnected)
         {
             this.groupId = groupId;
             this.title = title;
@@ -125,6 +133,8 @@ final class AirGroupPanel
             this.reach = counts.reach;
             this.members = counts.members();
             this.right = right;
+            this.ownNode = ownNode;
+            this.groupConnected = groupConnected;
         }
     }
 
@@ -369,12 +379,19 @@ final class AirGroupPanel
         // KHANDAQ (inbox #81): the contacts behind members, read here so that the first look has their photos.
         AirMemberContacts.readNow(groupId);
 
+        // KHANDAQ (UX-1, NET-01): toxcore counts a group connected, and its members online, for a while after the network
+        // goes. While our own node is not online none of that is known: the group counts as not connected and nobody
+        // in it, you neither, is online, in its header, its dossier, a member's dossier and the list of whom to ask
+        // alike (as iOS, AirGroupMembers.counts). What toxcore says of the group's privacy and roles stays its word.
+        final AirModel.NetworkState ownNode = AirNetworkActivity.stateNow();
+        final boolean presenceKnown = connected && AirConversationModel.nodeOnline(ownNode);
         final GroupMemberCounts counts = GroupMemberCounts.of(
-                AirGroupModel.privacyToShow(toxPrivacy, connected, HelperGroup.stored_group_privacy(groupId)), connected,
-                System.currentTimeMillis(), self, live, known, read.gone, read.own_previous, read.peer_count);
+                AirGroupModel.privacyToShow(toxPrivacy, connected, HelperGroup.stored_group_privacy(groupId)),
+                presenceKnown, System.currentTimeMillis(), self, live, known, read.gone, read.own_previous,
+                read.peer_count);
         final AirGroupModel.ComposeRight right = selfRole < 0 ? AirGroupModel.ComposeRight.WRITE
                                                               : AirGroupModel.ComposeRight.make(selfRole, voice);
-        return new Snapshot(groupId, title, counts, right);
+        return new Snapshot(groupId, title, counts, right, ownNode, connected);
     }
 
     /** The group's name as the panel shows it: toxcore's title, else the stored one, else the start of its ID. */
@@ -606,6 +623,16 @@ final class AirGroupPanel
             default:
                 return context.getString(R.string.air_group_header_format, members, reach.online);
         }
+    }
+
+    /**
+     * KHANDAQ (UX-1, NET-01): the line under the name of a group in its dossier: the state of our own node in the words
+     * of the Network screen while it is not online, as the chat's header says it (show), else the count.
+     */
+    static String headerLine(final Context context, final Snapshot s)
+    {
+        return AirConversationModel.nodeOnline(s.ownNode) ? headerText(context, s.reach)
+                                                          : context.getString(AirNetworkActivity.titleOf(s.ownNode));
     }
 
     /**

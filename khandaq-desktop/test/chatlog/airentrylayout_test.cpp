@@ -366,6 +366,7 @@ private slots:
     void aFileEntryKeepsClearOfTheMeta();
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
     void aCaptionStandsInThePhotosRun();
+    void aPhotoWeSendShowsWholeAtTheFootOfTheLog();
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void anEntryWhoseAuthorNothingProvedNamesNobody();
     void anEntryShownTakesTheNameItsAuthorHasNow();
@@ -2331,6 +2332,75 @@ void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
     }
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief Inbox #125 (Windows 0.2.98): only the top of a photo we sent stood over the field. A
+ * photo we send shows whole at the foot of the log once its picture is read, which makes its entry
+ * taller after the log went to its end.
+ */
+void TestAirEntryLayout::aPhotoWeSendShowsWholeAtTheFootOfTheLog()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    uint8_t bytes[ToxPk::size];
+    std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x11});
+    const ToxPk amina(bytes);
+    const ToxPk self = core->getSelfPublicKey();
+    FriendList friends;
+    GroupList groups;
+    friends.addFriend(1, amina, *settings)->setName(QStringLiteral("Amina"));
+    SessionChatLog log(*core, friends, groups);
+    for (int i = 0; i < 30; ++i) {
+        Message message;
+        message.content = QStringLiteral("Line %1 of what came before the photo").arg(i);
+        message.isAction = false;
+        message.timestamp = QDateTime::currentDateTime().addSecs(i - 60);
+        log.onMessageReceived(i % 2 ? self : amina, message);
+    }
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Person);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QScrollBar* const bar = transcript.verticalScrollBar();
+    QTRY_VERIFY_WITH_TIMEOUT(bar->maximum() > 0 && bar->value() == bar->maximum(), 5000);
+
+    const QString path = dir.filePath(QStringLiteral("IMG_0125.png"));
+    QImage picture(1200, 900, QImage::Format_RGB32);
+    picture.fill(QColor(0x1f, 0x2a, 0x55));
+    QVERIFY2(picture.save(path), qPrintable(path));
+    ToxFile file(7, 1, QFileInfo(path).fileName(), path,
+                 static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::SENDING);
+    log.onFileUpdated(self, file);
+    file.status = ToxFile::TRANSMITTING;
+    log.onFileUpdated(self, file);
+
+    const auto photoLine = [&transcript]() -> ChatLine::Ptr {
+        const std::vector<ChatLine::Ptr> lines = transcript.spokenLines();
+        return lines.empty() ? ChatLine::Ptr() : lines.back();
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(photoLine() && photoLine()->isOwn(), 5000);
+    const auto foot = [&transcript]() {
+        return transcript.mapToScene(QPoint(0, transcript.viewport()->height())).y();
+    };
+    // The picture is read off the window's thread once the entry is drawn; then it is as tall as
+    // the photo, and the whole of it stands in view.
+    QTRY_VERIFY_WITH_TIMEOUT(photoLine()->sceneBoundingRect().height() > 150, 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(photoLine()->sceneBoundingRect().bottom() <= foot() + 0.5, 3000);
+    QCOMPARE(bar->value(), bar->maximum());
+    QVERIFY2(photoLine()->sceneBoundingRect().bottom() <= foot() + 0.5,
+             qPrintable(QStringLiteral("photo %1..%2, view ends at %3")
+                            .arg(photoLine()->sceneBoundingRect().top())
+                            .arg(photoLine()->sceneBoundingRect().bottom())
+                            .arg(foot())));
 }
 
 /**

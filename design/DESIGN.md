@@ -2357,9 +2357,10 @@ repository.
 
 Plex Sans with Plex Sans Arabic stays the default: already in every client, one design across Latin, Cyrillic
 and Arabic, every Quranic mark, tabular digits. For Arabic a person may choose "System" (0 bytes) or "Naskh" (Noto
-Naskh Arabic, Regular and SemiBold, 309 KB on iOS and the desktop; on Android the system's own Noto Naskh Arabic,
-0 bytes). Naskh applies to message text, where religious text is read; the interface stays Plex. CJK, Indic,
-Thai and other scripts stay the system's: their fonts weigh 5 to 20 MB.
+Naskh Arabic, Regular and SemiBold, 309 KB, in every client; Android too since 05.12.2026: AOSP falls back to Noto
+Naskh Arabic, but a maker's build has its own Arabic face, so the system's is not Naskh there). Naskh applies to
+message text, where religious text is read; the interface stays Plex. CJK, Indic, Thai and other scripts stay the
+system's: their fonts weigh 5 to 20 MB.
 
 **The face of a character is chosen by its script, not by the interface language.** It is the first face of the
 chain that has the character (`cascade` in `tokens.json`, the table "Font cascade" under Tokens); the interface
@@ -2448,7 +2449,12 @@ Chats (03.12.2026).
   starts Compact, one without the key reads as Regular. A row is at least `KqTypeScale.rowPx` of its token at the
   scale the system's text size gives the body text (68 or 56 dp at the usual size), its tile `tile-phone` in both; the
   compact one keeps 6 dp over and under its lines (`AirAdapter.showDensity`). The list draws itself again when it
-  comes back after a choice.
+  comes back after a choice. "Font per script" sets `type.families` (Latin and Cyrillic Plex or System, Arabic Plex,
+  Naskh or System, each named in full by TalkBack): message text takes them (`KqType.messageFace`, `messageScripted`);
+  names, quotes and our own words stay Plex. The app carries Noto Naskh Arabic, the files of iOS and the desktop
+  (`build.py` copies a font of `cascade.optional` that names Android into `res/font`); "System" is the system's
+  fallback, the maker's own Arabic face. With the system's Latin the view takes the system's interface face (no custom
+  fallback can put it first) and the runs of Arabic script a span of the face chosen for Arabic, on every version.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: the pixel size of a chosen font
   becomes the nearest message size (by Sizes, against 14.5 px at M), and its family is dropped by design, whatever
@@ -2562,7 +2568,7 @@ appearance. SET-01 and SET-02 point to them.
   `focus`) are never set by anybody; primary buttons stay ink; the contrast and separation rules hold the accent
   wherever it is drawn.
 - **Six themes** with these names: Air, Sand, Emerald, Ink, Rose, High contrast.
-- **Naskh** for Arabic, by choice: Noto Naskh Arabic 2.021 on iOS and the desktop, the system's on Android.
+- **Naskh** for Arabic, by choice: Noto Naskh Arabic 2.021 in every client (Android since 05.12.2026).
   Five more fonts were downloaded only to be measured (the table above).
 - **Sync:** the file, the QR code and the backup section now; automatic sync between your own devices later.
 
@@ -2707,8 +2713,8 @@ Offered by choice (`cascade.optional`), checked against the sha256 in `tokens.js
 
 | Family | File | PostScript name | Weight | Bytes | Clients |
 | --- | --- | --- | --- | --- | --- |
-| naskh | `NotoNaskhArabic-Regular.ttf` | `NotoNaskhArabic-Regular` | 400 | 158580 | ios, desktop |
-| naskh | `NotoNaskhArabic-SemiBold.ttf` | `NotoNaskhArabic-SemiBold` | 600 | 157868 | ios, desktop |
+| naskh | `NotoNaskhArabic-Regular.ttf` | `NotoNaskhArabic-Regular` | 400 | 158580 | ios, desktop, android |
+| naskh | `NotoNaskhArabic-SemiBold.ttf` | `NotoNaskhArabic-SemiBold` | 600 | 157868 | ios, desktop, android |
 
 ### Themes
 

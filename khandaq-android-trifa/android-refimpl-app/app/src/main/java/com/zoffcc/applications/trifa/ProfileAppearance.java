@@ -136,9 +136,24 @@ final class ProfileAppearance
         return document == null ? AppearanceDocument.DENSITY_REGULAR : document.density();
     }
 
+    /** The face of Latin and Cyrillic in people's words: plex or system; Plex before a profile opens. */
+    @NonNull
+    static synchronized String latin()
+    {
+        return document == null ? AppearanceDocument.FACE_PLEX : document.latin();
+    }
+
+    /** The face of Arabic in people's words: plex, naskh or system; Plex before a profile opens. */
+    @NonNull
+    static synchronized String arabic()
+    {
+        return document == null ? AppearanceDocument.FACE_PLEX : document.arabic();
+    }
+
     /**
-     * How many times the chat list was chosen, or a profile opened or closed, in this process: a screen made before a choice draws
-     * itself again when it comes back (AirFragment, the conversations).
+     * How many times a profile opened or closed, or the chat list or the faces were chosen, in this process: the
+     * list made before a choice binds its rows again when it comes back (AirFragment). Message text takes the faces
+     * on every bind (AirTranscript.bodySize).
      */
     static synchronized int generation()
     {
@@ -155,6 +170,21 @@ final class ProfileAppearance
                 return;
             }
             document.setDensity(density);
+            keep();
+        }
+    }
+
+    /** A choice of the faces per script, written into the open profile. */
+    static void chooseFaces(@NonNull final String latin, @NonNull final String arabic)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null
+                || (document.latin().equals(latin) && document.arabic().equals(arabic)))
+            {
+                return;
+            }
+            document.setFaces(latin, arabic);
             keep();
         }
     }

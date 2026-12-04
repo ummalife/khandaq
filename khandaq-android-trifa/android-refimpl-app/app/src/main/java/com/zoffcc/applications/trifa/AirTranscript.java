@@ -291,7 +291,7 @@ final class AirTranscript
         final Context context = text.getContext();
         final int ink = AirUi.color(context, R.color.kq_ink);
         TextViewCompat.setTextAppearance(text, R.style.TextAppearance_KQ_Body);
-        KqType.apply(text, KqType.REGULAR);
+        KqType.applyMessage(text, KqType.REGULAR);
         text.setIncludeFontPadding(false);
         text.setPadding(0, 0, 0, 0);
         text.setLetterSpacing(0f);
@@ -314,6 +314,9 @@ final class AirTranscript
      */
     static void bodySize(final EmojiTextViewLinks text, @Nullable final CharSequence emojiProbe)
     {
+        // KHANDAQ (task 16, stage 4): the faces the profile chose, on every bind, so a list bound after a choice
+        // shows it; the same choice is the same typeface and lays nothing out again.
+        KqType.applyMessage(text, KqType.REGULAR);
         textSize(text, R.dimen.kq_text_body, R.dimen.kq_line_body);
         ChatBubbleUiHelper.configure_message_emoji_size(text, emojiProbe, PREF__global_font_size, false);
     }

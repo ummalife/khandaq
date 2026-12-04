@@ -58,7 +58,8 @@ public class SettingsLicensesTest
     {
         final String list = read(LIST);
         for (final String part : new String[]{"c-toxcore", "libsodium", "Opus", "libvpx", "FFmpeg", "x264", "WebRTC",
-                                              "SQLCipher", "IBM Plex", "Kenney"})
+                                              "SQLCipher", "IBM Plex", "Noto Naskh Arabic",
+                                              "Copyright 2022 The Noto Project Authors", "Kenney"})
         {
             assertTrue(part, list.contains(part));
         }

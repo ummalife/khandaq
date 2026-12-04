@@ -231,6 +231,16 @@
     <string name="air_settings_chat_list">Список чатов</string>
     <string name="air_chat_list_regular">Обычный</string>
     <string name="air_chat_list_compact">Компактный</string>
+    <!-- Task 16, stage 4: the faces of message text per script (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_font_per_script">Шрифт для письменности</string>
+    <string name="air_font_latin">Латиница и кириллица</string>
+    <string name="air_font_arabic">Арабское письмо</string>
+    <string name="air_font_plex">Plex</string>
+    <string name="air_font_naskh">Насх</string>
+    <string name="air_font_system">Системный</string>
+    <string name="air_font_plex_spoken">IBM Plex</string>
+    <string name="air_font_naskh_spoken">Noto Naskh</string>
+    <string name="air_font_system_spoken">Системный шрифт</string>
     <string name="air_settings_notifications">Уведомления</string>
     <string name="air_settings_transfer">Перенос профиля</string>
     <string name="air_settings_network">Сеть</string>

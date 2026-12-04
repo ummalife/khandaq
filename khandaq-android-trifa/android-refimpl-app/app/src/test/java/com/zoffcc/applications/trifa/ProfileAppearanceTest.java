@@ -202,6 +202,47 @@ public class ProfileAppearanceTest
     }
 
     @Test
+    public void the_faces_per_script_go_into_the_profile_and_what_a_newer_version_wrote_stays() throws Exception
+    {
+        assertEquals("before a profile opens", AppearanceDocument.FACE_PLEX, ProfileAppearance.latin());
+        assertEquals(AppearanceDocument.FACE_PLEX, ProfileAppearance.arabic());
+        final String newer = "{\"format\":\"khandaq-appearance\",\"version\":2,\"type\":{\"message\":1.25,"
+                             + "\"families\":{\"latin\":\"plex\",\"arabic\":\"kufi\",\"cjk\":\"system\"}}}";
+        final Row row = new Row(newer);
+        ProfileAppearance.open(row, null, false);
+        assertEquals("a face not known here reads as Plex", AppearanceDocument.FACE_PLEX, ProfileAppearance.arabic());
+        final int generation = ProfileAppearance.generation();
+        ProfileAppearance.chooseFaces(AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_PLEX);
+        assertEquals("reads as what is kept: nothing written", newer, row.json);
+        assertEquals(generation, ProfileAppearance.generation());
+
+        ProfileAppearance.chooseFaces(AppearanceDocument.FACE_SYSTEM, AppearanceDocument.FACE_NASKH);
+        assertTrue("message text is drawn again", ProfileAppearance.generation() > generation);
+        final JSONObject type = new JSONObject(row.json).getJSONObject("type");
+        assertEquals(1.25, type.getDouble("message"), 0d);
+        final JSONObject families = type.getJSONObject("families");
+        assertEquals("system", families.getString("latin"));
+        assertEquals("naskh", families.getString("arabic"));
+        assertEquals("system", families.getString("cjk"));
+        assertEquals(2, new JSONObject(row.json).getInt("version"));
+        ProfileAppearance.close();
+
+        ProfileAppearance.open(row, null, false);
+        assertEquals(AppearanceDocument.FACE_SYSTEM, ProfileAppearance.latin());
+        assertEquals(AppearanceDocument.FACE_NASKH, ProfileAppearance.arabic());
+        ProfileAppearance.close();
+
+        final Row made = new Row(null);
+        ProfileAppearance.open(made, null, true);
+        assertEquals("a new profile: Plex for both", AppearanceDocument.FACE_PLEX, ProfileAppearance.latin());
+        assertEquals(AppearanceDocument.FACE_PLEX, ProfileAppearance.arabic());
+        assertFalse(made.json, new JSONObject(made.json).has("type"));
+        ProfileAppearance.chooseFaces(AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_SYSTEM);
+        assertEquals("system", new JSONObject(made.json).getJSONObject("type").getJSONObject("families")
+                                                        .getString("arabic"));
+    }
+
+    @Test
     public void what_a_newer_version_wrote_is_kept() throws Exception
     {
         final String newer = "{\"format\":\"khandaq-appearance\",\"version\":3,\"mode\":\"dusk\",\"theme\":\"sand\","

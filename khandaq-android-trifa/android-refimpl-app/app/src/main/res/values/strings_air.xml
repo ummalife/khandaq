@@ -218,6 +218,16 @@
     <string name="air_settings_chat_list">Chat list</string>
     <string name="air_chat_list_regular">Regular</string>
     <string name="air_chat_list_compact">Compact</string>
+    <!-- Task 16, stage 4: the faces of message text per script (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_font_per_script">Font per script</string>
+    <string name="air_font_latin">Latin and Cyrillic</string>
+    <string name="air_font_arabic">Arabic</string>
+    <string name="air_font_plex">Plex</string>
+    <string name="air_font_naskh">Naskh</string>
+    <string name="air_font_system">System</string>
+    <string name="air_font_plex_spoken">IBM Plex</string>
+    <string name="air_font_naskh_spoken">Noto Naskh</string>
+    <string name="air_font_system_spoken">System font</string>
     <string name="air_settings_notifications">Notifications</string>
     <string name="air_settings_transfer">Profile transfer</string>
     <string name="air_settings_network">Network</string>

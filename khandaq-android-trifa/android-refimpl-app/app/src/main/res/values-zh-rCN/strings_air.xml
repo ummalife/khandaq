@@ -210,6 +210,16 @@
     <string name="air_settings_chat_list">聊天列表</string>
     <string name="air_chat_list_regular">标准</string>
     <string name="air_chat_list_compact">紧凑</string>
+    <!-- Task 16, stage 4: the faces of message text per script (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_font_per_script">按文字设置字体</string>
+    <string name="air_font_latin">拉丁文和西里尔文</string>
+    <string name="air_font_arabic">阿拉伯文</string>
+    <string name="air_font_plex">Plex</string>
+    <string name="air_font_naskh">Naskh</string>
+    <string name="air_font_system">系统</string>
+    <string name="air_font_plex_spoken">IBM Plex</string>
+    <string name="air_font_naskh_spoken">Noto Naskh</string>
+    <string name="air_font_system_spoken">系统字体</string>
     <string name="air_settings_notifications">通知</string>
     <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>

@@ -52,6 +52,10 @@ public class SettingsTabFragment extends Fragment
     /** The densities of the chat list in the order of its segment: Regular, Compact. */
     private static final String[] CHAT_LIST_VALUES = {AppearanceDocument.DENSITY_REGULAR,
                                                       AppearanceDocument.DENSITY_COMPACT};
+    /** The faces per script in the order of their segments. */
+    private static final String[] LATIN_FACES = {AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_SYSTEM};
+    private static final String[] ARABIC_FACES = {AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_NASKH,
+                                                  AppearanceDocument.FACE_SYSTEM};
 
     /** KHANDAQ (task 19C, G-28): where the open section is kept while the activity is rebuilt. */
     private static final String STATE_SECTION = "kq_settings_section";
@@ -282,6 +286,8 @@ public class SettingsTabFragment extends Fragment
             case APPEARANCE:
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs),
                                                                                      chatListRow(context)));
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_font_per_script), null,
+                                        AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context)));
                 break;
             case NOTIFICATIONS:
                 addNotificationRows(context, prefs);
@@ -708,6 +714,67 @@ public class SettingsTabFragment extends Fragment
                           SettingsTabFragment::pickChatList);
     }
 
+    /**
+     * KHANDAQ (task 16, stage 4): the face of Latin and Cyrillic in message text, Plex or the system's
+     * (design/DESIGN.md "Font settings"); TalkBack names each in full.
+     */
+    static View latinFaceRow(final Context context)
+    {
+        final CharSequence[] labels = {context.getString(R.string.air_font_plex),
+                                       context.getString(R.string.air_font_system)};
+        final CharSequence[] spoken = {context.getString(R.string.air_font_plex_spoken),
+                                       context.getString(R.string.air_font_system_spoken)};
+        return segmentRow(context, context.getString(R.string.air_font_latin), labels, spoken, latinIndex(),
+                          SettingsTabFragment::pickLatin);
+    }
+
+    /** The face of Arabic in message text: Plex, Naskh (the app's Noto Naskh Arabic) or the system's. */
+    static View arabicFaceRow(final Context context)
+    {
+        final CharSequence[] labels = {context.getString(R.string.air_font_plex),
+                                       context.getString(R.string.air_font_naskh),
+                                       context.getString(R.string.air_font_system)};
+        final CharSequence[] spoken = {context.getString(R.string.air_font_plex_spoken),
+                                       context.getString(R.string.air_font_naskh_spoken),
+                                       context.getString(R.string.air_font_system_spoken)};
+        return segmentRow(context, context.getString(R.string.air_font_arabic), labels, spoken, arabicIndex(),
+                          SettingsTabFragment::pickArabic);
+    }
+
+    /** The segment of the open profile's face for Latin: 0 Plex, 1 System. */
+    static int latinIndex()
+    {
+        return indexOf(LATIN_FACES, ProfileAppearance.latin());
+    }
+
+    /** The segment of the open profile's face for Arabic: 0 Plex, 1 Naskh, 2 System. */
+    static int arabicIndex()
+    {
+        return indexOf(ARABIC_FACES, ProfileAppearance.arabic());
+    }
+
+    static void pickLatin(final int index)
+    {
+        ProfileAppearance.chooseFaces(LATIN_FACES[index], ProfileAppearance.arabic());
+    }
+
+    static void pickArabic(final int index)
+    {
+        ProfileAppearance.chooseFaces(ProfileAppearance.latin(), ARABIC_FACES[index]);
+    }
+
+    private static int indexOf(final String[] values, final String value)
+    {
+        for (int i = 0; i < values.length; i++)
+        {
+            if (values[i].equals(value))
+            {
+                return i;
+            }
+        }
+        return 0;
+    }
+
     /** The segment of the open profile's chat list: 0 Regular, 1 Compact. */
     static int chatListIndex()
     {
@@ -726,6 +793,14 @@ public class SettingsTabFragment extends Fragment
     static View segmentRow(final Context context, final CharSequence name, final CharSequence[] labels,
                            final int selected, final AirScreenKit.SegmentListener listener)
     {
+        return segmentRow(context, name, labels, labels, selected, listener);
+    }
+
+    /** A choice of Appearance whose answers TalkBack says in other words than it shows. */
+    static View segmentRow(final Context context, final CharSequence name, final CharSequence[] labels,
+                           final CharSequence[] spoken, final int selected,
+                           final AirScreenKit.SegmentListener listener)
+    {
         final Resources res = context.getResources();
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -736,7 +811,7 @@ public class SettingsTabFragment extends Fragment
         title.setText(name);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(title, AirScreenKit.matchWidth());
-        final LinearLayout segment = AirScreenKit.segment(context, name, labels, selected, index -> {
+        final LinearLayout segment = AirScreenKit.segment(context, name, labels, spoken, selected, index -> {
             if (Callstate.state == 0)
             {
                 listener.onSegmentPicked(index);

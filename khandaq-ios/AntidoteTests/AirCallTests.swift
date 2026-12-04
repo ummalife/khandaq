@@ -121,21 +121,6 @@ class AirCallTests: XCTestCase {
 }
 
 /**
- KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, first the one it can give. iOS has no plain 960x540
- preset, so the first is the iFrame 960x540, then the 1280x720 the front camera had before, then 640x480. The list is
- built in the simulator too, so a preset iOS does not have stops this test build, not only the release archive.
- */
-class CapturePresetTests: XCTestCase {
-    func testACameraIsAskedFor960x540FirstThen1280x720Then640x480() {
-        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), [
-            AVCaptureSession.Preset.iFrame960x540.rawValue,
-            AVCaptureSession.Preset.hd1280x720.rawValue,
-            AVCaptureSession.Preset.vga640x480.rawValue,
-        ])
-    }
-}
-
-/**
  KHANDAQ (calls, 27.11): the rate a call sends its video at. It was a fixed 4000 kbit/s that no loss report changed;
  it starts low now, goes down at once to toxav's suggestion when the other side loses a tenth or more of the call,
  not again while the reports still describe the rate before, and climbs back by a tenth after a quiet spell.

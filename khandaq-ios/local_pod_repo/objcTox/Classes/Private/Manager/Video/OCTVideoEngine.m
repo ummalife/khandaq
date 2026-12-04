@@ -183,23 +183,36 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     return YES;
 }
 
-// KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, first the one it can give. iOS has no plain 960x540
-// preset: AVCaptureSessionPreset960x540 is macOS only, and the device build did not compile with it. The iOS 960x540
-// is the iFrame preset, which the video data output gets at 960x540 as well. A camera without it keeps the 1280x720
-// the front camera had before, then 640x480. Outside the #if below on purpose: the simulator build, the one the tests
-// run on, compiles these names too, so a name iOS does not have stops the tests and not only the release archive.
+// KHANDAQ (calls, VI3 and F4 of docs/DESIGN-call-quality.md): the sizes a call's camera is asked for, first the one it
+// can give: Camera resolution of Settings > Calls, as on Android and the desktop, Standard 640x480 by default or HD
+// 1280x720, each with the other after it for a camera without it. It was the iFrame 960x540 first, with no row; one
+// Standard on every client was chosen (F4), the cap of 1200 kbit/s keeping 640x480 at 30 fps clear. Outside the
+// #if below on purpose: the simulator build, the one the tests run on, compiles these names too, so a name iOS does not
+// have stops the tests and not only the release archive.
+static NSString *const kOCTCallVideoResolutionKey = @"KhandaqCallVideoResolution";
+static NSString *const kOCTCallVideoResolutionHD = @"hd";
+
 + (NSArray<AVCaptureSessionPreset> *)capturePresetsInOrder
 {
-    return @[AVCaptureSessionPresetiFrame960x540, AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
+    NSString *resolution = [[NSUserDefaults standardUserDefaults] stringForKey:kOCTCallVideoResolutionKey];
+    return [self capturePresetsInOrderForHD:[resolution isEqualToString:kOCTCallVideoResolutionHD]];
+}
+
++ (NSArray<AVCaptureSessionPreset> *)capturePresetsInOrderForHD:(BOOL)hd
+{
+    if (hd) {
+        return @[AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
+    }
+    return @[AVCaptureSessionPreset640x480, AVCaptureSessionPreset1280x720];
 }
 
 - (void)applyCapturePresetForPosition:(AVCaptureDevicePosition)position
 {
 #if ! TARGET_OS_SIMULATOR
-    // KHANDAQ (calls, 27.11): both cameras send 960x540; the back one sent 1920x1080 and the front one 1280x720.
-    // A call sends its video at 150 to 1200 kbit/s (OCTVideoBitRateAdapter), and at those rates the smaller picture
-    // is the clearer one: measured offline with this VP8 encoder, 600 kbit/s give quantizer 26 at 960x540 and 31 at
-    // 1280x720, 300 kbit/s 37 against 50. The picture keeps its 16:9.
+    // KHANDAQ (calls, 27.11): both cameras send the same size; the back one sent 1920x1080 and the front one
+    // 1280x720. A call sends its video at 150 to 1200 kbit/s (OCTVideoBitRateAdapter), and at those rates the smaller
+    // picture is the clearer one: measured offline with this VP8 encoder, 600 kbit/s give quantizer 26 at 960x540 and
+    // 31 at 1280x720, 300 kbit/s 37 against 50. Since CALL-05 the size is Settings > Calls, Standard by default.
     for (AVCaptureSessionPreset preset in [OCTVideoEngine capturePresetsInOrder]) {
         if ([self.captureSession canSetSessionPreset:preset]) {
             self.captureSession.sessionPreset = preset;

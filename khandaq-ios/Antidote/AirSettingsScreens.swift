@@ -446,23 +446,104 @@ final class AirDataStorageController: AirScrollController {
     }
 }
 
-/// Settings > Calls (task 19C, SET-06): the call audio engine, as Android and the desktop keep their call settings in
-/// a section of their own; it stood under Network.
+/// Settings > Calls (task 19C, SET-06; CALL-05 of docs/DESIGN-call-quality.md): the rows every client has, where iOS
+/// allows them: Audio quality, Echo and noise reduction (Apple's voice processing, which does both and
+/// cannot drop the noise reduction alone), Automatic microphone level, Camera resolution. objcTox reads each as a call
+/// starts, so a change takes effect at the next call.
 final class AirCallsController: AirScrollController {
     /// KHANDAQ (#112/#166): escape hatch for the VoiceProcessingIO call-audio engine, read by OCTAudioEngine.
     static let callAudioVPIODisabledKey = "KhandaqCallAudioVPIODisabled"
+    /// The unit's AGC, read by OCTAudioEngine (kOCTCallAudioAGCDisabledKey).
+    static let callAudioAGCDisabledKey = "KhandaqCallAudioAGCDisabled"
+    /// Audio quality in kbit/s, read by OCTSubmanagerCallsImpl (kOCTCallAudioBitRateKey); 64 when none is chosen.
+    static let callAudioBitRateKey = "KhandaqCallAudioBitRate"
+    /// "hd" or Standard, read by OCTVideoEngine (kOCTCallVideoResolutionKey).
+    static let callVideoResolutionKey = "KhandaqCallVideoResolution"
+    static let audioQualities: [(kbps: Int, key: String, name: String)] = [
+        (64, "settings_call_quality_high", "high"),
+        (32, "settings_call_quality_medium", "medium"),
+        (16, "settings_call_quality_low", "low"),
+    ]
+
+    var defaults = UserDefaults.standard
+    private(set) var qualityRows: [(kbps: Int, row: AirChoiceRow)] = []
+    private(set) var cameraRows: [(hd: Bool, row: AirChoiceRow)] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "air_settings_calls")
         view.accessibilityIdentifier = "settings.calls.screen"
-        let callAudio = AirSettingRow.toggle(title: String(localized: "settings_call_audio_vpio"),
-                                             isOn: !UserDefaults.standard.bool(forKey: AirCallsController.callAudioVPIODisabledKey),
-                                             identifier: "settings.call-audio") { on in
-            // Takes effect on the next call: the engine reads the flag when call audio starts.
-            UserDefaults.standard.set(!on, forKey: AirCallsController.callAudioVPIODisabledKey)
+        qualityRows = AirCallsController.audioQualities.map { quality in
+            let row = AirChoiceRow(title: String(localized: quality.key))
+            row.accessibilityIdentifier = "settings.call-quality.\(quality.name)"
+            row.addTarget(self, action: #selector(qualityTapped(_:)), for: .touchUpInside)
+            return (kbps: quality.kbps, row: row)
         }
-        addSection(nil, rows: [callAudio])
+        addSection(String(localized: "settings_call_quality"), rows: qualityRows.map { $0.row },
+                   note: String(localized: "settings_call_quality_note"))
+        let callAudio = AirSettingRow.toggle(title: String(localized: "settings_call_audio_vpio"),
+                                             detail: String(localized: "settings_call_audio_vpio_detail"),
+                                             isOn: !defaults.bool(forKey: AirCallsController.callAudioVPIODisabledKey),
+                                             identifier: "settings.call-audio") { [weak self] on in
+            // Takes effect on the next call: the engine reads the flag when call audio starts.
+            self?.defaults.set(!on, forKey: AirCallsController.callAudioVPIODisabledKey)
+        }
+        let level = AirSettingRow.toggle(title: String(localized: "settings_call_agc"),
+                                         detail: String(localized: "settings_call_agc_detail"),
+                                         isOn: !defaults.bool(forKey: AirCallsController.callAudioAGCDisabledKey),
+                                         identifier: "settings.call-level") { [weak self] on in
+            self?.defaults.set(!on, forKey: AirCallsController.callAudioAGCDisabledKey)
+        }
+        addSection(nil, rows: [callAudio, level])
+        cameraRows = [(false, "settings_call_camera_standard", "standard"), (true, "settings_call_camera_hd", "hd")]
+            .map { hd, key, name in
+                let row = AirChoiceRow(title: String(localized: key))
+                row.accessibilityIdentifier = "settings.call-camera.\(name)"
+                row.addTarget(self, action: #selector(cameraTapped(_:)), for: .touchUpInside)
+                return (hd: hd, row: row)
+            }
+        addSection(String(localized: "settings_call_camera"), rows: cameraRows.map { $0.row },
+                   note: String(localized: "settings_call_camera_note"))
+        markChoices()
+    }
+
+    /// The audio quality chosen, as objcTox reads it (OCTSubmanagerCallsImpl.callAudioBitRate): High 64 until another
+    /// is picked.
+    var audioQuality: Int {
+        let chosen = defaults.integer(forKey: AirCallsController.callAudioBitRateKey)
+        if chosen == 0 || chosen >= 48 {
+            return 64
+        }
+        return chosen >= 24 ? 32 : 16
+    }
+
+    var cameraIsHD: Bool {
+        return defaults.string(forKey: AirCallsController.callVideoResolutionKey) == "hd"
+    }
+
+    @objc private func qualityTapped(_ sender: AirChoiceRow) {
+        guard let picked = qualityRows.first(where: { $0.row === sender }) else {
+            return
+        }
+        defaults.set(picked.kbps, forKey: AirCallsController.callAudioBitRateKey)
+        markChoices()
+    }
+
+    @objc private func cameraTapped(_ sender: AirChoiceRow) {
+        guard let picked = cameraRows.first(where: { $0.row === sender }) else {
+            return
+        }
+        defaults.set(picked.hd ? "hd" : "standard", forKey: AirCallsController.callVideoResolutionKey)
+        markChoices()
+    }
+
+    private func markChoices() {
+        for item in qualityRows {
+            item.row.isSelected = item.kbps == audioQuality
+        }
+        for item in cameraRows {
+            item.row.isSelected = item.hd == cameraIsHD
+        }
     }
 }
 

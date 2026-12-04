@@ -24,4 +24,10 @@
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 
+/**
+ * KHANDAQ (calls, CALL-05): the audio bit rate a call starts with, from Audio quality of Settings > Calls
+ * (NSUserDefaults KhandaqCallAudioBitRate): 64, 32 or 16 kbit/s, 64 when none is chosen.
+ */
++ (OCTToxAVAudioBitRate)callAudioBitRate;
+
 @end

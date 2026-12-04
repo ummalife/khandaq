@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import AVFoundation
 import XCTest
 @testable import Antidote
 
@@ -820,6 +821,111 @@ class AirSettingsTests: XCTestCase {
         segment.setNeedsLayout()
         segment.layoutIfNeeded()
         return segment
+    }
+}
+
+/**
+ KHANDAQ (calls, CALL-05, docs/DESIGN-call-quality.md): Settings > Calls has the rows every client has where iOS allows
+ them, and objcTox starts a call as they say. The screen writes into a defaults of the test; objcTox reads the standard
+ defaults, whose keys the tests set and put back.
+ */
+class CallSettingsTests: XCTestCase {
+    private let keys = [AirCallsController.callAudioBitRateKey, AirCallsController.callAudioAGCDisabledKey,
+                        AirCallsController.callVideoResolutionKey, AirCallsController.callAudioVPIODisabledKey]
+    private var saved: [String: Any] = [:]
+    private var suite: UserDefaults!
+    private let suiteName = "khandaq.tests.call-settings"
+
+    override func setUp() {
+        super.setUp()
+        for key in keys {
+            saved[key] = UserDefaults.standard.object(forKey: key)
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        suite = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        for key in keys {
+            if let value = saved[key] {
+                UserDefaults.standard.set(value, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    private func screen() -> AirCallsController {
+        let controller = AirCallsController()
+        controller.defaults = suite
+        controller.loadViewIfNeeded()
+        return controller
+    }
+
+    /// The rows in their order: Audio quality, echo and noise, the level, Camera resolution; High and Standard first.
+    func testTheCallsScreenHasTheRowsOfEveryClient() throws {
+        let controller = screen()
+        let ids = controller.view.allSubviews.compactMap { $0.accessibilityIdentifier }
+        let order = ["settings.call-quality.high", "settings.call-quality.medium", "settings.call-quality.low",
+                     "settings.call-audio", "settings.call-level", "settings.call-camera.standard",
+                     "settings.call-camera.hd"]
+        let found = order.compactMap { ids.firstIndex(of: $0) }
+        XCTAssertEqual(found.count, order.count, "\(ids)")
+        XCTAssertEqual(found, found.sorted())
+        XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [64])
+        XCTAssertEqual(controller.cameraRows.filter { $0.row.isSelected }.map { $0.hd }, [false])
+        assertTranslated(["settings_call_quality", "settings_call_quality_high", "settings_call_quality_medium",
+                          "settings_call_quality_low", "settings_call_quality_note", "settings_call_audio_vpio",
+                          "settings_call_audio_vpio_detail", "settings_call_agc", "settings_call_agc_detail",
+                          "settings_call_camera", "settings_call_camera_standard", "settings_call_camera_hd",
+                          "settings_call_camera_note"])
+        XCTAssertEqual(String(localized: "settings_call_audio_vpio"), "Echo and noise reduction")
+    }
+
+    func testPickingARowKeepsItForTheNextCall() {
+        let controller = screen()
+        controller.qualityRows[1].row.sendActions(for: .touchUpInside)
+        XCTAssertEqual(suite.integer(forKey: AirCallsController.callAudioBitRateKey), 32)
+        XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [32])
+        controller.cameraRows[1].row.sendActions(for: .touchUpInside)
+        XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "hd")
+        XCTAssertEqual(controller.cameraRows.filter { $0.row.isSelected }.map { $0.hd }, [true])
+        let level = controller.view.allSubviews.compactMap { $0 as? UISwitch }
+            .first { $0.accessibilityIdentifier == "settings.call-level" }
+        XCTAssertEqual(level?.isOn, true)
+        level?.isOn = false
+        level?.sendActions(for: .valueChanged)
+        XCTAssertTrue(suite.bool(forKey: AirCallsController.callAudioAGCDisabledKey))
+    }
+
+    /// AU5 and F1: a call starts at High 64 kbit/s unless Medium 32 or Low 16 is chosen; it sent 48 with no row.
+    func testACallStartsAtTheChosenAudioQuality() {
+        XCTAssertEqual(OCTSubmanagerCallsImpl.callAudioBitRate(), 64)
+        for (chosen, sent) in [(64, 64), (32, 32), (16, 16), (48, 64), (24, 32), (8, 16)] {
+            UserDefaults.standard.set(chosen, forKey: AirCallsController.callAudioBitRateKey)
+            XCTAssertEqual(OCTSubmanagerCallsImpl.callAudioBitRate(), sent, "\(chosen)")
+        }
+    }
+
+    /// The voice processing unit's AGC follows Automatic microphone level, on until turned off.
+    func testTheUnitsLevelFollowsItsRow() {
+        XCTAssertEqual(OCTVoiceUnitIO.automaticLevel(), 1)
+        UserDefaults.standard.set(true, forKey: AirCallsController.callAudioAGCDisabledKey)
+        XCTAssertEqual(OCTVoiceUnitIO.automaticLevel(), 0)
+    }
+
+    /// VI3 and F4: Standard asks the camera for 640x480 first, HD for 1280x720 first; Standard by default.
+    func testTheCameraIsAskedForTheChosenResolution() {
+        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(forHD: false),
+                       [AVCaptureSession.Preset.vga640x480.rawValue, AVCaptureSession.Preset.hd1280x720.rawValue])
+        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(forHD: true),
+                       [AVCaptureSession.Preset.hd1280x720.rawValue, AVCaptureSession.Preset.vga640x480.rawValue])
+        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), OCTVideoEngine.capturePresetsInOrder(forHD: false))
+        UserDefaults.standard.set("hd", forKey: AirCallsController.callVideoResolutionKey)
+        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), OCTVideoEngine.capturePresetsInOrder(forHD: true))
     }
 }
 

@@ -297,7 +297,19 @@
 "settings_notifications_description" = "Вы будете получать уведомления в течении 10 минут после сворачивания Khandaq.";
 /* Settings screen menu */
 "settings_udp_enabled" = "Использовать UDP";
-"settings_call_audio_vpio" = "Подавление эха и выравнивание громкости";
+"settings_call_audio_vpio" = "Подавление эха и шума";
+"settings_call_audio_vpio_detail" = "Голосовая обработка Apple убирает из микрофона звук динамика и ровный шум. Действует со следующего звонка.";
+"settings_call_agc" = "Автоуровень микрофона";
+"settings_call_agc_detail" = "Делает тихий голос громче, а громкий тише. Работает при включённом подавлении эха.";
+"settings_call_quality" = "Качество звука";
+"settings_call_quality_high" = "Высокое";
+"settings_call_quality_medium" = "Среднее";
+"settings_call_quality_low" = "Низкое";
+"settings_call_quality_note" = "Чем выше качество, тем чище звук и больше трафик. Действует со следующего звонка.";
+"settings_call_camera" = "Разрешение камеры";
+"settings_call_camera_standard" = "Стандартное";
+"settings_call_camera_hd" = "HD";
+"settings_call_camera_note" = "Насколько чёткая ваша картинка в видеозвонках. Для HD нужно более быстрое соединение.";
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Нужен перезапуск";
 "settings_udp_restart_enable_message" = "UDP на iOS нестабилен и может вызывать вылеты. Приложение перезапустится для применения настройки. Не сворачивайте Khandaq до завершения перезапуска.";

@@ -7,7 +7,9 @@
 #import "OCTTox.h"
 #import "OCTVideoBitRateAdapter.h"
 
-const OCTToxAVAudioBitRate kDefaultAudioBitRate = OCTToxAVAudioBitRate48;
+// KHANDAQ (calls, CALL-05 of docs/DESIGN-call-quality.md): Audio quality of Settings > Calls, in kbit/s (High 64,
+// Medium 32, Low 16), as on Android and the desktop. A call sent 48 kbit/s, with no row for it.
+static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 
 @interface OCTSubmanagerCallsImpl () <OCTToxAVDelegate>
 
@@ -29,6 +31,17 @@ const OCTToxAVAudioBitRate kDefaultAudioBitRate = OCTToxAVAudioBitRate48;
     @synthesize delegate = _delegate;
 @synthesize dataSource = _dataSource;
 @synthesize callKitAudioSessionIsActive = _callKitAudioSessionIsActive;
+
+#pragma mark - Audio quality
+
++ (OCTToxAVAudioBitRate)callAudioBitRate
+{
+    const NSInteger chosen = [[NSUserDefaults standardUserDefaults] integerForKey:kOCTCallAudioBitRateKey];
+    if (chosen == 0 || chosen >= 48) {
+        return OCTToxAVAudioBitRate64;
+    }
+    return (chosen >= 24) ? OCTToxAVAudioBitRate32 : OCTToxAVAudioBitRate16;
+}
 
 #pragma mark - Lifecycle
 
@@ -77,7 +90,7 @@ const OCTToxAVAudioBitRate kDefaultAudioBitRate = OCTToxAVAudioBitRate48;
 
 - (OCTCall *)callToChat:(OCTChat *)chat enableAudio:(BOOL)enableAudio enableVideo:(BOOL)enableVideo error:(NSError **)error
 {
-    OCTToxAVAudioBitRate audioBitRate = (enableAudio) ? kDefaultAudioBitRate : OCTToxAVAudioBitRateDisabled;
+    OCTToxAVAudioBitRate audioBitRate = (enableAudio) ? [OCTSubmanagerCallsImpl callAudioBitRate] : OCTToxAVAudioBitRateDisabled;
     OCTToxAVVideoBitRate videoBitRate = (enableVideo) ? self.videoBitRateAdapter.startBitRate : kOCTToxAVVideoBitRateDisable;
 
 
@@ -141,7 +154,7 @@ const OCTToxAVAudioBitRate kDefaultAudioBitRate = OCTToxAVAudioBitRate48;
 
 - (BOOL)answerCall:(OCTCall *)call enableAudio:(BOOL)enableAudio enableVideo:(BOOL)enableVideo error:(NSError **)error
 {
-    OCTToxAVAudioBitRate audioBitRate = (enableAudio) ? kDefaultAudioBitRate : OCTToxAVAudioBitRateDisabled;
+    OCTToxAVAudioBitRate audioBitRate = (enableAudio) ? [OCTSubmanagerCallsImpl callAudioBitRate] : OCTToxAVAudioBitRateDisabled;
     OCTToxAVVideoBitRate videoBitRate = (enableVideo) ? self.videoBitRateAdapter.startBitRate : kOCTToxAVVideoBitRateDisable;
 
     if (call.chat.friends.count == 1) {

@@ -22,6 +22,9 @@
 // fallback (VPIO start failure) and as a user-visible escape hatch: set this NSUserDefaults key
 // to YES (Settings → Advanced) to force the legacy engine.
 NSString *const kOCTCallAudioVPIODisabledKey = @"KhandaqCallAudioVPIODisabled";
+// KHANDAQ (calls, CALL-05): Automatic microphone level of Settings > Calls, on unless this is YES; the voice processing
+// unit's AGC was always on, with no row of its own.
+static NSString *const kOCTCallAudioAGCDisabledKey = @"KhandaqCallAudioAGCDisabled";
 
 // toxav accepts only 8/12/16/24/48 kHz.
 static BOOL OCTIsToxLegalRate(double rate)
@@ -41,6 +44,9 @@ static const double kOCTVoiceClientRate = 48000.0;
 // it is. `trySet` sets the client format at a rate and says whether the unit took it. 0 when it took none: the unit
 // does not start and the call falls back to the AudioQueue engine.
 + (double)clientRateForSessionRate:(double)sessionRate tryingEach:(OSStatus (^)(double rate))trySet;
+
+// KHANDAQ (calls, CALL-05): the unit's AGC, 1 or 0, as Automatic microphone level says.
++ (UInt32)automaticLevel;
 
 // What is queued for the speaker (for the tests).
 @property (nonatomic, strong, readonly) OCTCallAudioPlayout *playout;
@@ -69,6 +75,11 @@ static const double kOCTVoiceClientRate = 48000.0;
     SInt16 *_renderScratch;           // input-callback pull target
     int32_t _renderScratchFrames;
     OCTCallAudioRateConverter *_incomingConverter;  // toxav's thread only: a stream at another rate than the unit's
+}
+
++ (UInt32)automaticLevel
+{
+    return [[NSUserDefaults standardUserDefaults] boolForKey:kOCTCallAudioAGCDisabledKey] ? 0 : 1;
 }
 
 @synthesize running = _running;
@@ -276,8 +287,9 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
         return [self failBegin:error status:status stage:@"input-callback"];
     }
 
-    // AGC directly addresses the "very quiet call" complaint; ignore failure (older devices).
-    UInt32 agc = 1;
+    // AGC directly addresses the "very quiet call" complaint; ignore failure (older devices). KHANDAQ (calls,
+    // CALL-05): it follows Automatic microphone level of Settings > Calls, read as the call starts.
+    UInt32 agc = [OCTVoiceUnitIO automaticLevel];
     AudioUnitSetProperty(_unit, kAUVoiceIOProperty_VoiceProcessingEnableAGC,
                          kAudioUnitScope_Global, 1, &agc, sizeof(agc));
 
@@ -529,12 +541,14 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
         : AVAudioSessionPortOverrideNone;
 
     // KHANDAQ: a speaker toggle must be a *pure* output-port override. We previously also
-    // re-applied setMode: on every toggle ("keep the active call mode"), but the audio path
-    // here is a software AudioQueue (no VoiceProcessingIO/AEC unit whose mode actually matters),
-    // and OCTAudioQueue does NOT observe route-change/interruption notifications — so the extra
-    // setMode: reconfiguration tore down the still-running input and output queues on rapid
-    // toggles, leaving the mic and speaker both dead after a couple of taps mid-call.
-    // overrideOutputAudioPort: alone reroutes output without disturbing the live queues.
+    // re-applied setMode: on every toggle ("keep the active call mode"). The call audio ran on
+    // software AudioQueues then; they remain the fallback when the VoiceProcessingIO unit
+    // (OCTVoiceUnitIO, the engine since #112/#166) cannot start or is switched off in
+    // Settings > Calls, and OCTAudioQueue does NOT observe route-change/interruption
+    // notifications, so the extra setMode: reconfiguration tore down the still-running input
+    // and output queues on rapid toggles, leaving the mic and speaker both dead after a couple
+    // of taps mid-call. overrideOutputAudioPort: alone reroutes output without disturbing either
+    // engine.
     return [session overrideOutputAudioPort:override error:error];
 }
 

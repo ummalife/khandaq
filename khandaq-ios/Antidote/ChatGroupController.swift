@@ -372,6 +372,10 @@ class ChatGroupController: PortraitChatController {
         }
 
         replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
+        // KHANDAQ (inbox #109, MSG-20): a reply to a picture quotes the caption the log shows under it.
+        replyController.captionOf = { [weak self] message in
+            return self?.captionShown(under: message)
+        }
         inputViewManager = ChatGroupInputViewManager(inputView: chatInputView,
                                                      chat: chat,
                                                      submanagerGroups: submanagerGroups,

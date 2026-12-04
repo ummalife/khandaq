@@ -8703,7 +8703,9 @@
     "desktop": [
      "everyCaseOfTheVectors"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheVectors"
+    ]
    }
   },
   {
@@ -8716,7 +8718,9 @@
     "desktop": [
      "aReplyNamesThePictureAndSaysItsCaption"
     ],
-    "ios": []
+    "ios": [
+     "testAReplyNamesThePictureAndSaysItsCaption"
+    ]
    }
   },
   {
@@ -8729,7 +8733,9 @@
     "desktop": [
      "theWholeBubbleIsLit"
     ],
-    "ios": []
+    "ios": [
+     "testTheWholeBubbleIsLit"
+    ]
    }
   },
   {
@@ -8813,7 +8819,8 @@
   "ios": [
    "khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift",
    "khandaq-ios/AntidoteTests/ReplyQuoteShownTests.swift",
-   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"
+   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift",
+   "khandaq-ios/AntidoteTests/ReplyCaptionTests.swift"
   ]
  }
 }

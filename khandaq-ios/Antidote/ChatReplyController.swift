@@ -170,9 +170,16 @@ final class ChatReplyController {
         return encoded
     }
 
+    /// KHANDAQ (inbox #109, MSG-20, design/DESIGN.md "Replies, forwards, reactions"): the caption the log shows under a
+    /// picture, a photo or a video: the text under it, or its album's under any item of an album; nil for none. The
+    /// screen sets it. A reply to the picture quotes those words, and a quote of them names the picture
+    /// (ReplyTargetMatcher.find), as on Android and the desktop: a reply to a photo with a caption said "Photo".
+    var captionOf: ((OCTMessageAbstract) -> OCTMessageAbstract?)?
+
     /// `withholdsAuthor`: the message is a relayed entry of a group whose author nobody confirmed (replyMeta).
     /// KHANDAQ (media albums, DESIGN-media-albums.md 5.1): `quoting`, the words the quote says instead of those of
-    /// `message`: an album's caption, or "Album: 5 photos", over a reply to its item 0.
+    /// `message`: an album's caption, or "Album: 5 photos", over a reply to its item 0. Without them a picture says the
+    /// words of its caption (captionOf); the id, the time and the author stay the picture's.
     func startReply(to message: OCTMessageAbstract,
                     submanagerObjects: OCTSubmanagerObjects,
                     own: OwnAuthor,
@@ -186,7 +193,7 @@ final class ChatReplyController {
                                                        withholdsAuthor: withholdsAuthor) else {
             return
         }
-        if let quoting = quoting, !quoting.isEmpty {
+        if let quoting = quoting ?? captionWords(of: message), !quoting.isEmpty {
             meta.previewText = quoting
         }
 
@@ -197,6 +204,16 @@ final class ChatReplyController {
         }
         pendingMeta = meta
         previewView.show(meta: meta, theme: theme)
+    }
+
+    /// The words a reply to `message`, a picture, quotes of the caption the log shows under it: those a reply to the
+    /// caption itself quotes. Nil for a message that is no picture, and for a picture without a caption.
+    func captionWords(of message: OCTMessageAbstract) -> String? {
+        guard !message.isInvalidated, message.messageFile != nil,
+              let caption = captionOf?(message), !caption.isInvalidated else {
+            return nil
+        }
+        return MessageReplyHelper.previewText(for: caption)
     }
 
     /// The reply to `message`: the header it puts before the text, and how the bar names the author.
@@ -269,7 +286,9 @@ final class ChatReplyController {
     /// leaves it out), loads its history down to one (`ensureLoaded`) and closes its search (`closeSearch`, true when
     /// a search was open). A message the log leaves out otherwise (the tray of a chat with one person) is left alone.
     /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): once the log went to the message, `returns`
-    /// keeps `replyId`, the reply whose quote was tapped, for the button down.
+    /// keeps `replyId`, the reply whose quote was tapped, for the button down. KHANDAQ (inbox #109, MSG-20): a picture
+    /// says the words of its caption (captionOf), and the screen gives the row that shows the picture and its caption,
+    /// or an album, for any of them: that whole bubble lights.
     func scrollToReplyTarget(_ meta: MessageReplyHelper.ReplyMeta,
                              messages: Results<OCTMessageAbstract>,
                              authors: ReplyTargetMatcher.Authors,
@@ -283,7 +302,7 @@ final class ChatReplyController {
                              notInChat: () -> Void) {
         // KHANDAQ (#100): search the FULL history, not just the currently loaded window — replying to
         // an older (paginated-out) message must still jump to it.
-        guard let index = ReplyTargetMatcher.find(meta, in: messages, authors: authors),
+        guard let index = ReplyTargetMatcher.find(meta, in: messages, authors: authors, captionOf: captionOf),
               let target = messages.object(at: index) else {
             notInChat()
             return

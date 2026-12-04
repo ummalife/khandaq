@@ -218,10 +218,30 @@ extension ChatGroupController {
 
     /// KHANDAQ (29.11.2026, review of the tap on a quote): the row that shows the message at `storageIndex`. A caption
     /// merged into the bubble of its file has no row of its own (isMergedCaptionRow): the row of the file, the next
-    /// older message, shows it. nil when the log leaves the message out.
+    /// older message, shows it. KHANDAQ (inbox #109, MSG-20): an album shows its items, their copies and its caption in
+    /// its entry, at its anchor, and a quote of any of them leads there; the row after one was the next item, or
+    /// another message. nil when the log leaves the message out.
     func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
+        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+           let album = albumLog.album(containing: messages[storageIndex]) {
+            let anchor = messages.indexOfObject(album.anchor)
+            return anchor >= 0 ? displayIndex(forStorageIndex: anchor) : nil
+        }
         let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
         return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
+    }
+
+    /// KHANDAQ (inbox #109, MSG-20): the caption the log shows under `message`, a picture: its album's under any item
+    /// of an album, else the text merged into its bubble (captionMessage); nil for none (ChatReplyController.captionOf).
+    func captionShown(under message: OCTMessageAbstract) -> OCTMessageAbstract? {
+        guard !message.isInvalidated, message.messageFile != nil else {
+            return nil
+        }
+        if let album = albumLog.album(containing: message) {
+            return album.caption
+        }
+        let index = messages.indexOfObject(message)
+        return index >= 0 ? captionMessage(forFileAtStorageIndex: index) : nil
     }
 
     /// KHANDAQ (29.11.2026, review of the tap on a quote): loads the history down to the message at `storageIndex` and

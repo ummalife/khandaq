@@ -67,7 +67,8 @@ TEST_FILES = {
                 "khandaq-desktop/test/model/airreplyheads_test.cpp"],
     "ios": ["khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift",
             "khandaq-ios/AntidoteTests/ReplyQuoteShownTests.swift",
-            "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"],
+            "khandaq-ios/AntidoteTests/AirConversationModelTests.swift",
+            "khandaq-ios/AntidoteTests/ReplyCaptionTests.swift"],
 }
 # What the clients up to 0.2.98 wrote in place of a name they did not have: English, Russian, Arabic, Chinese.
 UNKNOWN_WORDS = ["Unknown", "Неизвестно", "غير معروف", "未知"]
@@ -786,15 +787,17 @@ def glue(letter, says_, android=(), desktop=(), ios=()):
 
 def glues():
     yield glue("cases", "Every case, on the rows the client itself keeps and folds.",
-               android=["every_case_of_the_vectors"], desktop=["everyCaseOfTheVectors"])
+               android=["every_case_of_the_vectors"], desktop=["everyCaseOfTheVectors"],
+               ios=["testEveryCaseOfTheVectors"])
     yield glue("reply",
                "The words are taken from the caption as the log shows it when the reply is begun; the id, the time and "
                "the tail of the key are those of the picture, the first item of an album.",
                android=["a_reply_names_the_picture_and_says_its_caption"],
-               desktop=["aReplyNamesThePictureAndSaysItsCaption"])
+               desktop=["aReplyNamesThePictureAndSaysItsCaption"], ios=["testAReplyNamesThePictureAndSaysItsCaption"])
     yield glue("light",
                "The tap brings the picture and its caption to the middle together and lights the whole bubble.",
-               android=["the_tap_lights_the_bubble_that_shows_the_message"], desktop=["theWholeBubbleIsLit"])
+               android=["the_tap_lights_the_bubble_that_shows_the_message"], desktop=["theWholeBubbleIsLit"],
+               ios=["testTheWholeBubbleIsLit"])
     yield glue("heads",
                "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a "
                "chat that shows all of its messages and in one whose message is not among those it shows.",

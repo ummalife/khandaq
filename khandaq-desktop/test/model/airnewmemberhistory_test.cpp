@@ -26,6 +26,7 @@
 
 #include "src/model/air/airnewmemberhistory.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airhistorysync.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -363,6 +364,9 @@ private slots:
     void aRowAgainstAnOpenSession();
     void aDebugBuildWithTheQaVariableTakesOnlyTheServe();
     void onlyADebugBuildTakesTheQaVariable();
+    void theAnswerToOurRequestOpensTheServeBeforeTheServiceReadsIt();
+    void onlyTheServingAnswerAwaitedOpensAServe();
+    void aServeTheServiceNeverTookGoesAfterTheWaitForItsAnswer();
     void whatTheNewMemberAsksAfterAServe();
     void aVoiceNoteIsTakenInOrderAndChecked();
 };
@@ -644,6 +648,176 @@ void TestAirNewMemberHistory::aDebugBuildWithTheQaVariableTakesOnlyTheServe()
     if (!kept.isNull()) {
         qputenv(NewMemberHistory::qaNoRecentSyncVariable, kept);
     }
+}
+
+/**
+ * KHANDAQ (05.12.2026): the node opens the serve when the answer to the request it sent comes, so
+ * the first row the server sends right after it, handed over in the same iteration of toxcore
+ * before the service read the answer, is judged in the session: a row of three days ago, which
+ * only the serve carries, is kept. The service then mirrors the session, which keeps what it took.
+ */
+void TestAirNewMemberHistory::theAnswerToOurRequestOpensTheServeBeforeTheServiceReadsIt()
+{
+    const QByteArray chat(32, '\x42');
+    const QByteArray server(32, '\x53');
+    const qint64 nowSeconds = 1800000000;
+    const qint64 nowMs = 5000000;
+    NewMemberHistory::Request request;
+    request.ok = true;
+    request.session = 77;
+    request.since = nowSeconds - NewMemberHistory::windowSeconds;
+    request.most = NewMemberHistory::mostRows;
+    NewMemberHistory::Answer serving;
+    serving.ok = true;
+    serving.session = 77;
+    serving.verdict = NewMemberHistory::verdictServing;
+    const qint64 threeDaysAgo = nowSeconds - 3 * 86400;
+
+    NewMemberHistory::ServeSessions sessions;
+    QVERIFY(sessions.isEmpty());
+    // Asked, not yet answered: no serve, the row is left to today's window, which drops it.
+    sessions.asked(chat, server, request, nowMs);
+    QCOMPARE(sessions.accepts(chat, server, nowMs, nowSeconds, threeDaysAgo, 10),
+             NewMemberHistory::acceptToday);
+    QVERIFY(!syncTimeAccepted(static_cast<quint32>(threeDaysAgo), nowSeconds));
+
+    // The answer and the first row in one iteration: the row is the session's, and counted.
+    QVERIFY(sessions.answered(chat, server, serving, nowMs + 300));
+    QCOMPARE(sessions.server(chat, nowMs + 300), server);
+    QCOMPARE(sessions.accepts(chat, server, nowMs + 300, nowSeconds, threeDaysAgo, 10),
+             NewMemberHistory::acceptSession);
+    QCOMPARE(sessions.kept(chat, 10), quint32(77));
+    // Another member's rows keep today's rules; one older than the request's since is dropped.
+    QCOMPARE(sessions.accepts(chat, QByteArray(32, '\x4F'), nowMs + 300, nowSeconds,
+                              threeDaysAgo, 10),
+             NewMemberHistory::acceptToday);
+    QCOMPARE(sessions.accepts(chat, server, nowMs + 300, nowSeconds,
+                              request.since - NewMemberHistory::clockSlackSeconds - 1, 10),
+             NewMemberHistory::acceptDrop);
+
+    // The service mirrors it: the session stays, with what it took, past the wait for an answer.
+    sessions.open(chat, server, 77, request.since);
+    const qint64 later = nowMs + NewMemberHistory::answerWaitMs + 60000;
+    QCOMPARE(sessions.accepts(chat, server, later, nowSeconds, threeDaysAgo, 10),
+             NewMemberHistory::acceptSession);
+    QCOMPARE(sessions.kept(chat, 10), quint32(77));
+    for (int row = 2; row < NewMemberHistory::mostRows; ++row) {
+        QCOMPARE(sessions.kept(chat, 10), quint32(77));
+    }
+    // The rows of the session counted before the service read the answer count for its bounds.
+    QCOMPARE(sessions.accepts(chat, server, later, nowSeconds, threeDaysAgo, 10),
+             NewMemberHistory::acceptDrop);
+
+    // Closed by the service: nothing is open any more.
+    sessions.close(chat, 78);
+    QCOMPARE(sessions.server(chat, later), server);
+    sessions.close(chat, 77);
+    QVERIFY(sessions.isEmpty());
+    QCOMPARE(sessions.accepts(chat, server, later, nowSeconds, threeDaysAgo, 10),
+             NewMemberHistory::acceptToday);
+    QCOMPARE(sessions.kept(chat, 10), quint32(0));
+}
+
+/**
+ * KHANDAQ (05.12.2026): only the answer of the member asked, to the request sent, serving and
+ * within the wait for it, opens a serve, once; the service's own open does when the node opened
+ * none, and replaces another.
+ */
+void TestAirNewMemberHistory::onlyTheServingAnswerAwaitedOpensAServe()
+{
+    const QByteArray chat(32, '\x42');
+    const QByteArray asked(32, '\x53');
+    const QByteArray other(32, '\x4F');
+    const qint64 nowMs = 5000000;
+    NewMemberHistory::Request request;
+    request.ok = true;
+    request.session = 9;
+    request.since = 1000;
+    request.most = 10;
+    NewMemberHistory::Answer serving;
+    serving.ok = true;
+    serving.session = 9;
+    serving.verdict = NewMemberHistory::verdictServing;
+
+    NewMemberHistory::ServeSessions sessions;
+    // Nothing asked.
+    QVERIFY(!sessions.answered(chat, asked, serving, nowMs));
+    sessions.asked(chat, asked, request, nowMs);
+    // Another member, another session, an answer not read.
+    QVERIFY(!sessions.answered(chat, other, serving, nowMs));
+    NewMemberHistory::Answer wrongSession = serving;
+    wrongSession.session = 10;
+    QVERIFY(!sessions.answered(chat, asked, wrongSession, nowMs));
+    NewMemberHistory::Answer unread = serving;
+    unread.ok = false;
+    QVERIFY(!sessions.answered(chat, asked, unread, nowMs));
+    // Busy ends the wait: a serving answer after it opens nothing.
+    NewMemberHistory::Answer busy = serving;
+    busy.verdict = NewMemberHistory::verdictBusy;
+    QVERIFY(!sessions.answered(chat, asked, busy, nowMs));
+    QVERIFY(!sessions.answered(chat, asked, serving, nowMs));
+    QVERIFY(sessions.isEmpty());
+
+    // Past the wait for it: nothing.
+    sessions.asked(chat, asked, request, nowMs);
+    QVERIFY(!sessions.answered(chat, asked, serving,
+                               nowMs + NewMemberHistory::answerWaitMs + 1));
+    QVERIFY(sessions.isEmpty());
+
+    // A request sent to the next member replaces the one awaited before.
+    sessions.asked(chat, asked, request, nowMs);
+    sessions.asked(chat, other, request, nowMs + 10);
+    QVERIFY(!sessions.answered(chat, asked, serving, nowMs + 20));
+    QVERIFY(sessions.answered(chat, other, serving, nowMs + 20));
+    QCOMPARE(sessions.server(chat, nowMs + 20), other);
+    // Opened once: a second copy of the answer opens nothing again.
+    QVERIFY(!sessions.answered(chat, other, serving, nowMs + 30));
+
+    // The service opens a serve of another member in its place.
+    sessions.open(chat, asked, 11, 2000);
+    QCOMPARE(sessions.server(chat, nowMs + 40), asked);
+    QCOMPARE(sessions.kept(chat, 1), quint32(11));
+    // And an answer awaited does not replace a serve the service took.
+    sessions.asked(chat, other, request, nowMs + 50);
+    QVERIFY(!sessions.answered(chat, other, serving, nowMs + 60));
+    QCOMPARE(sessions.server(chat, nowMs + 60), asked);
+}
+
+/**
+ * KHANDAQ (05.12.2026): a serve the node opened that the service never mirrors, its own wait for
+ * the answer being over first, goes once that wait is over here too; a later answer awaited may
+ * take its place before.
+ */
+void TestAirNewMemberHistory::aServeTheServiceNeverTookGoesAfterTheWaitForItsAnswer()
+{
+    const QByteArray chat(32, '\x42');
+    const QByteArray first(32, '\x53');
+    const QByteArray second(32, '\x54');
+    const qint64 nowMs = 5000000;
+    NewMemberHistory::Request request;
+    request.ok = true;
+    request.session = 5;
+    request.since = 1000;
+    request.most = 10;
+    NewMemberHistory::Answer serving;
+    serving.ok = true;
+    serving.session = 5;
+    serving.verdict = NewMemberHistory::verdictServing;
+
+    NewMemberHistory::ServeSessions sessions;
+    sessions.asked(chat, first, request, nowMs);
+    QVERIFY(sessions.answered(chat, first, serving, nowMs + 100));
+    // The service asked the next member meanwhile: its answer takes the place of the first.
+    sessions.asked(chat, second, request, nowMs + 200);
+    QVERIFY(sessions.answered(chat, second, serving, nowMs + 300));
+    QCOMPARE(sessions.server(chat, nowMs + 300), second);
+    // Never mirrored: gone once the wait for an answer is over.
+    QCOMPARE(sessions.server(chat, nowMs + 300 + NewMemberHistory::answerWaitMs), second);
+    QVERIFY(sessions.server(chat, nowMs + 301 + NewMemberHistory::answerWaitMs).isEmpty());
+    QVERIFY(sessions.isEmpty());
+    QCOMPARE(sessions.accepts(chat, second, nowMs + 400 + NewMemberHistory::answerWaitMs,
+                              2000, 1500, 1),
+             NewMemberHistory::acceptToday);
 }
 
 /** KHANDAQ (05.12.2026, QA): the variable counts in a Debug build only, and only when set. */

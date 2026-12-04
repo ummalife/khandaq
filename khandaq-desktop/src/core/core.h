@@ -382,6 +382,21 @@ public:
     void handleNewMemberHistoryPacket(uint32_t groupId, uint32_t peerId, const QByteArray& packet,
                                       bool isPrivate);
     /**
+     * KHANDAQ (05.12.2026): a packet of the history for new members from the member with that key,
+     * once handleNewMemberHistoryPacket read who sent it: the answer (02 61) that serves the
+     * request we sent opens the session here at once (Air::NewMemberHistory::ServeSessions), so
+     * that the rows the server sends right after it are judged in it; then it is told as
+     * newMemberHistoryPacket. Public so that the tests can hand packets over without a network.
+     */
+    void takeNewMemberHistoryPacket(int group, const ToxPk& member, const QByteArray& packet,
+                                    bool fromFounder);
+    /**
+     * KHANDAQ (05.12.2026): toxcore took a packet sendHistoryPacket sent to the member: a request
+     * of ours (02 60) is the one whose answer opens a serve here (ServeSessions::asked). Public for
+     * the tests.
+     */
+    void noteHistoryPacketSent(int group, const ToxPk& member, const QByteArray& packet);
+    /**
      * KHANDAQ (inbox #137, 04.12.2026): a member asks for the history of the last 130 minutes
      * (0x01), which this client answers now (rule 37): told as groupHistoryAsked, for a public
      * group, when neither we nor the member only observe. Public for the tests.
@@ -1452,19 +1467,12 @@ private:
     Air::OwnGroupKeys ownGroupKeys;
     Air::HistoryRequestPace groupHistoryRequests;
     /**
-     * KHANDAQ (inbox #137, 04.12.2026): the serve open in each group (openHistorySession), by its
-     * chat id: its server, its session, the start of its window and what it kept so far. Under
-     * coreLoopLock.
+     * KHANDAQ (inbox #137, 04.12.2026): the serve open in each group, by its chat id: its server,
+     * its session, the start of its window and what it kept so far. KHANDAQ (05.12.2026): opened
+     * here when its answer comes (takeNewMemberHistoryPacket), mirrored and closed by the service
+     * (openHistorySession, closeHistorySession). Under coreLoopLock.
      */
-    struct HistorySession
-    {
-        ToxPk server;
-        quint32 session = 0;
-        qint64 since = 0;
-        int rows = 0;
-        qint64 bytes = 0;
-    };
-    QHash<QByteArray, HistorySession> historySessions;
+    Air::NewMemberHistory::ServeSessions historySessions;
     // KHANDAQ (26.11.2026): when the offer of each member to contacts was last taken, by the chat
     // id of the group and the member's key. Under coreLoopLock.
     Air::ContactOfferGate groupContactOffers;

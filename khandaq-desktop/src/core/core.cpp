@@ -4798,8 +4798,36 @@ void Core::handleNewMemberHistoryPacket(uint32_t groupId, uint32_t peerId, const
     // founder as it comes (rule 6).
     const bool fromFounder =
         getGroupPeerRole(group, static_cast<int>(peerId)) == TOX_GROUP_ROLE_FOUNDER;
-    emit newMemberHistoryPacket(group, member, QByteArray(packet.constData(), packet.size()),
-                                fromFounder);
+    takeNewMemberHistoryPacket(group, member, QByteArray(packet.constData(), packet.size()),
+                               fromFounder);
+}
+
+void Core::takeNewMemberHistoryPacket(int group, const ToxPk& member, const QByteArray& packet,
+                                      bool fromFounder)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    // KHANDAQ (05.12.2026): the answer that serves the request we sent opens the session here, on
+    // the thread of the node, before the rows that follow it in the same iteration are read; the
+    // service, on the thread of the window, mirrors it.
+    if (Air::NewMemberHistory::is(packet, Air::NewMemberHistory::pktAnswer)
+        && historySessions.answered(historyGroupChatId(group), member.getByteArray(),
+                                    Air::NewMemberHistory::readAnswer(packet), monotonicMs())) {
+        qDebug() << "History for new members: the answer of" << member.toString().left(8)
+                 << "opens a serve of group" << group;
+    }
+    emit newMemberHistoryPacket(group, member, packet, fromFounder);
+}
+
+void Core::noteHistoryPacketSent(int group, const ToxPk& member, const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const Air::NewMemberHistory::Request request = Air::NewMemberHistory::readRequest(packet);
+    if (request.ok) {
+        historySessions.asked(historyGroupChatId(group), member.getByteArray(), request,
+                              monotonicMs());
+    }
 }
 
 void Core::handleGroupHistoryRequest(uint32_t groupId, uint32_t peerId)
@@ -4932,6 +4960,7 @@ ICoreNewMemberHistory::Sent Core::sendHistoryPacket(int group, const ToxPk& memb
                                          static_cast<size_t>(packet.size()), &error);
     switch (error) {
     case TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_OK:
+        noteHistoryPacketSent(group, member, packet);
         return Sent::Ok;
     case TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_FAIL_SEND:
     case TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_DISCONNECTED:
@@ -4974,22 +5003,14 @@ void Core::openHistorySession(int group, const ToxPk& server, quint32 session, q
     if (chatId.isEmpty() || server.isEmpty() || session == 0) {
         return;
     }
-    HistorySession open;
-    open.server = server;
-    open.session = session;
-    open.since = since;
-    historySessions.insert(chatId, open);
+    historySessions.open(chatId, server.getByteArray(), session, since);
 }
 
 void Core::closeHistorySession(int group, quint32 session)
 {
     QMutexLocker ml{&coreLoopLock};
 
-    const QByteArray chatId = historyGroupChatId(group);
-    const auto open = historySessions.constFind(chatId);
-    if (open != historySessions.constEnd() && open->session == session) {
-        historySessions.remove(chatId);
-    }
+    historySessions.close(historyGroupChatId(group), session);
 }
 
 bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fileName,
@@ -5010,10 +5031,9 @@ bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fil
     }
     // KHANDAQ (05.12.2026, K-01): the server of the open serve relayed it; it names its author only
     // when it is that author.
-    const auto open = historySessions.constFind(historyGroupChatId(group));
+    const QByteArray server = historySessions.server(historyGroupChatId(group), monotonicMs());
     const bool fromAuthor =
-        open != historySessions.constEnd()
-        && Air::relayProvesAuthor(open->server.getByteArray(), author.getByteArray());
+        !server.isEmpty() && Air::relayProvesAuthor(server, author.getByteArray());
     qDebug() << "History for new members: a file of group" << group << "by"
              << author.toString().left(8) << (preview ? "as a preview," : "whole,") << data.size()
              << "bytes" << (fromAuthor ? "from its author" : "relayed by another member");
@@ -5039,21 +5059,12 @@ int Core::historySessionAccepts(uint32_t groupId, const ToxPk& relayer, qint64 t
     if (historySessions.isEmpty()) {
         return ofNoServe();
     }
-    const auto open = historySessions.constFind(groupChatId(tox.get(), groupId));
-    if (open == historySessions.constEnd()) {
-        return ofNoServe();
-    }
-    const int accepts = Air::NewMemberHistory::accept(
-        true, !relayer.isEmpty() && relayer == open->server, open->since,
-        QDateTime::currentSecsSinceEpoch(), time);
+    // The session's own bounds (rule 30): a row past them is dropped.
+    const int accepts = historySessions.accepts(groupChatId(tox.get(), groupId),
+                                                relayer.getByteArray(), monotonicMs(),
+                                                QDateTime::currentSecsSinceEpoch(), time, bytes);
     if (accepts == Air::NewMemberHistory::acceptToday) {
         return ofNoServe();
-    }
-    // The session's own bounds (rule 30): a row past them is dropped.
-    if (accepts == Air::NewMemberHistory::acceptSession
-        && (open->rows >= Air::NewMemberHistory::mostRows
-            || open->bytes + bytes > Air::NewMemberHistory::serveBytes)) {
-        return Air::NewMemberHistory::acceptDrop;
     }
     return accepts;
 }
@@ -5062,13 +5073,11 @@ void Core::historySessionKept(uint32_t groupId, qint64 time, qint64 bytes)
 {
     QMutexLocker ml{&coreLoopLock};
 
-    const auto open = historySessions.find(groupChatId(tox.get(), groupId));
-    if (open == historySessions.end()) {
+    const quint32 session = historySessions.kept(groupChatId(tox.get(), groupId), bytes);
+    if (session == 0) {
         return;
     }
-    ++open->rows;
-    open->bytes += bytes;
-    emit historySessionRowTaken(static_cast<int>(groupId), open->session, time, bytes);
+    emit historySessionRowTaken(static_cast<int>(groupId), session, time, bytes);
 }
 
 /**

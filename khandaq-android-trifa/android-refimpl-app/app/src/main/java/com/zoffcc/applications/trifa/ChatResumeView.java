@@ -39,6 +39,59 @@ final class ChatResumeView
 
     /** The messages of others that came below while the end was not in view, by row id. */
     private final Set<Long> newBelow = new HashSet<>();
+    /** Select is on in the chat shown (ToolbarActionMode). */
+    private static boolean selecting = false;
+
+    static boolean selecting()
+    {
+        return selecting;
+    }
+
+    /** Select begins or ends: the down button of the chat shown hides or comes back (section 6). */
+    static void setSelecting(final boolean on)
+    {
+        if (selecting == on)
+        {
+            return;
+        }
+        selecting = on;
+        final MessageListFragment direct = MainActivity.message_list_fragment;
+        if (direct != null)
+        {
+            direct.resume_refresh();
+        }
+        final GroupMessageListFragment group = MainActivity.group_message_list_fragment;
+        if (group != null)
+        {
+            group.resume_refresh();
+        }
+    }
+
+    /**
+     * The down button hides while the log shows something else than the chat (Select, a search that filters it, the
+     * files alone), and comes back above the end once it shows the chat again; at the end its own fade has it.
+     */
+    static void placeButton(@Nullable final View button, final boolean atEnd, final boolean hidden)
+    {
+        if (button == null)
+        {
+            return;
+        }
+        if (hidden)
+        {
+            if (button.getVisibility() == View.VISIBLE)
+            {
+                button.setVisibility(View.INVISIBLE);
+            }
+            return;
+        }
+        if (!atEnd && (button.getVisibility() != View.VISIBLE))
+        {
+            button.setScaleX(1f);
+            button.setScaleY(1f);
+            button.setVisibility(View.VISIBLE);
+        }
+    }
 
     /**
      * The reading place of the list as it is laid out: the end while its last row shows, else the first message row at

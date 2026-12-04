@@ -123,7 +123,8 @@ class AirSettingsTests: XCTestCase {
         help.copyText = { copied.append($0) }
         help.loadViewIfNeeded()
         let rows = help.view.allSubviews.compactMap { $0 as? AirSettingRow }
-        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" }, ["settings.faq", "settings.report"])
+        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" },
+                       ["settings.faq", "settings.report", "settings.copy-diagnostics"])
         XCTAssertEqual(rows[1].titleLabel.text, String(localized: "air_settings_report_problem"))
         rows[1].sendActions(for: .touchUpInside)
 
@@ -140,6 +141,22 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(current.system, "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
         XCTAssertEqual(current.toxcore, OCTTox.version() ?? "?")
         assertTranslated(["air_settings_report_problem", "air_report_no_mail_app"])
+    }
+
+    /// KHANDAQ (task 19C, SET-13): Help > Copy diagnostics, as on Android and the desktop: the text the Network
+    /// screen copies goes to the clipboard, and nowhere else.
+    func testHelpCopiesTheDiagnostics() throws {
+        let help = AirHelpController()
+        var copied: [String] = []
+        help.collectDiagnostics = { done in done("version=1.4.35\ntoxcore=0.2.21") }
+        help.copyText = { copied.append($0) }
+        help.loadViewIfNeeded()
+        let row = try XCTUnwrap(help.view.allSubviews.compactMap { $0 as? AirSettingRow }
+            .first { $0.accessibilityIdentifier == "settings.copy-diagnostics" })
+        XCTAssertEqual(row.titleLabel.text, String(localized: "air_network_copy_diagnostics"))
+        row.sendActions(for: .touchUpInside)
+        XCTAssertEqual(copied, ["version=1.4.35\ntoxcore=0.2.21"])
+        assertTranslated(["air_network_copy_diagnostics", "air_network_diagnostics_copied"])
     }
 
     /// KHANDAQ (task 19C, G-20): Help > FAQ opens the questions of the site, as Android and the desktop do.

@@ -266,6 +266,8 @@ final class AirHelpController: AirScrollController {
     var mail: () -> SupportMail = SupportMail.current
     var deliverMail: (SupportMail, UIViewController, @escaping (Bool) -> Void) -> Void = SupportMail.deliver
     var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
+    /// What Copy diagnostics copies, read as the Network screen reads it.
+    var collectDiagnostics: (@escaping (String) -> Void) -> Void = NetworkDiagnosticsReport.collect
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -294,7 +296,24 @@ final class AirHelpController: AirScrollController {
                 AirToast.show(String(localized: "air_report_no_mail_app"), in: self.view)
             }
         }
-        addSection(nil, rows: [faq, report])
+        // KHANDAQ (task 19C, SET-13): Copy diagnostics in Help too, as on Android and the desktop; the Network screen
+        // keeps its own. Nothing is sent anywhere: the text goes to this phone's clipboard.
+        let diagnostics = AirSettingRow(title: String(localized: "air_network_copy_diagnostics"), opens: false)
+        diagnostics.accessibilityIdentifier = "settings.copy-diagnostics"
+        diagnostics.onTap { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let copy = self.copyText
+            self.collectDiagnostics { [weak self] text in
+                copy(text)
+                guard let view = self?.viewIfLoaded, view.window != nil else {
+                    return
+                }
+                _ = AirToast.show(String(localized: "air_network_diagnostics_copied"), in: view)
+            }
+        }
+        addSection(nil, rows: [faq, report, diagnostics])
     }
 }
 

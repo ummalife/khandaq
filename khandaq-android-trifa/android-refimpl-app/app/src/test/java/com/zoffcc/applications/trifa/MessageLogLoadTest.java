@@ -19,6 +19,7 @@ import java.util.List;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -185,7 +186,38 @@ public class MessageLogLoadTest
         final int noted = load.indexOf("adds_so_far()");
         assertTrue(noted >= 0);
         assertTrue(noted < load.indexOf("get_messages()"));
-        assertTrue(load.contains("add_list_clear(ml, readAfter)"));
+        // What the read holds is taken as it begins, with the count.
+        final int holds = load.indexOf("read_holds()");
+        assertTrue(holds >= 0);
+        assertTrue(holds < load.indexOf("get_messages()"));
+        assertTrue(load.contains("add_list_clear(ml, readAfter, holds)"));
+    }
+
+    @Test
+    public void a_row_given_while_a_search_read_its_log_stays_only_if_the_search_finds_it()
+    {
+        // KHANDAQ (inbox #67, after #661): a message sent while a search read the log showed among what it found.
+        final List<Message> rows = new ArrayList<>();
+        final MessagelistAdapter list = shown(rows, log(3));
+        final long readAfter = list.adds_so_far();
+        list.add_item(ours(4, "On my way", T + 10 * MINUTE));
+        list.add_item(ours(5, "The WORDS you asked for", T + 11 * MINUTE));
+        list.add_list_clear(log(3), readAfter, m -> HelperGeneric.sqlite_like_holds(m.text, "words"));
+
+        assertEquals(4, list.getItemCount());
+        assertEquals(5, rows.get(3).id);
+    }
+
+    @Test
+    public void the_search_of_a_kept_row_finds_its_words_as_the_log_does()
+    {
+        // SQLite's LIKE: the case of ASCII letters folds, other letters keep theirs; a row with no text holds nothing.
+        assertTrue(HelperGeneric.sqlite_like_holds("On My Way", "my way"));
+        assertTrue(HelperGeneric.sqlite_like_holds("50% off", "50%"));
+        assertTrue(HelperGeneric.sqlite_like_holds("Иса пришёл", "Иса"));
+        assertFalse(HelperGeneric.sqlite_like_holds("Иса пришёл", "иса"));
+        assertFalse(HelperGeneric.sqlite_like_holds(null, "a"));
+        assertFalse(HelperGeneric.sqlite_like_holds("On my way", "home"));
     }
 
     private MessagelistAdapter shown(final List<Message> rows, final List<Message> log)

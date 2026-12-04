@@ -5725,6 +5725,31 @@ public class HelperGeneric
 
     }
 
+    /**
+     * KHANDAQ (inbox #67, 04.12.2026): whether text holds search as the log's search finds it (textLike of
+     * get_sqlite_search_string): SQLite's LIKE, which folds the case of ASCII letters only. A row with no text holds
+     * nothing.
+     */
+    static boolean sqlite_like_holds(final String text, final String search)
+    {
+        if (text == null || search == null)
+        {
+            return false;
+        }
+        return ascii_lower(text).contains(ascii_lower(search));
+    }
+
+    private static String ascii_lower(final String text)
+    {
+        final StringBuilder lowered = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++)
+        {
+            final char c = text.charAt(i);
+            lowered.append(((c >= 'A') && (c <= 'Z')) ? (char) (c + ('a' - 'A')) : c);
+        }
+        return lowered.toString();
+    }
+
     static String get_sqlite_search_string(String search_string_in)
     {
         String sql_like_pattern = "";

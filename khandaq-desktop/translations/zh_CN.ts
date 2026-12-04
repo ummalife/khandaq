@@ -2608,6 +2608,16 @@
         <translation>当前未连接到群组，连接后请重试。</translation>
     </message>
     <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>正在保存到收藏夹</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>有 %1 个文件（共 %2 个）未能保存到收藏夹</translation>
+    </message>
+    <message>
         <source>Not enough space: %1 needs %2, %3 free.</source>
         <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
         <translation>空间不足：%1 需要 %2，可用 %3。</translation>

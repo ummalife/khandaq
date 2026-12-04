@@ -24,6 +24,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLockFile>
 #include <QtTest/QtTest>
 
@@ -81,6 +82,12 @@ void TestProfileRemove::init()
         QVERIFY(file.open(QIODevice::WriteOnly));
         QVERIFY(file.write("not a real profile") > 0);
     }
+    // KHANDAQ (task 14, desktop part 2, G6): and a copy its Saved Messages kept.
+    const QDir saved(Profile::savedFilesFolder(name, *paths));
+    QVERIFY(QDir().mkpath(saved.path()));
+    QFile copy(saved.filePath(QStringLiteral("plan.pdf")));
+    QVERIFY(copy.open(QIODevice::WriteOnly));
+    QVERIFY(copy.write("a saved file") > 0);
 }
 
 void TestProfileRemove::cleanup()
@@ -90,6 +97,7 @@ void TestProfileRemove::cleanup()
         QFile::remove(path);
     }
     QFile::remove(lockPath());
+    QDir(Profile::savedFilesFolder(name, *paths)).removeRecursively();
 }
 
 void TestProfileRemove::closedProfileGoes()
@@ -98,6 +106,8 @@ void TestProfileRemove::closedProfileGoes()
     for (const QString& path : files()) {
         QVERIFY2(!QFile::exists(path), qPrintable(path));
     }
+    // KHANDAQ (G6): the copies of its Saved Messages go with it.
+    QVERIFY(!QFileInfo::exists(Profile::savedFilesFolder(name, *paths)));
     // The lock held while the files went goes with them.
     QVERIFY(!QFile::exists(lockPath()));
 }
@@ -112,6 +122,8 @@ void TestProfileRemove::profileOpenElsewhereStays()
     for (const QString& path : files()) {
         QVERIFY2(QFile::exists(path), qPrintable(path));
     }
+    const QString kept = Profile::savedFilesFolder(name, *paths) + QStringLiteral("/plan.pdf");
+    QVERIFY(QFileInfo::exists(kept));
     other.unlock();
 }
 

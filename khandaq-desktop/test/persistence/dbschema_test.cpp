@@ -148,6 +148,7 @@ private slots:
     void test16to17();
     void test17to18();
     void aDatabaseOfSchema16IsUpgradedTo18();
+    void test18to19();
     // test suite
 
 private:
@@ -174,12 +175,12 @@ void TestDbSchema::testCreation()
     auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
     const qint64 before = QDateTime::currentSecsSinceEpoch();
     QVERIFY(DbUpgrader::createCurrentSchema(*db));
-    DbUtility::verifyDb(db, DbUtility::schema18);
+    DbUtility::verifyDb(db, DbUtility::schema19);
     size_t entries = 0;
     QVERIFY(db->execNow(
         RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
                            [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
-    QCOMPARE(entries, DbUtility::schema18.size());
+    QCOMPARE(entries, DbUtility::schema19.size());
     // KHANDAQ (inbox #137, 04.12.2026): a new profile keeps first-hand marks from its first run.
     QVector<qint64> starts;
     QVERIFY(db->execNow(RawDatabase::Query(
@@ -783,12 +784,12 @@ void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
     // KHANDAQ (task 19 B, 03.12.2026): and on to the schema the build has now.
-    verifyDb(db, DbUtility::schema18);
+    verifyDb(db, DbUtility::schema19);
     verifyKeptFrom15(*db);
-    QCOMPARE(userVersion(*db), 18);
+    QCOMPARE(userVersion(*db), 19);
     // Opened again, nothing more to do.
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 18);
+    QCOMPARE(userVersion(*db), 19);
 }
 
 /**
@@ -922,16 +923,48 @@ void TestDbSchema::aDatabaseOfSchema16IsUpgradedTo18()
     MockMessageBoxManager messageBoxManager;
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
-    verifyDb(db, DbUtility::schema18);
+    verifyDb(db, DbUtility::schema19);
     verifyKeptFrom15(*db);
     QCOMPARE(firstHandMarks(*db), 0);
-    QCOMPARE(userVersion(*db), 18);
+    QCOMPARE(userVersion(*db), 19);
     // Opened again, nothing more to do: the start stays.
     QVERIFY(db->execNow(
         RawDatabase::Query("UPDATE first_hand_start SET started_at = 1795867200 WHERE id = 1;")));
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 18);
+    QCOMPARE(userVersion(*db), 19);
     QCOMPARE(firstHandStart(*db), qint64{1795867200});
+}
+
+/**
+ * @brief KHANDAQ (task 14, desktop part 2, G6): a database of schema 18 gets the columns of the
+ * files of the saved messages; its notes keep their words, as texts, and a note of a file is kept
+ * with them.
+ */
+void TestDbSchema::test18to19()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema18);
+    fillSchema15(*db);
+
+    QVERIFY(DbUpgrader::dbSchema18to19(*db));
+    verifyDb(db, DbUtility::schema19);
+    verifyKeptFrom15(*db);
+    QCOMPARE(userVersion(*db), 19);
+    bool textHasNoFile = false;
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "SELECT file_path IS NULL FROM notes WHERE id = 1;",
+        [&](const QVector<QVariant>& row) { textHasNoFile = row[0].toBool(); })));
+    QVERIFY(textHasNoFile);
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "INSERT INTO notes (id, timestamp, message, file_name, file_path, file_size, file_id) "
+        "VALUES (2, 2000, ?, ?, ?, 4000, ?);",
+        {QByteArray(""), QByteArray("garden.jpg"), QByteArray("garden.jpg"),
+         QByteArray(32, 'g')})));
+    qint64 size = -1;
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "SELECT file_size FROM notes WHERE id = 2;",
+        [&](const QVector<QVariant>& row) { size = row[0].toLongLong(); })));
+    QCOMPARE(size, qint64{4000});
 }
 
 QTEST_GUILESS_MAIN(TestDbSchema)

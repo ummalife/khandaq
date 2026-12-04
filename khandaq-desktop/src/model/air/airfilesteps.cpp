@@ -176,6 +176,38 @@ QString writeGroupFile(const QString& folder, const QString& fileName, const QBy
     return path;
 }
 
+QString copyIntoFolder(const QString& folder, const QString& fileName, const QString& source)
+{
+    if (!QFileInfo(source).isFile()) {
+        qWarning() << "copyIntoFolder: nothing at" << source;
+        return QString();
+    }
+    const QDir dir(folder);
+    if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
+        qWarning() << "copyIntoFolder: cannot make" << folder;
+        return QString();
+    }
+    const QString path = freeGroupFilePath(folder, fileName);
+    if (QFileInfo::exists(path)) {
+        return QString();
+    }
+    // The copy is written under a name nothing else takes, and takes its own only whole: a copy cut
+    // by a full disk or a quit leaves no file that looks like the one saved.
+    const QString part = path + QStringLiteral(".kqcopy");
+    QFile::remove(part);
+    if (!QFile::copy(source, part)) {
+        qWarning() << "copyIntoFolder: cannot copy into" << folder;
+        QFile::remove(part);
+        return QString();
+    }
+    if (QFileInfo(part).size() != QFileInfo(source).size() || !QFile::rename(part, path)) {
+        qWarning() << "copyIntoFolder: cannot put the copy at" << path;
+        QFile::remove(part);
+        return QString();
+    }
+    return path;
+}
+
 QString moveGroupFile(const QString& folder, const QString& fileName, const QString& source)
 {
     if (!QFileInfo(source).isFile()) {

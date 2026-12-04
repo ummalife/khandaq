@@ -35,6 +35,11 @@ class NotesDispatcher;
  * cross of the bar or Esc cancels; either way the field takes back what it held before, and the
  * quote that waited over it.
  */
+class QTimer;
+namespace Air {
+class FileSteps;
+}
+
 class NotesForm : public GenericChatForm
 {
     Q_OBJECT
@@ -46,6 +51,8 @@ public:
 
     /** Asks once whether to delete the note the log shows at idx, then deletes it. */
     void askToDelete(ChatLogIdx idx);
+    /** KHANDAQ (G6): how long a copy runs before "Saving to Saved Messages" is said. */
+    static constexpr int savingSaidAfterMs = 1000;
 
 protected:
     void prepareChatMenu(QPoint globalPos) override;
@@ -67,11 +74,24 @@ protected:
     /** KHANDAQ (inbox #113): every note is ours, and a forward of one goes as Saved Messages' does. */
     Air::ForwardWhere forwardsFrom() const override;
     /**
-     * KHANDAQ (inbox #122): the notes of this computer keep text: a forward with a file or an album
-     * in it is not taken (G6 of DESIGN-forward-multi.md). Task 14 (desktop, part 2) gives Saved
-     * Messages files; whichever lands second lifts this refusal and turns MSG-24 of docs/PARITY.md.
+     * KHANDAQ (inbox #122): a forward is taken whole. KHANDAQ (task 14, desktop part 2, G6 of
+     * DESIGN-forward-multi.md): with its files and albums too, kept as copies (sendPreparedFiles).
      */
     QString forwardRefusal(bool withFiles) const override;
+    /**
+     * KHANDAQ (task 14, desktop part 2, G6; docs/LARGE-FILES.md section 4): files chosen, pasted,
+     * dropped, recorded (a voice note) or forwarded are kept as copies in the folder of saved
+     * files: one at a time off the window's thread, each a note once its copy is whole. A file over
+     * the cap, empty, unreadable or without room is refused at once, as one to a person; a copy
+     * still running after savingSaidAfterMs says "Saving to Saved Messages", and those that failed
+     * are counted once all of them ended.
+     */
+    void sendPreparedFiles(const QStringList& paths) override;
+    /** KHANDAQ (G6): as sendPreparedFiles, an album as one (new ids), its caption after it. */
+    void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
+
+protected slots:
+    void onPasteFiles(const QStringList& paths) override;
 
 private slots:
     void onAttachClicked() override;
@@ -79,6 +99,18 @@ private slots:
 
 private:
     void retranslateUi();
+    /** KHANDAQ (G6): the files of paths that may be saved, each refusal said; and the album. */
+    void saveFiles(const QStringList& paths, const QString& caption, bool asAlbum);
+    /** KHANDAQ (G6): a copy ended: the note, or one more failed; the end of all said. */
+    void copyEnded(bool kept);
+
+    /** KHANDAQ (G6): the copies, one after another, and the caption after them. */
+    Air::FileSteps* savedCopies = nullptr;
+    QTimer* savingSaid = nullptr;
+    /** KHANDAQ (G6): the copies asked for since none ran, those running and those that failed. */
+    int copiesAsked = 0;
+    int copiesRunning = 0;
+    int copiesFailed = 0;
 
     NotesChat& chat;
     NotesDispatcher& dispatcher;

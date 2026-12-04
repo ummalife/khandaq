@@ -118,6 +118,14 @@ QString writeGroupFile(const QString& folder, const QString& fileName, const QBy
                        bool exclusive);
 
 /**
+ * KHANDAQ (task 14, desktop part 2, G6): a copy of the file at source in folder under fileName, or
+ * the first free name beside it (freeGroupFilePath), as Saved Messages keeps one: whole or not at
+ * all, written beside its place under a name of its own and put there once complete. The path of
+ * the copy; empty when there is none, the source left as it was. Reads and writes: off the main
+ * thread.
+ */
+QString copyIntoFolder(const QString& folder, const QString& fileName, const QString& source);
+/**
  * KHANDAQ (task 14): moves the file at source, a held file of Khandaq Community in the profile's
  * cache, to the first free path in folder (freeGroupFilePath), the folder made first: renamed on
  * the same volume, copied and then removed on another. Never over a file there; all of it or

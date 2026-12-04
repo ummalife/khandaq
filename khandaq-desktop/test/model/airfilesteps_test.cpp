@@ -234,6 +234,7 @@ private slots:
     void aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeName();
     void aHeldFileIsWrittenWholeAndOnlyWhereNothingIs();
     void aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs();
+    void aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesItsSource();
     void anOfferIsPlannedOnTheThreadsOfTheFiles();
     void aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped();
     void aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait();
@@ -452,6 +453,43 @@ void TestAirFileSteps::aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs()
     QVERIFY(!QFileInfo::exists(cached));
     // Gone from the cache already: nothing moves again.
     QCOMPARE(Air::moveGroupFile(folder, QStringLiteral("dawn.jpg"), cached), QString());
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2, G6): a file kept in Saved Messages is a copy in the folder of
+ * saved files: whole, made with the folder, beside a file of its name and never over it, and the
+ * file chosen stays as it was; one that is not there, or a folder that cannot be made, gives no
+ * copy and leaves nothing behind.
+ */
+void TestAirFileSteps::aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesItsSource()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString source = dir.filePath(QStringLiteral("Desktop/plan.pdf"));
+    QVERIFY(QDir().mkpath(QFileInfo(source).absolutePath()));
+    const QByteArray plan(70000, 'q');
+    QVERIFY(writeBytes(source, plan));
+    const QString folder = dir.filePath(QStringLiteral("me.saved"));
+
+    const QString first = Air::copyIntoFolder(folder, QStringLiteral("plan.pdf"), source);
+    QCOMPARE(first, QDir(folder).filePath(QStringLiteral("plan.pdf")));
+    QCOMPARE(bytesOf(first), plan);
+    QCOMPARE(bytesOf(source), plan);
+    const QString second = Air::copyIntoFolder(folder, QStringLiteral("plan.pdf"), source);
+    QCOMPARE(second, QDir(folder).filePath(QStringLiteral("plan (1).pdf")));
+    QCOMPARE(bytesOf(second), plan);
+    QCOMPARE(bytesOf(first), plan);
+
+    // Nothing to copy, or nowhere to put it: no copy, and no part of one.
+    const QString gone = dir.filePath(QStringLiteral("gone.pdf"));
+    QCOMPARE(Air::copyIntoFolder(folder, QStringLiteral("gone.pdf"), gone), QString());
+    const QString blocker = dir.filePath(QStringLiteral("blocker"));
+    QVERIFY(writeBytes(blocker, QByteArray("x")));
+    QCOMPARE(Air::copyIntoFolder(QDir(blocker).filePath(QStringLiteral("saved")),
+                                 QStringLiteral("plan.pdf"), source),
+             QString());
+    QCOMPARE(QDir(folder).entryList(QDir::Files, QDir::Name),
+             (QStringList{QStringLiteral("plan (1).pdf"), QStringLiteral("plan.pdf")}));
 }
 
 /**

@@ -196,6 +196,16 @@ public:
     void insertBrokenMessageAtIdx(ChatLogIdx idx, const ToxPk& sender, QString senderName,
                                   const ChatLogMessage& message);
     void insertFileAtIdx(ChatLogIdx idx, const ToxPk& sender, QString senderName, const ChatLogFile& file);
+    /**
+     * KHANDAQ (task 14, desktop part 2, G6): a file that is here whole and moves no more, put at
+     * the next index at once, as a note of Saved Messages keeps one. Returns its index.
+     */
+    ChatLogIdx appendFile(const ToxPk& sender, const ChatLogFile& file);
+    /**
+     * KHANDAQ (G6): the files of the log in the folder from are in the folder to now (both
+     * absolute): each takes its path there, and is updated.
+     */
+    void retargetFiles(const QString& from, const QString& to);
     void insertSystemMessageAtIdx(ChatLogIdx idx, SystemMessage message);
     /**
      * Gives a message of ours that waited the id its group gave it once it went

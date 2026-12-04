@@ -251,8 +251,10 @@ Vectors: `longSend` (the threshold and both paces are in `constants`).
   file sent to a person. iOS still copies on the main thread (`storeSavedFileByCopying`, Forward to Saved Messages);
   within its container APFS mostly clones a file, but a clone is not certain (another volume, a file of iCloud Drive
   not yet on the device), so its part 2 moves these copies off the main thread, the row written back on it, and the
-  share extension copies a file it reads by URL as a stream instead of `Data(contentsOf:)`. The desktop keeps no files
-  in Saved Messages: files, voice and Forward with files come in its part 2, copied off the GUI thread.
+  share extension copies a file it reads by URL as a stream instead of `Data(contentsOf:)`. The desktop (part 2, G6)
+  copies a file kept in Saved Messages, a voice note recorded there and the files of Forward to Saved Messages on the
+  threads of the files of the user, one at a time, into a folder of the profile beside its files (`<profile>.saved`,
+  which goes and is renamed with it), whole or not at all, with the same words and the same refusals.
 
 ## 5. Resume, cancel, retry, the network, the background
 

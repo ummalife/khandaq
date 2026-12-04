@@ -2698,6 +2698,16 @@
         <translation>لا اتصال بالمجموعة الآن. حاول مرة أخرى عند عودة الاتصال.</translation>
     </message>
     <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>جارٍ الحفظ في «الرسائل المحفوظة»</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>تعذّر حفظ %1 من %2 من الملفات في «الرسائل المحفوظة»</translation>
+    </message>
+    <message>
         <source>Not enough space: %1 needs %2, %3 free.</source>
         <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
         <translation>لا توجد مساحة كافية: يحتاج %1 إلى %2، والمتاح %3.</translation>

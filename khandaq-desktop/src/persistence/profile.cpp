@@ -971,6 +971,11 @@ void Profile::removeAvatar(const ToxPk& owner)
     }
 }
 
+QString Profile::savedFilesFolder(const QString& name, Paths& paths)
+{
+    return paths.getSettingsDirPath() + name + QStringLiteral(".saved");
+}
+
 QStringList Profile::removeFiles(const QString& name, Paths& paths)
 {
     const QString path = paths.getSettingsDirPath() + name;
@@ -991,6 +996,12 @@ QStringList Profile::removeFiles(const QString& name, Paths& paths)
             qWarning() << "Could not remove file" << file;
             left.append(file);
         }
+    }
+    // KHANDAQ (task 14, desktop part 2, G6): and the copies its Saved Messages kept.
+    QDir saved(savedFilesFolder(name, paths));
+    if (saved.exists() && !saved.removeRecursively()) {
+        qWarning() << "Could not remove the folder of saved files" << saved.path();
+        left.append(saved.path());
     }
     profiles.removeAll(name);
     return left;
@@ -1103,6 +1114,12 @@ QStringList Profile::remove()
         ret.push_back(dbPath);
         qWarning() << "Could not remove file " << dbPath;
     }
+    // KHANDAQ (task 14, desktop part 2, G6): and the copies its Saved Messages kept.
+    QDir saved(savedFilesFolder(name, settings.getPaths()));
+    if (saved.exists() && !saved.removeRecursively()) {
+        ret.push_back(saved.path());
+        qWarning() << "Could not remove the folder of saved files" << saved.path();
+    }
 
     history.reset();
     database.reset();
@@ -1129,6 +1146,11 @@ bool Profile::rename(QString newName)
     if (database) {
         database->rename(newName);
     }
+    // KHANDAQ (task 14, desktop part 2, G6): the copies of Saved Messages go with the profile.
+    const QString saved = savedFilesFolder(name, paths);
+    if (QFileInfo::exists(saved) && !QDir().rename(saved, savedFilesFolder(newName, paths))) {
+        qWarning() << "Could not rename the folder of saved files";
+    }
 
     bool resetAutorun = settings.getAutorun();
     settings.setAutorun(false);
@@ -1138,6 +1160,7 @@ bool Profile::rename(QString newName)
     }
 
     name = newName;
+    emit renamed(newName);
     return true;
 }
 

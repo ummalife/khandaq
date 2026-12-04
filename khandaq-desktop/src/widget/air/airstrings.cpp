@@ -629,6 +629,8 @@ const Source sources[] = {
     {Text::FileUnreadable, QT_TRANSLATE_NOOP3("Air", "%1 could not be read. Check that the file is still there and can be opened.", "why a file was not sent: %1 the file name")},
     {Text::FileNotWritable, QT_TRANSLATE_NOOP3("Air", "This folder cannot be written to. Choose another one.", "why a received file could not be saved")},
     {Text::FileGroupNotConnected, QT_TRANSLATE_NOOP3("Air", "The group is not connected right now. Try again once it is.", "why a file was not sent to a group")},
+    {Text::SavedSaving, QT_TRANSLATE_NOOP3("Air", "Saving to Saved Messages", "toast while files are still being copied into Saved Messages after 1 s")},
+    {Text::SavedFilesFailed, QT_TRANSLATE_NOOP3("Air", "Could not save %1 of %2 files to Saved Messages", "toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were")},
     {Text::FileNoSpace, QT_TRANSLATE_NOOP3("Air", "Not enough space: %1 needs %2, %3 free.", "why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB")},
     {Text::FileTheirLimit, QT_TRANSLATE_NOOP3("Air", "Their Khandaq takes files up to %1.", "toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB")},
     {Text::FileDownloadAgain, QT_TRANSLATE_NOOP3("Air", "Download again", "file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again")},

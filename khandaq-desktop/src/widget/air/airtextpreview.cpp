@@ -113,7 +113,7 @@ void AirTextPreview::refill()
     const Air::EntryMarks none;
     entries.push_back(ChatMessage::createChatMessage(
         theirs(QStringLiteral("Amina"), 2), QStringLiteral("Amina"),
-        QStringLiteral("السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ. Peace be upon you."), ChatMessage::NORMAL,
+        QStringLiteral("السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ، peace be upon you"), ChatMessage::NORMAL,
         at(2), none, *documents, *smileys, settings, style));
     entries.push_back(ChatMessage::createChatMessage(
         ours(), ours().who, QStringLiteral("Ва алейкум ас-салям! Как дела?"), ChatMessage::NORMAL,

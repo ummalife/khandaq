@@ -3062,6 +3062,21 @@
         <translation>Подробности</translation>
     </message>
     <message>
+        <source>Connection</source>
+        <comment>You, Details: row, how our node is linked (the Link row of Settings, Network)</comment>
+        <translation>Связь</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <comment>You: the state pill, our node is online (directly or via a relay)</comment>
+        <translation>В сети</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>You: the state pill, the computer has no network</comment>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
         <source>Key</source>
         <comment>You: the first part of the ID, 64 characters</comment>
         <translation>Ключ</translation>

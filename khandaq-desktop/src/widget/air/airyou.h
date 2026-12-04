@@ -383,6 +383,8 @@ private:
     int tileColumns = 0;
     QAbstractButton* detailsButton = nullptr;
     QWidget* idPlate = nullptr;
+    QLabel* connectionTitle = nullptr;
+    QLabel* connectionValue = nullptr;
     QLabel* partTitles[3] = {nullptr, nullptr, nullptr};
     QLabel* partValues[3] = {nullptr, nullptr, nullptr};
     QLabel* passwordTitle = nullptr;

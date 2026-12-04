@@ -615,9 +615,9 @@ void TestAirYouPage::everyElementHasItsPlace()
     for (const char* const name :
          {"youPhoto", "youName", "youEditName", "youNameError", "youPresence", "youStatusCard",
           "youStatus", "youEditStatus", "youShare", "youCopyLink", "youCopyId", "youResetLink",
-          "youQrCard", "youQr", "youMore", "youDetails", "youId", "youKey", "youAntispamPart",
-          "youCheck", "youPassword", "youPasswordRemove", "youFileName", "youRename", "youExport",
-          "youShowFolder", "youLogout", "youDelete"}) {
+          "youQrCard", "youQr", "youMore", "youDetails", "youId", "youConnection", "youKey",
+          "youAntispamPart", "youCheck", "youPassword", "youPasswordRemove", "youFileName",
+          "youRename", "youExport", "youShowFolder", "youLogout", "youDelete"}) {
         QVERIFY2(named<QWidget>(&page, name), name);
     }
     QVERIFY(!named<QWidget>(&page, "youAntispam"));
@@ -871,8 +871,9 @@ void TestAirYouPage::theCodeOpensFullScreen()
 }
 
 /**
- * KHANDAQ (task 20, D6, F5): under your name the state of your node in the words of the Network
- * screen, its dot on your photo in the colours of the "you" block; a press opens the Network screen.
+ * KHANDAQ (task 20, D6, F5): under your name the state of your node in short words (online,
+ * connecting, offline), its dot on your photo in the colours of the "you" block; a press opens the
+ * Network screen. How the node is linked stands in Details, in the words of the Link row.
  */
 void TestAirYouPage::thePresenceSaysTheStateOfTheNode()
 {
@@ -890,15 +891,46 @@ void TestAirYouPage::thePresenceSaysTheStateOfTheNode()
         return QColor(photo->grab().toImage().pixel(dot * photo->devicePixelRatioF()));
     };
     const AirStyle& airStyle = AirStyle::instance();
-    page.setNetwork(Air::NetworkState::Direct);
-    QCOMPARE(pill->text(), AirStrings::networkTitle(Air::NetworkState::Direct));
-    QCOMPARE(dotColor(), airStyle.color(AirTokens::Color::Live));
-    page.setNetwork(Air::NetworkState::Connecting);
-    QCOMPARE(pill->text(), AirStrings::networkTitle(Air::NetworkState::Connecting));
-    QCOMPARE(dotColor(), airStyle.color(AirTokens::Color::Ink3));
-    page.setNetwork(Air::NetworkState::Offline);
-    QCOMPARE(pill->text(), AirStrings::text(Text::NetworkTitleOffline));
-    QCOMPARE(dotColor(), airStyle.color(AirTokens::Color::Danger));
+    auto* const connection = named<QLabel>(&page, "youConnection");
+    QVERIFY(connection);
+    QCOMPARE(connection->accessibleName(), AirStrings::text(Text::YouConnection));
+    struct Case
+    {
+        Air::NetworkState state;
+        Text words;
+        Text link;
+        AirTokens::Color dot;
+    };
+    const Case cases[] = {
+        {Air::NetworkState::Direct, Text::YouPresenceOnline, Text::NetworkLinkDirect,
+         AirTokens::Color::Live},
+        {Air::NetworkState::Relay, Text::YouPresenceOnline, Text::NetworkLinkRelay,
+         AirTokens::Color::Live},
+        {Air::NetworkState::Connecting, Text::NetworkTitleConnecting, Text::NetworkLinkNone,
+         AirTokens::Color::Ink3},
+        {Air::NetworkState::Restricted, Text::NetworkTitleConnecting, Text::NetworkLinkNone,
+         AirTokens::Color::Ink3},
+        {Air::NetworkState::Offline, Text::YouPresenceOffline, Text::NetworkLinkNone,
+         AirTokens::Color::Danger},
+    };
+    for (const Case& c : cases) {
+        page.setNetwork(c.state);
+        QCOMPARE(pill->text(), AirStrings::text(c.words));
+        QCOMPARE(pill->accessibleName(), pill->text());
+        QCOMPARE(connection->text(), AirStrings::text(c.link));
+        QCOMPARE(dotColor(), airStyle.color(c.dot));
+    }
+    // The pill no longer says how the node is linked.
+    QVERIFY(AirStrings::presenceText(Air::NetworkState::Direct)
+            != AirStrings::networkTitle(Air::NetworkState::Direct));
+    QCOMPARE(AirStrings::text(Text::YouPresenceOnline), QStringLiteral("Online"));
+    QCOMPARE(AirStrings::text(Text::NetworkTitleConnecting), QStringLiteral("Connecting"));
+    QCOMPARE(AirStrings::text(Text::YouPresenceOffline), QStringLiteral("Offline"));
+    // Connection reads in the direction of the interface; the parts of the ID still from the left.
+    page.setLayoutDirection(Qt::RightToLeft);
+    QCOMPARE(connection->layoutDirection(), Qt::RightToLeft);
+    QCOMPARE(named<QLabel>(&page, "youKey")->layoutDirection(), Qt::LeftToRight);
+    page.setLayoutDirection(Qt::LeftToRight);
 
     QSignalSpy opened(&page, &AirYouPage::networkRequested);
     pill->click();
@@ -915,7 +947,7 @@ void TestAirYouPage::thePresenceSaysTheStateOfTheNode()
         later.show();
         QCoreApplication::processEvents();
         auto* const shown = named<AirPresencePill>(&later, "youPresence");
-        QCOMPARE(shown->text(), AirStrings::networkTitle(Air::NetworkState::Direct));
+        QCOMPARE(shown->text(), AirStrings::presenceText(Air::NetworkState::Direct));
         QVERIFY2(shown->width() >= shown->sizeHint().width(),
                  qPrintable(QStringLiteral("%1 < %2").arg(shown->width()).arg(shown->sizeHint().width())));
         QCOMPARE(shown->shownText(), shown->text());

@@ -56,7 +56,7 @@
     <string name="settings_light_theme">Светлая тема</string>
     <string name="settings_notif_preview">Показывать текст сообщений</string>
     <string name="settings_hide_living_emoji">Скрыть эмодзи с изображением живого</string>
-    <string name="settings_hide_living_emoji_hint">Убирает из набора лица, людей и животных. Кресты, звёзды, знаки зодиака, черти и ЛГБТ-символика скрыты всегда.</string>
+    <string name="settings_hide_living_emoji_hint">Убирает из набора лица, людей и животных, а из быстрых реакций лица. Кресты, звёзды, знаки зодиака, черти и ЛГБТ-символика скрыты всегда.</string>
     <string name="settings_group_system">Системные сообщения групп</string>
     <string name="settings_advanced">Расширенные настройки</string>
     <string name="settings_section_appearance">ОФОРМЛЕНИЕ</string>

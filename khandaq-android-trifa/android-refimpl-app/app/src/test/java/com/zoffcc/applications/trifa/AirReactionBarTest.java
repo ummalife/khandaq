@@ -64,7 +64,7 @@ public class AirReactionBarTest
     {
         assertEquals(7, HelperMessageReaction.QUICK_REACTIONS.length);
         final String bar = read(JAVA + "AirReactionBar.java");
-        assertTrue(bar.contains("for (final String emoji : HelperMessageReaction.QUICK_REACTIONS)"));
+        assertTrue(bar.contains("for (final String emoji : HelperMessageReaction.quickReactions())"));
         assertTrue(bar.contains("final String own = HelperMessageReaction.ownEmojiOf(inGroup, "
                                 + "MediaAlbumActions.firstItemOf(inGroup, id));"));
         assertTrue(bar.contains("cell.setSelected(ours);"));

@@ -97,6 +97,36 @@ public class HelperMessageReaction
 
     /** Telegram-style quick reaction bar. */
     static final String[] QUICK_REACTIONS = {"❤️", "👍", "👎", "😂", "😮", "😢", "🔥"};
+    /**
+     * KHANDAQ (task 19C, SET-03): the faces among them, which Hide emoji of living beings takes away, as iOS and the
+     * desktop do; the heart, the hands and the fire stay (the lead, 04.12.2026).
+     */
+    static final java.util.Set<String> LIVING_QUICK_REACTIONS =
+            new java.util.HashSet<>(java.util.Arrays.asList("😂", "😮", "😢"));
+
+    /** The quick reactions, without the faces when living beings are hidden. */
+    static String[] quickReactions(final boolean hideLivingBeings)
+    {
+        if (!hideLivingBeings)
+        {
+            return QUICK_REACTIONS.clone();
+        }
+        final java.util.List<String> kept = new java.util.ArrayList<>();
+        for (final String emoji : QUICK_REACTIONS)
+        {
+            if (!LIVING_QUICK_REACTIONS.contains(emoji))
+            {
+                kept.add(emoji);
+            }
+        }
+        return kept.toArray(new String[0]);
+    }
+
+    /** The quick reactions of this device: Settings, Hide emoji of living beings decides (KhandaqEmojiFilter). */
+    static String[] quickReactions()
+    {
+        return quickReactions(KhandaqEmojiFilter.hideLivingBeings());
+    }
 
     // toggles come from UI taps — keep DB + wire off the main thread, in tap order
     private static final ExecutorService reaction_executor = Executors.newSingleThreadExecutor();
@@ -1260,7 +1290,7 @@ public class HelperMessageReaction
             final android.app.AlertDialog dialog = new ScreenshotGuard.PlatformDialogBuilder(context).
                     setView(scroll).create();
 
-            for (final String emoji : QUICK_REACTIONS)
+            for (final String emoji : quickReactions())
             {
                 final android.widget.TextView tv = new android.widget.TextView(context);
                 tv.setText(emoji);

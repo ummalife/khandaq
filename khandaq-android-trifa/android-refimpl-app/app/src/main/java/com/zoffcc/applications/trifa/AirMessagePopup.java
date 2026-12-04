@@ -355,7 +355,7 @@ final class AirMessagePopup
                                             this::react);
             final int room = res.getDisplayMetrics().widthPixels - 2 * side;
             reactionParams = new LinearLayout.LayoutParams(
-                    AirReactionBar.width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding, room),
+                    AirReactionBar.width(HelperMessageReaction.quickReactions().length, target, padding, room),
                     target + 2 * padding);
             reactionParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         }

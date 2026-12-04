@@ -622,7 +622,7 @@ private extension ChatGroupInputViewManager {
     func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
                           staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
-            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader)
+            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
             staged?(.skipped)
             return
         }
@@ -669,7 +669,7 @@ private extension ChatGroupInputViewManager {
                     let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                     staged?(taken ? .staged : .stopped)
                 case .failure(let error):
-                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader)
+                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
                     staged?(.skipped)
                 }
             }
@@ -688,8 +688,9 @@ private extension ChatGroupInputViewManager {
         VideoSendProgressOverlay.shared.hide(banner: videoSend.banner)
     }
 
-    /// `replyHeader`: the reply of the video, which goes with it again on Retry.
-    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil) {
+    /// `replyHeader`: the reply of the video, which goes with it again on Retry. KHANDAQ (task 14, DESIGN-media-albums.md
+    /// 2.5): `msgIdHex`, the id of an item of an album, which it goes under again, so that it keeps its cell.
+    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil, msgIdHex: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
         // KHANDAQ (task 14): a refusal a second try meets again says why under "The file wasn't sent", without Retry.
         if let videoError = error as? VideoSendError, videoError.isFinal {
@@ -698,7 +699,7 @@ private extension ChatGroupInputViewManager {
         }
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
-                self?.enqueueVideoSend(from: url, replyHeader: replyHeader)
+                self?.enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex)
             }
         }
 

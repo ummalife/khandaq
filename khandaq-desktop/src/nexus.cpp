@@ -33,6 +33,7 @@
 #include "src/widget/tool/messageboxmanager.h"
 #include "audio/audio.h"
 #include "src/ipc.h"
+#include "src/platform/autorun.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -302,6 +303,10 @@ void Nexus::bootstrapWithProfile(Profile* p)
         audioControl = std::unique_ptr<IAudioControl>(Audio::makeAudio(settings));
         assert(audioControl != nullptr);
         profile->getCore().getAv()->setAudio(*audioControl);
+#if defined(QTOX_PLATFORM_EXT) && defined(Q_OS_MACOS)
+        // KHANDAQ (task 19C, SYS-03): the start with the Mac of an older version named no profile; it names this one.
+        Platform::migrateAutorun(settings);
+#endif
         start();
     }
 }

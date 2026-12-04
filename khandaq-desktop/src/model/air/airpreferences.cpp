@@ -132,25 +132,35 @@ QStringList withoutHiddenKey(const QStringList& blackList, const QString& key)
 
 QStringList interfaceLanguages()
 {
-    // The translations the build carries (translations/translations.qrc), as the old General
-    // tab listed them.
-    // clang-format off
-    return {
-        QStringLiteral("ar"), QStringLiteral("be"), QStringLiteral("ber"), QStringLiteral("bg"),
-        QStringLiteral("cs"), QStringLiteral("da"), QStringLiteral("de"), QStringLiteral("el"),
-        QStringLiteral("en"), QStringLiteral("eo"), QStringLiteral("es"), QStringLiteral("et"),
-        QStringLiteral("fa"), QStringLiteral("fi"), QStringLiteral("fr"), QStringLiteral("gl"),
-        QStringLiteral("he"), QStringLiteral("hr"), QStringLiteral("hu"), QStringLiteral("is"),
-        QStringLiteral("it"), QStringLiteral("ja"), QStringLiteral("jbo"), QStringLiteral("kn"),
-        QStringLiteral("ko"), QStringLiteral("lt"), QStringLiteral("mk"), QStringLiteral("nl"),
-        QStringLiteral("no_nb"), QStringLiteral("pl"), QStringLiteral("pr"), QStringLiteral("pt"),
-        QStringLiteral("pt_BR"), QStringLiteral("ro"), QStringLiteral("ru"), QStringLiteral("si"),
-        QStringLiteral("sk"), QStringLiteral("sl"), QStringLiteral("sq"), QStringLiteral("sr"),
-        QStringLiteral("sr_Latn"), QStringLiteral("sv"), QStringLiteral("sw"), QStringLiteral("ta"),
-        QStringLiteral("tr"), QStringLiteral("ug"), QStringLiteral("uk"), QStringLiteral("ur"),
-        QStringLiteral("zh_CN"), QStringLiteral("zh_TW"),
-    };
-    // clang-format on
+    // The languages the redesign is translated into on every client (task 19C, SET-07). The other
+    // translations of qTox left most of the interface in English, and are no longer offered.
+    return {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"), QStringLiteral("zh_CN")};
+}
+
+QString languageInEffect(const QString& choice, const QStringList& systemLanguages)
+{
+    const QStringList offered = interfaceLanguages();
+    if (offered.contains(choice)) {
+        return choice;
+    }
+    for (const QString& tag : systemLanguages) {
+        // "ru-RU", "zh-Hans-CN", "pt_BR": the language comes first.
+        const QString language =
+            tag.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
+        // Every Chinese reads the Chinese of the translation, as on the phones.
+        if (language == QLatin1String("zh")) {
+            return QStringLiteral("zh_CN");
+        }
+        if (offered.contains(language)) {
+            return language;
+        }
+    }
+    return QStringLiteral("en");
+}
+
+bool followsSystemLanguage(const QString& choice)
+{
+    return !interfaceLanguages().contains(choice);
 }
 
 QString languageName(const QString& locale)

@@ -40,6 +40,7 @@ class QAbstractButton;
 class QLabel;
 class QScrollArea;
 class QStackedWidget;
+class QUrl;
 class QVBoxLayout;
 class QVariantAnimation;
 class Settings;
@@ -48,10 +49,11 @@ class UpdateCheck;
 /**
  * Settings (E18), in the content column with the list of chats beside it: the sections on the start
  * side, what the chosen one holds beside them (design/redesign/02-plan.md, E18, desktop). The
- * sections go by task, as on the phones (DESIGN.md, "Settings on the phone"): Appearance,
- * Notifications, Sounds, Privacy, Calls, Profile transfer, Network, then Startup and window, which
- * only a computer has, and About. Rows have their value at the end; a consequence is said under a row only
- * where there is one. A question is asked over the window and an outcome is said in a toast.
+ * sections go by task, in the order and under the names of every client (DESIGN.md, "Settings on
+ * the phone"; task 19C, SET-06): Appearance, Notifications, Sounds, Privacy, Chats, Data and storage,
+ * Calls, Profile transfer, Network, Startup, Help and About. Rows have their value at the end; a
+ * consequence is said under a row only where there is one. A question is asked over the window and an
+ * outcome is said in a toast.
  */
 class AirSettingsPage : public QWidget
 {
@@ -64,19 +66,27 @@ public:
         /** KHANDAQ (sounds v2, 30.11.2026): Sound set and Sounds in chat (docs/SOUNDS.md, rule 9). */
         Sounds,
         Privacy,
+        /** KHANDAQ (task 19C, SET-06): how chats show messages, out of Appearance. */
+        Chats,
+        /** KHANDAQ (task 19C, SET-06): Download attachments and its folder, out of Network. */
+        Storage,
         Calls,
         Transfer,
         Network,
+        /** Startup: the start with the computer, the Khandaq icon, the windows, Away when idle. */
         Window,
+        /** KHANDAQ (task 19C, SET-13): the questions and answers, and Report a problem. */
+        Help,
         About,
     };
 
     /**
      * callsForm is the form of the call devices (the Audio and video tab of the old settings),
      * shown under Calls as it is; the page takes it over. updateCheck is null in builds without
-     * the update check.
+     * the update check. profile is null only in the tests of the page, where turning Keep chat
+     * history off erases no history.
      */
-    AirSettingsPage(Settings& settings, Profile& profile, IProfileInfo& profileInfo, AirLocal& airLocal,
+    AirSettingsPage(Settings& settings, Profile* profile, IProfileInfo& profileInfo, AirLocal& airLocal,
                     QWidget* callsForm, UpdateCheck* updateCheck, QWidget* parent = nullptr);
     ~AirSettingsPage() override;
 
@@ -87,8 +97,9 @@ public:
     void showSection(Section section);
     Section currentSection() const;
     /**
-     * The section a name gives: appearance, notifications, sounds, privacy, calls, transfer,
-     * network, window or about, as the walk and the object names of the sections say them.
+     * The section a name gives: appearance, notifications, sounds, privacy, chats, data, calls,
+     * transfer, network, window (Startup), help or about, as the walk and the object names of the
+     * sections say them.
      */
     static bool sectionNamed(const QString& name, Section* section);
     /**
@@ -106,6 +117,13 @@ public:
      * the node while it is on screen.
      */
     void setNode(AirSource* source, std::function<void()> reconnect);
+
+    /**
+     * KHANDAQ (task 19C, G-20): how Report a problem hands its mail over, true when an app took
+     * it, and where its words go when none did: the system's, or a test's own.
+     */
+    std::function<bool(const QUrl&)> openMail;
+    std::function<void(const QString&)> copyText;
 
 signals:
     /** The light or dark tray icon was chosen: the icons are drawn again. */
@@ -172,15 +190,20 @@ private:
                        const std::function<void(int)>& write, const Words& special = nullptr);
 
     void buildAppearance();
+    /** Language, a row of the list of sections after Appearance that opens its menu. */
+    void addLanguageEntry();
     void buildNotifications();
     void buildSounds();
     void buildPrivacy();
+    void buildChats();
+    void buildStorage();
     void buildCalls(QWidget* form);
     void buildTransfer();
     void buildNetwork();
     /** The state of the node in words, first in Network (DESIGN.md, "Network state on the phone"). */
     void buildNodeState(Page& page);
     void buildWindow();
+    void buildHelp();
     void buildAbout(UpdateCheck* updateCheck);
 
     void retranslate();
@@ -225,7 +248,7 @@ private:
     void askRestoreNetwork();
 
     Settings& settings;
-    Profile& profile;
+    Profile* profile;
     IProfileInfo& profileInfo;
     AirLocal& airLocal;
     /** The detail lines that change with the state of the settings, with their words. */
@@ -233,6 +256,8 @@ private:
     QWidget* navigation = nullptr;
     QLabel* navigationTitle = nullptr;
     QVBoxLayout* navigationColumn = nullptr;
+    /** Language, in the list of sections. */
+    QWidget* languageEntry = nullptr;
     QStackedWidget* stack = nullptr;
     std::vector<Page> pages;
     /** The form of the call devices, the old one: its fields get the focus ring of the page. */

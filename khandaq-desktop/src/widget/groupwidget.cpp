@@ -119,7 +119,8 @@ void GroupWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>
         (!renameOffered || renameOffered()) && !Air::Community::isCommunity(groupId.getByteArray());
     QAction* setTitle =
         offersRename ? menu.addAction(AirStrings::text(AirStrings::Text::DossierRename)) : nullptr;
-    QAction* quitGroup = menu.addAction(tr("Quit group", "Menu to quit a groupchat"));
+    // KHANDAQ (task 19C, G-08): Leave the group, the words of the phones and of the dossier.
+    QAction* quitGroup = menu.addAction(AirStrings::text(AirStrings::Text::GroupLeave));
 
     QAction* selectedItem = menu.exec(globalPos);
 

@@ -78,6 +78,27 @@ constexpr int reportUrlLimit = 2000;
 QUrl reportMailUrl(const GroupReport& report);
 
 /**
+ * KHANDAQ (task 19C, G-20): Settings > Help > Report a problem, a mail to support, the same from
+ * every client (Android's SupportActions, iOS's SupportMail): the subject "Khandaq <version>
+ * (<system>)", the body the system, the version and toxcore's version, nothing of the person.
+ */
+struct SupportMail
+{
+    QString system;
+    QString version;
+    QString build;
+    QString toxcore;
+
+    QString subject() const;
+    /** The lines of the mail, ended with LF, then an empty line for the person's words. */
+    QString body() const;
+    /** mailto: reportAddress, subject and body percent-encoded, the lines ended with CRLF. */
+    QUrl url() const;
+    /** What is copied when no mail app takes the mail: the address, then the lines of the mail. */
+    QString copied() const;
+};
+
+/**
  * KHANDAQ (0.2.57): Khandaq Community, the official group of the app (SPEC-community, part B).
  * Every profile joins it once by itself, muted, and never again once the person has left it;
  * otherwise it is a group like any other. Its founder is our bot on khandaq.org, whose state keeps

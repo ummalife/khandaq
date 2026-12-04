@@ -14,62 +14,14 @@
 #   You should have received a copy of the GNU General Public License
 #   along with qTox.  If not, see <http://www.gnu.org/licenses/>
 
-# Edit this list if translations are added
+# KHANDAQ (task 19C, SET-07): the app speaks English, Russian, Arabic and Chinese, the four languages of
+# every client (Air::interfaceLanguages); the other translations of qTox stay in this folder unbuilt.
+# Edit this list and Air::interfaceLanguages together.
 qt5_add_translation(translations_FILES
   ar.ts
-  ber.ts
-  be.ts
-  bg.ts
-  bn.ts
-  cs.ts
-  da.ts
-  de.ts
-  el.ts
   en.ts
-  eo.ts
-  es.ts
-  et.ts
-  fa.ts
-  fi.ts
-  fr.ts
-  gl.ts
-  he.ts
-  hr.ts
-  hu.ts
-  is.ts
-  it.ts
-  ja.ts
-  jbo.ts
-  kn.ts
-  ko.ts
-  lt.ts
-  lv.ts
-  mk.ts
-  nl.ts
-  nl_BE.ts
-  no_nb.ts
-  pl.ts
-  pr.ts
-  pt_BR.ts
-  pt.ts
-  ro.ts
   ru.ts
-  si.ts
-  sk.ts
-  sl.ts
-  sq.ts
-  sr_Latn.ts
-  sr.ts
-  sv.ts
-  sw.ts
-  ta.ts
-  tr.ts
-  ug.ts
-  uk.ts
-  ur.ts
-  vi.ts
   zh_CN.ts
-  zh_TW.ts
 )
 
 # Generate a resource file which contains all translation files

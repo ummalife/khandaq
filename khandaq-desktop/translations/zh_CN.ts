@@ -740,6 +740,11 @@
         <translation>操作</translation>
     </message>
     <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>删除联系人</translation>
+    </message>
+    <message>
         <source>Add to favorites</source>
         <comment>row action</comment>
         <translation>加入收藏</translation>
@@ -3472,9 +3477,29 @@
         <translation>网络</translation>
     </message>
     <message>
-        <source>Startup and window</source>
+        <source>Startup</source>
         <comment>Settings: section of starting the app, its icon and its windows</comment>
-        <translation>启动与窗口</translation>
+        <translation>启动</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>聊天</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>数据和存储</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>帮助</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>常见问题</translation>
     </message>
     <message>
         <source>About</source>
@@ -3488,8 +3513,13 @@
     </message>
     <message>
         <source>Language</source>
-        <comment>Settings, Appearance: language of the interface</comment>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
         <translation>语言</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>跟随系统</translation>
     </message>
     <message>
         <source>Chat list</source>
@@ -3530,11 +3560,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>重启</translation>
-    </message>
-    <message>
-        <source>Conversations</source>
-        <comment>Settings, Appearance: group of how messages look</comment>
-        <translation>对话</translation>
     </message>
     <message>
         <source>Message font</source>
@@ -3612,11 +3637,6 @@
         <translation>谁加入、离开或改了名字</translation>
     </message>
     <message>
-        <source>Status changes in chats</source>
-        <comment>Settings, Appearance: a line in the chat when the contact goes online, away or busy</comment>
-        <translation>聊天中的状态变化</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <comment>Settings, Appearance: in the message field</comment>
         <translation>检查拼写</translation>
@@ -3642,9 +3662,9 @@
         <translation>系统通知</translation>
     </message>
     <message>
-        <source>They come through the Khandaq icon: turn it on in Startup and window.</source>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
         <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
-        <translation>系统通知通过 Khandaq 图标发出：请在“启动与窗口”中开启图标。</translation>
+        <translation>系统通知通过 Khandaq 图标发出：请在“启动”中开启图标。</translation>
     </message>
     <message>
         <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
@@ -4067,11 +4087,6 @@
         <translation>网络设置已恢复</translation>
     </message>
     <message>
-        <source>Startup</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>启动</translation>
-    </message>
-    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>登录电脑时打开 Khandaq</translation>
@@ -4223,13 +4238,18 @@
     </message>
     <message>
         <source>Report a problem</source>
-        <comment>Settings, About: opens the website with a report that names the versions</comment>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
         <translation>报告问题</translation>
     </message>
     <message>
-        <source>License</source>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>未设置邮件应用。已复制支持邮箱地址和详细信息。</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
         <comment>Settings, About: group of the license notice</comment>
-        <translation>许可协议</translation>
+        <translation>许可证</translation>
     </message>
     <message>
         <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>

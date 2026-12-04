@@ -40,6 +40,32 @@ QString encoded(const QString& text)
 }
 } // namespace
 
+QString SupportMail::subject() const
+{
+    return QStringLiteral("Khandaq %1 (%2)").arg(version, system);
+}
+
+QString SupportMail::body() const
+{
+    return QStringLiteral("OS: %1\nKhandaq version: %2 (%3)\ntoxcore: %4\n\n")
+        .arg(system, version, build, toxcore);
+}
+
+QUrl SupportMail::url() const
+{
+    QUrl url;
+    url.setScheme(QStringLiteral("mailto"));
+    url.setPath(QString::fromLatin1(reportAddress));
+    url.setQuery(QStringLiteral("subject=") + encoded(subject()) + QStringLiteral("&body=")
+                 + encoded(mailLines(body())));
+    return url;
+}
+
+QString SupportMail::copied() const
+{
+    return QString::fromLatin1(reportAddress) + QStringLiteral("\n\n") + body();
+}
+
 QUrl reportMailUrl(const GroupReport& report)
 {
     const QString group = report.groupName.simplified();

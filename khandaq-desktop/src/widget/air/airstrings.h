@@ -156,6 +156,8 @@ enum class Text
     RowActions,
     AddFavorite,
     RemoveFavorite,
+    // KHANDAQ (task 19C, G-08): the list menu of a contact, in the words of the phones.
+    ContactRemove,
     // KHANDAQ (wave 1, 30.11.2026): pinned chats, Saved Messages first.
     ChatPin,
     ChatUnpin,
@@ -842,13 +844,19 @@ enum class Text
     // KHANDAQ (sounds v2, 30.11.2026): the section Sounds and the sets (docs/SOUNDS.md, rule 16).
     SettingsSounds,
     SettingsPrivacy,
+    // KHANDAQ (task 19C, SET-06): the sections of every client, in their order.
+    SettingsChats,
+    SettingsStorage,
     SettingsCalls,
     SettingsTransfer,
     SettingsNetwork,
     SettingsWindow,
+    SettingsHelp,
+    SettingsFaq,
     SettingsAbout,
     SettingsTheme,
     SettingsLanguage,
+    SettingsLanguageSystem,
     SettingsList,
     SettingsListRegular,
     SettingsListCompact,
@@ -857,7 +865,6 @@ enum class Text
     SettingsInterfaceSizeRestartTitle,
     SettingsInterfaceSizeRestartMessage,
     SettingsInterfaceSizeRestart,
-    SettingsConversations,
     SettingsFont,
     SettingsFontApp,
     SettingsFontValue,
@@ -873,7 +880,6 @@ enum class Text
     SettingsNameColors,
     SettingsGroupEvents,
     SettingsGroupEventsDetail,
-    SettingsStatusChanges,
     SettingsSpelling,
     SettingsNotify,
     SettingsPreview,
@@ -992,7 +998,6 @@ enum class Text
     SettingsRestoreMessage,
     SettingsRestoreAction,
     SettingsRestored,
-    SettingsStartup,
     SettingsAutorun,
     SettingsTray,
     SettingsTrayIcon,
@@ -1023,6 +1028,8 @@ enum class Text
     SettingsWebsite,
     SettingsContributors,
     SettingsReport,
+    // KHANDAQ (task 19C, G-20): no mail app took the mail of Report a problem.
+    SettingsReportCopied,
     SettingsLicense,
     // Notifications and the band in the window (E22).
     NotifyNewMessage,

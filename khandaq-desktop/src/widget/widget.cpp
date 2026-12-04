@@ -1602,7 +1602,7 @@ AirSettingsPage& Widget::settingsScreen()
         // The call devices keep the form of the old Audio and video tab, under Calls.
         auto* const callsForm =
             new AVForm(audio, core->getAv(), cameraSource, &settings, &settings, style);
-        settingsPage = new AirSettingsPage(settings, profile, *profileInfo, *airLocal, callsForm,
+        settingsPage = new AirSettingsPage(settings, &profile, *profileInfo, *airLocal, callsForm,
                                            updateCheck.get());
         connect(settingsPage, &AirSettingsPage::trayIconChanged, this, &Widget::updateIcons);
         connect(settingsPage, &AirSettingsPage::restartRequested, this,
@@ -7430,7 +7430,7 @@ void Widget::runShotScript(const QString& path)
                 delay = 600;
             } else if (command == QStringLiteral("lang")) {
                 settings.setTranslation(rest);
-                Translator::translate(rest);
+                Translator::translate(settings.getTranslation());
                 delay = 600;
             } else if (command == QStringLiteral("filter")) {
                 airController->setFilter(Air::filterFromName(rest));

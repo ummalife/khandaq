@@ -325,6 +325,11 @@ auto_test(widget airmutemenu "" "")
 auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (task 19A, 03.12.2026): the Edit menu of macOS acts on the widget with the focus.
 auto_test(widget aireditmenu "" "")
+# KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.
+auto_test(widget airsettingspage "" "")
+# KHANDAQ (task 19C, G-08): the words of the list menu, read against the iOS catalogues.
+auto_test(widget listmenu "" "")
+target_compile_definitions(test_listmenu PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 # KHANDAQ (UX-1, 02.12.2026): Ctrl+P held is talk in a voice call of an old group.
 auto_test(widget airpushtotalk "" "")
 # KHANDAQ (01.12.2026): the store of AirLocal, as the screens hear of it.
@@ -373,6 +378,10 @@ auto_test(platform interfacescale "" "")
 auto_test(platform fileopenrouter "" "")
 # KHANDAQ (links, task 11): a link from a second instance, over IPC, kept until sign-in.
 auto_test(platform linkipc "" "")
+# KHANDAQ (task 19C, SYS-03): the start with the Mac opens the current profile, written in a temporary folder.
+if (PLATFORM_EXTENSIONS AND APPLE_EXT)
+  auto_test(platform autorunosx "" "")
+endif()
 if (UNIX)
   auto_test(platform posixsignalnotifier "" "")
 endif()

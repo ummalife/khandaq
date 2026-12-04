@@ -748,6 +748,11 @@
         <translation>Действия</translation>
     </message>
     <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>Удалить контакт</translation>
+    </message>
+    <message>
         <source>Add to favorites</source>
         <comment>row action</comment>
         <translation>В избранное</translation>
@@ -3517,9 +3522,29 @@
         <translation>Сеть</translation>
     </message>
     <message>
-        <source>Startup and window</source>
+        <source>Startup</source>
         <comment>Settings: section of starting the app, its icon and its windows</comment>
-        <translation>Запуск и окно</translation>
+        <translation>Запуск</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>Чаты</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>Данные и память</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>Помощь</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>Вопросы и ответы</translation>
     </message>
     <message>
         <source>About</source>
@@ -3533,8 +3558,13 @@
     </message>
     <message>
         <source>Language</source>
-        <comment>Settings, Appearance: language of the interface</comment>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
         <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>Как в системе</translation>
     </message>
     <message>
         <source>Chat list</source>
@@ -3575,11 +3605,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>Перезапустить</translation>
-    </message>
-    <message>
-        <source>Conversations</source>
-        <comment>Settings, Appearance: group of how messages look</comment>
-        <translation>Переписка</translation>
     </message>
     <message>
         <source>Message font</source>
@@ -3657,11 +3682,6 @@
         <translation>Кто вошёл(а), вышел(а) и сменил(а) имя</translation>
     </message>
     <message>
-        <source>Status changes in chats</source>
-        <comment>Settings, Appearance: a line in the chat when the contact goes online, away or busy</comment>
-        <translation>Смена статуса в чатах</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <comment>Settings, Appearance: in the message field</comment>
         <translation>Проверять орфографию</translation>
@@ -3687,9 +3707,9 @@
         <translation>Системные уведомления</translation>
     </message>
     <message>
-        <source>They come through the Khandaq icon: turn it on in Startup and window.</source>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
         <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
-        <translation>Они приходят через значок Khandaq: включите его в разделе «Запуск и окно».</translation>
+        <translation>Они приходят через значок Khandaq: включите его в разделе «Запуск».</translation>
     </message>
     <message>
         <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
@@ -4112,11 +4132,6 @@
         <translation>Настройки сети сброшены</translation>
     </message>
     <message>
-        <source>Startup</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>Запуск</translation>
-    </message>
-    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>Открывать Khandaq при входе в систему</translation>
@@ -4268,13 +4283,18 @@
     </message>
     <message>
         <source>Report a problem</source>
-        <comment>Settings, About: opens the website with a report that names the versions</comment>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
         <translation>Сообщить о проблеме</translation>
     </message>
     <message>
-        <source>License</source>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>Почтовое приложение не настроено. Адрес поддержки и сведения скопированы.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
         <comment>Settings, About: group of the license notice</comment>
-        <translation>Лицензия</translation>
+        <translation>Лицензии</translation>
     </message>
     <message>
         <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>

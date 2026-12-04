@@ -106,8 +106,6 @@ class Settings : public QObject,
     Q_PROPERTY(QString timestampFormat READ getTimestampFormat WRITE setTimestampFormat NOTIFY
                    timestampFormatChanged FINAL)
     Q_PROPERTY(QString dateFormat READ getDateFormat WRITE setDateFormat NOTIFY dateFormatChanged FINAL)
-    Q_PROPERTY(bool statusChangeNotificationEnabled READ getStatusChangeNotificationEnabled WRITE
-                   setStatusChangeNotificationEnabled NOTIFY statusChangeNotificationEnabledChanged FINAL)
     Q_PROPERTY(bool spellCheckingEnabled READ getSpellCheckingEnabled WRITE setSpellCheckingEnabled
                    NOTIFY spellCheckingEnabledChanged FINAL)
 
@@ -251,7 +249,6 @@ signals:
     void stylePreferenceChanged(StyleType type);
     void timestampFormatChanged(const QString& format);
     void dateFormatChanged(const QString& format);
-    void statusChangeNotificationEnabledChanged(bool enabled);
     void spellCheckingEnabledChanged(bool enabled);
 
     // Privacy
@@ -294,7 +291,13 @@ public:
     uint32_t getCurrentProfileId() const;
     void setCurrentProfile(const QString& profile);
 
+    /**
+     * The language the interface speaks (KHANDAQ, task 19C, SET-07): the one chosen, or, for Match
+     * system and a language no longer offered, the system's (Air::languageInEffect).
+     */
     QString getTranslation() const;
+    /** The choice as stored: a language, or empty for Match system, the default. */
+    QString getTranslationChoice() const;
     void setTranslation(const QString& newValue);
 
     void setAutoSaveEnabled(bool newValue);
@@ -571,9 +574,6 @@ public:
     bool getMinimizeOnClose() const;
     void setMinimizeOnClose(bool newValue);
 
-    bool getStatusChangeNotificationEnabled() const;
-    void setStatusChangeNotificationEnabled(bool newValue);
-
     bool getSpellCheckingEnabled() const;
     void setSpellCheckingEnabled(bool newValue);
 
@@ -802,7 +802,6 @@ private:
     int secondColumnHandlePosFromRight;
     QString timestampFormat;
     QString dateFormat;
-    bool statusChangeNotificationEnabled;
     bool showGroupJoinLeaveMessages;
     bool spellCheckingEnabled;
 

@@ -384,6 +384,8 @@ enum KQFont {
             case ("arabic", 600): return "IBMPlexSansArabic-SmBld"
             case ("mono", 400): return "IBMPlexMono"
             case ("mono", 500): return "IBMPlexMono-Medm"
+            case ("naskh", 400): return "NotoNaskhArabic-Regular"
+            case ("naskh", 600): return "NotoNaskhArabic-SemiBold"
             case ("text", 400): return "IBMPlexSans"
             case ("text", 500): return "IBMPlexSans-Medm"
             case ("text", 600): return "IBMPlexSans-SmBld"
@@ -401,6 +403,8 @@ enum KQFont {
         "IBMPlexSansArabic-Medium.ttf",
         "IBMPlexSansArabic-Regular.ttf",
         "IBMPlexSansArabic-SemiBold.ttf",
+        "NotoNaskhArabic-Regular.ttf",
+        "NotoNaskhArabic-SemiBold.ttf",
     ]
 
     private static func system(_ spec: Spec) -> UIFont {

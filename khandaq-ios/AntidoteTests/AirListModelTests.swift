@@ -785,7 +785,7 @@ class AirListModelTests: XCTestCase {
         for file in KQFont.bundledFiles {
             XCTAssertNotNil(Bundle.main.url(forResource: file, withExtension: nil), file)
         }
-        for family in ["text", "mono", "arabic"] {
+        for family in ["text", "mono", "arabic", "naskh"] {
             for weight in [400, 500, 600] {
                 guard let name = KQFont.postScriptName(family: family, weight: weight) else {
                     continue

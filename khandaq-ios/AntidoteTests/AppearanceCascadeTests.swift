@@ -9,8 +9,8 @@ import XCTest
 /// KHANDAQ (task 16, design/DESIGN.md "Appearance", the font cascade): a character of people's words is drawn by
 /// the first face of the chain that has it, so the script of the text picks the face, not the interface language.
 /// The chains are those of tokens.json, and every piece of tools/appearance/script_runs.json (read from the
-/// repository, never from a copy) comes out of CoreText in the face the vectors name. Naskh is not in the app until
-/// the person can choose it (stage 4): its cases are checked then.
+/// repository, never from a copy) comes out of CoreText in the face the vectors name, the Naskh choice included: the
+/// app carries Noto Naskh Arabic (task 16, stage 4).
 final class AppearanceCascadeTests: XCTestCase {
 
     func testTheChainsAreThoseOfTheTokensAndTheVectors() throws {
@@ -34,9 +34,6 @@ final class AppearanceCascadeTests: XCTestCase {
         for spec in cases {
             let name = try XCTUnwrap(spec["name"] as? String)
             let arabic = try XCTUnwrap(spec["arabic"] as? String)
-            guard arabic != "naskh" else {
-                continue
-            }
             let text = try XCTUnwrap(spec["text"] as? String)
             let language = try XCTUnwrap(spec["ui"] as? String)
             let expect = try XCTUnwrap(spec["expect"] as? [[String]])

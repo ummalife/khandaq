@@ -563,6 +563,7 @@ private extension NotificationCoordinator {
         facts.appIsActive = UIApplication.isActive
         facts.inCall = audioPlayer.isInCall
         facts.chatSoundsEnabled = userDefaults.chatSoundsEnabled
+        facts.busyQuiet = AirOwnStatus.quiet(busySound: userDefaults.busySound)
         facts.soundSet = userDefaults.soundSet
         facts.lastChatSoundAt = audioPlayer.lastChatSoundAt
         switch notification {

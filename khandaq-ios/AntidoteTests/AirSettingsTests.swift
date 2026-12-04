@@ -195,6 +195,60 @@ class AirSettingsTests: XCTestCase {
                           "air_settings_system_off", "air_settings_notify_system_note"])
     }
 
+    /// KHANDAQ (task 19C, NOT-09): while our status is Busy, with Sound while Busy off, no chat sound plays, as on the
+    /// desktop: not message_in, not the notification's, not message_out, here or in the push extension; with the
+    /// switch on, or another status, they play as before.
+    func testBusyKeepsTheChatSoundsQuietUnlessSoundWhileBusy() {
+        XCTAssertTrue(AirOwnStatus.quiet(status: .busy, busySound: false))
+        XCTAssertFalse(AirOwnStatus.quiet(status: .busy, busySound: true))
+        XCTAssertFalse(AirOwnStatus.quiet(status: .away, busySound: false))
+        XCTAssertFalse(AirOwnStatus.quiet(status: OCTToxUserStatus.none, busySound: false))
+
+        var open = ChatSoundFacts(event: .message)
+        open.chatIsOpen = true
+        var other = ChatSoundFacts(event: .message)
+        other.appIsActive = false
+        let sent = ChatSoundFacts(event: .sent)
+        XCTAssertEqual(ChatSoundPolicy.sound(for: open), .messageIn)
+        XCTAssertEqual(ChatSoundPolicy.sound(for: other), .notification)
+        XCTAssertEqual(ChatSoundPolicy.sound(for: sent), .messageOut)
+        for var facts in [open, other, sent] {
+            facts.busyQuiet = true
+            XCTAssertNil(ChatSoundPolicy.sound(for: facts))
+        }
+        // A push shows, without its sound.
+        let push = PushSound.facts(eventKey: nil, chatKey: nil, record: nil, inCall: false, lastChatSoundAt: nil,
+                                   now: Date(), busyQuiet: true)
+        let decision = ChatSoundPolicy.decision(for: push)
+        XCTAssertEqual(decision.presentation, .shown)
+        XCTAssertNil(decision.sound)
+        XCTAssertEqual(ChatSoundPolicy.sound(for: PushSound.facts(eventKey: nil, chatKey: nil, record: nil, inCall: false,
+                                                                  lastChatSoundAt: nil, now: Date())), .notification)
+    }
+
+    /// KHANDAQ (task 19C, NOT-09): Settings > Notifications > Sound while Busy, as on Android and the desktop, off at
+    /// first; the switch keeps its choice.
+    func testNotificationsHaveSoundWhileBusy() throws {
+        let defaults = UserDefaultsManager()
+        let before = defaults.busySound
+        defer {
+            defaults.busySound = before
+        }
+        defaults.busySound = false
+        let screen = AirNotificationsController()
+        screen.readSystemState = { _ in }
+        screen.loadViewIfNeeded()
+        let toggle = try XCTUnwrap(screen.view.allSubviews.compactMap { $0 as? UISwitch }
+            .first { $0.accessibilityIdentifier == "settings.busy-sound" })
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "air_settings_busy_sound"))
+        XCTAssertFalse(toggle.isOn)
+        toggle.isOn = true
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertTrue(defaults.busySound)
+        assertTranslated(["air_settings_busy_sound", "air_settings_busy_sound_note", "air_you_own_status",
+                          "air_you_own_status_online", "air_you_own_status_away", "air_you_own_status_busy"])
+    }
+
     /// KHANDAQ (task 19C, SET-13): Help > Copy diagnostics, as on Android and the desktop: the text the Network
     /// screen copies goes to the clipboard, and nowhere else.
     func testHelpCopiesTheDiagnostics() throws {

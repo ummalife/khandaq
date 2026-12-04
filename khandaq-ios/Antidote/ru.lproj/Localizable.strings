@@ -1297,6 +1297,10 @@
 "air_you_name" = "Имя";
 "air_you_name_placeholder" = "Ваше имя";
 "air_you_status" = "Статус";
+"air_you_own_status" = "Статус";
+"air_you_own_status_online" = "В сети";
+"air_you_own_status_away" = "Отошёл";
+"air_you_own_status_busy" = "Занят";
 "air_you_status_placeholder" = "Строка, которую видят контакты";
 "air_you_saved" = "Сохранено";
 "air_you_details" = "Подробности";
@@ -1360,6 +1364,8 @@
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Уведомлять о новых сообщениях";
 "air_settings_notification_sound" = "Звук";
+"air_settings_busy_sound" = "Звук в статусе «Занят»";
+"air_settings_busy_sound_note" = "Пока у вас статус «Занят» (Мой профиль, Статус), сообщения приходят без звука, если это выключено.";
 "air_settings_system_on" = "Вкл.";
 "air_settings_system_off" = "Выкл.";
 "air_settings_notify_system_note" = "Уведомления Khandaq включает и выключает iOS: нажатие откроет их страницу в её настройках.";

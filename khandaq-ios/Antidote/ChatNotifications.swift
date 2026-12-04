@@ -503,7 +503,9 @@ final class AirNotifyRow: UIControl {
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private let texts = UIStackView()
 
-    init(inset: CGFloat) {
+    /// `compact`: KHANDAQ (task 19C, CNT-11) the touch of a row, targetIos high, and space-8 above and below the words,
+    /// for the one row of My profile, which keeps the page within its first screen (docs/DESIGN-my-profile.md).
+    init(inset: CGFloat, compact: Bool = false) {
         super.init(frame: .zero)
         titleLabel.text = String(localized: "chat_notify_row")
         titleLabel.setContentHuggingPriority(UILayoutPriority(rawValue: UILayoutPriority.defaultLow.rawValue - 1), for: .horizontal)
@@ -521,14 +523,14 @@ final class AirNotifyRow: UIControl {
         stack.isUserInteractionEnabled = false
         addSubview(stack)
         stack.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
+            $0.top.bottom.equalToSuperview().inset(compact ? KQSpace.x8 : KQSpace.x12)
             $0.leading.trailing.equalToSuperview().inset(inset)
         }
         chevron.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos + KQSpace.x8)
+            $0.height.greaterThanOrEqualTo(compact ? KQSize.targetIos : KQSize.targetIos + KQSpace.x8)
         }
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton

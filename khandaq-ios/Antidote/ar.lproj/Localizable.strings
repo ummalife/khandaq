@@ -1284,6 +1284,10 @@
 "air_you_name" = "الاسم";
 "air_you_name_placeholder" = "اسمك";
 "air_you_status" = "الحالة";
+"air_you_own_status" = "الحالة";
+"air_you_own_status_online" = "متصل";
+"air_you_own_status_away" = "بعيد";
+"air_you_own_status_busy" = "مشغول";
 "air_you_status_placeholder" = "سطر تراه جهات اتصالك";
 "air_you_saved" = "تم الحفظ";
 "air_you_details" = "التفاصيل";
@@ -1347,6 +1351,8 @@
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "التنبيه بالرسائل الجديدة";
 "air_settings_notification_sound" = "الصوت";
+"air_settings_busy_sound" = "الصوت في حالة «مشغول»";
+"air_settings_busy_sound_note" = "عندما تكون حالتك «مشغول» (ملفي الشخصي، الحالة) تصل الرسائل بلا صوت، ما لم يكن هذا مفعّلًا.";
 "air_settings_system_on" = "مُفعّل";
 "air_settings_system_off" = "متوقف";
 "air_settings_notify_system_note" = "يشغّل iOS إشعارات Khandaq ويوقفها: النقر يفتح صفحتها في إعداداته.";

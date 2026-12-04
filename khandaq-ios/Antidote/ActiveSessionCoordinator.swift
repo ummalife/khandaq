@@ -459,6 +459,8 @@ class ActiveSessionCoordinator: NSObject {
         communityFileKeeper = nil
         ChatNotifications.Clock.shared.stop()
         ChatNotifications.PushMirror.shared.stop()
+        // KHANDAQ (task 19C, NOT-09): no session, no Busy: a push rings again.
+        AirOwnStatus.current = OCTToxUserStatus.none
         PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
         ActiveSessionCoordinator.releaseDelegates(user: toxManager?.user, groups: toxManager?.groups, heldBy: self)
@@ -551,6 +553,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         ChatNotifications.Clock.shared.start()
         // KHANDAQ (push sounds, 30.11.2026): the push extension plays the chats' sets and keeps muted chats passive.
         ChatNotifications.PushMirror.shared.start()
+        // KHANDAQ (task 19C, CNT-11, NOT-09): the status the profile keeps, for the sounds and the push extension.
+        AirOwnStatus.current = toxManager.user.userStatus
         // KHANDAQ (names, docs/NAMES.md §9): and titles a preview with the names this device gives its contacts and groups.
         PushNameMirror.shared.start(objects: toxManager.objects)
 

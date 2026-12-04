@@ -88,6 +88,7 @@ final class AlertAudioPlayer {
         var facts = ChatSoundFacts(event: .sent)
         facts.inCall = isInCall
         facts.chatSoundsEnabled = userDefaults.chatSoundsEnabled
+        facts.busyQuiet = AirOwnStatus.quiet(busySound: userDefaults.busySound)
         facts.soundSet = userDefaults.soundSet
         play(ChatSoundPolicy.decision(for: facts))
     }

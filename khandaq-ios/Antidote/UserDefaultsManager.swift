@@ -281,6 +281,17 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (task 19C, NOT-09): Settings > Notifications > Sound while Busy, off until the person turns it on, as on
+    /// the desktop: while our status is Busy messages come without a sound (AirOwnStatus).
+    var busySound: Bool {
+        get {
+            return boolForKey(Keys.BusySound, defaultValue: false)
+        }
+        set {
+            setBool(newValue, forKey: Keys.BusySound)
+        }
+    }
+
     /// KHANDAQ (sound sets, 30.11.2026): Settings > Notifications > Sound set (docs/SOUNDS.md, rule 9), Drops until the
     /// person picks another. Stored as the set's id, so an id a newer version wrote reads as Drops here.
     var soundSet: SoundSet {
@@ -500,6 +511,7 @@ private extension UserDefaultsManager {
         static let SendReadReceipts = "user-info/send-read-receipts"
         static let SendTypingIndicator = "user-info/send-typing-indicator"
         static let ChatSounds = "user-info/chat-sounds"
+        static let BusySound = "user-info/busy-sound"
         static let SoundSet = "user-info/sound-set"
         static let VoicePlaybackSpeed = "user-info/voice-playback-speed"
         static let AudioFilePlaybackSpeed = "user-info/audio-file-playback-speed"

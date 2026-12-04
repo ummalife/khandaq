@@ -25,6 +25,7 @@
 #include "src/persistence/settings.h"
 #include "src/video/camerasource.h"
 #include "src/video/corevideosource.h"
+#include <QThread>
 #include <QTimer>
 #include <QtConcurrent/QtConcurrent>
 
@@ -150,6 +151,22 @@ CoreVideoSource* ToxCall::getVideoSource() const
     return videoSource;
 }
 
+void ToxCallDeleter::operator()(ToxCall* call) const
+{
+    if (call == nullptr) {
+        return;
+    }
+    call->gone = true;
+    QThread* const home = call->thread();
+    if (home == nullptr || !home->isRunning()) {
+        delete call;
+        return;
+    }
+    // A thread that ends deletes what was left to its loop (QThread's finish): CoreAV's destructor
+    // waits for its thread after it ended its calls.
+    call->deleteLater();
+}
+
 ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
     IAudioControl& audio_, CameraSource& cameraSource_)
     : ToxCall(VideoEnabled, av_, audio_)
@@ -162,6 +179,9 @@ ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
     // with it, where the frames are sent.
     const ToxCallAudio::Send send = [this](const int16_t* pcm, size_t samples, uint8_t chans,
                                            uint32_t rate) {
+        if (gone) {
+            return;
+        }
         av->sendCallAudio(friendId, pcm, samples, chans, rate);
     };
     microphone.reset(new ToxCallAudio::Microphone(audio, send, this));
@@ -235,7 +255,8 @@ ToxGroupCall::ToxGroupCall(const Group& group_, CoreAV& av_, IAudioControl& audi
     // went, silent. A child of the call, it goes to CoreAV's thread with it.
     const ToxCallAudio::Send send = [this](const int16_t* pcm, size_t samples, uint8_t chans,
                                            uint32_t rate) {
-        if (group.getPeersCount() <= 1) {
+        // Gone: the group may be gone as well (ToxCallDeleter).
+        if (gone || group.getPeersCount() <= 1) {
             return;
         }
 

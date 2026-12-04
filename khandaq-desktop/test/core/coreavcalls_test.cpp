@@ -22,6 +22,8 @@
 // after another, after one ended as it rang and next to a group call; and the loop rests again
 // after. The microphones and the speakers are made up; nothing is recorded and nothing is heard,
 // and no node is told of a network beyond the computer.
+// KHANDAQ (calls, 04.12.2026): and every call goes on the thread of its CoreAV, in calls one after
+// another as well (ToxCallDeleter).
 
 #include "src/core/avloop.h"
 #include "src/core/core.h"
@@ -49,6 +51,7 @@
 #include <QMutexLocker>
 #include <QSet>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
@@ -176,6 +179,22 @@ public:
     /** The frames of the other side's tone the speakers played so far. */
     std::atomic<int> heard{0};
 
+    /** KHANDAQ (calls, 04.12.2026): the microphones of calls open now. */
+    int openSources()
+    {
+        QMutexLocker locker(&lock);
+        return sources.size();
+    }
+
+    /** KHANDAQ (calls, 04.12.2026): the threads the microphones were let go on since the last look. */
+    QList<QThread*> takeReleases()
+    {
+        QMutexLocker locker(&lock);
+        QList<QThread*> taken;
+        taken.swap(releasedOn);
+        return taken;
+    }
+
 private:
     class Sink : public IAudioSink
     {
@@ -228,6 +247,7 @@ private:
         {
             QMutexLocker locker(&audio.lock);
             audio.sources.remove(this);
+            audio.releasedOn.append(QThread::currentThread());
         }
         operator bool() const override
         {
@@ -261,6 +281,7 @@ private:
 
     QMutex lock;
     QSet<Source*> sources;
+    QList<QThread*> releasedOn;
     std::atomic<bool> ended{false};
     std::thread speaker;
 };
@@ -329,6 +350,7 @@ private slots:
     void aSecondCallRightAfterTheFirst();
     void aCallEndedAsItRings();
     void aCallNextToAGroupCall();
+    void callAfterCallGoesOnItsThread();
     void aNodeGoesWithItsGroupCalls();
     void aNodeGoesWithItsCalls();
 
@@ -431,6 +453,8 @@ void TestCoreAvCalls::init()
     QTRY_VERIFY_WITH_TIMEOUT(!alice->iterates() && !bob->iterates(), callTimeoutMs);
     *alice->told = Told();
     *bob->told = Told();
+    std::ignore = alice->audio.takeReleases();
+    std::ignore = bob->audio.takeReleases();
 }
 
 void TestCoreAvCalls::cleanupTestCase()
@@ -468,6 +492,21 @@ void TestCoreAvCalls::hangUp(Node& one, Node& theOther)
     QTRY_VERIFY_WITH_TIMEOUT(!one.iterates() && !theOther.iterates(), callTimeoutMs);
     QCOMPARE(one.told->failed, 0);
     QCOMPARE(theOther.told->failed, 0);
+    // KHANDAQ (calls, 04.12.2026): each call went on the thread of its CoreAV, which delivers what
+    // its microphone posts to it. A call deleted on the thread that hung up, or on Core's when the
+    // other side did, could go while that thread delivered a frame to it, and the loop crashed.
+    for (Node* const node : {&one, &theOther}) {
+        QTRY_COMPARE_WITH_TIMEOUT(node->audio.openSources(), 0, callTimeoutMs);
+        const QList<QThread*> released = node->audio.takeReleases();
+        QVERIFY(!released.isEmpty());
+        for (QThread* const thread : released) {
+            const QString name = thread == qApp->thread() ? QStringLiteral("main")
+                                                            : thread->objectName();
+            QVERIFY2(thread == node->av->thread(),
+                     qPrintable(QStringLiteral("a call went on the thread \"%1\", not on CoreAV's")
+                                    .arg(name)));
+        }
+    }
 }
 
 void TestCoreAvCalls::theSoundOfACallGoesBothWays_data()
@@ -579,6 +618,28 @@ void TestCoreAvCalls::aCallNextToAGroupCall()
     hangUp(*alice, *bob);
 }
 
+void TestCoreAvCalls::callAfterCallGoesOnItsThread()
+{
+    // KHANDAQ (calls, 04.12.2026): calls one after another, each side calling and hanging up in
+    // turn, as the hang-up that crashed the loop of CoreAV once in a busy run.
+    for (int round = 0; round < 8; ++round) {
+        Node& caller = round % 2 == 0 ? *alice : *bob;
+        Node& callee = round % 2 == 0 ? *bob : *alice;
+        talk(caller, callee);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        if (round % 4 < 2) {
+            hangUp(caller, callee);
+        } else {
+            hangUp(callee, caller);
+        }
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+    }
+}
+
 void TestCoreAvCalls::aNodeGoesWithItsGroupCalls()
 {
     // Each takes itself out of the calls as the node ends it (AddressSanitizer).
@@ -599,6 +660,9 @@ void TestCoreAvCalls::aNodeGoesWithItsGroupCalls()
         QVERIFY(node.av->isCallActive(groups.back().get()));
     }
     node.av.reset();
+    // KHANDAQ (calls, 04.12.2026): left to the loop of CoreAV's thread (ToxCallDeleter), the calls
+    // went with that thread, before the node's audio.
+    QCOMPARE(node.audio.openSources(), 0);
 }
 
 void TestCoreAvCalls::aNodeGoesWithItsCalls()
@@ -616,7 +680,12 @@ void TestCoreAvCalls::aNodeGoesWithItsCalls()
     talk(*alice, *bob);
     const bool talked = !QTest::currentTestFailed();
     const std::shared_ptr<Told> told = alice->told;
+    // KHANDAQ (calls, 04.12.2026): CoreAV first, as the node lets it go: its calls went with the
+    // thread of CoreAV (ToxCallDeleter), before the node's audio.
+    alice->av.reset();
+    const int open = alice->audio.openSources();
     alice.reset();
+    QCOMPARE(open, 0);
     if (!talked) {
         return;
     }

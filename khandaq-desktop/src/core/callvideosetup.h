@@ -54,7 +54,7 @@
  * And a restart is marked only while the video was not stopped since the read (getVideoStops): the
  * stop may have come after the restart in toxav.
  *
- * Calls is CoreAV's map of friend numbers to their calls (std::unique_ptr<ToxFriendCall>).
+ * Calls is CoreAV's map of friend numbers to their calls (CoreAV::ToxFriendCallPtr).
  */
 namespace CallVideoSetup {
 

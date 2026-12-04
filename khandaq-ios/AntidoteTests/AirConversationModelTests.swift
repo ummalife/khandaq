@@ -3258,17 +3258,44 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of an album that comes counts to the items of its tag.
+    /// KHANDAQ (inbox #106, MED-17): its items under way, as the downloads rule takes a member's file (Loading from its
+    /// BEGIN). Their rows were stored waiting for Accept, which a group drew as coming while every file of a member
+    /// came by itself; such a row now waits for a tap (the next test).
     func testAnAlbumThatComesSaysHowManyOfItsItemsAreHere() throws {
         let (chat, realmManager) = try group()
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
         for (index, id) in plan.itemIds.enumerated() {
-            try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7)
+            try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7, type: .loading)
         }
         let screen = try open(chat, realmManager)
         settle(for: 0.6)
         let (table, row) = try albumRow(in: screen)
         let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
         XCTAssertEqual(cell.gridView.progress, .receiving(here: 0, count: 3))
+    }
+
+    /// KHANDAQ (inbox #106, task 14, MED-17; DESIGN-media-albums.md 1.4 and 2.6): an album of a member that the downloads
+    /// rule leaves to a tap does not come, so it has no line of what is here, which stands only while anything of it
+    /// moves; each cell waits for its tap, which fetches that item, as Download all of the album's menu does.
+    func testAnAlbumLeftToATapWaitsForItOnEachItem() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        for (index, id) in plan.itemIds.enumerated() {
+            try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7,
+                          type: .waitingConfirmation)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let (table, row) = try albumRow(in: screen)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
+        XCTAssertNil(cell.gridView.progress)
+        let items = cell.gridView.tiles.filter { !$0.isHidden }.map { $0.model }.filter { !$0.isEmpty }
+        XCTAssertEqual(items.count, 3)
+        for item in items {
+            XCTAssertEqual(item.state, .waitingConfirmation)
+            XCTAssertTrue(item.incoming)
+            XCTAssertNotNil(item.startLoadingHandle, "a cell that waits is fetched by its tap")
+        }
     }
 
     /// An album is one entry, so picking it picks all of it: Delete took the row the entry stands at alone, one photo.
@@ -3350,11 +3377,14 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
     // MARK: - Helpers
 
     @discardableResult
+    /// An item of a member's album; under way unless `type` says otherwise (inbox #106: one waiting for Accept waits
+    /// for a tap).
     private func storeItem(_ id: String, at date: TimeInterval, in chat: OCTChat, _ realmManager: OCTRealmManager,
-                           peer: Int32) throws -> OCTMessageAbstract {
+                           peer: Int32, type: OCTMessageFileType = .loading) throws -> OCTMessageAbstract {
         let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         file.fileName = "photo.jpg"
         file.groupMsgIdHashHex = id
+        file.fileType = type
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         message.dateInterval = date

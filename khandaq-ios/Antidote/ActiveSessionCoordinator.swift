@@ -142,7 +142,9 @@ class ActiveSessionCoordinator: NSObject {
         self.settingsCoordinator = SettingsTabCoordinator(theme: theme, submanagerObjects: toxManager.objects, toxManager: toxManager, navigationController: phoneNavigation)
         self.profileCoordinator = ProfileTabCoordinator(theme: theme, toxManager: toxManager, navigationController: phoneNavigation)
         self.notificationCoordinator = NotificationCoordinator(theme: theme, submanagerObjects: toxManager.objects)
-        self.automationCoordinator = AutomationCoordinator(submanagerObjects: toxManager.objects, submanagerFiles: toxManager.files)
+        self.automationCoordinator = AutomationCoordinator(submanagerObjects: toxManager.objects,
+                                                           submanagerFiles: toxManager.files,
+                                                           submanagerGroups: toxManager.groups)
 
         super.init()
 

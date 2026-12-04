@@ -18,10 +18,28 @@ class AutomationCoordinator: NSObject {
     fileprivate let userDefaults = UserDefaultsManager()
     fileprivate let reachability = Reach()
 
-    init(submanagerObjects: OCTSubmanagerObjects, submanagerFiles: OCTSubmanagerFiles) {
+    init(submanagerObjects: OCTSubmanagerObjects, submanagerFiles: OCTSubmanagerFiles,
+         submanagerGroups: OCTSubmanagerGroups? = nil) {
         self.submanagerFiles = submanagerFiles
 
         super.init()
+
+        // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): a file of a member of a group follows the rule
+        // of a phone too: the choice, Wi-Fi, 200 MiB, a voice note on any network. One it does not take waits in its row
+        // for a tap. A file of Khandaq Community still comes and is held there until Show (KhandaqCommunity).
+        submanagerGroups?.groupFileComesByItself = { [weak self] chat, fileName, fileSize in
+            guard let self = self else {
+                return false
+            }
+            if KhandaqCommunity.isCommunity(chat) {
+                return true
+            }
+            return AirAutoDownload.phoneTakes(choice: self.userDefaults.autodownloadImages,
+                                              onWiFi: self.usingWiFi(),
+                                              size: fileSize,
+                                              voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
+                                                  fileName: fileName, fileSize: fileSize))
+        }
 
         // KHANDAQ (0.2.57): a file of theirs offered again after the connection went (no new message, so no
         // insertion below) goes by the same rule as a new one.
@@ -152,6 +170,37 @@ private extension AutomationCoordinator {
                     case .wiFi:
                         return true
                 }
+        }
+    }
+}
+
+/// KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2, "Automatic download"): the rule of a phone for a file of
+/// theirs, vectors autoDownload (device "phone"): Never takes voice notes alone, Wi-Fi only takes up to the phone limit on
+/// Wi-Fi and voice notes elsewhere, Always up to the phone limit anywhere; a voice note (by its name) of up to 4 MiB
+/// comes under every choice and on any network. A file of exactly the limit comes. Khandaq Community's waits for a tap.
+enum AirAutoDownload {
+    /// The phone limit: the v1 cap of a group file, said "200 MB".
+    static let phoneLimit: OCTToxFileSize = 200 * 1024 * 1024
+    static let voiceNoteLimit: OCTToxFileSize = 4 * 1024 * 1024
+
+    static func phoneTakes(choice: UserDefaultsManager.AutodownloadImages,
+                           onWiFi: Bool,
+                           size: OCTToxFileSize,
+                           voiceNote: Bool,
+                           community: Bool = false) -> Bool {
+        guard size > 0, size <= 2048 * 1024 * 1024, !community else {
+            return false
+        }
+        if voiceNote && size <= voiceNoteLimit {
+            return true
+        }
+        switch choice {
+            case .Never:
+                return false
+            case .UsingWiFi:
+                return onWiFi && size <= phoneLimit
+            case .Always:
+                return size <= phoneLimit
         }
     }
 }

@@ -1119,6 +1119,11 @@ const ToxEncrypt* Profile::getPasskey() const
     return passkey.get();
 }
 
+std::shared_ptr<const ToxEncrypt> Profile::getSharedPasskey() const
+{
+    return passkey;
+}
+
 /**
  * @brief Changes the encryption password and re-saves everything with it
  * @param newPassword Password for encryption, if empty profile will be decrypted.
@@ -1128,21 +1133,34 @@ const ToxEncrypt* Profile::getPasskey() const
  */
 QString Profile::setPassword(const QString& newPassword)
 {
-    if (newPassword.isEmpty()) {
-        // remove password
-        encrypted = false;
-    } else {
-        std::unique_ptr<ToxEncrypt> newpasskey = ToxEncrypt::makeToxEncrypt(newPassword);
+    std::shared_ptr<const ToxEncrypt> newpasskey;
+    if (!newPassword.isEmpty()) {
+        newpasskey = ToxEncrypt::makeToxEncrypt(newPassword);
         if (!newpasskey) {
             qCritical()
                 << "Failed to derive key from password, the profile won't use the new password";
             return tr(
                 "Failed to derive key from password, the profile won't use the new password.");
         }
-        // apply change
-        passkey = std::move(newpasskey);
-        encrypted = true;
     }
+
+    // KHANDAQ (task 18, X3): the avatars are read with the key they were written with, before it changes, and
+    // written again below with the new one.
+    QVector<ToxPk> avatarOwners{core->getSelfPublicKey()};
+    for (const uint32_t friendId : core->getFriendList()) {
+        avatarOwners.append(core->getFriendPublicKey(friendId));
+    }
+    QVector<QByteArray> avatars;
+    QStringList oldAvatarPaths;
+    avatars.reserve(avatarOwners.size());
+    for (const ToxPk& owner : avatarOwners) {
+        avatars.append(loadAvatarData(owner));
+        oldAvatarPaths.append(avatarPath(owner));
+    }
+
+    // apply change: without a password the profile keeps no key at all
+    passkey = std::move(newpasskey);
+    encrypted = passkey != nullptr;
 
     // apply new encryption
     onSaveToxSave();
@@ -1160,15 +1178,16 @@ QString Profile::setPassword(const QString& newPassword)
                    "password.");
     }
 
-    QByteArray avatar = loadAvatarData(core->getSelfPublicKey());
-    saveAvatar(core->getSelfPublicKey(), avatar);
-
-    QVector<uint32_t> friendList = core->getFriendList();
-    QVectorIterator<uint32_t> i(friendList);
-    while (i.hasNext()) {
-        const ToxPk friendPublicKey = core->getFriendPublicKey(i.next());
-        saveAvatar(friendPublicKey, loadAvatarData(friendPublicKey));
+    for (int i = 0; i < avatarOwners.size(); ++i) {
+        saveAvatar(avatarOwners.at(i), avatars.at(i));
+        // An encrypted avatar is kept under another name than a plain one: the copy under the old name goes.
+        if (oldAvatarPaths.at(i) != avatarPath(avatarOwners.at(i))) {
+            QFile::remove(oldAvatarPaths.at(i));
+        }
     }
+
+    // The personal settings follow the profile's key, so that the next start opens them with what it is asked.
+    settings.savePersonal();
     return error;
 }
 

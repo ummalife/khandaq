@@ -35,6 +35,14 @@
 <context>
     <name>Air</name>
     <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>%n message not sent yet will not be sent.</numerusform>
+            <numerusform>%n messages not sent yet will not be sent.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>offline for %n minute(s)</source>
         <comment>line under the name</comment>
         <translation>

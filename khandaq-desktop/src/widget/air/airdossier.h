@@ -57,6 +57,11 @@ struct AirDossierInfo
      */
     Air::NetworkState network = Air::NetworkState::Direct;
     bool muted = false;
+    /**
+     * KHANDAQ (task 19C, CNT-12): our messages that have not reached the person yet, waiting or
+     * failed (the tray), which Clear history takes too; its question says how many.
+     */
+    int waiting = 0;
     /** The date the key was verified on, as the interface writes dates; empty while it is not. */
     QString verifiedDate;
     /** The language of the interface, for sizes and what a screen reader says. */
@@ -81,6 +86,12 @@ public:
      * section opens over the dossier, as on iOS; the chat tells it where its files come from.
      */
     AirAttachmentsPanel* attachments() const;
+    /**
+     * KHANDAQ (task 19C, CNT-12): what the question of Clear history says: the messages go from this
+     * device only, and, when waiting is more than none, that many messages not sent yet will not
+     * be sent.
+     */
+    static QString clearHistoryMessage(int waiting);
 
 signals:
     void renameRequested();
@@ -90,6 +101,8 @@ signals:
      */
     void notificationsMenuRequested(const QPoint& globalPos);
     void verifiedChanged(bool verified);
+    /** KHANDAQ (task 19C, CNT-12): Clear history was confirmed; the dossier is closing. */
+    void clearHistoryRequested();
     /** Remove was confirmed: the contact and the conversation go from this device. */
     void removeRequested();
     /** Block was confirmed: the key goes on the block list, then the contact is removed. */
@@ -144,6 +157,7 @@ private:
     QLabel* filesTitle = nullptr;
     AirButton* attachmentsButton = nullptr;
     AirAttachmentsPanel* attachmentsPanel = nullptr;
+    AirButton* clearButton = nullptr;
 
     AirButton* blockButton = nullptr;
     AirButton* removeButton = nullptr;

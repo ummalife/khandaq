@@ -323,6 +323,30 @@
 <context>
     <name>Air</name>
     <message>
+        <source>Clear history</source>
+        <comment>dossier of a person, button under Files, and the verb of its question</comment>
+        <translation>Очистить историю</translation>
+    </message>
+    <message>
+        <source>Clear the history of this chat?</source>
+        <comment>question before the history of a conversation with a person is cleared</comment>
+        <translation>Очистить историю этого чата?</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a conversation with a person does</comment>
+        <translation>Сообщения удалятся только с этого устройства, у собеседника они останутся. Сохранённые файлы останутся на диске.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>%n ещё не отправленное сообщение отправлено не будет.</numerusform>
+            <numerusform>%n ещё не отправленных сообщения отправлены не будут.</numerusform>
+            <numerusform>%n ещё не отправленных сообщений отправлены не будут.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>accessible name of your own block at the top</comment>
         <translation>Вы</translation>

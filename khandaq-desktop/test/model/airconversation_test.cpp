@@ -1224,7 +1224,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 22);
+    QCOMPARE(plurals.size(), 23);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language

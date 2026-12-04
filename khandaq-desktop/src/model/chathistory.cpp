@@ -1080,17 +1080,35 @@ void ChatHistory::dropPreview(const QByteArray& fileId, const ToxPk& author)
 
 bool ChatHistory::clearHistory()
 {
-    if (friendChat) {
-        return false;
-    }
     QVector<History::KeptAnchor> anchors;
-    if (canUseHistory()) {
+    // Only the members of a group relay its last hours: a person sends nothing back.
+    if (!friendChat && canUseHistory()) {
         anchors = history->anchorsSince(chat.getPersistentId(),
                                         QDateTime::currentMSecsSinceEpoch() - clearedKeepMs);
     }
     // Also while nothing is kept any more: what was kept before goes.
     if (history && !history->clearChatMessages(chat.getPersistentId())) {
         return false;
+    }
+    // KHANDAQ (task 19C, CNT-12): between two people what still waits for them goes too: the
+    // dispatcher lets go of it, as Cancel in the tray has it. Its queue rows go now and are not
+    // kept as cancelled: the history rows they name went just now, and by the next start their
+    // numbers may be a new message's (Outbox::purgeCancelled).
+    if (friendChat) {
+        const QVector<QueueEntry> waiting = queue;
+        queue.clear();
+        for (const QueueEntry& entry : waiting) {
+            if (entry.dispatched) {
+                dispatcher.cancelMessage(entry.dispatchId);
+            }
+        }
+        if (outbox) {
+            outbox->removeChat(chat.getPersistentId());
+        }
+        queuedHistoryRows.clear();
+        if (!waiting.isEmpty()) {
+            emit queueChanged();
+        }
     }
     keepCleared(anchors);
     // The rows these named went; the callbacks of the ones queued before ran by now.

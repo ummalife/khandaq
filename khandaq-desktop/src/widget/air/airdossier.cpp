@@ -178,6 +178,10 @@ AirDossier::AirDossier(QWidget* parent)
     attachmentsButton = new AirButton(AirButton::Kind::Plain, pageWidget);
     attachmentsButton->setObjectName(QStringLiteral("dossierAttachments"));
     body->addWidget(attachmentsButton, 0, Qt::AlignLeading);
+    // KHANDAQ (task 19C, CNT-12): Clear history, as a group's dossier has it under its files.
+    clearButton = new AirButton(AirButton::Kind::Danger, pageWidget);
+    clearButton->setObjectName(QStringLiteral("dossierClearHistory"));
+    body->addWidget(clearButton, 0, Qt::AlignLeading);
     right->addStretch();
     attachmentsPanel = new AirAttachmentsPanel(this);
 
@@ -230,6 +234,16 @@ AirDossier::AirDossier(QWidget* parent)
         copyButton->updateGeometry();
     });
     connect(qrButton, &AirButton::clicked, this, &AirDossier::showQr);
+    connect(clearButton, &AirButton::clicked, this, [this] {
+        // Asked once, with what waits for the person named; the verb in the danger colour.
+        AirDialog::confirm(this, AirStrings::text(Text::DossierClearHistoryTitle),
+                           clearHistoryMessage(info.waiting),
+                           AirStrings::text(Text::DossierClearHistory), AirDialog::Verb::Danger,
+                           [this] {
+                               close();
+                               emit clearHistoryRequested();
+                           });
+    });
     connect(removeButton, &AirButton::clicked, this, [this] {
         // Asked here, as Block is, in place of qTox's own window with its "Remove friend" title and
         // a box to keep the history: as on the phones, the conversation goes with the contact.
@@ -290,6 +304,7 @@ void AirDossier::retranslate()
     qrButton->setText(AirStrings::text(Text::DossierQr));
     filesTitle->setText(AirStrings::text(Text::DossierFilesTitle));
     attachmentsButton->setText(AirStrings::text(Text::AttachmentsTitle));
+    clearButton->setText(AirStrings::text(Text::DossierClearHistory));
     blockButton->setText(AirStrings::text(Text::DossierBlock));
     blockButton->setToolTip(AirStrings::text(Text::DossierBlockHint));
     blockButton->setAccessibleDescription(AirStrings::text(Text::DossierBlockHint));
@@ -392,6 +407,15 @@ void AirDossier::showCopyText()
 AirAttachmentsPanel* AirDossier::attachments() const
 {
     return attachmentsPanel;
+}
+
+QString AirDossier::clearHistoryMessage(int waiting)
+{
+    const QString message = AirStrings::text(Text::DossierClearHistoryMessage);
+    if (waiting <= 0) {
+        return message;
+    }
+    return message + QLatin1Char(' ') + AirStrings::text(Text::DossierClearHistoryWaiting, waiting);
 }
 
 void AirDossier::arrange(int width)

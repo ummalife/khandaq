@@ -315,6 +315,28 @@
 <context>
     <name>Air</name>
     <message>
+        <source>Clear history</source>
+        <comment>dossier of a person, button under Files, and the verb of its question</comment>
+        <translation>清空历史</translation>
+    </message>
+    <message>
+        <source>Clear the history of this chat?</source>
+        <comment>question before the history of a conversation with a person is cleared</comment>
+        <translation>清空此聊天的历史？</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a conversation with a person does</comment>
+        <translation>消息只会从本设备删除，对方那里仍会保留。已保存的文件仍保留在磁盘上。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>%n 条尚未发送的消息将不会发送。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>accessible name of your own block at the top</comment>
         <translation>你</translation>

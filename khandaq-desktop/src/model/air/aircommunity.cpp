@@ -19,6 +19,7 @@
 
 #include "aircommunity.h"
 
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airsounds.h"
@@ -168,6 +169,11 @@ bool noteGroupHere(LocalStore& store, const QByteArray& groupChatId)
 bool savesFileAtOnce(const QByteArray& groupChatId, bool fromSelf, bool relayed)
 {
     return (fromSelf && !relayed) || !isCommunity(groupChatId);
+}
+
+bool heldWhenItComes(qint64 sizeBytes)
+{
+    return sizeBytes > 0 && sizeBytes <= LargeFiles::v1GroupCapBytes;
 }
 
 bool HeldFiles::known(const QByteArray& groupChatId, const QByteArray& fileId) const

@@ -6213,9 +6213,10 @@ void Core::setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes)
 bool Core::groupFileComesByItself(uint32_t groupId, const QString& fileName, qint64 fileSize) const
 {
     QMutexLocker ml{&coreLoopLock};
-    // Khandaq Community's come and wait in the window, held (MED-11), as before.
+    // Khandaq Community's come and wait in the window, held (MED-11), as before. KHANDAQ (task 14,
+    // desktop part 2): up to 200 MiB; one over it waits for a tap, which fetches it.
     if (Air::Community::isCommunity(getGroupPersistentId(groupId).getByteArray())) {
-        return true;
+        return Air::Community::heldWhenItComes(fileSize);
     }
     const Air::LargeFiles::AutoDownload rule = Air::LargeFiles::computerAutoDownload(
         groupFileMode, groupFileLimitBytes, fileSize, Air::isVoiceNote(fileName), false);

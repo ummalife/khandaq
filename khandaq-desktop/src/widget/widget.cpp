@@ -5446,6 +5446,22 @@ void Widget::onGroupFileArrivalProgress(const QByteArray& fileId, qint64 bytesRe
 
 void Widget::onGroupFileArrivalFailed(const QByteArray& fileId)
 {
+    // KHANDAQ (task 14, desktop part 2): one a tap asked for (Accept, Download again, a file of
+    // Khandaq Community over 200 MiB) that its sender did not send is said so, by their name: they
+    // may have it no more, or be away. The words of a file of a person asked for again
+    // (docs/LARGE-FILES.md section 10); it stays wanted, so a later offer of it is still taken.
+    const bool asked = wantedGroupFiles.contains(fileId);
+    const auto arrival = groupFileArrivals.constFind(fileId);
+    if (arrival != groupFileArrivals.constEnd()
+        && Air::LargeFiles::tellsNotSent(asked, arrival->file.progress.getBytesSent())) {
+        const Group* const g = groupList->findGroup(arrival->groupId);
+        const auto form = groupChatForms.value(arrival->groupId);
+        if (g != nullptr) {
+            const QString member = Names::isolate(g->getDisplayedName(arrival->sender));
+            AirToast::post(form ? static_cast<QWidget*>(form.data()) : static_cast<QWidget*>(this),
+                           AirStrings::text(AirStrings::Text::FileNotSentAgain).arg(member));
+        }
+    }
     stopGroupFileArrival(fileId);
 }
 

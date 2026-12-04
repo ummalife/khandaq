@@ -164,6 +164,14 @@ qint64 noticeShownAtMs(qint64 textAtMs, qint64 beginAtMs);
 bool looksLikeNotice(const QString& text);
 
 /**
+ * KHANDAQ (task 14, desktop part 2): whether a group file a tap asked for (Accept, Download again,
+ * a file of Khandaq Community over 200 MiB) and that was given up says its sender did not send it,
+ * in the words of section 10: nothing of it came, so they may hold it no more, or be away. One that
+ * came in part, or was not that file, says so on its entry only.
+ */
+bool tellsNotSent(bool askedByTap, quint64 bytesHere);
+
+/**
  * KHANDAQ (task 14, desktop part 2, section 3): the v2 BEGINs that named a notice, by noticeKey,
  * and what becomes of a group text: shown, hidden as the notice of a file this member gets, or held
  * for noticeHoldMs. The newest `remembered` of this run with their time (steady ms); those of

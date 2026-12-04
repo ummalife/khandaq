@@ -9,6 +9,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import org.khandaq.messenger.R;
 
@@ -91,33 +92,83 @@ final class KhandaqSounds
     {
     }
 
-    /** Loads the sounds; from MainApplication.onCreate, on the main thread, which then hears that they are in. */
+    /** KHANDAQ (04.12.2026): the thread the sounds last loaded on, for the tests. */
+    @VisibleForTesting
+    static volatile Thread lastLoadThread = null;
+
+    /**
+     * Loads the sounds, from MainApplication.onCreate. KHANDAQ (04.12.2026): on a thread of its own, as SoundPool opens
+     * each file through the media server, which on a busy device held the main thread past the start of the app
+     * ("failed to complete startup"). A sound asked for before its sample is in stays silent, as it did before it
+     * loaded; a call tone to loop starts once it is in. The pools tell of their samples on the main thread, as before.
+     */
     static void init(final Context context)
     {
+        final Context application = context.getApplicationContext();
+        app = application;
+        new Thread(() -> load(application), "kq-sounds").start();
+    }
+
+    /** Loads the sounds on the calling thread: init's own thread, or a test. */
+    static void load(final Context context)
+    {
+        final Context application = context.getApplicationContext();
+        final SoundPool chat;
+        final SoundPool call;
         synchronized (LOCK)
         {
             if (chatPool != null)
             {
                 return;
             }
+            lastLoadThread = Thread.currentThread();
             try
             {
-                app = context.getApplicationContext();
+                app = application;
                 chatPool = pool(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION);
                 callPool = pool(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING);
-                for (final String set : SoundSet.ALL)
-                {
-                    final int[] raw = chatRaw(set);
-                    chatSamples.put(set, new int[]{chatPool.load(app, raw[0], 1), chatPool.load(app, raw[1], 1)});
-                }
-                callOutgoing = callPool.load(app, R.raw.khandaq_call_outgoing, 1);
-                callConnected = callPool.load(app, R.raw.khandaq_call_connected, 1);
-                callEnded = callPool.load(app, R.raw.khandaq_call_ended, 1);
             }
             catch (Exception e)
             {
                 Log.i(TAG, "init:EE:" + e.getMessage());
+                return;
             }
+            chat = chatPool;
+            call = callPool;
+        }
+        // The files load with no lock held, so a sound asked for meanwhile does not wait for them.
+        try
+        {
+            for (final String set : SoundSet.ALL)
+            {
+                final int[] raw = chatRaw(set);
+                final int[] samples = {chat.load(application, raw[0], 1), chat.load(application, raw[1], 1)};
+                synchronized (LOCK)
+                {
+                    if (chatPool == chat)
+                    {
+                        chatSamples.put(set, samples);
+                    }
+                }
+            }
+            final int outgoing = call.load(application, R.raw.khandaq_call_outgoing, 1);
+            final int connected = call.load(application, R.raw.khandaq_call_connected, 1);
+            final int ended = call.load(application, R.raw.khandaq_call_ended, 1);
+            synchronized (LOCK)
+            {
+                if (callPool == call)
+                {
+                    callOutgoing = outgoing;
+                    callConnected = connected;
+                    callEnded = ended;
+                    // A tone may have loaded before its number was known here.
+                    startPendingLoopLocked();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "init:EE:" + e.getMessage());
         }
     }
 
@@ -174,11 +225,7 @@ final class KhandaqSounds
             else if (pool == callPool)
             {
                 callLoaded.add(sample);
-                if ((pendingLoop != null) && (callSample(pendingLoop) == sample))
-                {
-                    pendingLoop = null;
-                    loopStream = callPool.play(sample, 1f, 1f, 1, -1, 1f);
-                }
+                startPendingLoopLocked();
             }
         }
     }
@@ -348,18 +395,31 @@ final class KhandaqSounds
         synchronized (LOCK)
         {
             stopLoopLocked();
-            final int sample = callSample(sound);
-            if ((callPool == null) || (sample == 0))
+            if (sound == SoundPolicy.Sound.NONE)
             {
                 return;
             }
-            if (!callLoaded.contains(sample))
-            {
-                pendingLoop = sound;
-                return;
-            }
-            loopStream = callPool.play(sample, 1f, 1f, 1, -1, 1f);
+            // KHANDAQ (04.12.2026): a tone whose pool or file is not in yet starts once it is (the sounds load on a
+            // thread of their own).
+            pendingLoop = sound;
+            startPendingLoopLocked();
         }
+    }
+
+    /** The call tone waiting to loop starts, if its file is in. */
+    private static void startPendingLoopLocked()
+    {
+        if ((pendingLoop == null) || (callPool == null))
+        {
+            return;
+        }
+        final int sample = callSample(pendingLoop);
+        if ((sample == 0) || !callLoaded.contains(sample))
+        {
+            return;
+        }
+        pendingLoop = null;
+        loopStream = callPool.play(sample, 1f, 1f, 1, -1, 1f);
     }
 
     private static void stopLoopLocked()

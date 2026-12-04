@@ -28,6 +28,8 @@ import static com.zoffcc.applications.trifa.SoundPolicy.Sound.NONE;
 import static com.zoffcc.applications.trifa.SoundPolicy.Sound.NOTIFICATION;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -61,7 +63,7 @@ public class KhandaqSoundsTest
         SoundSet.chosen = SoundSet.DROPS;
         noCall();
         KhandaqSounds.resetForTest();
-        KhandaqSounds.init(context);
+        KhandaqSounds.load(context);
     }
 
     @After
@@ -367,7 +369,7 @@ public class KhandaqSoundsTest
         KhandaqSounds.CALL.ended();
 
         KhandaqSounds.resetForTest();
-        KhandaqSounds.init(context);
+        KhandaqSounds.load(context);
         KhandaqSounds.CALL.ringingOut();
         KhandaqSounds.CALL.ended();
         call().notifyResourceLoaded(R.raw.khandaq_call_outgoing, true);
@@ -383,4 +385,37 @@ public class KhandaqSoundsTest
         assertFalse(call().wasResourcePlayed(R.raw.khandaq_call_outgoing));
         assertFalse(call().wasResourcePlayed(R.raw.khandaq_call_ended));
     }
+
+    @Test
+    public void the_sounds_load_off_the_main_thread_and_the_application_does_not_wait_for_them() throws Exception
+    {
+        // KHANDAQ (04.12.2026): SoundPool opened each file on the main thread at the start of the app, which on a busy
+        // device held it past the start ("failed to complete startup").
+        KhandaqSounds.resetForTest();
+        KhandaqSounds.lastLoadThread = null;
+        assertTrue(android.os.Looper.getMainLooper().isCurrentThread());
+        KhandaqSounds.init(context);
+        final long until = System.currentTimeMillis() + 10_000L;
+        while ((KhandaqSounds.callPool == null || KhandaqSounds.lastLoadThread == null)
+               && (System.currentTimeMillis() < until))
+        {
+            Thread.sleep(10);
+        }
+        assertNotNull(KhandaqSounds.chatPool);
+        assertNotNull(KhandaqSounds.lastLoadThread);
+        assertNotSame(android.os.Looper.getMainLooper().getThread(), KhandaqSounds.lastLoadThread);
+    }
+
+    @Test
+    public void a_ringback_asked_for_before_the_sounds_are_in_starts_once_its_tone_is()
+    {
+        // The sounds load on a thread of their own now: a call may ask for its ringback before the pools exist.
+        KhandaqSounds.resetForTest();
+        KhandaqSounds.CALL.ringingOut();
+        KhandaqSounds.load(context);
+        call().notifyResourceLoaded(R.raw.khandaq_call_outgoing, true);
+        assertEquals(-1, played(call(), R.raw.khandaq_call_outgoing).get(0).loop);
+        KhandaqSounds.CALL.ended();
+    }
+
 }

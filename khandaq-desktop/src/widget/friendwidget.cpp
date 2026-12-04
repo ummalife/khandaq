@@ -20,20 +20,17 @@
 #include "friendwidget.h"
 
 #include "circlewidget.h"
-#include "friendlistwidget.h"
 #include "groupwidget.h"
 #include "maskablepixmapwidget.h"
 
 #include "src/core/core.h"
 #include "src/friendlist.h"
-#include "src/model/about/aboutfriend.h"
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/persistence/settings.h"
-#include "src/widget/about/aboutfriendform.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/form/chatform.h"
 #include "src/widget/style.h"
@@ -60,15 +57,11 @@
  * When you click should open the chat with friend. Widget has a context menu.
  */
 FriendWidget::FriendWidget(std::shared_ptr<FriendChatroom> chatroom_, bool compact_,
-    Settings& settings_, Style& style_, IMessageBoxManager& messageBoxManager_,
-    Profile& profile_)
+    Settings& settings_, Style& style_)
     : GenericChatroomWidget(compact_, settings_, style_)
     , chatroom{chatroom_}
     , isDefaultAvatar{true}
     , settings{settings_}
-    , style{style_}
-    , messageBoxManager{messageBoxManager_}
-    , profile{profile_}
 {
     avatar->setPixmap(QPixmap(":/img/contact.svg"));
     statusPic.setPixmap(QPixmap(Status::getIconPath(Status::Status::Offline)));
@@ -168,28 +161,8 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
         });
     }
 
-    const auto circleId = chatroom->getCircleId();
-    auto circleMenu =
-        menu.addMenu(tr("Move to circle...", "Menu to move a friend into a different circle"));
-
-    const auto newCircleAction = circleMenu->addAction(tr("To new circle"));
-    connect(newCircleAction, &QAction::triggered, this, &FriendWidget::moveToNewCircle);
-
-    if (circleId != -1) {
-        const auto circleName = chatroom->getCircleName();
-        const auto removeCircleAction =
-            circleMenu->addAction(tr("Remove from circle '%1'").arg(circleName));
-        connect(removeCircleAction, &QAction::triggered, this, &FriendWidget::removeFromCircle);
-    }
-
-    circleMenu->addSeparator();
-
-    for (const auto& circle : chatroom->getOtherCircles()) {
-        QAction* action = new QAction(tr("Move to circle \"%1\"").arg(circle.name), circleMenu);
-        connect(action, &QAction::triggered, [=]() { moveToCircle(circle.circleId); });
-        circleMenu->addAction(action);
-    }
-
+    // KHANDAQ (task 19A, 03.12.2026): no "Move to circle...": the list shows no circles, so a move
+    // changed nothing anyone sees.
     const auto setAlias = menu.addAction(AirStrings::text(AirStrings::Text::DossierRename));
     connect(setAlias, &QAction::triggered, this, &FriendWidget::editAlias);
 
@@ -210,8 +183,9 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
     }
 
     menu.addSeparator();
-    const auto aboutWindow = menu.addAction(tr("Show details"));
-    connect(aboutWindow, &QAction::triggered, this, &FriendWidget::showDetails);
+    // KHANDAQ (task 19A, 03.12.2026): the dossier of the chat, not qTox's window of its own.
+    const auto details = menu.addAction(tr("Show details"));
+    connect(details, &QAction::triggered, this, [this] { emit detailsRequested(this); });
 
     menu.exec(globalPos);
 
@@ -239,84 +213,6 @@ void FriendWidget::removeChatWindow()
     chatroom->removeFriendFromDialogs();
 }
 
-namespace {
-
-std::tuple<CircleWidget*, FriendListWidget*> getCircleAndFriendList(const Friend* frnd,
-    FriendWidget* fw, Settings& settings)
-{
-    const auto pk = frnd->getPublicKey();
-    const auto circleId = settings.getFriendCircleID(pk);
-    auto circleWidget = CircleWidget::getFromID(circleId);
-    auto w = circleWidget ? static_cast<QWidget*>(circleWidget) : static_cast<QWidget*>(fw);
-    auto friendList = qobject_cast<FriendListWidget*>(w->parentWidget());
-    return std::make_tuple(circleWidget, friendList);
-}
-
-} // namespace
-
-void FriendWidget::moveToNewCircle()
-{
-    const auto frnd = chatroom->getFriend();
-    CircleWidget* circleWidget;
-    FriendListWidget* friendList;
-    std::tie(circleWidget, friendList) = getCircleAndFriendList(frnd, this, settings);
-
-    if (circleWidget != nullptr) {
-        circleWidget->updateStatus();
-    }
-
-    if (friendList != nullptr) {
-        friendList->addCircleWidget(this);
-    } else {
-        const auto pk = frnd->getPublicKey();
-        auto& s = settings;
-        auto circleId = s.addCircle();
-        s.setFriendCircleID(pk, circleId);
-    }
-}
-
-void FriendWidget::removeFromCircle()
-{
-    const auto frnd = chatroom->getFriend();
-    CircleWidget* circleWidget;
-    FriendListWidget* friendList;
-    std::tie(circleWidget, friendList) = getCircleAndFriendList(frnd, this, settings);
-
-    if (friendList != nullptr) {
-        friendList->moveWidget(this, frnd->getStatus(), true);
-    } else {
-        const auto pk = frnd->getPublicKey();
-        auto& s = settings;
-        s.setFriendCircleID(pk, -1);
-    }
-
-    if (circleWidget != nullptr) {
-        circleWidget->updateStatus();
-    }
-}
-
-void FriendWidget::moveToCircle(int newCircleId)
-{
-    const auto frnd = chatroom->getFriend();
-    const auto pk = frnd->getPublicKey();
-    const auto oldCircleId = settings.getFriendCircleID(pk);
-    auto& s = settings;
-    auto oldCircleWidget = CircleWidget::getFromID(oldCircleId);
-    auto newCircleWidget = CircleWidget::getFromID(newCircleId);
-
-    if (newCircleWidget) {
-        newCircleWidget->addFriendWidget(this, frnd->getStatus());
-        newCircleWidget->setExpanded(true);
-        s.savePersonal();
-    } else {
-        s.setFriendCircleID(pk, newCircleId);
-    }
-
-    if (oldCircleWidget) {
-        oldCircleWidget->updateStatus();
-    }
-}
-
 void FriendWidget::changeAutoAccept(bool enable)
 {
     if (enable) {
@@ -330,17 +226,6 @@ void FriendWidget::changeAutoAccept(bool enable)
         chatroom->disableAutoAccept();
     }
 }
-void FriendWidget::showDetails()
-{
-    const auto frnd = chatroom->getFriend();
-    const auto iabout = new AboutFriend(frnd, &settings, profile);
-    std::unique_ptr<IAboutFriend> about = std::unique_ptr<IAboutFriend>(iabout);
-    const auto aboutUser = new AboutFriendForm(std::move(about), settings, style,
-        messageBoxManager, this);
-    connect(aboutUser, &AboutFriendForm::histroyRemoved, this, &FriendWidget::friendHistoryRemoved);
-    aboutUser->show();
-}
-
 void FriendWidget::setAsActiveChatroom()
 {
     setActive(true);

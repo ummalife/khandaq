@@ -30,6 +30,7 @@
 #include <QMap>
 #include <QObject>
 #include <QStringList>
+#include <QTimer>
 
 class FriendList;
 
@@ -46,6 +47,14 @@ public:
     const GroupId& getPersistentId() const override;
     int getPeersCount() const;
     void regeneratePeerList();
+    /**
+     * KHANDAQ (task 19A, 03.12.2026): reads the peer list a moment later, once for every ask that
+     * came meanwhile (regeneratePeerList): a group coming online, whose members join one by one,
+     * is read a few times, not once for each member (Widget::onGroupPeerlistChanged).
+     */
+    void regeneratePeerListSoon();
+    /** How long regeneratePeerListSoon gathers the asks into one read, at most. */
+    static constexpr int peerListSettleMs = 250;
     const QMap<ToxPk, QString>& getPeerList() const;
     bool peerHasNickname(ToxPk pk);
 
@@ -83,10 +92,16 @@ signals:
      */
     void shownNamesChanged();
     /**
-     * The peer list was read again, changed or not: a member joined or left, the group connected,
-     * or the core looks again, as it does every half minute.
+     * KHANDAQ (task 19A, 03.12.2026): the peer list was read again and changed: who is in the
+     * group, or the name one of them shows. A read that found it as it was says nothing here.
      */
     void peerListRefreshed();
+    /**
+     * The peer list was read again, changed or not: a member joined or left, the group connected,
+     * or the core looks again, as it does every half minute. What waits for toxcore to take it
+     * again tries then (GroupMessageDispatcher).
+     */
+    void peerListRead();
 
 private:
     /** Each member's name cleaned, ours too, without the end of a key (plainNames). */
@@ -112,4 +127,5 @@ private:
     const GroupId groupId;
     bool avGroupchat;
     FriendList& friendList;
+    QTimer peerListLater;
 };

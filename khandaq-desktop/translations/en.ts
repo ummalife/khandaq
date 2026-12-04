@@ -107,30 +107,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>All %n get it now: everyone is online</source>
-        <comment>line under the field of a group</comment>
-        <translation>
-            <numerusform>All %n get it now: everyone is online</numerusform>
-            <numerusform>All %n get it now: everyone is online</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n of %1 get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online of %1 others</comment>
-        <translation>
-            <numerusform>%n of %1 gets it now, the rest when they come online</numerusform>
-            <numerusform>%n of %1 get it now, the rest when they come online</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online, of how many is not said</comment>
-        <translation>
-            <numerusform>%n gets it now, the rest when they come online</numerusform>
-            <numerusform>%n get it now, the rest when they come online</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%n byte(s) over the limit of a group message</source>
         <comment>length counter of a group: Send waits until the text is shorter</comment>
         <translation>

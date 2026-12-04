@@ -36,9 +36,9 @@ class Settings;
 class ToxPk;
 
 /**
- * The running side of Air::LocalStore: it watches friends come and go to mark the hours they were
- * online and when this device saw them come online, and keeps "mute", "key verified" and the block
- * list from the dossier, and the friend requests and group invitations waiting for an answer (E12).
+ * The running side of Air::LocalStore: it keeps "mute", "key verified" and the block list from the
+ * dossier, and the friend requests and group invitations waiting for an answer (E12). KHANDAQ (task
+ * 19A, 03.12.2026): it no longer marks the hours a friend is online, nor when they came online.
  * The store lives in the profile's settings and is written a moment after it changes; a block, a
  * request or an invitation is written at once, since toxcore hands a request over only once.
  * It also keeps, for the conversations, the edits and reactions shown on entries and the ids
@@ -51,14 +51,8 @@ public:
     explicit AirLocal(Settings& settings, QObject* parent = nullptr);
     ~AirLocal() override;
 
-    /** Follows a friend until they are removed. */
-    void watchFriend(Friend& frnd);
     /** The friend was removed: nothing about them stays on this device. */
     void forget(const ToxPk& publicKey);
-
-    QSet<qint64> hours(const ToxPk& publicKey) const;
-    /** Invalid when this device has not seen the person come online since it started. */
-    QDateTime onlineSince(const ToxPk& publicKey) const;
 
     /**
      * KHANDAQ (sounds v2, 30.11.2026): muted at this moment, for good or for a time that has not
@@ -327,13 +321,8 @@ public:
     void keepPendingGroupEdit(const QString& groupKey, const QByteArray& packet);
     void dropPendingGroupEdit(const QString& groupKey, const QByteArray& wireId);
 
-#ifdef KHANDAQ_SCREENSHOT_HOOK
-    /** Test builds only: marks the hour of at as one the person was online in. */
-    void markOnlineForShots(const ToxPk& publicKey, const QDateTime& at);
-#endif
-
 signals:
-    /** The hours, the mute or the verification of this person changed. */
+    /** The mute, the verification or another mark of this person changed. */
     void changed(const ToxPk& publicKey);
     /** A key was blocked or unblocked. */
     void blockListChanged();
@@ -350,8 +339,6 @@ signals:
     void seenChanged(const ToxPk& publicKey);
 
 private:
-    void onStatus(Friend& frnd);
-    void markOnlineFriends();
     void noteChange(const ToxPk& publicKey);
     /** Writes the store at once and says that the requests changed. */
     void saveRequests();
@@ -359,9 +346,6 @@ private:
 
     Settings& settings;
     Air::LocalStore store;
-    QHash<QString, QPointer<Friend>> friends;
-    /** Online friends get the mark of each new hour while they stay online. */
-    QTimer ticker;
     /** Changes are written together, a moment after the last one. */
     QTimer saveLater;
 };

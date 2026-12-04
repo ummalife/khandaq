@@ -118,6 +118,8 @@ public slots:
     void clearChatArea();
     /** The name of the person, edited in place in the head; the dossier folds first. */
     void beginRename();
+    /** Unfolds the dossier, as a click on the name does; an open one stays open. */
+    void showDossier();
     void onShowMessagesClicked();
     void onSplitterMoved(int pos, int index);
     void reloadTheme() final;

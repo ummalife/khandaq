@@ -119,21 +119,13 @@ void TestAirDigits::countsLengthsAndHoursFollowTheLanguageOfTheApp()
     QVERIFY2(!note.isEmpty() && !hasLatinDigit(note), qPrintable(note));
     const QString members = AirStrings::text(Text::GroupMembersCount, 7);
     QVERIFY2(members.contains(QStringLiteral("٧")) && !hasLatinDigit(members), qPrintable(members));
-
-    // The ":00" of the words too, or one hour reads "١٨:00".
-    const QString hours = AirStrings::dayRangeText(18, 21);
-    QVERIFY2(hours.contains(QStringLiteral("١٨")) && hours.contains(QStringLiteral("٠٠"))
-                 && !hasLatinDigit(hours),
-             qPrintable(hours));
-    const QString best = AirStrings::dayHintText(Air::DayStrip(), true, 18, 21);
-    QVERIFY2(!best.isEmpty() && !hasLatinDigit(best), qPrintable(best));
 }
 
 void TestAirDigits::aTextStillToFillKeepsItsPlaces()
 {
     Translator::translate(QStringLiteral("ar"));
-    // "%n of them get it now, %1 later": the count is in Arabic digits, the place of %1 stays.
-    const QString words = AirStrings::text(Text::GroupHintSome, 3);
+    // "%n messages from %1": the count is in Arabic digits, the place of %1 stays.
+    const QString words = AirStrings::text(Text::NotifyMessagesFrom, 3);
     QVERIFY2(words.contains(QStringLiteral("%1")), qPrintable(words));
     const QString filled = words.arg(AirStrings::appNumber(5));
     QVERIFY2(!filled.contains(QLatin1Char('%')) && !hasLatinDigit(filled), qPrintable(filled));

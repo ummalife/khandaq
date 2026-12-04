@@ -198,6 +198,13 @@ public:
      * not connected or unknown.
      */
     int getGroupConnection(int groupId) const;
+    /**
+     * KHANDAQ (task 19A, 03.12.2026): a number that changes with what the members of the group
+     * show: the connection, who is listed and counted, who is reachable and the roles, ours and
+     * the voice and privacy states with them. Read under one lock, without the names and keys
+     * GroupChatForm::refreshMembers reads, so its tick asks this first.
+     */
+    quint64 getGroupPresenceStamp(int groupId) const;
     Tox_Group_Voice_State getGroupVoiceState(int groupId) const;
     Tox_Group_Privacy_State getGroupPrivacyState(int groupId) const;
     /**

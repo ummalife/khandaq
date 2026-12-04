@@ -129,6 +129,7 @@
 #include "src/widget/air/airchatpicker.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircontroller.h"
+#include "src/widget/air/aireditmenu.h"
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airmediaparts.h"
@@ -760,7 +761,9 @@ void Widget::init()
     connect(logoutAction, &QAction::triggered, this, &Widget::askLogout);
 
     editMenu = globalMenu->insertMenu(viewMenu, new QMenu(this));
-    editMenu->menu()->addSeparator();
+    // KHANDAQ (task 19A, 03.12.2026): Undo, Redo, Cut, Copy, Paste and Select All on what has the
+    // focus; the menu stood empty.
+    AirEditMenu::fill(*editMenu->menu());
 
     // qTox's Filter submenu stays out of View: it sorted and filtered the old list, which the
     // window no longer shows, so its "Friends" and "By Activity" changed nothing anyone sees.
@@ -2091,7 +2094,7 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         new FriendChatroom(newfriend, contentDialogManager.get(), settings, *groupList);
     std::shared_ptr<FriendChatroom> chatroom(rawChatroom);
     const auto compact = settings.getCompactLayout();
-    auto widget = new FriendWidget(chatroom, compact, settings, style, *messageBoxManager, profile);
+    auto widget = new FriendWidget(chatroom, compact, settings, style);
     connectFriendWidget(*widget);
     auto history = profile.getHistory();
 
@@ -2122,7 +2125,6 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     friendWidgets[friendPk] = widget;
     chatForms[friendPk] = friendForm;
     airSource->watchFriend(*newfriend, chatHistory);
-    airLocal->watchFriend(*newfriend);
     friendForm->setAir(airSource, airLocal);
     // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
     connect(friendForm, &GenericChatForm::forwardRequested, this,
@@ -2200,7 +2202,6 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     connect(widget, &FriendWidget::newWindowOpened, this, &Widget::openNewDialog);
     connect(widget, &FriendWidget::chatroomWidgetClicked, this, &Widget::onChatroomWidgetClicked);
     connect(widget, &FriendWidget::chatroomWidgetClicked, friendForm, &ChatForm::focusInput);
-    connect(widget, &FriendWidget::friendHistoryRemoved, friendForm, &ChatForm::clearChatArea);
     connect(widget, &FriendWidget::copyFriendIdToClipboard, this, &Widget::copyFriendIdToClipboard);
     connect(widget, &FriendWidget::newGroupRequested, this,
             [this](const ToxPk& contactPk) { openNewGroup(contactPk.toString()); });
@@ -2210,6 +2211,11 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         // The chat opens, its input taking the focus, and then the name takes it for the edit.
         emit row->chatroomWidgetClicked(row);
         friendForm->beginRename();
+    });
+    // KHANDAQ (task 19A, 03.12.2026): Show details opens the chat with its dossier unfolded.
+    connect(widget, &FriendWidget::detailsRequested, friendForm, [friendForm](FriendWidget* row) {
+        emit row->chatroomWidgetClicked(row);
+        friendForm->showDossier();
     });
     connect(widget, &FriendWidget::contextMenuCalled, widget, &FriendWidget::onContextMenuCalled);
     connect(widget, SIGNAL(removeFriend(const ToxPk&)), this, SLOT(removeFriend(const ToxPk&)));
@@ -4367,7 +4373,9 @@ void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
         qWarning() << "onGroupPeerlistChanged: no group for number" << groupnumber;
         return;
     }
-    g->regeneratePeerList();
+    // KHANDAQ (task 19A, 03.12.2026): every join, exit and rename asks, and a group coming online
+    // asks once for each member: the asks of a moment are one read.
+    g->regeneratePeerListSoon();
     // KHANDAQ (29.11.2026): a member our offer waits for may be online there now.
     sendWaitingOffers(*g);
 }
@@ -7429,18 +7437,6 @@ void Widget::runShotScript(const QString& path)
                     const QString soundPath = rest;
                     AirVoiceRecorder::instance().setTestMicrophone(
                         [soundPath] { return AirWalk::fileMicrophone(soundPath); });
-                }
-            } else if (command == QStringLiteral("hours")) {
-                // hours <title>|<hours ago,...>: online marks for the day strip of a person.
-                const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
-                if (entryId.startsWith(QStringLiteral("f:"))) {
-                    const ToxPk publicKey(entryId.mid(2));
-                    const QDateTime now = QDateTime::currentDateTime();
-                    for (const QString& ago : rest.section('|', 1).split(',')) {
-                        if (!ago.isEmpty()) {
-                            airLocal->markOnlineForShots(publicKey, now.addSecs(-3600 * ago.toInt()));
-                        }
-                    }
                 }
             } else if (command == QStringLiteral("waitband")) {
                 // waitband <words>|<ms>: holds the script until the band that is up says the words

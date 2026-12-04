@@ -374,15 +374,14 @@ GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
         hint.kind = Kind::Nobody;
         hint.dot = ComposeHint::Dot::None;
     } else if (reach.open || (reach.online == reach.recipients() && reach.anyOld)) {
+        // KHANDAQ (task 19A, 03.12.2026): someone gets it now; the field says nothing then, so
+        // these kinds have no dot. They are still told apart for the dossier and the cases.
         hint.kind = Kind::Open;
-        hint.dot = ComposeHint::Dot::Live;
     } else if (reach.online == reach.recipients()) {
         // One other member is a case of its own, not a plural form: Russian takes 21 as "one" too.
         hint.kind = reach.recipients() == 1 ? Kind::OneOther : Kind::All;
-        hint.dot = ComposeHint::Dot::Live;
     } else {
         hint.kind = Kind::Some;
-        hint.dot = ComposeHint::Dot::Live;
     }
     return hint;
 }

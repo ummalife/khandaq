@@ -36,7 +36,7 @@
  * A port of khandaq-ios/Antidote/AirConversationModel.swift and of the Android
  * AirConversationModel.java, with the same rules and test vectors: which state a message is in,
  * where a run of one author starts, the day marks, the link, the hint and the counter under the
- * field, the key in groups, the day strip and the best hours. Nothing here touches Tox, the
+ * field and the key in groups. Nothing here touches Tox, the
  * database or a widget; AirStrings says all of it in words.
  *
  * Days and hours are counted in the time zone of the dates given: the app passes local times.
@@ -131,16 +131,8 @@ constexpr qint64 runGapSeconds = 300;
  */
 bool startsRun(const RunKey& entry, const RunKey* previous);
 
-/** The first word of a name: the author label and the hints say "Amina", not "Amina Safina". */
+/** The first word of a name: the author label and the call band say "Amina", not "Amina Safina". */
 QString shortName(const QString& name);
-
-/**
- * KHANDAQ (inbox #80): the person in the line under the field, while they are online and while a
- * message waits for them: the whole name, as the header shows it. One person may be two contacts
- * ("Isa Windows", "Isa MacOS"), which the first word could not tell apart; the other lines keep
- * the first word (shortName).
- */
-QString hintName(const QString& name);
 
 /**
  * The author over a run of another's entries: in a chat with a person the first word of the name
@@ -198,38 +190,30 @@ struct GroupSighting
  * KHANDAQ (inbox #81): where a contact with no link of their own is online. groups come in the
  * order of the chat list; the index of the first one we are connected to in which the member
  * behind the contact is online, -1 while the contact is linked to us (reach.isLive()) or when no
- * group shows them. The header then says "online in «name»", the line under the field that the
- * message waits for the direct link (ComposeHint::Kind::WaitLink).
+ * group shows them. The header then says "online in «name»".
  */
 int groupSeenIn(const Reach& reach, const QVector<GroupSighting>& groups);
 
-/** The line under the message field: what happens to a message sent now. */
+/**
+ * The line under the message field: what our own node does to a message sent now. KHANDAQ (task
+ * 19A, 03.12.2026): nothing of the person's presence, which the line under the name says.
+ */
 struct ComposeHint
 {
     enum class Kind
     {
         /** Notes to yourself: they stay on this device. */
         Saved,
-        /** The person is online: it goes right away. */
-        Live,
-        /** The person is offline: it waits in transit and goes on its own. */
-        Wait,
-        /**
-         * KHANDAQ (inbox #81): no link of the person's own yet, but they are online in one of
-         * our groups: it waits in transit for the direct link and goes on its own.
-         */
-        WaitLink,
         /** Our own node looks for the network: it waits in transit, whoever the person is. */
         SelfConnecting,
         /** This computer has no network: it waits in transit. */
         SelfOffline,
-        /** Nobody to send to (the contact was removed): no line. */
+        /** Nothing to say: our node is online, or nobody to send to (the contact was removed). */
         Empty,
     };
 
     enum class Dot
     {
-        Live,
         Transit,
         None,
     };
@@ -239,12 +223,10 @@ struct ComposeHint
 
     /**
      * contactExists is false once the contact was removed. While our own node is not linked
-     * (self), the line speaks for it, whatever the other side's state (DESIGN.md, "Network state
-     * on the phone"). inGroup (inbox #81): the person, not linked, is online in one of our
-     * groups (groupSeenIn).
+     * (self), the line speaks for it (DESIGN.md, "Network state on the phone").
      */
-    static ComposeHint make(bool isSaved, bool contactExists, const Reach& reach,
-                            NetworkState self = NetworkState::Direct, bool inGroup = false);
+    static ComposeHint make(bool isSaved, bool contactExists,
+                            NetworkState self = NetworkState::Direct);
 
     bool operator==(const ComposeHint& other) const;
 };
@@ -280,51 +262,6 @@ int utf8Length(const QString& text);
 QStringList keyGroups(const QString& key, int size = 4);
 /** The groups in lines of perLine, joined by spaces and line breaks. */
 QString keyLines(const QString& key, int perLine = 4);
-
-/**
- * The 24 cells of the day strip. Each cell is a clock hour; it shows the most recent time that
- * hour came round, so the hours after now belong to yesterday and the strip always covers the
- * last day.
- */
-struct DayStrip
-{
-    /** Index 0 is the hour from midnight to one o'clock. */
-    QVector<bool> online;
-    /** The current clock hour, outlined on the strip. */
-    int nowHour = 0;
-
-    bool hasMarks() const;
-    /** Runs of online hours as (from, to) on the clock: 7 to 9 is the hours 7 and 8. */
-    QVector<QPair<int, int>> ranges() const;
-
-    /** hourStarts holds the start of every hour the person was seen online, in seconds since 1970. */
-    static DayStrip make(const QSet<qint64>& hourStarts, const QDateTime& now);
-
-    bool operator==(const DayStrip& other) const;
-};
-
-/**
- * When the person is usually online, from the last week of hourly marks: the longest run of clock
- * hours seen on the most days. Needs marks on at least two different days, or it would only repeat
- * the strip; a person online almost all day has no best time. Returns false when there is none.
- */
-bool bestHours(const QSet<qint64>& hourStarts, const QDateTime& now, int* from, int* to);
-
-/** What the words beside the day strip say, in the order they are tried. */
-enum class DayHint
-{
-    /** "usually 7:00 to 9:00". */
-    Best,
-    /** "past day: 7:00 to 9:00, 21:00 to 22:00". */
-    Ranges,
-    /** "no marks yet". */
-    Empty,
-};
-
-DayHint dayHint(bool hasBest, const DayStrip& strip);
-
-/** The start of the clock hour holding time, in seconds since 1970: how the day strip files it. */
-qint64 hourStart(const QDateTime& time);
 
 /** The line under the open tray's heading. */
 enum class TrayDetail

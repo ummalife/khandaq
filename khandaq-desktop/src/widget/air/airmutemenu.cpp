@@ -31,12 +31,20 @@
 #include <QDateTimeEdit>
 #include <QLocale>
 #include <QMenu>
+#include <QTimer>
+
+#include <algorithm>
 
 namespace AirMuteMenu {
 
 namespace {
 using Air::Sounds::MuteFor;
 using AirStrings::Text;
+
+/** A mute for a time is over a moment after its second: the bell is looked at again then. */
+constexpr qint64 muteEndMarginMs = 50;
+/** QTimer counts in int milliseconds: an end further off is looked at again after a day. */
+constexpr qint64 muteLookAgainMs = 24 * 3600 * 1000;
 
 Sounds app;
 
@@ -204,6 +212,31 @@ void attach(ChatFormHeader& header, const Chat& chat)
                          fill(menu, chat, owner);
                          menu.exec(globalPos);
                      });
+    // KHANDAQ (task 19A, 03.12.2026): the bell shows whether the chat is muted, and turns back by
+    // itself when a mute for a time runs out, for which nothing else runs (Air::Sounds::mutedAt).
+    auto* const muteEnds = new QTimer(owner);
+    muteEnds->setSingleShot(true);
+    const auto follow = [owner, chat, muteEnds] {
+        const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+        const qint64 until = chat.local ? chat.local->mutedUntil(chat.key) : 0;
+        owner->setNotificationsMuted(chat.local && chat.local->isMuted(chat.key));
+        muteEnds->stop();
+        if (until > 0 && until < Air::Sounds::mutedForever && until * 1000 > nowMs) {
+            const qint64 leftMs = until * 1000 - nowMs + muteEndMarginMs;
+            muteEnds->start(static_cast<int>(std::min(leftMs, muteLookAgainMs)));
+        }
+    };
+    QObject::connect(muteEnds, &QTimer::timeout, owner, follow);
+    if (chat.local) {
+        const ToxPk key = chat.key;
+        QObject::connect(chat.local.data(), &AirLocal::changed, owner,
+                         [follow, key](const ToxPk& changed) {
+                             if (changed == key) {
+                                 follow();
+                             }
+                         });
+    }
+    follow();
 }
 
 } // namespace AirMuteMenu

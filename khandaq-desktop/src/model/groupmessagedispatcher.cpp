@@ -74,7 +74,7 @@ GroupMessageDispatcher::GroupMessageDispatcher(Group& g_, MessageProcessor proce
             graceTimer.start();
         }
     });
-    connect(&group, &Group::peerListRefreshed, this, [this] {
+    connect(&group, &Group::peerListRead, this, [this] {
         const bool came = !someoneElse && group.getPeersCount() > 1;
         someoneElse = group.getPeersCount() > 1;
         if ((came || !waiting.empty()) && !graceTimer.isActive()) {

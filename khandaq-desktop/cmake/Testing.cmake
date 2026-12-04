@@ -288,6 +288,10 @@ target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHAN
 # KHANDAQ (links, task 11): Paste an invitation link on first launch, read on its tap only.
 auto_test(widget startinvite "" "")
 auto_test(widget airgroupviews "" "")
+# KHANDAQ (task 19A, 03.12.2026): what one presence event of a group costs, in groups of 128 and
+# 1000 members, within bounds: a read that changed nothing says nothing, a storm of joins is read a
+# few times, and a member who comes or goes touches their own row of the dossier.
+auto_test(widget grouppresencecost "" "mock_library")
 # KHANDAQ (names, 30.11.2026): names, group names and file names on screen as text (NAMES.md §6, §8).
 auto_test(widget namesdisplay "" "")
 # KHANDAQ (UX-1, 02.12.2026): times, lengths, counts and sizes in the digits of the app's language.
@@ -305,6 +309,10 @@ auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 auto_test(widget airmessagepopup "res/air.qrc" "") # the icons of the actions
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
+# KHANDAQ (task 19A, 03.12.2026): the menu of a person's row offers what the app does.
+auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "")
+# KHANDAQ (task 19A, 03.12.2026): the Edit menu of macOS acts on the widget with the focus.
+auto_test(widget aireditmenu "" "")
 # KHANDAQ (UX-1, 02.12.2026): Ctrl+P held is talk in a voice call of an old group.
 auto_test(widget airpushtotalk "" "")
 # KHANDAQ (01.12.2026): the store of AirLocal, as the screens hear of it.

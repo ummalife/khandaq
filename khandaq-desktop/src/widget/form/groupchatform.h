@@ -60,8 +60,8 @@ class GroupList;
 
 /**
  * The conversation of a group (E13 to E15). Its head says how many are in the group and how many
- * are online now, with the members who get a message now under it; the line under the field says
- * the same for the next message, and the field counts down the last tenth of a group message. Who
+ * are online ("128 members, 37 online"); the line under the field says only why a message cannot go
+ * now (task 19A), and the field counts down the last tenth of a group message. Who
  * may not write gets a read-only bar with a way to write to a moderator. The title unfolds the
  * group dossier: the roles in words, the members and what the founder and the moderators may do to
  * them, the key, Invite and Leave.
@@ -267,6 +267,11 @@ private:
     /** Asks toxcore again who is in the group and what you may do, and shows it everywhere. */
     void refreshMembers();
     /**
+     * KHANDAQ (task 19A, 03.12.2026): the tick: refreshMembers once Core::getGroupPresenceStamp
+     * changed, or fullRefreshTicks went by.
+     */
+    void refreshMembersIfChanged();
+    /**
      * KHANDAQ (28.11.2026, review): our edits that wait go, in turn, while the group takes them:
      * someone besides us would get them (Air::groupTakesText), and we are more than an observer.
      */
@@ -359,6 +364,10 @@ private:
     QTimer refreshLater;
     /** Presence and the connection to the group have no signal: asked again while it shows. */
     QTimer refreshTicker;
+    /** Core::getGroupPresenceStamp when refreshMembers read the members last. */
+    quint64 shownStamp = 0;
+    /** The ticks since then. */
+    int quietTicks = 0;
     /**
      * KHANDAQ (28.11.2026, review): our edits no member got, the packet of each by the id toxcore
      * gave its text; AirLocal keeps them across a restart.

@@ -52,9 +52,6 @@ const AirStyle& air()
 /** How far the second outline of a group's tile stands off, towards the end and up. */
 constexpr int groupOffset = Space::s4 - 1;
 
-/** The outline of the current hour stands this far around its cell. */
-constexpr qreal nowRing = Stroke::hairline + Stroke::strong;
-
 /** The dashes of a link that is not there yet: 4 px of line, 5 px apart. */
 constexpr qreal pathDash = 4;
 constexpr qreal pathGap = 5;
@@ -361,74 +358,6 @@ void AirDayPlate::paintEvent(QPaintEvent*)
     const QRect words = plate.adjusted(Space::s10, 0, -Space::s10, 0);
     AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine,
                       QFontMetrics(dayFont).elidedText(text(), Qt::ElideRight, words.width()));
-}
-
-// ---- AirDayStrip ----
-
-AirDayStrip::AirDayStrip(bool big_, QWidget* parent)
-    : QWidget(parent)
-    , big{big_}
-{
-    setSizePolicy(big ? QSizePolicy::Expanding : QSizePolicy::Fixed, QSizePolicy::Fixed);
-    strip.online = QVector<bool>(24, false);
-    AirPaint::followTheme(this);
-}
-
-void AirDayStrip::setStrip(const Air::DayStrip& strip_, bool liveNow_)
-{
-    if (strip == strip_ && liveNow == liveNow_) {
-        return;
-    }
-    strip = strip_;
-    liveNow = liveNow_;
-    update();
-}
-
-QSize AirDayStrip::sizeHint() const
-{
-    // The outline of the current hour stands around its cell, so the widget keeps room for it.
-    const int ring = qCeil(nowRing);
-    const int cellHeight = big ? Size::hourCellTall : Size::hourCell;
-    return QSize(Size::hours + 2 * ring, cellHeight + 2 * ring);
-}
-
-QSize AirDayStrip::minimumSizeHint() const
-{
-    return sizeHint();
-}
-
-void AirDayStrip::paintEvent(QPaintEvent*)
-{
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-
-    const int ring = qCeil(nowRing);
-    const qreal gap = Space::s2;
-    const qreal stripWidth = big ? width() - 2 * ring : Size::hours;
-    const qreal cellWidth = (stripWidth - gap * 23) / 24.0;
-    const qreal cellHeight = big ? Size::hourCellTall : Size::hourCell;
-    const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
-
-    for (int hour = 0; hour < 24; ++hour) {
-        const int slot = rightToLeft ? 23 - hour : hour;
-        const qreal x = ring + slot * (cellWidth + gap);
-        const QRectF cell(x, ring, cellWidth, cellHeight);
-        const bool isNow = hour == strip.nowHour;
-        const bool on = hour < strip.online.size() && strip.online[hour];
-        const QColor fill = isNow && liveNow ? air().color(Color::Live)
-                            : on             ? air().color(Color::LiveCell)
-                                             : air().color(Color::Sunken);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(fill);
-        painter.drawRoundedRect(cell, Radius::tick, Radius::tick);
-        if (isNow) {
-            const qreal offset = Stroke::hairline + Stroke::strong / 2.0;
-            painter.setPen(QPen(air().color(Color::Ink), Stroke::strong));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawRoundedRect(cell.adjusted(-offset, -offset, offset, offset),
-                                    Radius::tick + offset, Radius::tick + offset);
-        }
-    }
 }
 
 // ---- AirPathPicture ----

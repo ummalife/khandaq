@@ -53,6 +53,14 @@ public:
     AirMemberRow(const Air::GroupMember& member, QWidget* parent) = delete;
 
     const Air::GroupMember& member() const;
+    /**
+     * KHANDAQ (task 19A, 03.12.2026): the row shows member now, as one made for them would; false
+     * when it showed them so already and nothing changed. The dossier keeps a row for each member
+     * across its refreshes.
+     */
+    bool setMember(const Air::GroupMember& member, bool presenceKnown);
+    /** Says the row again in the words of the language now. */
+    void retranslate();
     /** KHANDAQ (inbox #81): the photo of the contact behind the member; null for the initials. */
     void setPhoto(const QPixmap& photo);
     /** The ground the row stands on now: the dot's ring takes it. */
@@ -63,10 +71,16 @@ public:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    /** A row kept across a change of the language turns with its direction. */
+    void changeEvent(QEvent* event) override;
     void enterEvent(QEvent* event) override;
     void leaveEvent(QEvent* event) override;
 
 private:
+    /** The tile, the dot, whether the row opens anything, and what a screen reader says of it. */
+    void showMember();
+    /** The tile at the start edge, the dot on its corner. */
+    void placeParts();
     QString nameText() const;
     QString statusText() const;
 
@@ -74,6 +88,8 @@ private:
     bool presenceKnown = true;
     AirTile* tile = nullptr;
     QWidget* dot = nullptr;
+    /** The photo on the tile now (QPixmap::cacheKey), 0 for none. */
+    qint64 photoKey = 0;
     bool hovered = false;
 };
 

@@ -84,7 +84,7 @@ Tests, on every client (each one by its own state machine):
 | Header | When |
 |---|---|
 | "52 online" (`online`) | connected, somebody else is online |
-| "only you online now" (`only_you`) | connected, nobody else is |
+| "only you online" (`only_you`) | connected, nobody else is |
 | "not connected to the group" (`offline`) | not connected |
 
 The hint under the field: `offline`; `nobody` when nobody else is online; else `open`: "52 get it now, the rest when they
@@ -97,7 +97,7 @@ they come online."), or what the hint says while nobody else is online or the gr
 
 ## An invite-only group
 
-Header: "9 members, 4 online now" (`members_online`), "9 members, only you online now" (`members_only_you`), "9 members, not
+Header: "9 members, 4 online" (`members_online`), "9 members, only you online" (`members_only_you`), "9 members, not
 connected to the group" (`members_offline`), the number being `total`. In the header of 0.3.0, where that does not fit
 whole, "not connected to the group" alone stays.
 
@@ -108,6 +108,14 @@ counted is online: `open` if there is anybody old ("the rest when they come onli
 The member list keeps its heading. The note: `online_of` ("Online now: 4 of 8, not counting you. The others get messages
 when they come online.", the 8 is `recipients`), or what the hint says while there is nobody to count or the group is not
 connected (`hint`).
+
+## Under the field, in both
+
+Only what keeps a message from going now is said under the field (task 19A, 03.12.2026): `offline`, `alone` and `nobody`,
+which are also the kinds for which Send waits, and our own node connecting or without a network. The kinds that someone
+gets the message (`one_other`, `all`, `some`, `open`) are still worked out, as the cases have them, but the field says
+nothing for them: who gets a message now is the note over the member list in the dossier. The words given above for
+these kinds ("4 of 8 get it now, the rest when they come online") only name them; no client shows them.
 
 ## The list, in both
 

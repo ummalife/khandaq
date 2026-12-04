@@ -146,6 +146,11 @@ void chain(const QList<QWidget*>& order);
  * afresh would come after everything else in the window; a list calls this after each rebuild.
  */
 void inPlace(QWidget* holder);
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the same with the stops in order, for a list that keeps its rows
+ * and moves them: the order they were made in is not the order they stand in then.
+ */
+void inPlace(QWidget* holder, const QList<QWidget*>& order);
 
 /**
  * Scrolls area so that child stands in view with margin around it, as

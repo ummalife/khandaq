@@ -179,10 +179,7 @@ enum class Text
     DossierCloseHint,
     DayToday,
     DayYesterday,
-    PresenceDirect,
-    PresenceDirectSince,
     PresenceRelay,
-    PresenceRelaySince,
     PresencePending,
     PresenceInGroup,
     AwayJustNow,
@@ -190,18 +187,6 @@ enum class Text
     AwayHours,
     AwayDays,
     AwayLong,
-    LinkDirect,
-    LinkRelay,
-    LinkNone,
-    DayTitle,
-    DayEmpty,
-    DayBest,
-    DayRanges,
-    DayRange,
-    DayA11y,
-    DayA11yNone,
-    DayNowOnline,
-    DayNote,
     ComposePlaceholder,
     ComposeSend,
     ComposeSave,
@@ -213,9 +198,6 @@ enum class Text
     ComposeRecordingPaused,
     ComposeVoicePause,
     ComposeVoiceResume,
-    ComposeHintLive,
-    ComposeHintWait,
-    ComposeHintWaitLink,
     ComposeHintSaved,
     ComposeHintSelfConnecting,
     ComposeHintSelfOffline,
@@ -237,8 +219,6 @@ enum class Text
     DossierLinkRelay,
     DossierLinkNone,
     PathRelay,
-    DossierDayTitle,
-    DossierBest,
     DossierNotificationsTitle,
     DossierNoWake,
     DossierMute,
@@ -388,7 +368,6 @@ enum class Text
     GroupHintOffline,
     GroupHintAlone,
     GroupHintNobody,
-    GroupHintOneOther,
     GroupDossierHint,
     GroupReadOnlyObserver,
     GroupReadOnlyModerators,
@@ -557,9 +536,6 @@ enum class Text
     GroupMemberHidden,
     GroupMemberShown,
     GroupMembersCount,
-    GroupHintAll,
-    GroupHintSome,
-    GroupHintOpen,
     GroupBytesOver,
     InviteSendCount,
     InviteSent,
@@ -1173,6 +1149,13 @@ enum class Text
     AlbumSaveItem,
     // KHANDAQ (30.11.2026, owner task 9): a name of a member in a line nobody wrote.
     SystemRowNameOpens,
+    // The Edit menu of macOS (task 19A).
+    EditUndo,
+    EditRedo,
+    EditCut,
+    EditCopy,
+    EditPaste,
+    EditSelectAll,
 };
 
 /** The translation context of every Air string. */
@@ -1261,24 +1244,25 @@ QString pinnedTitle(int number, int count);
 QString attachmentMetaText(qint64 size, qint64 timeMs, const QDateTime& now, const QLocale& locale,
                            const QString& timeFormat);
 /**
- * The quiet line under the name: "online since 9:40, direct link", "offline for 25 minutes",
- * "typing". sinceTime is when this device saw the person come online, empty when unknown.
- * KHANDAQ (inbox #81): groupName, the group the person is online in while not linked to us
- * (Air::groupSeenIn): "online in «Family»"; empty when there is none.
+ * The quiet line under the name, the one place of the person's presence (task 19A): "online",
+ * "typing", "offline for 25 minutes", "waiting for a reply to the request". Online is one word:
+ * how the link goes is the dossier's. KHANDAQ (inbox #81): groupName, the group the person is
+ * online in while not linked to us (Air::groupSeenIn): "online in «Family»"; empty when there is
+ * none.
  */
-QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isTyping,
-                     const QString& groupName = QString());
+QString presenceText(const Air::Reach& reach, bool isTyping, const QString& groupName = QString());
 /** "offline for 25 minutes", in the plural form the number takes. */
 QString awayText(qint64 seconds);
-/** What a screen reader says for the link mark. */
-QString linkText(Air::LinkState link);
 /**
  * KHANDAQ (calls stage, 26.11): the words of the link chip on the call screen, as the phones say
  * them.
  */
 QString callLinkText(Air::LinkState link);
-/** The line under the field; name is the person's whole name (Air::hintName). */
-QString composeHintText(const Air::ComposeHint& hint, const QString& name);
+/**
+ * The line under the field: what our own node does to a message, or that a note stays here. It
+ * says nothing of the person's presence, which the line under the name says (task 19A).
+ */
+QString composeHintText(const Air::ComposeHint& hint);
 /** "120 bytes left", or once over: "6 bytes over one message: it goes in parts". */
 QString composeCounterText(int left);
 /** "In transit: 3 messages". */
@@ -1425,12 +1409,6 @@ QString spokenEntry(const QString& author, const QString& time, const QString& w
 QString spokenQuote(const Air::QuotedAuthor& author, const QString& preview);
 /** "edited, ❤️ 2": what the notes under an entry say. */
 QString spokenNotes(bool edited, const QString& reactions);
-/** "9:00 to 11:00": a run of the day strip. */
-QString dayRangeText(int from, int to);
-/** What a screen reader says for the day strip. */
-QString dayStripSpokenText(const Air::DayStrip& strip, const QLocale& locale, bool nowOnline);
-/** The words beside the compact day strip: the best hours, the runs of the past day, or none. */
-QString dayHintText(const Air::DayStrip& strip, bool hasBest, int bestFrom, int bestTo);
 
 // ---- groups (E13 to E15) ----
 
@@ -1448,12 +1426,15 @@ QString groupAuthorText(const QString& name, const QString& role);
  */
 QString groupRoleExplanation(Air::GroupRole role, Air::GroupVoice voice);
 /**
- * "9 members, 4 online now", "only you online now" or "not connected to the group". KHANDAQ (inbox
- * #105): of an open group without the members, "52 online".
+ * "128 members, 37 online", "only you online" or "not connected to the group" (task 19A: no "now").
+ * KHANDAQ (inbox #105): of an open group without the members, "52 online".
  */
 QString groupHeaderText(const Air::GroupReach& reach);
-/** The line under the field: who gets a message sent now. */
-QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach);
+/**
+ * The line under the field, only while a message cannot go now (task 19A, docs/MEMBERS.md): no
+ * connection to the group, alone, nobody online, or our own node away. Empty while someone gets it.
+ */
+QString groupHintText(const Air::GroupHint& hint);
 /**
  * KHANDAQ (inbox #105): the heading of the members in the dossier. Of an open group how many rows
  * the list has, all this device has seen; else who gets a message, or the members for one who may

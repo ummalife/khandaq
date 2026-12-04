@@ -35,6 +35,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airsounds.h"
 #include "src/model/group.h"
 #include "src/model/message.h"
 #include "src/model/notes.h"
@@ -45,8 +46,10 @@
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircomposer.h"
+#include "src/widget/air/airdossier.h"
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airpinnedbar.h"
 #include "src/widget/air/airstrings.h"
@@ -110,18 +113,17 @@ public:
  */
 /**
  * What ChatForm::refreshHead says of a person with this reach whom these groups, in the order of
- * the list, show or not: the line under the name and the line under the field.
+ * the list, show or not, while our own node is online: the line under the name and the line under
+ * the field.
  */
-void sayReach(ChatFormHeader& head, AirComposer& composer, const QString& person,
-              const Air::Reach& reach, const QVector<Air::GroupSighting>& groups)
+void sayReach(ChatFormHeader& head, AirComposer& composer, const Air::Reach& reach,
+              const QVector<Air::GroupSighting>& groups)
 {
     const int seen = Air::groupSeenIn(reach, groups);
     const QString group = seen < 0 ? QString() : groups.at(seen).name;
-    head.setPresence(Air::linkState(reach),
-                     AirStrings::presenceText(reach, QString(), false, group));
-    const Air::ComposeHint hint =
-        Air::ComposeHint::make(false, true, reach, Air::NetworkState::Direct, !group.isEmpty());
-    composer.setHint(AirStrings::composeHintText(hint, Air::hintName(person)), hint.dot);
+    head.setPresence(AirStrings::presenceText(reach, false, group));
+    const Air::ComposeHint hint = Air::ComposeHint::make(false, true);
+    composer.setHint(AirStrings::composeHintText(hint), hint.dot);
     // Each layout between the labels and the window asks the next one up in an event of its own.
     for (int pass = 0; pass < 8; ++pass) {
         QCoreApplication::processEvents();
@@ -291,10 +293,13 @@ private slots:
     void aSendSaysOnceThatItWent();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
-    void theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn();
+    void theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn();
     void aShorterNameLeavesNoChevronBehindIt();
     void screenshotsOfAPersonOnlineInAGroup();
     void screenshotsOfAMemberWearingTheirContactsPhoto();
+    void theHeadOfAPersonHasNoLinkMarkAndNoDay();
+    void theBellOfTheHeadFollowsTheMute();
+    void screenshotsOfPresence();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -846,12 +851,12 @@ void TestNotesForm::severalPinsTakeTurnsOnTheBar()
 
 /**
  * KHANDAQ (inbox #81): a person with no link of their own to us, online in one of our groups that
- * is connected. The head says the first such group in the order of the list, and the line under
- * the field that the message waits for the direct link, with their whole name. Seen in no group
- * connected, or linked again, both say what they said before. The longest name toxcore takes for a
- * group widens neither the head nor the column.
+ * is connected. The head says the first such group in the order of the list; since task 19A the
+ * line under the field says nothing of it. Seen in no group connected, or linked again, the head
+ * says what it said before. The longest name toxcore takes for a group widens neither the head nor
+ * the column.
  */
-void TestNotesForm::theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn()
+void TestNotesForm::theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn()
 {
     Column column(*core, *documents, *smileys, *settings, style, messages, friendList, groupList,
                   420);
@@ -871,35 +876,31 @@ void TestNotesForm::theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn()
     const QVector<Air::GroupSighting> shown{sighting(QStringLiteral("Work"), true, false),
                                            sighting(QStringLiteral("Family"), true, true),
                                            sighting(QStringLiteral("Hall"), true, true)};
-    sayReach(*head, *composer, person, away, shown);
+    sayReach(*head, *composer, away, shown);
     QVERIFY(showsText(head, QStringLiteral("online in \u00ab\u2068Family\u2069\u00bb")));
-    QCOMPARE(hint->text(), QStringLiteral("Waits in transit: the direct link with "
-                                          "\u2068Isa Windows\u2069 is not up yet. "
-                                          "It will go on its own"));
+    QCOMPARE(hint->text(), QString());
 
     // No group that is connected shows them: as before.
     const QVector<Air::GroupSighting> nowhere{sighting(QStringLiteral("Work"), true, false),
                                              sighting(QStringLiteral("Hall"), false, true)};
-    sayReach(*head, *composer, person, away, nowhere);
-    QVERIFY(showsText(head, AirStrings::presenceText(away, QString(), false)));
-    QCOMPARE(hint->text(), AirStrings::composeHintText(Air::ComposeHint::make(false, true, away),
-                                                       Air::hintName(person)));
+    sayReach(*head, *composer, away, nowhere);
+    QVERIFY(showsText(head, AirStrings::presenceText(away, false)));
+    QCOMPARE(hint->text(), QString());
 
     // Linked: the head says so, whatever the groups show.
     const Air::Reach direct = Air::Reach::direct();
-    sayReach(*head, *composer, person, direct, shown);
-    QVERIFY(showsText(head, AirStrings::presenceText(direct, QString(), false)));
-    QCOMPARE(hint->text(), AirStrings::composeHintText(Air::ComposeHint::make(false, true, direct),
-                                                       Air::hintName(person)));
+    sayReach(*head, *composer, direct, shown);
+    QVERIFY(showsText(head, QStringLiteral("online")));
+    QCOMPARE(hint->text(), QString());
 
     // 48 bytes, the longest name toxcore takes for a group: the line ends in an ellipsis, and its
     // tooltip has it whole.
-    sayReach(*head, *composer, person, away, nowhere);
+    sayReach(*head, *composer, away, nowhere);
     const int narrowest = column.window.minimumSizeHint().width();
     const int width = column.window.width();
     const QString longName = QStringLiteral("Brothers of the Thursday study circle in Derbent");
     QCOMPARE(longName.toUtf8().size(), 48);
-    sayReach(*head, *composer, person, away, {sighting(longName, true, true)});
+    sayReach(*head, *composer, away, {sighting(longName, true, true)});
     QCOMPARE(column.window.minimumSizeHint().width(), narrowest);
     QCOMPARE(column.window.width(), width);
     const QString whole = QStringLiteral("online in \u00ab\u2068%1\u2069\u00bb").arg(longName);
@@ -1026,15 +1027,15 @@ void TestNotesForm::screenshotsOfAPersonOnlineInAGroup()
                     QStringLiteral("%1-%2-%3.png").arg(words.language).arg(width).arg(state));
                 QVERIFY2(column.window.grab().save(path), qPrintable(path));
             };
-            sayReach(*head, *composer, words.person, away,
+            sayReach(*head, *composer, away,
                      {sighting(QStringLiteral("Work"), true, false),
                       sighting(words.group, true, true)});
             save(QStringLiteral("1-online-in-group"));
-            sayReach(*head, *composer, words.person, away, {sighting(words.longGroup, true, true)});
+            sayReach(*head, *composer, away, {sighting(words.longGroup, true, true)});
             save(QStringLiteral("2-online-in-longest-group-name"));
-            sayReach(*head, *composer, words.person, away, {sighting(words.group, false, true)});
+            sayReach(*head, *composer, away, {sighting(words.group, false, true)});
             save(QStringLiteral("3-group-not-connected-waits"));
-            sayReach(*head, *composer, words.person, Air::Reach::direct(),
+            sayReach(*head, *composer, Air::Reach::direct(),
                      {sighting(words.group, true, true)});
             save(QStringLiteral("4-linked"));
         }
@@ -1127,6 +1128,168 @@ void TestNotesForm::screenshotsOfAMemberWearingTheirContactsPhoto()
             QCoreApplication::removeTranslator(&translator);
         }
         Translator::translate(QStringLiteral("en"));
+    }
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the presence of a person is the line under their name, the only
+ * one: no link mark before it, and no band of the last 24 hours under the head.
+ */
+void TestNotesForm::theHeadOfAPersonHasNoLinkMarkAndNoDay()
+{
+    Column column(*core, *documents, *smileys, *settings, style, messages, friendList, groupList,
+                  640);
+    QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+    ChatFormHeader* const head = column.head;
+    QVERIFY(head);
+    for (const QWidget* const part : head->findChildren<QWidget*>()) {
+        QVERIFY2(!part->inherits("AirLinkMark"), "the head has a link mark");
+        QVERIFY2(!part->inherits("AirDayStrip"), "the head has a day strip");
+    }
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the bell of the head shows whether the chat is muted: a bell
+ * while it is heard, the bell struck through while muted, for good or for a time, which turns back
+ * by itself once the time runs out.
+ */
+void TestNotesForm::theBellOfTheHeadFollowsTheMute()
+{
+    Column column(*core, *documents, *smileys, *settings, style, messages, friendList, groupList,
+                  640);
+    QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+    ChatFormHeader* const head = column.head;
+    QVERIFY(head);
+    AirLocal local(*settings);
+    const ToxPk chatKey(QByteArray(ToxPk::size, '\x5a'));
+    local.setMutedUntil(chatKey, 0);
+    AirMuteMenu::attach(*head, AirMuteMenu::Chat{&local, chatKey});
+    auto* const bell = head->findChild<QAbstractButton*>(QStringLiteral("chatNotifications"));
+    QVERIFY(bell);
+    QVERIFY(bell->isVisible());
+    const auto drawn = [bell] { return bell->grab().toImage(); };
+    const QImage heard = drawn();
+    QVERIFY(!head->notificationsMuted());
+
+    local.setMutedUntil(chatKey, Air::Sounds::mutedForever);
+    const QImage muted = drawn();
+    QVERIFY(head->notificationsMuted());
+    QVERIFY2(muted != heard, "the bell looks the same muted and heard");
+    local.setMutedUntil(chatKey, 0);
+    QVERIFY(!head->notificationsMuted());
+    QCOMPARE(drawn(), heard);
+    // For a time: struck through until then, and a bell again once it ran out.
+    local.setMutedUntil(chatKey, QDateTime::currentSecsSinceEpoch() + 2);
+    QVERIFY(head->notificationsMuted());
+    QCOMPARE(drawn(), muted);
+    QTRY_COMPARE_WITH_TIMEOUT(drawn(), heard, 6000);
+    QVERIFY(!head->notificationsMuted());
+    local.setMutedUntil(chatKey, 0);
+}
+
+/**
+ * KHANDAQ (task 19A): pictures of a person's chat online and offline, of a group's while someone
+ * gets a message and while nobody else is online, and of a person's dossier, into the folder that
+ * KHANDAQ_PRESENCE_SHOTS names, each name after KHANDAQ_PRESENCE_SHOTS_TAG.
+ */
+void TestNotesForm::screenshotsOfPresence()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_PRESENCE_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_PRESENCE_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    const QString tag = qEnvironmentVariable("KHANDAQ_PRESENCE_SHOTS_TAG");
+    // English with its plural forms: "128 members", not the "128 member(s)" of the source.
+    QTranslator english;
+    QVERIFY(english.load(QStringLiteral("en"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&english);
+    struct Uninstall
+    {
+        QTranslator& translator;
+        ~Uninstall()
+        {
+            QCoreApplication::removeTranslator(&translator);
+        }
+    } uninstall{english};
+    const auto save = [&folder, &tag](QWidget& host, const QString& name) {
+        const QString path = QDir(folder).filePath(
+            (tag.isEmpty() ? name : tag + QLatin1Char('-') + name) + QStringLiteral(".png"));
+        QVERIFY2(host.grab().save(path), qPrintable(path));
+    };
+    const auto settle = [] {
+        // Each layout between the labels and the window asks the next one up in an event of its own.
+        for (int pass = 0; pass < 8; ++pass) {
+            QCoreApplication::processEvents();
+        }
+        QTest::qWait(400);
+    };
+    const QString person = QStringLiteral("Amina Yusuf");
+    {
+        Column column(*core, *documents, *smileys, *settings, style, messages, friendList,
+                      groupList, 720);
+        QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+        ChatFormHeader* const head = column.head;
+        AirComposer* const composer = column.composer;
+        QVERIFY(head);
+        QVERIFY(composer);
+        head->setName(person);
+        head->setTile(person, Air::toneIndex(person), AirTile::Kind::Person);
+        head->setMode(ChatFormHeader::Mode::AV);
+        head->updateCallButtons(true, true, true);
+        head->setNotificationsVisible(true);
+        // As ChatForm::refreshHead says it while our own node is online.
+        const auto say = [&](const Air::Reach& reach) {
+            sayReach(*head, *composer, reach, {});
+            settle();
+        };
+        say(Air::Reach::direct());
+        save(column.window, QStringLiteral("person-online"));
+        say(Air::Reach::away(25 * 60));
+        save(column.window, QStringLiteral("person-offline"));
+    }
+    {
+        Column column(*core, *documents, *smileys, *settings, style, messages, friendList,
+                      groupList, 720);
+        QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+        ChatFormHeader* const head = column.head;
+        AirComposer* const composer = column.composer;
+        QVERIFY(head);
+        QVERIFY(composer);
+        const QString group = QStringLiteral("Reading circle");
+        head->setName(group);
+        head->setTile(group, Air::toneIndex(group), AirTile::Kind::Group);
+        head->setNotificationsVisible(true);
+        const auto say = [&](const Air::GroupReach& reach) {
+            head->setSubtitle(AirStrings::groupHeaderText(reach));
+            const Air::GroupHint hint = Air::GroupHint::make(reach);
+            composer->setHint(AirStrings::groupHintText(hint), hint.dot);
+            composer->setSendBlocked(hint.sendWaits());
+            settle();
+        };
+        say(Air::GroupReach::make(128, 128, 37, true));
+        save(column.window, QStringLiteral("group-live"));
+        say(Air::GroupReach::make(128, 128, 0, true));
+        save(column.window, QStringLiteral("group-waiting"));
+    }
+    {
+        QWidget host;
+        host.resize(1100, 760);
+        auto* const dossier = new AirDossier(&host);
+        AirDossierInfo info;
+        info.name = person;
+        info.tone = Air::toneIndex(person);
+        info.publicKey =
+            QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+        info.link = Air::LinkState::Direct;
+        info.locale = QLocale(QLocale::English);
+        host.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
+        dossier->setInfo(info);
+        dossier->open();
+        // The fold opens, and the sections are laid out.
+        QTest::qWait(700);
+        save(host, QStringLiteral("dossier"));
     }
 }
 

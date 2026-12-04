@@ -40,6 +40,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -386,6 +387,7 @@ private slots:
     void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
     void theMembersNotSeenForLongStandUnderTheirHeading();
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
+    void aRowKeptThroughANewLanguageSaysItAndTurnsWithIt();
 };
 
 void TestAirGroupViews::initTestCase()
@@ -1094,10 +1096,11 @@ void TestAirGroupViews::composerPausesAVoiceNoteAndLetsItGoOn()
 }
 
 /**
- * KHANDAQ (inbox #80): the line under the field names the person in full, so it may not fit the
- * narrowest chat column (beside the list, 775 - 352 px). It wraps, as on the phones, and breaks a
- * name without spaces too long for the line as well: a long name neither widens the composer nor
- * cuts off the words after it. One line, or none, keeps the height it had; more lift the field.
+ * KHANDAQ (inbox #80): the line under the field may not fit the narrowest chat column (beside the
+ * list, 775 - 352 px). It wraps, as on the phones, and breaks a word too long for the line as
+ * well: long words neither widen the composer nor cut off the words after them. One line, or none,
+ * keeps the height it had; more lift the field. (Since task 19A the line names nobody; a long line
+ * still comes, in a language with long words or with a long name of a group.)
  */
 void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
 {
@@ -1120,15 +1123,18 @@ void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
             QCoreApplication::processEvents();
         }
     };
-    const auto say = [&](const Air::ComposeHint& kind, const QString& name) {
-        composer->setHint(AirStrings::composeHintText(kind, Air::hintName(name)), kind.dot);
+    const auto say = [&](const QString& words) {
+        composer->setHint(words, Air::ComposeHint::Dot::Transit);
         settle();
     };
     const auto fieldTop = [&] { return field->mapTo(&host, QPoint()).y(); };
-    const Air::ComposeHint live = Air::ComposeHint::make(false, true, Air::Reach::direct());
-    const Air::ComposeHint waiting = Air::ComposeHint::make(false, true, Air::Reach::away(1500));
+    const QString oneLineHint = AirStrings::composeHintText(
+        Air::ComposeHint::make(false, true, Air::NetworkState::Connecting));
+    const auto waiting = [](const QString& words) {
+        return QStringLiteral("Waits in transit: ") + words + QStringLiteral(". It will go on its own");
+    };
 
-    say(live, QStringLiteral("Isa Windows"));
+    say(oneLineHint);
     const int oneLine = composer->height();
     const int top = fieldTop();
     const int narrowest = composer->minimumSizeHint().width();
@@ -1143,7 +1149,7 @@ void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
         QStringLiteral("IsaAbdurrahmanAlHashimiWindowsDesktopAtTheHomeOfficeNearTheDoors");
     QVERIFY(hint->fontMetrics().horizontalAdvance(oneWord) > hint->width());
     for (const QString& name : {spaced, oneWord}) {
-        say(waiting, name);
+        say(waiting(name));
         QVERIFY2(hint->text().contains(name), qPrintable(hint->text()));
         QVERIFY2(composer->height() > oneLine, qPrintable(name));
         // Every line shows, the words after the name too, and the column stays as wide.
@@ -1153,7 +1159,7 @@ void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
         QCOMPARE(fieldTop(), top - (composer->height() - oneLine));
     }
 
-    say(live, QStringLiteral("Isa MacOS"));
+    say(oneLineHint);
     QCOMPARE(composer->height(), oneLine);
     QCOMPARE(fieldTop(), top);
 }
@@ -2791,7 +2797,7 @@ void TestAirGroupViews::aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsThe
     }
     QVERIFY(!unlisted.publicKey.isEmpty());
     QVERIFY(listed.listed);
-    // That member goes offline or comes back: the rows are made again.
+    // That member goes offline or comes back: the rows are shown again.
     const auto listedGoes = [&crowded, &listed](bool online) {
         for (Air::GroupMember& one : crowded.info.members) {
             if (one.publicKey == listed.publicKey) {
@@ -2832,6 +2838,53 @@ void TestAirGroupViews::aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsThe
         menuTexts([&] { crowded.dossier->showMemberMenu(listed, underName, crowded.info); });
     QCOMPARE(all.value(0), AirStrings::text(Text::GroupWritePrivately));
     QVERIFY(all.contains(QStringLiteral("-")));
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the dossier keeps a row for each member across its refreshes,
+ * across a new language too: the row says it in the new language to a screen reader and its tile
+ * stands at the start edge of the new direction.
+ */
+void TestAirGroupViews::aRowKeptThroughANewLanguageSaysItAndTurnsWithIt()
+{
+    CrowdedDossier crowded(5);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    QTest::qWait(50);
+    const Air::GroupMember mariam = crowded.info.members.value(1);
+    QVERIFY(!mariam.isSelf);
+    const QPointer<AirMemberRow> row = rowOf(crowded.dossier, mariam.publicKey);
+    QVERIFY(row);
+    const QString englishHint = row->toolTip();
+    QCOMPARE(englishHint, AirStrings::text(Text::GroupMemberHint));
+    const auto tileStart = [&row] {
+        const AirTile* const tile = row->findChild<AirTile*>();
+        return tile && tile->geometry().center().x() < row->width() / 2;
+    };
+    QVERIFY(tileStart());
+
+    struct English
+    {
+        ~English()
+        {
+            Translator::translate(QStringLiteral("en"));
+        }
+    } english;
+    Translator::translate(QStringLiteral("ar"));
+    QTest::qWait(100);
+    QVERIFY2(row, "the row of the member was made again");
+    QVERIFY(row->toolTip() != englishHint);
+    QCOMPARE(row->toolTip(), AirStrings::text(Text::GroupMemberHint));
+    QCOMPARE(row->accessibleDescription(), AirStrings::text(Text::GroupMemberHint));
+    QCOMPARE(row->accessibleName(),
+             AirStrings::text(Text::GroupMemberStatus)
+                 .arg(Names::isolate(mariam.name), AirStrings::groupMemberStatusText(mariam, true)));
+    QVERIFY(!tileStart());
+
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(100);
+    QVERIFY(row);
+    QCOMPARE(row->toolTip(), englishHint);
+    QVERIFY(tileStart());
 }
 
 int main(int argc, char* argv[])

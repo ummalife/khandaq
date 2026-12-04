@@ -208,14 +208,11 @@ const Source sources[] = {
     {Text::ChatSearch, QT_TRANSLATE_NOOP3("Air", "Search the conversation", "button in the conversation header")},
     {Text::ChatCall, QT_TRANSLATE_NOOP3("Air", "Call", "accessible name of the audio call button in the conversation header")},
     {Text::ChatVideo, QT_TRANSLATE_NOOP3("Air", "Video call", "accessible name of the video call button in the conversation header")},
-    {Text::ChatDossierHint, QT_TRANSLATE_NOOP3("Air", "Opens the dossier: link, last 24 hours, key", "tooltip of the name in the conversation header")},
+    {Text::ChatDossierHint, QT_TRANSLATE_NOOP3("Air", "Opens the dossier: link, notifications, key", "tooltip of the name in the conversation header")},
     {Text::DossierCloseHint, QT_TRANSLATE_NOOP3("Air", "Closes the dossier", "tooltip of the name while the dossier is open")},
     {Text::DayToday, QT_TRANSLATE_NOOP3("Air", "Today", "day mark in the conversation")},
     {Text::DayYesterday, QT_TRANSLATE_NOOP3("Air", "Yesterday", "day mark in the conversation")},
-    {Text::PresenceDirect, QT_TRANSLATE_NOOP3("Air", "online, direct link", "line under the name in the conversation header")},
-    {Text::PresenceDirectSince, QT_TRANSLATE_NOOP3("Air", "online since %1, direct link", "line under the name; %1 is the time this computer saw the person come online")},
     {Text::PresenceRelay, QT_TRANSLATE_NOOP3("Air", "online, via a relay", "line under the name in the conversation header")},
-    {Text::PresenceRelaySince, QT_TRANSLATE_NOOP3("Air", "online since %1, via a relay", "line under the name; %1 is the time this computer saw the person come online")},
     {Text::PresencePending, QT_TRANSLATE_NOOP3("Air", "waiting for a reply to the request", "line under the name: our request is not answered yet")},
     {Text::PresenceInGroup, QT_TRANSLATE_NOOP3("Air", "online in «%1»", "line under the name: no link of their own yet, but online in one of our groups; %1 is the group's name")},
     {Text::AwayJustNow, QT_TRANSLATE_NOOP3("Air", "offline for under a minute", "line under the name")},
@@ -223,18 +220,6 @@ const Source sources[] = {
     {Text::AwayHours, QT_TRANSLATE_N_NOOP3("Air", "offline for %n hour(s)", "line under the name"), true},
     {Text::AwayDays, QT_TRANSLATE_N_NOOP3("Air", "offline for %n day(s)", "line under the name"), true},
     {Text::AwayLong, QT_TRANSLATE_NOOP3("Air", "offline for over a week", "line under the name")},
-    {Text::LinkDirect, QT_TRANSLATE_NOOP3("Air", "direct link", "spoken name of the link mark")},
-    {Text::LinkRelay, QT_TRANSLATE_NOOP3("Air", "link via a relay", "spoken name of the link mark")},
-    {Text::LinkNone, QT_TRANSLATE_NOOP3("Air", "no link", "spoken name of the link mark")},
-    {Text::DayTitle, QT_TRANSLATE_NOOP3("Air", "Last 24 hours", "title of the strip of 24 hourly cells under the conversation header")},
-    {Text::DayEmpty, QT_TRANSLATE_NOOP3("Air", "no marks yet", "beside the day strip: no hours marked yet")},
-    {Text::DayBest, QT_TRANSLATE_NOOP3("Air", "usually online %1:00 to %2:00", "beside the day strip; %1 and %2 are hours of the clock")},
-    {Text::DayRanges, QT_TRANSLATE_NOOP3("Air", "online in the past day: %1", "beside the day strip; %1 lists runs of hours like 7:00 to 9:00")},
-    {Text::DayRange, QT_TRANSLATE_NOOP3("Air", "%1:00 to %2:00", "a run of hours; %1 and %2 are hours of the clock")},
-    {Text::DayA11y, QT_TRANSLATE_NOOP3("Air", "online %1", "spoken text of the day strip; %1 lists runs of hours")},
-    {Text::DayA11yNone, QT_TRANSLATE_NOOP3("Air", "no marks", "spoken text of an empty day strip")},
-    {Text::DayNowOnline, QT_TRANSLATE_NOOP3("Air", "Online now", "spoken after the day strip: the person is online at this moment")},
-    {Text::DayNote, QT_TRANSLATE_NOOP3("Air", "This computer marks the hours it sees the person online. The marks stay only here, for seven days.", "dossier, under the day strip")},
     {Text::ComposePlaceholder, QT_TRANSLATE_NOOP3("Air", "Message", "placeholder of the message field")},
     {Text::ComposeSend, QT_TRANSLATE_NOOP3("Air", "Send", "button that sends the message")},
     {Text::ComposeSave, QT_TRANSLATE_NOOP3("Air", "Save", "the Send button while the field holds a saved message being edited; as message_edit_save on iOS")},
@@ -246,9 +231,6 @@ const Source sources[] = {
     {Text::ComposeRecordingPaused, QT_TRANSLATE_NOOP3("Air", "Recording paused", "in place of the message field while the recording of a voice message is paused")},
     {Text::ComposeVoicePause, QT_TRANSLATE_NOOP3("Air", "Pause recording", "button while a voice message is recorded: what the microphone hears is not taken until it goes on")},
     {Text::ComposeVoiceResume, QT_TRANSLATE_NOOP3("Air", "Resume recording", "the same button while the recording of a voice message is paused: it goes on")},
-    {Text::ComposeHintLive, QT_TRANSLATE_NOOP3("Air", "Goes right away: %1 is online", "line under the message field; %1 is the whole name")},
-    {Text::ComposeHintWait, QT_TRANSLATE_NOOP3("Air", "Waits in transit: %1 is offline. It will go on its own", "line under the message field; %1 is the whole name")},
-    {Text::ComposeHintWaitLink, QT_TRANSLATE_NOOP3("Air", "Waits in transit: the direct link with %1 is not up yet. It will go on its own", "line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name")},
     {Text::ComposeHintSaved, QT_TRANSLATE_NOOP3("Air", "The note stays only on this device", "line under the field of notes to yourself")},
     {Text::ComposeHintSelfConnecting, QT_TRANSLATE_NOOP3("Air", "Waits in transit: the app is connecting. It will go on its own", "line under the message field while our own node looks for the network")},
     {Text::ComposeHintSelfOffline, QT_TRANSLATE_NOOP3("Air", "Waits in transit: this computer has no network. It will go on its own", "line under the message field while the computer has no network")},
@@ -270,8 +252,6 @@ const Source sources[] = {
     {Text::DossierLinkRelay, QT_TRANSLATE_NOOP3("Air", "Via a relay. It passes on encrypted messages and cannot see what they say.", "dossier, link section")},
     {Text::DossierLinkNone, QT_TRANSLATE_NOOP3("Air", "No link right now. Messages wait in transit and go on their own.", "dossier, link section")},
     {Text::PathRelay, QT_TRANSLATE_NOOP3("Air", "relay", "label under the middle point of the link picture")},
-    {Text::DossierDayTitle, QT_TRANSLATE_NOOP3("Air", "Last 24 hours", "dossier section with the day strip")},
-    {Text::DossierBest, QT_TRANSLATE_NOOP3("Air", "Best time to write: %1:00 to %2:00, when they are online most often.", "dossier; %1 and %2 are hours of the clock")},
     {Text::DossierNotificationsTitle, QT_TRANSLATE_NOOP3("Air", "Notifications", "dossier section")},
     {Text::DossierNoWake, QT_TRANSLATE_NOOP3("Air", "This computer does not send the signal with no text: messages reach the person once they open Khandaq.", "dossier, notifications section: the desktop app sends no push signal to the other person's phone")},
     {Text::DossierMute, QT_TRANSLATE_NOOP3("Air", "Mute", "dossier button: no sound or alerts from this conversation")},
@@ -410,15 +390,14 @@ const Source sources[] = {
     {Text::GroupYouModerator, QT_TRANSLATE_NOOP3("Air", "You are a moderator. You make members observers and observers members, and you can remove them from the group.", "group dossier: Your role")},
     {Text::GroupYouMember, QT_TRANSLATE_NOOP3("Air", "You are a member. You write in the group; the founder and the moderators manage it.", "group dossier: Your role")},
     {Text::GroupYouObserver, QT_TRANSLATE_NOOP3("Air", "You are an observer. You read the group but cannot write; a moderator can give you the right to write.", "group dossier: Your role")},
-    {Text::GroupHeader, QT_TRANSLATE_NOOP3("Air", "%1, %2 online now", "group header: %1 is the member count, %2 how many of the others are online")},
-    {Text::GroupHeaderNone, QT_TRANSLATE_NOOP3("Air", "%1, only you online now", "group header: %1 is the member count")},
+    {Text::GroupHeader, QT_TRANSLATE_NOOP3("Air", "%1, %2 online", "group header: %1 is the member count, %2 how many of the others are online")},
+    {Text::GroupHeaderNone, QT_TRANSLATE_NOOP3("Air", "%1, only you online", "group header: %1 is the member count")},
     {Text::GroupHeaderOffline, QT_TRANSLATE_NOOP3("Air", "%1, not connected to the group", "group header: %1 is the member count")},
-    {Text::GroupHeaderOpenNone, QT_TRANSLATE_NOOP3("Air", "only you online now", "group header of a group open to anyone, which says no member count")},
+    {Text::GroupHeaderOpenNone, QT_TRANSLATE_NOOP3("Air", "only you online", "group header of a group open to anyone, which says no member count")},
     {Text::GroupHeaderOpenOffline, QT_TRANSLATE_NOOP3("Air", "not connected to the group", "group header of a group open to anyone, which says no member count")},
     {Text::GroupHintOffline, QT_TRANSLATE_NOOP3("Air", "No connection to the group: you can send once it connects", "line under the field of a group: Send waits, the desktop keeps no group message for later")},
     {Text::GroupHintAlone, QT_TRANSLATE_NOOP3("Air", "Only you are in the group so far: invite people from the group dossier", "line under the field of a group")},
     {Text::GroupHintNobody, QT_TRANSLATE_NOOP3("Air", "Nobody else is online: you can send once someone comes online", "line under the field of a group: Send waits, a message now would reach nobody")},
-    {Text::GroupHintOneOther, QT_TRANSLATE_NOOP3("Air", "The other member is online and gets it now", "line under the field of a group of two")},
     {Text::GroupDossierHint, QT_TRANSLATE_NOOP3("Air", "Opens the group dossier", "tooltip of the group header")},
     {Text::GroupReadOnlyObserver, QT_TRANSLATE_NOOP3("Air", "Read only. You are an observer: a moderator can give you the right to write.", "bar in place of the field of a group")},
     {Text::GroupReadOnlyModerators, QT_TRANSLATE_NOOP3("Air", "Read only. Here only the moderators and the founder write.", "bar in place of the field of a group")},
@@ -590,9 +569,6 @@ const Source sources[] = {
     {Text::GroupMemberHidden, QT_TRANSLATE_NOOP3("Air", "%1: messages hidden on this device", "toast: %1 is the member")},
     {Text::GroupMemberShown, QT_TRANSLATE_NOOP3("Air", "%1: messages shown again", "toast: %1 is the member")},
     {Text::GroupMembersCount, QT_TRANSLATE_N_NOOP3("Air", "%n member(s)", "group header: how many are in the group, you included"), true},
-    {Text::GroupHintAll, QT_TRANSLATE_N_NOOP3("Air", "All %n get it now: everyone is online", "line under the field of a group"), true},
-    {Text::GroupHintSome, QT_TRANSLATE_N_NOOP3("Air", "%n of %1 get it now, the rest when they come online", "line under the field of a group: %n online of %1 others"), true},
-    {Text::GroupHintOpen, QT_TRANSLATE_N_NOOP3("Air", "%n get it now, the rest when they come online", "line under the field of a group: %n online, of how many is not said"), true},
     {Text::GroupBytesOver, QT_TRANSLATE_N_NOOP3("Air", "%n byte(s) over the limit of a group message", "length counter of a group: Send waits until the text is shorter"), true},
     {Text::InviteSendCount, QT_TRANSLATE_N_NOOP3("Air", "Invite %n", "invitation list: the main button"), true},
     {Text::InviteSent, QT_TRANSLATE_N_NOOP3("Air", "%n invitation(s) sent", "toast after inviting"), true},
@@ -1280,6 +1256,12 @@ const Source sources[] = {
                         "what a screen reader says for the name of a member in a line of a "
                         "group nobody wrote, as \"Amina has joined the group\": it opens the "
                         "member's menu, as a click on it does; %1 is the name")},
+    {Text::EditUndo, QT_TRANSLATE_NOOP3("Air", "Undo", "the Edit menu of macOS: takes back the last change of the field that has the focus")},
+    {Text::EditRedo, QT_TRANSLATE_NOOP3("Air", "Redo", "the Edit menu of macOS: makes the change taken back again")},
+    {Text::EditCut, QT_TRANSLATE_NOOP3("Air", "Cut", "the Edit menu of macOS: moves the selected text to the clipboard")},
+    {Text::EditCopy, QT_TRANSLATE_NOOP3("Air", "Copy", "the Edit menu of macOS: copies what is selected")},
+    {Text::EditPaste, QT_TRANSLATE_NOOP3("Air", "Paste", "the Edit menu of macOS: puts the clipboard into the field that has the focus")},
+    {Text::EditSelectAll, QT_TRANSLATE_NOOP3("Air", "Select All", "the Edit menu of macOS: selects everything in the field or the conversation that has the focus")},
 };
 // clang-format on
 
@@ -1816,8 +1798,7 @@ QString awayText(qint64 seconds)
     return text(Text::AwayLong);
 }
 
-QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isTyping,
-                     const QString& groupName)
+QString presenceText(const Air::Reach& reach, bool isTyping, const QString& groupName)
 {
     using Kind = Air::Reach::Kind;
     if (isTyping && reach.isLive()) {
@@ -1831,11 +1812,10 @@ QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isT
     }
     switch (reach.kind) {
     case Kind::Direct:
-        return sinceTime.isEmpty() ? text(Text::PresenceDirect)
-                                   : text(Text::PresenceDirectSince).arg(sinceTime);
     case Kind::Relay:
-        return sinceTime.isEmpty() ? text(Text::PresenceRelay)
-                                   : text(Text::PresenceRelaySince).arg(sinceTime);
+        // KHANDAQ (task 19A, 03.12.2026): one word, with no time and no link: how the link goes is
+        // the dossier's.
+        return text(Text::ReachLive);
     case Kind::Pending:
         return text(Text::PresencePending);
     case Kind::Connecting:
@@ -1848,19 +1828,6 @@ QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isT
         break;
     }
     return QString{};
-}
-
-QString linkText(Air::LinkState link)
-{
-    switch (link) {
-    case Air::LinkState::Direct:
-        return text(Text::LinkDirect);
-    case Air::LinkState::Relay:
-        return text(Text::LinkRelay);
-    case Air::LinkState::None:
-        break;
-    }
-    return text(Text::LinkNone);
 }
 
 QString callLinkText(Air::LinkState link)
@@ -1876,17 +1843,11 @@ QString callLinkText(Air::LinkState link)
     return text(Text::CallLinkNone);
 }
 
-QString composeHintText(const Air::ComposeHint& hint, const QString& name)
+QString composeHintText(const Air::ComposeHint& hint)
 {
     switch (hint.kind) {
     case Air::ComposeHint::Kind::Saved:
         return text(Text::ComposeHintSaved);
-    case Air::ComposeHint::Kind::Live:
-        return text(Text::ComposeHintLive).arg(Names::isolate(name));
-    case Air::ComposeHint::Kind::Wait:
-        return text(Text::ComposeHintWait).arg(Names::isolate(name));
-    case Air::ComposeHint::Kind::WaitLink:
-        return text(Text::ComposeHintWaitLink).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::SelfConnecting:
         return text(Text::ComposeHintSelfConnecting);
     case Air::ComposeHint::Kind::SelfOffline:
@@ -2229,48 +2190,6 @@ QString spokenNotes(bool edited, const QString& reactions)
     return spokenParts({edited ? text(Text::MessageEdited) : QString(), reactions});
 }
 
-QString dayRangeText(int from, int to)
-{
-    // The ":00" of the words too, or one Arabic hour reads "١٨:00" (DESIGN.md, Digits).
-    return appDigits(text(Text::DayRange).arg(from).arg(to));
-}
-
-namespace {
-QStringList rangeTexts(const Air::DayStrip& strip)
-{
-    QStringList parts;
-    for (const QPair<int, int>& range : strip.ranges()) {
-        parts.append(dayRangeText(range.first, range.second));
-    }
-    return parts;
-}
-} // namespace
-
-QString dayStripSpokenText(const Air::DayStrip& strip, const QLocale& locale, bool nowOnline)
-{
-    const QStringList parts = rangeTexts(strip);
-    QString spoken = parts.isEmpty() ? text(Text::DayA11yNone)
-                                     : text(Text::DayA11y).arg(locale.createSeparatedList(parts));
-    if (nowOnline) {
-        spoken += QStringLiteral(". ") + text(Text::DayNowOnline);
-    }
-    return spoken;
-}
-
-QString dayHintText(const Air::DayStrip& strip, bool hasBest, int bestFrom, int bestTo)
-{
-    switch (Air::dayHint(hasBest, strip)) {
-    case Air::DayHint::Best:
-        return appDigits(text(Text::DayBest).arg(bestFrom).arg(bestTo));
-    case Air::DayHint::Ranges:
-        // The words hold a "24" in some languages ("in the past 24 hours").
-        return appDigits(text(Text::DayRanges).arg(rangeTexts(strip).join(QStringLiteral(", "))));
-    case Air::DayHint::Empty:
-        break;
-    }
-    return text(Text::DayEmpty);
-}
-
 // ---- groups (E13 to E15) ----
 
 QString groupRoleText(Air::GroupRole role)
@@ -2326,7 +2245,7 @@ QString groupHeaderText(const Air::GroupReach& reach)
     return text(Text::GroupHeader).arg(members, appNumber(reach.online));
 }
 
-QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
+QString groupHintText(const Air::GroupHint& hint)
 {
     switch (hint.kind) {
     case Air::GroupHint::Kind::Offline:
@@ -2340,14 +2259,13 @@ QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
         return text(Text::GroupHintAlone);
     case Air::GroupHint::Kind::Nobody:
         return text(Text::GroupHintNobody);
+    // KHANDAQ (task 19A, 03.12.2026): someone gets it now: nothing to say under the field. Who
+    // gets it is the note over the members in the dossier (groupMembersNote).
     case Air::GroupHint::Kind::OneOther:
-        return text(Text::GroupHintOneOther);
     case Air::GroupHint::Kind::All:
-        return text(Text::GroupHintAll, reach.online);
     case Air::GroupHint::Kind::Some:
-        return text(Text::GroupHintSome, reach.online).arg(appNumber(reach.recipients()));
     case Air::GroupHint::Kind::Open:
-        return text(Text::GroupHintOpen, reach.online);
+        break;
     }
     return QString();
 }
@@ -2363,7 +2281,7 @@ QString groupMembersTitle(const Air::GroupReach& reach, int rows, bool writes)
 QString groupMembersNote(const Air::GroupReach& reach)
 {
     if (!reach.connected || reach.recipients() == 0 || (reach.open && reach.online == 0)) {
-        return groupHintText(Air::GroupHint::make(reach), reach);
+        return groupHintText(Air::GroupHint::make(reach));
     }
     return reach.open ? text(Text::GroupWhoGetsNowOpenNote).arg(appNumber(reach.online))
                       : text(Text::GroupWhoGetsNowNote)

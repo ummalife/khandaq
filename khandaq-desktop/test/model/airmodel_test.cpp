@@ -1681,8 +1681,7 @@ void TestAirModel::presenceIsUnknownWhileOurNodeIsNotOnline()
         QVERIFY(!unknown.isLive());
         QCOMPARE(unknown.messagesInTransit(3), 3);
         QCOMPARE(AirStrings::reachText(unknown), QString());
-        QCOMPARE(AirStrings::presenceText(unknown, QStringLiteral("10:00"), true, QString()),
-                 QString());
+        QCOMPARE(AirStrings::presenceText(unknown, true, QString()), QString());
         QCOMPARE(linkState(unknown), LinkState::None);
     }
     QCOMPARE(Reach::pending().whileOwnNode(false), Reach::pending());

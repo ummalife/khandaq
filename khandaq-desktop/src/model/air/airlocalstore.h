@@ -35,17 +35,17 @@
 namespace Air {
 
 /**
- * What the conversation remembers that the Tox profile and its history do not: the hours a
- * contact was seen online (the day strip), "mute" and "key verified" from the dossier, the keys
- * blocked on this device, the friend requests and group invitations waiting for an answer (E12),
- * the edits and reactions shown on entries of the transcript and the ids groups gave their messages
- * (stage 3, item 10), the files and the texts of groups that came relayed, the members of groups
- * as this device knew them and, in memory only, when this device saw the contact come online.
+ * What the conversation remembers that the Tox profile and its history do not: "mute" and "key
+ * verified" from the dossier, the keys blocked on this device, the friend requests and group
+ * invitations waiting for an answer (E12), the edits and reactions shown on entries of the
+ * transcript and the ids groups gave their messages (stage 3, item 10), the files and the texts of
+ * groups that came relayed and the members of groups as this device knew them. KHANDAQ (task 19A,
+ * 03.12.2026): no hours a contact was seen online any more; the "hours" an earlier version kept are
+ * not read, and go from the stored form at its next write.
  *
  * A port of AirLocalStore in khandaq-ios/Antidote/AirLocalStores.swift. Contacts are filed under a
  * hash of their key, so their marks never name anyone; the block list has to show its keys, and a
- * waiting request or invitation needs the key of who sent it, so these keep them whole. Hours are
- * the starts of local clock hours in seconds since 1970 and are kept for seven days. The stored
+ * waiting request or invitation needs the key of who sent it, so these keep them whole. The stored
  * form goes into the profile's own settings, which are encrypted together with the profile when it
  * has a password, and never into the Tox profile itself, so an exported profile carries none of
  * it. Every change returns whether anything changed, so the owner knows when to save.
@@ -53,8 +53,6 @@ namespace Air {
 class LocalStore
 {
 public:
-    static constexpr qint64 keepSeconds = 7 * 86400;
-
     /**
      * A friend request waiting for Accept or Decline: toxcore hands it over once. A member of a
      * group may offer their ID over the group as well (airgroupcontact.h): that offer waits here
@@ -221,19 +219,9 @@ public:
     /** 16 bytes of SHA-256 over the upper-cased key, in hexadecimal. */
     static QString hashedKey(const QString& publicKey);
 
-    /** Replaces the stored marks with those in data (empty data: none); forgets onlineSince too. */
+    /** Replaces the stored marks with those in data (empty data: none). */
     void load(const QByteArray& data, const QDateTime& now);
     QByteArray save() const;
-
-    /** Marks the clock hour of at as an hour the contact was online; true only for a new hour. */
-    bool markOnline(const QString& publicKey, const QDateTime& at);
-    QSet<qint64> hours(const QString& publicKey) const;
-
-    /** The first connect counts: later ones keep the time until a disconnect. */
-    bool noteConnected(const QString& publicKey, const QDateTime& at);
-    bool noteDisconnected(const QString& publicKey);
-    /** Invalid when this device has not seen the contact come online since it started. */
-    QDateTime onlineSince(const QString& publicKey) const;
 
     /**
      * Muted for good: muted_until at Air::Sounds::mutedForever or over, as the switch Mute of
@@ -292,9 +280,6 @@ public:
      * a removed contact was met as stay without their whole ID (MemberContact): shown only while
      * the key is a contact. */
     bool forget(const QString& publicKey);
-
-    /** Drops the hours older than keepSeconds before now; true if any went. */
-    bool pruneHours(const QDateTime& now);
 
     /** A public key as the block list keeps it: without surrounding spaces, in upper case. */
     static QString normalizedKey(const QString& publicKey);
@@ -714,7 +699,6 @@ private:
 
     struct Contact
     {
-        QVector<qint64> hours;
         /** KHANDAQ (sounds v2, 30.11.2026): mutedUntil, in seconds since 1970; 0 not muted. */
         qint64 mutedUntil = 0;
         /** KHANDAQ (sounds v2, 30.11.2026): chatSound; empty for Default. */
@@ -762,7 +746,6 @@ private:
     void keepAnsweredOffer(const WaitingRequest& offer);
 
     QHash<QString, Contact> contacts;
-    QHash<QString, QDateTime> since;
     QStringList blocked;
     QVector<WaitingRequest> waitingRequests;
     /**

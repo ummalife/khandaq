@@ -89,6 +89,12 @@ namespace
 
 /** While the conversation shows, presence and the connection are asked again this often. */
 constexpr int refreshTickMs = 2000;
+/**
+ * KHANDAQ (task 19A, 03.12.2026): every this many ticks the members are read in full even when
+ * nothing toxcore says changed: what moves with the clock alone (a member who turns old, a leave
+ * notice that ends) shows within half a minute, as the core's own look at every group.
+ */
+constexpr int fullRefreshTicks = 15;
 
 Air::GroupRole airRole(Tox_Group_Role role)
 {
@@ -385,7 +391,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     privateSettle.setSingleShot(true);
     connect(&privateSettle, &QTimer::timeout, this, [this] { followPrivateReturn(-1); });
     refreshTicker.setInterval(refreshTickMs);
-    connect(&refreshTicker, &QTimer::timeout, this, &GroupChatForm::refreshMembers);
+    connect(&refreshTicker, &QTimer::timeout, this, &GroupChatForm::refreshMembersIfChanged);
     // KHANDAQ (28.11.2026, review): our edits that waited go a grace after someone came, as the
     // texts that wait do: toxcore drops a packet from a peer it has no peer info for yet.
     editsLater.setSingleShot(true);
@@ -555,9 +561,24 @@ int GroupChatForm::peerIdOf(const QString& peerKey) const
     return -1;
 }
 
+void GroupChatForm::refreshMembersIfChanged()
+{
+    // KHANDAQ (task 19A, 03.12.2026): presence has no signal and is asked every tick while the
+    // conversation shows; one question under one lock tells whether anything the members show
+    // changed, before the four questions for each member that refreshMembers asks.
+    ++quietTicks;
+    if (quietTicks < fullRefreshTicks
+        && core.getGroupPresenceStamp(static_cast<int>(group->getId())) == shownStamp) {
+        return;
+    }
+    refreshMembers();
+}
+
 void GroupChatForm::refreshMembers()
 {
     const int groupNumber = static_cast<int>(group->getId());
+    shownStamp = core.getGroupPresenceStamp(groupNumber);
+    quietTicks = 0;
     const int connection = core.getGroupConnection(groupNumber);
     const uint32_t selfPeer = core.getGroupSelfPeerId(groupNumber);
     // Our entries carry the key of the profile or the one the group knows us by; the name over
@@ -710,11 +731,12 @@ void GroupChatForm::refreshMembers()
                                        : AirStrings::networkTitle(selfNetwork));
     headWidget->updateCallButtons(true, inCall);
 
-    // While you may write: who gets it now, under the field.
+    // While you may write: why a message cannot go now, under the field; nothing while someone
+    // gets it (task 19A: who gets it is the dossier's).
     if (right == Air::ComposeRight::Write) {
         composer->setReadOnly(QString(), QString());
         const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
-        composer->setHint(AirStrings::groupHintText(hint, reach), hint.dot);
+        composer->setHint(AirStrings::groupHintText(hint), hint.dot);
     } else {
         const bool founderOnly = right == Air::ComposeRight::FounderOnly;
         const bool nobody = Air::askable(members, founderOnly).isEmpty();
@@ -1516,8 +1538,12 @@ void GroupChatForm::onUserLeft(const ToxPk& user, const QString& name)
 
 void GroupChatForm::onPeerNameChanged(const ToxPk& peer, const QString& oldName, const QString& newName)
 {
-    addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
-                         Air::withMemberKey({oldName, newName}, peer));
+    // KHANDAQ (task 19A, 03.12.2026): a new name is a system message of the group, as a join or a
+    // leave is: the same switch shows it or not.
+    if (settings.getShowGroupJoinLeaveMessages()) {
+        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
+                             Air::withMemberKey({oldName, newName}, peer));
+    }
     refreshLater.start();
 }
 
@@ -1897,7 +1923,7 @@ QString GroupChatForm::forwardRefusal() const
         return AirStrings::groupReadOnlyText(right);
     }
     const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
-    return hint.sendWaits() ? AirStrings::groupHintText(hint, reach) : QString();
+    return hint.sendWaits() ? AirStrings::groupHintText(hint) : QString();
 }
 
 void GroupChatForm::showAuthorMenu(ChatLogIdx idx, const QPoint& globalPos)

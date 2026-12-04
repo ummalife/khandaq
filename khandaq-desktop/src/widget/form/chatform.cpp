@@ -197,13 +197,12 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
 {
     setName(f->getDisplayedName());
 
-    // The head: the person's tile, the name that unfolds the dossier, presence and the day band.
+    // The head: the person's tile, the name that unfolds the dossier and presence under it.
     // The status message moved into the dossier, under the name.
     headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),
                         AirTile::Kind::Person);
     headWidget->setDossierEnabled(true);
     headWidget->setNameEditable(false);
-    headWidget->setDayBandVisible(true);
 
     typingTimer.setSingleShot(true);
 
@@ -286,7 +285,14 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
 
     headLater.setSingleShot(true);
     headLater.setInterval(0);
-    connect(&headLater, &QTimer::timeout, this, &ChatForm::refreshHead);
+    // KHANDAQ (task 19A, 03.12.2026): what changes for everybody at once (the list, a member who
+    // came, our own node) is said again by the conversation that shows, or its call stage, not by
+    // every hidden one; a hidden one says it when it shows (showEvent).
+    connect(&headLater, &QTimer::timeout, this, [this] {
+        if (isVisible() || (netcam && netcam->isVisible())) {
+            refreshHead();
+        }
+    });
     headTicker.setInterval(HEAD_TICK_MS);
     connect(&headTicker, &QTimer::timeout, this, &ChatForm::refreshHead);
     // KHANDAQ (28.11.2026, review): an edit toxcore did not take while they are online goes again
@@ -457,12 +463,10 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
 
 void ChatForm::refreshHead()
 {
-    const ToxPk& friendPk = f->getPublicKey();
     const bool online = Status::isOnline(f->getStatus());
     const Air::Reach reach = airSource ? airSource->reachOf(*f)
                              : online  ? Air::Reach::direct()
                                        : Air::Reach::awayLongAgo();
-    const QDateTime since = airLocal ? airLocal->onlineSince(friendPk) : QDateTime();
     // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the person's
     // presence is known: the line says the state of our node in the words of the Network screen,
     // with no link and nobody online now (head-and-field, "Our own node is off or connecting").
@@ -471,31 +475,18 @@ void ChatForm::refreshHead()
     const bool nodeOnline = Air::nodeOnline(self);
     // KHANDAQ (inbox #81): not linked to us, but online in one of our groups.
     const QString seenIn = nodeOnline ? groupSeen(reach) : QString();
-    const Air::LinkState link = nodeOnline ? Air::linkState(reach) : Air::LinkState::None;
-    headWidget->setPresence(link, nodeOnline ? AirStrings::presenceText(
-                                                   reach,
-                                                   since.isValid() ? clockText(since) : QString(),
-                                                   friendTyping, seenIn)
-                                             : AirStrings::networkTitle(self));
+    // KHANDAQ (task 19A, 03.12.2026): the person's presence in one place, this line: "online",
+    // with no time and no link mark; the link is the dossier's.
+    headWidget->setPresence(nodeOnline ? AirStrings::presenceText(reach, friendTyping, seenIn)
+                                       : AirStrings::networkTitle(self));
     if (netcam) {
         // KHANDAQ (calls stage, 26.11): the head of the stage in full screen shows the link too.
-        netcam->setLink(link);
+        netcam->setLink(nodeOnline ? Air::linkState(reach) : Air::LinkState::None);
     }
 
-    const QDateTime now = QDateTime::currentDateTime();
-    const QSet<qint64> hours = airLocal ? airLocal->hours(friendPk) : QSet<qint64>();
-    const Air::DayStrip strip = Air::DayStrip::make(hours, now);
-    int bestFrom = 0;
-    int bestTo = 0;
-    const bool hasBest = Air::bestHours(hours, now, &bestFrom, &bestTo);
-    headWidget->setDayBand(strip, nodeOnline && online,
-                           AirStrings::dayHintText(strip, hasBest, bestFrom, bestTo));
-
-    // The line under the field: what happens to a message sent now.
-    const Air::ComposeHint hint =
-        Air::ComposeHint::make(false, true, reach, self, !seenIn.isEmpty());
-    composer->setHint(AirStrings::composeHintText(hint, Air::hintName(f->getDisplayedName())),
-                      hint.dot);
+    // The line under the field: only what our own node does to a message sent now.
+    const Air::ComposeHint hint = Air::ComposeHint::make(false, true, self);
+    composer->setHint(AirStrings::composeHintText(hint), hint.dot);
 
     if (dossier->isOpen()) {
         dossier->setInfo(dossierInfo());
@@ -637,7 +628,6 @@ QLocale ChatForm::interfaceLocale() const
 AirDossierInfo ChatForm::dossierInfo() const
 {
     const ToxPk& friendPk = f->getPublicKey();
-    const QDateTime now = QDateTime::currentDateTime();
     const bool online = Status::isOnline(f->getStatus());
 
     AirDossierInfo info;
@@ -652,11 +642,7 @@ AirDossierInfo ChatForm::dossierInfo() const
                              : online  ? Air::Reach::direct()
                                        : Air::Reach::awayLongAgo();
     info.link = Air::linkState(reach);
-    const QSet<qint64> hours = airLocal ? airLocal->hours(friendPk) : QSet<qint64>();
-    info.strip = Air::DayStrip::make(hours, now);
-    info.liveNow = online;
     info.network = airSource ? airSource->networkState() : Air::NetworkState::Direct;
-    info.hasBest = Air::bestHours(hours, now, &info.bestFrom, &info.bestTo);
     info.muted = airLocal && airLocal->isMuted(friendPk);
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
     if (verified.isValid()) {
@@ -1603,6 +1589,13 @@ void ChatForm::dropEvent(QDropEvent* ev)
     // A dropped file goes the way of a chosen one: listed first, with the same refusals in words.
     if (!paths.isEmpty()) {
         askToSendFiles(paths);
+    }
+}
+
+void ChatForm::showDossier()
+{
+    if (!dossier->isOpen()) {
+        toggleDossier();
     }
 }
 

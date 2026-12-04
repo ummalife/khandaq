@@ -79,7 +79,10 @@ void fill(QMenu& menu, const Chat& chat, QWidget* anchor);
  */
 void askUntil(const Chat& chat, QWidget* anchor);
 
-/** Shows the bell of header, whose click opens the menu for chat under it. */
+/**
+ * Shows the bell of header, whose click opens the menu for chat under it; the bell is struck
+ * through while chat is muted (task 19A).
+ */
 void attach(ChatFormHeader& header, const Chat& chat);
 
 } // namespace AirMuteMenu

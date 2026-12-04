@@ -44,9 +44,10 @@ class Title;
 }
 
 /**
- * The head of a conversation (screen 5): the tile and the name, the link mark with the presence
- * line under it ("online since 9:40, direct link") and the day strip of the last 24 hours, then
- * search, video and call. Clicking the name unfolds the dossier; its chevron turns with it.
+ * The head of a conversation (screen 5): the tile and the name with the presence line under it
+ * ("online", "offline for 25 minutes"), the one place of the person's presence (task 19A), then
+ * the bell, search, video and call. Clicking the name unfolds the dossier; its chevron turns with
+ * it.
  */
 class ChatFormHeader : public QWidget
 {
@@ -93,15 +94,12 @@ public:
     QSize getAvatarSize() const;
 
     void setTile(const QString& title, int tone, AirTile::Kind kind);
-    /** The quiet line under the name; an empty text hides it with the link mark. */
-    void setPresence(Air::LinkState link, const QString& text);
-    /** The same line without a link mark: a group's members and how many are online. */
+    /** The quiet line under the name: a person's presence; an empty text hides it. */
+    void setPresence(const QString& text);
+    /** The same line in a group: its members and how many are online. */
     void setSubtitle(const QString& text);
-    /** A band under the head that lines up with the name, as the day band does. */
+    /** A band under the head that lines up with the name. */
     void addBand(QWidget* band);
-    /** The compact day strip and the words beside it. */
-    void setDayBand(const Air::DayStrip& strip, bool liveNow, const QString& hint);
-    void setDayBandVisible(bool visible);
     /** Whether the name unfolds a dossier. */
     void setDossierEnabled(bool enabled);
     /** Whether a click on the name renames the chat in place, as it does for a group. */
@@ -124,6 +122,12 @@ public:
      * (docs/SOUNDS.md, rules 11 and 15): for a chat with a person or a group, not Saved messages.
      */
     void setNotificationsVisible(bool visible);
+    /**
+     * KHANDAQ (task 19A, 03.12.2026): the bell shows whether the chat is muted now: a bell, or a
+     * bell struck through (AirMuteMenu::attach keeps it so).
+     */
+    void setNotificationsMuted(bool muted);
+    bool notificationsMuted() const;
 
     // TODO: Remove
     void addWidget(QWidget* widget, int stretch = 0, Qt::Alignment alignment = Qt::Alignment());
@@ -162,18 +166,15 @@ private:
     ChatFormHeaderParts::Title* title;
     QVBoxLayout* headTextLayout;
     CroppingLabel* nameLabel;
-    AirLinkMark* presenceMark;
     CroppingLabel* presenceLabel;
     /** KHANDAQ (names, 30.11.2026): checkRenameAsName. */
     QLabel* renameNote = nullptr;
     AirNameCheck* renameCheck = nullptr;
     QString renameTyped;
-    QWidget* dayBand;
-    AirDayStrip* dayStrip;
-    QLabel* dayHint;
     bool dossierEnabled = false;
     bool dossierOpen = false;
     bool groupDossier = false;
+    bool muted = false;
     QVBoxLayout* column = nullptr;
 
     AirIconButton* notificationsButton;

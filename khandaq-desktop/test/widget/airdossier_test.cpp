@@ -19,6 +19,7 @@
 
 #include "src/widget/air/airdossier.h"
 #include "src/model/air/airattachments.h"
+#include "src/model/air/airconversation.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airstrings.h"
@@ -127,6 +128,7 @@ private slots:
     void aLongStatusShowsInFull();
     void copyIsTheWholeIdOnceItIsKnown();
     void noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline();
+    void theDossierSaysTheLinkAndTheKeyOnceAndNoDay();
 
 private:
     DirectOpens directOpens;
@@ -334,7 +336,7 @@ void TestAirDossier::copyIsTheWholeIdOnceItIsKnown()
 /**
  * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): toxcore counts a
  * contact online for a while after the network goes. While our own node is not online the dossier
- * says no link and nobody online now on the day strip, as the header says no presence.
+ * says no link, as the header says no presence.
  */
 void TestAirDossier::noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline()
 {
@@ -345,39 +347,61 @@ void TestAirDossier::noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline()
     info.name = QStringLiteral("Omar");
     info.publicKey = QString(64, QLatin1Char('5'));
     info.link = Air::LinkState::Direct;
-    info.liveNow = true;
     info.locale = QLocale(QLocale::English);
-    info.strip = Air::DayStrip::make({}, QDateTime::currentDateTime());
     const auto says = [&dossier](const QString& text) {
         const QList<QLabel*> labels = dossier.findChildren<QLabel*>();
         return std::any_of(labels.cbegin(), labels.cend(),
                            [&text](const QLabel* label) { return label->text() == text; });
     };
-    const auto spoken = [&dossier](const QString& name) {
-        const QList<QWidget*> parts = dossier.findChildren<QWidget*>();
-        return std::any_of(parts.cbegin(), parts.cend(),
-                           [&name](const QWidget* part) { return part->accessibleName() == name; });
-    };
-    const QString liveStrip = AirStrings::dayStripSpokenText(info.strip, info.locale, true);
-    const QString stillStrip = AirStrings::dayStripSpokenText(info.strip, info.locale, false);
-    QVERIFY(liveStrip != stillStrip);
 
     dossier.setInfo(info);
     QVERIFY(says(AirStrings::text(Text::DossierLinkDirect)));
-    QVERIFY(spoken(liveStrip));
     for (const Air::NetworkState self : {Air::NetworkState::Offline, Air::NetworkState::Connecting,
                                          Air::NetworkState::Restricted}) {
         info.network = self;
         dossier.setInfo(info);
         QVERIFY(says(AirStrings::text(Text::DossierLinkNone)));
         QVERIFY(!says(AirStrings::text(Text::DossierLinkDirect)));
-        QVERIFY(spoken(stillStrip));
-        QVERIFY(!spoken(liveStrip));
     }
     info.network = Air::NetworkState::Relay;
     dossier.setInfo(info);
     QVERIFY(says(AirStrings::text(Text::DossierLinkDirect)));
-    QVERIFY(spoken(liveStrip));
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the dossier is the one place of the link, and it shows the key
+ * once, under Key, which the key check points to: no strip of the last 24 hours, no best time to
+ * write, no second copy of the key in the key check.
+ */
+void TestAirDossier::theDossierSaysTheLinkAndTheKeyOnceAndNoDay()
+{
+    using AirStrings::Text;
+    QWidget host;
+    host.resize(1100, 700);
+    AirDossier dossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    info.publicKey =
+        QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    info.link = Air::LinkState::Relay;
+    info.locale = QLocale(QLocale::English);
+    dossier.setInfo(info);
+
+    const QList<QWidget*> parts = dossier.findChildren<QWidget*>();
+    for (const QWidget* const part : parts) {
+        QVERIFY2(!part->inherits("AirDayStrip"), "the dossier has a day strip");
+    }
+    const QList<QLabel*> labels = dossier.findChildren<QLabel*>();
+    const auto shown = [&labels](const QString& text) {
+        return std::count_if(labels.cbegin(), labels.cend(),
+                             [&text](const QLabel* label) { return label->text() == text; });
+    };
+    QCOMPARE(shown(QStringLiteral("Last 24 hours")), 0);
+    QCOMPARE(shown(Air::keyLines(info.publicKey)), 1);
+    // The link stays here: its title and its words.
+    QCOMPARE(shown(AirStrings::text(Text::DossierLinkTitle)), 1);
+    QCOMPARE(shown(AirStrings::text(Text::DossierLinkRelay)), 1);
+    QCOMPARE(shown(AirStrings::text(Text::DossierKeyTitle)), 1);
 }
 
 int main(int argc, char* argv[])

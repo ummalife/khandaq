@@ -875,9 +875,9 @@
         <translation>视频通话</translation>
     </message>
     <message>
-        <source>Opens the dossier: link, last 24 hours, key</source>
+        <source>Opens the dossier: link, notifications, key</source>
         <comment>tooltip of the name in the conversation header</comment>
-        <translation>打开档案：连接、过去 24 小时、密钥</translation>
+        <translation>打开档案：连接、通知、密钥</translation>
     </message>
     <message>
         <source>Closes the dossier</source>
@@ -895,24 +895,9 @@
         <translation>昨天</translation>
     </message>
     <message>
-        <source>online, direct link</source>
-        <comment>line under the name in the conversation header</comment>
-        <translation>在线，直连</translation>
-    </message>
-    <message>
-        <source>online since %1, direct link</source>
-        <comment>line under the name; %1 is the time this computer saw the person come online</comment>
-        <translation>%1 起在线，直连</translation>
-    </message>
-    <message>
         <source>online, via a relay</source>
         <comment>line under the name in the conversation header</comment>
         <translation>在线，经中继</translation>
-    </message>
-    <message>
-        <source>online since %1, via a relay</source>
-        <comment>line under the name; %1 is the time this computer saw the person come online</comment>
-        <translation>%1 起在线，经中继</translation>
     </message>
     <message>
         <source>waiting for a reply to the request</source>
@@ -954,66 +939,6 @@
         <source>offline for over a week</source>
         <comment>line under the name</comment>
         <translation>已离线超过一周</translation>
-    </message>
-    <message>
-        <source>direct link</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>直连</translation>
-    </message>
-    <message>
-        <source>link via a relay</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>经中继连接</translation>
-    </message>
-    <message>
-        <source>no link</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>未连接</translation>
-    </message>
-    <message>
-        <source>Last 24 hours</source>
-        <comment>title of the strip of 24 hourly cells under the conversation header</comment>
-        <translation>过去 24 小时</translation>
-    </message>
-    <message>
-        <source>no marks yet</source>
-        <comment>beside the day strip: no hours marked yet</comment>
-        <translation>暂无记录</translation>
-    </message>
-    <message>
-        <source>usually online %1:00 to %2:00</source>
-        <comment>beside the day strip; %1 and %2 are hours of the clock</comment>
-        <translation>通常在线 %1:00 至 %2:00</translation>
-    </message>
-    <message>
-        <source>online in the past day: %1</source>
-        <comment>beside the day strip; %1 lists runs of hours like 7:00 to 9:00</comment>
-        <translation>过去 24 小时在线：%1</translation>
-    </message>
-    <message>
-        <source>%1:00 to %2:00</source>
-        <comment>a run of hours; %1 and %2 are hours of the clock</comment>
-        <translation>%1:00 至 %2:00</translation>
-    </message>
-    <message>
-        <source>online %1</source>
-        <comment>spoken text of the day strip; %1 lists runs of hours</comment>
-        <translation>在线时段：%1</translation>
-    </message>
-    <message>
-        <source>no marks</source>
-        <comment>spoken text of an empty day strip</comment>
-        <translation>没有记录</translation>
-    </message>
-    <message>
-        <source>Online now</source>
-        <comment>spoken after the day strip: the person is online at this moment</comment>
-        <translation>现在在线</translation>
-    </message>
-    <message>
-        <source>This computer marks the hours it sees the person online. The marks stay only here, for seven days.</source>
-        <comment>dossier, under the day strip</comment>
-        <translation>此电脑会记下看到对方在线的小时。记录只保存在这里，保留七天。</translation>
     </message>
     <message>
         <source>Message</source>
@@ -1099,21 +1024,6 @@
         <source>A voice message lasts up to 5 minutes: this one was sent</source>
         <comment>toast when a voice message reached its longest length and went by itself</comment>
         <translation>语音消息最长 5 分钟，录音已发送</translation>
-    </message>
-    <message>
-        <source>Goes right away: %1 is online</source>
-        <comment>line under the message field; %1 is the whole name</comment>
-        <translation>会立即发出：%1 在线</translation>
-    </message>
-    <message>
-        <source>Waits in transit: %1 is offline. It will go on its own</source>
-        <comment>line under the message field; %1 is the whole name</comment>
-        <translation>将在传送中等待：%1 不在线，之后会自动发出</translation>
-    </message>
-    <message>
-        <source>Waits in transit: the direct link with %1 is not up yet. It will go on its own</source>
-        <comment>line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name</comment>
-        <translation>将在传送中等待：与 %1 的直连尚未建立，之后会自动发出</translation>
     </message>
     <message>
         <source>The note stays only on this device</source>
@@ -1215,16 +1125,6 @@
         <source>relay</source>
         <comment>label under the middle point of the link picture</comment>
         <translation>中继</translation>
-    </message>
-    <message>
-        <source>Last 24 hours</source>
-        <comment>dossier section with the day strip</comment>
-        <translation>过去 24 小时</translation>
-    </message>
-    <message>
-        <source>Best time to write: %1:00 to %2:00, when they are online most often.</source>
-        <comment>dossier; %1 and %2 are hours of the clock</comment>
-        <translation>最佳联系时间：%1:00 至 %2:00，对方通常在这段时间在线。</translation>
     </message>
     <message>
         <source>Notifications</source>
@@ -1896,14 +1796,14 @@
         <translation>你是旁观者：可以阅读群组，但不能发言。管理员可以授予你发言权。</translation>
     </message>
     <message>
-        <source>%1, %2 online now</source>
+        <source>%1, %2 online</source>
         <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
         <translation>%1，%2 人在线</translation>
     </message>
     <message>
-        <source>%1, only you online now</source>
+        <source>%1, only you online</source>
         <comment>group header: %1 is the member count</comment>
-        <translation>%1，当前仅你在线</translation>
+        <translation>%1，仅你在线</translation>
     </message>
     <message>
         <source>%1, not connected to the group</source>
@@ -1911,9 +1811,9 @@
         <translation>%1，未连接到群组</translation>
     </message>
     <message>
-        <source>only you online now</source>
+        <source>only you online</source>
         <comment>group header of a group open to anyone, which says no member count</comment>
-        <translation>当前仅你在线</translation>
+        <translation>仅你在线</translation>
     </message>
     <message>
         <source>not connected to the group</source>
@@ -1924,11 +1824,6 @@
         <source>Only you are in the group so far: invite people from the group dossier</source>
         <comment>line under the field of a group</comment>
         <translation>群组里目前只有你：可在群组资料中邀请他人</translation>
-    </message>
-    <message>
-        <source>The other member is online and gets it now</source>
-        <comment>line under the field of a group of two</comment>
-        <translation>另一位成员在线，会立即收到</translation>
     </message>
     <message>
         <source>Opens the group dossier</source>
@@ -2505,27 +2400,6 @@
         <comment>group header: how many are in the group, you included</comment>
         <translation>
             <numerusform>%n 位成员</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>All %n get it now: everyone is online</source>
-        <comment>line under the field of a group</comment>
-        <translation>
-            <numerusform>%n 人全部在线，会立即收到</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n of %1 get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online of %1 others</comment>
-        <translation>
-            <numerusform>现在有 %n 人（共 %1 人）会收到，其他人上线后收到</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online, of how many is not said</comment>
-        <translation>
-            <numerusform>现在有 %n 人会收到，其他人上线后收到</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5752,6 +5626,36 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
         <translation>图片太大。</translation>
     </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>重做</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>剪切</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>全选</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -6014,25 +5918,8 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>邀请进入群聊 &apos;%1&apos;</translation>
     </message>
     <message>
-        <source>Move to circle...</source>
-        <comment>Menu to move a friend into a different circle</comment>
-        <translation>移动到圈子...</translation>
-    </message>
-    <message>
-        <source>To new circle</source>
-        <translation>到新建圈子</translation>
-    </message>
-    <message>
-        <source>Remove from circle &apos;%1&apos;</source>
-        <translation>从圈子 &apos;%1&apos; 中移除</translation>
-    </message>
-    <message>
         <source>New message</source>
         <translation>新消息</translation>
-    </message>
-    <message>
-        <source>Move to circle &quot;%1&quot;</source>
-        <translation>移动到圈子“%1”</translation>
     </message>
     <message>
         <source>Remove friend</source>

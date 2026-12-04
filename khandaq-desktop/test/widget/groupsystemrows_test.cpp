@@ -173,6 +173,8 @@ private slots:
     void aNameOfNothingShowsAndSaysTheLabelOfTheKey();
     void aNewLanguageKeepsTheNamesOpening();
     void theHeadOfAGroupHasNoStripOfWhoGetsItNow();
+    void aNewNameShowsOnlyWhileGroupSystemMessagesAreOn();
+    void theTickReadsTheMembersAgainOnlyOnceTheyChanged();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -649,7 +651,7 @@ void TestGroupSystemRows::aNewLanguageKeepsTheNamesOpening()
 /**
  * KHANDAQ (03.12.2026, owner task 17): the head of a group is its name and, under it, the line of
  * its members and how many of them are online. The strip of the tiles of who gets a message now is
- * gone, its words with it; the line under the field still says who gets it.
+ * gone, its words with it; who gets it is the dossier's (task 19A).
  */
 void TestGroupSystemRows::theHeadOfAGroupHasNoStripOfWhoGetsItNow()
 {
@@ -690,6 +692,106 @@ void TestGroupSystemRows::theHeadOfAGroupHasNoStripOfWhoGetsItNow()
         }
     }
     QVERIFY2(!lines.isEmpty(), "the head of the group has no line under its name");
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): a member's new name is a system message of the group, as their
+ * coming and going are: the switch "Group system messages" (who joined, left or changed their
+ * name) shows it or not.
+ */
+void TestGroupSystemRows::aNewNameShowsOnlyWhileGroupSystemMessagesAreOn()
+{
+    struct SwitchBack
+    {
+        Settings& settings;
+        ~SwitchBack()
+        {
+            settings.setShowGroupJoinLeaveMessages(true);
+        }
+    } switchBack{*settings};
+    const QString renamed = QStringLiteral("Amina is now known as Amina Yusuf");
+    const auto rowsSaying = [this](const QString& words) {
+        int rows = 0;
+        for (const ChatLine::Ptr& line : view->spokenLines()) {
+            const auto* const row = qobject_cast<const AirSystemLine*>(line->getContent(1));
+            if (row && row->getText() == words) {
+                ++rows;
+            }
+        }
+        return rows;
+    };
+
+    settings->setShowGroupJoinLeaveMessages(false);
+    emit group->peerNameChanged(amina, QStringLiteral("Amina"), QStringLiteral("Amina Yusuf"));
+    // A row after it, once the switch is on again: when it shows, the transcript has caught up.
+    settings->setShowGroupJoinLeaveMessages(true);
+    emit group->userJoined(bilal, bilalName);
+    QVERIFY(rowSaying(bilalName + QStringLiteral(" has joined the group")));
+    QCOMPARE(rowsSaying(renamed), 0);
+
+    emit group->peerNameChanged(amina, QStringLiteral("Amina"), QStringLiteral("Amina Yusuf"));
+    QVERIFY(rowSaying(renamed));
+    QCOMPARE(rowsSaying(renamed), 1);
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): presence has no signal, so the conversation of a group asks
+ * every 2 s while it shows. It reads the members in full (four questions to the core for each of
+ * them, the roster sorted, the head, the field and the dossier said again) only once one question
+ * says something they show changed.
+ */
+void TestGroupSystemRows::theTickReadsTheMembersAgainOnlyOnceTheyChanged()
+{
+    QWidget window;
+    window.resize(720, 560);
+    auto* const content = new ContentLayout(*settings, style, &window);
+    struct LeaveWindow
+    {
+        ContentLayout* const content;
+        ~LeaveWindow()
+        {
+            content->clear();
+        }
+    } leave{content};
+    struct PrivateAgain
+    {
+        Core& core;
+        const int groupNumber;
+        ~PrivateAgain()
+        {
+            core.setGroupPrivacyState(groupNumber, TOX_GROUP_PRIVACY_STATE_PRIVATE);
+        }
+    } privateAgain{*core, groupNumber};
+    form->show(content);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTest::qWait(50);
+    auto* const head = window.findChild<ChatFormHeader*>();
+    QVERIFY(head);
+    const auto lineUnderTheName = [head] {
+        for (const CroppingLabel* const label : head->findChildren<CroppingLabel*>()) {
+            if (label->objectName() != QLatin1String("nameLabel") && label->isVisible()
+                && !label->text().isEmpty()) {
+                return label->text();
+            }
+        }
+        return QString();
+    };
+    const QString said = lineUnderTheName();
+    QVERIFY(!said.isEmpty());
+
+    // A mark only a full read of the members takes away; a tick and more pass, nothing changed.
+    const QString mark = QStringLiteral("not read again");
+    head->setSubtitle(mark);
+    QTest::qWait(2600);
+    QCOMPARE(lineUnderTheName(), mark);
+
+    // The group's privacy, which toxcore tells no signal of for our own change: the next tick
+    // reads the members again, and the line says the group as it is now.
+    core->setGroupPrivacyState(groupNumber, TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QCOMPARE(core->getGroupPrivacyState(groupNumber), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QTRY_VERIFY_WITH_TIMEOUT(lineUnderTheName() != mark, 3000);
+    QVERIFY(!lineUnderTheName().isEmpty());
 }
 
 int main(int argc, char* argv[])

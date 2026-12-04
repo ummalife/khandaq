@@ -225,7 +225,7 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     , settings{settings_}
     , style{style_}
 {
-    // sg-dossier-head: 12 px above and 16 px at the sides; the day band closes it with a line.
+    // sg-dossier-head: 12 px above and 16 px at the sides, closed by a line (paintEvent).
     column = new QVBoxLayout(this);
     column->setContentsMargins(Space::s16, Space::s12, Space::s16, Space::s10);
     column->setSpacing(Space::s8);
@@ -266,19 +266,16 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     nameLine->addStretch(0);
     titleLayout->addLayout(nameLine);
 
-    // kq-presence: the link mark and the words, 8 px apart.
+    // kq-presence: the words alone (task 19A: no link mark; the link is the dossier's).
     auto* const presenceLine = new QHBoxLayout();
     presenceLine->setContentsMargins(0, 0, 0, 0);
-    presenceLine->setSpacing(Space::s8);
-    presenceMark = new AirLinkMark(title);
+    presenceLine->setSpacing(0);
     // KHANDAQ (inbox #81): the line may name a group, up to 48 bytes long: it ends in an ellipsis,
     // with the whole line in its tooltip, rather than widening the column.
     presenceLabel = new CroppingLabel(title);
     presenceLabel->setTextFormat(Qt::PlainText);
-    presenceLine->addWidget(presenceMark, 0, Qt::AlignVCenter);
     presenceLine->addWidget(presenceLabel, 1);
     titleLayout->addLayout(presenceLine);
-    presenceMark->hide();
     presenceLabel->hide();
     // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): what is wrong with a name typed in the rename,
     // under it (checkRenameAsName).
@@ -300,7 +297,7 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     textColumn->addWidget(title);
     textColumn->addLayout(headTextLayout);
 
-    notificationsButton = new AirIconButton(QStringLiteral("bell-off"), this);
+    notificationsButton = new AirIconButton(QStringLiteral("bell"), this);
     notificationsButton->setObjectName(QStringLiteral("chatNotifications"));
     notificationsButton->hide();
     connect(notificationsButton, &AirIconButton::clicked, this, [this] {
@@ -344,22 +341,6 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     headLayout->addLayout(actions);
     headLayout->setAlignment(actions, Qt::AlignTop);
     column->addLayout(headLayout);
-
-    // The day band lines up with the name.
-    dayBand = new QWidget(this);
-    auto* const bandLayout = new QHBoxLayout(dayBand);
-    bandLayout->setContentsMargins(Size::tileDesk + Space::s12, 0, 0, 0);
-    bandLayout->setSpacing(Space::s12);
-    dayStrip = new AirDayStrip(false, dayBand);
-    dayHint = new QLabel(dayBand);
-    dayHint->setTextFormat(Qt::PlainText);
-    // In a narrow column the hours of the last day go on to a second line, as on the phones,
-    // instead of widening the header past the column.
-    dayHint->setWordWrap(true);
-    bandLayout->addWidget(dayStrip, 0, Qt::AlignVCenter);
-    bandLayout->addWidget(dayHint, 1, Qt::AlignVCenter);
-    column->addWidget(dayBand);
-    dayBand->hide();
 
     setDossierEnabled(false);
     connect(&AirStyle::instance(), &AirStyle::changed, this, &ChatFormHeader::restyle);
@@ -409,19 +390,15 @@ void ChatFormHeader::setTile(const QString& name, int tone, AirTile::Kind kind)
     tile->setKind(kind);
 }
 
-void ChatFormHeader::setPresence(Air::LinkState link, const QString& text)
+void ChatFormHeader::setPresence(const QString& text)
 {
-    presenceMark->setState(link);
     presenceLabel->setText(text);
-    presenceMark->setVisible(!text.isEmpty());
     presenceLabel->setVisible(!text.isEmpty());
 }
 
 void ChatFormHeader::setSubtitle(const QString& text)
 {
-    presenceMark->hide();
-    presenceLabel->setText(text);
-    presenceLabel->setVisible(!text.isEmpty());
+    setPresence(text);
 }
 
 void ChatFormHeader::addBand(QWidget* band)
@@ -448,20 +425,6 @@ bool ChatFormHeader::eventFilter(QObject* watched, QEvent* event)
         }
     }
     return QWidget::eventFilter(watched, event);
-}
-
-void ChatFormHeader::setDayBand(const Air::DayStrip& strip, bool liveNow, const QString& hint)
-{
-    dayStrip->setStrip(strip, liveNow);
-    const QString code = settings.getTranslation();
-    const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
-    dayStrip->setAccessibleName(AirStrings::dayStripSpokenText(strip, locale, liveNow));
-    dayHint->setText(hint);
-}
-
-void ChatFormHeader::setDayBandVisible(bool visible)
-{
-    dayBand->setVisible(visible);
 }
 
 void ChatFormHeader::setDossierEnabled(bool enabled)
@@ -546,6 +509,21 @@ void ChatFormHeader::setNotificationsVisible(bool visible)
     notificationsButton->setVisible(visible);
 }
 
+void ChatFormHeader::setNotificationsMuted(bool muted_)
+{
+    if (muted == muted_) {
+        return;
+    }
+    muted = muted_;
+    notificationsButton->setIconName(muted ? QStringLiteral("bell-off") : QStringLiteral("bell"));
+    retranslateUi();
+}
+
+bool ChatFormHeader::notificationsMuted() const
+{
+    return muted;
+}
+
 void ChatFormHeader::retranslateUi()
 {
     setToolTipAndName(callButton, AirStrings::text(Text::ChatCall));
@@ -558,13 +536,15 @@ void ChatFormHeader::retranslateUi()
                                                                        : Text::CallSoundMute));
     notificationsButton->setToolTip(AirStrings::text(Text::MuteNotifications));
     notificationsButton->setAccessibleName(notificationsButton->toolTip());
+    // A screen reader hears whether the chat is muted, as the bell shows it.
+    notificationsButton->setAccessibleDescription(muted ? AirStrings::text(Text::DossierMutedNote)
+                                                        : QString());
     searchButton->setToolTip(AirStrings::text(Text::ChatSearch));
     searchButton->setAccessibleName(searchButton->toolTip());
     const Text openHint = groupDossier ? Text::GroupDossierHint : Text::ChatDossierHint;
-    // The "24" of the hint in the digits of the language, as the strip it names.
-    title->setToolTip(dossierEnabled ? AirStrings::appDigits(AirStrings::text(
-                                           dossierOpen ? Text::DossierCloseHint : openHint))
-                                     : QString());
+    title->setToolTip(dossierEnabled
+                          ? AirStrings::text(dossierOpen ? Text::DossierCloseHint : openHint)
+                          : QString());
 }
 
 void ChatFormHeader::updateButtonsView()
@@ -677,7 +657,6 @@ void ChatFormHeader::restyle()
     nameLabel->minimizeMaximumWidth();
     setInk(presenceLabel, TextRole::Caption, Color::Ink2);
     setInk(renameNote, TextRole::Caption, Color::Danger);
-    setInk(dayHint, TextRole::Caption, Color::Ink2);
     update();
 }
 

@@ -78,43 +78,6 @@ QLabel* makeLabel(TextRole role, Color color, QWidget* parent, bool wrap = true)
 
 /** The two columns of sections stack once the dossier is narrower than this. */
 constexpr int twoColumnWidth = 720;
-
-/** kq-axis: 0, 6, 12, 18 and 24 under the big day strip, at the edges of their hours. */
-class HourAxis : public QWidget
-{
-public:
-    explicit HourAxis(QWidget* parent)
-        : QWidget(parent)
-    {
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(air().lineHeight(TextRole::Caption) + Space::s4);
-        AirPaint::followTheme(this);
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter painter(this);
-        painter.setFont(air().font(TextRole::Caption));
-        painter.setPen(air().color(Color::Ink3));
-        const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
-        // The strip keeps 3 px around its cells for the outline of the current hour.
-        const qreal inset = 3;
-        const qreal span = width() - 2 * inset;
-        const QFontMetricsF metrics(painter.font());
-        for (int hour = 0; hour <= 24; hour += 6) {
-            const QString label = AirStrings::appNumber(hour);
-            const qreal labelWidth = metrics.horizontalAdvance(label);
-            // From the start edge: 0 starts at its hour, 24 ends at it, the others centre on it.
-            const qreal at = inset + span * hour / 24.0;
-            const qreal fromStart = hour == 0    ? at
-                                    : hour == 24 ? at - labelWidth
-                                                 : at - labelWidth / 2.0;
-            const qreal x = rightToLeft ? width() - fromStart - labelWidth : fromStart;
-            painter.drawText(QPointF(x, Space::s4 + metrics.ascent()), label);
-        }
-    }
-};
 } // namespace
 
 AirDossier::AirDossier(QWidget* parent)
@@ -158,16 +121,6 @@ AirDossier::AirDossier(QWidget* parent)
     linkText = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(linkText);
 
-    // The last day, hour by hour.
-    body = section(left, &dayTitle);
-    strip = new AirDayStrip(true, pageWidget);
-    body->addWidget(strip);
-    axis = new HourAxis(pageWidget);
-    body->addWidget(axis);
-    bestText = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
-    body->addWidget(bestText);
-    dayNote = makeLabel(TextRole::Caption, Color::Ink3, pageWidget);
-    body->addWidget(dayNote);
     left->addStretch();
 
     // Notifications: whether they reach the person, and mute.
@@ -192,12 +145,10 @@ AirDossier::AirDossier(QWidget* parent)
     auto* const verifyLayout = new QVBoxLayout(verifyBox);
     verifyLayout->setContentsMargins(0, Space::s4, 0, 0);
     verifyLayout->setSpacing(Space::s8);
+    // The key to read is the one under Key, below: the dossier shows it once.
     verifyMessage = makeLabel(TextRole::Caption, Color::Ink2, verifyBox);
-    verifyKey = makeLabel(TextRole::Mono, Color::Ink, verifyBox);
-    verifyKey->setTextInteractionFlags(Qt::TextSelectableByMouse);
     matchButton = new AirButton(AirButton::Kind::Ink, verifyBox);
     verifyLayout->addWidget(verifyMessage);
-    verifyLayout->addWidget(verifyKey);
     verifyLayout->addWidget(matchButton, 0, Qt::AlignLeading);
     verifyBox->hide();
     body->addWidget(verifyBox);
@@ -331,9 +282,6 @@ void AirDossier::retranslate()
 {
     renameButton->setText(AirStrings::text(Text::DossierRename));
     linkTitle->setText(AirStrings::text(Text::DossierLinkTitle));
-    // Its "24" in the digits of the language, as the hours under the strip (DESIGN.md, Digits).
-    dayTitle->setText(AirStrings::appDigits(AirStrings::text(Text::DossierDayTitle)));
-    dayNote->setText(AirStrings::text(Text::DayNote));
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
     noWake->setText(AirStrings::text(Text::DossierNoWake));
     muteLabel->setText(AirStrings::text(Text::DossierMute));
@@ -376,9 +324,6 @@ void AirDossier::restyle()
         {statusLabel, TextRole::Caption, Color::Ink2},
         {linkTitle, TextRole::Label, Color::Ink3},
         {linkText, TextRole::Caption, Color::Ink2},
-        {dayTitle, TextRole::Label, Color::Ink3},
-        {bestText, TextRole::Caption, Color::Ink2},
-        {dayNote, TextRole::Caption, Color::Ink3},
         {notifyTitle, TextRole::Label, Color::Ink3},
         {noWake, TextRole::Caption, Color::Ink2},
         {muteLabel, TextRole::Body, Color::Ink},
@@ -386,7 +331,6 @@ void AirDossier::restyle()
         {verifyTitle, TextRole::Label, Color::Ink3},
         {verifyText, TextRole::Caption, Color::Ink2},
         {verifyMessage, TextRole::Caption, Color::Ink2},
-        {verifyKey, TextRole::Mono, Color::Ink},
         {keyTitle, TextRole::Label, Color::Ink3},
         {keyText, TextRole::Mono, Color::Ink},
         {idLaterNote, TextRole::Caption, Color::Ink3},
@@ -410,7 +354,6 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
 
     const bool presenceKnown = Air::nodeOnline(info.network);
     const Air::LinkState link = presenceKnown ? info.link : Air::LinkState::None;
-    const bool liveNow = presenceKnown && info.liveNow;
     path->setPerson(info.name, Air::initials(info.name), link);
     switch (link) {
     case Air::LinkState::Direct:
@@ -424,13 +367,6 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
         break;
     }
 
-    strip->setStrip(info.strip, liveNow);
-    strip->setAccessibleName(AirStrings::dayStripSpokenText(info.strip, info.locale, liveNow));
-    bestText->setText(info.hasBest ? AirStrings::appDigits(AirStrings::text(Text::DossierBest)
-                                                               .arg(info.bestFrom)
-                                                               .arg(info.bestTo))
-                                   : AirStrings::dayHintText(info.strip, false, 0, 0));
-
     const QSignalBlocker blocker(muteSwitch);
     muteSwitch->setChecked(info.muted);
     mutedNote->setVisible(info.muted);
@@ -442,7 +378,6 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
     if (verified) {
         verifyBox->hide();
     }
-    verifyKey->setText(Air::keyLines(info.publicKey));
     keyText->setText(Air::keyLines(info.publicKey));
     idLaterNote->setVisible(info.address.isEmpty());
     if (!copiedShown) {

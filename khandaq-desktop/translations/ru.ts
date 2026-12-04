@@ -883,9 +883,9 @@
         <translation>Видеозвонок</translation>
     </message>
     <message>
-        <source>Opens the dossier: link, last 24 hours, key</source>
+        <source>Opens the dossier: link, notifications, key</source>
         <comment>tooltip of the name in the conversation header</comment>
-        <translation>Открывает досье: связь, сутки, ключ</translation>
+        <translation>Открывает досье: связь, уведомления, ключ</translation>
     </message>
     <message>
         <source>Closes the dossier</source>
@@ -903,24 +903,9 @@
         <translation>Вчера</translation>
     </message>
     <message>
-        <source>online, direct link</source>
-        <comment>line under the name in the conversation header</comment>
-        <translation>в сети, связь напрямую</translation>
-    </message>
-    <message>
-        <source>online since %1, direct link</source>
-        <comment>line under the name; %1 is the time this computer saw the person come online</comment>
-        <translation>в сети с %1, связь напрямую</translation>
-    </message>
-    <message>
         <source>online, via a relay</source>
         <comment>line under the name in the conversation header</comment>
         <translation>в сети, через ретранслятор</translation>
-    </message>
-    <message>
-        <source>online since %1, via a relay</source>
-        <comment>line under the name; %1 is the time this computer saw the person come online</comment>
-        <translation>в сети с %1, через ретранслятор</translation>
     </message>
     <message>
         <source>waiting for a reply to the request</source>
@@ -968,66 +953,6 @@
         <source>offline for over a week</source>
         <comment>line under the name</comment>
         <translation>не в сети больше недели</translation>
-    </message>
-    <message>
-        <source>direct link</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>связь напрямую</translation>
-    </message>
-    <message>
-        <source>link via a relay</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>связь через ретранслятор</translation>
-    </message>
-    <message>
-        <source>no link</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>связи нет</translation>
-    </message>
-    <message>
-        <source>Last 24 hours</source>
-        <comment>title of the strip of 24 hourly cells under the conversation header</comment>
-        <translation>Сутки</translation>
-    </message>
-    <message>
-        <source>no marks yet</source>
-        <comment>beside the day strip: no hours marked yet</comment>
-        <translation>отметок пока нет</translation>
-    </message>
-    <message>
-        <source>usually online %1:00 to %2:00</source>
-        <comment>beside the day strip; %1 and %2 are hours of the clock</comment>
-        <translation>обычно в сети с %1 до %2</translation>
-    </message>
-    <message>
-        <source>online in the past day: %1</source>
-        <comment>beside the day strip; %1 lists runs of hours like 7:00 to 9:00</comment>
-        <translation>в сети за сутки: %1</translation>
-    </message>
-    <message>
-        <source>%1:00 to %2:00</source>
-        <comment>a run of hours; %1 and %2 are hours of the clock</comment>
-        <translation>с %1 до %2</translation>
-    </message>
-    <message>
-        <source>online %1</source>
-        <comment>spoken text of the day strip; %1 lists runs of hours</comment>
-        <translation>в сети %1</translation>
-    </message>
-    <message>
-        <source>no marks</source>
-        <comment>spoken text of an empty day strip</comment>
-        <translation>отметок нет</translation>
-    </message>
-    <message>
-        <source>Online now</source>
-        <comment>spoken after the day strip: the person is online at this moment</comment>
-        <translation>Сейчас в сети</translation>
-    </message>
-    <message>
-        <source>This computer marks the hours it sees the person online. The marks stay only here, for seven days.</source>
-        <comment>dossier, under the day strip</comment>
-        <translation>Отметки ставит этот компьютер, когда видит человека в сети. Они хранятся только здесь, семь дней.</translation>
     </message>
     <message>
         <source>Message</source>
@@ -1113,21 +1038,6 @@
         <source>A voice message lasts up to 5 minutes: this one was sent</source>
         <comment>toast when a voice message reached its longest length and went by itself</comment>
         <translation>Голосовое сообщение длится не больше 5 минут: запись отправлена</translation>
-    </message>
-    <message>
-        <source>Goes right away: %1 is online</source>
-        <comment>line under the message field; %1 is the whole name</comment>
-        <translation>Уйдёт сразу: %1 в сети</translation>
-    </message>
-    <message>
-        <source>Waits in transit: %1 is offline. It will go on its own</source>
-        <comment>line under the message field; %1 is the whole name</comment>
-        <translation>Подождёт в пути: %1 не в сети. Уйдёт само</translation>
-    </message>
-    <message>
-        <source>Waits in transit: the direct link with %1 is not up yet. It will go on its own</source>
-        <comment>line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name</comment>
-        <translation>Подождёт в пути: личная связь с %1 ещё не установлена. Уйдёт само</translation>
     </message>
     <message>
         <source>The note stays only on this device</source>
@@ -1235,16 +1145,6 @@
         <source>relay</source>
         <comment>label under the middle point of the link picture</comment>
         <translation>ретранслятор</translation>
-    </message>
-    <message>
-        <source>Last 24 hours</source>
-        <comment>dossier section with the day strip</comment>
-        <translation>Последние сутки</translation>
-    </message>
-    <message>
-        <source>Best time to write: %1:00 to %2:00, when they are online most often.</source>
-        <comment>dossier; %1 and %2 are hours of the clock</comment>
-        <translation>Лучше писать с %1 до %2: в эти часы человек чаще всего в сети.</translation>
     </message>
     <message>
         <source>Notifications</source>
@@ -1925,14 +1825,14 @@
         <translation>Вы наблюдатель: читаете группу, но писать не можете. Право писать может дать модератор.</translation>
     </message>
     <message>
-        <source>%1, %2 online now</source>
+        <source>%1, %2 online</source>
         <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
-        <translation>%1, %2 в сети сейчас</translation>
+        <translation>%1, %2 в сети</translation>
     </message>
     <message>
-        <source>%1, only you online now</source>
+        <source>%1, only you online</source>
         <comment>group header: %1 is the member count</comment>
-        <translation>%1, сейчас в сети только вы</translation>
+        <translation>%1, в сети только вы</translation>
     </message>
     <message>
         <source>%1, not connected to the group</source>
@@ -1940,9 +1840,9 @@
         <translation>%1, нет связи с группой</translation>
     </message>
     <message>
-        <source>only you online now</source>
+        <source>only you online</source>
         <comment>group header of a group open to anyone, which says no member count</comment>
-        <translation>сейчас в сети только вы</translation>
+        <translation>в сети только вы</translation>
     </message>
     <message>
         <source>not connected to the group</source>
@@ -1953,11 +1853,6 @@
         <source>Only you are in the group so far: invite people from the group dossier</source>
         <comment>line under the field of a group</comment>
         <translation>В группе пока только вы: пригласите людей из досье группы</translation>
-    </message>
-    <message>
-        <source>The other member is online and gets it now</source>
-        <comment>line under the field of a group of two</comment>
-        <translation>Второй участник в сети и получит сразу</translation>
     </message>
     <message>
         <source>Opens the group dossier</source>
@@ -2536,33 +2431,6 @@
             <numerusform>%n участник</numerusform>
             <numerusform>%n участника</numerusform>
             <numerusform>%n участников</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>All %n get it now: everyone is online</source>
-        <comment>line under the field of a group</comment>
-        <translation>
-            <numerusform>Сразу получат все %n: все в сети</numerusform>
-            <numerusform>Сразу получат все %n: все в сети</numerusform>
-            <numerusform>Сразу получат все %n: все в сети</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n of %1 get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online of %1 others</comment>
-        <translation>
-            <numerusform>Сразу получит %n из %1, остальные, когда появятся в сети</numerusform>
-            <numerusform>Сразу получат %n из %1, остальные, когда появятся в сети</numerusform>
-            <numerusform>Сразу получат %n из %1, остальные, когда появятся в сети</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online, of how many is not said</comment>
-        <translation>
-            <numerusform>Сразу получит %n, остальные, когда появятся в сети</numerusform>
-            <numerusform>Сразу получат %n, остальные, когда появятся в сети</numerusform>
-            <numerusform>Сразу получат %n, остальные, когда появятся в сети</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5815,6 +5683,36 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
         <translation>Картинка слишком большая.</translation>
     </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>Отменить</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>Вырезать</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>Вставить</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>Выделить всё</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -6048,19 +5946,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Пригласить в группу &apos;%1&apos;</translation>
     </message>
     <message>
-        <source>Move to circle...</source>
-        <comment>Menu to move a friend into a different circle</comment>
-        <translation>Поместить в список...</translation>
-    </message>
-    <message>
-        <source>To new circle</source>
-        <translation>В новый список</translation>
-    </message>
-    <message>
-        <source>Remove from circle &apos;%1&apos;</source>
-        <translation>Переместить из списка &apos;%1&apos;</translation>
-    </message>
-    <message>
         <source>Set alias...</source>
         <translatorcomment>Может &quot;отображаемое имя&quot;?; Можно даже &apos;элиас&apos; :)</translatorcomment>
         <translation>Установить псевдоним...</translation>
@@ -6093,10 +5978,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Offline</source>
         <translation>Не в сети</translation>
-    </message>
-    <message>
-        <source>Move to circle &quot;%1&quot;</source>
-        <translation>Переместить к кругу &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Remove friend</source>

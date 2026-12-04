@@ -895,9 +895,9 @@
         <translation>مكالمة فيديو</translation>
     </message>
     <message>
-        <source>Opens the dossier: link, last 24 hours, key</source>
+        <source>Opens the dossier: link, notifications, key</source>
         <comment>tooltip of the name in the conversation header</comment>
-        <translation>يفتح الملف: الاتصال وآخر 24 ساعة والمفتاح</translation>
+        <translation>يفتح الملف: الاتصال والإشعارات والمفتاح</translation>
     </message>
     <message>
         <source>Closes the dossier</source>
@@ -915,24 +915,9 @@
         <translation>أمس</translation>
     </message>
     <message>
-        <source>online, direct link</source>
-        <comment>line under the name in the conversation header</comment>
-        <translation>متصل، اتصال مباشر</translation>
-    </message>
-    <message>
-        <source>online since %1, direct link</source>
-        <comment>line under the name; %1 is the time this computer saw the person come online</comment>
-        <translation>متصل منذ %1، اتصال مباشر</translation>
-    </message>
-    <message>
         <source>online, via a relay</source>
         <comment>line under the name in the conversation header</comment>
         <translation>متصل، عبر خادم وسيط</translation>
-    </message>
-    <message>
-        <source>online since %1, via a relay</source>
-        <comment>line under the name; %1 is the time this computer saw the person come online</comment>
-        <translation>متصل منذ %1، عبر خادم وسيط</translation>
     </message>
     <message>
         <source>waiting for a reply to the request</source>
@@ -989,66 +974,6 @@
         <source>offline for over a week</source>
         <comment>line under the name</comment>
         <translation>غير متصل منذ أكثر من أسبوع</translation>
-    </message>
-    <message>
-        <source>direct link</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>اتصال مباشر</translation>
-    </message>
-    <message>
-        <source>link via a relay</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>اتصال عبر خادم وسيط</translation>
-    </message>
-    <message>
-        <source>no link</source>
-        <comment>spoken name of the link mark</comment>
-        <translation>لا اتصال</translation>
-    </message>
-    <message>
-        <source>Last 24 hours</source>
-        <comment>title of the strip of 24 hourly cells under the conversation header</comment>
-        <translation>آخر 24 ساعة</translation>
-    </message>
-    <message>
-        <source>no marks yet</source>
-        <comment>beside the day strip: no hours marked yet</comment>
-        <translation>لا علامات بعد</translation>
-    </message>
-    <message>
-        <source>usually online %1:00 to %2:00</source>
-        <comment>beside the day strip; %1 and %2 are hours of the clock</comment>
-        <translation>متصل عادةً من %1:00 إلى %2:00</translation>
-    </message>
-    <message>
-        <source>online in the past day: %1</source>
-        <comment>beside the day strip; %1 lists runs of hours like 7:00 to 9:00</comment>
-        <translation>متصل خلال آخر 24 ساعة: %1</translation>
-    </message>
-    <message>
-        <source>%1:00 to %2:00</source>
-        <comment>a run of hours; %1 and %2 are hours of the clock</comment>
-        <translation>من %1:00 إلى %2:00</translation>
-    </message>
-    <message>
-        <source>online %1</source>
-        <comment>spoken text of the day strip; %1 lists runs of hours</comment>
-        <translation>متصل %1</translation>
-    </message>
-    <message>
-        <source>no marks</source>
-        <comment>spoken text of an empty day strip</comment>
-        <translation>لا توجد علامات</translation>
-    </message>
-    <message>
-        <source>Online now</source>
-        <comment>spoken after the day strip: the person is online at this moment</comment>
-        <translation>متصل الآن</translation>
-    </message>
-    <message>
-        <source>This computer marks the hours it sees the person online. The marks stay only here, for seven days.</source>
-        <comment>dossier, under the day strip</comment>
-        <translation>يسجّل هذا الحاسوب الساعات التي يرى فيها الشخص متصلًا. تبقى العلامات هنا فقط لمدة سبعة أيام.</translation>
     </message>
     <message>
         <source>Message</source>
@@ -1134,21 +1059,6 @@
         <source>A voice message lasts up to 5 minutes: this one was sent</source>
         <comment>toast when a voice message reached its longest length and went by itself</comment>
         <translation>تستمر الرسالة الصوتية 5 دقائق كحد أقصى، وقد أُرسل التسجيل</translation>
-    </message>
-    <message>
-        <source>Goes right away: %1 is online</source>
-        <comment>line under the message field; %1 is the whole name</comment>
-        <translation>ستُرسل فورًا: %1 متصل</translation>
-    </message>
-    <message>
-        <source>Waits in transit: %1 is offline. It will go on its own</source>
-        <comment>line under the message field; %1 is the whole name</comment>
-        <translation>ستنتظر في الطريق: %1 غير متصل. ستُرسل تلقائيًا</translation>
-    </message>
-    <message>
-        <source>Waits in transit: the direct link with %1 is not up yet. It will go on its own</source>
-        <comment>line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name</comment>
-        <translation>ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع %1 بعد. ستُرسل تلقائيًا</translation>
     </message>
     <message>
         <source>The note stays only on this device</source>
@@ -1265,16 +1175,6 @@
         <source>relay</source>
         <comment>label under the middle point of the link picture</comment>
         <translation>خادم وسيط</translation>
-    </message>
-    <message>
-        <source>Last 24 hours</source>
-        <comment>dossier section with the day strip</comment>
-        <translation>آخر 24 ساعة</translation>
-    </message>
-    <message>
-        <source>Best time to write: %1:00 to %2:00, when they are online most often.</source>
-        <comment>dossier; %1 and %2 are hours of the clock</comment>
-        <translation>أفضل وقت للكتابة من %1:00 إلى %2:00، حين يكون الشخص متصلًا في الغالب.</translation>
     </message>
     <message>
         <source>Notifications</source>
@@ -1956,14 +1856,14 @@
         <translation>أنت مراقب: تقرأ المجموعة لكن لا يمكنك الكتابة. يمكن لمشرف أن يمنحك حق الكتابة.</translation>
     </message>
     <message>
-        <source>%1, %2 online now</source>
+        <source>%1, %2 online</source>
         <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
-        <translation>%1، المتصلون الآن: %2</translation>
+        <translation>%1، المتصلون: %2</translation>
     </message>
     <message>
-        <source>%1, only you online now</source>
+        <source>%1, only you online</source>
         <comment>group header: %1 is the member count</comment>
-        <translation>%1، لا أحد غيرك متصل الآن</translation>
+        <translation>%1، لا أحد غيرك متصل</translation>
     </message>
     <message>
         <source>%1, not connected to the group</source>
@@ -1971,9 +1871,9 @@
         <translation>%1، لا اتصال بالمجموعة</translation>
     </message>
     <message>
-        <source>only you online now</source>
+        <source>only you online</source>
         <comment>group header of a group open to anyone, which says no member count</comment>
-        <translation>لا أحد غيرك متصل الآن</translation>
+        <translation>لا أحد غيرك متصل</translation>
     </message>
     <message>
         <source>not connected to the group</source>
@@ -1984,11 +1884,6 @@
         <source>Only you are in the group so far: invite people from the group dossier</source>
         <comment>line under the field of a group</comment>
         <translation>أنت وحدك في المجموعة حتى الآن: ادعُ آخرين من ملف المجموعة</translation>
-    </message>
-    <message>
-        <source>The other member is online and gets it now</source>
-        <comment>line under the field of a group of two</comment>
-        <translation>العضو الآخر متصل ويستلمها الآن</translation>
     </message>
     <message>
         <source>Opens the group dossier</source>
@@ -2570,42 +2465,6 @@
             <numerusform>%n أعضاء</numerusform>
             <numerusform>%n عضوًا</numerusform>
             <numerusform>%n عضو</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>All %n get it now: everyone is online</source>
-        <comment>line under the field of a group</comment>
-        <translation>
-            <numerusform>يستلمها الآن الجميع (%n): كلهم متصلون</numerusform>
-            <numerusform>يستلمها الآن الجميع (%n): كلهم متصلون</numerusform>
-            <numerusform>يستلمها الآن الاثنان: كلاهما متصل</numerusform>
-            <numerusform>يستلمها الآن الجميع (%n): كلهم متصلون</numerusform>
-            <numerusform>يستلمها الآن الجميع (%n): كلهم متصلون</numerusform>
-            <numerusform>يستلمها الآن الجميع (%n): كلهم متصلون</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n of %1 get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online of %1 others</comment>
-        <translation>
-            <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n get it now, the rest when they come online</source>
-        <comment>line under the field of a group: %n online, of how many is not said</comment>
-        <translation>
-            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
-            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5897,6 +5756,36 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
         <translation>الصورة كبيرة جدًا.</translation>
     </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>تراجع</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>إعادة</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>قص</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>لصق</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>تحديد الكل</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -6117,19 +6006,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>دعوة لمجموعة</translation>
     </message>
     <message>
-        <source>Move to circle...</source>
-        <comment>Menu to move a friend into a different circle</comment>
-        <translation>نقل الى قائمة...</translation>
-    </message>
-    <message>
-        <source>To new circle</source>
-        <translation>الى قائمة جديدة</translation>
-    </message>
-    <message>
-        <source>Remove from circle &apos;%1&apos;</source>
-        <translation>ازالة من القائمة &apos;%1&apos;</translation>
-    </message>
-    <message>
         <source>Set alias...</source>
         <translation>تعيين الاسم...</translation>
     </message>
@@ -6174,10 +6050,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Invite to group &apos;%1&apos;</source>
         <translation>إضافة إلى مجموعة &apos;%1&apos;</translation>
-    </message>
-    <message>
-        <source>Move to circle &quot;%1&quot;</source>
-        <translation>نقل إلى الدائرة «%1»</translation>
     </message>
     <message>
         <source>Remove friend</source>

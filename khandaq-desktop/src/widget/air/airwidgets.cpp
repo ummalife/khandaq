@@ -298,6 +298,13 @@ void AirFocus::chain(const QList<QWidget*>& order)
 
 void AirFocus::inPlace(QWidget* holder)
 {
+    // In the order they were made: rows placed by an earlier call stand before the holder in the
+    // chain, and new ones at the window's end.
+    inPlace(holder, made(holder));
+}
+
+void AirFocus::inPlace(QWidget* holder, const QList<QWidget*>& order)
+{
     if (!holder) {
         return;
     }
@@ -310,11 +317,9 @@ void AirFocus::inPlace(QWidget* holder)
     if (!anchor || anchor == holder) {
         return;
     }
-    // In the order they were made: rows placed by an earlier call stand before the holder in the
-    // chain, and new ones at the window's end.
-    QList<QWidget*> order{anchor};
-    order << made(holder);
-    chain(order);
+    QList<QWidget*> chained{anchor};
+    chained << order;
+    chain(chained);
 }
 
 void AirFocus::bringIntoView(QScrollArea* area, QWidget* child, int margin)

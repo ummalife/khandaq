@@ -153,8 +153,8 @@ void NotesForm::retranslateUi()
 {
     chat.setName(AirStrings::text(AirStrings::Text::SavedTitle));
     setName(chat.getDisplayedName());
-    const Air::ComposeHint hint = Air::ComposeHint::make(true, true, Air::Reach::local());
-    composer->setHint(AirStrings::composeHintText(hint, QString()), hint.dot);
+    const Air::ComposeHint hint = Air::ComposeHint::make(true, true);
+    composer->setHint(AirStrings::composeHintText(hint), hint.dot);
     editAction->setText(AirStrings::text(AirStrings::Text::NoteEdit));
     deleteAction->setText(AirStrings::text(AirStrings::Text::NoteDelete));
 }

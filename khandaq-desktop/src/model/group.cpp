@@ -37,6 +37,10 @@ namespace {
 const int MAX_GROUP_TITLE_LENGTH = 128;
 } // namespace
 
+// The initialiser in the class declares it; C++11 also wants a definition once a reference binds
+// to it.
+constexpr int Group::peerListSettleMs;
+
 Group::Group(int groupId_, const GroupId persistentGroupId, const QString& name, bool isAvGroupchat,
              const QString& selfName_, ICoreGroupQuery& groupQuery_, ICoreIdHandler& idHandler_,
              FriendList& friendList_)
@@ -54,6 +58,9 @@ Group::Group(int groupId_, const GroupId persistentGroupId, const QString& name,
     // on naming is appropriate
     hasNewMessages = 0;
     userWasMentioned = 0;
+    peerListLater.setSingleShot(true);
+    peerListLater.setInterval(peerListSettleMs);
+    connect(&peerListLater, &QTimer::timeout, this, &Group::regeneratePeerList);
     regeneratePeerList();
 }
 
@@ -130,6 +137,15 @@ void Group::regeneratePeerList()
     showNames(true);
 }
 
+void Group::regeneratePeerListSoon()
+{
+    // Not put off again by the next ask: a storm that goes on is still read every
+    // peerListSettleMs.
+    if (!peerListLater.isActive()) {
+        peerListLater.start();
+    }
+}
+
 QMap<ToxPk, QString> Group::plainNames() const
 {
     QMap<ToxPk, QString> plain;
@@ -201,12 +217,18 @@ void Group::showNames(bool listRead)
     }
     // the user count must reflect the deduplicated peer map, not the raw
     // peerlist vector (rejoins/races could otherwise inflate the number)
-    if (oldPeerNames.size() != peerDisplayNames.size()
-        || (listRead && oldPeerNames != peerDisplayNames)) {
+    const bool changed = oldPeerNames != peerDisplayNames;
+    if (oldPeerNames.size() != peerDisplayNames.size() || (listRead && changed)) {
         emit numPeersChanged(getPeersCount());
     }
-    if (listRead) {
+    // KHANDAQ (task 19A, 03.12.2026): the core reads every group again every half minute; a read
+    // that found the list as it was gave every entry of the log its author's name again all the
+    // same. What waits for any read has peerListRead.
+    if (listRead && changed) {
         emit peerListRefreshed();
+    }
+    if (listRead) {
+        emit peerListRead();
     }
 }
 

@@ -571,4 +571,10 @@
     <string name="air_forward_deleted">A deleted message was not forwarded</string>
     <string name="air_forward_read_only">Read only</string>
     <string name="air_forward_files_away">Files that are not on this device yet can\'t be forwarded</string>
+    <!-- KHANDAQ (task 19 B): the marks of the chat list and the jump buttons (docs/DESIGN-chatlist-badges.md §7). -->
+    <string name="air_badge_reactions_a11y">new reactions: %1$d</string>
+    <string name="air_badge_mentions_a11y">mentions of you: %1$d</string>
+    <string name="air_badge_next_mention">Next mention, %1$d</string>
+    <string name="air_badge_next_reaction">Next reaction, %1$d</string>
+    <string name="air_badge_mark_all_read">Mark all as read</string>
 </resources>

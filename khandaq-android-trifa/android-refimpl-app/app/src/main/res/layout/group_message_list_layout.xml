@@ -103,4 +103,15 @@
         app:srcCompat="@drawable/kq_ic_chevron_down"
         app:tint="@color/kq_ink_2" />
 
+    <!-- KHANDAQ (task 19 B): the jump buttons to the new reactions and the unread mentions, over the down button
+         (ChatBadgeJumps). -->
+    <include
+        layout="@layout/air_badge_jumps"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/unread_messages_notice_button"
+        android:layout_alignParentEnd="true"
+        android:layout_marginEnd="@dimen/kq_space_6" />
+
+
 </com.zoffcc.applications.trifa.ChatKeyboardPullLayout>

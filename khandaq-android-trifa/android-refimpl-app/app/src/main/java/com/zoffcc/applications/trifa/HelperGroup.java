@@ -526,6 +526,8 @@ public class HelperGroup
         // KHANDAQ (inbox #137): the full picture of a preview a new member got takes its place.
         NewMemberHistoryClient.beforeInsert(m);
         long row_id = orma.insertIntoGroupMessage(m);
+        // KHANDAQ (task 19 B): an unread mention of us, by our key, whichever way the message came.
+        ChatBadgeBook.groupMessageStored(m, row_id);
 
         try
         {
@@ -5417,6 +5419,7 @@ public class HelperGroup
                 {
                     HelperGeneric.logI(TAG, "group_conference_all_messages:del");
                     orma.deleteFromGroupMessage().group_identifierEq(group_identifier.toLowerCase()).execute();
+                    ChatBadgeBook.chatGone(ChatBadgeBook.groupChat(group_identifier)); // task 19 B: and the marks
                 }
                 catch (Exception e)
                 {

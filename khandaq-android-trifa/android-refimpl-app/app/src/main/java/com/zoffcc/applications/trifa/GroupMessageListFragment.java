@@ -71,6 +71,11 @@ public class GroupMessageListFragment extends Fragment
     FloatingActionButton unread_messages_notice_button = null;
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the group was closed.
     AirUnreadMark unread_mark = null;
+    // KHANDAQ (task 19 B): the jump buttons to the new reactions and the unread mentions, and what is seen of them.
+    ChatBadgeJumps badge_jumps = null;
+    // KHANDAQ (task 19 B): the group was opened and its first load is to come: with nothing unread it stands at its
+    // first mention or reaction (docs/DESIGN-chatlist-badges.md §4).
+    boolean badge_open_pending = true;
     // KHANDAQ (01.12.2026, #102): what arrives while the group is open with its end in view comes in as the design says.
     AirArrival arrival = null;
     // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
@@ -332,6 +337,39 @@ public class GroupMessageListFragment extends Fragment
         adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(nothing_found_refresh));
         // KHANDAQ (testers' ideas, 0.2.67): the log is loaded above; opened with unread messages, it opens at the first.
         unread_mark.place(listingsView, null);
+        // KHANDAQ (task 19 B): the marks of the group in its log (ChatBadgeJumps).
+        badge_open_pending = true;
+        badge_jumps = ChatBadgeJumps.attach(view, ChatBadgeBook.groupChat(current_group_id), listingsView,
+                                            new ChatBadgeJumps.Rows()
+                                            {
+                                                @Override
+                                                public int count()
+                                                {
+                                                    return (adapter == null) ? 0 : adapter.getItemCount();
+                                                }
+
+                                                @Override
+                                                public String entryAt(final int position)
+                                                {
+                                                    final GroupMessage m = (adapter == null) ? null
+                                                                           : adapter.getMessageAtPosition(position);
+                                                    return (m == null) ? null : ChatBadgeBook.entryOf(m.id);
+                                                }
+                                            }, new ChatBadgeJumps.State()
+                                            {
+                                                @Override
+                                                public boolean onScreen()
+                                                {
+                                                    return isResumed() && (listingsView != null)
+                                                           && listingsView.isShown();
+                                                }
+
+                                                @Override
+                                                public boolean logWhole()
+                                                {
+                                                    return !group_show_only_files && !search_filters_log();
+                                                }
+                                            });
         // --------------
         // --------------
 
@@ -435,6 +473,18 @@ public class GroupMessageListFragment extends Fragment
     }
 
     @Override
+    public void onDestroyView()
+    {
+        // KHANDAQ (task 19 B): the buttons of this log hear nothing more.
+        if (badge_jumps != null)
+        {
+            badge_jumps.detach();
+            badge_jumps = null;
+        }
+        super.onDestroyView();
+    }
+
+    @Override
     public void onAttach(Context context)
     {
         HelperGeneric.logI(TAG, "onAttach(Context)");
@@ -495,6 +545,11 @@ public class GroupMessageListFragment extends Fragment
         }
         // KHANDAQ (#22): load off the UI thread so opening a busy group doesn't freeze older phones.
         update_all_messages_async();
+        if (badge_jumps != null)
+        {
+            badge_jumps.schedule();
+            badge_jumps.update();
+        }
 
         if (!is_data_loaded)
         {
@@ -518,6 +573,11 @@ public class GroupMessageListFragment extends Fragment
         if (unread_mark != null)
         {
             unread_mark.left(listingsView, !group_show_only_files && !search_filters_log(), is_at_bottom);
+        }
+        // KHANDAQ (task 19 B): what was on the screen until now is seen; nothing more until the group is back.
+        if (badge_jumps != null)
+        {
+            badge_jumps.leaving();
         }
 
         global_showing_anygroupview = false;
@@ -888,9 +948,12 @@ public class GroupMessageListFragment extends Fragment
                             // no early clear — shared list, see add_list_clear unchanged-skip
                             adapter.add_list_clear(loaded, readAfter, holds);
                             // KHANDAQ (testers' ideas, 0.2.67): back with unread messages and no mark yet.
-                            if (unread_mark != null)
+                            final boolean at_unread_line =
+                                    (unread_mark != null) && unread_mark.place(listingsView, null);
+                            if (at_unread_line)
                             {
-                                unread_mark.place(listingsView, null);
+                                // KHANDAQ (task 19 B): opened at its unread line, as before (decision D1).
+                                badge_open_pending = false;
                             }
                         }
                         catch (Exception e)
@@ -1062,6 +1125,19 @@ public class GroupMessageListFragment extends Fragment
      */
     void on_log_loaded()
     {
+        // KHANDAQ (task 19 B): opened with nothing unread, the group stands at its first mention or reaction.
+        if (badge_open_pending && (adapter != null) && (adapter.getItemCount() > 0))
+        {
+            badge_open_pending = false;
+            if (badge_jumps != null)
+            {
+                badge_jumps.showFirst();
+            }
+        }
+        if (badge_jumps != null)
+        {
+            badge_jumps.loaded();
+        }
         reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
         // The pinned plate looks at the log loaded, on the main thread.
         AirPinnedMessageBar.soon(pinned_refresh);

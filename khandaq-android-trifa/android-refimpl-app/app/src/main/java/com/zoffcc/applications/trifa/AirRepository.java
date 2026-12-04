@@ -633,6 +633,8 @@ final class AirRepository
         for (int i = 0; i < entries.size(); i++)
         {
             entries.set(i, entries.get(i).known(network));
+            // KHANDAQ (task 19 B): the marks of the row, from the summary of its chat in memory.
+            entries.set(i, entries.get(i).withBadges(ChatBadgeBook.summaryOf(entries.get(i).id)));
         }
 
         // A request from someone who is a contact by now (accepted here or on another path) is answered.

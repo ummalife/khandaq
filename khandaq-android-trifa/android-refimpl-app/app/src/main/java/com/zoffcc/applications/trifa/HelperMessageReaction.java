@@ -603,6 +603,8 @@ public class HelperMessageReaction
                 orma.updateMessage().idEq(m.id).reactions(newJson).execute();
                 m.reactions = newJson;
                 HelperMessage.update_single_message(m, true);
+                // KHANDAQ (task 19 B): the mark of the chat list, for a new reaction to a message of ours.
+                ChatBadgeBook.friendReactionChanged(m, actor, add ? emoji : null);
             }
 
             if (add && changed)
@@ -965,6 +967,11 @@ public class HelperMessageReaction
             // sent, or one under our own key in this group (a row that came back from the group's history).
             final boolean ours = (gm.direction == 1)
                                  || (self != null && self.equalsIgnoreCase(gm.tox_group_peer_pubkey));
+            if (changed)
+            {
+                // KHANDAQ (task 19 B): the mark of the chat list, for a new reaction to a message of ours.
+                ChatBadgeBook.groupReactionChanged(gm, ours, actor, add ? emoji : null);
+            }
             if (add && changed && ours)
             {
                 notifyGroupReaction(groupIdentifier, senderPubkey, emoji, gm,

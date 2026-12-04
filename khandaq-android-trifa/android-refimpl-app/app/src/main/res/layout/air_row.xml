@@ -140,6 +140,38 @@
                     android:textColor="@color/kq_transit" />
             </LinearLayout>
 
+            <!-- KHANDAQ (task 19 B): a new reaction to our message, the emoji of the newest on a disc
+                 (docs/DESIGN-chatlist-badges.md §3). -->
+            <TextView
+                android:id="@+id/air_row_reaction"
+                android:layout_width="@dimen/kq_size_badge"
+                android:layout_height="@dimen/kq_size_badge"
+                android:layout_marginStart="@dimen/kq_space_6"
+                android:background="@drawable/air_bg_reaction_flag"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
+                android:textColor="@color/kq_ink"
+                android:visibility="gone" />
+
+            <!-- KHANDAQ (task 19 B): an unread mention of us, next to the unread count, before it. -->
+            <TextView
+                android:id="@+id/air_row_mention"
+                android:layout_width="@dimen/kq_size_badge"
+                android:layout_height="@dimen/kq_size_badge"
+                android:layout_marginStart="@dimen/kq_space_6"
+                android:background="@drawable/air_bg_at_flag"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/mention_glyph"
+                android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
+                android:textColor="@color/kq_ink"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/air_row_unread"
                 android:layout_width="wrap_content"

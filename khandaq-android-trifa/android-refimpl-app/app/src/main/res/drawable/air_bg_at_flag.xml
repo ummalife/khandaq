@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 19 B): the "@" of an unread mention on a row of the chat list: a ring of ink, no fill
+     (kq-at-flag of the design system, docs/DESIGN-chatlist-badges.md §3). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <stroke
+        android:width="@dimen/kq_stroke_strong"
+        android:color="@color/kq_ink" />
+</shape>

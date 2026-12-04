@@ -1104,6 +1104,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         try
         {
             TrifaToxService.orma.deleteFromGroupMessage().group_identifierEq(id).execute();
+            ChatBadgeBook.chatGone(ChatBadgeBook.groupChat(id)); // task 19 B: and the marks
         }
         catch (Throwable e)
         {

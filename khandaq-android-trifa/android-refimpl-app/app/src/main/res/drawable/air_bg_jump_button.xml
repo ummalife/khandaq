@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 19 B): the ground of a jump button of a conversation, as its down button: kq_raised, the radius of a
+     control (ShapeAppearanceOverlay.KQ.Air.Control). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/kq_raised" />
+    <corners android:radius="@dimen/kq_radius_control" />
+</shape>

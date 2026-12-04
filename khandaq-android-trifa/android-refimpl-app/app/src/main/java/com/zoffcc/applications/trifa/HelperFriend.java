@@ -1057,6 +1057,7 @@ public class HelperFriend
                 try
                 {
                     orma.deleteFromMessage().tox_friendpubkeyEq(friend_pubkey).execute();
+                    ChatBadgeBook.chatGone(ChatBadgeBook.friendChat(friend_pubkey)); // task 19 B: and the marks
                     // KHANDAQ (inbox #10, 27.11): every reply goes too, and what they quoted with them.
                     HelperReply.forgetDeletedReplyTargets(ReplyTargetTombstones.direct(friend_pubkey));
                 }

@@ -1921,6 +1921,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                         // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted.
                         HelperReply.rememberDeletedReplyTarget(m);
                         TrifaToxService.orma.deleteFromMessage().idEq(id).execute();
+                        ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, id); // task 19 B: its marks go with it
                         removed = m;
                     }
                 }

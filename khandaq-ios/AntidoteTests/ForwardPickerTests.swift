@@ -152,6 +152,10 @@ final class ForwardPickerTests: XCTestCase {
 
         XCTAssertEqual(bed.groups.sent, ["Look", "\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Amina\nSecond"])
         XCTAssertEqual(bed.chats.sent, ["Look", "\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Amina\nSecond"])
+        // KHANDAQ (task 14, part 2): Saved Messages writes the forward in its turn, as one send.
+        let written = expectation(description: "Saved Messages wrote the forward")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
         XCTAssertEqual(bed.objects.saved.count, 3)
         XCTAssertEqual(bed.objects.saved.first, "Look")
         XCTAssertTrue(late.isEmpty)

@@ -134,11 +134,19 @@ extension MessageForwarder {
         guard chat.isSavedMessages else {
             return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager)
         }
-        var handed = false
-        for row in items + (album.caption.map { [$0] } ?? []) where !row.isInvalidated {
-            handed = forward(row, to: chat, manager: manager) || handed
+        let steps = savedSteps(of: album, to: chat, manager: manager)
+        keepInSaved(steps)
+        return !steps.isEmpty
+    }
+
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `album` in Saved Messages: its
+    /// files, copied off the main thread one at a time, then its caption.
+    static func savedSteps(of album: MediaAlbumLog.Album, to chat: OCTChat,
+                           manager: OCTManager) -> [SavedMessagesQueue.Step] {
+        let rows = forwardableItems(of: album, manager: manager) + (album.caption.map { [$0] } ?? [])
+        return rows.filter { !$0.isInvalidated }.flatMap { row in
+            savedSteps(of: row, to: chat, manager: manager) ?? []
         }
-        return handed
     }
 
     /// The items of `album` that can go: here, on the disk, and not waiting for Accept in Khandaq Community.

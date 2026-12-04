@@ -1276,6 +1276,9 @@
 "air_video_not_small_enough_format" = "The video could not be made smaller than %@. Send a shorter one.";
 "air_media_not_taken_format" = "Couldn't take %@ from the library. If a file is in iCloud, check the connection and try again.";
 "air_media_no_room_format" = "Not enough space on this device for %@.";
+/* KHANDAQ (task 14, part 2): a copy into Saved Messages still running after 1 s, and the copies that failed */
+"air_saved_saving" = "Saving to Saved Messages";
+"air_saved_failed_format" = "Could not save %1$d of %2$d files to Saved Messages";
 "air_voice_listen" = "Listen";
 "air_voice_pause" = "Pause";
 "air_voice_spoken" = "Voice message";

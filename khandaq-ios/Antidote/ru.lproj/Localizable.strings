@@ -1278,6 +1278,9 @@
 "air_video_not_small_enough_format" = "Видео не удалось сжать до %@. Отправьте видео покороче.";
 "air_media_not_taken_format" = "Не удалось взять %@ из медиатеки. Если файл в iCloud, проверьте подключение и попробуйте снова.";
 "air_media_no_room_format" = "Не хватает места на устройстве для %@.";
+/* KHANDAQ (task 14, part 2): a copy into Saved Messages still running after 1 s, and the copies that failed */
+"air_saved_saving" = "Сохраняем в «Избранное»";
+"air_saved_failed_format" = "Не удалось сохранить в «Избранное» файлов: %1$d из %2$d";
 "air_voice_listen" = "Слушать";
 "air_voice_pause" = "Пауза";
 "air_voice_spoken" = "Голосовое сообщение";

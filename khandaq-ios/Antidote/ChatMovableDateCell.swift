@@ -836,8 +836,14 @@ enum MessageForwarder {
             return false
         }
 
+        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): kept in Saved Messages in its turn, a file copied
+        // off the main thread.
         if chat.isSavedMessages {
-            return saveLocally(message, to: chat, manager: manager)
+            guard let steps = savedSteps(of: message, to: chat, manager: manager) else {
+                return false
+            }
+            keepInSaved(steps)
+            return true
         }
 
         if let raw = message.messageText?.text, !raw.isEmpty {
@@ -912,47 +918,52 @@ enum MessageForwarder {
         return name
     }
 
-    /// Persistent directory for files stored in Saved Messages (Tox never transfers these).
-    private static func savedFilesDirectory() -> URL? {
-        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        let dir = base.appendingPathComponent("KhandaqSaved", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
-        return dir
-    }
-
-    private static func saveLocally(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `message` in Saved Messages, in
+    /// the turn of SavedMessagesQueue: its words, or a copy of its file made off the main thread; nil when nothing of
+    /// it can be kept. KHANDAQ (02.12.2026, inbox #113): a row of somebody else keeps whose it is, by the header of a
+    /// forward, and the group of a member's; one of ours goes without one and stays ours.
+    static func savedSteps(of message: OCTMessageAbstract, to chat: OCTChat,
+                           manager: OCTManager) -> [SavedMessagesQueue.Step]? {
         if let raw = message.messageText?.text, !raw.isEmpty {
-            // KHANDAQ (02.12.2026, inbox #113): a row of somebody else keeps whose it is, by the header of a forward,
-            // and the group of a member's; one of ours goes without one and stays ours. The author was lost: Saved
-            // Messages kept the words alone, as ours.
             guard let text = forwardedText(message, source: forwardSource(of: message, manager: manager), toSaved: true) else {
-                return false
+                return nil
             }
-            manager.objects.addSavedTextMessage(text.header.map { $0 + "\n" + text.words } ?? text.words, to: chat)
-            return true
+            let words = text.header.map { $0 + "\n" + text.words } ?? text.words
+            return [.text {
+                if !chat.isInvalidated {
+                    manager.objects.addSavedTextMessage(words, to: chat)
+                }
+            }]
         }
-
         guard let file = message.messageFile,
               let path = file.filePath(),
-              FileManager.default.fileExists(atPath: path),
-              let dir = savedFilesDirectory() else {
-            return false
+              FileManager.default.fileExists(atPath: path) else {
+            return nil
         }
+        let name = (file.fileName?.isEmpty == false) ? file.fileName! : (path as NSString).lastPathComponent
+        let size = file.fileSize
+        let uti = file.fileUTI
+        return [.file(.path(path, move: false), named: name) { copy in
+            guard let copy = copy, !chat.isInvalidated else {
+                return
+            }
+            manager.objects.addSavedFileMessage(withPath: copy, fileName: name, fileSize: size, fileUTI: uti, to: chat)
+        }]
+    }
 
-        let originalName = (file.fileName?.isEmpty == false) ? file.fileName! : (path as NSString).lastPathComponent
-        let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(originalName)")
-        guard (try? FileManager.default.copyItem(atPath: path, toPath: dest.path)) != nil else {
-            return false
-        }
-
-        manager.objects.addSavedFileMessage(withPath: dest.path,
-                                            fileName: originalName,
-                                            fileSize: file.fileSize,
-                                            fileUTI: file.fileUTI,
-                                            to: chat)
-        return true
+    /// Keeps `steps` in Saved Messages as one send: "Saving to Saved Messages" while it still copies after 1 s, and how
+    /// many of its files failed, over the key window.
+    static func keepInSaved(_ steps: [SavedMessagesQueue.Step]) {
+        let window = { UIApplication.shared.windows.first(where: { $0.isKeyWindow }) }
+        SavedMessagesQueue.shared.run(steps, slow: {
+            if let shown = window() {
+                _ = AirToast.show(String(localized: "air_saved_saving"), in: shown)
+            }
+        }, done: { count, failed in
+            if failed > 0, let shown = window() {
+                _ = AirToast.show(SavedMessagesQueue.failedText(failed: failed, of: count), in: shown)
+            }
+        })
     }
 }
 

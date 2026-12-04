@@ -162,9 +162,8 @@ enum ShareInboxStorage {
                     _ = try? FileManager.default.removeItem(at: destinationURL)
                 }
                 try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
-            } else if let data = try? Data(contentsOf: sourceURL) {
-                try data.write(to: destinationURL, options: [.atomic])
-            } else {
+            } else if !copyStream(from: sourceURL, to: destinationURL) {
+                // KHANDAQ (task 14, part 2): read as a stream, never whole in memory (docs/LARGE-FILES.md section 4).
                 return nil
             }
 
@@ -173,6 +172,50 @@ enum ShareInboxStorage {
         } catch {
             return nil
         }
+    }
+
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): a file read by its URL goes into the inbox as a
+    /// stream, 1 MiB at a time, never whole in memory: written beside its place and moved onto it once whole, or
+    /// nothing is left.
+    static func copyStream(from sourceURL: URL, to destinationURL: URL) -> Bool {
+        let part = destinationURL.deletingLastPathComponent()
+            .appendingPathComponent(".\(UUID().uuidString).part")
+        guard let input = InputStream(url: sourceURL),
+              let output = OutputStream(url: part, append: false) else {
+            return false
+        }
+        input.open()
+        output.open()
+        var whole = true
+        var buffer = [UInt8](repeating: 0, count: 1 << 20)
+        while whole {
+            let read = input.read(&buffer, maxLength: buffer.count)
+            if read == 0 {
+                break
+            }
+            if read < 0 {
+                whole = false
+                break
+            }
+            var written = 0
+            while written < read {
+                let wrote = buffer.withUnsafeBufferPointer { bytes in
+                    output.write(bytes.baseAddress! + written, maxLength: read - written)
+                }
+                if wrote <= 0 {
+                    whole = false
+                    break
+                }
+                written += wrote
+            }
+        }
+        input.close()
+        output.close()
+        if whole, (try? FileManager.default.moveItem(at: part, to: destinationURL)) != nil {
+            return true
+        }
+        try? FileManager.default.removeItem(at: part)
+        return false
     }
 
     static func storeFileData(_ data: Data, suggestedName: String) -> ShareInboxItem? {

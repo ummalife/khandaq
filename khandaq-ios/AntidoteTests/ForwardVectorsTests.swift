@@ -348,6 +348,33 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertEqual(bed.chats.sent.count, 1, "nothing to forward went")
     }
 
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): a forward into Saved Messages keeps its order: a file,
+    /// copied off the main thread, before the text forwarded after it; nothing is written as it is handed over.
+    func testAForwardIntoSavedMessagesKeepsItsOrderWithItsFiles() throws {
+        let bed = try ForwardingBed(test: self)
+        let saved = try bed.savedMessages()
+        let amina = try bed.friend(name: "Amina", alias: "", key: String(repeating: "A1", count: 32))
+        let person = try bed.chat(with: amina)
+        let source = try temporaryDirectory().appendingPathComponent("lesson.pdf")
+        try Data("lesson".utf8).write(to: source)
+
+        XCTAssertTrue(MessageForwarder.forward(try bed.file("lesson.pdf", at: source.path, in: person, from: amina),
+                                               to: saved, manager: bed.manager))
+        XCTAssertTrue(MessageForwarder.forward(try bed.text("After it", in: person, from: amina), to: saved,
+                                               manager: bed.manager))
+        XCTAssertEqual(bed.objects.saved, [])
+        let written = expectation(description: "Saved Messages wrote the forward")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
+
+        XCTAssertEqual(bed.objects.saved, ["file lesson.pdf", "\u{21AA} Forwarded from Amina\nAfter it"])
+        let copy = try XCTUnwrap(bed.objects.savedPaths.first)
+        XCTAssertNotEqual(copy, source.path)
+        XCTAssertEqual(FileManager.default.contents(atPath: copy), Data("lesson".utf8))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+        try? FileManager.default.removeItem(atPath: copy)
+    }
+
     /// KHANDAQ (02.12.2026, inbox #113): what Saved Messages keep: a row of somebody else with whose it is, a member's
     /// with the group, one whose author nobody confirmed with nobody, and one of ours as ours, without a header. The
     /// words alone were kept, and every row of Saved Messages was ours.
@@ -365,6 +392,10 @@ final class ForwardVectorsTests: XCTestCase {
                                                to: saved, manager: bed.manager))
         XCTAssertTrue(MessageForwarder.forward(try bed.member("Salam", key: memberKey, name: "Amina", in: lessons, relayed: true),
                                                to: saved, manager: bed.manager))
+        // KHANDAQ (task 14, part 2): Saved Messages writes them in their turn, after the files before them.
+        let written = expectation(description: "Saved Messages wrote them")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
         XCTAssertEqual(bed.objects.saved, [
             "\u{21AA} Forwarded from Amina\nSalam",
             "Salam",
@@ -546,6 +577,23 @@ private final class ForwardingBed {
         return message
     }
 
+    /// KHANDAQ (task 14, part 2): the friend's file `name` in `chat`, here at `path`.
+    func file(_ name: String, at path: String, in chat: OCTChat, from friend: OCTFriend) throws -> OCTMessageAbstract {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.internalFilePath = path
+        file.fileSize = OCTToxFileSize((try? FileManager.default.attributesOfItem(atPath: path)[.size] as? NSNumber)??.int64Value ?? 0)
+        file.fileType = .ready
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        message.messageFile = file
+        try store(message)
+        return message
+    }
+
     /// A member's text in the group `chat`: live, or relayed by the history, which nothing attributes here.
     func member(_ words: String, key: String, name: String, in chat: OCTChat, relayed: Bool) throws -> OCTMessageAbstract {
         let message = try made(words, in: chat)
@@ -647,9 +695,18 @@ private final class RecordingGroups: OCTSubmanagerGroupsMock {
 /// Saved Messages: what they keep.
 private final class RecordingObjects: OCTSubmanagerObjectsMock {
     private(set) var saved: [String] = []
+    /// KHANDAQ (task 14, part 2): where the copies of the files kept are.
+    private(set) var savedPaths: [String] = []
 
     override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
         saved.append(text ?? "")
+        return nil
+    }
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize,
+                                      fileUTI: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        saved.append("file " + (fileName ?? ""))
+        savedPaths.append(filePath ?? "")
         return nil
     }
 }

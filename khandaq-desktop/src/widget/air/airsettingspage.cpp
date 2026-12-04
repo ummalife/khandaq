@@ -23,6 +23,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
+#include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
 #if UPDATE_CHECK_ENABLED
 #include "src/net/updatecheck.h"
@@ -44,6 +45,7 @@
 #include "src/widget/air/airsettings.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtextpreview.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/air/airyou.h"
 #include "src/widget/contentlayout.h"
@@ -1207,7 +1209,93 @@ void AirSettingsPage::buildAppearance()
         {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
         [this] { return settings.getCompactLayout() ? 1 : 0; },
         [this](int index) { settings.setCompactLayout(index == 1); });
+    buildTextSettings(page);
     page.column->addStretch(1);
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): the text settings of the profile over a preview of the log's own
+ * entries (design/DESIGN.md, "Font settings"): the message size, XS to XL and an exact size in
+ * steps of 5 %, Heavier, the line spacing, and Default. A choice is drawn at once, in the log too.
+ */
+void AirSettingsPage::buildTextSettings(Page& page)
+{
+    QVBoxLayout* const text = group(page, words(Text::SettingsMessageSize), QStringLiteral("text"));
+    text->addWidget(new AirTextPreview(settings, text->parentWidget()));
+    const auto change = [this](const std::function<void(AppearanceDocument::Text&)>& edit) {
+        AppearanceDocument::Text chosen = settings.getMessageText();
+        edit(chosen);
+        settings.setMessageText(chosen);
+    };
+    std::vector<Words> presets;
+    for (const char* name : {"XS", "S", "M", "L", "XL"}) {
+        presets.push_back([name] { return QString::fromLatin1(name); });
+    }
+    QWidget* const sizeRow = segmentRow(
+        text, words(Text::SettingsMessageSize), presets,
+        [this] { return Air::TypeScale::presetOf(settings.getMessageText().messageSize); },
+        [change](int index) {
+            change([index](AppearanceDocument::Text& chosen) {
+                chosen.messageSize = Air::TypeScale::preset(index);
+            });
+        });
+    // XS to XL are short on the screen and said in full.
+    if (AirSegment* const sizes = sizeRow->findChild<AirSegment*>()) {
+        wordings.push_back([sizes] {
+            const Text spoken[] = {Text::SettingsSizeXs, Text::SettingsSizeS, Text::SettingsSizeM,
+                                   Text::SettingsSizeL, Text::SettingsSizeXl};
+            for (int index = 0; index < Air::TypeScale::presetCount; ++index) {
+                if (QAbstractButton* const choice = sizes->choice(index)) {
+                    choice->setAccessibleName(AirStrings::text(spoken[index]));
+                }
+            }
+        });
+    }
+    const int least = qRound(AirTokens::TypeScale::messageMin * 100);
+    const int most = qRound(AirTokens::TypeScale::messageMax * 100);
+    QWidget* const exactRow = numberRow(
+        text, words(Text::SettingsMessageSizeExact), [] { return QStringLiteral("%1%"); },
+        QStringLiteral("settingsMessageSizeExact"), least, most,
+        [this] { return qRound(settings.getMessageText().messageSize * 100); },
+        [change](int percent) {
+            change([percent](AppearanceDocument::Text& chosen) {
+                chosen.messageSize =
+                    Air::TypeScale::size(percent / 100.0, Air::TypeScale::Kind::Message);
+            });
+        });
+    const QString exactName = QStringLiteral("settingsMessageSizeExact");
+    if (auto* const field = exactRow->findChild<QSpinBox*>(exactName)) {
+        field->setSingleStep(qRound(AirTokens::TypeScale::messageStep * 100));
+    }
+    switchRow(
+        text, words(Text::SettingsHeavier), nullptr,
+        [this] { return settings.getMessageText().heavier; },
+        [change](bool on) {
+            change([on](AppearanceDocument::Text& chosen) { chosen.heavier = on; });
+        });
+    segmentRow(
+        text, words(Text::SettingsLineSpacing),
+        {words(Text::SettingsLineCompact), words(Text::SettingsLineNormal),
+         words(Text::SettingsLineRelaxed)},
+        [this] { return static_cast<int>(settings.getMessageText().spacing); },
+        [change](int index) {
+            change([index](AppearanceDocument::Text& chosen) {
+                chosen.spacing = static_cast<Air::TypeScale::Spacing>(index);
+            });
+        });
+    auto* const reset = new AirButton(AirButton::Kind::Plain, this);
+    reset->setObjectName(QStringLiteral("settingsTextDefault"));
+    QWidget* const defaultRow = row(text, words(Text::SettingsTextDefault), nullptr, reset);
+    wordings.push_back([reset] { reset->setText(AirStrings::text(Text::SettingsTextReset)); });
+    enablers.push_back([this, defaultRow] {
+        defaultRow->setEnabled(settings.getMessageText() != AppearanceDocument::Text());
+    });
+    connect(reset, &AirButton::clicked, this, [this] {
+        settings.setMessageText(AppearanceDocument::Text());
+        refresh();
+    });
+    // A choice made elsewhere (the next profile, Default) shows in the rows.
+    connect(&settings, &Settings::messageTextChanged, this, &AirSettingsPage::refresh);
 }
 
 // ---- Chats ----

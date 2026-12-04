@@ -190,6 +190,7 @@ private:
                        const std::function<void(int)>& write, const Words& special = nullptr);
 
     void buildAppearance();
+    void buildTextSettings(Page& page);
     /** Language, a row of the list of sections after Appearance that opens its menu. */
     void addLanguageEntry();
     void buildNotifications();

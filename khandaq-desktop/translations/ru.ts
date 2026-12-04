@@ -3735,6 +3735,81 @@
         <translation>Плотный</translation>
     </message>
     <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>Размер сообщений</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>Точный размер</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Очень мелкий</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Мелкий</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Средний</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Крупный</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Очень крупный</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>Насыщеннее</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>Межстрочный интервал</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>Плотный</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>Обычный</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>Свободный</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>По умолчанию</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>Как это выглядит</translation>
+    </message>
+    <message>
         <source>Interface size</source>
         <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
         <translation>Размер интерфейса</translation>
@@ -3758,26 +3833,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>Перезапустить</translation>
-    </message>
-    <message>
-        <source>Message font</source>
-        <comment>Settings, Appearance: font of the messages; also the title of the font dialog</comment>
-        <translation>Шрифт сообщений</translation>
-    </message>
-    <message>
-        <source>As in the app</source>
-        <comment>Settings, Appearance: message font choice, the font of the interface</comment>
-        <translation>Как в приложении</translation>
-    </message>
-    <message>
-        <source>%1, %2 px</source>
-        <comment>Settings, Appearance: %1 is the name of the font, %2 its size in pixels</comment>
-        <translation>%1, %2 пикс.</translation>
-    </message>
-    <message>
-        <source>Choose a font</source>
-        <comment>Settings, Appearance: opens the font dialog</comment>
-        <translation>Выбрать шрифт</translation>
     </message>
     <message>
         <source>Text formatting</source>

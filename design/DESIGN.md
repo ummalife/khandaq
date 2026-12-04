@@ -2419,6 +2419,12 @@ Chats (03.12.2026).
   sets `density`; a profile made or imported on the phone starts Compact, one without the key reads as Regular.
   The row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size,
   108 or 96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines.
+- **Desktop** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`
+  (`AppearanceDocument::Text`, `Settings::getMessageText`); message text is the body at its size, times the
+  interface scale counted in the clamp of 48 screen pixels (`AirStyle::messageFont`), one step heavier with
+  Heavier, and its lines Compact or Relaxed in proportion to Normal (`Text::setLineSpacing`). Settings >
+  Appearance: XS to XL, an exact size in 5 % steps, Heavier, the line spacing and Default over a preview of the
+  log's own entries (`AirTextPreview`); a choice redraws the log at once.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: the pixel size of a chosen font
   becomes the nearest message size (by Sizes, against 14.5 px at M), and its family is dropped by design, whatever

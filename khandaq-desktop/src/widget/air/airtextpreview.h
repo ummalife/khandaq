@@ -1,0 +1,67 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include "src/widget/style.h"
+
+#include <QGraphicsView>
+
+#include <memory>
+#include <vector>
+
+class ChatMessage;
+class DocumentCache;
+class QGraphicsScene;
+class Settings;
+class SmileyPack;
+
+/**
+ * KHANDAQ (task 16, stage 4): a short conversation in the person's text settings over them in Settings >
+ * Appearance (design/DESIGN.md, "Font settings"): Arabic with its marks and English from the other side, a reply
+ * of ours in Russian with its mark, and English with Russian from the other side, drawn by the entries of the log
+ * themselves (ChatMessage in a scene of its own). A change of the size, Heavier or the line spacing, of the
+ * theme or of the language draws them again.
+ */
+class AirTextPreview : public QGraphicsView
+{
+    Q_OBJECT
+public:
+    explicit AirTextPreview(Settings& settings, QWidget* parent = nullptr);
+    ~AirTextPreview() override;
+
+    QSize sizeHint() const override;
+    /** The entries made again in the settings in force, and laid out at the width of the view. */
+    void refill();
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+private:
+    void layOut();
+
+    Settings& settings;
+    /** The style the entries take their sheets from, as a log's own. */
+    Style style;
+    std::unique_ptr<SmileyPack> smileys;
+    std::unique_ptr<DocumentCache> documents;
+    QGraphicsScene* scene = nullptr;
+    std::vector<std::shared_ptr<ChatMessage>> entries;
+    int height = 0;
+};

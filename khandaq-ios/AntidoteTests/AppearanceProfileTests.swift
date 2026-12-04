@@ -67,6 +67,41 @@ final class AppearanceProfileTests: XCTestCase {
         XCTAssertEqual(AppearanceDocument(json: stored ?? "")?.mode, .dark)
     }
 
+    func testTheTextSettingsBelongToTheProfileAndKeepWhatANewerVersionWrote() throws {
+        // KHANDAQ (task 16, stage 4): the message size, Heavier and the line spacing are `type` of the document.
+        var first: String?
+        var second: String?
+        ThemeAppearance.openProfile(stored: nil, before: .system) { first = $0 }
+        XCTAssertEqual(ThemeAppearance.text, AppearanceText(), "the defaults draw what the app drew before")
+        ThemeAppearance.chooseText(AppearanceText(messageSize: 1.25, heavier: true, spacing: .relaxed), announce: false)
+        ThemeAppearance.closeProfile()
+        XCTAssertEqual(ThemeAppearance.text, AppearanceText(), "the sign-in shows no profile's text settings")
+        ThemeAppearance.openProfile(stored: nil, before: .system) { second = $0 }
+        ThemeAppearance.chooseText(AppearanceText(messageSize: 0.875, heavier: false, spacing: .compact), announce: false)
+        ThemeAppearance.closeProfile()
+
+        ThemeAppearance.openProfile(stored: first, before: .system) { _ in }
+        XCTAssertEqual(ThemeAppearance.text, AppearanceText(messageSize: 1.25, heavier: true, spacing: .relaxed))
+        ThemeAppearance.closeProfile()
+        ThemeAppearance.openProfile(stored: second, before: .system) { _ in }
+        XCTAssertEqual(ThemeAppearance.text.messageSize, 0.875)
+        XCTAssertEqual(ThemeAppearance.text.spacing, .compact)
+
+        // A newer version's keys of `type` stay; its unknown values read as the defaults and stay stored.
+        let newer = #"{"format":"khandaq-appearance","version":3,"type":{"message":1.12,"weight":"black","#
+            + #""spacing":"airy","families":{"latin":"plex"},"interface":1.1}}"#
+        var document = try XCTUnwrap(AppearanceDocument(json: newer))
+        XCTAssertEqual(document.text, AppearanceText(messageSize: 1.125, heavier: false, spacing: .normal))
+        var text = document.text
+        text.heavier = true
+        document.text = text
+        let type = try XCTUnwrap(document.object["type"] as? [String: Any])
+        XCTAssertEqual(type["weight"] as? String, "heavier")
+        XCTAssertEqual(type["spacing"] as? String, "airy", "a value not chosen again stays as a newer version wrote it")
+        XCTAssertEqual(type["interface"] as? Double, 1.1)
+        XCTAssertNotNil(type["families"])
+    }
+
     func testWhatANewerVersionWroteIsKept() throws {
         let newer = "{\"format\": \"khandaq-appearance\", \"version\": 3, \"mode\": \"dusk\", \"theme\": \"sand\", "
             + "\"chats\": {\"0A1B\": {\"kind\": \"solid\"}}}"

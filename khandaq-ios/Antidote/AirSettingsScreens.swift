@@ -16,6 +16,7 @@ import UserNotifications
 /// under a cross-fade of the whole window and comes back to this screen (ActiveSessionCoordinator). KHANDAQ (task 19C,
 /// SET-08): Group system messages moved to Chats; SET-06: the language is a row of Settings itself, on every client.
 final class AirAppearanceController: AirScrollController {
+    private let typeSettings = AirTypeSettings()
     private(set) lazy var themeControl: AirSegmentedControl = AirSegmentedControl(
         label: String(localized: "settings_theme"),
         titles: ThemePreference.allCases.map { $0.localizedName },
@@ -38,6 +39,10 @@ final class AirAppearanceController: AirScrollController {
         themeControl.accessibilityIdentifier = "settings.theme"
         themeControl.addTarget(self, action: #selector(themeChanged), for: .valueChanged)
         addSection(String(localized: "settings_theme"), views: [themeControl])
+        // KHANDAQ (task 16, stage 4): the text settings over their preview.
+        for section in typeSettings.sections {
+            addSection(section.title, views: section.views)
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {

@@ -38,6 +38,21 @@ class AppCoordinator {
             name: ThemeAppearance.didChangeNotification,
             object: nil
         )
+        // KHANDAQ (task 16, stage 4): new text settings make the session again, as a new theme does, so every message
+        // is laid out in them.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleTextSettingsChange),
+            name: ThemeAppearance.textDidChangeNotification,
+            object: nil
+        )
+        // The system's Bold Text turns Heavier on by itself (KQTypeScale.messageFont), the saved choice as it was.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleTextSettingsChange),
+            name: NSNotification.Name.UIAccessibilityBoldTextStatusDidChange,
+            object: nil
+        )
 
         // Following the system: the phone can switch appearance at any moment (the scheduled dark
         // mode at sunset, Control Centre). While the app is in the background iOS flips the traits
@@ -108,6 +123,10 @@ class AppCoordinator {
 
     @objc func handleThemePreferenceChange() {
         reloadAppearanceIfPaletteChanged()
+    }
+
+    @objc func handleTextSettingsChange() {
+        reloadAppearance()
     }
 
     @objc func handleWillEnterForeground() {

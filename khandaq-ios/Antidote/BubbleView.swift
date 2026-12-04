@@ -261,10 +261,22 @@ class BubbleView: UIView {
         else {
             shown = NSMutableAttributedString(string: text)
         }
-        shown.addAttributes([.font: largeEmoji ? BubbleView.emojiFont() : KQFont.font(.body), .foregroundColor: fill.ink],
-                            range: NSRange(location: 0, length: shown.length))
+        // KHANDAQ (task 16, stage 4): message text at the person's size, weight and line spacing (KQTypeScale).
+        let settings = ThemeAppearance.text
+        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: fill.ink]
+        if largeEmoji {
+            attributes[.font] = BubbleView.emojiFont()
+        } else {
+            attributes[.font] = KQTypeScale.messageFont(settings, traits: traitCollection)
+            if settings.spacing != .normal {
+                let paragraph = NSMutableParagraphStyle()
+                paragraph.lineHeightMultiple = KQTypeScale.lineMultiple(settings.spacing)
+                attributes[.paragraphStyle] = paragraph
+            }
+        }
+        shown.addAttributes(attributes, range: NSRange(location: 0, length: shown.length))
         if !mentions.isEmpty {
-            let bold = KQFont.font(.body, weight: 600)
+            let bold = KQTypeScale.messageFont(settings, weight: 600, traits: traitCollection)
             for mention in mentions where NSMaxRange(mention.range) <= shown.length {
                 shown.addAttributes([.font: bold, BubbleView.mentionKeyAttribute: mention.key], range: mention.range)
             }

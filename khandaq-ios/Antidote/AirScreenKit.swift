@@ -385,7 +385,9 @@ final class AirSegmentedControl: UIControl {
     private(set) var selectedIndex: Int
 
     /// `label` names the choice for VoiceOver; `identifiers` name the options, one per title.
-    init(label: String, titles: [String], identifiers: [String], selectedIndex: Int) {
+    /// `spokenTitles`, when given, are what VoiceOver says of each option instead of its title (a short title such
+    /// as "XS" said in full).
+    init(label: String, titles: [String], identifiers: [String], selectedIndex: Int, spokenTitles: [String]? = nil) {
         self.selectedIndex = selectedIndex
         super.init(frame: .zero)
         // The options are the elements; VoiceOver hears them as one group under `label`.
@@ -403,6 +405,9 @@ final class AirSegmentedControl: UIControl {
         for (index, title) in titles.enumerated() {
             let segment = AirSegment(title: title)
             segment.accessibilityIdentifier = index < identifiers.count ? identifiers[index] : nil
+            if let spoken = spokenTitles, index < spoken.count {
+                segment.accessibilityLabel = spoken[index]
+            }
             segment.addTarget(self, action: #selector(segmentTapped(_:)), for: .touchUpInside)
             segments.append(segment)
             stack.addArrangedSubview(segment)

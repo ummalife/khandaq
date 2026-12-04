@@ -17,6 +17,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
                          udp: Bool, longerBackground: Bool, callAudioOff: Bool, chatSounds: Bool, soundSet: SoundSet)?
     private static let callAudioOffKey = "KhandaqCallAudioVPIODisabled"
     private var languageBefore: String?
+    private var directionBefore: [UISemanticContentAttribute] = []
 
     override func setUp() {
         super.setUp()
@@ -39,6 +40,13 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         // The Language row names the language in effect; the strings of these snapshots are English.
         languageBefore = UserDefaults.standard.string(forKey: AppLanguage.storageKey)
         UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+        // And its direction, whatever language another run left in the shared test app at launch (AppLanguage
+        // puts the direction of an Arabic one on the appearance proxies): these snapshots are drawn left to right.
+        directionBefore = [UIView.appearance().semanticContentAttribute, UITableView.appearance().semanticContentAttribute,
+                           UICollectionView.appearance().semanticContentAttribute]
+        UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        UITableView.appearance().semanticContentAttribute = .forceLeftToRight
+        UICollectionView.appearance().semanticContentAttribute = .forceLeftToRight
     }
 
     override func tearDown() {
@@ -56,6 +64,11 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             UserDefaults.standard.set(stored.callAudioOff, forKey: SettingsScreensSnapshotTest.callAudioOffKey)
         }
         UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
+        if directionBefore.count == 3 {
+            UIView.appearance().semanticContentAttribute = directionBefore[0]
+            UITableView.appearance().semanticContentAttribute = directionBefore[1]
+            UICollectionView.appearance().semanticContentAttribute = directionBefore[2]
+        }
         super.tearDown()
     }
 
@@ -67,14 +80,15 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testAppearance() {
         let controller = AirAppearanceController()
-        host(controller, size: CGSize(width: 390, height: 420), style: .light)
+        // Tall enough for the text settings and their preview (task 16, stage 4).
+        host(controller, size: CGSize(width: 390, height: 900), style: .light)
         verifyView(controller.view)
     }
 
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 420), style: .dark)
+        host(controller, size: CGSize(width: width, height: 960), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")
@@ -82,6 +96,35 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         XCTAssertGreaterThanOrEqual(frame.minX, KQSpace.x16 - 0.5)
         XCTAssertLessThanOrEqual(frame.maxX, width - KQSpace.x16 + 0.5)
         FBSnapshotVerifyView(controller.view, identifier: "dark-320")
+    }
+
+    /// KHANDAQ (task 16, stage 4): the preview of the text settings at the largest message size with the largest
+    /// system text size, the clamp itself: the bubbles, the quote, the times and the statuses, none of them cut.
+    func testTheTextPreviewAtTheLargestSizeWithTheLargestScale() {
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        defer { ThemeAppearance.closeProfile() }
+        ThemeAppearance.chooseText(AppearanceText(messageSize: 2, heavier: false, spacing: .normal), announce: false)
+        let host = UIViewController()
+        let holder = UIViewController()
+        holder.addChildViewController(host)
+        holder.view.addSubview(host.view)
+        host.didMove(toParentViewController: holder)
+        holder.setOverrideTraitCollection(
+            UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge), forChildViewController: host)
+        let shown = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 1400))
+        shown.overrideUserInterfaceStyle = .light
+        shown.rootViewController = holder
+        shown.isHidden = false
+        defer { shown.isHidden = true }
+        let preview = AirTypePreview()
+        host.view.addSubview(preview)
+        preview.fill()
+        let size = preview.sizeThatFits(CGSize(width: 375, height: CGFloat.greatestFiniteMagnitude))
+        preview.frame = CGRect(origin: .zero, size: size)
+        preview.backgroundColor = KQColor.bg
+        preview.layoutIfNeeded()
+        XCTAssertEqual(preview.traitCollection.preferredContentSizeCategory, .accessibilityExtraExtraExtraLarge)
+        FBSnapshotVerifyView(preview, identifier: "largest")
     }
 
     func testNotifications() {

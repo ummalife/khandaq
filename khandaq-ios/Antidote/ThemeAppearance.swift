@@ -67,6 +67,43 @@ struct AppearanceDocument {
             }
         }
     }
+
+    /// KHANDAQ (task 16, stage 4): the text settings, `type` of the document. Keys of `type` this version does not
+    /// know stay as they are.
+    var text: AppearanceText {
+        get {
+            let type = object["type"] as? [String: Any] ?? [:]
+            var text = AppearanceText()
+            if let message = type["message"] as? Double {
+                text.messageSize = KQTypeScale.size(CGFloat(message), .message)
+            }
+            text.heavier = type["weight"] as? String == "heavier"
+            text.spacing = (type["spacing"] as? String).flatMap(KQTypeScale.Spacing.init(rawValue:)) ?? .normal
+            return text
+        }
+        set {
+            var type = object["type"] as? [String: Any] ?? [:]
+            let now = text
+            if type["message"] == nil || now.messageSize != newValue.messageSize {
+                type["message"] = Double(newValue.messageSize)
+            }
+            if type["weight"] == nil || now.heavier != newValue.heavier {
+                type["weight"] = newValue.heavier ? "heavier" : "regular"
+            }
+            if type["spacing"] == nil || now.spacing != newValue.spacing {
+                type["spacing"] = newValue.spacing.rawValue
+            }
+            object["type"] = type
+        }
+    }
+}
+
+/// KHANDAQ (task 16, stage 4): the person's text settings (design/DESIGN.md, "Font settings"): the size of message
+/// text, Heavier, the line spacing. The defaults are what the app drew before them.
+struct AppearanceText: Equatable {
+    var messageSize: CGFloat = 1
+    var heavier = false
+    var spacing = KQTypeScale.Spacing.normal
 }
 
 enum ThemeAppearance {
@@ -79,6 +116,27 @@ enum ThemeAppearance {
 
     /// The open profile's appearance and how a new choice is saved into it; nil while none is open.
     private static var profile: (document: AppearanceDocument, save: (String) -> Void)?
+
+    static let textDidChangeNotification = Notification.Name("KhandaqAppearanceTextDidChange")
+
+    /// The text settings in force: the open profile's, the defaults before one opens.
+    static var text: AppearanceText {
+        return profile?.document.text ?? AppearanceText()
+    }
+
+    /// A choice of the text settings: saved into the open profile, then told (the interface is made again in it).
+    /// `announce` false keeps the interface as it is: the tests choose without making the app around them again.
+    static func chooseText(_ newText: AppearanceText, announce: Bool = true) {
+        guard var open = profile, newText != text else {
+            return
+        }
+        open.document.text = newText
+        profile = open
+        open.save(open.document.json)
+        if announce {
+            NotificationCenter.default.post(name: textDidChangeNotification, object: nil)
+        }
+    }
 
     static var preference: ThemePreference {
         get {

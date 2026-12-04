@@ -1,0 +1,95 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UIKit
+
+/// KHANDAQ (task 16, stage 4): the person's text settings (design/DESIGN.md, "Font settings"), the rules of
+/// derive.TypeScale in tools/appearance/derive.py on the constants of KQTypeScaleTokens, tested against the vectors
+/// every client reads ("type" in tools/appearance/theme_vectors.json).
+enum KQTypeScale {
+    enum Kind {
+        case message
+        case interface
+    }
+
+    enum Spacing: String {
+        case compact
+        case normal
+        case relaxed
+    }
+
+    /// A preset by its index, 0 (XS) to 4 (XL); 2 is M.
+    static func preset(_ index: Int) -> CGFloat {
+        let presets = KQTypeScaleTokens.presets
+        return presets[max(0, min(index, presets.count - 1))]
+    }
+
+    /// The factor of a number of the fine slider: kept in the range of its kind and taken to the nearest of the presets
+    /// and the slider's steps; at an equal distance a preset, otherwise the larger.
+    static func size(_ value: CGFloat, _ kind: Kind) -> CGFloat {
+        let low = kind == .message ? KQTypeScaleTokens.messageMin : KQTypeScaleTokens.interfaceMin
+        let high = kind == .message ? KQTypeScaleTokens.messageMax : KQTypeScaleTokens.interfaceMax
+        let step = kind == .message ? KQTypeScaleTokens.messageStep : KQTypeScaleTokens.interfaceStep
+        let kept = min(max(value, low), high)
+        let steps = Int(((high - low) / step).rounded())
+        var candidates: [(value: CGFloat, preset: Bool)] = (0...steps).map {
+            (value: rounded(low + CGFloat($0) * step), preset: false)
+        }
+        candidates += KQTypeScaleTokens.presets.filter { $0 >= low && $0 <= high }.map { (value: $0, preset: true) }
+        var best = candidates[0]
+        var bestGap = CGFloat.greatestFiniteMagnitude
+        for candidate in candidates {
+            // To nine places, so that a tie in decimals is a tie in binary too.
+            let gap = (abs(candidate.value - kept) * 1e9).rounded() / 1e9
+            let better = gap < bestGap
+                || (gap == bestGap && candidate.preset && !best.preset)
+                || (gap == bestGap && candidate.preset == best.preset && candidate.value > best.value)
+            if better {
+                best = candidate
+                bestGap = gap
+            }
+        }
+        return best.value
+    }
+
+    /// The preset a factor is, or nil when it is a size of the fine slider only.
+    static func presetIndex(_ factor: CGFloat) -> Int? {
+        return KQTypeScaleTokens.presets.firstIndex { abs($0 - factor) < 1e-6 }
+    }
+
+    /// Message text in points: its role at M times the size times the system's scale, never above the clamp.
+    static func messagePoints(base: CGFloat, factor: CGFloat, system: CGFloat) -> CGFloat {
+        return rounded(min(base * factor * system, KQTypeScaleTokens.messageMaxPx))
+    }
+
+    /// Whether the accessibility layout of a conversation takes over.
+    static func accessibilityLayout(factor: CGFloat, system: CGFloat) -> Bool {
+        return factor * system >= KQTypeScaleTokens.accessibilityLayoutFrom - 1e-9
+    }
+
+    /// A role of the interface: its default times the size times the system scale, at most twice its default.
+    static func rolePoints(default defaultPoints: CGFloat, factor: CGFloat, system: CGFloat) -> CGFloat {
+        return rounded(min(defaultPoints * factor * system, defaultPoints * KQTypeScaleTokens.interfaceMaxFactor))
+    }
+
+    /// The line of a role drawn at points: grown with its size and with the spacing in proportion to Normal.
+    static func line(defaultLine: CGFloat, defaultPoints: CGFloat, points: CGFloat, spacing: Spacing) -> CGFloat {
+        let ratio: CGFloat
+        switch spacing {
+        case .compact: ratio = KQTypeScaleTokens.lineCompact
+        case .normal: ratio = KQTypeScaleTokens.lineNormal
+        case .relaxed: ratio = KQTypeScaleTokens.lineRelaxed
+        }
+        return rounded(defaultLine * (points / defaultPoints) * (ratio / KQTypeScaleTokens.lineNormal))
+    }
+
+    /// A weight (100 to 900) with Heavier on; one not in the table stays.
+    static func heavier(_ weight: Int) -> Int {
+        return KQTypeScaleTokens.heavier[weight] ?? weight
+    }
+
+    private static func rounded(_ value: CGFloat) -> CGFloat {
+        return (value * 10000).rounded() / 10000
+    }
+}

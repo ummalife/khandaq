@@ -420,3 +420,23 @@ enum KQFont {
         }
     }
 }
+
+/// The person's text settings (task 16, stage 4; tokens.json "type-scale"): presets and ranges of the sizes,
+/// the clamp of message text, the line spacing and Heavier. The rules are KQTypeScale.
+enum KQTypeScaleTokens {
+    /// XS, S, M, L, XL.
+    static let presets: [CGFloat] = [0.875, 0.9375, 1, 1.125, 1.25]
+    static let messageMin: CGFloat = 0.8
+    static let messageMax: CGFloat = 2
+    static let messageStep: CGFloat = 0.05
+    static let interfaceMin: CGFloat = 0.85
+    static let interfaceMax: CGFloat = 1.5
+    static let interfaceStep: CGFloat = 0.05
+    static let messageMaxPx: CGFloat = 48
+    static let interfaceMaxFactor: CGFloat = 2
+    static let accessibilityLayoutFrom: CGFloat = 1.3
+    static let lineCompact: CGFloat = 1.25
+    static let lineNormal: CGFloat = 1.375
+    static let lineRelaxed: CGFloat = 1.5
+    static let heavier: [Int: Int] = [400: 500, 500: 600, 600: 600]
+}

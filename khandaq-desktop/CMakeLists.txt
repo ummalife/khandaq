@@ -902,6 +902,23 @@ if(APPLE)
     src/platform/appnap_osx.mm)
 endif()
 
+# KHANDAQ (task 18, D11): Block screenshots, where the system lets an app keep its windows out of
+# captures (src/platform/capture.h).
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/capture.h
+  src/widget/captureguard.cpp
+  src/widget/captureguard.h)
+if(APPLE)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/capture_osx.mm)
+elseif(WIN32)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/capture_win.cpp)
+else()
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/capture_other.cpp)
+endif()
+
 # KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 22): the system says when the computer woke; on
 # Linux through logind, with Qt5DBus (cmake/Dependencies.cmake), and nothing without it.
 set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}

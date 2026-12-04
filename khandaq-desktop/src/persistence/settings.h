@@ -254,6 +254,8 @@ signals:
     // Privacy
     void typingNotificationChanged(bool enabled);
     void sendReadReceiptsChanged(bool enabled);
+    /** KHANDAQ (task 18, D11): Block screenshots was turned on or off. */
+    void blockScreenshotsChanged(bool enabled);
     void dbSyncTypeChanged(Db::syncType type);
 
 public:
@@ -587,6 +589,14 @@ public:
     bool getSendReadReceipts() const;
     void setSendReadReceipts(bool enabled);
 
+    /**
+     * KHANDAQ (task 18, D11; docs/DESIGN-spaces.md 9.7, F17): whether this profile's windows are kept
+     * out of screenshots and screen recordings, where the system lets an app ask for it. Off unless the
+     * person turns it on.
+     */
+    bool getBlockScreenshots() const;
+    void setBlockScreenshots(bool enabled);
+
     QStringList getBlackList() const override;
     void setBlackList(const QStringList& blist) override;
     SIGNAL_IMPL(Settings, blackListChanged, QStringList const& blist)
@@ -808,6 +818,7 @@ private:
     // Privacy
     bool typingNotification;
     bool sendReadReceipts = true;
+    bool blockScreenshots = false;
     Db::syncType dbSyncType;
     QStringList blackList;
 

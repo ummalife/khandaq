@@ -961,6 +961,8 @@ const Source sources[] = {
     {Text::SettingsReadReceiptsDetail, QT_TRANSLATE_NOOP3("Air", "Turned off, others do not see that you have read their messages.", "Settings, Privacy: under Send read receipts")},
     {Text::SettingsHistory, QT_TRANSLATE_NOOP3("Air", "Keep chat history", "Settings, Privacy: switch")},
     {Text::SettingsHistoryDetail, QT_TRANSLATE_NOOP3("Air", "Turned off, new messages are not kept on this device. Messages waiting to be sent are kept either way.", "Settings, Privacy: under Keep chat history")},
+    {Text::SettingsBlockScreenshots, QT_TRANSLATE_NOOP3("Air", "Block screenshots", "Settings, Privacy: switch; the words of the phones")},
+    {Text::SettingsBlockScreenshotsDetail, QT_TRANSLATE_NOOP3("Air", "Khandaq's windows stay out of the screenshots and screen recordings most apps make on this computer.", "Settings, Privacy: under Block screenshots")},
     {Text::SettingsHistoryEraseTitle, QT_TRANSLATE_NOOP3("Air", "Erase the history kept so far?", "Settings, Privacy: question once Keep chat history is turned off")},
     {Text::SettingsHistoryEraseMessage, QT_TRANSLATE_NOOP3("Air", "New messages are no longer kept. Erasing removes the chats kept so far from this device; messages waiting to be sent and Saved Messages stay.", "Settings, Privacy: the question once Keep chat history is turned off")},
     {Text::SettingsHistoryEraseAction, QT_TRANSLATE_NOOP3("Air", "Erase", "Settings, Privacy: the verb of the history question")},

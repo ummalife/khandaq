@@ -940,6 +940,9 @@ enum class Text
     SettingsReadReceiptsDetail,
     SettingsHistory,
     SettingsHistoryDetail,
+    // KHANDAQ (task 18, D11): Block screenshots.
+    SettingsBlockScreenshots,
+    SettingsBlockScreenshotsDetail,
     SettingsHistoryEraseTitle,
     SettingsHistoryEraseMessage,
     SettingsHistoryEraseAction,

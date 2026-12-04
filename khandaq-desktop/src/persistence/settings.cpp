@@ -641,6 +641,7 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
     {
         typingNotification = ps.value("typingNotification", true).toBool();
         sendReadReceipts = ps.value("sendReadReceipts", true).toBool();
+        blockScreenshots = ps.value("blockScreenshots", false).toBool();
         enableLogging = ps.value("enableLogging", true).toBool();
         blackList = ps.value("blackList").toString().split('\n');
     }
@@ -1138,6 +1139,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     {
         ps.setValue("typingNotification", typingNotification);
         ps.setValue("sendReadReceipts", sendReadReceipts);
+        ps.setValue("blockScreenshots", blockScreenshots);
         ps.setValue("enableLogging", enableLogging);
         ps.setValue("blackList", blackList.join('\n'));
     }
@@ -2089,6 +2091,19 @@ void Settings::setSendReadReceipts(bool enabled)
 {
     if (setVal(sendReadReceipts, enabled)) {
         emit sendReadReceiptsChanged(enabled);
+    }
+}
+
+bool Settings::getBlockScreenshots() const
+{
+    QMutexLocker locker{&bigLock};
+    return blockScreenshots;
+}
+
+void Settings::setBlockScreenshots(bool enabled)
+{
+    if (setVal(blockScreenshots, enabled)) {
+        emit blockScreenshotsChanged(enabled);
     }
 }
 

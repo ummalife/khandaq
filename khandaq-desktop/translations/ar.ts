@@ -3962,6 +3962,16 @@
         <translation>عند الإيقاف لا تُحفظ الرسائل الجديدة على هذا الجهاز. تُحفظ الرسائل التي تنتظر الإرسال في كل الأحوال.</translation>
     </message>
     <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>منع لقطات الشاشة</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>لا تظهر نوافذ Khandaq في لقطات الشاشة وتسجيلاتها التي تصنعها معظم التطبيقات على هذا الحاسوب.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>مسح السجل المحفوظ حتى الآن؟</translation>

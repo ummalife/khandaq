@@ -3862,6 +3862,16 @@
         <translation>关闭后，新消息不会保存在这台设备上。等待发送的消息无论如何都会保留。</translation>
     </message>
     <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>禁止截屏</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>Khandaq 的窗口不会出现在此电脑上大多数应用的截屏和录屏中。</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>抹除目前已保存的聊天记录？</translation>

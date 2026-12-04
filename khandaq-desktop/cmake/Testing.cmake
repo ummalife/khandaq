@@ -136,6 +136,9 @@ auto_test(persistence profilepassword "" "")
 set(KHANDAQ_SPACES_VECTORS "${CMAKE_SOURCE_DIR}/../tools/spaces/spaces_vectors.json")
 auto_test(persistence lockvault "" "")
 target_compile_definitions(test_lockvault PRIVATE KHANDAQ_SPACES_VECTORS="${KHANDAQ_SPACES_VECTORS}")
+# KHANDAQ (task 18, D2): the wrong tries and the running clock of the lock against the same vectors.
+auto_test(persistence locktries "" "")
+target_compile_definitions(test_locktries PRIVATE KHANDAQ_SPACES_VECTORS="${KHANDAQ_SPACES_VECTORS}")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")

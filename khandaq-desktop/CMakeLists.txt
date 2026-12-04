@@ -543,6 +543,10 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/iupdatesettings.h
   src/persistence/ismileysettings.cpp
   src/persistence/ismileysettings.h
+  src/persistence/lockstore.cpp
+  src/persistence/lockstore.h
+  src/persistence/locktries.cpp
+  src/persistence/locktries.h
   src/persistence/lockvault.cpp
   src/persistence/lockvault.h
   src/persistence/offlinemsgengine.cpp
@@ -901,6 +905,11 @@ if(APPLE)
     src/platform/appnap.h
     src/platform/appnap_osx.mm)
 endif()
+
+# KHANDAQ (task 18, D2): the clocks of the lock's wrong tries (src/platform/bootclock.h).
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/bootclock.cpp
+  src/platform/bootclock.h)
 
 # KHANDAQ (task 18, D11): Block screenshots, where the system lets an app keep its windows out of
 # captures (src/platform/capture.h).

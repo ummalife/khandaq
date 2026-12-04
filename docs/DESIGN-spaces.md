@@ -29,6 +29,7 @@ the clients stand is rows SEC-01 and SEC-03 to SEC-07 of [PARITY.md](PARITY.md) 
 | D16 | One rule, three ports | A reference and vectors in `tools/spaces/`, as `tools/updates/` (15). |
 | D17 | Switching on Android | An automatic process restart that the person sees as a short transition; nobody is asked to restart the app. A switch in one process waits for a re-entrant TRIfA core, a project of its own (3.3, F14). |
 | D18 | Files of the second space | Encrypted on every client: IOCipher on Android, under the space's key on iOS and the desktop (3.1, F12). |
+| D19 | The same lock on every client | The same input formats, delays and auto-lock intervals, and 1 minute for a lock turned on for the first time; biometrics through each system's own API; the desktop gets the PIN lock the phones have. The lock lives in Settings > Privacy > Lock; Block screenshots (SEC-02) belongs to this task (9.1, 9.7, 13, F15, F16). |
 
 ## 1. Words
 
@@ -359,6 +360,10 @@ open last. Task 16 moves every appearance setting into the profile's storage: An
 `ProfileSettings`, the desktop's personal settings (`Settings::savePersonal`). A device-wide copy kept only to draw the
 first frame faster is not allowed.
 
+This holds for everything the lock shows on every client: the keypad, the password field, "Forgot PIN?", the waits and
+the biometric prompt (the system draws that one). On iOS the PIN screen moves from the open profile's theme to the
+system's mode and the default palette in I3; task 16 leaves it to this task.
+
 ### 7.2 Input
 
 - One format per device: 4 digits, 6 digits or a password. Every space's PIN has that format, because a keypad that
@@ -413,6 +418,15 @@ counter, the same settings in the main space either way (13). Beyond the lock sc
   `CryptoObject` (API 28+, no `androidx.biometric`), iOS and macOS `LocalAuthentication` through a Keychain item with
   `SecAccessControl`, Windows Hello. Khandaq never sees or keeps biometric data; the system answers by releasing a key
   that unwraps the target space's `SK` (5.1). No boolean "authenticated" opens anything.
+
+  | Client | The system's own mechanism (A5, I5, D5) |
+  |---|---|
+  | Android 9+ | The platform `BiometricPrompt` with a `CryptoObject` over a Keystore key that needs the person (`setUserAuthenticationRequired`, `setInvalidatedByBiometricEnrollment`) |
+  | Android 8.0, 8.1 | None: the PIN only (F7) |
+  | iOS | Face ID or Touch ID through `LocalAuthentication` and a Keychain item whose `SecAccessControl` has `.biometryCurrentSet` |
+  | macOS | Touch ID the same way, once the app is Developer ID signed (O2) |
+  | Windows | Windows Hello (`KeyCredentialManager` or NCrypt's Passport provider), if the MinGW build reaches it (O3) |
+  | Linux | None: `fprintd` releases no key (below) |
 - **The target.** Biometrics open one space, the target. By default it is the main space, when the person turns
   biometrics on there. The second space's settings have "Unlock this space with biometrics"; turning it on moves the
   target to the second space, and turning on biometrics in the main space moves it back. Only one space is the target
@@ -505,12 +519,29 @@ Items shared into Khandaq wait until unlock and then go to the chat picker of th
 
 ### 9.7 Recents and screenshots
 
+Two rules, kept apart: the picture in the system's app switcher, which follows the lock, and Block screenshots, the
+setting of SEC-02, which this task owns since 4 December 2026.
+
 With the lock on, the system's app switcher never shows a chat:
 - Android: `setRecentsScreenshotEnabled(false)` on API 33+, `FLAG_SECURE` on every window below that (which also stops
   screenshots, and says so in the setting); `PinActivity` always.
 - iOS: the cover on `willResignActive` (as now), also during a call.
 - Desktop: a locked window draws only the lock screen, so Alt-Tab, Mission Control and the taskbar preview show it.
-  Excluding windows from capture is SEC-02, not this task.
+
+**Block screenshots** (SEC-02) keeps Khandaq's windows out of screenshots and screen recordings where the system lets a
+program ask for it. It sits in Settings > Privacy (13.2), per space: off in the main space, as Android has it today,
+and on for a new second space, as its notifications start at off (F9, F17).
+- Android: `FLAG_SECURE` on every window of the app, set from one `ActivityLifecycleCallbacks` in
+  `onActivityCreated`, so no screen is missed and the setting is known before the first window draws; `PinActivity`
+  always (A12).
+- iOS: no API keeps a window out of a screenshot or a recording; the setting is not shown (n/a).
+- Windows: `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)` on every top-level window, when it is made and when
+  the setting changes (Windows 10 version 2004 and later; `WDA_MONITOR`, a black window, before it). The MinGW headers
+  may lack the constant (0x11): defined beside the call if so.
+- macOS: `NSWindow.sharingType = NSWindowSharingNone` on every window, in an Objective-C++ file beside
+  `src/platform/*_osx.mm`. Assumption, checked by hand before PARITY says yes: captures through ScreenCaptureKit on
+  recent macOS may not honour it; the setting's note says "most screen captures", not all.
+- Linux: neither X11 nor Wayland lets a program ask for it (n/a).
 
 ### 9.8 Search, widgets, shortcuts, system search
 
@@ -598,28 +629,47 @@ Copying the history along would need both spaces unlocked at once (D3) and is no
 |---|---|
 | Lock on or off, input format, erase after 10 wrong tries | Device: the same in every space. |
 | Biometrics | Device-wide target, one space at a time: turned on in the main space, or taken by the second space with "Unlock this space with biometrics" (9.1). |
-| Its PIN, auto-lock interval, notification level, privacy, themes, its account, recovery key | Per space. |
+| Its PIN, auto-lock interval, notification level, privacy (Block screenshots included, 9.7), themes, its account, recovery key | Per space. |
 | Create a second space | Main space only. |
 | Delete this space | Second space only. |
 
-Auto-lock intervals: immediately, 1, 5, 15, 30 minutes, 1 hour; 1 minute for a new lock. Leaving the screen and the
-screen turning off both start it ("immediately" locks at either). A lock is due when the monotonic or the wall clock
-says so, whichever is first: early, never late. A manual Lock in every space: Android in the main menu, iOS in the chat
-list header, desktop in the menu, the tray and a shortcut.
+Auto-lock intervals, the same list on every client: immediately, 1, 5, 15, 30 minutes, 1 hour. A lock turned on for
+the first time starts at 1 minute; an install that has a lock keeps its interval (14, F16). Today the clients differ:
+
+| | Android | iOS | Desktop |
+|---|---|---|---|
+| Today | Immediately, 1, 5, 30 minutes; 1 minute by default | At once, 30 seconds, 1, 2, 5 minutes; at once by default | No lock |
+| After A4, I4, D3 | The list above; 1 minute for a first lock | The same | The same |
+
+Leaving the screen and the screen turning off both start it ("immediately" locks at either). On the desktop, leaving
+the screen is the window minimized or closed to the tray, or the person idle for the interval, and the screen turning
+off is the session locked or the computer asleep (D3). A lock is due when the monotonic or the wall clock says so,
+whichever is first: early, never late. A manual Lock in every space: Android in the main menu, iOS in the chat list
+header, desktop in the menu, the tray and a shortcut.
+
+The desktop gets the lock the phones get: the same formats, delays, intervals, manual Lock, and biometrics where the
+system has them (9.1). The profile password stays what it is: it encrypts the profile's file and is asked at sign-in,
+unless Log in automatically keeps it in the system's key store. The PIN is the lock over an open profile; with both on,
+the window opens at the lock screen.
 
 ### 13.2 Where they go
 
-- Android: `ProfileDetailsActivity` ("Password and PIN") becomes "Lock"; the notification level in the
-  notification settings.
-- iOS: the PIN and Face ID rows of `ProfileDetailsController` become "Lock"; the level replaces "show message preview"
-  in `AirSettingsScreens`.
-- Desktop: a "Lock" section on the "You" page (`airyou.cpp`, beside the password); the level in the notification
+One entry on every client: **Settings > Privacy > Lock** (F15), a screen with the rows of 13.1 and 13.3, in the order
+of the twelve sections of the settings ([PARITY-settings.md](PARITY-settings.md), section 4). Settings > Privacy also
+carries Block screenshots (9.7). The profile password stays in You > Password and PIN.
+
+- Android: the PIN rows of `ProfileDetailsActivity` (App lock, Lock timeout) move to the Lock screen; the profile
+  password stays where it is. The notification level in the notification settings.
+- iOS: the PIN, Lock and Face ID rows of `ProfileDetailsController` move to the Lock screen; the password stays, and
+  Export profile is no longer repeated there (it stays in Settings > Profile transfer). The level replaces "show
+  message preview" in `AirSettingsScreens`.
+- Desktop: Settings > Privacy > Lock; the password stays on the "You" page (`airyou.cpp`). The level in the notification
   settings.
 - Themes are per space, and the lock screen follows the system in the default palette (7.1). Task 16 stores every
   appearance setting in the profile's store (Android `TRIFADatabaseGlobalsNew`, iOS `ProfileSettings`, the desktop's
   `Settings::savePersonal`), never in Android's default `SharedPreferences`, iOS `UserDefaults` or the desktop's
-  `khandaq.ini`. The settings screens overlap with task 16's appearance screen only in where the "Lock"
-  entry sits beside it; the lock adds no appearance setting of its own.
+  `khandaq.ini`. The Lock screen sits in Privacy, apart from task 16's appearance screen, and the lock adds no
+  appearance setting of its own.
 
 ### 13.3 Making, changing, deleting
 
@@ -642,7 +692,10 @@ list header, desktop in the menu, the tray and a shortcut.
 
 ## 14. Existing users
 
-- Nobody's behaviour changes until they open the new settings, except that a PIN gets the delays of section 6.
+- Nobody's behaviour changes until they open the new settings, except that a PIN gets the delays of section 6 and the
+  lock's rows move to Settings > Privacy > Lock (13.2).
+- An install that has a lock keeps its interval. Every Android interval is in the new list; iOS 30 seconds and 2 minutes
+  are not, and become immediately and 1 minute, so a lock never comes later than the person chose (F16).
 - Android with a PIN: at the first right PIN after the update the vault is made (format 4, level 1, the Keystore
   binding, the current interval mapped down to the nearest new one), and the old PIN record is removed. A lock by the
   profile password alone stays as it is until the person sets a PIN.
@@ -730,6 +783,11 @@ desktop at least, with the second space present and absent:
 14. Memory, debug builds: after the second space locks, a heap dump holds neither its `SK` nor its profile secret
     (Android: the process is gone; iOS and desktop: checked).
 15. An update from 0.2.98 with and without a PIN; with the old 4-digit PIN; with an iOS PIN interval of 30 s.
+16. Block screenshots: on Android, every screen and a dialog from the first window on, by a test of the window flags
+    and by hand with the system's screenshot; on Windows and macOS by hand with the system's screenshot, a screen
+    recording and, on macOS, a recorder built on ScreenCaptureKit.
+17. The lock screen, the password field and the biometric prompt in the system's light and dark, whatever the theme of
+    either space; on iOS a test that the lock window's style follows the system, not the profile (7.1).
 
 What cannot be tested in a container or an emulator is named in each pull request (real biometrics, StrongBox,
 Secure Enclave, Windows Hello, a real reboot of a phone).
@@ -756,11 +814,19 @@ clean.
 |---|---|---|
 | A1 JNI `crypto_pwhash` and XChaCha20-Poly1305 in `jni-c-toxcore`, native rebuild, instrumented vector test, Argon2id timed on real devices | I1 libsodium 1.0.18 for iOS, after the owner's yes (F4); full regression of toxcore; Argon2id timed. I2 to I7 wait for it | D1 `LockVault` in C++ on libsodium, DPAPI pepper on Windows, vector tests |
 | A2 `LockVault` with the Keystore binding; `lock/state` | I2 `LockVault` with the Secure Enclave binding; `lock/state` | D2 Lock screen over the main window: keyboard, RTL, screen readers, the system's light or dark (7.1) |
-| A3 `PinActivity`: 4, 6, password; delays; equal reactions; haptics; migration of the old PIN | I3 `EnterPinController`: the same; migration of the old PIN; monotonic clocks | D3 Triggers: idle, minimize to tray, screen lock (Windows `WTS_SESSION_LOCK`, macOS `com.apple.screenIsLocked`, logind `Lock`), wake from sleep |
-| A4 Settings: intervals, manual Lock, recents and `FLAG_SECURE` | I4 Settings: intervals, manual Lock, the cover during calls | D4 IPC and notifications gated by the lock; in-app banner by level |
+| A3 `PinActivity`: 4, 6, password; delays; equal reactions; haptics; migration of the old PIN | I3 `EnterPinController`: the same; migration of the old PIN; monotonic clocks; the system's mode and the default palette, not the profile's theme (7.1) | D3 Triggers: idle, minimize to tray, screen lock (Windows `WTS_SESSION_LOCK`, macOS `com.apple.screenIsLocked`, logind `Lock`), wake from sleep; Settings > Privacy > Lock with the intervals |
+| A4 Settings > Privacy > Lock: intervals, manual Lock, recents and `FLAG_SECURE` | I4 Settings > Privacy > Lock: intervals, manual Lock, the cover during calls; Export profile only in Profile transfer | D4 IPC and notifications gated by the lock; in-app banner by level |
 | A5 Biometrics: the platform `BiometricPrompt` with a `CryptoObject`, API 28+; the PIN only on 8.x (F7); the target of 9.1 | I5 Face ID and Touch ID bound to a Keychain item; the target of 9.1 | D5 First a check that the MinGW build reaches Windows Hello (WinRT `KeyCredentialManager` or NCrypt's Passport provider) and a TPM key; Windows Hello if it does, else the PIN only and a PARITY note. macOS Touch ID once signed (owner) |
 | A6 The four notification levels for the main space, lock-screen visibility | I6 The four levels; the extension's names by level | D6 The four levels; level 2 for the main space (the profile password under `SK`) |
 | A7 Level 2 for the main space: no device-bound copies of the database key | I7 Level 2: no copy that opens the profile without the PIN | |
+
+**SEC-02, Block screenshots**, at any time of S1, apart from the vault:
+
+- **A12** Android: `FLAG_SECURE` on every window from one `ActivityLifecycleCallbacks`, the setting read before the
+  first window draws (9.7); the switch in Settings > Privacy.
+- **D11** Desktop: `WDA_EXCLUDEFROMCAPTURE` on Windows, `NSWindowSharingNone` on macOS, on every top-level window; the
+  switch in Settings > Privacy, not shown on Linux.
+- iOS: nothing to build (n/a).
 
 **S2, the second space:**
 
@@ -778,11 +844,13 @@ S2 in its order. iOS S1 starts only after the owner's yes on libsodium; X2 does 
 
 [PARITY.md](PARITY.md) carries the task from this commit: SEC-01 now names the lock of this contract, and SEC-03 to
 SEC-07 are new. Every mark is "no" until a client's step lands and is used by hand: the 4-digit PINs that Android and
-iOS have today guard the screen only and do not meet SEC-01. SEC-02 (screenshots) stays as it is.
+iOS have today guard the screen only and do not meet SEC-01. SEC-02 (screenshots) joined the task on 4 December 2026:
+Android is `part` until A12, Windows and macOS `no` until D11, iOS and Linux `n/a`.
 
 | Id | Feature | Moves with |
 |---|---|---|
 | SEC-01 | Lock: PIN of 4 or 6 digits or a password, the vault, delays | A1 to A4, I1 to I4, D1 to D4 |
+| SEC-02 | Keep the windows out of screenshots | A12, D11 |
 | SEC-03 | Biometrics bound to a key, one target space | A5, I5, D5 |
 | SEC-04 | A second space behind its own PIN on the same lock screen | A8, A9, I8, I9, D7, D8 |
 | SEC-05 | Four notification levels per space | A6, A10, I6, I10, D4, D6 |
@@ -809,6 +877,9 @@ Decided by the lead on 3 December 2026:
 | F12 | Files of the second space on iOS and the desktop | Encrypted (iOS: under the space's key in objcTox's file storage and every reader, video through a resource loader; desktop: as avatars are) | The largest single piece of S2 on iOS |
 | F13 | Erase after 10 wrong tries | Offered, off by default, erases every space (the owner's rule: no erasing without the person's own setting) | |
 | F14 | Android switch | An automatic process restart, shown as a short transition | 1 to 3 s per switch; a call or a transfer ends with it (asked first); a same-process switch waits for a re-entrant TRIfA core, a project of its own |
+| F15 | Where the lock sits in the settings (4 December) | Settings > Privacy > Lock on every client, in the order of the twelve sections; the profile password stays in You > Password and PIN | A person with a PIN today finds it in a new place |
+| F16 | The interval of an existing lock, and the default (4 December) | An install keeps its interval; 1 minute only for a lock turned on for the first time; the iOS intervals missing from the list go to the next shorter one | An iOS lock at 30 s locks at once, one at 2 min after 1 min |
+| F17 | Block screenshots by default (4 December) | Off in the main space, as today; on in a newly created second space | A second-space user who wants screenshots turns it off |
 
 Still open:
 

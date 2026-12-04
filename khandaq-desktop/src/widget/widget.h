@@ -86,6 +86,7 @@ class AirNewGroup;
 class AirNoChat;
 class AirSettingsPage;
 class AirSource;
+class ChatBadgeBook;
 class AirYouPage;
 class AlSink;
 class Camera;
@@ -648,6 +649,11 @@ private:
     void retranslateUi();
     void focusChatInput();
     void openDialog(GenericChatroomWidget* widget, bool newWindow);
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): where a chat opened from its row stands: under "Unread
+     * messages", or else at its first unread mention or new reaction (DESIGN-chatlist-badges.md §4).
+     */
+    void markUnreadOrBadge(GenericChatForm* form, int unread, const QDateTime& since);
     void playNotificationSound(IAudioSink::Sound sound, const QString& set);
     /**
      * KHANDAQ (sounds v2, 30.11.2026): the notification of a set, as Sound set and Choose sound
@@ -1059,6 +1065,11 @@ private:
     AirLocal* airLocal = nullptr;
     /** KHANDAQ (inbox #74): our keys in the groups and the ledger of what we sent, kept. */
     OwnGroupLedger* ownGroupLedger = nullptr;
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages and the unread mentions
+     * of us of every chat (docs/DESIGN-chatlist-badges.md).
+     */
+    ChatBadgeBook* badgeBook = nullptr;
     /** KHANDAQ (0.2.57): the read receipts we send (reportSeen). */
     Air::SeenReceipts* seenReceipts = nullptr;
     AirNewContact* newContact = nullptr;

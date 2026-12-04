@@ -31,8 +31,10 @@
 #include "src/model/air/airattachments.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/chatbadgebook.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/model/groupmessagedispatcher.h"
@@ -422,6 +424,8 @@ private slots:
     void aReactionThatComesAgainChangesNothingAfterARestartToo();
     void aReactionToOurTextNotLoadedIsToldAndKeptInAGroup();
     void aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople();
+    void aGroupKeepsTheMarksOfOurKeyUntilTheyAreSeen();
+    void theMarksOfTheChatListComeBackAfterARestart();
     void aRelayedCopyOfAnEditedTextChangesNothingAfterARestart();
     void aClearedConversationIsEmptyAndGoesOn();
     void whatAMemberCouldRelayStaysCleared();
@@ -2121,6 +2125,196 @@ void TestChatHistory::aReactionToOurTextNotLoadedIsToldAndKeptInAGroup()
     const Air::EntryMarks marks = chatHistory->at(ours).getContentAsMessage().marks;
     QCOMPARE(marks.emojiOf(hersHash), heart);
     QCOMPARE(marks.emojiOf(hisHash), fire);
+}
+
+/**
+ * KHANDAQ (task 19 B, 03.12.2026): what the conversation of a group tells the book of the chat list
+ * (docs/DESIGN-chatlist-badges.md §2). A text that lists our key in the group in its mention block,
+ * or replies to a message of ours, is an unread mention, live or relayed from the history of the
+ * group; one that says our name alone is none, and so is ours. A member's reaction to our text is
+ * new once, changed it is the new emoji; seen, it goes, taken back changes nothing, given again it
+ * is new again. An edit that takes our key out, and a deletion, take the mention; an edit that puts
+ * it into an unread text makes one.
+ */
+void TestChatHistory::aGroupKeepsTheMarksOfOurKeyUntilTheyAreSeen()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    ChatBadgeBook book(history.get());
+    chatHistory->setBadgeBook(
+        &book, [] { return groupSelf; },
+        [](qint64 timeMs) {
+            std::ignore = timeMs;
+            return true;
+        });
+    const QString chatKey = group->getPersistentId().toString();
+    Air::Mention us;
+    us.key = groupSelf.toString();
+    us.handle = QStringLiteral("isa");
+    Air::Mention him;
+    him.key = yusuf.toString();
+    him.handle = QStringLiteral("yusuf");
+    const auto keyOf = [&chatKey](const ToxPk& author, const QDateTime& time) {
+        return Air::textEntryKey(chatKey, author.toString(), time.toMSecsSinceEpoch());
+    };
+    const auto newest = [this]() -> const ChatLogItem& {
+        return chatHistory->at(chatHistory->getNextIdx() - 1);
+    };
+
+    dispatcher->onMessageReceived(maryam, false,
+                                  Air::mentionBlock({him, us}) + QStringLiteral("@yusuf @isa look"),
+                                  300);
+    const QString hers = keyOf(maryam, newest().getTimestamp());
+    dispatcher->onMessageReceived(yusuf, false, QStringLiteral("@isa by name alone"), 301);
+    const QString byName = keyOf(yusuf, newest().getTimestamp());
+    // An entry is known by its author and its time to the millisecond: the next one of the same
+    // author comes later.
+    QTest::qSleep(2);
+    Air::ReplyMeta head;
+    head.localId = 3;
+    head.authorKey = groupSelf.toString();
+    head.timeMs = QDateTime::currentMSecsSinceEpoch() - 60000;
+    head.authorName = QStringLiteral("Isa");
+    head.words = QStringLiteral("Earlier words");
+    dispatcher->onMessageReceived(yusuf, false, Air::replyHead(head) + QStringLiteral("Agreed"),
+                                  302);
+    const QDateTime written = QDateTime::currentDateTime().addSecs(-600);
+    dispatcher->onSyncedMessageReceived(
+        yusuf, Air::mentionBlock({us}) + QStringLiteral("@isa from before"), 0x0A0B0C0D, written);
+    QCOMPARE(book.summary(chatKey).mentions, 3);
+    QVERIFY(book.holdsMention(chatKey, hers));
+    QVERIFY(!book.holds(chatKey, byName));
+    // The first in the log leads: the relayed one, written before the others.
+    QCOMPARE(book.summary(chatKey).mentionTarget, keyOf(yusuf, written));
+    // The same relayed again joins nothing; ours with our key is none.
+    dispatcher->onSyncedMessageReceived(
+        yusuf, Air::mentionBlock({us}) + QStringLiteral("@isa from before"), 0x0A0B0C0D, written);
+    dispatcher->sendMessage(false, Air::mentionBlock({us}) + QStringLiteral("@isa a note"));
+    QCOMPARE(book.summary(chatKey).mentions, 3);
+
+    // An edit that takes our key out takes the mention; one that puts it in makes one.
+    const auto editOf = [](quint32 id, const QString& text) {
+        Air::MessageEffect effect;
+        if (!Air::readGroupPacket(Air::groupEditPacket(Air::groupWireId(id), 1795867300, text),
+                                  &effect)) {
+            return Air::MessageEffect();
+        }
+        return effect;
+    };
+    QVERIFY(chatHistory->applyEffect(maryam, editOf(300, QStringLiteral("look")), groupSelf).change
+            == Change::Edited);
+    QVERIFY(!book.holds(chatKey, hers));
+    QVERIFY(chatHistory
+                ->applyEffect(yusuf,
+                              editOf(301, Air::mentionBlock({us}) + QStringLiteral("@isa now")),
+                              groupSelf)
+                .change
+            == Change::Edited);
+    QVERIFY(book.holdsMention(chatKey, byName));
+    // A deletion takes it.
+    QVERIFY(chatHistory->applyEffect(yusuf, deletionOf(Anchor::Text, Air::groupWireId(301)),
+                                     groupSelf)
+                .change
+            == Change::Deleted);
+    QVERIFY(!book.holds(chatKey, byName));
+    QCOMPARE(book.summary(chatKey).mentions, 2);
+
+    // Reactions to our text.
+    dispatcher->sendMessage(false, QStringLiteral("Our words"));
+    const ChatLogItem& ourItem = newest();
+    const QString ours = keyOf(idHandler.getSelfPublicKey(), ourItem.getTimestamp());
+    const uint32_t id = wireNumber(ourItem.getContentAsMessage().message.wireId);
+    QVERIFY(id != 0);
+    const quint32 sent = 1795867300;
+    const auto react = [&](const ToxPk& who, const ToxPk& author, quint32 messageId,
+                           const QString& emoji, bool add, quint32 time) {
+        return chatHistory
+            ->applyEffect(who, groupReactionOf(author, messageId, emoji, add, time), groupSelf)
+            .change;
+    };
+    QVERIFY(react(maryam, groupSelf, id, QStringLiteral("❤️"), true, sent) == Change::Reacted);
+    QCOMPARE(book.summary(chatKey).reactions, 1);
+    QCOMPARE(book.summary(chatKey).emoji, QStringLiteral("❤️"));
+    QCOMPARE(book.summary(chatKey).reactionTarget, ours);
+    // Again, and a member's on a text of hers: nothing new.
+    std::ignore = react(maryam, groupSelf, id, QStringLiteral("❤️"), true, sent + 1);
+    QVERIFY(react(yusuf, maryam, 300, QStringLiteral("👍"), true, sent) == Change::Reacted);
+    QCOMPARE(book.summary(chatKey).reactions, 1);
+    QCOMPARE(book.summary(chatKey).emoji, QStringLiteral("❤️"));
+    // Changed: one new reaction, the new emoji.
+    QVERIFY(react(maryam, groupSelf, id, QStringLiteral("👍"), true, sent + 2) == Change::Reacted);
+    QCOMPARE(book.summary(chatKey).reactions, 1);
+    QCOMPARE(book.summary(chatKey).emoji, QStringLiteral("👍"));
+    // Seen, it goes; taken back then, nothing changes; given again, it is new again.
+    book.seen(chatKey, {ours});
+    QCOMPARE(book.summary(chatKey).reactions, 0);
+    QVERIFY(react(maryam, groupSelf, id, QStringLiteral("👍"), false, sent + 3) == Change::Reacted);
+    QCOMPARE(book.summary(chatKey).reactions, 0);
+    QVERIFY(react(maryam, groupSelf, id, QStringLiteral("🔥"), true, sent + 4) == Change::Reacted);
+    QCOMPARE(book.summary(chatKey).reactions, 1);
+    QCOMPARE(book.summary(chatKey).emoji, QStringLiteral("🔥"));
+    // Taken back before it was seen, it goes.
+    QVERIFY(react(maryam, groupSelf, id, QStringLiteral("🔥"), false, sent + 5) == Change::Reacted);
+    QCOMPARE(book.summary(chatKey).reactions, 0);
+    // The history cleared takes every mark.
+    QVERIFY(react(yusuf, groupSelf, id, QStringLiteral("😂"), true, sent + 6) == Change::Reacted);
+    QVERIFY(!book.summary(chatKey).isEmpty());
+    QVERIFY(chatHistory->clearHistory());
+    QVERIFY(book.summary(chatKey).isEmpty());
+}
+
+/**
+ * KHANDAQ (task 19 B, 03.12.2026): the book writes each change into the history, and a start reads
+ * it back as it was: the marks in the order they came, a changed one as the newest, what was seen
+ * or cleared gone (docs/DESIGN-chatlist-badges.md §6). A large group, 500 unread mentions among
+ * 10 000 messages, is read back in one query.
+ */
+void TestChatHistory::theMarksOfTheChatListComeBackAfterARestart()
+{
+    const QString chat = QStringLiteral("CHAT");
+    const QString other = QStringLiteral("OTHER");
+    {
+        ChatBadgeBook first(history.get());
+        first.setReaction(chat, QStringLiteral("e1"), 1000, QStringLiteral("a"),
+                          QStringLiteral("❤️"));
+        first.addMention(chat, QStringLiteral("e2"), 2000, QStringLiteral("b"));
+        first.setReaction(chat, QStringLiteral("e3"), 3000, QStringLiteral("a"),
+                          QStringLiteral("👍"));
+        first.setReaction(chat, QStringLiteral("e0"), 500, QStringLiteral("c"),
+                          QStringLiteral("😂"));
+        first.setReaction(chat, QStringLiteral("e3"), 3000, QStringLiteral("a"),
+                          QStringLiteral("🔥"));
+        first.seen(chat, {QStringLiteral("e1")});
+        first.addMention(other, QStringLiteral("x"), 5, QStringLiteral("c"));
+        first.clear(other);
+        history->sync();
+
+        ChatBadgeBook second(history.get());
+        QCOMPARE(second.marks(chat), first.marks(chat));
+        QVERIFY(second.summary(chat) == first.summary(chat));
+        QCOMPARE(second.summary(chat).reactions, 2);
+        QCOMPARE(second.summary(chat).emoji, QStringLiteral("🔥"));
+        QCOMPARE(second.summary(chat).reactionTarget, QStringLiteral("e0"));
+        QCOMPARE(second.summary(chat).mentions, 1);
+        QVERIFY(second.summary(other).isEmpty());
+        second.clear(chat);
+        history->sync();
+    }
+
+    ChatBadgeBook large(history.get());
+    for (int message = 0; message < 10000; ++message) {
+        if (message % 20 == 7) {
+            large.addMention(chat, QStringLiteral("m%1").arg(message), 1000LL * message,
+                             QStringLiteral("a"));
+        }
+    }
+    history->sync();
+    QElapsedTimer took;
+    took.start();
+    ChatBadgeBook again(history.get());
+    const qint64 reading = took.elapsed();
+    QCOMPARE(again.summary(chat).mentions, 500);
+    QCOMPARE(again.summary(chat).mentionTarget, QStringLiteral("m7"));
+    QVERIFY2(reading < 2000, qPrintable(QStringLiteral("%1 ms to read them back").arg(reading)));
 }
 
 /**

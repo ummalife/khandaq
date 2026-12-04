@@ -34,6 +34,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airattachments.h"
+#include "src/model/air/airchatbadges.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airownsent.h"
 #include "src/model/air/airreplytarget.h"
@@ -534,6 +535,27 @@ public:
     void noteOwnGroupKey(const QByteArray& chatId, const ToxPk& key);
     /** KHANDAQ (inbox #74): the keys noteOwnGroupKey kept, by chat id, the oldest first. */
     QHash<QByteArray, QVector<QByteArray>> ownGroupKeys();
+    /** KHANDAQ (task 19 B, 03.12.2026): a mark of a chat as the history keeps it (schema 17). */
+    struct KeptBadge
+    {
+        /** The key of the chat (ChatId::toString), as its entries are keyed. */
+        QString chatKey;
+        Air::BadgeMark mark;
+    };
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the new reactions and unread mentions of every chat
+     * (DESIGN-chatlist-badges.md §6), in the order they were written, the oldest first: one query
+     * at the start, over a table of their own.
+     */
+    QVector<KeptBadge> badgeMarks();
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): what changed in the marks of the chat of chatKey, gone
+     * first, then added (a mark of the same message, kind and key replaced): one transaction, off
+     * this thread, one indexed row each. The table refers to no chat: clearHistory, a leave and
+     * a deletion of the chat take theirs through here.
+     */
+    void writeBadgeMarks(const QString& chatKey, const QVector<Air::BadgeMark>& gone,
+                         const QVector<Air::BadgeMark>& added);
     /**
      * KHANDAQ (inbox #74): an entry of the ledger of the texts we sent (Air::OwnSentText), in place
      * of the one of the group with its message id, if any. The newest Air::ownSentTextsPerGroup of

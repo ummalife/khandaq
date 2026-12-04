@@ -34,6 +34,8 @@
 #include <QTextLayout>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+
 namespace {
 
 const QString aminaKey =
@@ -151,6 +153,7 @@ private slots:
     void aLineGoneLeavesTheTree();
     void theViewportIsFoundWhateverItIsCalled();
     void aRefreshThatMovesNothingPaintsOnce();
+    void aNewReactionIsADiscBeforeTheMentionAndTheCount();
 };
 
 void TestAirListView::theCommandLineNeverPressesACard()
@@ -603,6 +606,79 @@ void TestAirListView::aRefreshThatMovesNothingPaintsOnce()
     list.setSnapshot(cardsOverAConversation(), QString());
     QTest::qWait(AirStyle::instance().duration(AirTokens::Motion::layout) + 200);
     QVERIFY2(count.paints <= 2, qPrintable(QStringLiteral("%1 paints").arg(count.paints)));
+}
+
+/**
+ * KHANDAQ (task 19 B, 03.12.2026): a chat with new reactions to our messages wears a disc in the tint
+ * of our bubbles (DESIGN-chatlist-badges.md §3), before its @ and its unread count from the start
+ * edge, at the end of the row in either direction; a chat without any wears none.
+ */
+void TestAirListView::aNewReactionIsADiscBeforeTheMentionAndTheCount()
+{
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        AirListView list;
+        list.setLayoutDirection(direction);
+        list.resize(352, 400);
+        list.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&list));
+        Air::Entry marked = contact(QStringLiteral("f:") + aminaKey, QStringLiteral("Amina"));
+        marked.preview = QStringLiteral("See you at six");
+        marked.reactionCount = 2;
+        marked.reactionEmoji = QStringLiteral("❤️");
+        marked.mentionCount = 1;
+        marked.mentioned = true;
+        marked.unreadCount = 3;
+        marked.activity = 2000;
+        Air::Entry plain = contact(QStringLiteral("f:") + omarKey, QStringLiteral("Omar Haddad"));
+        plain.preview = QStringLiteral("Fine");
+        plain.unreadCount = 3;
+        plain.activity = 1000;
+        list.setSnapshot(Air::build({marked, plain}, {}, {}, Air::Filter::All, QString()),
+                         QString());
+        QTest::qWait(1500);
+
+        const QImage image = list.viewport()->grab().toImage();
+        const QColor disc = AirStyle::instance().color(AirTokens::Color::BubbleOwn);
+        const QColor ink = AirStyle::instance().color(AirTokens::Color::Ink);
+        int discPixels = 0;
+        int left = image.width();
+        int right = -1;
+        int top = image.height();
+        int bottom = -1;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                if (image.pixelColor(x, y) == disc) {
+                    ++discPixels;
+                    left = std::min(left, x);
+                    right = std::max(right, x);
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+            }
+        }
+        const QString where = direction == Qt::LeftToRight ? QStringLiteral("left to right")
+                                                           : QStringLiteral("right to left");
+        QVERIFY2(discPixels > 40, qPrintable(where));
+        // One disc of a badge's size, in the first row only.
+        QVERIFY2(right - left < AirTokens::Size::badge + 2, qPrintable(where));
+        QVERIFY2(bottom - top < AirTokens::Size::badge + 2, qPrintable(where));
+        // At the end of the row, with the @ and the count after it towards the end edge.
+        int inkAfter = 0;
+        for (int y = top; y <= bottom; ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const bool after = direction == Qt::LeftToRight ? x > right : x < left;
+                if (after && image.pixelColor(x, y) == ink) {
+                    ++inkAfter;
+                }
+            }
+        }
+        if (direction == Qt::LeftToRight) {
+            QVERIFY2(left > image.width() / 2, qPrintable(where));
+        } else {
+            QVERIFY2(right < image.width() / 2, qPrintable(where));
+        }
+        QVERIFY2(inkAfter > 40, qPrintable(where));
+    }
 }
 
 int main(int argc, char* argv[])

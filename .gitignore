@@ -167,6 +167,9 @@ docs/**
 # KHANDAQ (inbox #137): the history a new member of a group gets when its founder allows it, with tools/history/
 # (vectors and the reference); it travels with the code, like the other contracts.
 !docs/DESIGN-history-new-members.md
+# KHANDAQ (chat list badges, task 19 B): new reactions and unread mentions on the chat list in every client, with
+# tools/chatlist-badges/ (vectors and the reference); it travels with the code, like the spaces contract.
+!docs/DESIGN-chatlist-badges.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

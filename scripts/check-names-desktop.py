@@ -139,6 +139,7 @@ TOOLTIPS_REVIEWED = {
     ("src/widget/loginscreen.cpp", "hint"): "AirStrings",
     ("src/widget/loginscreen.cpp", "words(Text::StartBack)"): "AirStrings",
     ("src/widget/tool/chatquotepreview.cpp", "cancel"): "AirStrings",
+    ("src/chatlog/chatbadgejump.cpp", "words"): "AirStrings: NextMention / NextReaction and a count",
     ("src/chatlog/chatwidget.cpp", "name"): "AirStrings: ReplyTrailBack / ReplyTrailLatest",
     ("src/chatlog/content/text.cpp", "extractImgTooltip(cursorFromPos(event->scenePos(), false))"):
         "the code of an emoticon in a message, from the message HTML the chat log builds escaped",

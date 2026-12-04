@@ -401,7 +401,9 @@ bool Entry::operator==(const Entry& other) const
            && activity == other.activity && transitCount == other.transitCount
            && unreadCount == other.unreadCount && isFavorite == other.isFavorite
            && pinned == other.pinned && pinIndex == other.pinIndex && mentioned == other.mentioned
-           && photoKey == other.photoKey && tone == other.tone;
+           && mentionCount == other.mentionCount && reactionCount == other.reactionCount
+           && reactionEmoji == other.reactionEmoji && photoKey == other.photoKey
+           && tone == other.tone;
 }
 
 bool Entry::operator!=(const Entry& other) const

@@ -27,8 +27,10 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airabsence.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/chatbadgebook.h"
 #include "src/model/chatlogitem.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -350,6 +352,7 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
         entry.lastDelivery = Air::Delivery::None;
     }
     entry.unreadCount = unreadFor(entry.id, frnd.getEventFlag());
+    showBadges(entry, key);
     return entry;
 }
 
@@ -388,8 +391,10 @@ Air::Entry AirSource::groupEntry(Group& group, const IChatLog* log, const QSet<Q
         entry.previewStyle = Air::PreviewStyle::Hint;
     }
     showDraft(entry);
-    entry.mentioned = group.getMentionedFlag();
     entry.unreadCount = unreadFor(entry.id, group.getEventFlag());
+    // KHANDAQ (task 19 B, 03.12.2026): the @ by our key until the message is seen, kept across
+    // starts (ChatBadgeBook), where it was a flag of this run that a match by name set too.
+    showBadges(entry, key);
     return entry;
 }
 
@@ -577,6 +582,40 @@ Air::Delivery AirSource::ownTextDelivery(const IChatLog& log, size_t index, bool
         return Air::Delivery::Delivered;
     }
     return Air::Delivery::None;
+}
+
+void AirSource::setBadges(ChatBadgeBook* book)
+{
+    if (badges) {
+        disconnect(badges, nullptr, this, nullptr);
+    }
+    badges = book;
+    if (badges) {
+        connect(badges, &ChatBadgeBook::changed, this, &AirSource::changed);
+    }
+    emit changed();
+}
+
+bool AirSource::unreadAt(const QString& entryId, qint64 messageMs) const
+{
+    if (unread.value(entryId, 0) <= 0) {
+        return false;
+    }
+    const QDateTime since = unreadSince.value(entryId);
+    return !since.isValid()
+           || messageMs >= since.toMSecsSinceEpoch() - Air::absenceSlackMs;
+}
+
+void AirSource::showBadges(Air::Entry& entry, const QString& chatKey) const
+{
+    if (!badges) {
+        return;
+    }
+    const Air::BadgeSummary& summary = badges->summary(chatKey);
+    entry.mentionCount = summary.mentions;
+    entry.mentioned = summary.mentions > 0;
+    entry.reactionCount = summary.reactions;
+    entry.reactionEmoji = summary.emoji;
 }
 
 void AirSource::setLocal(AirLocal* local_)

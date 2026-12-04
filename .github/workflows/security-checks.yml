@@ -258,6 +258,8 @@ jobs:
         run: python3 -I tools/history/build_new_member_history_vectors.py --check
       - name: Unread line vectors match their reference and name tests that exist (design/DESIGN.md)
         run: python3 -I tools/absence/build_absence_vectors.py --check
+      - name: Chat list badge vectors match their reference and name tests that exist (docs/DESIGN-chatlist-badges.md)
+        run: python3 -I tools/chatlist-badges/build_badge_vectors.py --check
       - name: Reply vectors match their reference and name tests that exist (design/DESIGN.md)
         run: python3 -I tools/replies/build_reply_vectors.py --check
       - name: Forward vectors match their reference and name tests that exist (design/DESIGN.md)

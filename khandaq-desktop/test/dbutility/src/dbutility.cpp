@@ -276,6 +276,26 @@ withOwnSentTexts(std::vector<DbUtility::SqliteMasterEntry> schema)
 const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema16 =
     withOwnSentTexts(DbUtility::schema15);
 
+namespace {
+/**
+ * KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages and the unread mentions of us,
+ * kept by schema 17 in a table of their own (docs/DESIGN-chatlist-badges.md §6).
+ */
+std::vector<DbUtility::SqliteMasterEntry>
+withChatBadges(std::vector<DbUtility::SqliteMasterEntry> schema)
+{
+    schema.push_back({"chat_badges",
+                      "CREATE TABLE chat_badges (id INTEGER PRIMARY KEY, chat_key BLOB NOT NULL, "
+                      "entry_key BLOB NOT NULL, kind INTEGER NOT NULL, actor BLOB NOT NULL, "
+                      "emoji BLOB NOT NULL, message_ms INTEGER NOT NULL, "
+                      "UNIQUE (chat_key, entry_key, kind, actor))"});
+    return schema;
+}
+} // namespace
+
+const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema17 =
+    withChatBadges(DbUtility::schema16);
+
 void DbUtility::createSchemaAtVersion(std::shared_ptr<RawDatabase> db, const std::vector<DbUtility::SqliteMasterEntry>& schema)
 {
     QVector<RawDatabase::Query> queries;

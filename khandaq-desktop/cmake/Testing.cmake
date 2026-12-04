@@ -139,6 +139,10 @@ endif()
 set(KHANDAQ_ABSENCE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/absence/absence_vectors.json")
 auto_test(model airabsence "" "")
 target_compile_definitions(test_airabsence PRIVATE KHANDAQ_ABSENCE_VECTORS="${KHANDAQ_ABSENCE_VECTORS}")
+# KHANDAQ (task 19 B, 03.12.2026): the marks of the chat list, against the vectors the clients share.
+set(KHANDAQ_BADGE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/chatlist-badges/badge_vectors.json")
+auto_test(model chatbadges "" "")
+target_compile_definitions(test_chatbadges PRIVATE KHANDAQ_BADGE_VECTORS="${KHANDAQ_BADGE_VECTORS}")
 # KHANDAQ (30.11.2026): media albums, on the vectors of media_album_vectors.py.
 auto_test(model airalbum "" "")
 auto_test(model aircallstage "" "")
@@ -334,6 +338,8 @@ auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction, and what is seen.
+auto_test(widget chatbadgejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (voice knob, 29.11.2026): the knob of a voice note in the transcript drags, not selects.
 auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (parity MSG-14, 02.12.2026): Attachments over a transcript: one player, and a file that

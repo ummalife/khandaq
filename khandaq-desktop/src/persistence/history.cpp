@@ -1917,6 +1917,60 @@ QHash<QByteArray, QVector<QByteArray>> History::ownGroupKeys()
     return keys;
 }
 
+QVector<History::KeptBadge> History::badgeMarks()
+{
+    QVector<KeptBadge> kept;
+    if (historyAccessBlocked()) {
+        return kept;
+    }
+    db->execNow(RawDatabase::Query(
+        QStringLiteral("SELECT chat_key, entry_key, kind, actor, emoji, message_ms "
+                       "FROM chat_badges ORDER BY id;"),
+        [&kept](const QVector<QVariant>& row) {
+            const int kind = row[2].toInt();
+            if (kind != static_cast<int>(Air::BadgeKind::Reaction)
+                && kind != static_cast<int>(Air::BadgeKind::Mention)) {
+                return;
+            }
+            KeptBadge badge;
+            badge.chatKey = QString::fromUtf8(row[0].toByteArray());
+            badge.mark.kind = static_cast<Air::BadgeKind>(kind);
+            badge.mark.entryKey = QString::fromUtf8(row[1].toByteArray());
+            badge.mark.actor = QString::fromUtf8(row[3].toByteArray());
+            badge.mark.emoji = QString::fromUtf8(row[4].toByteArray());
+            badge.mark.messageMs = row[5].toLongLong();
+            kept.append(badge);
+        }));
+    return kept;
+}
+
+void History::writeBadgeMarks(const QString& chatKey, const QVector<Air::BadgeMark>& gone,
+                              const QVector<Air::BadgeMark>& added)
+{
+    if (historyAccessBlocked() || chatKey.isEmpty() || (gone.isEmpty() && added.isEmpty())) {
+        return;
+    }
+    const QByteArray chat = chatKey.toUtf8();
+    QVector<RawDatabase::Query> queries;
+    for (const Air::BadgeMark& mark : gone) {
+        queries += RawDatabase::Query(
+            QStringLiteral("DELETE FROM chat_badges WHERE chat_key = ? AND entry_key = ? "
+                           "AND kind = %1 AND actor = ?;")
+                .arg(static_cast<int>(mark.kind)),
+            {chat, mark.entryKey.toUtf8(), mark.actor.toUtf8()});
+    }
+    for (const Air::BadgeMark& mark : added) {
+        queries += RawDatabase::Query(
+            QStringLiteral("INSERT OR REPLACE INTO chat_badges "
+                           "(chat_key, entry_key, kind, actor, emoji, message_ms) "
+                           "VALUES (?, ?, %1, ?, ?, %2);")
+                .arg(static_cast<int>(mark.kind))
+                .arg(mark.messageMs),
+            {chat, mark.entryKey.toUtf8(), mark.actor.toUtf8(), mark.emoji.toUtf8()});
+    }
+    db->execLater(queries);
+}
+
 void History::addOwnSentText(const Air::OwnSentText& entry)
 {
     if (historyAccessBlocked() || !entry.isValid()) {

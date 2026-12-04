@@ -29,7 +29,11 @@
 #include <QHash>
 #include <QPair>
 #include <QSet>
+#include <QStringList>
 
+#include <functional>
+
+class ChatBadgeBook;
 class Settings;
 class FriendList;
 class GroupList;
@@ -207,6 +211,15 @@ public:
      * path too (History::laterFileGoesTo): what is there may be that one.
      */
     bool laterFileGoesTo(const ToxFile& file) const;
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): where the new reactions to our messages and the unread
+     * mentions of us in this chat are kept (docs/DESIGN-chatlist-badges.md): groupSelfKey gives
+     * the key a group knows us by now, which a mention or the head of a reply names us by;
+     * unseenAt whether a message of that time (ms) still counts as unread here, for an edit that
+     * names us (Air::mentionAfterEdit). Null: nothing is kept.
+     */
+    void setBadgeBook(ChatBadgeBook* book, std::function<ToxPk()> groupSelfKey,
+                      std::function<bool(qint64)> unseenAt);
 
 signals:
     /** A message joined the queue, left it, or failed. */
@@ -326,6 +339,16 @@ private:
      */
     UnloadedEntry findUnloaded(const ToxPk& sender, const Air::MessageEffect& effect,
                                const ToxPk& selfKey) const;
+    /** KHANDAQ (task 19 B, 03.12.2026): our keys a mention or a reply names us by in this group. */
+    QStringList ourBadgeKeys() const;
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): a text of a member that joined the conversation, live or
+     * relayed: an unread mention of us when it names our key (Air::mentionsUs).
+     */
+    void noteMention(const ToxPk& author, const Message& message);
+    /** KHANDAQ (task 19 B, 03.12.2026): what an applied effect does to the marks of the chat. */
+    void noteEffect(const ToxPk& sender, const Air::MessageEffect& effect,
+                    const SessionChatLog::EffectResult& result, const ToxPk& selfKey);
     /**
      * KHANDAQ (01.12.2026): whether the history keeps a text of author with the id the group gave
      * it (wireId), kept since sinceMs, that a copy relayed from the history of the group must not
@@ -455,6 +478,10 @@ private:
     /** KHANDAQ (parity GRP-06): systemMessageCount, read once; -1 until it is. */
     mutable int systemCount = -1;
     Air::EntryMarksStore* entryStore = nullptr;
+    /** KHANDAQ (task 19 B, 03.12.2026): setBadgeBook. */
+    ChatBadgeBook* badgeBook = nullptr;
+    std::function<ToxPk()> badgeSelfKey;
+    std::function<bool(qint64)> badgeUnseenAt;
     /** A conversation between two people, not a group. */
     bool friendChat = false;
     /**

@@ -1,0 +1,1810 @@
+{
+ "rule": "docs/DESIGN-chatlist-badges.md",
+ "me": "K_ME",
+ "countCap": 99,
+ "flagOrder": [
+  "transit",
+  "reaction",
+  "mention",
+  "unread",
+  "pin"
+ ],
+ "cases": {
+  "chat": [
+   {
+    "name": "r1",
+    "says": "Their reaction to our message is new until that message is seen.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 1,
+      "messages": 1,
+      "emoji": "❤️",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r2",
+    "says": "Our own reaction is never new, nor theirs to their own message.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_ME",
+      "emoji": "👍"
+     },
+     {
+      "do": "react",
+      "msg": "m2",
+      "by": "K_A",
+      "emoji": "👍"
+     },
+     {
+      "do": "react",
+      "msg": "m2",
+      "by": "K_ME",
+      "emoji": "❤️"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r3",
+    "says": "Seen, the reacted message gives its new reactions up.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "seen",
+      "msg": "m1"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r4",
+    "says": "Several: the count is of reactions, the emoji is the newest, a tap goes to the first message in the log.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m3",
+      "by": "K_A",
+      "emoji": "👍"
+     },
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_B",
+      "emoji": "❤️"
+     },
+     {
+      "do": "react",
+      "msg": "m3",
+      "by": "K_B",
+      "emoji": "😂"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 3,
+      "messages": 2,
+      "emoji": "😂",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r5",
+    "says": "A reaction taken back before it was seen goes; the badge goes with the last one.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "unreact",
+      "msg": "m1",
+      "by": "K_A"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r6",
+    "says": "A reaction changed before it was seen is one new reaction, the new emoji.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "👍"
+     },
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 1,
+      "messages": 1,
+      "emoji": "❤️",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r7",
+    "says": "A reaction taken back after it was seen changes nothing.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "seen",
+      "msg": "m1"
+     },
+     {
+      "do": "unreact",
+      "msg": "m1",
+      "by": "K_A"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r8",
+    "says": "A reaction the message already holds is no new one when it comes again: a history sync, a packet sent twice, a restart.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME",
+      "reactions": {
+       "K_A": "❤️"
+      }
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r9",
+    "says": "A reaction to a message this device does not hold counts nothing.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m9",
+      "by": "K_A",
+      "emoji": "❤️"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r10",
+    "says": "A blocked person and a member whose messages are hidden here count nothing; blocking takes back what they had.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_H",
+      "emoji": "👍"
+     },
+     {
+      "do": "block",
+      "key": "K_A"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    },
+    "hidden": [
+     "K_H"
+    ]
+   },
+   {
+    "name": "r11",
+    "says": "Two members on one message are two new reactions on one message.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_B",
+      "emoji": "👍"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 2,
+      "messages": 1,
+      "emoji": "👍",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r15",
+    "says": "A reaction changed after the first was seen is new again; one taken back and given again too.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "👍"
+     },
+     {
+      "do": "seen",
+      "msg": "m1"
+     },
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "react",
+      "msg": "m3",
+      "by": "K_A",
+      "emoji": "👍"
+     },
+     {
+      "do": "seen",
+      "msg": "m3"
+     },
+     {
+      "do": "unreact",
+      "msg": "m3",
+      "by": "K_A"
+     },
+     {
+      "do": "react",
+      "msg": "m3",
+      "by": "K_A",
+      "emoji": "👍"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 2,
+      "messages": 2,
+      "emoji": "👍",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r12",
+    "says": "Our message deleted takes its new reactions with it.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "react",
+      "msg": "m3",
+      "by": "K_A",
+      "emoji": "👍"
+     },
+     {
+      "do": "delete",
+      "msg": "m1"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 1,
+      "messages": 1,
+      "emoji": "👍",
+      "target": "m3"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r13",
+    "says": "Clearing the history clears both badges.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "clearHistory"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r16",
+    "says": "Mark all as read of one button clears its own badge only.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m5",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "markMentionsRead"
+     },
+     {
+      "do": "react",
+      "msg": "m3",
+      "by": "K_B",
+      "emoji": "👍"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 2,
+      "messages": 2,
+      "emoji": "👍",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "r17",
+    "says": "The same for the reactions; a mention that comes after counts.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "markReactionsSeen"
+     },
+     {
+      "do": "message",
+      "id": "m5",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 2,
+      "target": "m4"
+     }
+    }
+   },
+   {
+    "name": "r14",
+    "says": "Reactions that the messages held when this version came are not new.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME",
+      "reactions": {
+       "K_A": "❤️",
+       "K_B": "👍"
+      }
+     }
+    ],
+    "events": [],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "m1",
+    "says": "A message that names us by our key in this group is an unread mention until it is seen.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_B",
+       "K_ME"
+      ]
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 1,
+      "target": "m4"
+     }
+    }
+   },
+   {
+    "name": "m2",
+    "says": "A name in the words without our key in the block is no mention.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_B"
+      ],
+      "text": "@Me hello"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "m3",
+    "says": "Seen, the mention goes; several go one by one, the first in the log first.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m5",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m6",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "seen",
+      "msg": "m4"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 2,
+      "target": "m5"
+     }
+    }
+   },
+   {
+    "name": "m4",
+    "says": "Our own message naming us, a private message and a message of a blocked or hidden member are no mention.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_ME",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m5",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ],
+      "private": true
+     },
+     {
+      "do": "message",
+      "id": "m6",
+      "author": "K_X",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m7",
+      "author": "K_H",
+      "mentions": [
+       "K_ME"
+      ]
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    },
+    "blocked": [
+     "K_X"
+    ],
+    "hidden": [
+     "K_H"
+    ]
+   },
+   {
+    "name": "m5",
+    "says": "A reply to our message is a mention of us.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "replyTo": "K_ME"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 1,
+      "target": "m4"
+     }
+    }
+   },
+   {
+    "name": "m6",
+    "says": "A mention that a history sync brings counts, in its place in the log, once.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ],
+      "at": 1
+     },
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ],
+      "at": 1
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 1,
+      "target": "m4"
+     }
+    }
+   },
+   {
+    "name": "m7",
+    "says": "An edit that takes us out of the block takes the mention back; one that puts us in an unseen message makes one; one in a message seen already does not.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     },
+     {
+      "id": "m5",
+      "author": "K_B"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "edit",
+      "msg": "m4",
+      "mentions": []
+     },
+     {
+      "do": "message",
+      "id": "m6",
+      "author": "K_A",
+      "mentions": []
+     },
+     {
+      "do": "edit",
+      "msg": "m6",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "edit",
+      "msg": "m5",
+      "mentions": [
+       "K_ME"
+      ]
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 1,
+      "target": "m6"
+     }
+    }
+   },
+   {
+    "name": "m8",
+    "says": "The mention deleted for everyone goes.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "delete",
+      "msg": "m4"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "m9",
+    "says": "Between two people nothing is a mention.",
+    "kind": "person",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m5",
+      "author": "K_A",
+      "replyTo": "K_ME"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 0,
+      "target": null
+     }
+    }
+   },
+   {
+    "name": "m11",
+    "says": "The first in the log leads, not the first to come: a history sync puts an older mention above one that came live.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     },
+     {
+      "id": "m3",
+      "author": "K_ME"
+     }
+    ],
+    "events": [
+     {
+      "do": "message",
+      "id": "m5",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ],
+      "at": 1
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 0,
+      "messages": 0,
+      "emoji": null,
+      "target": null
+     },
+     "mentions": {
+      "count": 2,
+      "target": "m4"
+     }
+    }
+   },
+   {
+    "name": "m10",
+    "says": "Both at once, and seen together when one message has both.",
+    "kind": "group",
+    "me": "K_ME",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "K_ME"
+     },
+     {
+      "id": "m2",
+      "author": "K_A"
+     }
+    ],
+    "events": [
+     {
+      "do": "react",
+      "msg": "m1",
+      "by": "K_A",
+      "emoji": "❤️"
+     },
+     {
+      "do": "message",
+      "id": "m3",
+      "author": "K_A",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "message",
+      "id": "m4",
+      "author": "K_B",
+      "mentions": [
+       "K_ME"
+      ]
+     },
+     {
+      "do": "seen",
+      "msg": "m3"
+     }
+    ],
+    "expect": {
+     "reactions": {
+      "count": 1,
+      "messages": 1,
+      "emoji": "❤️",
+      "target": "m1"
+     },
+     "mentions": {
+      "count": 1,
+      "target": "m4"
+     }
+    }
+   }
+  ],
+  "seen": [
+   {
+    "name": "s1",
+    "says": "A row whole in the log is seen.",
+    "row": [
+     100,
+     160
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": true,
+    "expect": true
+   },
+   {
+    "name": "s2",
+    "says": "Half of a row is enough.",
+    "row": [
+     570,
+     630
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": true,
+    "expect": true
+   },
+   {
+    "name": "s3",
+    "says": "Less than half of it is not.",
+    "row": [
+     571,
+     631
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": true,
+    "expect": false
+   },
+   {
+    "name": "s4",
+    "says": "A row taller than the log is seen when it fills half of the log.",
+    "row": [
+     -300,
+     1500
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": true,
+    "expect": true
+   },
+   {
+    "name": "s5",
+    "says": "A tall row that shows only its top edge is not.",
+    "row": [
+     301,
+     1500
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": true,
+    "expect": false
+   },
+   {
+    "name": "s6",
+    "says": "Nothing is seen while the conversation is off the screen (MSG-16).",
+    "row": [
+     100,
+     160
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": false,
+    "expect": false
+   },
+   {
+    "name": "s7",
+    "says": "A row out of the log is not seen.",
+    "row": [
+     700,
+     760
+    ],
+    "view": [
+     0,
+     600
+    ],
+    "onScreen": true,
+    "expect": false
+   }
+  ],
+  "flags": [
+   {
+    "name": "f1",
+    "says": "Nothing: no marks.",
+    "row": {},
+    "expect": []
+   },
+   {
+    "name": "f2",
+    "says": "The mention stands next to the unread count, before it.",
+    "row": {
+     "unread": 5,
+     "mentions": 1
+    },
+    "expect": [
+     "mention",
+     "unread"
+    ]
+   },
+   {
+    "name": "f3",
+    "says": "All of them, in their order.",
+    "row": {
+     "transit": 2,
+     "muted": true,
+     "reactions": 3,
+     "mentions": 2,
+     "unread": 7
+    },
+    "expect": [
+     "transit",
+     "reaction",
+     "mention",
+     "unread"
+    ]
+   },
+   {
+    "name": "f4",
+    "says": "A mention seen in part: the @ stays alone when the count is gone.",
+    "row": {
+     "mentions": 1
+    },
+    "expect": [
+     "mention"
+    ]
+   },
+   {
+    "name": "f5",
+    "says": "A new reaction without unread messages.",
+    "row": {
+     "reactions": 1
+    },
+    "expect": [
+     "reaction"
+    ]
+   },
+   {
+    "name": "f6",
+    "says": "A pinned chat shows its pin only where no badge stands.",
+    "row": {
+     "pinned": true
+    },
+    "expect": [
+     "pin"
+    ]
+   },
+   {
+    "name": "f7",
+    "says": "A badge takes the place of the pin.",
+    "row": {
+     "pinned": true,
+     "reactions": 1
+    },
+    "expect": [
+     "reaction"
+    ]
+   },
+   {
+    "name": "f9",
+    "says": "Messages in transit do not hide the pin; a badge does.",
+    "row": {
+     "pinned": true,
+     "transit": 1
+    },
+    "expect": [
+     "transit",
+     "pin"
+    ]
+   },
+   {
+    "name": "f8",
+    "says": "A muted chat keeps its badges.",
+    "row": {
+     "muted": true,
+     "mentions": 1,
+     "unread": 3
+    },
+    "expect": [
+     "mention",
+     "unread"
+    ]
+   }
+  ],
+  "open": [
+   {
+    "name": "o1",
+    "says": "Unread messages first: the unread line, as today; the jump buttons lead on.",
+    "row": {
+     "unread": 4,
+     "mentionTarget": "m4",
+     "reactionTarget": "m1"
+    },
+    "expect": {
+     "at": "unread"
+    }
+   },
+   {
+    "name": "o2",
+    "says": "Without unread messages, the first unread mention.",
+    "row": {
+     "mentionTarget": "m4",
+     "reactionTarget": "m1"
+    },
+    "expect": {
+     "at": "mention",
+     "msg": "m4"
+    }
+   },
+   {
+    "name": "o3",
+    "says": "Without them, the first message with a new reaction.",
+    "row": {
+     "reactionTarget": "m1"
+    },
+    "expect": {
+     "at": "reaction",
+     "msg": "m1"
+    }
+   },
+   {
+    "name": "o4",
+    "says": "Without any, the end of the log.",
+    "row": {},
+    "expect": {
+     "at": "end"
+    }
+   }
+  ],
+  "count": [
+   {
+    "count": 1,
+    "expect": "1"
+   },
+   {
+    "count": 9,
+    "expect": "9"
+   },
+   {
+    "count": 10,
+    "expect": "10"
+   },
+   {
+    "count": 99,
+    "expect": "99"
+   },
+   {
+    "count": 100,
+    "expect": "99+"
+   },
+   {
+    "count": 1000,
+    "expect": "99+"
+   }
+  ]
+ },
+ "glue": [
+  {
+   "name": "arrival",
+   "says": "Whatever brings a message or a reaction (live, a resend, a relay, the group's history sync, an edit, a deletion, a reaction to a message not loaded) reaches the marks through the client's own code, by key.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aGroupKeepsTheMarksOfOurKeyUntilTheyAreSeen",
+     "aReactionToOurTextNotLoadedIsToldAndKeptInAGroup",
+     "aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "store",
+   "says": "The marks are written with the history of the device and read back at the start as they were; the step of the database adds an empty table, so nothing is backfilled.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "theMarksOfTheChatListComeBackAfterARestart",
+     "test16to17"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "row",
+   "says": "The row draws the marks in their order in both directions and says them with their counts.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aNewReactionIsADiscBeforeTheMentionAndTheCount",
+     "aScreenReaderHearsWhatARowShows"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "seen",
+   "says": "An entry with a mark that stands seen on the screen leaves the marks; a conversation off the screen sees nothing.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "anEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays",
+     "aConversationNotInFrontSeesNothing"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "buttons",
+   "says": "The jump buttons go to the first of their kind and count down, stand in their order, hide in Select, and Mark all as read takes one kind; a mark whose message is gone goes.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "theButtonsGoToTheFirstOfTheirKindAndCountDown",
+     "theReactionButtonStandsOverTheAtButtonAndBothHideInSelect",
+     "markAllReadTakesItsKindAlone",
+     "aMarkWhoseMessageIsGoneLeavesTheButton"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "open",
+   "says": "A chat opened from its row with nothing unread stands at its first mention, else at its first reaction.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aChatOpenedWithNothingUnreadStandsAtItsFirstMention"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "performance",
+   "says": "A large group (10 000 messages, 500 unread mentions) counts from its marks alone, and the row reads its summary from memory.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aLargeGroupCountsFromItsMarksAlone",
+     "theMarksOfTheChatListComeBackAfterARestart"
+    ],
+    "ios": []
+   }
+  }
+ ],
+ "testFiles": {
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatBadgesTest.java"
+  ],
+  "desktop": [
+   "khandaq-desktop/test/model/chatbadges_test.cpp",
+   "khandaq-desktop/test/model/chathistory_test.cpp",
+   "khandaq-desktop/test/model/airmodel_test.cpp",
+   "khandaq-desktop/test/persistence/dbschema_test.cpp",
+   "khandaq-desktop/test/widget/airlistview_test.cpp",
+   "khandaq-desktop/test/widget/chatbadgejump_test.cpp"
+  ],
+  "ios": [
+   "khandaq-ios/AntidoteTests/ChatBadgesTests.swift"
+  ]
+ }
+}

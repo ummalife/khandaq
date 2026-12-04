@@ -20,6 +20,7 @@
 #include "airlistview.h"
 
 #include "src/model/names/namerules.h"
+#include "src/persistence/smileypack.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -1420,7 +1421,7 @@ void AirListView::paintTile(QPainter& painter, const QRect& tile, const QString&
 int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QRect& area) const
 {
     // Laid out from the end of the line backwards: unread (or the pin) at the very end, then @,
-    // then transit.
+    // then a new reaction, then transit (Air::rowFlags, DESIGN-chatlist-badges.md §3).
     int end = area.right() + 1;
     const int centre = area.top() + area.height() / 2;
     const int badge = Size::badge;
@@ -1437,7 +1438,7 @@ int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QR
 
     // KHANDAQ (wave 1, 30.11.2026): a chat the person pinned, and Saved Messages pinned, wear the
     // pin at the very end, in the secondary ink, where the count of unread takes its place.
-    if (entry.showsPin() && entry.unreadCount <= 0 && !entry.mentioned) {
+    if (entry.showsPin() && entry.unreadCount <= 0 && !entry.mentioned && entry.reactionCount <= 0) {
         const QRect rect = place(Size::iconSmall);
         painter.drawPixmap(QPoint(rect.left(), rect.top() + (rect.height() - Size::iconSmall) / 2),
                            air().icon(QStringLiteral("pin"), air().color(Color::Ink2),
@@ -1461,6 +1462,20 @@ int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QR
         painter.setFont(captionStrong);
         painter.setPen(air().color(Color::Ink));
         painter.drawText(rect, Qt::AlignCenter, QStringLiteral("@"));
+    }
+    // KHANDAQ (task 19 B, 03.12.2026): a new reaction to a message of ours, a disc in the tint that
+    // says "ours" with the emoji of the newest; no number, and no red.
+    if (entry.reactionCount > 0 && !entry.reactionEmoji.isEmpty()) {
+        const QRect rect = place(badge);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(air().color(Color::BubbleOwn));
+        painter.drawEllipse(rect);
+        QFont emojiFont(SmileyPack::emojiFontFamily());
+        emojiFont.setPointSizeF(air().font(TextRole::Caption).pointSizeF());
+        painter.setFont(emojiFont);
+        // A colour glyph takes no pen; a font without one draws it in ink.
+        painter.setPen(air().color(Color::Ink));
+        painter.drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, entry.reactionEmoji);
     }
     if (entry.transitCount > 0) {
         const QString text =

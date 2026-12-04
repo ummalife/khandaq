@@ -26,6 +26,7 @@
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airownsent.h"
+#include "src/model/chatbadgebook.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/widget/form/chatform.h"
@@ -496,6 +497,7 @@ void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
     // KHANDAQ (inbox #76, 29.11.2026): a member's entry is named as their others are, by the name
     // they have in this group now; the session log names one nothing here knows.
     const QString authorName = currentAuthorName(sender);
+    noteMention(sender, message);
     if (Air::authorUnnamed(authorName, sender.toString())) {
         sessionChatLog.onMessageReceived(sender, message);
         return;
@@ -558,6 +560,7 @@ void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message, b
                                                   message.timestamp.toMSecsSinceEpoch()));
     }
 
+    noteMention(sender, message);
     sessionChatLog.onRelayedMessageReceived(sender, authorName, message, !authorProved);
     emit syncedMessageAdded(sender, message);
 }
@@ -928,6 +931,7 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
     if (result.change == Change::Deleted) {
         emit entryGone(result.timestamp);
     }
+    noteEffect(sender, effect, result, selfKey);
     // KHANDAQ (beta feedback 2026-11-22): a member who missed a deletion relays the message again
     // from the history of the group, after a restart too: the deletion is kept for that copy, and
     // one of a message not loaded here erases it in the history. Ours never comes back as theirs,
@@ -1003,6 +1007,11 @@ bool ChatHistory::deleteEntry(ChatLogIdx idx)
         return false;
     }
     emit entryGone(result.timestamp);
+    if (badgeBook) {
+        badgeBook->drop(chatKey(), isFile ? Air::fileEntryKey(chatKey(), result.file.resumeFileId)
+                                          : Air::textEntryKey(chatKey(), result.author.toString(),
+                                                              result.timestamp.toMSecsSinceEpoch()));
+    }
     if (!canUseHistory()) {
         return true;
     }
@@ -1042,6 +1051,9 @@ bool ChatHistory::clearHistory()
     sessionChatLog.hideAll();
     historyBase = sessionChatLog.getNextIdx();
     unheldNewestMs = 0;
+    if (badgeBook) {
+        badgeBook->clear(chatKey());
+    }
     emit cleared();
     return true;
 }
@@ -1234,6 +1246,9 @@ void ChatHistory::eraseUnloaded(const ToxPk& author, const Air::MessageEffect& e
     if (effect.anchor == Air::MessageEffect::Anchor::File) {
         // Only a file the author sent: nothing here checked who sent this one.
         history->eraseFileEntry(chatId, effect.anchorId, author);
+        if (badgeBook) {
+            badgeBook->drop(chatKey(), Air::fileEntryKey(chatKey(), effect.anchorId));
+        }
         return;
     }
     // The history keeps no id of a group's text; the entry store keeps those of the last texts of
@@ -1253,6 +1268,9 @@ void ChatHistory::eraseUnloaded(const ToxPk& author, const Air::MessageEffect& e
         entryStore->setEntryMarks(key, Air::EntryMarks());
         entryStore->setWireId(key, QByteArray());
         history->addDeletedTarget(chatId, author, kept.time);
+        if (badgeBook) {
+            badgeBook->drop(chatKey(), key);
+        }
         qDebug() << "A deletion in a group erased a text the conversation has not loaded";
         emit targetDeleted();
         return;
@@ -1391,6 +1409,109 @@ ChatHistory::UnloadedEntry ChatHistory::findUnloaded(const ToxPk& sender,
         }
     }
     return entry;
+}
+
+void ChatHistory::setBadgeBook(ChatBadgeBook* book, std::function<ToxPk()> groupSelfKey,
+                               std::function<bool(qint64)> unseenAt)
+{
+    badgeBook = book;
+    badgeSelfKey = std::move(groupSelfKey);
+    badgeUnseenAt = std::move(unseenAt);
+}
+
+QStringList ChatHistory::ourBadgeKeys() const
+{
+    const ToxPk key = badgeSelfKey ? badgeSelfKey() : ToxPk();
+    return key.isEmpty() ? QStringList() : QStringList{key.toString()};
+}
+
+void ChatHistory::noteMention(const ToxPk& author, const Message& message)
+{
+    if (!badgeBook || friendChat) {
+        return;
+    }
+    const QStringList ours = ourBadgeKeys();
+    Air::MentionFacts facts;
+    facts.group = true;
+    facts.ours = author == coreIdHandler.getSelfPublicKey() || ours.contains(author.toString());
+    // A blocked member's texts never reach the conversation (GroupMessageDispatcher), nor does a
+    // private message come this way (addPrivateEntry).
+    facts.keyListed = Air::keyListed(message.content, ours);
+    facts.repliesToUs = Air::repliesToUs(message.content, ours);
+    if (!Air::mentionsUs(facts)) {
+        return;
+    }
+    const qint64 timeMs = message.timestamp.toMSecsSinceEpoch();
+    badgeBook->addMention(chatKey(), Air::textEntryKey(chatKey(), author.toString(), timeMs),
+                         timeMs, Air::LocalStore::hashedKey(author.toString()));
+}
+
+void ChatHistory::noteEffect(const ToxPk& sender, const Air::MessageEffect& effect,
+                             const SessionChatLog::EffectResult& result, const ToxPk& selfKey)
+{
+    using Change = SessionChatLog::EffectResult::Change;
+    if (!badgeBook || result.change == Change::None) {
+        return;
+    }
+    const bool isFile = effect.anchor == Air::MessageEffect::Anchor::File;
+    const QString key =
+        isFile ? Air::fileEntryKey(chatKey(), result.file.resumeFileId)
+               : Air::textEntryKey(chatKey(), result.author.toString(),
+                                   result.timestamp.toMSecsSinceEpoch());
+    switch (result.change) {
+    case Change::Deleted:
+        badgeBook->drop(chatKey(), key);
+        return;
+    case Change::Reacted: {
+        // A blocked key or a member whose messages are hidden here changes nothing
+        // (Widget::onFriendMessageEffect, Widget::onGroupMessageEffect).
+        const bool fromUs = sender == coreIdHandler.getSelfPublicKey()
+                            || (!selfKey.isEmpty() && sender == selfKey);
+        const QString actor = Air::LocalStore::hashedKey(sender.toString());
+        const QString emoji = result.marks.emojiOf(actor);
+        if (result.reactedToOwn && Air::reactionCounts(true, fromUs, false)) {
+            // An emoji of theirs that is new on a message of ours (r1, r6, r15).
+            badgeBook->setReaction(chatKey(), key, result.timestamp.toMSecsSinceEpoch(), actor,
+                                   emoji);
+        } else if (emoji.isEmpty()) {
+            // Taken back: the new one goes, if it was not seen yet (r5, r7).
+            badgeBook->setReaction(chatKey(), key, result.timestamp.toMSecsSinceEpoch(), actor,
+                                   QString());
+        }
+        // The same emoji again (a copy, a resend, a newer time of a group packet) is no new one
+        // (r8).
+        return;
+    }
+    case Change::Edited: {
+        if (friendChat) {
+            return;
+        }
+        const QStringList ours = ourBadgeKeys();
+        Air::MentionFacts facts;
+        facts.group = true;
+        facts.ours = result.author == coreIdHandler.getSelfPublicKey()
+                     || ours.contains(result.author.toString());
+        facts.keyListed = Air::keyListed(effect.text, ours);
+        facts.repliesToUs = Air::repliesToUs(effect.text, ours);
+        const qint64 timeMs = result.timestamp.toMSecsSinceEpoch();
+        const bool unseen = badgeUnseenAt && badgeUnseenAt(timeMs);
+        switch (Air::mentionAfterEdit(badgeBook->holdsMention(chatKey(), key), unseen,
+                                      Air::mentionsUs(facts))) {
+        case Air::MentionEdit::Add:
+            badgeBook->addMention(chatKey(), key, timeMs,
+                                  Air::LocalStore::hashedKey(result.author.toString()));
+            break;
+        case Air::MentionEdit::Drop:
+            badgeBook->dropMention(chatKey(), key);
+            break;
+        case Air::MentionEdit::None:
+            break;
+        }
+        return;
+    }
+    case Change::None:
+        return;
+    }
 }
 
 QString ChatHistory::chatKey() const

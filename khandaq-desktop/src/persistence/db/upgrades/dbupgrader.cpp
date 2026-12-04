@@ -29,7 +29,7 @@
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 16;
+constexpr int SCHEMA_VERSION = 17;
 
 /**
  * @brief The tables of schema 12.
@@ -169,6 +169,28 @@ QVector<RawDatabase::Query> ownSentSchema()
     queries += RawDatabase::Query(QStringLiteral("CREATE TABLE own_sent_groups (chat_id BLOB "
                                                  "PRIMARY KEY, "
                                                  "last_entry INTEGER NOT NULL);"));
+    return queries;
+}
+
+/**
+ * @brief KHANDAQ (task 19 B, 03.12.2026): what schema 17 adds to schema 16, for a new database and
+ * an upgrade alike: chat_badges, the new reactions to our messages and the unread mentions of us
+ * (docs/DESIGN-chatlist-badges.md §6), one row per mark, by the key of its chat, the key its
+ * message's marks are kept under (Air::textEntryKey, Air::fileEntryKey), its kind and the hashed
+ * key of who brought it (the UNIQUE constraint gives the index a change uses), with the emoji of a
+ * reaction and the time of the message. It refers to no other table; nothing else is touched.
+ */
+QVector<RawDatabase::Query> chatBadgesSchema()
+{
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(QStringLiteral("CREATE TABLE chat_badges (id INTEGER PRIMARY KEY, "
+                                                 "chat_key BLOB NOT NULL, "
+                                                 "entry_key BLOB NOT NULL, "
+                                                 "kind INTEGER NOT NULL, "
+                                                 "actor BLOB NOT NULL, "
+                                                 "emoji BLOB NOT NULL, "
+                                                 "message_ms INTEGER NOT NULL, "
+                                                 "UNIQUE (chat_key, entry_key, kind, actor));"));
     return queries;
 }
 
@@ -397,7 +419,8 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  dbSchema8to9,           dbSchema9to10,
                                                  DbTo11::dbSchema10to11, dbSchema11to12,
                                                  dbSchema12to13,         dbSchema13to14,
-                                                 dbSchema14to15,         dbSchema15to16};
+                                                 dbSchema14to15,         dbSchema15to16,
+                                                 dbSchema16to17};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -487,6 +510,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += deletedMessagesSchema();
     queries += notesEditedSchema();
     queries += ownSentSchema();
+    queries += chatBadgesSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -818,6 +842,13 @@ bool DbUpgrader::dbSchema15to16(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = ownSentSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 16;"));
+    return db.execNow(upgradeQueries);
+}
+
+bool DbUpgrader::dbSchema16to17(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = chatBadgesSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 17;"));
     return db.execNow(upgradeQueries);
 }
 

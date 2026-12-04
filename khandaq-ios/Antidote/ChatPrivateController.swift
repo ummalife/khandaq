@@ -2067,7 +2067,7 @@ private extension ChatPrivateController {
             return
         }
         navigationItem.leftItemsSupplementBackButton = true
-        navigationItem.leftBarButtonItems = [UIBarButtonItem(customView: titleView)]
+        navigationItem.leftBarButtonItems = [titleView.makeBarItem()]
     }
 
     @objc func titleViewTapped() {
@@ -4025,23 +4025,14 @@ extension ChatPrivateController {
         tableView?.reloadData()
     }
 
-    /// The header buttons: the icon button of the design system as a bar item.
+    /// The header buttons: the glyph of the design system as a plain bar item (AirBarItem, TF 143033), which a bar of
+    /// iOS 26 can move into its "⋯" menu.
     fileprivate func airBarButton(icon: String, label: String, identifier: String, action: Selector) -> UIBarButtonItem {
-        let button = AirIconButton(icon: icon, label: label)
-        button.accessibilityIdentifier = identifier
-        button.addTarget(self, action: action, for: .touchUpInside)
-        let item = UIBarButtonItem(customView: button)
-        item.accessibilityLabel = label
-        return item
+        return AirBarItem.make(icon: icon, label: label, identifier: identifier, target: self, action: action)
     }
 
-    /// A bar item with a custom view is not disabled by its own isEnabled, so both are set.
     fileprivate func setBarItem(_ item: UIBarButtonItem?, enabled: Bool) {
-        guard let item = item else {
-            return
-        }
-        item.isEnabled = enabled
-        (item.customView as? UIControl)?.isEnabled = enabled
+        item?.isEnabled = enabled
     }
 
     /// At the accessibility text sizes the log keeps its room (AirLogRoom): the presence band folds away

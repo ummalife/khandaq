@@ -718,29 +718,46 @@ class ChatGroupController: PortraitChatController {
         }
 
         if groupAudioItem == nil {
-            groupAudioItem = groupBarButton(icon: "mic", label: String(localized: "group_live_audio_toggle"),
-                                            identifier: "air.group.liveAudio", action: #selector(ChatGroupController.toggleLiveAudio))
-            groupVideoItem = groupBarButton(icon: "video", label: String(localized: "group_live_video_toggle"),
-                                            identifier: "air.group.liveVideo", action: #selector(ChatGroupController.toggleLiveVideo))
-            groupSearchItem = groupBarButton(icon: "search", label: String(localized: "air_chat_search"),
-                                             identifier: "air.group.search", action: #selector(ChatGroupController.groupSearchButtonPressed))
+            // KHANDAQ (TF 143033): plain bar items (AirBarItem), which a bar of iOS 26 can move into its "⋯" menu.
+            groupAudioItem = AirBarItem.make(icon: "mic", label: String(localized: "group_live_audio_toggle"),
+                                             identifier: "air.group.liveAudio", target: self,
+                                             action: #selector(ChatGroupController.toggleLiveAudio))
+            groupVideoItem = AirBarItem.make(icon: "video", label: String(localized: "group_live_video_toggle"),
+                                             identifier: "air.group.liveVideo", target: self,
+                                             action: #selector(ChatGroupController.toggleLiveVideo))
+            groupSearchItem = AirBarItem.make(icon: "search", label: String(localized: "air_chat_search"),
+                                              identifier: "air.group.search", target: self,
+                                              action: #selector(ChatGroupController.groupSearchButtonPressed))
         }
-        if let audio = groupAudioItem?.customView as? AirIconButton {
+        // The 2 second video poll calls this: an item is touched only when its state changed.
+        if let audio = groupAudioItem {
             let active = submanagerGroups.isGroupLiveAudioActive()
-            audio.restingTint = active ? KQColor.live : KQColor.ink2
+            let tint = active ? KQColor.live : KQColor.ink2
+            if audio.tintColor != tint {
+                audio.tintColor = tint
+            }
             audio.accessibilityValue = active ? String(localized: "air_group_live_on") : nil
         }
-        if let video = groupVideoItem?.customView as? AirIconButton {
+        if let video = groupVideoItem {
             let state = submanagerGroups.groupLiveVideoIconState(for: chat)
+            let tint: UIColor
             switch state {
                 case .active:
-                    video.restingTint = KQColor.live
+                    tint = KQColor.live
                 case .incoming:
-                    video.restingTint = KQColor.transit
+                    tint = KQColor.transit
                 default:
-                    video.restingTint = KQColor.ink2
+                    tint = KQColor.ink2
             }
-            video.accessibilityLabel = liveVideoToolbarAccessibilityLabel(for: state)
+            if video.tintColor != tint {
+                video.tintColor = tint
+            }
+            // The menu behind "⋯" names the state as VoiceOver does.
+            let label = liveVideoToolbarAccessibilityLabel(for: state)
+            if video.title != label {
+                video.title = label
+                video.accessibilityLabel = label
+            }
         }
 
         let items = [groupAudioItem, groupVideoItem, groupSearchItem].compactMap { $0 }
@@ -749,15 +766,6 @@ class ChatGroupController: PortraitChatController {
             navigationItem.rightBarButtonItems = items
             installGroupTitleItem()
         }
-    }
-
-    private func groupBarButton(icon: String, label: String, identifier: String, action: Selector) -> UIBarButtonItem {
-        let button = AirIconButton(icon: icon, label: label)
-        button.accessibilityIdentifier = identifier
-        button.addTarget(self, action: action, for: .touchUpInside)
-        let item = UIBarButtonItem(customView: button)
-        item.accessibilityLabel = label
-        return item
     }
 
     private func liveVideoToolbarAccessibilityLabel(for state: OCTGroupLiveVideoIconState) -> String {

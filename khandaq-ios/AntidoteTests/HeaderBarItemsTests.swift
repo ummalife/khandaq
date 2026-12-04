@@ -1,0 +1,454 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (TF 143033): every item of the navigation bars can stand in the menu behind "⋯" that a bar of iOS 26 and later
+ makes of the items it has no room for. Such a menu shows an item by its title and image and runs its action; it cannot
+ show a custom view. The buttons of the headers were custom views, and on a phone that draws the iOS 26 bar the header
+ of a group read "search, ⋯", and the "⋯" did nothing.
+
+ Each button-like item is the bar's own: no custom view, a title, an image and an action that does what the button
+ does. The titles of the conversations keep their view (the tile, the name, the chevron) and stand in such a menu as
+ their menu representation: the name with a picture, which opens the dossier as a tap on the title does, or which is
+ dimmed where there is no dossier. Live audio and video and the calls are not pressed here: they would ask for the
+ microphone and the camera; their actions are checked to be there.
+ */
+final class HeaderBarItemsTests: XCTestCase {
+    private let screens = HeaderScreens()
+
+    override func tearDown() {
+        screens.close()
+        super.tearDown()
+    }
+
+    // MARK: - A person's chat
+
+    func testEveryItemOfTheHeaderOfAPersonStandsInTheMenuOfTheBar() throws {
+        let screen = try screens.openPersonChat()
+        settle(0.3)
+        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems, "the header has no buttons")
+        XCTAssertEqual(items.count, 3, "call, video and search")
+        for item in items {
+            assertStandsInAMenu(item, "the button \(item.accessibilityIdentifier ?? "?") of a person's header")
+        }
+        let search = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.chat.search" }, "no search in the header")
+        press(search)
+        XCTAssertNotNil(screen.navigationItem.searchController, "the search did not open")
+        settle(0.3)
+
+        let title = try titleView(of: screen)
+        XCTAssertEqual(title.name, "Amina")
+        let open = try XCTUnwrap(titleAction(of: screen), "the title of a person's chat has nothing to show in the menu")
+        XCTAssertEqual(open.title, "Amina")
+        XCTAssertNotNil(open.image, "the title stands in the menu without a picture")
+        XCTAssertFalse(open.attributes.contains(.disabled), "the title of a person's chat opens the dossier")
+        screen.navigationItem.searchController?.isActive = false
+        settle(0.2)
+        XCTAssertTrue(run(open), "the menu cannot run the title's action")
+        XCTAssertTrue(title.isExpanded, "the title in the menu did not open the dossier")
+    }
+
+    /// The glyphs take the colour of their items: grey at rest, the colour of a state (live media on, a video coming
+    /// in) when the item has one; the global tint of the app's buttons does not reach the bar's own buttons.
+    func testTheGlyphsOfAHeaderTakeTheColourOfTheirItems() throws {
+        let screen = try screens.openPersonChat(over: "Chats", style: .dark)
+        settle(0.3)
+        let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
+        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems)
+        func glyphs() -> [UIImageView] {
+            var found: [UIImageView] = []
+            func walk(_ view: UIView) {
+                if let glyph = view as? UIImageView, glyph.image?.renderingMode == .alwaysTemplate,
+                   glyph.convert(glyph.bounds, to: bar).midX > bar.bounds.midX {
+                    found.append(glyph)
+                }
+                view.subviews.forEach(walk)
+            }
+            walk(bar)
+            return found
+        }
+        func colour(_ color: UIColor, of view: UIView) -> UIColor {
+            return color.resolvedColor(with: view.traitCollection)
+        }
+        XCTAssertEqual(glyphs().count, items.count, "a glyph for each button")
+        for glyph in glyphs() {
+            XCTAssertEqual(colour(glyph.tintColor, of: glyph), colour(KQColor.ink2, of: glyph), "a glyph at rest is not grey")
+        }
+        items.forEach { $0.tintColor = KQColor.live }
+        bar.layoutIfNeeded()
+        for glyph in glyphs() {
+            XCTAssertEqual(colour(glyph.tintColor, of: glyph), colour(KQColor.live, of: glyph), "a glyph does not take the colour of its item")
+        }
+    }
+
+    // MARK: - A group
+
+    func testEveryItemOfTheHeaderOfAGroupStandsInTheMenuOfTheBar() throws {
+        let delegate = GroupScreenRecorder()
+        let screen = try screens.openGroup(delegate: delegate)
+        settle(0.3)
+        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems, "the header has no buttons")
+        XCTAssertEqual(items.count, 3, "live audio, live video and search")
+        for item in items {
+            assertStandsInAMenu(item, "the button \(item.accessibilityIdentifier ?? "?") of a group's header")
+        }
+        let search = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.group.search" }, "no search in the header")
+        press(search)
+        XCTAssertNotNil(screen.navigationItem.searchController, "the search did not open")
+        settle(0.3)
+
+        let open = try XCTUnwrap(titleAction(of: screen), "the title of a group has nothing to show in the menu")
+        XCTAssertEqual(open.title, "Book club")
+        XCTAssertNotNil(open.image, "the title stands in the menu without a picture")
+        XCTAssertFalse(open.attributes.contains(.disabled), "the title of a group opens its dossier")
+        XCTAssertTrue(run(open), "the menu cannot run the title's action")
+        XCTAssertEqual(delegate.dossierRequests, 1, "the title in the menu did not open the group's dossier")
+    }
+
+    /// The live video item says its state in the menu as it does to VoiceOver.
+    func testTheLiveVideoItemOfAGroupNamesItsStateInTheMenu() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try screens.openGroup(delegate: GroupScreenRecorder(), groups: groups)
+        settle(0.3)
+        let video = try XCTUnwrap(screen.navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "air.group.liveVideo" })
+        XCTAssertEqual(video.title, String(localized: "group_live_video_toggle"))
+        XCTAssertEqual(video.accessibilityLabel, video.title)
+    }
+
+    // MARK: - A member's private messages
+
+    func testTheTitleOfAMembersPrivateMessagesStandsInTheMenuDimmed() throws {
+        let screen = try screens.openMemberPrivate()
+        settle(0.3)
+        let title = try titleView(of: screen)
+        XCTAssertEqual(title.name, "Bilal")
+        let name = try XCTUnwrap(titleAction(of: screen), "the title of a member's messages has nothing to show in the menu")
+        XCTAssertEqual(name.title, "Bilal")
+        XCTAssertNotNil(name.image)
+        XCTAssertTrue(name.attributes.contains(.disabled), "there is no dossier to open: the name must not promise one")
+    }
+
+    // MARK: - The older screens
+
+    func testTheBackButtonOfTheOlderScreensStandsInTheMenuAndGoesBack() throws {
+        let pushed = UIViewController()
+        try screens.show(pushed, over: "Settings")
+        settle(0.3)
+        let navigation = try XCTUnwrap(pushed.navigationController)
+        pushed.installKhandaqCircleBackButton(theme: ThemeAppearance.resolvedTheme())
+
+        let back = try XCTUnwrap(pushed.navigationItem.leftBarButtonItem, "no back button")
+        assertStandsInAMenu(back, "the back button")
+        XCTAssertEqual(back.title, "Settings", "the back button is named by the screen it goes back to")
+        XCTAssertEqual(back.accessibilityIdentifier, "BackButton")
+        press(back)
+        settle(0.8)
+        XCTAssertEqual(navigation.viewControllers.count, 1, "the back button did not go back")
+    }
+
+    func testTheAddButtonOfTheContactsStandsInTheMenu() throws {
+        let realm: RLMRealm = try screens.profile().realm
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        let delegate = ContactsRecorder()
+        screens.kept += [objects, friends, chats, user, delegate]
+        let contacts = FriendListController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: objects,
+                                            submanagerFriends: friends, submanagerChats: chats, submanagerUser: user)
+        contacts.delegate = delegate
+        let add = try XCTUnwrap(contacts.navigationItem.rightBarButtonItem, "no add button")
+        assertStandsInAMenu(add, "the add button of the contacts")
+        press(add)
+        XCTAssertEqual(delegate.adds, 1, "the add button did nothing")
+    }
+
+    func testTheProfileAndSettingsOfTheIpadListStandInTheMenu() throws {
+        let realm: RLMRealm = try screens.profile().realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let groups = OCTSubmanagerGroupsMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let delegate = IpadRecorder()
+        screens.kept += [chats, groups, objects, delegate]
+        let list = PrimaryIpadController(theme: ThemeAppearance.resolvedTheme(), submanagerChats: chats,
+                                         submanagerGroups: groups, submanagerObjects: objects)
+        list.delegate = delegate
+        list.userName = "Isa"
+
+        let settings = try XCTUnwrap(list.navigationItem.rightBarButtonItem, "no settings button")
+        assertStandsInAMenu(settings, "the settings button of the iPad list")
+        press(settings)
+        XCTAssertEqual(delegate.settings, 1, "the settings button did nothing")
+
+        let profileItem = try XCTUnwrap(list.navigationItem.leftBarButtonItem, "no profile in the bar")
+        guard #available(iOS 16.0, *) else {
+            return
+        }
+        let profile = try XCTUnwrap(profileItem.menuRepresentation as? UIAction, "the profile has nothing to show in the menu")
+        XCTAssertEqual(profile.title, "Isa")
+        XCTAssertNotNil(profile.image)
+        XCTAssertTrue(run(profile), "the menu cannot run the profile's action")
+        XCTAssertEqual(delegate.profiles, 1, "the profile in the menu did not open the profile")
+    }
+
+    // MARK: - Checks
+
+    /// No custom view, a title, an image and an action its target answers.
+    private func assertStandsInAMenu(_ item: UIBarButtonItem, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertNil(item.customView, "\(context) is a view of its own, which the menu behind \"⋯\" cannot show", file: file, line: line)
+        XCTAssertFalse((item.title ?? "").isEmpty, "\(context) has no title to stand in the menu by", file: file, line: line)
+        XCTAssertNotNil(item.image, "\(context) has no image", file: file, line: line)
+        guard let action = item.action, let target = item.target as? NSObject else {
+            XCTFail("\(context) has no action", file: file, line: line)
+            return
+        }
+        XCTAssertTrue(target.responds(to: action), "\(context): \(target) does not answer \(action)", file: file, line: line)
+    }
+
+    /// What a press of the item does: its action sent to its target, as the bar and its menu send it.
+    private func press(_ item: UIBarButtonItem) {
+        guard let action = item.action else {
+            return
+        }
+        UIApplication.shared.sendAction(action, to: item.target, from: item, for: nil)
+    }
+
+    /// The action a menu of the bar would run for the title item, when the item has one.
+    private func titleAction(of screen: UIViewController) throws -> UIAction? {
+        let item = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.first, "the header has no title")
+        guard #available(iOS 16.0, *) else {
+            throw XCTSkip("menu representations need iOS 16")
+        }
+        return item.menuRepresentation as? UIAction
+    }
+
+    /// Runs `action` as a menu does: UIKit has no public way to, so the method a menu calls is asked first.
+    private func run(_ action: UIAction) -> Bool {
+        let selector = NSSelectorFromString("performWithSender:target:")
+        guard action.responds(to: selector) else {
+            return false
+        }
+        action.perform(selector, with: nil, with: nil)
+        return true
+    }
+
+    private func titleView(of screen: UIViewController) throws -> ChatPrivateTitleView {
+        return try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                             "the header has no title view")
+    }
+
+    /// Lets the main loop run for `seconds`.
+    private func settle(_ seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 30)
+    }
+}
+
+/// The screens whose headers the tests look at, each in a profile of the test's own made from the app's classes
+/// (OwnCaptionOrderTests), in a window of its own; close() lets them go in the order the app does.
+final class HeaderScreens {
+    var directories: [URL] = []
+    var kept: [AnyObject] = []
+    var window: UIWindow?
+    var screen: UIViewController?
+
+    /// The theme the app loads in the light or in the dark (ThemeAppearance.loadTheme), so the bar and its items take
+    /// the colours of the style of the window.
+    func theme(_ style: UIUserInterfaceStyle) -> Theme {
+        guard style != .unspecified,
+              let path = Bundle.main.path(forResource: style == .dark ? "dark-theme" : "default-theme", ofType: "yaml"),
+              let yaml = try? String(contentsOfFile: path, encoding: .utf8),
+              let theme = try? Theme(yamlString: yaml) else {
+            return ThemeAppearance.resolvedTheme()
+        }
+        return theme
+    }
+
+    /// A conversation leaves its window and goes before the submanagers it holds weakly (ChatRowGoneTests).
+    func close() {
+        if let search = screen?.navigationItem.searchController {
+            search.isActive = false
+        }
+        window?.endEditing(true)
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        screen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+    }
+
+    /// A profile of the test's own, made from the app's classes (OwnCaptionOrderTests).
+    func profile() throws -> OCTRealmManager {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("header-bar-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        return realmManager
+    }
+
+    /// `screen` in a navigation stack, in a window of its own in the app's scene. With `over`, pushed over a screen of
+    /// that title with a back button, as the app shows a conversation over the list.
+    func show(_ screen: UIViewController, over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws {
+        // In the app's scene: a window of no scene never shows, and its screens never appear.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: scene.screen.bounds.size)
+        window.overrideUserInterfaceStyle = style
+        let navigation: UINavigationController
+        if let list = list {
+            let root = UIViewController()
+            root.title = list
+            navigation = UINavigationController(rootViewController: root)
+            navigation.pushViewController(screen, animated: false)
+        }
+        else {
+            navigation = UINavigationController(rootViewController: screen)
+        }
+        ThemeChrome.apply(to: navigation, theme: theme(style))
+        window.rootViewController = navigation
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        self.screen = screen
+    }
+
+    func openPersonChat(over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws -> ChatPrivateController {
+        let realmManager = try profile()
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = PersonScreenRecorder()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: theme(style), chat: chat, submanagerChats: chats,
+                                           submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
+                                           delegate: delegate)
+        try show(screen, over: list, style: style)
+        return screen
+    }
+
+    func groupChat(_ realmManager: OCTRealmManager) throws -> OCTChat {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        // Fixed, as the tile takes its tone from the identifier.
+        chat.uniqueIdentifier = "header-bar-group-12"
+        chat.groupChatIdHex = String(repeating: "7f3a91c0", count: 8)
+        chat.isGroup = true
+        chat.groupNumber = 12
+        chat.groupName = "Book club"
+        chat.groupPeerCount = 2
+        realmManager.add(chat)
+        return chat
+    }
+
+    func openGroup(delegate: GroupScreenRecorder = GroupScreenRecorder(), groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock(),
+                   over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws -> ChatGroupController {
+        let realmManager = try profile()
+        let chat = try groupChat(realmManager)
+        let realm: RLMRealm = realmManager.realm
+        groups.realm = realm
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        kept += [groups, objects, friends, chats, user, delegate]
+        let screen = ChatGroupController(theme: theme(style), chat: chat, submanagerGroups: groups,
+                                         submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
+                                         submanagerUser: user, delegate: delegate)
+        try show(screen, over: list, style: style)
+        return screen
+    }
+
+    func openMemberPrivate(over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws -> GroupPeerPrivateController {
+        let realmManager = try profile()
+        let chat = try groupChat(realmManager)
+        let realm: RLMRealm = realmManager.realm
+        let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        let chatKey = try XCTUnwrap(chat.uniqueIdentifier)
+        peer.uniqueIdentifier = "\(chatKey):3"
+        peer.chatUniqueIdentifier = chatKey
+        peer.peerId = 3
+        peer.peerName = "Bilal"
+        peer.peerPublicKeyHex = String(repeating: "b1", count: 32)
+        realm.beginWriteTransaction()
+        realm.add(peer)
+        try realm.commitWriteTransaction()
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        kept += [groups, objects]
+        let screen = GroupPeerPrivateController(theme: theme(style), chat: chat, peer: peer,
+                                                submanagerGroups: groups, submanagerObjects: objects)
+        try show(screen, over: list, style: style)
+        return screen
+    }
+}
+
+final class PersonScreenRecorder: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+final class GroupScreenRecorder: ChatGroupControllerDelegate {
+    private(set) var dossierRequests = 0
+
+    func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
+    func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
+    func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {
+        dossierRequests += 1
+    }
+    func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
+}
+
+private final class ContactsRecorder: FriendListControllerDelegate {
+    private(set) var adds = 0
+
+    func friendListController(_ controller: FriendListController, didSelectFriend friend: OCTFriend) {}
+    func friendListController(_ controller: FriendListController, didSelectRequest request: OCTFriendRequest) {}
+    func friendListControllerAddFriend(_ controller: FriendListController) {
+        adds += 1
+    }
+    func friendListController(_ controller: FriendListController, showQRCodeWithText text: String) {}
+}
+
+private final class IpadRecorder: PrimaryIpadControllerDelegate {
+    private(set) var settings = 0
+    private(set) var profiles = 0
+
+    func primaryIpadController(_ controller: PrimaryIpadController, didSelectChat chat: OCTChat) {}
+    func primaryIpadController(_ controller: PrimaryIpadController, didRequestGroupInfo chat: OCTChat) {}
+    func primaryIpadControllerShowFriends(_ controller: PrimaryIpadController) {}
+    func primaryIpadControllerShowSettings(_ controller: PrimaryIpadController) {
+        settings += 1
+    }
+    func primaryIpadControllerShowProfile(_ controller: PrimaryIpadController) {
+        profiles += 1
+    }
+}

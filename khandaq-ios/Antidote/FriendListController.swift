@@ -237,6 +237,7 @@ private extension FriendListController {
                 theme: theme,
                 systemImage: "plus",
                 fallback: nil,
+                title: String(localized: "add_contact_title"),
                 target: self,
                 action: #selector(FriendListController.addFriendButtonPressed))
 

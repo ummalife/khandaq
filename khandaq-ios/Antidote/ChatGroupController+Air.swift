@@ -59,7 +59,7 @@ extension ChatGroupController {
             return
         }
         navigationItem.leftItemsSupplementBackButton = true
-        navigationItem.leftBarButtonItems = [UIBarButtonItem(customView: titleView)]
+        navigationItem.leftBarButtonItems = [titleView.makeBarItem()]
     }
 
     /// The name runs as wide as the bar leaves it next to the back button and the buttons.

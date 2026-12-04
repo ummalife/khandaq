@@ -614,7 +614,8 @@ class AirLargeTextLayoutTests: XCTestCase {
     /// A navigation bar shows the viewer for the views of its items itself, from their properties: the title
     /// and the buttons of a conversation's header keep the properties there and leave the interaction to the
     /// bar (with one of its own the title showed nothing at AX5), and a button out of a bar has its own
-    /// again. The round buttons of the older screens (back, add) have the properties too.
+    /// again. The buttons of the headers and the round buttons of the older screens (back, add) are the bar's own
+    /// items, named by their titles (HeaderBarItemsTests).
     func testTheViewsOfABarLeaveTheViewerToTheBar() throws {
         let root = UIViewController()
         let navigation = UINavigationController(rootViewController: root)
@@ -645,14 +646,15 @@ class AirLargeTextLayoutTests: XCTestCase {
                       "a button out of a bar has no interaction of the viewer")
         window.isHidden = true
 
+        // KHANDAQ (TF 143033): the round buttons of the older screens are the bar's own items now, which the bar shows in
+        // the viewer from their title and image.
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
         let theme = try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
-        let back = ThemeChrome.makeCircleNavButton(theme: theme, image: UIImage(systemName: "chevron.backward"), target: nil,
-                                                   action: #selector(UIViewController.khandaqCircleBackTapped))
-        let backView = try XCTUnwrap(back.customView)
-        XCTAssertTrue(backView.showsLargeContentViewer, "the round back button does not show in the viewer of the bar")
-        XCTAssertNotNil(backView.largeContentImage, "the round back button has no glyph in the viewer")
-        XCTAssertTrue(backView.scalesLargeContentImage)
+        let back = ThemeChrome.makeCircleNavButton(theme: theme, image: UIImage(systemName: "chevron.backward"), title: "Назад",
+                                                   target: nil, action: #selector(UIViewController.khandaqCircleBackTapped))
+        XCTAssertNil(back.customView, "the round back button is a view of its own again")
+        XCTAssertEqual(back.title, "Назад", "the round back button has no name in the viewer")
+        XCTAssertNotNil(back.image, "the round back button has no glyph in the viewer")
     }
 
     // MARK: - Helpers

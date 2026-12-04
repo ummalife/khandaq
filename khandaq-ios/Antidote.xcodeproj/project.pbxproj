@@ -404,6 +404,8 @@
 		B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344153578340000000002 /* AirGroupModelTests.swift */; };
 		KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */; };
 		KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */; };
+		KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */; };
+		KQBARFIX0000000000000003 /* HeaderBarSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */; };
 		KQMEMBERS000000000000001 /* GroupKnownMembersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */; };
 		KQCONTID0000000000000001 /* ContactIdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCONTID0000000000000002 /* ContactIdTests.swift */; };
 		KQLEAVE00000000000000001 /* GroupLeaveNoticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */; };
@@ -1072,6 +1074,8 @@
 		B3C344153578340000000002 /* AirGroupModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModelTests.swift; sourceTree = "<group>"; };
 		KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupDossierSnapshotTest.swift; sourceTree = "<group>"; };
 		KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOnlineCountTests.swift; sourceTree = "<group>"; };
+		KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarItemsTests.swift; sourceTree = "<group>"; };
+		KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarSnapshotTest.swift; sourceTree = "<group>"; };
 		KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupKnownMembersTests.swift; sourceTree = "<group>"; };
 		KQCONTID0000000000000002 /* ContactIdTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContactIdTests.swift; sourceTree = "<group>"; };
 		KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupLeaveNoticeTests.swift; sourceTree = "<group>"; };
@@ -1353,6 +1357,8 @@
 				B3C344153578340000000002 /* AirGroupModelTests.swift */,
 				KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */,
 				KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */,
+				KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */,
+				KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */,
 				KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */,
 				KQCONTID0000000000000002 /* ContactIdTests.swift */,
 				KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */,
@@ -2940,6 +2946,8 @@
 				B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */,
 				KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */,
 				KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */,
+				KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */,
+				KQBARFIX0000000000000003 /* HeaderBarSnapshotTest.swift in Sources */,
 				KQMEMBERS000000000000001 /* GroupKnownMembersTests.swift in Sources */,
 				KQCONTID0000000000000001 /* ContactIdTests.swift in Sources */,
 				KQLEAVE00000000000000001 /* GroupLeaveNoticeTests.swift in Sources */,

@@ -103,10 +103,15 @@ Rules on top of the generated palette below:
   Viewer, as the system does for its own bar items): the icon buttons of Air, the paperclip, the
   microphone and the arrow of the field, the buttons of a conversation's header, its title with the
   whole name the bar cuts, and the round back buttons of the older screens. A tap stays a tap.
-  Lifting the finger on a control of the field acts on it (the paperclip opens its menu). In a
-  navigation bar the bar shows the viewer from the properties of the item's view, and lifting the
-  finger there does nothing; that view has no interaction of its own: with one, the title showed
-  nothing. The microphone records while it is held: the viewer opens with the hold, and lifting the
+  Lifting the finger on a control of the field acts on it (the paperclip opens its menu). Every
+  button of a navigation bar is the bar's own item, with a title and an image: from iOS 26 the bar
+  moves the items it has no room for into a menu behind "⋯", which shows an item by its title and
+  image and cannot show a view of its own (TestFlight 143033: the header of a group read "search, ⋯",
+  and the "⋯" was empty). The title of a conversation keeps its view and stands in that menu as its
+  menu representation: the name and a picture, which open the dossier, dimmed where there is none.
+  The bar shows the viewer from the item's title and image, or from the properties of the title's
+  view, and lifting the finger there does nothing; that view has no interaction of its own: with
+  one, the title showed nothing. The microphone records while it is held: the viewer opens with the hold, and lifting the
   finger ends the recording only. The paperclip and the microphone of the field and its arrow grow to
   28 points in their 44 point targets at the accessibility sizes; at the other sizes they keep their
   size, so the store frames stay as they are.

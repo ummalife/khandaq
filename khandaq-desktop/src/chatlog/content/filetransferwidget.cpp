@@ -53,6 +53,9 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontMetricsF>
+#include <QGraphicsProxyWidget>
+#include <QGraphicsScene>
+#include <QGraphicsView>
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QLabel>
@@ -73,6 +76,7 @@
 #include <QtMath>
 
 #include <algorithm>
+#include <chrono>
 #include <iterator>
 
 using AirStrings::Text;
@@ -109,8 +113,13 @@ constexpr int movingWidth = 320;
 constexpr qint64 previewMaxPixels = 64LL * 1000 * 1000;
 constexpr int previewMaxSide = 16384;
 
-/** How often a moving transfer redraws its bar and its words. */
-constexpr int progressEveryMs = 250;
+/** KHANDAQ (task 14, desktop part 2, section 6): the steady clock the entry draws by. */
+qint64 steadyMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
 
 bool previewFormat(const QString& path)
 {
@@ -966,6 +975,7 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     column->addWidget(bar);
 
     note = new QLabel(lines);
+    note->setObjectName(QStringLiteral("fileNote"));
     note->setTextFormat(Qt::PlainText);
     note->setWordWrap(true);
     note->hide();
@@ -1017,13 +1027,62 @@ void FileTransferWidget::onFileTransferUpdate(ToxFile file)
         && file.status != ToxFile::BROKEN) {
         resent = false;
     }
-    // While it moves, the bar and the words go on a few times a second, not at every packet.
-    if (sameState && file.status == ToxFile::TRANSMITTING && lastProgress.isValid()
-        && lastProgress.elapsed() < progressEveryMs) {
+    // While it moves, the bar and the words go on at most twice a second, not at every packet
+    // (KHANDAQ task 14, docs/LARGE-FILES.md section 6).
+    if (sameState && file.status == ToxFile::TRANSMITTING && !redraw.bytesCame(steadyMs())) {
         return;
     }
-    lastProgress.start();
     refresh();
+}
+
+void FileTransferWidget::setOnScreen(bool shown)
+{
+    if (redraw.onScreen(shown)) {
+        refresh();
+        return;
+    }
+    syncStillClock();
+}
+
+bool FileTransferWidget::redrawsByItself() const
+{
+    return stillClock != nullptr && stillClock->isActive();
+}
+
+void FileTransferWidget::syncStillClock()
+{
+    if (!redraw.ticks()) {
+        if (stillClock != nullptr) {
+            stillClock->stop();
+        }
+        return;
+    }
+    if (stillClock == nullptr) {
+        stillClock = new QTimer(this);
+        stillClock->setInterval(static_cast<int>(Air::LargeFiles::EntryRedraw::stillEveryMs));
+        connect(stillClock, &QTimer::timeout, this, [this] {
+            // A transcript hidden behind another chat, or in a minimized window, draws nothing.
+            if (redraw.tick(steadyMs()) && viewShown()) {
+                refresh();
+            }
+        });
+    }
+    if (!stillClock->isActive()) {
+        stillClock->start();
+    }
+}
+
+bool FileTransferWidget::viewShown() const
+{
+    const QGraphicsProxyWidget* const shownBy = graphicsProxyWidget();
+    const QGraphicsScene* const scene = shownBy != nullptr ? shownBy->scene() : nullptr;
+    if (scene == nullptr) {
+        return false;
+    }
+    const QList<QGraphicsView*> views = scene->views();
+    return std::any_of(views.cbegin(), views.cend(), [](const QGraphicsView* view) {
+        return view->isVisible() && !view->window()->isMinimized();
+    });
 }
 
 void FileTransferWidget::setConversation(bool group_, const QString& personName_,
@@ -1301,6 +1360,9 @@ Air::FileFacts FileTransferWidget::facts() const
     result.pausedThere = fileInfo.pauseStatus.remotePaused();
     result.size = static_cast<qint64>(fileInfo.progress.getFileSize());
     result.progress = fileInfo.progress.getProgress();
+    result.bytesPerSecond = figures.bytesPerSecond;
+    result.etaSeconds = figures.etaSeconds;
+    result.bytesDone = static_cast<qint64>(fileInfo.progress.getBytesSent());
     result.group = group;
     result.voiceNote = Air::isVoiceNote(fileInfo.fileName);
     // KHANDAQ (0.2.91): whether the file is there comes with the read of it, off the main thread
@@ -1353,6 +1415,20 @@ void FileTransferWidget::retranslate()
 
 void FileTransferWidget::refresh()
 {
+    // KHANDAQ (task 14, desktop part 2, section 6): the speed and the time left of its pass, while
+    // it moves; a cell of an album says neither and needs no clock.
+    const qint64 nowMs = steadyMs();
+    const bool moving = fileInfo.status == ToxFile::TRANSMITTING && !fileInfo.connectionLost;
+    if (moving) {
+        figures = pass.moving(nowMs, static_cast<qint64>(fileInfo.progress.getBytesSent()),
+                              static_cast<qint64>(fileInfo.progress.getFileSize()));
+    } else {
+        pass.stopped();
+        figures = Air::LargeFiles::TransferPass::Figures();
+    }
+    redraw.drawn(nowMs, moving && !cellSize.isValid());
+    syncStillClock();
+
     askFileRead();
     const Air::FileFacts now = facts();
     const Air::FileEntryState state = Air::fileEntryState(now);

@@ -150,6 +150,71 @@ private:
 };
 
 /**
+ * KHANDAQ (task 14, desktop part 2, section 6): the speed and the time left of one file under way,
+ * as its entry shows them (Android TransferRates). One pass from the first bytes seen moving until
+ * the file stops, so a resume starts a new one, as does a fall of its bytes. The bytes between two
+ * looks count evenly for each whole second between them, so a second with nothing is a sample of 0.
+ * The time left shows from 3 s into the pass, while the speed is 1 kB/s or more.
+ */
+class TransferPass
+{
+public:
+    /** The seconds of one gap counted at most: 30 samples of 0 leave 0.002 % of a speed. */
+    static constexpr int mostSamplesAtOnce = 30;
+    /** A speed under 1 kB/s is as good as 0 for the time left. */
+    static constexpr double stillBytesPerSecond = 1000.0;
+
+    struct Figures
+    {
+        /** Bytes a second, 0 before the first second of a pass. */
+        double bytesPerSecond = 0.0;
+        /** Seconds left, or -1 while there is none to show. */
+        qint64 etaSeconds = -1;
+    };
+
+    /** The file stands at doneBytes of sizeBytes at nowMs (a steady clock), moving. */
+    Figures moving(qint64 nowMs, qint64 doneBytes, qint64 sizeBytes);
+    /** It stopped: its next bytes start a new pass. */
+    void stopped();
+
+private:
+    bool started = false;
+    qint64 startMs = 0;
+    qint64 seenAtMs = 0;
+    qint64 seenBytes = 0;
+    RateMeter meter;
+};
+
+/**
+ * KHANDAQ (task 14, desktop part 2, section 6): when the entry of a file under way is drawn again
+ * (Android EntryRefresh). The bytes its transfer reports draw it at most twice a second; while none
+ * come, it is drawn once a second, and only while it is on screen, so its speed falls and its time
+ * left goes; one back on screen is drawn at once. Nothing runs for a file that does not move.
+ */
+class EntryRedraw
+{
+public:
+    static constexpr qint64 bytesEveryMs = 500;
+    static constexpr qint64 stillEveryMs = 1000;
+
+    /** Its transfer says bytes came at nowMs (a steady clock): whether it is drawn now. */
+    bool bytesCame(qint64 nowMs) const;
+    /** It was drawn at nowMs, its file moving or not. */
+    void drawn(qint64 nowMs, bool moving);
+    /** It came on screen, or went off it: whether it is drawn now, back on screen and moving. */
+    bool onScreen(bool shown);
+    /** Whether its clock of a second runs: its file moves and it is on screen. */
+    bool ticks() const;
+    /** Its clock at nowMs: whether it is drawn now, nothing having drawn it for a second. */
+    bool tick(qint64 nowMs) const;
+
+private:
+    qint64 drawnMs = -1;
+    bool moves = false;
+    bool shownNow = false;
+};
+
+/**
  * When a group text whose hash a v2 BEGIN named is shown: -1 when it is hidden (its BEGIN came
  * before it, or within 10 s after it), otherwise 10 s after it came. beginAtMs is -1 while no
  * BEGIN came.

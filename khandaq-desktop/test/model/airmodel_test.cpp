@@ -1858,6 +1858,10 @@ void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()
                 (language == QStringLiteral("zh_CN")
                  && (text == AirStrings::Text::SizeKilobytes || text == AirStrings::Text::SizeMegabytes
                      || text == AirStrings::Text::SizeGigabytes))
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): hours, then minutes, as English
+                // puts them.
+                || (language != QStringLiteral("ar")
+                    && text == AirStrings::Text::FileEtaHoursMinutes)
                 || (language == QStringLiteral("ru")
                     && (text == AirStrings::Text::GroupMemberStatus
                         || text == AirStrings::Text::GroupAuthorRole

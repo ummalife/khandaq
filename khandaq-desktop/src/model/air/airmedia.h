@@ -207,7 +207,10 @@ enum class FileAction
 enum class FileNote
 {
     None,
-    /** "1.2 MB left", while it moves. */
+    /**
+     * "900 MB left", while it moves; KHANDAQ (task 14, desktop part 2, section 6): with a time
+     * left, "1.2 GB of 2.1 GB, 3.4 MB/s, 5 min left".
+     */
     Left,
     /** We paused it. */
     Paused,
@@ -253,6 +256,14 @@ struct FileFacts
     /** The share moved so far, 0 to 1. */
     double progress = 0;
     /**
+     * KHANDAQ (task 14, desktop part 2, section 6): the speed of its pass and its time left
+     * (LargeFiles::TransferPass); -1: none to show. What moved, in bytes; -1: only its share is
+     * known.
+     */
+    double bytesPerSecond = 0;
+    qint64 etaSeconds = -1;
+    qint64 bytesDone = -1;
+    /**
      * A group file: nobody pauses it. KHANDAQ (inbox #106, task 14): one of a member that waits
      * for a tap (Air::LargeFiles::computerAutoDownload) is accepted or declined here, one that
      * comes is cancelled here, and one that stopped is asked for again; nothing of it is said to
@@ -288,6 +299,14 @@ struct FileEntryState
     FileNote note = FileNote::None;
     /** For FileNote::Left: what is still to come, in bytes. */
     qint64 bytesLeft = 0;
+    /**
+     * For FileNote::Left with a time left (etaSeconds >= 0): what moved, the size and the speed
+     * (section 6).
+     */
+    qint64 bytesDone = 0;
+    qint64 bytesTotal = 0;
+    double bytesPerSecond = 0;
+    qint64 etaSeconds = -1;
     /** For FileNote::WaitsOwnNode: the state of our own node, which the words follow. */
     NetworkState network = NetworkState::Direct;
     QVector<FileAction> actions;

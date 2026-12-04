@@ -138,6 +138,7 @@ void FileArrival::heard(qint64 nowMs, bool newChunk)
     }
     anyChunk = true;
     progressMs = qMax(progressMs, nowMs);
+    window.progress(nowMs);
 }
 
 FileArrival::Step FileArrival::look(qint64 nowMs, bool senderHere)
@@ -158,8 +159,8 @@ FileArrival::Step FileArrival::look(qint64 nowMs, bool senderHere)
         givenUp = true;
         return Step::GiveUp;
     }
-    if (nowMs - progressMs < askAfterMs() || asked >= maxRequests
-        || (askedMs >= 0 && nowMs - askedMs < requestGapMs)) {
+    if (nowMs - progressMs < askAfterMs() || (askedMs >= 0 && nowMs - askedMs < requestGapMs)
+        || !window.request(nowMs)) {
         return Step::Wait;
     }
     ++asked;

@@ -1224,7 +1224,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 23);
+    QCOMPARE(plurals.size(), 25);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language
@@ -1260,6 +1260,13 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
         // number, as on the phones.
         if (language.code == QStringLiteral("ru")
             && (text == Text::AlbumPhotos || text == Text::AlbumVideos)) {
+            return Pairs{};
+        }
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): nor do the short units of a time left
+        // in English and Russian ("1 min", "5 min", and the same in Russian), as on the phones;
+        // Arabic names the minutes and hours in full.
+        if (language.code != QStringLiteral("ar")
+            && (text == Text::FileEtaMinutes || text == Text::FileEtaHours)) {
             return Pairs{};
         }
         return language.different;

@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/model/air/airlargefiles.h"
+
 #include <QByteArray>
 #include <QHash>
 #include <QList>
@@ -93,8 +95,10 @@ QByteArray tail(const QVector<bool>& received);
 /**
  * 0.2.57: the repair of one file that comes, timed as on Android (NgcFileNackBudget, HelperGroup
  * arm_ngc_incoming_file_timeout) and bounded as on iOS (kOCTNgcNackMaxRounds). A file asks for the
- * chunks it misses once none came for a while, at most maxRequests times and requestGapMs apart,
- * and is given up once it has been silent for silenceLimitMs in a row while its sender was there:
+ * chunks it misses once none came for a while, requestGapMs apart and at most maxRequests times in
+ * a window of 10 minutes that starts again at each new chunk (KHANDAQ task 14, docs/LARGE-FILES.md
+ * section 5, LargeFiles::NackWindow): a file that makes progress never runs out of them. It is
+ * given up once it has been silent for silenceLimitMs in a row while its sender was there:
  * its entry then says it did not come. A sender that paces its chunks far apart (in a big group
  * the desktop waits up to 40 s between two) is not asked before twice its last gap, so a file that
  * goes on at its pace spends no requests. A sender that is away is not asked, and its absence is
@@ -104,8 +108,11 @@ QByteArray tail(const QVector<bool>& received);
 class FileArrival
 {
 public:
-    /** The most requests one file sends: iOS kOCTNgcNackMaxRounds, Android MAX_REQUESTS. */
-    static constexpr int maxRequests = 24;
+    /**
+     * The most requests one file sends in a window without progress: iOS kOCTNgcNackMaxRounds,
+     * Android MAX_REQUESTS, LargeFiles::nackRequests.
+     */
+    static constexpr int maxRequests = LargeFiles::nackRequests;
     /** The least time between two requests of one file (Android MIN_GAP_MS). */
     static constexpr qint64 requestGapMs = 4000;
     /** How long a file goes without a new chunk before it asks, at the least. */
@@ -157,6 +164,8 @@ private:
     /** When it last asked; -1 when it did not. */
     qint64 askedMs = -1;
     int asked = 0;
+    /** Its requests in the window since its last new chunk. */
+    LargeFiles::NackWindow window;
     bool givenUp = false;
 };
 

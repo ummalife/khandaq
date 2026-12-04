@@ -382,6 +382,14 @@ FileEntryState fileEntryState(const FileFacts& facts)
             state.note = FileNote::Left;
             state.bytesLeft =
                 static_cast<qint64>(std::ceil(static_cast<double>(facts.size) * (1.0 - share)));
+            // KHANDAQ (task 14, desktop part 2, section 6): its time left, once there is one.
+            if (facts.etaSeconds >= 0) {
+                state.bytesDone =
+                    facts.bytesDone >= 0 ? facts.bytesDone : facts.size - state.bytesLeft;
+                state.bytesTotal = facts.size;
+                state.bytesPerSecond = facts.bytesPerSecond;
+                state.etaSeconds = facts.etaSeconds;
+            }
         }
         if (controls) {
             state.actions = {FileAction::Pause, FileAction::Cancel};

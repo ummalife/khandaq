@@ -70,6 +70,13 @@ void ChatLineContentProxy::paint(QPainter* painter, const QStyleOptionGraphicsIt
     proxy->paint(painter, option, widget);
 }
 
+void ChatLineContentProxy::visibilityChanged(bool visible)
+{
+    if (auto* const entry = qobject_cast<FileTransferWidget*>(getWidget())) {
+        entry->setOnScreen(visible);
+    }
+}
+
 qreal ChatLineContentProxy::getAscent() const
 {
     return 7.0;

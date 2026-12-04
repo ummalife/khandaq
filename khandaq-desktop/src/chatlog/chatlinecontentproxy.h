@@ -53,6 +53,11 @@ public:
     void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners) override;
     qreal lastBaseline() const override;
     void setBubbleInks(const AirBubble::Inks& inks) override;
+    /**
+     * KHANDAQ (task 14, desktop part 2): a file entry hears when its line comes on screen or goes
+     * off it (FileTransferWidget::setOnScreen).
+     */
+    void visibilityChanged(bool visible) override;
 
     QWidget* getWidget() const;
     ChatLineContentProxyType getWidgetType() const;

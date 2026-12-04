@@ -576,6 +576,14 @@ enum class Text
     FileShowInFolder,
     FileShow,
     FileLeft,
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md sections 6 and 7): the line of a file
+    // under way with its speed and its time left, and the words of a time left.
+    FileProgress,
+    FileEtaLessThanMinute,
+    FileEtaMinutes,
+    FileEtaHours,
+    FileEtaHoursMinutes,
+    FileEtaMoreThanDay,
     FilePaused,
     FilePausedThere,
     FileWaitsAccept,
@@ -1280,6 +1288,11 @@ QString statusText(Air::EntryStatus status);
 QString byteSizeText(qint64 bytes, const QLocale& locale);
 /** "1.2 MB/s": how fast a file travels. */
 QString speedText(qint64 bytesPerSecond, const QLocale& locale);
+/**
+ * KHANDAQ (task 14, desktop part 2, section 6): a time left in words: "less than a minute",
+ * "5 min", "1 h 30 min", "more than a day" (Air::LargeFiles::etaWords).
+ */
+QString etaText(qint64 seconds);
 /** "Today", "Yesterday", or the date, with the year only when it is not this year. */
 QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale);
 /**

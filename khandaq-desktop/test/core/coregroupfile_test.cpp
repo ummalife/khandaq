@@ -28,6 +28,8 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QFuture>
+#include <QMutexLocker>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -174,10 +176,19 @@ private slots:
     void aFileStoppedHereKeepsNothingAndComesNoMore();
     void aFileAskedForAgainIsAssembledFromWhatItsEntryKnows();
     void aFileOfV2ComesCheckedByItsHashAndNamesItsNotice();
+    void nothingOver200MiBLeavesWithV2SendingOff();
+    void aFileOfOursOver200MiBGoesAsV2OnceItsHashIsRead();
+    void anOldClientDropsEveryPacketOfV2AndReadsTheNotice();
+    void aNoticeGoesOnceForAFileAlsoAfterARestart();
+    void aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash();
 
 private:
     ToxCorePtr makeCore();
     QString writeFile(const QString& name, qint64 size);
+    /** KHANDAQ (task 14): a file of size bytes that takes no room on the disk. */
+    QString sparseFile(const QString& name, qint64 size);
+    /** The notice the window words, in English, as the phones send it. */
+    static QString noticeWords(const QString& fileName, qint64 size);
     QByteArray fileBytes(qint64 size);
 
     QTemporaryDir dir;
@@ -200,6 +211,23 @@ QString TestCoreGroupFile::writeFile(const QString& name, qint64 size)
     }
     file.write(fileBytes(size));
     return path;
+}
+
+QString TestCoreGroupFile::sparseFile(const QString& name, qint64 size)
+{
+    const QString path = dir.filePath(name);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || !file.resize(size)) {
+        return QString();
+    }
+    return path;
+}
+
+QString TestCoreGroupFile::noticeWords(const QString& fileName, qint64 size)
+{
+    return QStringLiteral("%1 (%2 MB): update Khandaq to get this file.")
+        .arg(QStringLiteral("\u2068") + fileName + QStringLiteral("\u2069"))
+        .arg(size / 1000000);
 }
 
 QByteArray TestCoreGroupFile::fileBytes(qint64 size)
@@ -1116,6 +1144,283 @@ void TestCoreGroupFile::aFileOfV2ComesCheckedByItsHashAndNamesItsNotice()
     QVERIFY(!core->fetchGroupFile(group, member, QByteArray(32, 'Z'), QStringLiteral("disk.img"),
                                   Air::LargeFiles::capBytes + 1)
                  .started);
+}
+
+namespace {
+/** KHANDAQ (task 14): the gate of a client of before v2 (the desktop before #764, iOS, Android). */
+bool oldClientTakes(const QByteArray& packet)
+{
+    static const char magic[] = {'\x66', '\x77', '\x88', '\x11', '\x34', '\x35'};
+    return packet.size() >= 8 && memcmp(packet.constData(), magic, sizeof(magic)) == 0
+           && static_cast<uint8_t>(packet.at(6)) == 0x01;
+}
+
+/** A file just over the limit of v1, 200 MiB and one byte. */
+constexpr qint64 overV1 = Air::LargeFiles::v1GroupCapBytes + 1;
+} // namespace
+
+/**
+ * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): until v2 sending is on, no
+ * file over 200 MiB leaves this computer, by any way: a Send, an item of an album, Send again or a
+ * member's request after a restart.
+ */
+void TestCoreGroupFile::nothingOver200MiBLeavesWithV2SendingOff()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QVERIFY(!core->groupV2SendOn);
+    core->setGroupFileNotices(&TestCoreGroupFile::noticeWords,
+                              [](const QByteArray&) { return false; });
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QString path = sparseFile(QStringLiteral("off.mp4"), overV1);
+    QVERIFY(!path.isEmpty());
+    QSignalSpy started(core.get(), &Core::groupFileSendStarted);
+
+    QVERIFY(!core->sendGroupFileFromPath(group, QStringLiteral("off.mp4"), path));
+    QVERIFY(!core->queueGroupAlbumItem(group, QStringLiteral("off.mp4"), path, QString(),
+                                       QByteArray(32, 'o')));
+    const QByteArray chatId =
+        core->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    core->restoreSentGroupFile(group, chatId, QByteArray(32, 'r'), QStringLiteral("off.mp4"), path,
+                               overV1);
+    QCOMPARE(started.count(), 0);
+    QVERIFY(core->outgoingGroupFiles.isEmpty());
+    QVERIFY(!core->sentGroupFiles.contains(QByteArray(32, 'r')));
+    QVERIFY(core->groupFileHashJobs.isEmpty());
+    QCOMPARE(Air::LargeFiles::sendVersionOf(overV1, false), quint8{0});
+    // A file of 200 MiB still goes, as v1.
+    const QString edge = sparseFile(QStringLiteral("edge.mp4"), Air::LargeFiles::v1GroupCapBytes);
+    QByteArray queued;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("edge.mp4"), edge, QString(),
+                                        &queued));
+    QCOMPARE(core->outgoingGroupFiles.value(queued).version, quint8{1});
+    QVERIFY(core->groupFileQueue.contains(queued));
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2): with v2 sending on, a file over 200 MiB shows at once, is
+ * read for its hash off the node's thread, and then waits in the queue with its BEGIN of v2, which
+ * names its hash and that of its notice; its chunks are of v2.
+ */
+void TestCoreGroupFile::aFileOfOursOver200MiBGoesAsV2OnceItsHashIsRead()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    core->groupV2SendOn = true;
+    core->setGroupFileNotices(&TestCoreGroupFile::noticeWords,
+                              [](const QByteArray&) { return false; });
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QString path = sparseFile(QStringLiteral("course.mp4"), overV1);
+    QVERIFY(!path.isEmpty());
+    QSignalSpy started(core.get(), &Core::groupFileSendStarted);
+
+    QByteArray queued;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("course.mp4"), path, QString(),
+                                        &queued));
+    QCOMPARE(started.count(), 1);
+    const QString notice = noticeWords(QStringLiteral("course.mp4"), overV1);
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        const Core::OutgoingGroupFile& send = core->outgoingGroupFiles.value(queued);
+        QCOMPARE(send.version, Air::LargeFiles::versionV2);
+        QCOMPARE(send.noticeText, notice);
+        QCOMPARE(send.noticeHash, Air::LargeFiles::noticeHash(notice));
+        QVERIFY(send.noticeDue);
+    }
+    const auto hashed = [&core, &queued] {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->groupFileQueue.contains(queued);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(hashed(), 20000);
+    const QByteArray sha = Air::LargeFiles::fileSha256(path);
+    QCOMPARE(core->outgoingGroupFiles.value(queued).fileSha256, sha);
+
+    // Its packets, as they go to toxcore.
+    const QByteArray begin = Core::groupFilePacket(queued, QStringLiteral("course.mp4"), path, -1,
+                                                   Air::LargeFiles::versionV2, sha,
+                                                   Air::LargeFiles::noticeHash(notice));
+    QCOMPARE(begin, Air::LargeFiles::beginV2(queued, QStringLiteral("course.mp4"), overV1, sha,
+                                             Air::LargeFiles::noticeHash(notice), 0));
+    QCOMPARE(begin.size(), Air::LargeFiles::beginV2Length);
+    const int last = static_cast<int>(Air::LargeFiles::chunks(overV1)) - 1;
+    for (const int chunk : {0, last}) {
+        const QByteArray packet = Core::groupFilePacket(queued, QStringLiteral("course.mp4"), path,
+                                                        chunk, Air::LargeFiles::versionV2, sha,
+                                                        QByteArray());
+        QCOMPARE(static_cast<uint8_t>(packet.at(6)), Air::LargeFiles::versionV2);
+        QCOMPARE(static_cast<uint8_t>(packet.at(7)), uint8_t{0x13});
+        QCOMPARE(qFromBigEndian<quint32>(packet.constData() + 40), static_cast<quint32>(chunk));
+    }
+    // A BEGIN of v2 without its hashes is never built.
+    QVERIFY(Core::groupFilePacket(queued, QStringLiteral("course.mp4"), path, -1,
+                                  Air::LargeFiles::versionV2, QByteArray(), QByteArray())
+                .isEmpty());
+
+    // Cancelled while its hash is read, it goes to nobody.
+    QByteArray cancelled;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("course.mp4"), path, QString(),
+                                        &cancelled));
+    QVERIFY(core->cancelGroupFileSend(cancelled));
+    const auto allRead = [&core] {
+        QMutexLocker ml{&core->coreLoopLock};
+        for (const QFuture<void>& job : core->groupFileHashJobs) {
+            if (!job.isFinished()) {
+                return false;
+            }
+        }
+        return true;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(allRead(), 20000);
+    QVERIFY(!core->groupFileQueue.contains(cancelled));
+    QVERIFY(!core->outgoingGroupFiles.contains(cancelled));
+
+    // Without words for its notice no file over 200 MiB goes.
+    core->setGroupFileNotices({}, {});
+    QVERIFY(!core->sendGroupFileFromPath(group, QStringLiteral("course.mp4"), path));
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): a member whose Khandaq takes no v2 drops its BEGIN
+ * and every chunk at its gate, and keeps nothing of them; it reads the notice, an ordinary text
+ * of the group that goes right after the first BEGIN, and only then.
+ */
+void TestCoreGroupFile::anOldClientDropsEveryPacketOfV2AndReadsTheNotice()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    core->groupV2SendOn = true;
+    core->setGroupFileNotices(&TestCoreGroupFile::noticeWords,
+                              [](const QByteArray&) { return false; });
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QString path = sparseFile(QStringLiteral("lecture.mp4"), overV1);
+    QByteArray queued;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("lecture.mp4"), path, QString(),
+                                        &queued));
+    const auto hashed = [&core, &queued] {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->groupFileQueue.contains(queued);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(hashed(), 20000);
+    const Core::OutgoingGroupFile kept = core->outgoingGroupFiles.value(queued);
+
+    // Every packet of it is of version 2: a gate of before drops each.
+    QVERIFY(!oldClientTakes(Core::groupFilePacket(queued, kept.fileName, path, -1,
+                                                  kept.version, kept.fileSha256,
+                                                  kept.noticeHash)));
+    for (int chunk = 0; chunk < static_cast<int>(Air::LargeFiles::chunks(overV1)); chunk += 997) {
+        QVERIFY(!oldClientTakes(Core::groupFilePacket(queued, kept.fileName, path, chunk,
+                                                      kept.version, kept.fileSha256,
+                                                      QByteArray())));
+    }
+    // A file of v1 passes the same gate: the gate is the one of before.
+    const QString small = writeFile(QStringLiteral("small.bin"), 2 * payload);
+    QVERIFY(oldClientTakes(Core::groupFilePacket(queued, QStringLiteral("small.bin"), small, -1, 1,
+                                                 QByteArray(), QByteArray())));
+
+    // The notice goes only after a BEGIN that went: one the group refuses sends none.
+    QSignalSpy notices(core.get(), &Core::groupFileNoticeSent);
+    Tox_Err_Group_Disconnect disconnectError;
+    QVERIFY(tox_group_disconnect(core->getTox(), static_cast<uint32_t>(group), &disconnectError));
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        Core::OutgoingGroupFile& send = core->outgoingGroupFiles[queued];
+        QVERIFY(!core->sendGroupFileBegin(send, queued));
+        QVERIFY(send.noticeDue);
+    }
+    QCOMPARE(notices.count(), 0);
+    Tox_Err_Group_Reconnect reconnectError;
+    QVERIFY(tox_group_reconnect(core->getTox(), static_cast<uint32_t>(group), &reconnectError));
+
+    // Its first BEGIN goes, and the notice right after it, as an ordinary text, before the
+    // members are told of its entry (groupFileOffered, after which its caption goes), as Android
+    // sends them; a BEGIN again (members that came, a member that asked) sends none.
+    QStringList order;
+    connect(core.get(), &Core::groupFileOffered, this,
+            [&order](int, const QByteArray&) { order.append(QStringLiteral("BEGIN")); });
+    QString told;
+    connect(core.get(), &Core::groupFileNoticeSent, this,
+            [&order, &told](int, const ToxPk&, const QByteArray&, const QByteArray&,
+                            const QString& text) {
+                order.append(QStringLiteral("notice"));
+                told = text;
+            });
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        Core::OutgoingGroupFile& send = core->outgoingGroupFiles[queued];
+        QVERIFY(core->sendGroupFileBegin(send, queued));
+        QVERIFY(core->sendGroupFileBegin(send, queued));
+        QVERIFY(!send.noticeDue);
+    }
+    QCOMPARE(order, (QStringList{QStringLiteral("notice"), QStringLiteral("BEGIN"),
+                                 QStringLiteral("BEGIN")}));
+    QCOMPARE(notices.count(), 1);
+    QCOMPARE(told, kept.noticeText);
+    QVERIFY(Air::LargeFiles::looksLikeNotice(told));
+    QCOMPARE(Air::LargeFiles::noticeHash(told), kept.noticeHash);
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2): the window says whether the notice of a file went before,
+ * also in a run before (Air::LocalStore::hasNoticeSent): Send again of it then sends none.
+ */
+void TestCoreGroupFile::aNoticeGoesOnceForAFileAlsoAfterARestart()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    core->groupV2SendOn = true;
+    const QByteArray noticed(32, 'n');
+    core->setGroupFileNotices(&TestCoreGroupFile::noticeWords,
+                              [noticed](const QByteArray& fileId) { return fileId == noticed; });
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QString path = sparseFile(QStringLiteral("again.mp4"), overV1);
+    QVERIFY(core->queueGroupAlbumItem(group, QStringLiteral("again.mp4"), path, QString(),
+                                      noticed));
+    QVERIFY(core->queueGroupAlbumItem(group, QStringLiteral("again.mp4"), path, QString(),
+                                      QByteArray(32, 'f')));
+    QMutexLocker ml{&core->coreLoopLock};
+    QVERIFY(!core->outgoingGroupFiles.value(noticed).noticeDue);
+    QVERIFY(core->outgoingGroupFiles.value(QByteArray(32, 'f')).noticeDue);
+    // Its BEGIN names the notice all the same.
+    QCOMPARE(core->outgoingGroupFiles.value(noticed).noticeHash,
+             Air::LargeFiles::noticeHash(noticeWords(QStringLiteral("again.mp4"), overV1)));
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2): a file of ours of v2 that a member asks for after a restart
+ * is kept again with its hash read again and the hash of its notice as the app words it, and no
+ * notice goes with it.
+ */
+void TestCoreGroupFile::aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    core->groupV2SendOn = true;
+    core->setGroupFileNotices(&TestCoreGroupFile::noticeWords,
+                              [](const QByteArray&) { return false; });
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QString path = sparseFile(QStringLiteral("history.mp4"), overV1);
+    const QByteArray fileId(32, 'h');
+    const QByteArray chatId =
+        core->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    core->restoreSentGroupFile(group, chatId, fileId, QStringLiteral("history.mp4"), path, overV1);
+    const auto kept = [&core, &fileId] {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->sentGroupFiles.value(fileId);
+    };
+    QCOMPARE(kept().version, Air::LargeFiles::versionV2);
+    QVERIFY(!kept().noticeDue);
+    QCOMPARE(kept().noticeHash,
+             Air::LargeFiles::noticeHash(noticeWords(QStringLiteral("history.mp4"), overV1)));
+    QTRY_COMPARE_WITH_TIMEOUT(kept().fileSha256, Air::LargeFiles::fileSha256(path), 20000);
+    // A REQUEST of v1 asks for no file of ours of v2, nor one of v2 for a file of v1.
+    QVERIFY(!Air::LargeFiles::requestServes(1, overV1));
+    QVERIFY(Air::LargeFiles::requestServes(2, overV1));
+    QVERIFY(!Air::LargeFiles::requestServes(2, Air::LargeFiles::v1GroupCapBytes));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupFile)

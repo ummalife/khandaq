@@ -625,6 +625,9 @@ enum class Text
     LongSendPersonal,
     LongSendPersonalLimit,
     LongSendBlocked,
+    // KHANDAQ (task 14, desktop part 2, section 3): the text for the members whose Khandaq drops
+    // the v2 offer of a file of ours.
+    FileUpdateNotice,
     // The dialog before files are sent (beta ideas 2026-11-20).
     FilesSendTitle,
     FilesSendMore,
@@ -1309,6 +1312,12 @@ QString etaText(qint64 seconds);
  * group.".
  */
 QString longSendTimeText(qint64 seconds);
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): the notice for old members of a file of ours over
+ * 200 MiB, exactly as it goes: "name (1.2 GB): update Khandaq to get this file.", the name
+ * isolated, the size as the phones write it (Android LargeFileOffer.noticeText).
+ */
+QString largeFileNoticeText(const QString& fileName, qint64 sizeBytes, const QLocale& locale);
 /** "Today", "Yesterday", or the date, with the year only when it is not this year. */
 QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale);
 /**

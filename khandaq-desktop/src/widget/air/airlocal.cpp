@@ -615,6 +615,18 @@ void AirLocal::markNoticeBegin(const QString& noticeKey)
     }
 }
 
+bool AirLocal::hasNoticeSent(const QString& fileKey) const
+{
+    return store.hasNoticeSent(fileKey);
+}
+
+void AirLocal::markNoticeSent(const QString& fileKey)
+{
+    if (store.markNoticeSent(fileKey)) {
+        saveLater.start();
+    }
+}
+
 void AirLocal::clearSendCancelled(const QString& key)
 {
     if (store.clearSendCancelled(key)) {

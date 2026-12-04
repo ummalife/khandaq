@@ -29,6 +29,8 @@
 #include <QVector>
 #include <QtGlobal>
 
+#include <atomic>
+
 #include <deque>
 #include <functional>
 
@@ -298,6 +300,24 @@ private:
  * cannot be read. Reads: off the main thread.
  */
 QByteArray fileSha256(const QString& path);
+/**
+ * KHANDAQ (task 14, desktop part 2): as fileSha256, read in pieces of 4 MiB, given up (empty) once
+ * stop is set: a file of 2 GiB is not read to its end for a core that goes.
+ */
+QByteArray fileSha256(const QString& path, const std::atomic_bool& stop);
+
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): the version a group file of sizeBytes goes as: 1 up
+ * to 200 MiB, 2 above it (Android NgcGroupFileTransfer.versionOf).
+ */
+quint8 versionOf(qint64 sizeBytes);
+/**
+ * The version a group file of ours goes as, 0 when it does not go: over 200 MiB only with v2Send
+ * (groupV2Send), and never over the cap (Android NgcGroupFileTransfer.sendVersionOf).
+ */
+quint8 sendVersionOf(qint64 sizeBytes, bool v2Send);
+/** Whether a REQUEST of requestVersion asks for a file of ours of sizeBytes: its version only. */
+bool requestServes(quint8 requestVersion, qint64 sizeBytes);
 
 /** The first 8 bytes of SHA-256 over the UTF-8 bytes of the notice, exactly as it is sent. */
 QByteArray noticeHash(const QString& noticeText);

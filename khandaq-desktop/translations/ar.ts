@@ -2855,6 +2855,11 @@
         <translation>%1 محظور على هذا الجهاز: لم تُرسَل الملفات.</translation>
     </message>
     <message>
+        <source>%1 (%2): update Khandaq to get this file.</source>
+        <comment>a group text the desktop sends for members whose Khandaq is too old for a file over 200 MB: %1 the name of the file, %2 its size such as 1.2 GB; it must read exactly as the phones send it</comment>
+        <translation>%1 (%2): حدّث Khandaq لتحصل على هذا الملف.</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>لم يُستقبل ملف حجمه %1: الحد الأقصى %2</translation>

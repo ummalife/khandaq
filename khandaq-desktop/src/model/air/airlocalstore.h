@@ -533,6 +533,15 @@ public:
     /** False when it was kept already. */
     bool markNoticeBegin(const QString& noticeKey);
     /**
+     * KHANDAQ (task 14, desktop part 2, section 3): the group files of ours (their msg ids, hex)
+     * whose notice for old members went, kept hashed, the newest noticeSentLimit: Send again
+     * after a restart sends no second notice (Android LargeFileOffer.noticeSent).
+     */
+    static constexpr int noticeSentLimit = 512;
+    bool hasNoticeSent(const QString& fileKey) const;
+    /** False when it was kept already. */
+    bool markNoticeSent(const QString& fileKey);
+    /**
      * The private messages of groups that their feeds show (Air::PrivateEntry), by textEntryKey.
      * KHANDAQ (29.11.2026, P0): a mark stays as long as the history may keep its entry, which
      * without it is shown as a message of the group, and whose Reply and Quote then went to every
@@ -866,6 +875,9 @@ private:
     /** KHANDAQ (task 14, desktop part 2): the notice keys kept (hashed), oldest first. */
     QStringList noticeBeginOrder;
     QSet<QString> noticeBeginKeys;
+    /** KHANDAQ (task 14, desktop part 2): the files of ours whose notice went (hashed). */
+    QStringList noticeSentOrder;
+    QSet<QString> noticeSentKeys;
     QHash<QString, QStringList> cancelledSendOrder;
     QVector<ContactOffer> offers;
     QVector<MemberContact> memberContacts;

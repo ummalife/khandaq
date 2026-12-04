@@ -654,6 +654,7 @@ const Source sources[] = {
     {Text::LongSendMoreThanDay, QT_TRANSLATE_NOOP3("Air", "More than a day to send to the group.", "question before a long send to a group: the estimate is a day or more")},
     {Text::LongSendPersonal, QT_TRANSLATE_NOOP3("Air", "Send in a personal chat", "question before a long send to a group: send the same files to one person instead")},
     {Text::LongSendPersonalLimit, QT_TRANSLATE_NOOP3("Air", "A personal chat takes files up to %1.", "question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB")},
+    {Text::FileUpdateNotice, QT_TRANSLATE_NOOP3("Air", "%1 (%2): update Khandaq to get this file.", "a group text the desktop sends for members whose Khandaq is too old for a file over 200 MB: %1 the name of the file, %2 its size such as 1.2 GB; it must read exactly as the phones send it")},
     {Text::LongSendBlocked, QT_TRANSLATE_NOOP3("Air", "%1 is blocked on this device: the files were not sent.", "after Send in a personal chat: %1 the person chosen, whom this device blocked")},
     {Text::FileIncomingOverLimit, QT_TRANSLATE_NOOP3("Air", "A file of %1 did not come in: the limit is %2", "toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB")},
     {Text::FilesSendTitle, QT_TRANSLATE_N_NOOP3("Air", "Send %n file(s)?", "dialog before files go: the title; the files are listed under it, then Cancel and Send"), true},
@@ -1480,6 +1481,12 @@ QString byteSizeText(qint64 bytes, const QLocale& locale)
 QString speedText(qint64 bytesPerSecond, const QLocale& locale)
 {
     return text(Text::TransferSpeed).arg(byteSizeText(bytesPerSecond, locale));
+}
+
+QString largeFileNoticeText(const QString& fileName, qint64 sizeBytes, const QLocale& locale)
+{
+    return text(Text::FileUpdateNotice)
+        .arg(Names::isolate(fileName), byteSizeText(sizeBytes, locale));
 }
 
 QString longSendTimeText(qint64 seconds)

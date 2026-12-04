@@ -22,6 +22,7 @@
 // LargeFileRulesTest reads it. The cases of automatic download on a computer are airpreferences'.
 
 #include "src/model/air/airlargefiles.h"
+#include "src/model/air/airlocalstore.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airmedia.h"
 
@@ -124,6 +125,8 @@ private slots:
     void aPassSaysItsTimeLeftFromThreeSecondsWhileItMoves();
     void anEntryIsDrawnTwiceASecondAndByItsClockOnlyOnScreen();
     void aLongSendIsPlannedByTheFilesThatGo();
+    void theVersionOfAFileFollowsItsSizeAndTheSwitch();
+    void theNoticesThatWentAreKeptAcrossARestart();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -691,6 +694,46 @@ void TestAirLargeFiles::aLongSendIsPlannedByTheFilesThatGo()
     plan = longSendPlan({big, capBytes + 1}, 2 * capBytes, capBytes);
     QVERIFY(plan.asks());
     QVERIFY(!plan.fitsPerson);
+}
+
+void TestAirLargeFiles::theVersionOfAFileFollowsItsSizeAndTheSwitch()
+{
+    // KHANDAQ (task 14, desktop part 2, section 3), as Android's versionOf and sendVersionOf.
+    QCOMPARE(versionOf(v1GroupCapBytes), versionV1);
+    QCOMPARE(versionOf(v1GroupCapBytes + 1), versionV2);
+    QCOMPARE(sendVersionOf(v1GroupCapBytes, false), versionV1);
+    QCOMPARE(sendVersionOf(v1GroupCapBytes + 1, false), quint8{0});
+    QCOMPARE(sendVersionOf(v1GroupCapBytes + 1, true), versionV2);
+    QCOMPARE(sendVersionOf(capBytes, true), versionV2);
+    QCOMPARE(sendVersionOf(capBytes + 1, true), quint8{0});
+    QCOMPARE(sendVersionOf(0, true), quint8{0});
+    // A REQUEST is of the version of its file.
+    QVERIFY(requestServes(versionV1, 1000));
+    QVERIFY(!requestServes(versionV2, 1000));
+    QVERIFY(requestServes(versionV2, v1GroupCapBytes + 1));
+    QVERIFY(!requestServes(versionV1, v1GroupCapBytes + 1));
+    QVERIFY(!requestServes(versionV1, 0));
+}
+
+void TestAirLargeFiles::theNoticesThatWentAreKeptAcrossARestart()
+{
+    // KHANDAQ (task 14, desktop part 2): Send again after a restart sends no second notice.
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    Air::LocalStore store;
+    const QString sent = QString::fromLatin1(QByteArray(32, 's').toHex());
+    QVERIFY(store.markNoticeSent(sent));
+    QVERIFY(!store.markNoticeSent(sent));
+    Air::LocalStore again;
+    again.load(store.save(), now);
+    QVERIFY(again.hasNoticeSent(sent));
+    QVERIFY(!again.hasNoticeSent(QString::fromLatin1(QByteArray(32, 't').toHex())));
+    // The newest are kept, hashed: the key itself is not in the store.
+    QVERIFY(!store.save().contains(sent.toLatin1()));
+    for (int i = 0; i < Air::LocalStore::noticeSentLimit; ++i) {
+        again.markNoticeSent(QString::number(i));
+    }
+    QVERIFY(!again.hasNoticeSent(sent));
+    QVERIFY(again.hasNoticeSent(QString::number(Air::LocalStore::noticeSentLimit - 1)));
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

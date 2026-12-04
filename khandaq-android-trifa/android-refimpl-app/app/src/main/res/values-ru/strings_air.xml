@@ -478,6 +478,10 @@
     <string name="air_group_clear_history">Очистить историю</string>
     <string name="air_group_clear_history_title">Очистить историю группы?</string>
     <string name="air_group_clear_history_message">Сообщения удалятся только с этого устройства, у участников они останутся.</string>
+    <!-- KHANDAQ (task 19C, CNT-12): the contact dossier's Clear history, as a group's. -->
+    <string name="air_dossier_clear_history">Очистить историю</string>
+    <string name="air_dossier_clear_history_title">Очистить историю этого чата?</string>
+    <string name="air_dossier_clear_history_message">Сообщения и их файлы удалятся только с этого устройства, у собеседника они останутся.</string>
     <string name="air_group_remove_system_format">Удалить служебные сообщения: %d</string>
     <string name="air_group_remove_system_message">Сообщения о входе, выходе и изменениях группы удалятся с этого устройства.</string>
     <string name="air_group_remove_system_action">Удалить</string>

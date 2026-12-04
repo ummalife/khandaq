@@ -56,6 +56,9 @@ final class AirDossier
         void onDossierBlock();
 
         void onDossierRemove();
+
+        /** KHANDAQ (task 19C, CNT-12): Clear history, which asks first. */
+        void onDossierClearHistory();
     }
 
     /** Everything the dossier shows, in words ready for the screen. */
@@ -196,7 +199,8 @@ final class AirDossier
         easeOut = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
 
         for (final View button : new View[]{rename, verify, unverify, copy, qr,
-                                            activity.findViewById(R.id.air_dossier_files), block, remove})
+                                            activity.findViewById(R.id.air_dossier_files),
+                                            activity.findViewById(R.id.air_dossier_clear), block, remove})
         {
             AirUi.markAsButton(button);
         }
@@ -208,6 +212,7 @@ final class AirDossier
         activity.findViewById(R.id.air_dossier_files).setOnClickListener(v -> listener.onDossierFiles());
         block.setOnClickListener(v -> listener.onDossierBlock());
         remove.setOnClickListener(v -> listener.onDossierRemove());
+        activity.findViewById(R.id.air_dossier_clear).setOnClickListener(v -> listener.onDossierClearHistory());
 
         // KHANDAQ (sounds v2, 30.11): the row Notifications says how things stand and opens Mute notifications.
         muteRow.setOnClickListener(v -> listener.onDossierNotifications(muteRow));

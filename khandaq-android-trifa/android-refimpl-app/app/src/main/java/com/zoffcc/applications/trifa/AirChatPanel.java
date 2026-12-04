@@ -2609,6 +2609,35 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                         activity.getString(R.string.air_dossier_remove), true, () -> removeContact(key));
     }
 
+    /**
+     * KHANDAQ (task 19C, CNT-12): Clear history, as in a group's dossier: asked from below in the danger colour, then
+     * the conversation's messages and their files go from this device; the contact stays, the other person keeps
+     * theirs. The log is read again, empty.
+     */
+    @Override
+    public void onDossierClearHistory()
+    {
+        final String key = publicKey;
+        if (key == null)
+        {
+            return;
+        }
+        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_clear_history_title),
+                        activity.getString(R.string.air_dossier_clear_history_message),
+                        activity.getString(R.string.air_dossier_clear_history), true, () -> {
+                    closeDossier(true);
+                    new Thread(() -> {
+                        FriendHistory.clearHere(key);
+                        activity.runOnUiThread(() -> {
+                            if (!activity.isFinishing() && !activity.isDestroyed())
+                            {
+                                reloadLog();
+                            }
+                        });
+                    }, "air-clear-history").start();
+                });
+    }
+
     @Override
     public void onDossierBlock()
     {

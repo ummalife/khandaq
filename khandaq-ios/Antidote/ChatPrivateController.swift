@@ -940,7 +940,7 @@ extension ChatPrivateController {
         })
     }
 
-    // KHANDAQ (#G3): forward every selected message into one chosen chat (chronological order).
+    // KHANDAQ (#G3, inbox #122): every selected message, oldest first, to the chats chosen in the picker.
     @objc func editMessagesForwardButtonPressed(_ barButtonItem: UIBarButtonItem) {
         // KHANDAQ (TF 143033): the messages picked that are still here, in the order of the rows (see the delete path).
         let entries = pickedEntries().sorted { $0.storageIndex < $1.storageIndex }
@@ -950,8 +950,10 @@ extension ChatPrivateController {
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album.
         let ordered = picked(entries)
         let source: UIView = editMessagesToolbar ?? view
-        toggleTableViewEditing(false, animated: true)
-        MessageForwarder.presentForwardPicker(forPicked: ordered, from: self, sourceView: source)
+        // KHANDAQ (inbox #122): Select ends once the picker opens; files not here yet keep it, and the toast says why.
+        if MessageForwarder.presentForwardPicker(forPicked: ordered, from: self, sourceView: source) {
+            toggleTableViewEditing(false, animated: true)
+        }
     }
 
     @objc func deleteAllMessagesButtonPressed(_ barButtonItem: UIBarButtonItem) {

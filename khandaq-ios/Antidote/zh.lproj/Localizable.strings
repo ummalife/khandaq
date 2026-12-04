@@ -1702,3 +1702,17 @@
 "update_failed" = "无法检查，请稍后重试。";
 "update_offline" = "无网络。联网后请再次检查。";
 "update_available" = "版本 %@ 可用";
+
+/* KHANDAQ (inbox #122): the picker of a forward to several chats (docs/DESIGN-forward-multi.md section 9). */
+"air_forward_title" = "转发到";
+"air_forward_search" = "搜索聊天";
+"air_forward_none" = "没有这个名称的聊天";
+"air_forward_comment_hint" = "添加评论";
+"air_forward_send_format" = "发送（%d）";
+"air_forward_send_spoken" = "发送到聊天：%d";
+"air_forward_full" = "最多可选择 20 个聊天";
+"air_forward_done_many" = "已转发到聊天：%d";
+"air_forward_not_sent" = "未发送到 %1$@：%2$@";
+"air_forward_deleted" = "已删除的消息未转发";
+"air_forward_read_only" = "只读";
+"air_forward_files_away" = "尚未下载到此设备的文件无法转发";

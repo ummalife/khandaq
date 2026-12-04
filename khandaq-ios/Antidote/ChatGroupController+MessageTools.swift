@@ -12,8 +12,15 @@ extension ChatGroupController {
         editMessagesToolbar = UIToolbar()
         editMessagesToolbar.isHidden = true
         editMessagesToolbar.tintColor = theme.colorForType(.LinkText)
+        // KHANDAQ (inbox #122, G3): Forward for the messages chosen, as in a chat with a person.
+        let forwardItem = UIBarButtonItem(image: UIImage(systemName: "arrowshape.turn.up.right"), style: .plain,
+                                          target: self, action: #selector(ChatGroupController.editMessagesForwardButtonPressed))
+        forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
+        forwardItem.accessibilityIdentifier = "group.select.forward"
         editMessagesToolbar.items = [
             UIBarButtonItem(barButtonSystemItem: .trash, target: self, action: #selector(ChatGroupController.editMessagesDeleteButtonPressed)),
+            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
+            forwardItem,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
             UIBarButtonItem(title: String(localized: "group_messages_copy_action"), style: .plain, target: self, action: #selector(ChatGroupController.editMessagesCopyButtonPressed)),
         ]
@@ -337,6 +344,29 @@ extension ChatGroupController {
         }
         submanagerGroups.removeGroupMessages(localOnly, in: chat)
         toggleTableViewEditing(false, animated: true)
+    }
+
+    /// KHANDAQ (inbox #122, G3): every message chosen, oldest first, to the chats chosen in the picker; an album picked
+    /// goes whole (DESIGN-media-albums.md 5.2).
+    @objc func editMessagesForwardButtonPressed() {
+        guard let selectedRows = tableView.indexPathsForSelectedRows, !selectedRows.isEmpty else {
+            return
+        }
+        // Select ends once the picker opens; files not here yet keep it, and the toast says why.
+        if MessageForwarder.present(pickedForForward(at: selectedRows), from: self) {
+            toggleTableViewEditing(false, animated: true)
+        }
+    }
+
+    /// What the entries chosen at `rows` stand for, in the order of the log: a message, or an album whole.
+    func pickedForForward(at rows: [IndexPath]) -> [MessageForwarder.Picked] {
+        return rows.sorted { $0.row < $1.row }.map { indexPath in
+            let message = messageEntry(atDisplayIndex: indexPath.row).message
+            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+                return .album(album)
+            }
+            return .message(message)
+        }
     }
 
     @objc func editMessagesCopyButtonPressed() {

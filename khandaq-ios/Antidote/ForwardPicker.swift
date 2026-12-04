@@ -1,0 +1,802 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UIKit
+import SnapKit
+
+/// KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md section 4): the picker of a forward, and of a share from another
+/// app. A sheet of the full height: a search, the chats in the order of ForwardTargets with a round check each, and,
+/// once one is marked, the bar that names them, holds a comment and sends. A tap marks a chat; nothing goes until Send.
+final class ForwardPicker: UIViewController {
+    /// What the picker holds while it is open: the chats, taken once, the marks in the order given, and the search.
+    struct Choice {
+        private(set) var chats: [ForwardTargets.Chat]
+        let privateOf: String?
+        private(set) var chosen: [String] = []
+        var query = ""
+
+        init(chats: [ForwardTargets.Chat], privateOf: String?) {
+            self.chats = chats
+            self.privateOf = privateOf
+        }
+
+        /// The rows shown now, for the search.
+        var rows: [ForwardTargets.Chat] {
+            return ForwardTargets.rows(chats, privateOf: privateOf, query: query)
+        }
+
+        /// The chats marked, in the order they were marked.
+        var marked: [ForwardTargets.Chat] {
+            let byId = Dictionary(chats.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            return chosen.compactMap { byId[$0] }
+        }
+
+        func isChosen(_ chat: ForwardTargets.Chat) -> Bool {
+            return chosen.contains(chat.id)
+        }
+
+        mutating func tap(_ chat: ForwardTargets.Chat) -> ForwardTargets.Tap {
+            return ForwardTargets.tap(&chosen, chat)
+        }
+
+        /// The chats as they are now: one that went takes its mark with it (section 8).
+        mutating func fill(_ chats: [ForwardTargets.Chat]) {
+            self.chats = chats
+            chosen = ForwardTargets.marked(chosen, chats: chats, privateOf: privateOf)
+        }
+    }
+
+    /// The chats chosen, in the order they were marked, and the comment as written.
+    typealias Chosen = (_ chats: [ForwardTargets.Chat], _ comment: String) -> Void
+
+    private(set) var choice: Choice
+    private let titleText: String
+    private let summary: String?
+    private let tiles: [String: (style: AirTileView.Style, photo: UIImage?)]
+    private let chosenHandler: Chosen
+    private let leftHandler: (() -> Void)?
+    private var answered = false
+
+    private let tableView = UITableView(frame: .zero, style: .plain)
+    private let searchBar = UISearchBar()
+    private let emptyLabel = AirKit.label(.body, color: KQColor.ink2, lines: 0)
+    private let bar = UIView()
+    private let namesLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 1)
+    private let commentView = UITextView()
+    private let commentPlaceholder = AirKit.label(.body, color: KQColor.ink3, lines: 1)
+    private let counterLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
+    private let sendButton = UIButton(type: .system)
+    private var commentHeight: Constraint?
+
+    /// `summary`: a line under the title (what a share holds); `left` runs when it closes without Send.
+    init(title: String,
+         summary: String? = nil,
+         chats: [ForwardTargets.Chat],
+         tiles: [String: (style: AirTileView.Style, photo: UIImage?)],
+         privateOf: String?,
+         chosen: @escaping Chosen,
+         left: (() -> Void)? = nil) {
+        choice = Choice(chats: chats, privateOf: privateOf)
+        titleText = title
+        self.summary = summary
+        self.tiles = tiles
+        chosenHandler = chosen
+        leftHandler = left
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.detents = [.large()]
+            sheet.prefersGrabberVisible = true
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = KQColor.surface
+        presentationController?.delegate = self
+        view.accessibilityIdentifier = "forward.picker"
+
+        let header = makeHeader()
+        view.addSubview(header)
+        header.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x16)
+        }
+
+        searchBar.searchBarStyle = .minimal
+        searchBar.placeholder = String(localized: "air_forward_search")
+        searchBar.delegate = self
+        searchBar.accessibilityIdentifier = "forward.search"
+        view.addSubview(searchBar)
+        searchBar.snp.makeConstraints {
+            $0.top.equalTo(header.snp.bottom).offset(KQSpace.x8)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x8)
+        }
+
+        configureBar()
+        view.addSubview(bar)
+        bar.snp.makeConstraints {
+            $0.leading.trailing.equalToSuperview()
+            $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top)
+        }
+
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.rowHeight = 56
+        tableView.backgroundColor = .clear
+        tableView.keyboardDismissMode = .onDrag
+        tableView.register(ForwardPickerCell.self, forCellReuseIdentifier: ForwardPickerCell.reuseId)
+        tableView.accessibilityIdentifier = "forward.list"
+        view.addSubview(tableView)
+        tableView.snp.makeConstraints {
+            $0.top.equalTo(searchBar.snp.bottom)
+            $0.leading.trailing.equalToSuperview()
+            $0.bottom.equalTo(bar.snp.top)
+        }
+
+        emptyLabel.text = String(localized: "air_forward_none")
+        emptyLabel.textAlignment = .center
+        view.addSubview(emptyLabel)
+        emptyLabel.snp.makeConstraints {
+            $0.top.equalTo(searchBar.snp.bottom).offset(KQSpace.x32)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x24)
+        }
+        refresh()
+    }
+
+    private func makeHeader() -> UIView {
+        let titleLabel = AirKit.label(.heading, weight: 600, color: KQColor.ink, lines: 1)
+        titleLabel.text = titleText
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
+        let cancel = UIButton(type: .system)
+        cancel.setTitle(String(localized: "alert_cancel"), for: .normal)
+        cancel.titleLabel?.font = KQFont.font(.body)
+        cancel.tintColor = KQColor.ink
+        cancel.accessibilityIdentifier = "forward.cancel"
+        cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        cancel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let top = UIStackView(arrangedSubviews: [titleLabel, cancel])
+        top.axis = .horizontal
+        top.alignment = .center
+        top.spacing = KQSpace.x12
+        let column = UIStackView(arrangedSubviews: [top])
+        column.axis = .vertical
+        column.spacing = KQSpace.x4
+        if let summary = summary, !summary.isEmpty {
+            let line = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
+            line.text = summary
+            column.addArrangedSubview(line)
+        }
+        return column
+    }
+
+    private func configureBar() {
+        bar.backgroundColor = KQColor.raised
+        bar.isHidden = true
+        bar.accessibilityIdentifier = "forward.bar"
+        let rule = UIView()
+        rule.backgroundColor = KQColor.line
+        bar.addSubview(rule)
+        rule.snp.makeConstraints {
+            $0.top.leading.trailing.equalToSuperview()
+            $0.height.equalTo(KQStroke.hairline)
+        }
+
+        namesLabel.lineBreakMode = .byTruncatingTail
+        namesLabel.accessibilityIdentifier = "forward.names"
+
+        commentView.font = KQFont.font(.body)
+        commentView.textColor = KQColor.ink
+        commentView.backgroundColor = KQColor.sunken
+        commentView.layer.cornerRadius = KQRadius.field
+        commentView.isScrollEnabled = false
+        commentView.textContainerInset = UIEdgeInsets(top: KQSpace.x8, left: KQSpace.x6, bottom: KQSpace.x8, right: KQSpace.x6)
+        commentView.delegate = self
+        commentView.accessibilityLabel = String(localized: "air_forward_comment_hint")
+        commentView.accessibilityIdentifier = "forward.comment"
+        commentPlaceholder.text = String(localized: "air_forward_comment_hint")
+        commentPlaceholder.isAccessibilityElement = false
+        commentView.addSubview(commentPlaceholder)
+        commentPlaceholder.snp.makeConstraints {
+            $0.leading.equalToSuperview().offset(KQSpace.x12)
+            $0.top.equalToSuperview().offset(KQSpace.x8)
+        }
+
+        counterLabel.isHidden = true
+        sendButton.backgroundColor = KQColor.ink
+        sendButton.setTitleColor(KQColor.onInk, for: .normal)
+        sendButton.titleLabel?.font = KQFont.font(.label, weight: 600)
+        sendButton.layer.cornerRadius = KQRadius.control
+        sendButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: KQSpace.x16, bottom: 0, right: KQSpace.x16)
+        sendButton.accessibilityIdentifier = "forward.send"
+        sendButton.addTarget(self, action: #selector(sendTapped), for: .touchUpInside)
+        sendButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let field = UIStackView(arrangedSubviews: [commentView, sendButton])
+        field.axis = .horizontal
+        field.alignment = .bottom
+        field.spacing = KQSpace.x8
+        let column = UIStackView(arrangedSubviews: [namesLabel, field, counterLabel])
+        column.axis = .vertical
+        column.spacing = KQSpace.x8
+        bar.addSubview(column)
+        column.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x12)
+            $0.leading.trailing.equalTo(bar.safeAreaLayoutGuide).inset(KQSpace.x16)
+            $0.bottom.equalTo(bar.safeAreaLayoutGuide).offset(-KQSpace.x12)
+        }
+        sendButton.snp.makeConstraints {
+            $0.height.equalTo(KQSize.targetIos)
+        }
+        commentView.snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            commentHeight = $0.height.equalTo(KQSize.targetIos).priority(.high).constraint
+        }
+    }
+
+    // MARK: - What it shows
+
+    private func refresh() {
+        tableView.reloadData()
+        emptyLabel.isHidden = !choice.rows.isEmpty
+        let marked = choice.marked
+        bar.isHidden = marked.isEmpty
+        namesLabel.text = Self.names(of: marked)
+        sendButton.setTitle(Self.sendTitle(count: marked.count), for: .normal)
+        sendButton.accessibilityLabel = Self.sendSpoken(count: marked.count)
+    }
+
+    /// The titles of the chosen, isolated, joined by the list separator of the app's language (NAMES.md 6.2).
+    static func names(of chats: [ForwardTargets.Chat]) -> String {
+        let formatter = ListFormatter()
+        formatter.locale = Locale(identifier: AppLanguage.current)
+        let titles = chats.map { NameDisplay.isolate($0.title) }
+        return formatter.string(from: titles) ?? titles.joined(separator: ", ")
+    }
+
+    static func sendTitle(count: Int) -> String {
+        return String(localized: "air_forward_send_format", count)
+    }
+
+    static func sendSpoken(count: Int) -> String {
+        return String(localized: "air_forward_send_spoken", count)
+    }
+
+    private func updateComment() {
+        commentPlaceholder.isHidden = !commentView.text.isEmpty
+        let counter = AirComposeLimit.counterText(for: commentView.text)
+        counterLabel.text = counter
+        counterLabel.isHidden = counter == nil
+        // One line, growing to five.
+        let lineHeight = commentView.font?.lineHeight ?? 20
+        let most = lineHeight * 5 + commentView.textContainerInset.top + commentView.textContainerInset.bottom
+        let fits = commentView.sizeThatFits(CGSize(width: commentView.bounds.width, height: .greatestFiniteMagnitude)).height
+        commentView.isScrollEnabled = fits > most
+        commentHeight?.update(offset: max(KQSize.targetIos, min(fits, most)))
+    }
+
+    // MARK: - What the person does
+
+    /// A tap on the row of `chat`, as the list takes it; what it said, for a test.
+    @discardableResult
+    func tap(_ chat: ForwardTargets.Chat) -> ForwardTargets.Tap {
+        let said = choice.tap(chat)
+        switch said {
+            case .full:
+                AirToast.show(String(localized: "air_forward_full"), in: view, above: bar.isHidden ? nil : bar)
+            case .dimmed:
+                AirToast.show(chat.refusal, in: view, above: bar.isHidden ? nil : bar)
+            case .marked, .unmarked:
+                break
+        }
+        refresh()
+        return said
+    }
+
+    /// The chats as they are now (a contact removed, a group left while it is open).
+    func fill(_ chats: [ForwardTargets.Chat]) {
+        choice.fill(chats)
+        if isViewLoaded {
+            refresh()
+        }
+    }
+
+    @objc private func sendTapped() {
+        let chats = choice.marked
+        guard !chats.isEmpty, !answered else {
+            return
+        }
+        answered = true
+        let comment = commentView.text ?? ""
+        view.endEditing(true)
+        let handler = chosenHandler
+        dismiss(animated: true) {
+            handler(chats, comment)
+        }
+    }
+
+    @objc private func cancelTapped() {
+        guard !answered else {
+            return
+        }
+        answered = true
+        view.endEditing(true)
+        let left = leftHandler
+        dismiss(animated: true) {
+            left?()
+        }
+    }
+}
+
+extension ForwardPicker: UIAdaptivePresentationControllerDelegate {
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        // Swiped down: it leaves as Cancel does.
+        guard !answered else {
+            return
+        }
+        answered = true
+        leftHandler?()
+    }
+}
+
+extension ForwardPicker: UISearchBarDelegate {
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        choice.query = searchText
+        refresh()
+    }
+
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        searchBar.resignFirstResponder()
+    }
+}
+
+extension ForwardPicker: UITextViewDelegate {
+    func textViewDidChange(_ textView: UITextView) {
+        updateComment()
+    }
+}
+
+extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return choice.rows.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: ForwardPickerCell.reuseId, for: indexPath)
+        let rows = choice.rows
+        if let row = cell as? ForwardPickerCell, indexPath.row < rows.count {
+            let chat = rows[indexPath.row]
+            let tile = tiles[chat.id] ?? (.person(initials: AirInitials.from(chat.title), tone: AirTone.index(for: chat.id)), nil)
+            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat))
+        }
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: false)
+        let rows = choice.rows
+        guard indexPath.row < rows.count else {
+            return
+        }
+        tap(rows[indexPath.row])
+    }
+}
+
+/// A row of the picker: the tile, the title, the line under it, and the round check at the end edge.
+final class ForwardPickerCell: UITableViewCell {
+    static let reuseId = "ForwardPickerCell"
+
+    private let tile = AirTileView(side: KQSize.tilePhone)
+    private let titleLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 1)
+    private let lineLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
+    private let check = UIView()
+    private let checkMark = UIImageView()
+
+    override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = .clear
+        selectionStyle = .none
+
+        check.layer.cornerRadius = KQSize.badge / 2
+        check.layer.borderWidth = KQStroke.strong
+        checkMark.image = UIImage(systemName: "checkmark",
+                                  withConfiguration: UIImage.SymbolConfiguration(pointSize: KQSize.badge * 0.5, weight: .bold))
+        checkMark.tintColor = KQColor.onInk
+        checkMark.contentMode = .center
+        check.addSubview(checkMark)
+        checkMark.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+
+        let texts = UIStackView(arrangedSubviews: [titleLabel, lineLabel])
+        texts.axis = .vertical
+        texts.spacing = KQSpace.x2
+        let row = UIStackView(arrangedSubviews: [tile, texts, check])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x12
+        contentView.addSubview(row)
+        row.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x8)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+        }
+        tile.snp.makeConstraints {
+            $0.size.equalTo(KQSize.tilePhone)
+        }
+        check.snp.makeConstraints {
+            $0.size.equalTo(KQSize.badge)
+        }
+        isAccessibilityElement = true
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(chat: ForwardTargets.Chat, tile style: (style: AirTileView.Style, photo: UIImage?), chosen: Bool) {
+        tile.configure(style: style.style, photo: style.photo)
+        titleLabel.text = chat.title
+        titleLabel.textColor = chat.dimmed ? KQColor.ink3 : KQColor.ink
+        lineLabel.text = chat.refusal
+        lineLabel.isHidden = chat.refusal.isEmpty
+        tile.alpha = chat.dimmed ? 0.5 : 1
+        check.isHidden = chat.dimmed
+        check.backgroundColor = chosen ? KQColor.ink : .clear
+        check.layer.borderColor = (chosen ? KQColor.ink : KQColor.lineStrong).cgColor
+        checkMark.isHidden = !chosen
+        accessibilityLabel = chat.title
+        accessibilityHint = chat.dimmed ? chat.refusal : nil
+        accessibilityTraits = chosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
+        accessibilityIdentifier = "forward.row." + chat.id
+    }
+}
+
+// MARK: - A forward to the chats chosen
+
+/// KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md sections 4 to 6): what the picker lists, what Send hands each chat
+/// chosen and what the person is told after it.
+extension MessageForwarder {
+    /// A chat the picker lists, with what Send needs to reach it.
+    struct Target {
+        let chat: ForwardTargets.Chat
+        let tile: (style: AirTileView.Style, photo: UIImage?)
+        /// The chat; nil for Saved Messages not made yet and for a contact without a conversation.
+        let octChat: OCTChat?
+        let friend: OCTFriend?
+    }
+
+    /// The id of Saved Messages before the chat is made: Send makes it.
+    static let savedMessagesId = "saved-messages"
+
+    /// The chats of the list of chats, as the picker takes them: Saved Messages, every chat, every contact without one;
+    /// a key blocked is gone, a group where we may only read is dimmed with its words.
+    static func targets(manager: OCTManager) -> [Target] {
+        let pins = ChatPinsStore.current
+        let chats = manager.objects.chats()
+        var targets: [Target] = []
+        var savedSeen = false
+        var withChat = Set<String>()
+        for index in 0..<chats.count {
+            let chat = chats[index]
+            let id = chat.uniqueIdentifier ?? ""
+            let title = displayName(for: chat)
+            let latest = Int64(max(0, chat.lastActivityDateInterval) * 1000)
+            if chat.isSavedMessages {
+                savedSeen = true
+                targets.append(Target(chat: ForwardTargets.Chat(id: id, kind: .saved, title: title, pinned: true,
+                                                                pinIndex: 0, latestMs: latest, refusal: "", gone: .none),
+                                      tile: (.saved, nil), octChat: chat, friend: nil))
+                continue
+            }
+            let community = KhandaqCommunity.isCommunity(chat)
+            let order = pins.order(of: chat)
+            let pinned = community || order != nil
+            let pinIndex = community ? -1 : max(0, (order ?? 1) - 1)
+            let style = ChatListContent.tileStyle(for: chat, title: title)
+            if chat.isGroup {
+                targets.append(Target(chat: ForwardTargets.Chat(id: id, kind: .group, title: title, pinned: pinned,
+                                                                pinIndex: pinIndex, latestMs: latest,
+                                                                refusal: groupRefusal(chat, groups: manager.groups),
+                                                                gone: .none),
+                                      tile: (style, nil), octChat: chat, friend: nil))
+                continue
+            }
+            let friend = chat.friends.lastObject() as? OCTFriend
+            if let key = friend?.publicKey {
+                withChat.insert(key)
+            }
+            let blocked = friend.map { AirLocalStore.shared.isBlocked(publicKey: $0.publicKey) } ?? false
+            targets.append(Target(chat: ForwardTargets.Chat(id: id, kind: .person, title: title, pinned: pinned,
+                                                            pinIndex: pinIndex, latestMs: latest, refusal: "",
+                                                            gone: blocked ? .blocked : .none),
+                                  tile: (style, friend?.avatarData.flatMap { UIImage(data: $0) }), octChat: chat,
+                                  friend: friend))
+        }
+        if !savedSeen {
+            targets.append(Target(chat: ForwardTargets.Chat(id: savedMessagesId, kind: .saved,
+                                                            title: String(localized: "saved_messages_title"), pinned: true,
+                                                            pinIndex: 0, latestMs: 0, refusal: "", gone: .none),
+                                  tile: (.saved, nil), octChat: nil, friend: nil))
+        }
+        // Contacts nobody has written to yet: a forward starts the conversation, as the row of the list does.
+        let friends = manager.objects.friends()
+        for index in 0..<friends.count {
+            let friend = friends[index]
+            guard !withChat.contains(friend.publicKey) else {
+                continue
+            }
+            let title = friend.displayName
+            let blocked = AirLocalStore.shared.isBlocked(publicKey: friend.publicKey)
+            targets.append(Target(chat: ForwardTargets.Chat(id: friend.publicKey, kind: .person, title: title,
+                                                            pinned: false, pinIndex: -1, latestMs: 0, refusal: "",
+                                                            gone: blocked ? .blocked : .none),
+                                  tile: (.person(initials: AirInitials.from(title), tone: AirTone.index(for: friend.publicKey)),
+                                         friend.avatarData.flatMap { UIImage(data: $0) }),
+                                  octChat: nil, friend: friend))
+        }
+        return targets
+    }
+
+    /// Why a group takes no forward now: we may only read there ("Read only"); "" when we may write.
+    static func groupRefusal(_ chat: OCTChat, groups: OCTSubmanagerGroups) -> String {
+        guard chat.isGroup else {
+            return ""
+        }
+        var voiceError: NSError?
+        let voice = groups.groupVoiceState(for: chat, error: &voiceError)
+        let right = AirGroupComposeRight.make(selfRole: groups.selfRole(in: chat), voiceState: voice)
+        return right == .write ? "" : String(localized: "air_forward_read_only")
+    }
+
+    /// The chat of `target` to send to: made now for Saved Messages and for a contact without a conversation.
+    static func resolve(_ target: Target, manager: OCTManager) -> OCTChat? {
+        if let chat = target.octChat, !chat.isInvalidated {
+            return chat
+        }
+        if target.chat.kind == .saved {
+            return manager.objects.getOrCreateSavedMessagesChat()
+        }
+        if let friend = target.friend, !friend.isInvalidated {
+            return manager.chats.getOrCreateChat(with: friend)
+        }
+        return nil
+    }
+
+    /// The entries of a forward that have something to forward: a text with words, a file, an album.
+    static func forwardable(_ picked: [Picked]) -> [Picked] {
+        return picked.filter { entry in
+            switch entry {
+                case .album:
+                    return true
+                case .message(let message):
+                    guard !message.isInvalidated else {
+                        return false
+                    }
+                    if let text = message.messageText?.text {
+                        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    }
+                    return message.messageFile != nil
+            }
+        }
+    }
+
+    /// Whether every file of `picked` is on this device and free to go (section 3): one still coming, deleted from the
+    /// disk, or of Khandaq Community waiting for its tap keeps the whole forward back.
+    static func filesHere(_ picked: [Picked], manager: OCTManager) -> Bool {
+        for entry in picked {
+            switch entry {
+                case .album(let album):
+                    // Whole or not at all: every item a row here, and each of their files on this device.
+                    if album.items.isEmpty || album.items.contains(where: { $0 == nil })
+                        || forwardableItems(of: album, manager: manager).count != album.items.count {
+                        return false
+                    }
+                case .message(let message):
+                    if message.messageFile != nil && !fileHere(message, manager: manager) {
+                        return false
+                    }
+            }
+        }
+        return true
+    }
+
+    private static func fileHere(_ message: OCTMessageAbstract, manager: OCTManager) -> Bool {
+        guard !message.isInvalidated, let path = message.messageFile?.filePath(),
+              FileManager.default.fileExists(atPath: path) else {
+            return false
+        }
+        if let source = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat,
+           KhandaqCommunity.fileHold(of: message, in: source) != .none {
+            return false
+        }
+        return true
+    }
+
+    /// What the plan knows of each entry at Send: its kind, and whether it went meanwhile.
+    static func facts(of picked: [Picked], manager: OCTManager) -> [ForwardTargets.Fact] {
+        return picked.map { entry in
+            switch entry {
+                case .album(let album):
+                    return ForwardTargets.Fact(kind: .album, gone: forwardableItems(of: album, manager: manager).isEmpty)
+                case .message(let message):
+                    if message.isInvalidated {
+                        return ForwardTargets.Fact(kind: .text, gone: true)
+                    }
+                    if message.messageFile != nil {
+                        return ForwardTargets.Fact(kind: .file, gone: !fileHere(message, manager: manager))
+                    }
+                    return ForwardTargets.Fact(kind: .text, gone: false)
+            }
+        }
+    }
+
+    /// The group a private message of `picked` belongs to: the picker does not list it (section 3).
+    static func privateGroup(of picked: [Picked]) -> String? {
+        for entry in picked {
+            for row in entry.rows where !row.isInvalidated && row.groupPrivateMessage {
+                return row.chatUniqueIdentifier
+            }
+        }
+        return nil
+    }
+
+    /// Sends `picked` to each of `chosen` (section 5): the comment, then each entry as a message of its own, through
+    /// that chat's own path. `late` hears of a part the core refused afterwards: the title of its chat and why.
+    static func send(_ picked: [Picked],
+                     to chosen: [ForwardTargets.Chat],
+                     comment: String,
+                     targets: [String: Target],
+                     manager: OCTManager,
+                     late: @escaping (_ title: String, _ reason: String) -> Void) -> ForwardTargets.Result {
+        let plan = ForwardTargets.plan(chosen, messages: facts(of: picked, manager: manager), comment: comment)
+        var outcomes: [ForwardTargets.Outcome] = []
+        for one in plan.chats {
+            guard let target = targets[one.id], let chat = resolve(target, manager: manager) else {
+                continue
+            }
+            let title = target.chat.title
+            let failed: (String) -> Void = { reason in late(title, reason) }
+            var handed = false
+            var refusal = ""
+            for send in one.sends {
+                switch send.kind {
+                    case .comment:
+                        sendComment(send.words, to: chat, manager: manager)
+                        handed = true
+                    case .text, .file:
+                        guard case .message(let message)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
+                            continue
+                        }
+                        if forward(message, to: chat, manager: manager, failed: failed) {
+                            handed = true
+                        }
+                        else if send.kind == .file {
+                            refusal = String(localized: "group_file_send_failed")
+                        }
+                    case .album:
+                        guard case .album(let album)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
+                            continue
+                        }
+                        if forward(album, to: chat, manager: manager) {
+                            handed = true
+                        }
+                        else {
+                            refusal = String(localized: "group_file_send_failed")
+                        }
+                }
+            }
+            outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: handed, refusal: refusal))
+        }
+        return ForwardTargets.result(outcomes, deleted: plan.deleted)
+    }
+
+    /// The comment of a forward, as a text of the composer of `chat`: in parts as the composer cuts a long one; kept in
+    /// Saved Messages as a note of ours.
+    static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager) {
+        if chat.isSavedMessages {
+            manager.objects.addSavedTextMessage(words, to: chat)
+            return
+        }
+        sendPlainCaption(words, to: chat, manager: manager)
+    }
+
+    /// The words of the toast after Send, one line each.
+    static func toastText(_ result: ForwardTargets.Result) -> String {
+        return result.lines.map { line -> String in
+            switch line.kind {
+                case .forwarded:
+                    return String(localized: "air_forward_done_many", line.count)
+                case .notSent:
+                    return String(localized: "air_forward_not_sent", NameDisplay.isolate(line.title), line.refusal)
+                case .deleted:
+                    return String(localized: "air_forward_deleted")
+            }
+        }.joined(separator: "\n")
+    }
+
+    /// What the person is told after Send (section 6): one sound once something went; the one chat chosen opens; the
+    /// toast counts the chats, and stays until it is closed when it names one.
+    static func told(_ result: ForwardTargets.Result, opening chat: OCTChat?, in host: UIView?) {
+        if result.sound {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
+        if let chat = chat, !chat.isInvalidated, result.open != nil {
+            openChat(chat)
+        }
+        let text = toastText(result)
+        guard !text.isEmpty, let host = host ?? UIApplication.shared.keyWindow else {
+            return
+        }
+        if result.held {
+            AirToast.show(text, actionTitle: String(localized: "alert_ok"), seconds: 24 * 3600, in: host, action: {})
+        }
+        else {
+            AirToast.show(text, in: host)
+        }
+    }
+
+    /// A part the core refused after Send: the chat named, with why, until it is closed.
+    static func toldLate(title: String, reason: String) {
+        DispatchQueue.main.async {
+            guard let host = UIApplication.shared.keyWindow else {
+                return
+            }
+            AirToast.show(String(localized: "air_forward_not_sent", NameDisplay.isolate(title), reason),
+                          actionTitle: String(localized: "alert_ok"), seconds: 24 * 3600, in: host, action: {})
+        }
+    }
+
+    private static func openChat(_ chat: OCTChat) {
+        guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
+              let running = appDelegate.coordinator?.activeCoordinator as? RunningCoordinator else {
+            return
+        }
+        running.activeSessionCoordinator?.showChatAfterForward(chat)
+    }
+
+    /// Forward from a chat: the picker over `controller` for `picked`, oldest first; Send goes to every chat chosen.
+    /// Files not on this device yet keep it shut and say so. `ended` runs once it closed, sent or not. False when it
+    /// did not open.
+    @discardableResult
+    static func present(_ picked: [Picked], from controller: UIViewController, ended: (() -> Void)? = nil) -> Bool {
+        guard let manager = toxManager else {
+            return false
+        }
+        let entries = forwardable(picked)
+        guard !entries.isEmpty else {
+            return false
+        }
+        guard filesHere(entries, manager: manager) else {
+            AirToast.show(String(localized: "air_forward_files_away"), in: controller.view)
+            return false
+        }
+        let all = targets(manager: manager)
+        var byId: [String: Target] = [:]
+        var tiles: [String: (style: AirTileView.Style, photo: UIImage?)] = [:]
+        for target in all {
+            byId[target.chat.id] = target
+            tiles[target.chat.id] = target.tile
+        }
+        let host = controller.view.window
+        let picker = ForwardPicker(title: String(localized: "air_forward_title"),
+                                   chats: all.map { $0.chat },
+                                   tiles: tiles,
+                                   privateOf: privateGroup(of: entries),
+                                   chosen: { chats, comment in
+                                       let result = send(entries, to: chats, comment: comment, targets: byId,
+                                                         manager: manager, late: toldLate)
+                                       let opened = result.open.flatMap { byId[$0] }.flatMap { resolve($0, manager: manager) }
+                                       told(result, opening: opened, in: host)
+                                       ended?()
+                                   },
+                                   left: ended)
+        controller.present(picker, animated: true, completion: nil)
+        return true
+    }
+}

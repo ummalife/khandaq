@@ -194,6 +194,11 @@ signals:
      * so that it goes on in this entry and, an item of an album, in its cell.
      */
     void groupFileSentAgain(const ToxFile& file);
+    /**
+     * KHANDAQ (inbox #106, task 14): Accept or Download again (wanted) on a file of a member of a
+     * group, or Decline or Cancel: the main window fetches or stops it (Widget::onGroupFileWanted).
+     */
+    void groupFileWanted(const ToxFile& file, bool wanted);
     /** KHANDAQ (30.11.2026): a cell of an album whose file is here was tapped (setCell). */
     void cellOpened();
     /** KHANDAQ (task 14, part 2): a picture came or went, and with it pictureShape. */

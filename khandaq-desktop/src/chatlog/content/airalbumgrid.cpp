@@ -334,6 +334,8 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
                 &AirAlbumGrid::groupFileSendCancelled);
         connect(entry, &FileTransferWidget::groupFileSentAgain, this,
                 &AirAlbumGrid::groupFileSentAgain);
+        connect(entry, &FileTransferWidget::groupFileWanted, this,
+                &AirAlbumGrid::groupFileWanted);
         FileTransferWidget* const opened = entry;
         connect(entry, &FileTransferWidget::cellOpened, this, [this, opened] {
             open(static_cast<int>(entries.indexOf(opened)));

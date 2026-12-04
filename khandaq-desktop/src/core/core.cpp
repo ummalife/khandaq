@@ -35,7 +35,9 @@
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airhistorysync.h"
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airlargefiles.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/groupinvite.h"
 #include "src/model/names/namerules.h"
@@ -4027,6 +4029,70 @@ QByteArray ngcChunkPacket(QFile& source, const QByteArray& fileId, qint64 size, 
 QSet<QByteArray> ngcSeenFileMsgIds;
 QList<QByteArray> ngcSeenFileMsgIdOrder;
 
+// KHANDAQ (inbox #106, task 14): the files of members declined or cancelled here in this run, by
+// assembly key (Core::stopGroupFile): their BEGINs and chunks are dropped until a tap fetches them
+// again. The oldest go past ngcStoppedLimit; the history keeps them stopped in a later run.
+constexpr int ngcStoppedLimit = 512;
+QSet<QString> ngcStoppedFiles;
+QList<QString> ngcStoppedFileOrder;
+
+void ngcStopFile(const QString& key)
+{
+    if (ngcStoppedFiles.contains(key)) {
+        return;
+    }
+    ngcStoppedFiles.insert(key);
+    ngcStoppedFileOrder.append(key);
+    while (ngcStoppedFileOrder.size() > ngcStoppedLimit) {
+        ngcStoppedFiles.remove(ngcStoppedFileOrder.takeFirst());
+    }
+}
+
+void ngcUnstopFile(const QString& key)
+{
+    if (ngcStoppedFiles.remove(key)) {
+        ngcStoppedFileOrder.removeAll(key);
+    }
+}
+
+/** KHANDAQ (inbox #106): a file asked for again is no longer one that came (ngcFileMsgIdSeen). */
+void ngcUnseeFile(const QByteArray& msgId)
+{
+    if (ngcSeenFileMsgIds.remove(msgId)) {
+        ngcSeenFileMsgIdOrder.removeAll(msgId);
+    }
+}
+
+/** Where the chunks of a file that comes are put together (ngcOpenScratch). */
+QString ngcScratchFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QDir::separator()
+           + QStringLiteral("ngc_files");
+}
+
+/**
+ * KHANDAQ (audit A39): the OPAQUE scratch file of an assembly, named from the transfer's random
+ * msgId (hex, always filesystem-safe, never the sender-supplied fileName), so a group peer controls
+ * no on-disk name and cannot pre-create or pre-size a file under a name of its choosing. Made empty
+ * and sized to the file; false when it cannot be.
+ */
+bool ngcOpenScratch(NgcIncomingAssembly& asm_, const QByteArray& msgId)
+{
+    const QString saveDir = ngcScratchFolder();
+    QDir().mkpath(saveDir);
+    asm_.outPath =
+        saveDir + QDir::separator() + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
+    QFile outFile(asm_.outPath);
+    if (!outFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return false;
+    }
+    if (asm_.totalSize > 0) {
+        outFile.resize(static_cast<qint64>(asm_.totalSize));
+    }
+    outFile.close();
+    return true;
+}
+
 /**
  * KHANDAQ (0.2.57, review): the msg ids seen and the files being assembled belong to the core of
  * one profile (Core::~Core). Kept for the next profile signed in, the ids made it drop the files
@@ -4036,6 +4102,8 @@ void ngcForgetFiles()
 {
     ngcSeenFileMsgIds.clear();
     ngcSeenFileMsgIdOrder.clear();
+    ngcStoppedFiles.clear();
+    ngcStoppedFileOrder.clear();
     for (const NgcIncomingAssembly& assembly : qAsConst(ngcIncomingAssemblies)) {
         QFile::remove(assembly.outPath);
     }
@@ -4747,6 +4815,24 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             }
         }
 
+        // KHANDAQ (inbox #106, task 14): a file declined or cancelled here, and one the downloads
+        // rule leaves to a tap, keep nothing: the first comes only on a tap again, the second's
+        // entry waits for one (groupFileWaitsTap). A BEGIN whose sender toxcore cannot name yet
+        // comes as before: its entry is made once it is here.
+        if (!replaceExisting && !ngcIncomingAssemblies.contains(key)) {
+            if (ngcStoppedFiles.contains(key)) {
+                qDebug() << "NGC chunked file: a BEGIN of a file stopped here, dropped";
+                return;
+            }
+            if (!beginSender.isEmpty()
+                && !groupFileComesByItself(groupId, fileName, static_cast<qint64>(totalSize))) {
+                qDebug() << "NGC chunked file waits for a tap:" << fileName << totalSize << "bytes";
+                emit groupFileWaitsTap(static_cast<int>(groupId), beginSender, fileName,
+                                       static_cast<qint64>(totalSize), msgId);
+                return;
+            }
+        }
+
         // KHANDAQ (audit #29): evict stalled assemblies (no BEGIN/CHUNK activity for >60s) + delete their
         // scratch files BEFORE the cap check. Without this a peer sending 16 BEGINs and no chunks pins the
         // cap permanently (every later legitimate chunked file rejected) and leaves up to 16 pre-sized
@@ -4785,37 +4871,22 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         asm_.chunkPayload = chunkPayload;
         asm_.received = QVector<bool>(static_cast<int>(totalChunks), false);
 
-        const QString saveDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-                                + QDir::separator() + QStringLiteral("ngc_files");
-        QDir().mkpath(saveDir);
-        // KHANDAQ (audit A39): assemble into an OPAQUE scratch file named from the transfer's random
-        // msgId (hex — always filesystem-safe, never the sender-supplied fileName), so a group peer
-        // controls no on-disk name and cannot pre-create/pre-size a file under a name of its choosing.
-        // The received file is delivered in-memory via groupFileReceived(); this scratch file is
-        // deleted once assembly completes (see FILE_CHUNK below). asm_.fileName is kept only as the
-        // display name handed to the UI.
-        asm_.outPath = saveDir + QDir::separator()
-                       + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
-
         // KHANDAQ (audit F-5): this BEGIN has now passed every check, so it may finally displace the
         // stalled assembly it re-declares. The scratch path is derived from the msgId, so the fresh
-        // Truncate below reuses the same file and drops the old bytes; only a differing path (a name
-        // scheme change across versions) would leak, hence the explicit remove.
-        if (replaceExisting) {
-            const auto stale = ngcIncomingAssemblies.constFind(key);
-            if (stale != ngcIncomingAssemblies.constEnd() && stale.value().outPath != asm_.outPath) {
-                QFile::remove(stale.value().outPath);
-            }
-        }
-
-        QFile outFile(asm_.outPath);
-        if (!outFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        // Truncate of ngcOpenScratch reuses the same file and drops the old bytes; only a differing
+        // path (a name scheme change across versions) would leak, hence the explicit remove.
+        const QString stalePath = replaceExisting && ngcIncomingAssemblies.contains(key)
+                                      ? ngcIncomingAssemblies.value(key).outPath
+                                      : QString();
+        // The received file is delivered in-memory via groupFileReceived(); the scratch file is
+        // deleted once assembly completes (see FILE_CHUNK below). asm_.fileName is kept only as the
+        // display name handed to the UI.
+        if (!ngcOpenScratch(asm_, msgId)) {
             return;
         }
-        if (totalSize > 0) {
-            outFile.resize(static_cast<qint64>(totalSize));
+        if (!stalePath.isEmpty() && stalePath != asm_.outPath) {
+            QFile::remove(stalePath);
         }
-        outFile.close();
 
         asm_.lastActivityMs = QDateTime::currentMSecsSinceEpoch();   // KHANDAQ (audit #29)
         asm_.groupId = groupId;
@@ -5082,31 +5153,35 @@ void Core::checkGroupFileArrivals(qint64 nowMs)
 void Core::askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByteArray& msgId,
                                const QVector<bool>& received)
 {
-    const QVector<int> missing = Air::FileRequest::missing(received);
-    if (missing.isEmpty() || msgId.size() != 32) {
+    // KHANDAQ (inbox #106, task 14): with nothing of the file here, the whole of it, as Android
+    // asks (a count of 0 and nothing after it, Air::FileRequest::tail): its sender sends its BEGIN
+    // and every chunk to us alone. A list names 256 chunks at most, which 24 requests could not
+    // cover for a file of 200 MiB.
+    const QByteArray tail = Air::FileRequest::tail(received);
+    if (tail.isEmpty() || msgId.size() != 32) {
         return;
     }
-    QByteArray request(static_cast<int>(NGC_FILE_REQUEST_HEADER_SIZE) + 4 * missing.size(), 0);
-    uint8_t* const p = reinterpret_cast<uint8_t*>(request.data());
-    ngcPutMagic(p);
-    p[7] = NGC_PKT_FILE_REQUEST;
-    memcpy(p + 8, msgId.constData(), 32);
-    ngcPutU32Be(p + 40, static_cast<uint32_t>(missing.size()));
-    for (int i = 0; i < missing.size(); ++i) {
-        ngcPutU32Be(p + NGC_FILE_REQUEST_HEADER_SIZE + 4 * i,
-                    static_cast<uint32_t>(missing.at(i)));
-    }
+    const bool whole = !received.contains(true);
+    QByteArray request(static_cast<int>(NGC_FILE_REQUEST_HEADER_SIZE) - 4, 0);
+    uint8_t* const head = reinterpret_cast<uint8_t*>(request.data());
+    ngcPutMagic(head);
+    head[7] = NGC_PKT_FILE_REQUEST;
+    memcpy(head + 8, msgId.constData(), 32);
+    request.append(tail);
+    const uint8_t* const p = reinterpret_cast<const uint8_t*>(request.constData());
+    const qint64 asked = whole ? received.size() : Air::FileRequest::missing(received).size();
     const size_t length = static_cast<size_t>(request.size());
     Tox_Err_Group_Send_Custom_Private_Packet privateError;
     tox_group_send_custom_private_packet(tox.get(), groupId, senderPeer, true, p, length,
                                          &privateError);
     if (privateError == TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_OK) {
-        qDebug() << "NGC chunked file: asked its sender for" << missing.size() << "chunks";
+        qDebug() << "NGC chunked file: asked its sender for" << asked << "chunks"
+                 << (whole ? "(whole)" : "");
         return;
     }
     Tox_Err_Group_Send_Custom_Packet error;
     tox_group_send_custom_packet(tox.get(), groupId, true, p, length, &error);
-    qDebug() << "NGC chunked file: asked the group for" << missing.size()
+    qDebug() << "NGC chunked file: asked the group for" << asked
              << "chunks; to the sender alone it failed with" << static_cast<int>(privateError)
              << ", to the group" << static_cast<int>(error);
 }
@@ -5682,6 +5757,104 @@ void Core::dropGroupFileArrival(int groupnumber, const QByteArray& fileId)
         ngcIncomingAssemblies.remove(key);
     }
     ngcFileMsgIdSeen(fileId);
+}
+
+void Core::setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes)
+{
+    QMutexLocker ml{&coreLoopLock};
+    groupFileMode = mode;
+    groupFileLimitBytes = limitBytes;
+}
+
+bool Core::groupFileComesByItself(uint32_t groupId, const QString& fileName, qint64 fileSize) const
+{
+    QMutexLocker ml{&coreLoopLock};
+    // Khandaq Community's come and wait in the window, held (MED-11), as before.
+    if (Air::Community::isCommunity(getGroupPersistentId(groupId).getByteArray())) {
+        return true;
+    }
+    const Air::LargeFiles::AutoDownload rule = Air::LargeFiles::computerAutoDownload(
+        groupFileMode, groupFileLimitBytes, fileSize, Air::isVoiceNote(fileName), false);
+    // KHANDAQ (task 14, section 2): one that would come by itself and finds no room waits too;
+    // the tap says what it needs (fetchGroupFile).
+    return rule == Air::LargeFiles::AutoDownload::Auto
+           && Air::LargeFiles::hasRoom(fileSize, Air::LargeFiles::freeBytesAt(ngcScratchFolder()));
+}
+
+Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
+                                          const QByteArray& fileId, const QString& fileName,
+                                          qint64 fileSize)
+{
+    QMutexLocker ml{&coreLoopLock};
+    GroupFileFetch fetch;
+    // A file of v1: its chunks are those of its size, the payload of every client.
+    if (groupnumber < 0 || sender.isEmpty() || fileId.size() != 32 || fileSize <= 0
+        || fileSize > Air::LargeFiles::v1GroupCapBytes) {
+        return fetch;
+    }
+    const uint32_t groupId = static_cast<uint32_t>(groupnumber);
+    const QString key = ngcAssemblyKey(groupId, fileId);
+    if (ngcIncomingAssemblies.contains(key)) {
+        ngcUnstopFile(key);
+        fetch.started = true;
+        return fetch;
+    }
+    fetch.freeBytes = Air::LargeFiles::freeBytesAt(ngcScratchFolder());
+    if (!Air::LargeFiles::hasRoom(fileSize, fetch.freeBytes)) {
+        fetch.neededBytes = Air::LargeFiles::freeSpaceNeeded(fileSize);
+        qWarning() << "fetchGroupFile: no room for" << fileSize << "bytes;" << fetch.freeBytes
+                   << "free";
+        return fetch;
+    }
+    // KHANDAQ (audit A38): as many assemblies at once as a BEGIN may open.
+    if (ngcIncomingAssemblies.size() >= 16) {
+        qWarning() << "fetchGroupFile: 16 files come already";
+        return fetch;
+    }
+    NgcIncomingAssembly asm_;
+    asm_.fileName = fileName;
+    asm_.senderPk = sender;
+    asm_.totalSize = static_cast<uint64_t>(fileSize);
+    asm_.chunkPayload = static_cast<uint32_t>(NGC_CHUNK_PAYLOAD_MAX);
+    asm_.totalChunks = static_cast<uint32_t>(Air::LargeFiles::chunks(fileSize));
+    asm_.received = QVector<bool>(static_cast<int>(asm_.totalChunks), false);
+    asm_.groupId = groupId;
+    asm_.msgId = fileId;
+    if (!ngcOpenScratch(asm_, fileId)) {
+        return fetch;
+    }
+    asm_.lastActivityMs = QDateTime::currentMSecsSinceEpoch();
+    asm_.toldMs = monotonicMs();
+    asm_.arrival = Air::FileArrival(asm_.toldMs);
+    ngcUnstopFile(key);
+    ngcUnseeFile(fileId);
+    ngcIncomingAssemblies.insert(key, asm_);
+    fetch.started = true;
+    // Its sender now, if it is in the group; otherwise the repair asks once it is
+    // (checkGroupFileArrivals), or gives the file up.
+    const int64_t senderPeer = ignoresGroup(groupId) ? -1 : ngcSenderPeerNow(tox.get(), asm_);
+    qDebug() << "NGC chunked file asked for:" << fileName << fileSize << "bytes, its sender"
+             << (senderPeer >= 0 ? "here" : "away");
+    if (senderPeer >= 0) {
+        askForMissingChunks(groupId, static_cast<uint32_t>(senderPeer), fileId, asm_.received);
+    }
+    return fetch;
+}
+
+void Core::stopGroupFile(int groupnumber, const QByteArray& fileId)
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (groupnumber < 0 || fileId.isEmpty()) {
+        return;
+    }
+    const QString key = ngcAssemblyKey(static_cast<uint32_t>(groupnumber), fileId);
+    const auto assembly = ngcIncomingAssemblies.find(key);
+    if (assembly != ngcIncomingAssemblies.end()) {
+        QFile::remove(assembly.value().outPath);
+        ngcIncomingAssemblies.erase(assembly);
+    }
+    ngcStopFile(key);
+    qDebug() << "NGC chunked file stopped here";
 }
 
 /** @brief 0.2.57: the index of the resend whose packet may go at nowMs; -1 when none may. */

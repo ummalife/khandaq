@@ -241,6 +241,7 @@ private slots:
     void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
     void aHeldFileOfCommunitySaysShowAndWaitsForATap();
+    void aGroupFileThatWaitsForATapIsAcceptedDeclinedCancelledAndAskedForAgain();
     void anAlbumOfCommunityThatIsHereShowsAll();
     void ourFileThatGoesIntoAGroupStopsOnCancel();
     void ourGroupFileSaysItWaitsForOurNode();
@@ -497,6 +498,8 @@ void TestFileTransferWidget::aHeldFileOfCommunitySaysShowAndWaitsForATap()
     ToxFile file(6, 0, QStringLiteral("dunes.png"), QString(), 52000, ToxFile::RECEIVING);
     QCOMPARE(file.status, ToxFile::INITIALIZING);
     QVERIFY(file.filePath.isEmpty());
+    // The window holds it (Widget::onGroupFileReceived).
+    file.held = true;
     const ChatMessage::Ptr line = entryOf(file);
     FileTransferWidget* const card = cardOf(*line);
     if (!card) {
@@ -529,6 +532,64 @@ void TestFileTransferWidget::aHeldFileOfCommunitySaysShowAndWaitsForATap()
 }
 
 /**
+ * @brief KHANDAQ (inbox #106, task 14): a file of a member that the downloads rule leaves to a tap
+ * shows its size and offers Accept and Decline, which ask nothing of where it goes: it goes where the
+ * files of its group go, by the window (groupFileWanted). One that comes offers Cancel, and one
+ * that stopped Download again, which asks its sender for it again.
+ */
+void TestFileTransferWidget::aGroupFileThatWaitsForATapIsAcceptedDeclinedCancelledAndAskedForAgain()
+{
+    ToxFile file(7, 0, QStringLiteral("lecture.mp4"), QString(), 250000000, ToxFile::RECEIVING);
+    file.resumeFileId = QByteArray(32, '\x52');
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Study circle"), true);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(card->offeredActions(),
+             (QVector<Air::FileAction>{Air::FileAction::Accept, Air::FileAction::Decline}));
+    QVERIFY(!card->asksWhereToSave());
+    QVERIFY2(card->accessibleName().contains(QStringLiteral("250 MB")),
+             qPrintable(card->accessibleName()));
+
+    QList<bool> asked;
+    connect(card, &FileTransferWidget::groupFileWanted, this,
+            [&asked](const ToxFile& wanted, bool want) {
+                QCOMPARE(wanted.resumeFileId, QByteArray(32, '\x52'));
+                asked.append(want);
+            });
+    auto* const accept = qobject_cast<QAbstractButton*>(actionOf(*card, Air::FileAction::Accept));
+    QVERIFY(accept);
+    accept->click();
+    QCOMPARE(asked, QList<bool>{true});
+    card->perform(Air::FileAction::Decline);
+    QCOMPARE(asked, (QList<bool>{true, false}));
+
+    // It comes: Cancel stops it here.
+    file.status = ToxFile::TRANSMITTING;
+    file.progress.addSample(1000000, QTime::currentTime());
+    card->onFileTransferUpdate(file);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::Cancel});
+    card->perform(Air::FileAction::Cancel);
+    QCOMPARE(asked, (QList<bool>{true, false, false}));
+
+    // Stopped: Download again, in words, asks for it again.
+    file.status = ToxFile::CANCELED;
+    card->onFileTransferUpdate(file);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::DownloadAgain});
+    auto* const again =
+        qobject_cast<QAbstractButton*>(actionOf(*card, Air::FileAction::DownloadAgain));
+    QVERIFY(again);
+    QCOMPARE(again->text(), QStringLiteral("Download again"));
+    again->click();
+    QCOMPARE(asked, (QList<bool>{true, false, false, true}));
+}
+
+/**
  * @brief KHANDAQ (inbox #106): an album of Khandaq Community whose items are here already offers
  * Show all, not Download all, which asked for a folder: each item goes the group's way at once.
  * A cell of it says to a screen reader that it waits for a tap.
@@ -546,6 +607,7 @@ void TestFileTransferWidget::anAlbumOfCommunityThatIsHereShowsAll()
                      QStringLiteral("dunes %1.jpg").arg(index), QString(), 64000,
                      ToxFile::RECEIVING);
         file.resumeFileId = Air::Album::makeTag(tag);
+        file.held = true;
         cells[index].here = true;
         cells[index].file = file;
     }
@@ -622,14 +684,21 @@ void TestFileTransferWidget::ourFileThatGoesIntoAGroupStopsOnCancel()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(card->offeredActions().isEmpty());
     QVERIFY(!actionOf(*card, Air::FileAction::Cancel));
-    // A file of a member has nothing of ours to stop.
+    // KHANDAQ (inbox #106, task 14): a file of a member stops here alone: its Cancel tells the
+    // window to stop taking it (groupFileWanted), never to stop a send of ours.
     ToxFile theirs(7, 0, QStringLiteral("their video.mp4"), QString(), 52000, ToxFile::RECEIVING);
     theirs.status = ToxFile::TRANSMITTING;
     const ChatMessage::Ptr theirLine = entryOf(theirs);
     FileTransferWidget* const theirCard = cardOf(*theirLine);
     QVERIFY(theirCard);
     theirCard->setConversation(true, QStringLiteral("Khandaq Community"), true);
-    QVERIFY(theirCard->offeredActions().isEmpty());
+    QCOMPARE(theirCard->offeredActions(), QVector<Air::FileAction>{Air::FileAction::Cancel});
+    QSignalSpy oursStopped(theirCard, &FileTransferWidget::groupFileSendCancelled);
+    QSignalSpy theirsStopped(theirCard, &FileTransferWidget::groupFileWanted);
+    theirCard->perform(Air::FileAction::Cancel);
+    QCOMPARE(oursStopped.count(), 0);
+    QCOMPARE(theirsStopped.count(), 1);
+    QCOMPARE(theirsStopped.at(0).at(1).toBool(), false);
 }
 
 /**

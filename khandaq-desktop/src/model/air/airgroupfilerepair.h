@@ -80,6 +80,14 @@ Wanted parse(const uint8_t* data, size_t length, int totalChunks);
  * those not received, in order. Empty when none is missing.
  */
 QVector<int> missing(const QVector<bool>& received);
+/**
+ * KHANDAQ (inbox #106, task 14): what follows the msg id in a request of this client for a file that
+ * comes: the count and the chunks of the list form (missing), big-endian; or, while nothing of the
+ * file is here, a count of 0 and nothing after it, the request for the whole file that every client
+ * answers with its BEGIN and every chunk (Android asks so, and iOS reads no other count as one).
+ * Empty when nothing is missing.
+ */
+QByteArray tail(const QVector<bool>& received);
 } // namespace FileRequest
 
 /**

@@ -140,6 +140,12 @@ struct ToxFile
      */
     qint64 offeredAtMs = -1;
     /**
+     * KHANDAQ (inbox #106, task 14): a file of a member of Khandaq Community that is here already,
+     * held in memory until Show (Air::Community::HeldFiles). For this run only: the history keeps
+     * no word of it, and an entry of it read again from there waits for Accept, which fetches it.
+     */
+    bool held = false;
+    /**
      * KHANDAQ (28.11.2026): the head of the reply the file was sent as (Air::FileReply), which its
      * entry draws as a quote over it; empty for a file sent as no reply. Ours carries it from the
      * send on and goes with it each time the file is offered (packet 191); one of the person or of a

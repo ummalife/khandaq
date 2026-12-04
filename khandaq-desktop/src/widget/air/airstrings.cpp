@@ -622,6 +622,7 @@ const Source sources[] = {
     {Text::FileGroupNotConnected, QT_TRANSLATE_NOOP3("Air", "The group is not connected right now. Try again once it is.", "why a file was not sent to a group")},
     {Text::FileNoSpace, QT_TRANSLATE_NOOP3("Air", "Not enough space: %1 needs %2, %3 free.", "why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB")},
     {Text::FileTheirLimit, QT_TRANSLATE_NOOP3("Air", "Their Khandaq takes files up to %1.", "toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB")},
+    {Text::FileDownloadAgain, QT_TRANSLATE_NOOP3("Air", "Download again", "file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again")},
     {Text::FileIncomingOverLimit, QT_TRANSLATE_NOOP3("Air", "A file of %1 did not come in: the limit is %2", "toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB")},
     {Text::FilesSendTitle, QT_TRANSLATE_N_NOOP3("Air", "Send %n file(s)?", "dialog before files go: the title; the files are listed under it, then Cancel and Send"), true},
     {Text::FilesSendMore, QT_TRANSLATE_N_NOOP3("Air", "%n more file(s)", "dialog before files go: under the files listed, how many more go with them"), true},
@@ -2495,6 +2496,8 @@ QString fileActionText(Air::FileAction action)
         return text(Text::FileShowInFolder);
     case Air::FileAction::Show:
         return text(Text::FileShow);
+    case Air::FileAction::DownloadAgain:
+        return text(Text::FileDownloadAgain);
     }
     return QString();
 }

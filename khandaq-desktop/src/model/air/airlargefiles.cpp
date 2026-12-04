@@ -258,6 +258,31 @@ BeginV2 parseBeginV2(const QByteArray& data)
     return begin;
 }
 
+AutoDownload computerAutoDownload(AttachmentMode mode, qint64 limitBytes, qint64 sizeBytes,
+                                  bool voiceNote, bool community)
+{
+    if (sizeBytes <= 0 || sizeBytes > capBytes) {
+        return AutoDownload::Refuse;
+    }
+    if (community) {
+        return AutoDownload::Tap;
+    }
+    if (voiceNote && sizeBytes <= voiceAutoBytes) {
+        return AutoDownload::Auto;
+    }
+    qint64 most = capBytes;
+    switch (mode) {
+    case AttachmentMode::Never:
+        return AutoDownload::Tap;
+    case AttachmentMode::Small:
+        most = std::min(limitBytes, capBytes);
+        break;
+    case AttachmentMode::Always:
+        break;
+    }
+    return sizeBytes <= most ? AutoDownload::Auto : AutoDownload::Tap;
+}
+
 bool cancelledByTheirLimit(qint64 sizeBytes, bool accepted, qint64 positionBytes, qint64 offeredAtMs,
                            qint64 nowMs)
 {

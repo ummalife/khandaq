@@ -21,6 +21,7 @@
 #include "mock/mockcoresettings.h"
 #include "src/core/core.h"
 #include "src/core/khandaqlimits.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 
@@ -144,6 +145,9 @@ private slots:
     void aRequestForAFileThatIsNotOursIsDropped();
     void aFileOfOursThatIsCancelledGoesToNobody();
     void aFileSentAsAReplyKeepsItsReply();
+    void aFileOfAMemberFollowsTheChoiceOfDownloads();
+    void aFileStoppedHereKeepsNothingAndComesNoMore();
+    void aFileAskedForAgainIsAssembledFromWhatItsEntryKnows();
 
 private:
     ToxCorePtr makeCore();
@@ -873,6 +877,117 @@ void TestCoreGroupFile::aFileSentAsAReplyKeepsItsReply()
                                    static_cast<size_t>(packet.size()));
     }
     QCOMPARE(replied.count(), 0);
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): a file of a member comes by itself
+ * as the choice of Download attachments has it, as a person's does: under Small up to its size,
+ * under Always up to the cap of v1, under Never only a voice note of up to 4 MiB. The rest waits for
+ * a tap and keeps nothing (groupFileWaitsTap).
+ */
+void TestCoreGroupFile::aFileOfAMemberFollowsTheChoiceOfDownloads()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const uint32_t g = static_cast<uint32_t>(group);
+    // A new installation: Small, 200 MB.
+    QVERIFY(core->groupFileComesByItself(g, QStringLiteral("a.pdf"), 200000000));
+    QVERIFY(!core->groupFileComesByItself(g, QStringLiteral("a.pdf"), 200000001));
+    core->setGroupFileRule(Air::AttachmentMode::Always, 0);
+    QVERIFY(core->groupFileComesByItself(g, QStringLiteral("a.pdf"), 209715200));
+    core->setGroupFileRule(Air::AttachmentMode::Never, Air::smallAttachmentDefault);
+    QVERIFY(!core->groupFileComesByItself(g, QStringLiteral("a.pdf"), 1000));
+    QVERIFY(core->groupFileComesByItself(g, QStringLiteral("x.file.m4a"), 1000000));
+    QVERIFY(!core->groupFileComesByItself(g, QStringLiteral("x.file.m4a"), 4 * 1024 * 1024 + 1));
+    core->setGroupFileRule(Air::AttachmentMode::Small, 1000000);
+    QVERIFY(core->groupFileComesByItself(g, QStringLiteral("a.pdf"), 1000000));
+    QVERIFY(!core->groupFileComesByItself(g, QStringLiteral("a.pdf"), 1000001));
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): Cancel on a file of a member that comes: what came of it goes with
+ * its scratch file, its chunks are dropped, and a BEGIN of it again makes no entry in this run.
+ */
+void TestCoreGroupFile::aFileStoppedHereKeepsNothingAndComesNoMore()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    const QByteArray msgId(32, 's');
+    const QByteArray file = fileBytes(3 * payload + 5);
+    const QByteArray begin = beginPacket(msgId, QStringLiteral("talk.mp3"), file.size());
+    QSignalSpy started(core.get(), &Core::groupFileArrivalStarted);
+    QSignalSpy received(core.get(), &Core::groupFileReceived);
+    hand(*core, group, peer, begin, false);
+    hand(*core, group, peer, chunkPacket(msgId, file, 0), false);
+    QCOMPARE(started.count(), 1);
+    QVERIFY(QFile::exists(scratchPath(msgId)));
+
+    core->stopGroupFile(group, msgId);
+    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    for (int chunk = 1; chunk < 4; ++chunk) {
+        hand(*core, group, peer, chunkPacket(msgId, file, chunk), false);
+    }
+    hand(*core, group, peer, begin, false);
+    for (int chunk = 0; chunk < 4; ++chunk) {
+        hand(*core, group, peer, chunkPacket(msgId, file, chunk), false);
+    }
+    QCOMPARE(started.count(), 1);
+    QCOMPARE(received.count(), 0);
+    QVERIFY(!QFile::exists(scratchPath(msgId)));
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): Accept or Download again makes the assembly of a file from what its
+ * entry knows, its name, its size and its sender, whose chunks alone it takes (audit F-5), and asks
+ * that sender for it; the scratch file is its size. One over the cap of v1, of no known sender or
+ * of no size is not fetched; one stopped here comes again once fetched.
+ */
+void TestCoreGroupFile::aFileAskedForAgainIsAssembledFromWhatItsEntryKnows()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QByteArray msgId(32, 'f');
+    const ToxPk sender(QByteArray(32, '\x0c'));
+    const qint64 size = 2 * payload + 17;
+
+    QVERIFY(!core->fetchGroupFile(group, ToxPk(), msgId, QStringLiteral("a.zip"), size).started);
+    QVERIFY(!core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"), 0).started);
+    QVERIFY(!core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"),
+                                  Air::LargeFiles::v1GroupCapBytes + 1)
+                 .started);
+    QVERIFY(!QFile::exists(scratchPath(msgId)));
+
+    core->stopGroupFile(group, msgId);
+    const Core::GroupFileFetch fetch =
+        core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"), size);
+    QVERIFY(fetch.started);
+    QCOMPARE(fetch.neededBytes, qint64{0});
+    QCOMPARE(QFileInfo(scratchPath(msgId)).size(), size);
+    // Asked again while it comes, it goes on as it is.
+    QVERIFY(core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"), size).started);
+
+    // A chunk of anyone but its sender is not taken: the peer here is not that sender.
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    QSignalSpy received(core.get(), &Core::groupFileReceived);
+    const QByteArray file = fileBytes(size);
+    for (int chunk = 0; chunk < 3; ++chunk) {
+        hand(*core, group, peer, chunkPacket(msgId, file, chunk), true);
+    }
+    QCOMPARE(received.count(), 0);
+
+    core->stopGroupFile(group, msgId);
+    QVERIFY(!QFile::exists(scratchPath(msgId)));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupFile)

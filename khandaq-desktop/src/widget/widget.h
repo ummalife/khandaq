@@ -973,7 +973,25 @@ private:
      * @param relayed A member relayed it from the history of the group: it alerts nobody (K-01).
      */
     void startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
-                             qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed);
+                             qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed,
+                             bool waitsTap = false);
+    /**
+     * KHANDAQ (inbox #106, task 14): the files of members whose entry waits for a tap
+     * (Core::groupFileWaitsTap), by the id of the file in its packets: Accept fetches one.
+     */
+    QHash<QByteArray, GroupFileArrival> waitingGroupFiles;
+    /**
+     * KHANDAQ (inbox #106, task 14): the files asked for by a tap (Core::fetchGroupFile): written
+     * once here, a file of Khandaq Community too, and past the ceiling of a group's run.
+     */
+    QSet<QByteArray> wantedGroupFiles;
+    /**
+     * KHANDAQ (inbox #106, task 14): Accept or Download again (wanted) on a file of a member, or
+     * Decline or Cancel. A file held already (Khandaq Community) shows as Show does.
+     */
+    void onGroupFileWanted(const GroupId& groupId, const ToxFile& entry, bool wanted);
+    /** KHANDAQ (inbox #106, task 14): the choice of Download attachments, to the core. */
+    void pushGroupFileRule();
     /** KHANDAQ (0.2.57): the files of Khandaq Community that wait for Accept. */
     Air::Community::HeldFiles heldGroupFiles;
     /**

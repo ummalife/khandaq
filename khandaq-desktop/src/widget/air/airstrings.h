@@ -586,6 +586,8 @@ enum class Text
     FileNoSpace,
     FileTheirLimit,
     FileIncomingOverLimit,
+    // KHANDAQ (inbox #106, task 14): a file of a member asked for again.
+    FileDownloadAgain,
     // The dialog before files are sent (beta ideas 2026-11-20).
     FilesSendTitle,
     FilesSendMore,

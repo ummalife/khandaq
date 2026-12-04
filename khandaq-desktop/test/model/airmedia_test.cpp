@@ -120,7 +120,7 @@ private slots:
     void aStoppedFileSaysWhichWayItWent();
     void aFileItsSenderCancelledSaysSo();
     void aFileThatIsHereOpens();
-    void aGroupFileHasNothingToAnswer();
+    void aGroupFileOfAMemberWaitsForATapAndStopsHere();
     void aHeldGroupFileOffersShowAlone();
     void ourGroupFileWaitsForSomeoneToSendItTo();
     void ourGroupFileWaitsForOurNodeWhileItIsNotOnline();
@@ -508,21 +508,40 @@ void TestAirMedia::aFileThatIsHereOpens()
     QVERIFY(Air::fileEntryState(done).actions.isEmpty());
 }
 
-void TestAirMedia::aGroupFileHasNothingToAnswer()
+/**
+ * KHANDAQ (inbox #106, task 14): nobody pauses a group file. One of a member that waits for a tap is
+ * accepted or declined, one that comes is cancelled here, and one that stopped is asked for again;
+ * ours stops on Cancel once it goes (MED-12).
+ */
+void TestAirMedia::aGroupFileOfAMemberWaitsForATapAndStopsHere()
 {
-    for (const ToxFile::FileStatus status :
-         {ToxFile::INITIALIZING, ToxFile::TRANSMITTING, ToxFile::PAUSED}) {
-        for (const bool incoming : {true, false}) {
-            Air::FileFacts groupFile = facts(status, incoming);
-            groupFile.group = true;
-            groupFile.pausedHere = true;
-            // KHANDAQ (inbox #106): nothing but Cancel, and that only on ours once it goes.
-            const QVector<FileAction> expected = !incoming && status != ToxFile::INITIALIZING
-                                                     ? QVector<FileAction>{FileAction::Cancel}
-                                                     : QVector<FileAction>{};
-            QCOMPARE(Air::fileEntryState(groupFile).actions, expected);
-        }
-    }
+    const auto actionsOf = [](ToxFile::FileStatus status, bool incoming) {
+        Air::FileFacts groupFile = facts(status, incoming);
+        groupFile.group = true;
+        groupFile.pausedHere = true;
+        return Air::fileEntryState(groupFile).actions;
+    };
+    QCOMPARE(actionsOf(ToxFile::INITIALIZING, true),
+             (QVector<FileAction>{FileAction::Accept, FileAction::Decline}));
+    QCOMPARE(actionsOf(ToxFile::TRANSMITTING, true), QVector<FileAction>{FileAction::Cancel});
+    QVERIFY(actionsOf(ToxFile::PAUSED, true).isEmpty());
+    QCOMPARE(actionsOf(ToxFile::BROKEN, true), QVector<FileAction>{FileAction::DownloadAgain});
+    QCOMPARE(actionsOf(ToxFile::CANCELED, true), QVector<FileAction>{FileAction::DownloadAgain});
+    QVERIFY(actionsOf(ToxFile::INITIALIZING, false).isEmpty());
+    QCOMPARE(actionsOf(ToxFile::TRANSMITTING, false), QVector<FileAction>{FileAction::Cancel});
+    QCOMPARE(actionsOf(ToxFile::PAUSED, false), QVector<FileAction>{FileAction::Cancel});
+    // A voice note of a member that waits is declined; its Listen takes it.
+    Air::FileFacts note = facts(ToxFile::INITIALIZING, true);
+    note.group = true;
+    note.voiceNote = true;
+    QCOMPARE(Air::fileEntryState(note).actions, QVector<FileAction>{FileAction::Decline});
+    // A file of a person that stopped comes again only when they send it again.
+    QVERIFY(Air::fileEntryState(facts(ToxFile::BROKEN, true)).actions.isEmpty());
+    // A file that waits says only its size, on the line above.
+    Air::FileFacts waits = facts(ToxFile::INITIALIZING, true);
+    waits.group = true;
+    QCOMPARE(Air::fileEntryState(waits).note, FileNote::None);
+    QVERIFY(Air::fileEntryState(waits).progress < 0);
     Air::FileFacts ours = facts(ToxFile::INITIALIZING, false);
     ours.group = true;
     QCOMPARE(Air::fileEntryState(ours).note, FileNote::None);
@@ -549,7 +568,8 @@ void TestAirMedia::aHeldGroupFileOffersShowAlone()
     held.status = ToxFile::BROKEN;
     held.here = false;
     QCOMPARE(Air::fileEntryState(held).note, FileNote::DownloadStopped);
-    QVERIFY(Air::fileEntryState(held).actions.isEmpty());
+    // KHANDAQ (inbox #106, task 14): and is asked for again from its sender.
+    QCOMPARE(Air::fileEntryState(held).actions, QVector<FileAction>{FileAction::DownloadAgain});
 }
 
 void TestAirMedia::ourGroupFileWaitsForSomeoneToSendItTo()
@@ -626,10 +646,10 @@ void TestAirMedia::ourGroupFileThatGoesStopsOnCancel()
     state = Air::fileEntryState(ours);
     QCOMPARE(state.note, FileNote::NotSent);
     QVERIFY(state.actions.isEmpty());
-    // What a member sends us has no Cancel: there is nothing of ours to stop.
+    // KHANDAQ (inbox #106, task 14): what a member sends us stops here too.
     Air::FileFacts theirs = facts(ToxFile::TRANSMITTING, true);
     theirs.group = true;
-    QVERIFY(Air::fileEntryState(theirs).actions.isEmpty());
+    QCOMPARE(Air::fileEntryState(theirs).actions, QVector<FileAction>{FileAction::Cancel});
 }
 
 void TestAirMedia::theMarkOfOurFileFollowsTheTransfer()

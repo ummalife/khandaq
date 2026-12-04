@@ -86,7 +86,7 @@ bool isVoiceNote(const QString& fileName);
  * whatever "Download attachments" says, as iOS takes one (VoiceMessageHelper
  * .maxAutoFetchVoiceNoteSize, 4 MiB). Android takes every voice note.
  */
-constexpr qint64 voiceNoteByItselfBytes = 4LL * 1024 * 1024;
+constexpr qint64 voiceNoteByItselfBytes = LargeFiles::voiceAutoBytes;
 
 /**
  * KHANDAQ (inbox #86): whether a file of the person comes by itself as a voice note whatever
@@ -195,6 +195,11 @@ enum class FileAction
      * go and shows it. It was Accept, which said that the file still had to come.
      */
     Show,
+    /**
+     * KHANDAQ (inbox #106, task 14): a file of a member that stopped coming, was declined or was
+     * cancelled here: the tap asks its sender for it again (packet 0x14), in the same entry.
+     */
+    DownloadAgain,
 };
 
 /** The line of words under the name. */
@@ -216,7 +221,10 @@ enum class FileNote
      * in transit for the node, and nothing is known of the members (FileEntryState::network).
      */
     WaitsOwnNode,
-    /** Theirs stopped before the end; Tox cannot ask for it again, only they can send it again. */
+    /**
+     * Theirs stopped before the end, or was declined or cancelled here. A person's comes again
+     * only when they send it again; a group file is asked for again (FileAction::DownloadAgain).
+     */
     DownloadStopped,
     /**
      * KHANDAQ (inbox #36): theirs, cancelled by its sender before the end. Nothing went wrong
@@ -242,7 +250,12 @@ struct FileFacts
     qint64 size = 0;
     /** The share moved so far, 0 to 1. */
     double progress = 0;
-    /** A group file travels whole: nothing to accept, pause or cancel. */
+    /**
+     * A group file: nobody pauses it. KHANDAQ (inbox #106, task 14): one of a member that waits
+     * for a tap (Air::LargeFiles::computerAutoDownload) is accepted or declined here, one that
+     * comes is cancelled here, and one that stopped is asked for again; nothing of it is said to
+     * the group.
+     */
     bool group = false;
     /** A voice note plays from its own row instead of opening. */
     bool voiceNote = false;

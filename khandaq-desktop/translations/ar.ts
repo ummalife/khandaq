@@ -2703,6 +2703,11 @@
         <translation>يقبل Khandaq لديهم ملفات حتى %1.</translation>
     </message>
     <message>
+        <source>Download again</source>
+        <comment>file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again</comment>
+        <translation>التنزيل مجددًا</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>لم يُستقبل ملف حجمه %1: الحد الأقصى %2</translation>

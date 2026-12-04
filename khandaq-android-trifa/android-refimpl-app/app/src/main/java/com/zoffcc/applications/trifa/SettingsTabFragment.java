@@ -454,6 +454,11 @@ public class SettingsTabFragment extends Fragment
         sound.withSwitch(MainActivity.PREF__notification_sound,
                          (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_SOUND,
                                                                          checked));
+        // KHANDAQ (task 19C, NOT-09): Sound while Busy, as on the desktop: Busy is picked on My profile.
+        final AirSettingRow busySound = new AirSettingRow(context, getString(R.string.air_settings_busy_sound), false);
+        busySound.detail(getString(R.string.air_settings_busy_sound_note));
+        busySound.withSwitch(OwnStatus.busySound(context),
+                             (button, checked) -> OwnStatus.setBusySound(prefs, checked));
         // KHANDAQ (testers' ideas, 0.2.67): the notification the background service has to show can be hidden in the
         // phone's settings of its channel, and Khandaq keeps receiving messages without it. Before Android 8 there
         // are no channels and no such page, so there is no row either.
@@ -464,7 +469,7 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background);
+        notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background);
         AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
     }
 

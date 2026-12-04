@@ -241,7 +241,8 @@ final class KhandaqSounds
             return;
         }
         final SoundPolicy.Facts facts = new SoundPolicy.Facts().chatSounds(ChatSoundPreference.on).inCall(
-                inCall(context)).ringerQuiet(ringerQuiet(context)).soundSet(SoundSet.chosen);
+                inCall(context)).ringerQuiet(ringerQuiet(context)).busyQuiet(OwnStatus.silencesMessages(context))
+                .soundSet(SoundSet.chosen);
         final SoundPolicy.Sound sound = SoundPolicy.decide(SoundPolicy.Event.MESSAGE_SENT, facts);
         if (sound == SoundPolicy.Sound.MESSAGE_OUT)
         {
@@ -275,6 +276,7 @@ final class KhandaqSounds
                                .ringerQuiet((context != null) && ringerQuiet(context))
                                .chatSounds(ChatSoundPreference.on)
                                .systemNotification(systemNotification)
+                               .busyQuiet(OwnStatus.silencesMessages(context))
                                .soundSet(SoundSet.chosen)
                                .chatSound(chatSound));
     }

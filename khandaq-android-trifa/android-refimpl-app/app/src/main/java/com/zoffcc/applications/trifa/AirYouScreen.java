@@ -73,6 +73,9 @@ final class AirYouScreen
         /** The state under the name: the Network screen, as the line under your name on Air. */
         void openNetwork();
 
+        /** KHANDAQ (task 19C, CNT-11): the Status row: Online, Away or Busy to pick. */
+        void chooseStatus();
+
         /** The card of the code: the code full screen, with your name under it. */
         void showQr(String link, @Nullable String name);
 
@@ -116,6 +119,8 @@ final class AirYouScreen
     private final View presenceDot;
     private final LinearLayout presenceButton;
     private final EditText statusField;
+    /** KHANDAQ (task 19C, CNT-11): Status, Online, Away or Busy, under the status line. */
+    private final AirSettingRow ownStatusRow;
     private final Tile[] tiles;
     private final QrCard qrCard;
     private final View detailsRow;
@@ -233,8 +238,13 @@ final class AirYouScreen
         presencePlace.addView(presenceButton, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                      ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                      Gravity.CENTER_HORIZONTAL));
+        // KHANDAQ (task 19C, CNT-11): your status for your contacts, as the desktop's Status menu has it, one row under
+        // your status line; it opens the choice. Nothing sets Away by itself on a phone.
+        ownStatusRow = new AirSettingRow(context, context.getString(R.string.air_you_own_status), true);
+        ownStatusRow.setOnClickListener(v -> actions.chooseStatus());
+        bindOwnStatus(OwnStatus.chosen());
         final LinearLayout who = stack(context, photoPlace, photoNote, nameRow, nameError, presencePlace,
-                                       statusCard(pad16));
+                                       statusCard(pad16), AirScreenKit.plateOf(context, ownStatusRow));
 
         // 2. The four actions. KHANDAQ (links, task 11): Share profile, Copy link, Copy ID; KHANDAQ (task 20, F1,
         // F2): Reset link, the one change of the antispam, its glyph in the danger colours.
@@ -461,6 +471,12 @@ final class AirYouScreen
      * KHANDAQ (task 20, D6, F5): the state of our own node in short words in the pill, its dot on the photo and in the
      * pill in the colours of the "you" block, and how it is linked in Details (the Network screen's Link row).
      */
+    /** KHANDAQ (task 19C, CNT-11): the status the Status row shows. */
+    void bindOwnStatus(final int status)
+    {
+        ownStatusRow.setValue(context.getString(OwnStatus.words(status)));
+    }
+
     void bindNetwork(final AirModel.NetworkState network)
     {
         if (network == shownNetwork)

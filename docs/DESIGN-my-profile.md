@@ -64,6 +64,9 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
 3. **Status card.** `surface`, radius `card`, padding `space-16`: an opening quote in `display`, `ink-3`, at the
    start; the status in `body`, `ink`, wrapping; the `edit` glyph at the end. Empty: today's placeholder "A line
    your contacts see" in `ink-3`, so the card is never blank.
+   Under the card, apart by `space-8`, one row on `surface` (task 19C, CNT-11): **Status**, its value Online, Away or
+   Busy (the desktop's Status menu), the chevron at the end; a tap offers the three, the one chosen checked. It is
+   kept on the device and told to Tox at each start. Nothing sets Away by itself on a phone.
 4. **Actions.** Four tiles, `surface`, radius `card`, `space-8` apart: a `tile-phone` (40) circle with an `icon` (20)
    glyph, under it the label in `caption`, `ink`, centred, at most two lines, no word broken. Share profile (`share`,
    new), Copy link (`link`), Copy ID (`copy`), Reset link (`refresh`, new, in `danger` on `danger-soft`; the others
@@ -120,6 +123,7 @@ The same widths decide on the iPad's detail column and on an Android tablet: the
 | Name, heading and framed field | `air.you.name` | EditText | `youName` | Display line under the avatar, framed only while edited; More: Edit name |
 | Name error (NAMES 3) | `nameNote` | `nameError` | `youNameError` | Under the name, as today |
 | Status, heading and framed field | `air.you.status` | EditText | `youStatus` | Status card; More: Edit status |
+| Status (Online, Away, Busy): the desktop's Status menu; hidden on the phones | | | Status menu | The Status row under the status card on the phones (`air.you.ownStatus`, task 19C, CNT-11); the desktop keeps its menu |
 | none | | | | The state pill (Online, Connecting, Offline); tap: Network screen |
 | none (the Network screen's Link row) | | | | Details: Connection, first (`air.you.connection`, `youConnection`) |
 | Details: the ID in three parts | `air.you.id` | plate | `youId` | Details, closed; the same parts when opened |
@@ -228,6 +232,8 @@ toast, Details, Password and PIN, Log out and Delete stay.
 | The pill, connecting (a restricted network too): the Network screen's title as it is | Connecting | Подключаемся | جارٍ الاتصال | 连接中 |
 | The pill, no network | Offline | Не в сети | غير متصل | 离线 |
 | Details: Connection | Connection | Связь | الاتصال | 连接方式 |
+| Status row (task 19C, CNT-11) | Status | Статус | الحالة | 状态 |
+| Its values | Online, Away, Busy | В сети, Отошёл, Занят | متصل، بعيد، مشغول | 在线、离开、忙碌 |
 
 The pill's words are `air_you_presence_online` and `_offline` with `air_network_title_connecting` on the phones, and
 `AirStrings::presenceText` on the desktop; no ellipsis, which the design bans from interface words. The value of

@@ -143,7 +143,7 @@ public class SettingsSectionScreensTest
                 "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));"));
         assertTrue(caseOf("NOTIFICATIONS").contains("addNotificationRows(context, prefs);"));
         assertTrue(body(tab(), "private void addNotificationRows(").contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background); "
+                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background); "
                 + "AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
         assertTrue(caseOf("SOUNDS").contains("addSoundRows(context, prefs);"));
         final String privacy = body(tab(), "private void addPrivacyRows(");

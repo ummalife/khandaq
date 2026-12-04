@@ -17,6 +17,11 @@
     <string name="air_you_name">الاسم</string>
     <string name="air_you_name_placeholder">اسمك</string>
     <string name="air_you_status">الحالة</string>
+    <!-- KHANDAQ (task 19C, CNT-11): My profile, Status: your status for your contacts. -->
+    <string name="air_you_own_status">الحالة</string>
+    <string name="air_you_own_status_online">متصل</string>
+    <string name="air_you_own_status_away">بعيد</string>
+    <string name="air_you_own_status_busy">مشغول</string>
     <string name="air_you_status_placeholder">سطر تراه جهات اتصالك</string>
     <string name="air_you_details">التفاصيل</string>
     <string name="air_you_presence_online">متصل</string>
@@ -525,6 +530,9 @@
     <!-- KHANDAQ (task 19C, NOT-05): the switches of Settings > Notifications, as the desktop names them. -->
     <string name="air_settings_notify">التنبيه بالرسائل الجديدة</string>
     <string name="air_settings_notification_sound">الصوت</string>
+    <!-- KHANDAQ (task 19C, NOT-09): Settings, Notifications, as on the desktop. -->
+    <string name="air_settings_busy_sound">الصوت في حالة «مشغول»</string>
+    <string name="air_settings_busy_sound_note">عندما تكون حالتك «مشغول» (ملفي الشخصي، الحالة) تصل الرسائل بلا صوت، ما لم يكن هذا مفعّلًا.</string>
     <string name="air_settings_background_notification">إشعار الخلفية</string>
     <string name="air_settings_background_notification_note">يعمل Khandaq في الخلفية لاستقبال الرسائل. يمكنك إخفاء هذا الإشعار، وسيواصل التطبيق العمل.</string>
     <string name="air_settings_background_notification_failed">لم يفتح الهاتف إعدادات الإشعارات. تجدها في إعدادات الهاتف: «التطبيقات» ثم «Khandaq» ثم «الإشعارات».</string>

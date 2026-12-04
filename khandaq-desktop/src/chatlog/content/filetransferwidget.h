@@ -20,7 +20,6 @@
 
 #pragma once
 
-#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QImage>
 #include <QStringList>
@@ -30,6 +29,7 @@
 #include "src/chatlog/airbubblebody.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 
 class AirButton;
@@ -41,6 +41,7 @@ class IMessageBoxManager;
 class QAbstractButton;
 class QLabel;
 class QLineEdit;
+class QTimer;
 class QVBoxLayout;
 class Settings;
 class Style;
@@ -113,6 +114,15 @@ public:
      */
     bool holdsPointer() const;
     void onFileTransferUpdate(ToxFile file);
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 6): its line came on screen in
+     * the transcript, or went off it (ChatLineContentProxy). A file under way on screen is drawn
+     * again once a second while no bytes come, so its speed falls and its time left goes; one back
+     * on screen is drawn at once; nothing runs for one off screen.
+     */
+    void setOnScreen(bool shown);
+    /** Whether its clock of a second runs now (setOnScreen). */
+    bool redrawsByItself() const;
 
     /**
      * Where the entry stands: a group file travels whole and has nothing to answer; personName is
@@ -287,7 +297,18 @@ private:
     Air::NetworkState network = Air::NetworkState::Direct;
     /** Send again was pressed once: the new transfer is an entry of its own. */
     bool resent = false;
-    QElapsedTimer lastProgress;
+    /**
+     * KHANDAQ (task 14, desktop part 2, section 6): the pass of its transfer, its speed and time
+     * left as last drawn, when it is drawn again, and the clock of a second of a file under way on
+     * screen.
+     */
+    Air::LargeFiles::TransferPass pass;
+    Air::LargeFiles::TransferPass::Figures figures;
+    Air::LargeFiles::EntryRedraw redraw;
+    QTimer* stillClock = nullptr;
+    void syncStillClock();
+    /** Whether the transcript that holds its line is shown, in a window that is not minimized. */
+    bool viewShown() const;
     /** The width the entry asked for last (tellHeight). */
     int toldWidth = -1;
 

@@ -20,6 +20,7 @@
 #include "airstrings.h"
 
 #include "src/model/names/namerules.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsounds.h"
@@ -606,6 +607,15 @@ const Source sources[] = {
                         "file entry: a file of Khandaq Community that is on this computer already "
                         "and waits for a click: shows it")},
     {Text::FileLeft, QT_TRANSLATE_NOOP3("Air", "%1 left", "file entry while it moves: %1 is a size such as 1.2 MB")},
+    {Text::FileProgress,
+     QT_TRANSLATE_NOOP3("Air", "%1 of %2, %3/s, %4 left",
+                        "file entry while it moves, 3 s into it: %1 what moved and %2 the size, "
+                        "such as 1.2 GB; %3 a size moved each second; %4 a time such as 5 min")},
+    {Text::FileEtaLessThanMinute, QT_TRANSLATE_NOOP3("Air", "less than a minute", "time left of a file that moves: 45 s or less")},
+    {Text::FileEtaMinutes, QT_TRANSLATE_N_NOOP3("Air", "%n min", "time left of a file that moves, in minutes; short, as 5 min"), true},
+    {Text::FileEtaHours, QT_TRANSLATE_N_NOOP3("Air", "%n h", "time left of a file that moves, in hours; short, as 1 h; minutes follow it"), true},
+    {Text::FileEtaHoursMinutes, QT_TRANSLATE_NOOP3("Air", "%1 %2", "time left of a file that moves: %1 the hours, %2 the minutes, as 1 h 30 min")},
+    {Text::FileEtaMoreThanDay, QT_TRANSLATE_NOOP3("Air", "more than a day", "time left of a file that moves: a day or more")},
     {Text::FilePaused, QT_TRANSLATE_NOOP3("Air", "Paused", "file entry: we paused the transfer")},
     {Text::FilePausedThere, QT_TRANSLATE_NOOP3("Air", "Paused on the other side", "file entry: the other person paused the transfer, only they can go on")},
     {Text::FileWaitsAccept, QT_TRANSLATE_NOOP3("Air", "Waits for %1 to accept it", "file entry of ours: %1 is the person who has to accept it")},
@@ -1463,6 +1473,25 @@ QString byteSizeText(qint64 bytes, const QLocale& locale)
 QString speedText(qint64 bytesPerSecond, const QLocale& locale)
 {
     return text(Text::TransferSpeed).arg(byteSizeText(bytesPerSecond, locale));
+}
+
+QString etaText(qint64 seconds)
+{
+    using Kind = Air::LargeFiles::EtaWords::Kind;
+    const Air::LargeFiles::EtaWords words = Air::LargeFiles::etaWords(seconds);
+    switch (words.kind) {
+    case Kind::LessThanMinute:
+        return text(Text::FileEtaLessThanMinute);
+    case Kind::Minutes:
+        return text(Text::FileEtaMinutes, static_cast<int>(words.minutes));
+    case Kind::HoursMinutes:
+        return text(Text::FileEtaHoursMinutes)
+            .arg(text(Text::FileEtaHours, static_cast<int>(words.hours)),
+                 text(Text::FileEtaMinutes, static_cast<int>(words.minutes)));
+    case Kind::MoreThanDay:
+        break;
+    }
+    return text(Text::FileEtaMoreThanDay);
 }
 
 QString reachText(const Air::Reach& reach)
@@ -2551,6 +2580,14 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
     case Air::FileNote::None:
         return QString();
     case Air::FileNote::Left:
+        // KHANDAQ (task 14, desktop part 2, section 6): with a time left, what moved, the speed and
+        // the time; before it, what is left.
+        if (state.etaSeconds >= 0) {
+            return text(Text::FileProgress)
+                .arg(byteSizeText(state.bytesDone, locale), byteSizeText(state.bytesTotal, locale),
+                     byteSizeText(std::llround(state.bytesPerSecond), locale),
+                     etaText(state.etaSeconds));
+        }
         return text(Text::FileLeft).arg(byteSizeText(state.bytesLeft, locale));
     case Air::FileNote::Paused:
         return text(Text::FilePaused);

@@ -438,6 +438,34 @@ void TestAirMedia::aMovingFileSaysWhatIsLeft()
     QCOMPARE(state.bytesLeft, qint64{1000});
     moving.progress = 2.0;
     QCOMPARE(Air::fileEntryState(moving).progress, 1.0);
+
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 6): before its time left, what
+    // is left; with it, what moved, the size, the speed and the time.
+    Air::FileFacts big = facts(ToxFile::TRANSMITTING, true);
+    big.size = 2100000000;
+    big.progress = 1200000000.0 / 2100000000.0;
+    QCOMPARE(AirStrings::fileNoteText(Air::fileEntryState(big), QString(), QLocale::c()),
+             QStringLiteral("900 MB left"));
+    big.bytesDone = 1200000000;
+    big.bytesPerSecond = 3400000;
+    big.etaSeconds = 265;
+    state = Air::fileEntryState(big);
+    QCOMPARE(state.bytesDone, qint64{1200000000});
+    QCOMPARE(AirStrings::fileNoteText(state, QString(), QLocale::c()),
+             QStringLiteral("1.2 GB of 2.1 GB, 3.4 MB/s, 4 min left"));
+    big.etaSeconds = 5399;
+    QCOMPARE(AirStrings::fileNoteText(Air::fileEntryState(big), QString(), QLocale::c()),
+             QStringLiteral("1.2 GB of 2.1 GB, 3.4 MB/s, 1 h 30 min left"));
+    big.etaSeconds = 30;
+    QVERIFY(AirStrings::fileNoteText(Air::fileEntryState(big), QString(), QLocale::c())
+                .endsWith(QStringLiteral(", less than a minute left")));
+    big.etaSeconds = 90000;
+    QVERIFY(AirStrings::fileNoteText(Air::fileEntryState(big), QString(), QLocale::c())
+                .endsWith(QStringLiteral(", more than a day left")));
+    // Paused, it says so, and no time.
+    big.status = ToxFile::PAUSED;
+    big.pausedHere = true;
+    QCOMPARE(Air::fileEntryState(big).note, FileNote::Paused);
 }
 
 void TestAirMedia::onlyTheSideThatPausedGoesOn()

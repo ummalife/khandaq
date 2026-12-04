@@ -168,6 +168,7 @@ private slots:
     void aFileThatFlowsAsksForNothing();
     void aStalledFileAsksAFewSecondsApart();
     void aFileAsksTwentyFourTimesAtMost();
+    void aFileThatMakesProgressNeverRunsOutOfRequests();
     void aSenderThatPacesFarApartIsAskedLater();
     void aStallTellsNothingOfThePace();
     void aFileSilentForAMinuteIsGivenUp();
@@ -311,17 +312,60 @@ void TestAirGroupFileRepair::aStalledFileAsksAFewSecondsApart()
 
 void TestAirGroupFileRepair::aFileAsksTwentyFourTimesAtMost()
 {
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 5): 24 in a window of 10 minutes without a new
+    // chunk; what comes again keeps it from being given up, and is no progress.
+    FileArrival arrival(0);
+    arrival.heard(100, true);
+    int asks = 0;
+    qint64 firstAskMs = -1;
+    for (qint64 nowMs = 500; nowMs < 100 + LargeFiles::nackWindowMs; nowMs += 500) {
+        if (nowMs % 20000 == 0) {
+            arrival.heard(nowMs, false);
+        }
+        if (arrival.look(nowMs, true) == Step::Ask) {
+            firstAskMs = firstAskMs < 0 ? nowMs : firstAskMs;
+            ++asks;
+        }
+    }
+    QCOMPARE(asks, FileArrival::maxRequests);
+    QCOMPARE(arrival.requests(), FileArrival::maxRequests);
+    QVERIFY(!arrival.gaveUp());
+    // The 25th within ten minutes of the first is refused; ten minutes after it, one more goes.
+    arrival.heard(firstAskMs + LargeFiles::nackWindowMs - 1, false);
+    QCOMPARE(arrival.look(firstAskMs + LargeFiles::nackWindowMs - 1, true), Step::Wait);
+    QCOMPARE(arrival.look(firstAskMs + LargeFiles::nackWindowMs, true), Step::Ask);
+
+    // A new chunk starts the window again at once.
+    FileArrival again(0);
+    again.heard(100, true);
+    int spent = 0;
+    qint64 nowMs = 500;
+    for (; nowMs < 200000 && spent < FileArrival::maxRequests; nowMs += 500) {
+        if (nowMs % 20000 == 0) {
+            again.heard(nowMs, false);
+        }
+        spent += again.look(nowMs, true) == Step::Ask ? 1 : 0;
+    }
+    QCOMPARE(spent, FileArrival::maxRequests);
+    QCOMPARE(again.look(nowMs + FileArrival::requestGapMs, true), Step::Wait);
+    again.heard(nowMs + FileArrival::requestGapMs, true);
+    QCOMPARE(again.look(nowMs + FileArrival::requestGapMs + again.askAfterMs(), true), Step::Ask);
+}
+
+void TestAirGroupFileRepair::aFileThatMakesProgressNeverRunsOutOfRequests()
+{
+    // A file that stalls between the chunks its requests bring, for an hour: two chunks close
+    // together every 20 s, and requests between them. Each new chunk starts its window again.
     FileArrival arrival(0);
     int asks = 0;
-    for (qint64 nowMs = 0; nowMs < 200000; nowMs += 500) {
-        // A chunk now and then, so that it is never given up.
-        if (nowMs % 20000 == 0) {
+    for (qint64 nowMs = 0; nowMs < 60 * 60 * 1000; nowMs += 50) {
+        if (nowMs % 20000 == 0 || nowMs % 20000 == 150) {
             arrival.heard(nowMs, true);
         }
         asks += arrival.look(nowMs, true) == Step::Ask ? 1 : 0;
     }
-    QCOMPARE(asks, FileArrival::maxRequests);
-    QCOMPARE(arrival.requests(), FileArrival::maxRequests);
+    QVERIFY2(asks > 10 * FileArrival::maxRequests, qPrintable(QString::number(asks)));
+    QCOMPARE(arrival.requests(), asks);
     QVERIFY(!arrival.gaveUp());
 }
 

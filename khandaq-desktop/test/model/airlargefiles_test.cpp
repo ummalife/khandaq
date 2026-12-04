@@ -121,6 +121,8 @@ private slots:
     void anAskForAFileAgainWaitsForItsPerson();
     void aNoticeForOldMembersIsHiddenOnlyWhereItsFileCame();
     void aFileATapAskedForThatNeverCameSaysItsSenderDidNotSendIt();
+    void aPassSaysItsTimeLeftFromThreeSecondsWhileItMoves();
+    void anEntryIsDrawnTwiceASecondAndByItsClockOnlyOnScreen();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -605,6 +607,65 @@ void TestAirLargeFiles::aFileATapAskedForThatNeverCameSaysItsSenderDidNotSendIt(
     QVERIFY(!tellsNotSent(true, Air::LargeFiles::v1GroupCapBytes + 1));
     // One that came by itself, without a tap, says nothing either.
     QVERIFY(!tellsNotSent(false, 0));
+}
+
+void TestAirLargeFiles::aPassSaysItsTimeLeftFromThreeSecondsWhileItMoves()
+{
+    const qint64 size = 100000000;
+    TransferPass pass;
+    QCOMPARE(pass.moving(0, 0, size).etaSeconds, qint64{-1});
+    QCOMPARE(pass.moving(0, 0, size).bytesPerSecond, 0.0);
+    // 1 MB a second: a speed from the first second, a time left only from the third.
+    TransferPass::Figures figures = pass.moving(1000, 1000000, size);
+    QCOMPARE(figures.bytesPerSecond, 1000000.0);
+    QCOMPARE(figures.etaSeconds, qint64{-1});
+    QCOMPARE(pass.moving(2000, 2000000, size).etaSeconds, qint64{-1});
+    figures = pass.moving(3000, 3000000, size);
+    QCOMPARE(figures.etaSeconds, qint64{97});
+    // Two seconds with nothing are two samples of 0.
+    figures = pass.moving(5000, 3000000, size);
+    QCOMPARE(figures.bytesPerSecond, 1000000.0 * 0.7 * 0.7);
+    // Long still, its speed under 1 kB/s: no time left, where a falling speed would grow it.
+    figures = pass.moving(5000 + 30000, 3000000, size);
+    QVERIFY(figures.bytesPerSecond < TransferPass::stillBytesPerSecond);
+    QCOMPARE(figures.etaSeconds, qint64{-1});
+    // A resume is a new pass: fewer bytes than before, or after it stopped.
+    QCOMPARE(pass.moving(40000, 2000000, size).bytesPerSecond, 0.0);
+    pass.moving(41000, 3000000, size);
+    pass.moving(42000, 4000000, size);
+    QVERIFY(pass.moving(43000, 5000000, size).etaSeconds >= 0);
+    pass.stopped();
+    QCOMPARE(pass.moving(44000, 5000000, size).etaSeconds, qint64{-1});
+    QCOMPARE(pass.moving(45000, 6000000, size).etaSeconds, qint64{-1});
+}
+
+void TestAirLargeFiles::anEntryIsDrawnTwiceASecondAndByItsClockOnlyOnScreen()
+{
+    EntryRedraw redraw;
+    // The bytes of its transfer: drawn at most twice a second.
+    QVERIFY(redraw.bytesCame(0));
+    redraw.drawn(0, true);
+    QVERIFY(!redraw.bytesCame(499));
+    QVERIFY(redraw.bytesCame(EntryRedraw::bytesEveryMs));
+    // Off screen its clock does not run.
+    QVERIFY(!redraw.ticks());
+    QVERIFY(!redraw.tick(5000));
+    // Back on screen, moving: drawn at once, then once a second while nothing draws it.
+    QVERIFY(redraw.onScreen(true));
+    redraw.drawn(100, true);
+    QVERIFY(redraw.ticks());
+    QVERIFY(!redraw.tick(1099));
+    QVERIFY(redraw.tick(1100));
+    QVERIFY(!redraw.onScreen(true));
+    // Off screen again: nothing runs.
+    QVERIFY(!redraw.onScreen(false));
+    QVERIFY(!redraw.ticks());
+    QVERIFY(!redraw.tick(9000));
+    // A file that does not move has no clock, on screen or not.
+    redraw.drawn(9000, false);
+    QVERIFY(!redraw.onScreen(true));
+    QVERIFY(!redraw.ticks());
+    QVERIFY(!redraw.tick(20000));
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

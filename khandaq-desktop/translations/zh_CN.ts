@@ -2556,6 +2556,40 @@
         <translation>剩余 %1</translation>
     </message>
     <message>
+        <source>%1 of %2, %3/s, %4 left</source>
+        <comment>file entry while it moves, 3 s into it: %1 what moved and %2 the size, such as 1.2 GB; %3 a size moved each second; %4 a time such as 5 min</comment>
+        <translation>%1 / %2，%3/秒，剩余 %4</translation>
+    </message>
+    <message>
+        <source>less than a minute</source>
+        <comment>time left of a file that moves: 45 s or less</comment>
+        <translation>不到一分钟</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <comment>time left of a file that moves, in minutes; short, as 5 min</comment>
+        <translation>
+            <numerusform>%n 分钟</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <comment>time left of a file that moves, in hours; short, as 1 h; minutes follow it</comment>
+        <translation>
+            <numerusform>%n 小时</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>time left of a file that moves: %1 the hours, %2 the minutes, as 1 h 30 min</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>more than a day</source>
+        <comment>time left of a file that moves: a day or more</comment>
+        <translation>超过一天</translation>
+    </message>
+    <message>
         <source>Paused</source>
         <comment>file entry: we paused the transfer</comment>
         <translation>已暂停</translation>

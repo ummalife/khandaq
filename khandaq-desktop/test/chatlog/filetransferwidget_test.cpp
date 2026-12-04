@@ -256,6 +256,7 @@ private slots:
     void aFileKeptUncleanedShowsItsNameCleaned();
     void aFileGrownOverTheLimitIsNotSentAgain();
     void aPreviewSaysSoToAScreenReader();
+    void aFileUnderWayIsDrawnTwiceASecondAndByItsClockOnlyOnScreen();
 
 private:
     /**
@@ -1423,6 +1424,44 @@ void TestFileTransferWidget::aPreviewSaysSoToAScreenReader()
     QVERIFY2(!first->accessibleName().contains(words), qPrintable(first->accessibleName()));
     QVERIFY2(second->accessibleName().endsWith(QStringLiteral(", ") + words),
              qPrintable(second->accessibleName()));
+}
+
+void TestFileTransferWidget::aFileUnderWayIsDrawnTwiceASecondAndByItsClockOnlyOnScreen()
+{
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 6).
+    ToxFile theirs(8, 0, QStringLiteral("course.zip"), QString(), 1000000, ToxFile::RECEIVING);
+    theirs.resumeFileId = QByteArray(32, '\x62');
+    theirs.status = ToxFile::TRANSMITTING;
+    theirs.progress.addSample(100000, QTime::currentTime());
+    const ChatMessage::Ptr line = entryOf(theirs);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    const QLabel* const note = card->findChild<QLabel*>(QStringLiteral("fileNote"));
+    QVERIFY(note);
+    card->onFileTransferUpdate(theirs);
+    QVERIFY2(note->text().contains(QStringLiteral("900 KB left")), qPrintable(note->text()));
+
+    // More bytes at once: its words wait for half a second, then go on.
+    theirs.progress.addSample(500000, QTime::currentTime());
+    card->onFileTransferUpdate(theirs);
+    QVERIFY2(note->text().contains(QStringLiteral("900 KB left")), qPrintable(note->text()));
+    QTest::qWait(static_cast<int>(Air::LargeFiles::EntryRedraw::bytesEveryMs) + 50);
+    theirs.progress.addSample(600000, QTime::currentTime());
+    card->onFileTransferUpdate(theirs);
+    QVERIFY2(note->text().contains(QStringLiteral("400 KB left")), qPrintable(note->text()));
+
+    // On screen (entryOf) its clock runs; off screen, nothing does; back, it runs again.
+    QVERIFY(card->redrawsByItself());
+    line->getContent(1)->visibilityChanged(false);
+    QVERIFY(!card->redrawsByItself());
+    line->getContent(1)->visibilityChanged(true);
+    QVERIFY(card->redrawsByItself());
+    // A file that does not move has no clock, on screen too.
+    theirs.status = ToxFile::FINISHED;
+    card->onFileTransferUpdate(theirs);
+    QVERIFY(!card->redrawsByItself());
 }
 
 int main(int argc, char* argv[])

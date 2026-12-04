@@ -181,6 +181,68 @@ double RateMeter::rate() const
     return std::max(0.0, speed);
 }
 
+TransferPass::Figures TransferPass::moving(qint64 nowMs, qint64 doneBytes, qint64 sizeBytes)
+{
+    if (!started || doneBytes < seenBytes || nowMs < seenAtMs) {
+        started = true;
+        startMs = nowMs;
+        seenAtMs = nowMs;
+        seenBytes = doneBytes;
+        meter = RateMeter();
+    }
+    const qint64 gapMs = nowMs - seenAtMs;
+    const qint64 seconds = gapMs / 1000;
+    if (seconds >= 1) {
+        const qint64 perSecond = std::llround(static_cast<double>(doneBytes - seenBytes) * 1000.0
+                                              / static_cast<double>(gapMs));
+        for (qint64 i = std::min<qint64>(seconds, mostSamplesAtOnce); i > 0; --i) {
+            meter.sample(perSecond);
+        }
+        seenAtMs = nowMs;
+        seenBytes = doneBytes;
+    }
+    Figures figures;
+    figures.bytesPerSecond = meter.rate();
+    figures.etaSeconds = figures.bytesPerSecond < stillBytesPerSecond
+                             ? -1
+                             : etaSeconds(sizeBytes, doneBytes, figures.bytesPerSecond,
+                                          (nowMs - startMs) / 1000);
+    return figures;
+}
+
+void TransferPass::stopped()
+{
+    started = false;
+}
+
+bool EntryRedraw::bytesCame(qint64 nowMs) const
+{
+    return drawnMs < 0 || nowMs - drawnMs >= bytesEveryMs || nowMs < drawnMs;
+}
+
+void EntryRedraw::drawn(qint64 nowMs, bool moving)
+{
+    drawnMs = nowMs;
+    moves = moving;
+}
+
+bool EntryRedraw::onScreen(bool shown)
+{
+    const bool back = shown && !shownNow && moves;
+    shownNow = shown;
+    return back;
+}
+
+bool EntryRedraw::ticks() const
+{
+    return moves && shownNow;
+}
+
+bool EntryRedraw::tick(qint64 nowMs) const
+{
+    return ticks() && (nowMs - drawnMs >= stillEveryMs || nowMs < drawnMs);
+}
+
 qint64 noticeShownAtMs(qint64 textAtMs, qint64 beginAtMs)
 {
     if (beginAtMs >= 0 && beginAtMs <= textAtMs + noticeHoldMs) {

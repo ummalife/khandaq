@@ -7,7 +7,8 @@ authored themes and of a person's own colours, which the tests of every client r
 A client's port passes when every colour it derives is within "tolerance" of the vector in each sRGB channel
 (the colour math runs in floating point, and a cube root may round differently), every contrast ratio within
 0.01, and its warnings carry the same code, seed, token and against, with a fix within the same tolerance. The tone
-of a key ("tone_index") and the colours of a tile without a photo ("tile") match exactly.
+of a key ("tone_index") and the colours of a tile without a photo ("tile") match exactly. In "type" (the font settings)
+a size factor matches exactly and a pixel size within 0.01.
 """
 
 import json
@@ -90,6 +91,42 @@ def tiles(model):
     return tiles
 
 
+# Stage 4, the font settings: settings of the message and interface size (presets, numbers at the ends, between
+# steps, on a tie), message text at both ends of every range on a phone (16 px) and the desktop (14.5 px) with the
+# system scales of the platforms (iOS's largest accessibility size is about 3.12 times its body), roles of the
+# interface, lines, Heavier, Android's seven old sizes and the desktop's dialog sizes.
+TYPE_SETTINGS = ["xs", "s", "m", "l", "xl", 0.5, 0.8, 0.825, 0.83, 0.86, 0.8625, 0.9, 0.93, 1.0, 1.12, 1.33, 2.0, 2.5]
+INTERFACE_SETTINGS = ["xs", "xl", 0.7, 0.85, 1.12, 1.5, 1.6]
+MESSAGE_PX = [(16, 1.0, 1.0), (16, 0.8, 1.0), (16, 0.875, 1.0), (16, 1.25, 1.0), (16, 2.0, 1.0), (16, 1.0, 1.3),
+              (16, 0.875, 1.5), (16, 2.0, 2.0), (16, 2.0, 3.12), (16, 0.8, 0.82), (14.5, 1.0, 1.0), (14.5, 2.0, 1.0),
+              (14.5, 2.0, 2.0)]
+ROLE_PX = [(13, 1.0, 1.0), (13, 1.5, 1.0), (13, 1.5, 2.0), (17, 0.85, 1.0), (11, 1.25, 3.12)]
+LINE_PX = [(22, 16, 16, "compact"), (22, 16, 16, "normal"), (22, 16, 16, "relaxed"), (22, 16, 48, "normal"),
+           (22, 16, 48, "relaxed"), (21, 14.5, 14.5, "compact"), (21, 14.5, 29, "relaxed")]
+WEIGHTS = [300, 400, 500, 600, 700]
+PIXEL_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 24, 32, 40]
+
+
+def type_vectors(model):
+    scale = derive.TypeScale(model.tokens["type-scale"])
+    return {
+        "message_size": [{"setting": s, "factor": scale.size(s)} for s in TYPE_SETTINGS],
+        "interface_size": [{"setting": s, "factor": scale.size(s, "interface")} for s in INTERFACE_SETTINGS],
+        "message_px": [{"base": base, "factor": f, "system": system, "px": scale.message_px(base, f, system),
+                        "accessibility_layout": scale.accessibility_layout(f, system)}
+                       for base, f, system in MESSAGE_PX],
+        "role_px": [{"default": d, "factor": f, "system": system, "px": scale.role_px(d, f, system)}
+                    for d, f, system in ROLE_PX],
+        "line_px": [{"default_line": line, "default_px": d, "px": px, "spacing": spacing,
+                     "line": scale.line_px(line, d, px, spacing)} for line, d, px, spacing in LINE_PX],
+        "heavier": [{"weight": w, "heavier": scale.heavier(w)} for w in WEIGHTS],
+        "android_steps": [{"sp": int(sp), "factor": scale.from_android_step(sp)}
+                          for sp in model.tokens["type-scale"]["android-steps"]],
+        "desktop_pixel_size": [{"px": px, "base": 14.5, "factor": scale.from_pixel_size(px, 14.5)}
+                               for px in PIXEL_SIZES],
+    }
+
+
 def build():
     model = derive.Model.load()
     tone_index = [{"key": key, "upper": key.upper(), "index": derive.tone_index(key)} for key in TONE_KEYS]
@@ -127,6 +164,7 @@ def build():
         "gamut": gamut,
         "authored": authored,
         "custom": custom,
+        "type": type_vectors(model),
     }
 
 

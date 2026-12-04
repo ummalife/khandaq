@@ -2345,16 +2345,25 @@ time and the statuses, drawn by the real bubble component. "Default" puts the se
 Appearance, beside the theme and the background that share the preview; text formatting and smileys stand in
 Chats (03.12.2026).
 
-- **Limits.** Message text is 16 px times the message size times the system's text scale, and never above 48
-  (iOS's largest accessibility size is about 50; Android today reaches 96). From an effective 1.3 the accessibility
+- **Sizes.** A size is a preset or a number of the fine slider; a number is kept in its range and taken to the
+  nearest of the presets and the slider's 5 % steps (XS and S are not on those steps), a preset at an equal
+  distance, otherwise the larger (04.12.2026). The reference is `derive.TypeScale` in `tools/appearance/derive.py`;
+  every client tests against its vectors, `"type"` in `theme_vectors.json`: sizes exactly, pixels within 0.01.
+- **Lines.** A role's line grows with its size and with the line spacing in the proportion of the chosen ratio to
+  Normal (the body line on the phones, 22 at 16, is Normal itself); it stays a minimum, so a taller face grows it.
+- **Limits.** Message text is its role at M (16 px on the phones, 14.5 on the desktop) times the message size times
+  the system's text scale, and never above 48 (iOS's largest accessibility size is about 50; Android today reaches
+  96). The largest size with the largest system scale (2.0 times 3.12 on iOS, times 2.0 on Android) is the clamp
+  itself: the vectors hold it, and each client keeps one snapshot of a conversation there, with a quote, a reply,
+  the time and statuses and the composer, none of them cut. From an effective 1.3 the accessibility
   layout of #102 takes over (the whole column, no tile column). The interface is each role times its size times the
   system scale, at most twice its default; controls keep their 44 and 48 point targets; glyphs keep their size and
   the Large Content Viewer of iOS stays. Times, counters and meta never wrap inside themselves and never get cut:
   they take the next line. Tested at both ends of every range, left to right and right to left.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: a chosen system font becomes our
-  family for its script, its pixel size the nearest message size; the interface scale stays as it is. iOS has
-  nothing to migrate.
+  family for its script, its pixel size the nearest message size (by Sizes, against 14.5 px at M); the interface
+  scale stays as it is. iOS has nothing to migrate.
 
 ### Sync between devices
 

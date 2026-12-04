@@ -60,6 +60,7 @@ private slots:
     void aBlinkDrawsNothingAnew();
     void theSettingChangesTheColor();
     void aStatusWithoutAnIconIsEmpty();
+    void theTaskbarOfWindowsChoosesTheIcon();
 };
 
 void TestTrayIcons::anIconLooksAsItDid_data()
@@ -130,6 +131,33 @@ void TestTrayIcons::aStatusWithoutAnIconIsEmpty()
     QCOMPARE(icon.availableSizes().size(), sizes.size());
     QCOMPARE(imageOf(icon, 32),
              drawnAnew(QStringLiteral(":/img/taskbar/dark/taskbar_blocked.svg"), 32));
+}
+
+/**
+ * KHANDAQ (inbox #138, 04.12.2026): on Windows the icon of the tray and of the window's button is
+ * the light one on a dark taskbar and the dark one on a light taskbar, as Windows says of it
+ * (SystemUsesLightTheme); the dark one vanished on the dark taskbar Windows 10 has by default.
+ * Elsewhere the settings choose, as before.
+ */
+void TestTrayIcons::theTaskbarOfWindowsChoosesTheIcon()
+{
+    QVERIFY(TrayIcons::taskbarDarkFrom(QVariant(0)));
+    QVERIFY(!TrayIcons::taskbarDarkFrom(QVariant(1)));
+    // Before Windows 10 1903 there is no such value, and the taskbar is dark.
+    QVERIFY(TrayIcons::taskbarDarkFrom(QVariant()));
+    QVERIFY(TrayIcons::taskbarDarkFrom(QVariant(QStringLiteral("unreadable"))));
+
+    TrayIcons icons;
+#ifdef Q_OS_WIN
+    // What Windows says, whatever the settings chose.
+    icons.lookAtTaskbar();
+    QCOMPARE(icons.light(false), icons.light(true));
+    QVERIFY(!icons.lookAtTaskbar());
+#else
+    QVERIFY(icons.light(true));
+    QVERIFY(!icons.light(false));
+    QVERIFY(!icons.lookAtTaskbar());
+#endif
 }
 
 int main(int argc, char* argv[])

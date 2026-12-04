@@ -2060,6 +2060,9 @@ void AirSettingsPage::buildWindow()
     switchRow(
         tray, words(Text::SettingsCloseToTray), nullptr, [this] { return settings.getCloseToTray(); },
         [this](bool on) { settings.setCloseToTray(on); }, trayOn);
+#ifndef Q_OS_WIN
+    // KHANDAQ (inbox #138): Windows tells whether its taskbar is dark, and the icon follows it
+    // (TrayIcons::light); the panels of the other systems do not, so the person chooses.
     switchRow(
         tray, words(Text::SettingsLightIcon), nullptr, [this] { return settings.getLightTrayIcon(); },
         [this](bool on) {
@@ -2067,6 +2070,7 @@ void AirSettingsPage::buildWindow()
             emit trayIconChanged();
         },
         trayOn);
+#endif
 
     QVBoxLayout* const windows = group(page, words(Text::SettingsWindows), QStringLiteral("windows"));
     switchRow(

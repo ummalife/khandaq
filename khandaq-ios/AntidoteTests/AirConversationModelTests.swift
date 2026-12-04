@@ -1026,6 +1026,31 @@ extension GroupScreenTesting {
         return message
     }
 
+    /// KHANDAQ (04.12.2026): the newest message, written and given to `screen` at once, through the call its
+    /// notification makes (handleMessagesChange), the main loop never running in between. Its own notification would
+    /// come on a later turn of the main loop, and the app hops to a turn after that (Results.addNotificationBlock):
+    /// work due on the main queue meanwhile, as the glow after the scroll to a quoted message, could come first on a
+    /// loaded machine. The write leaves the screen's token out of its notifications, so the feed reloads once, here.
+    func storeNewestAndTell(_ screen: ChatGroupController, _ text: String, at date: TimeInterval, in chat: OCTChat,
+                            _ realmManager: OCTRealmManager, peer: Int32 = 0, messageId: OCTToxMessageId = 0) throws {
+        // The token is the screen's own (fileprivate there); the test only hands it to Realm.
+        let field = try XCTUnwrap(Mirror(reflecting: screen).children.first { $0.label == "messagesToken" }?.value,
+                                  "the screen has no token of its messages")
+        let token = try XCTUnwrap(Mirror(reflecting: field).children.first?.value as AnyObject?,
+                                  "the screen hears nothing of its messages")
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        do {
+            _ = try store(text, at: date, in: chat, realmManager, peer: peer, messageId: messageId)
+            try realm.commitWriteTransactionWithoutNotifying([unsafeBitCast(token, to: RLMNotificationToken.self)])
+        }
+        catch {
+            realm.cancelWriteTransaction()
+            throw error
+        }
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+    }
+
     /// Runs `body` in one write of the profile: a write of its own for each of 60 messages takes seconds.
     func inOneWrite(_ realmManager: OCTRealmManager, _ body: () throws -> Void) throws {
         let realm: RLMRealm = realmManager.realm
@@ -1937,8 +1962,37 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
                        [ours?.uniqueIdentifier], "the quoted message does not glow among the matches")
     }
 
+    /// KHANDAQ (04.12.2026): a message written into the profile reaches the feed through the screen's own notification,
+    /// as every message does, the write and the reload the app's own; the test waits for the rows, not for a time. The
+    /// tests that hand a message to the screen at once (storeNewestAndTell) stand on this.
+    func testAMessageWrittenReachesTheFeedThroughItsNotification() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        try inOneWrite(realmManager) {
+            try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...3 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 4)
+
+        try store("Late news", at: lastRead - 5, in: chat, realmManager, peer: 7)
+        let bound = Date().addingTimeInterval(15)
+        while table.numberOfRows(inSection: 0) == 4, Date() < bound {
+            settle(for: 0.02)
+        }
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 5, "the write did not reach the feed")
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.messageText?.text, "Late news",
+                       "the newest row is not the message written")
+    }
+
     /// KHANDAQ (29.11.2026, review of the tap on a quote): a message that comes in between the tap and the glow moves
-    /// the rows by one. The glow finds the quoted message again and lands on it, not on the row it had.
+    /// the rows by one. The glow finds the quoted message again and lands on it, not on the row it had. KHANDAQ
+    /// (04.12.2026): with no clock in it. The feed heard of the message on a later turn of the main loop, which on a
+    /// loaded machine came after the glow; the reload took the glow off the rows it reuses, and nothing glowed.
     func testAMessageThatComesInBeforeTheGlowLeavesItOnTheQuotedMessage() throws {
         let (chat, realmManager) = try group()
         let asked = lastRead - 7_200
@@ -1957,15 +2011,15 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(table.numberOfRows(inSection: 0), 12)
 
         // The scroll is animated, which puts the glow off for 0.35 s. A member's message comes in meanwhile, and the
-        // feed reloads as it does for every message; a reload after the glow would take it off, as it reuses the rows.
+        // feed reloads as it does for every message, before the main loop runs again; a reload after the glow would
+        // take it off, as it reuses the rows.
         try tapQuote(over: "I do", in: screen)
-        let tapped = Date()
-        try store("Late news", at: lastRead - 5, in: chat, realmManager, peer: 7)
-        while table.numberOfRows(inSection: 0) == 12, Date().timeIntervalSince(tapped) < 0.3 {
-            settle(for: 0.02)
-        }
+        try storeNewestAndTell(screen, "Late news", at: lastRead - 5, in: chat, realmManager, peer: 7)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 13, "the feed did not reload before the glow")
-        while glowingRows(in: table).isEmpty, Date().timeIntervalSince(tapped) < 1.0 {
+        XCTAssertTrue(glowingRows(in: table).isEmpty, "the glow came before its scroll was over")
+        // The glow is waited for by what the rows show; the time only bounds a glow that never comes.
+        let bound = Date().addingTimeInterval(15)
+        while glowingRows(in: table).isEmpty, Date() < bound {
             settle(for: 0.02)
         }
 
@@ -2080,8 +2134,9 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         try tapQuote(over: "I do", in: screen)
         settle(for: 0.3)
         XCTAssertEqual(screen.replyReturns.replyIds.count, 1)
-        try store("On my way", at: lastRead - 5, in: chat, realmManager, messageId: 42)
-        settle(for: 0.3)
+        // KHANDAQ (04.12.2026): heard by the screen at once, with no clock in between (storeNewestAndTell); it had
+        // 0.3 s.
+        try storeNewestAndTell(screen, "On my way", at: lastRead - 5, in: chat, realmManager, messageId: 42)
         XCTAssertTrue(screen.replyReturns.isEmpty, "a message sent kept the way back")
 
         try tapQuote(over: "I do", in: screen)

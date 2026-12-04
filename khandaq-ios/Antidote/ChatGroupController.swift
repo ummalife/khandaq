@@ -537,6 +537,11 @@ class ChatGroupController: PortraitChatController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // KHANDAQ (04.12.2026, iOS batch 6): shown again once its managers went (a viewer taken down over it after a
+        // logout), the screen reads none of them and stops listening for good (mayHear): everything below reads them.
+        guard mayHear() else {
+            return
+        }
         reloadMessagesIfNeeded()
         updateGroupInfoBarButton()
         startIncomingVideoMonitoring()
@@ -560,6 +565,10 @@ class ChatGroupController: PortraitChatController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // KHANDAQ (04.12.2026): as viewWillAppear, nothing once the managers went.
+        guard managersAreThere else {
+            return
+        }
         // The bar shows the title now: the name is fitted to it (TF 143033).
         updateGroupTitleWidth()
         scrollToGlobalSearchTargetIfNeeded()
@@ -803,8 +812,9 @@ class ChatGroupController: PortraitChatController {
     /// the header. The buttons are made once; the 2 second video poll only recolours them.
     func updateGroupInfoBarButton() {
         // While messages are being selected the right side holds their Cancel button; the 2-second
-        // video poll calls this too and used to swap it back for the header icons at once.
-        guard tableView?.isEditing != true else {
+        // video poll calls this too and used to swap it back for the header icons at once. KHANDAQ (04.12.2026): the
+        // bar is drawn from the groups manager, so nothing is done once the managers went.
+        guard managersAreThere, tableView?.isEditing != true else {
             return
         }
 
@@ -1114,6 +1124,13 @@ class ChatGroupController: PortraitChatController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        // KHANDAQ (04.12.2026, iOS batch 6): leaving once its managers went, the screen only stops its poll: the mark of
+        // what was read, the live audio and video and the draft below read the managers.
+        guard mayHear() else {
+            stopIncomingVideoMonitoring()
+            isConversationOnScreen = false
+            return
+        }
         // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
         absenceMark.left()
         isConversationOnScreen = false

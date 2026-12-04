@@ -95,6 +95,41 @@ final class GroupVideoPollTests: XCTestCase {
         XCTAssertTrue(left.isEmpty, "the screen stops listening once its managers are gone")
     }
 
+    /// KHANDAQ (04.12.2026, iOS batch 6): a manager went (a logout) while a viewer stood over the screen; the viewer taken
+    /// down shows the screen again. It reads none of its managers then, stops listening and leaves its bar as it was. Here
+    /// only the chats manager goes, which the screen before this did not read as it appeared: it went on reading the
+    /// others and listening, where with the groups manager gone it trapped in updateGroupInfoBarButton.
+    func testAScreenShownAgainWithoutItsManagersDoesNothing() throws {
+        let screen = try openGroup()
+        let chats: OCTSubmanagerChats? = screen.submanagerChats
+        let audio = try XCTUnwrap(screen.groupAudioItem, "the screen has its bar")
+        audio.tintColor = .magenta
+        XCTAssertFalse(screen.groupAirObservers.isEmpty, "the screen listens while it stands")
+
+        screen.submanagerChats = nil
+        screen.viewWillAppear(false)
+        screen.viewDidAppear(false)
+        screen.updateGroupInfoBarButton()
+        let left = screen.groupAirObservers
+        let tint = audio.tintColor
+        screen.submanagerChats = chats
+        XCTAssertTrue(left.isEmpty, "a screen shown again without its managers still listens")
+        XCTAssertEqual(tint, .magenta, "a screen without its managers drew its bar again from them")
+    }
+
+    /// KHANDAQ (04.12.2026, iOS batch 6): the same screen leaving without its managers reads none of them (the mark of
+    /// what was read, the live audio and video, the draft) and stops listening.
+    func testAScreenLeavingWithoutItsManagersStopsListening() throws {
+        let screen = try openGroup()
+        let chats: OCTSubmanagerChats? = screen.submanagerChats
+
+        screen.submanagerChats = nil
+        screen.viewWillDisappear(false)
+        let left = screen.groupAirObservers
+        screen.submanagerChats = chats
+        XCTAssertTrue(left.isEmpty, "a screen leaving without its managers still listens")
+    }
+
     // MARK: - Helpers
 
     /// The timer of the poll, read without an accessor of its own.

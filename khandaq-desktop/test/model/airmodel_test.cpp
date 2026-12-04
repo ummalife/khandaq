@@ -1867,7 +1867,12 @@ void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()
                         || text == AirStrings::Text::GroupAuthorRole
                         || text == AirStrings::Text::FileNameAndSize
                         || text == AirStrings::Text::AlbumPhotosVideos
-                        || text == AirStrings::Text::AlbumAndSize));
+                        || text == AirStrings::Text::AlbumAndSize))
+                // KHANDAQ (task 16, stage 4): the name of a typeface stays as it is, Plex in every
+                // language and Naskh in Chinese, as iOS names them.
+                || text == AirStrings::Text::SettingsFontPlex
+                || (language == QStringLiteral("zh_CN")
+                    && text == AirStrings::Text::SettingsFontNaskh);
             QVERIFY2(sameByConvention || translated != english, qPrintable(where));
             QCOMPARE(formatArguments(translated), formatArguments(english));
             QVERIFY2(!hasForbiddenGlyph(translated), qPrintable(where));

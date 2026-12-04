@@ -23,6 +23,7 @@
 
 #include <QByteArray>
 #include <QJsonObject>
+#include <QString>
 
 /**
  * KHANDAQ (task 16): the appearance of a profile as one versioned object (design/DESIGN.md, "One
@@ -59,6 +60,10 @@ public:
         double messageSize = 1.0;
         bool heavier = false;
         Spacing spacing = Spacing::Normal;
+        /** The face of Latin and Cyrillic of people's words, `type.families.latin`. */
+        QString latin = QStringLiteral("plex");
+        /** The face of Arabic in people's words, `type.families.arabic`: plex, naskh or system. */
+        QString arabic = QStringLiteral("plex");
         bool operator==(const Text& other) const;
         bool operator!=(const Text& other) const;
     };

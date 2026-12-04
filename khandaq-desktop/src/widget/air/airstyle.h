@@ -26,8 +26,10 @@
 #include <QFont>
 #include <QHash>
 #include <QObject>
+#include <QPair>
 #include <QPixmap>
 #include <QPointer>
+#include <QVector>
 
 #include <functional>
 
@@ -89,12 +91,38 @@ public:
      * the clamp of message text (48 pixels of the screen; interfaceScale 1.0 is 100 %), and one
      * step heavier with Heavier.
      */
-    QFont messageFont(double messageSize, bool heavier, double interfaceScale = 1.0) const;
+    QFont messageFont(double messageSize, bool heavier, double interfaceScale = 1.0,
+                      const QString& latin = QStringLiteral("plex"),
+                      const QString& arabic = QStringLiteral("plex")) const;
     /**
      * The families of people's words for a choice for Arabic in a direction, in the order of tokens.json
      * cascade.chains (right to left is the Arabic-first order); the system's fallback comes after them.
      */
     static QStringList wordFamilies(const QString& arabic, Qt::LayoutDirection direction);
+    /**
+     * KHANDAQ (task 16, stage 4): the families of people's words for the choices for Latin ("plex"
+     * or "system") and for Arabic. With the system's face for Latin, the system's interface face
+     * first (interfaceFamily), then those of the choice for Arabic (tokens.json cascade
+     * latin-system), in every direction.
+     */
+    static QStringList wordFamilies(const QString& latin, const QString& arabic,
+                                    Qt::LayoutDirection direction);
+    /**
+     * The families an Arabic run of people's words takes with the system's face for Latin: the
+     * interface face of a desktop may draw Arabic itself (Segoe UI, DejaVu Sans), so the runs of
+     * Arabic script are given the faces of the choice for Arabic (design/DESIGN.md, "Appearance").
+     * Empty for the system's Arabic, and with Plex for Latin, whose chains need no runs.
+     */
+    static QStringList arabicRunFamilies(const QString& latin, const QString& arabic);
+    /**
+     * The runs of Arabic script in text, as [start, length): its letters with the marks and the
+     * joiners that follow them, and the spaces between two words of it.
+     */
+    static QVector<QPair<int, int>> arabicRuns(const QString& text);
+    /** The system's interface face; the tests stand in for it (setInterfaceFamily). */
+    static QString interfaceFamily();
+    /** An interface face in place of the system's, for the tests; empty gives the system's back. */
+    static void setInterfaceFamily(const QString& family);
     int lineHeight(AirTokens::TextRole role) const;
     /** A line icon of the set, stroked in color, size by size device-independent pixels. */
     QPixmap icon(const QString& name, const QColor& color, int size, qreal devicePixelRatio) const;

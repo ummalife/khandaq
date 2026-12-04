@@ -89,6 +89,7 @@ private slots:
     void beforeAProfileOpensTheSystemDecides();
     void whatANewerVersionWroteIsKept();
     void aFontOfBeforeBecomesItsSizeAndItsFamilyGoes();
+    void theFacesPerScriptBelongToTheProfile();
     void theInterfaceSizeStaysWithTheComputer();
     void blockScreenshotsIsOffAndKeptWithEachProfile();
 
@@ -682,6 +683,62 @@ void TestSettings::aFontOfBeforeBecomesItsSizeAndItsFamilyGoes()
     Settings settings(messages);
     QVERIFY(openProfile(settings, QStringLiteral("times"), false));
     QCOMPARE(settings.getMessageText().messageSize, 1.25);
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): `type.families` holds the face of Latin and Cyrillic and that of
+ * Arabic; a face not known here reads as Plex and stays stored, and the families of a newer
+ * version stay.
+ */
+void TestSettings::theFacesPerScriptBelongToTheProfile()
+{
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("faces"), true));
+        QCOMPARE(settings.getMessageText().latin, QStringLiteral("plex"));
+        QCOMPARE(settings.getMessageText().arabic, QStringLiteral("plex"));
+        AppearanceDocument::Text text = settings.getMessageText();
+        text.latin = QStringLiteral("system");
+        text.arabic = QStringLiteral("naskh");
+        settings.setMessageText(text);
+        QVERIFY(saveProfile(settings, QStringLiteral("faces")));
+    }
+    const QJsonObject families = storedAppearance(QStringLiteral("faces"))
+                                     .value(QStringLiteral("type"))
+                                     .toObject()
+                                     .value(QStringLiteral("families"))
+                                     .toObject();
+    QCOMPARE(families.value(QStringLiteral("latin")).toString(), QStringLiteral("system"));
+    QCOMPARE(families.value(QStringLiteral("arabic")).toString(), QStringLiteral("naskh"));
+    {
+        // The next start reads them back.
+        Settings again(messages);
+        QVERIFY(openProfile(again, QStringLiteral("faces"), false));
+        QCOMPARE(again.getMessageText().latin, QStringLiteral("system"));
+        QCOMPARE(again.getMessageText().arabic, QStringLiteral("naskh"));
+    }
+
+    writePersonal(QStringLiteral("newer-faces"), QStringLiteral("Appearance"),
+                  QStringLiteral("document"),
+                  QStringLiteral("{\"format\": \"khandaq-appearance\", \"version\": 3, "
+                                 "\"type\": {\"families\": {\"latin\": \"serif\", "
+                                 "\"arabic\": \"naskh\", \"cjk\": \"noto\"}}}"));
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("newer-faces"), false));
+    QCOMPARE(settings.getMessageText().latin, QStringLiteral("plex"));
+    QCOMPARE(settings.getMessageText().arabic, QStringLiteral("naskh"));
+    AppearanceDocument::Text text = settings.getMessageText();
+    text.arabic = QStringLiteral("system");
+    settings.setMessageText(text);
+    QVERIFY(saveProfile(settings, QStringLiteral("newer-faces")));
+    const QJsonObject kept = storedAppearance(QStringLiteral("newer-faces"))
+                                 .value(QStringLiteral("type"))
+                                 .toObject()
+                                 .value(QStringLiteral("families"))
+                                 .toObject();
+    QCOMPARE(kept.value(QStringLiteral("arabic")).toString(), QStringLiteral("system"));
+    QCOMPARE(kept.value(QStringLiteral("latin")).toString(), QStringLiteral("serif"));
+    QCOMPARE(kept.value(QStringLiteral("cjk")).toString(), QStringLiteral("noto"));
 }
 
 /**

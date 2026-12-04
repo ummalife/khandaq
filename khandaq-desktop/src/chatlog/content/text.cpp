@@ -260,6 +260,14 @@ void Text::setLineSpacing(qreal multiple)
     }
 }
 
+void Text::setArabicFamilies(const QStringList& families)
+{
+    if (arabicFamilies != families) {
+        arabicFamilies = families;
+        wordsChanged();
+    }
+}
+
 bool Text::runsAsInterface(const QString& paragraph)
 {
     return !hasStrongLetter(paragraph) && !hasFigure(paragraph);
@@ -673,6 +681,24 @@ void Text::fillDocument(qreal at)
                 QTextBlockFormat format = block.blockFormat();
                 format.setLineHeight(lineSpacing * 100.0, QTextBlockFormat::ProportionalHeight);
                 QTextCursor(block).setBlockFormat(format);
+            }
+        }
+
+        // KHANDAQ (task 16, stage 4): the runs of Arabic script in the faces of their own choice.
+        if (!arabicFamilies.isEmpty()) {
+            for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+                for (const QPair<int, int>& run : AirStyle::arabicRuns(block.text())) {
+                    QTextCursor cursor(block);
+                    cursor.setPosition(block.position() + run.first);
+                    cursor.setPosition(block.position() + run.first + run.second,
+                                       QTextCursor::KeepAnchor);
+                    QTextCharFormat faces;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+                    faces.setFontFamilies(arabicFamilies);
+#endif
+                    faces.setFontFamily(arabicFamilies.first());
+                    cursor.mergeCharFormat(faces);
+                }
             }
         }
 

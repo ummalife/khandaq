@@ -2357,8 +2357,12 @@ Persian or Urdu interface puts Plex Sans Arabic first, then Plex Sans, so Cyrill
 Plex Sans instead of the system. A combining mark stays in the face of its letter. A person who chooses the
 system's face for Latin and Cyrillic (`type.families.latin` "system") gets the chains of `cascade.latin-system`:
 `ui`, the system's interface face (SF Pro, Roboto, the desktop's), first in every interface language, then the faces
-of their choice for Arabic, so that no Latin comes from Plex Sans Arabic (04.12.2026). The choice of a face is for
-people's words, as Naskh is; our own words stay Plex. The vectors are `latin-system` in `script_runs.json`.
+of their choice for Arabic, so that no Latin comes from Plex Sans Arabic (04.12.2026). The reference counts Latin,
+Greek and Cyrillic for `ui` and no Arabic, true of SF Pro and Roboto; the interface face of a desktop may draw Arabic
+(Segoe UI, DejaVu Sans), so the desktop gives each run of Arabic script the faces of the choice for Arabic
+(`AirStyle::arabicRuns`, `Text::setArabicFamilies`), and the vectors hold there too, whatever that face draws. The
+choice of a face is for people's words, as Naskh is; our own words stay Plex. The vectors are `latin-system` in
+`script_runs.json`.
 
 | Client | How |
 | --- | --- |
@@ -2424,7 +2428,10 @@ Chats (03.12.2026).
   interface scale counted in the clamp of 48 screen pixels (`AirStyle::messageFont`), one step heavier with
   Heavier, and its lines Compact or Relaxed in proportion to Normal (`Text::setLineSpacing`). Settings >
   Appearance: XS to XL, an exact size in 5 % steps, Heavier, the line spacing and Default over a preview of the
-  log's own entries (`AirTextPreview`); a choice redraws the log at once.
+  log's own entries (`AirTextPreview`); a choice redraws the log at once. "Font per script" sets `type.families`
+  (Latin and Cyrillic Plex or System, Arabic Plex, Naskh or System): message text takes the families of the cascade
+  (`AirStyle::wordFamilies`), and with the system's Latin the runs of Arabic script take the faces of the choice for
+  Arabic (`AirStyle::arabicRunFamilies`), whatever the interface face of the desktop draws.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: the pixel size of a chosen font
   becomes the nearest message size (by Sizes, against 14.5 px at M), and its family is dropped by design, whatever
@@ -2767,7 +2774,7 @@ The first face of the chain that has a character draws it. Arabic-first interfac
 | system | naskh | every | `ui`, `naskh`, `arabic`, `system` |
 | system | system | every | `ui`, `system` |
 
-`ui` is the system's interface face (SF Pro, Roboto, the desktop's UI font): Latin, Greek and Cyrillic, no Arabic. The choice for Latin is for people's words; our own words stay Plex.
+`ui` is the system's interface face (SF Pro, Roboto, the desktop's UI font); the reference counts Latin, Greek and Cyrillic for it and no Arabic. An interface face that draws Arabic too (Segoe UI, DejaVu Sans) gives the same result on the desktop by runs: a run of Arabic script takes the faces of the choice for Arabic. The choice for Latin is for people's words; our own words stay Plex.
 
 ### Spacing, radius, stroke
 

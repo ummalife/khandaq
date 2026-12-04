@@ -3759,6 +3759,36 @@
         <translation>预览</translation>
     </message>
     <message>
+        <source>Font per script</source>
+        <comment>Settings, Appearance: heading of the faces of people's words, one per script</comment>
+        <translation>按文字设置字体</translation>
+    </message>
+    <message>
+        <source>Latin and Cyrillic</source>
+        <comment>Settings, Appearance: the face of Latin and Cyrillic letters in messages</comment>
+        <translation>拉丁文和西里尔文</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>Settings, Appearance: the face of Arabic letters in messages</comment>
+        <translation>阿拉伯文</translation>
+    </message>
+    <message>
+        <source>Plex</source>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app's own</comment>
+        <translation>Plex</translation>
+    </message>
+    <message>
+        <source>Naskh</source>
+        <comment>Settings, Appearance: font choice for Arabic, Noto Naskh Arabic</comment>
+        <translation>Naskh</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <comment>Settings, Appearance: font choice, the font of the system</comment>
+        <translation>系统</translation>
+    </message>
+    <message>
         <source>Interface size</source>
         <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
         <translation>界面大小</translation>

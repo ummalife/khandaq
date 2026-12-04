@@ -164,11 +164,17 @@ QFont AirStyle::font(AirTokens::TextRole role) const
     return font(role, QStringLiteral("plex"));
 }
 
-QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceScale) const
+QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceScale,
+                            const QString& latin, const QString& arabic) const
 {
     const AirTokens::TypeStyle& body =
         AirTokens::desktopType[static_cast<int>(AirTokens::TextRole::Body)];
     QFont result = font(AirTokens::TextRole::Body);
+    const QStringList families = wordFamilies(latin, arabic, QGuiApplication::layoutDirection());
+    result.setFamily(families.first());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    result.setFamilies(families);
+#endif
     // The clamp is of the pixels drawn: the scale of the interface multiplies the logical ones.
     const double scale = interfaceScale > 0.0 ? interfaceScale : 1.0;
     result.setPointSizeF(
@@ -177,6 +183,87 @@ QFont AirStyle::messageFont(double messageSize, bool heavier, double interfaceSc
         result.setWeight(Air::TypeScale::heavier(body.weight));
     }
     return result;
+}
+
+namespace {
+/** The interface face the tests stand in with; empty for the system's. */
+QString& interfaceFamilyOverride()
+{
+    static QString family;
+    return family;
+}
+} // namespace
+
+QString AirStyle::interfaceFamily()
+{
+    const QString& standIn = interfaceFamilyOverride();
+    return standIn.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont).family()
+                             : standIn;
+}
+
+void AirStyle::setInterfaceFamily(const QString& family)
+{
+    interfaceFamilyOverride() = family;
+}
+
+QStringList AirStyle::wordFamilies(const QString& latin, const QString& arabic,
+                                   Qt::LayoutDirection direction)
+{
+    if (latin != QLatin1String("system")) {
+        return wordFamilies(arabic, direction);
+    }
+    // tokens.json cascade.latin-system: ui first in every direction, then the choice for Arabic.
+    QStringList families{interfaceFamily()};
+    if (arabic == QLatin1String("naskh")) {
+        families << QString::fromLatin1(AirTokens::naskhFamily);
+    }
+    if (arabic != QLatin1String("system")) {
+        families << QString::fromLatin1(AirTokens::arabicFamily);
+    }
+    return families;
+}
+
+QStringList AirStyle::arabicRunFamilies(const QString& latin, const QString& arabic)
+{
+    if (latin != QLatin1String("system") || arabic == QLatin1String("system")) {
+        return {};
+    }
+    QStringList families;
+    if (arabic == QLatin1String("naskh")) {
+        families << QString::fromLatin1(AirTokens::naskhFamily);
+    }
+    families << QString::fromLatin1(AirTokens::arabicFamily);
+    return families;
+}
+
+QVector<QPair<int, int>> AirStyle::arabicRuns(const QString& text)
+{
+    QVector<QPair<int, int>> runs;
+    const auto arabic = [](QChar c) { return c.script() == QChar::Script_Arabic; };
+    // Marks, ZWNJ and ZWJ belong to the letter before them; spaces join two Arabic words.
+    const auto follows = [](QChar c) {
+        return c.script() == QChar::Script_Inherited || c.unicode() == 0x200C
+               || c.unicode() == 0x200D || c.isSpace();
+    };
+    int index = 0;
+    while (index < text.size()) {
+        if (!arabic(text.at(index))) {
+            ++index;
+            continue;
+        }
+        int end = index + 1;
+        int lastArabic = index;
+        while (end < text.size() && (arabic(text.at(end)) || follows(text.at(end)))) {
+            if (!text.at(end).isSpace()) {
+                lastArabic = end;
+            }
+            ++end;
+        }
+        // Spaces after the last Arabic letter stay outside the run.
+        runs.append({index, lastArabic + 1 - index});
+        index = lastArabic + 1;
+    }
+    return runs;
 }
 
 QStringList AirStyle::wordFamilies(const QString& arabic, Qt::LayoutDirection direction)

@@ -152,7 +152,6 @@ import static com.zoffcc.applications.sorm.OrmaDatabase.set_schema_upgrade_callb
 import static com.zoffcc.applications.trifa.AudioReceiver.channels_;
 import static com.zoffcc.applications.trifa.AudioReceiver.sampling_rate_;
 import static com.zoffcc.applications.trifa.AudioRecording.audio_engine_starting;
-import static com.zoffcc.applications.trifa.CallingActivity.initializeScreenshotSecurity;
 import static com.zoffcc.applications.trifa.CallingActivity.on_call_started_actions;
 import static com.zoffcc.applications.trifa.CallingActivity.set_debug_text;
 import static com.zoffcc.applications.trifa.CallingActivity.toggle_osd_view_including_cam_preview;
@@ -524,6 +523,8 @@ public class MainActivity extends AppCompatActivity
     static boolean PREF__use_native_audio_play = true;
     static boolean PREF__tox_set_do_not_sync_av = false;
     static boolean PREF__use_audio_rec_effects = false;
+    // KHANDAQ (task 18, A12): ScreenshotGuard reads Block screenshots itself; the field stays for the instrumented
+    // tests that set it.
     static boolean PREF__window_security = false;
     static boolean PREF__send_read_receipts = true;
     public static int PREF__X_eac_delay_ms = 80;
@@ -908,12 +909,6 @@ public class MainActivity extends AppCompatActivity
         FavoritesChatHelper.ensureInitialized(this);
         // KHANDAQ (0.2.56): the database is open now; store the FCM token that came before it was.
         HelperRelay.apply_notification_token_waiting_for_db();
-
-        if (PREF__window_security)
-        {
-            // prevent screenshots and also dont show the window content in recent activity screen
-            initializeScreenshotSecurity(this);
-        }
 
         //        try
         //        {

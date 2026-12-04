@@ -125,7 +125,6 @@ import static com.zoffcc.applications.nativeaudio.NativeAudio.na_set_audio_play_
 import static com.zoffcc.applications.trifa.AudioReceiver.channels_;
 import static com.zoffcc.applications.trifa.AudioReceiver.sampling_rate_;
 import static com.zoffcc.applications.trifa.CallingActivity.audio_thread;
-import static com.zoffcc.applications.trifa.CallingActivity.initializeScreenshotSecurity;
 import static com.zoffcc.applications.trifa.CameraWrapper.YUV420rotate90;
 import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.resolve_uri_file_size;
@@ -160,7 +159,6 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_bitrate
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_frame_delta_ms;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_max_quantizer;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_incognito_keyboard;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__window_security;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_TMP_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.SelectFriendSingleActivity_ID;
 import static com.zoffcc.applications.trifa.MainActivity.audio_out_buffer_mult;
@@ -1288,12 +1286,6 @@ public class GroupMessageListActivity extends AppCompatActivity
         else
         {
             ml_new_group_message.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        }
-
-        if (PREF__window_security)
-        {
-            // prevent screenshots and also dont show the window content in recent activity screen
-            initializeScreenshotSecurity(this);
         }
 
         ChatInputBarHelper.bindMicSendTextWatcher(ml_new_group_message, ml_button_recaudio, mic_icon, send_message_icon);

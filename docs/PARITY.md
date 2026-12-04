@@ -959,3 +959,9 @@ release. Nothing is listed as tested without a run.
   that code does not have, so it is left out there); eight mutants that do not look at our node, each killed by a
   failing test; the whole JVM suite once. Not used by hand: no emulator, no phone, no TalkBack. The desktop's group
   dossier follows our node since presence and Send on the desktop (above).
+- Task 18, D1 on the desktop (the lock vault, with no screen yet): test_lockvault against the shared vectors of
+  tools/spaces (the input, weak PINs, Argon2id, HKDF, XChaCha20-Poly1305, the three vaults, unlocking, setting a PIN,
+  a tampered vault, the recovery key and key.bin), the HKDF also against RFC 5869 cases 1 to 3, and a vault made here
+  that opens with its own PINs only; ten mutants, each killed; the whole desktop suite on a Mac, and a strict Windows
+  build. Not used by hand: nothing opens the vault until the lock screen (D2); the DPAPI pepper of the Windows binding
+  is built, not run, as no test runs on Windows here.

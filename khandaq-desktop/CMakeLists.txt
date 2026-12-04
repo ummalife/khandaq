@@ -536,6 +536,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/iupdatesettings.h
   src/persistence/ismileysettings.cpp
   src/persistence/ismileysettings.h
+  src/persistence/lockvault.cpp
+  src/persistence/lockvault.h
   src/persistence/offlinemsgengine.cpp
   src/persistence/offlinemsgengine.h
   src/persistence/outbox.cpp
@@ -1013,7 +1015,8 @@ if(APPLE)
 endif()
 if(WIN32)
   # shell32: ShellExecuteExW, which starts the update installer with elevation.
-  target_link_libraries(${PROJECT_NAME}_static advapi32 shell32)
+  # KHANDAQ (task 18, D1): crypt32 for DPAPI, the binding of the lock vault (src/persistence/lockvault.cpp).
+  target_link_libraries(${PROJECT_NAME}_static advapi32 crypt32 shell32)
 endif()
 
 add_executable(${PROJECT_NAME}

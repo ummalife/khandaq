@@ -362,9 +362,12 @@ public:
     }
     bool cancelMessage(DispatchedMessageId id) override
     {
-        std::ignore = id;
+        cancelled.append(id);
         return true;
     }
+
+    /** What the log took back from this dispatcher, in order. */
+    QVector<DispatchedMessageId> cancelled;
 
 private:
     std::pair<DispatchedMessageId, DispatchedMessageId> send(Message message)
@@ -432,6 +435,7 @@ private slots:
     void theMarksOfTheChatListComeBackAfterARestart();
     void aRelayedCopyOfAnEditedTextChangesNothingAfterARestart();
     void aClearedConversationIsEmptyAndGoesOn();
+    void aPersonsHistoryClearsWithWhatWaitsForThem();
     void whatAMemberCouldRelayStaysCleared();
     void aFileUnderWayStaysWhenTheConversationIsCleared();
     void theSystemMessagesGoAndTheLaterOnesStay();
@@ -2537,20 +2541,75 @@ void TestChatHistory::aClearedConversationIsEmptyAndGoesOn()
     QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(1));
     QCOMPARE(chatHistory->at(ChatLogIdx(0)).getContentAsMessage().message.content,
              QStringLiteral("And again"));
+}
 
-    // The history of a conversation with a person is not cleared this way.
+/**
+ * KHANDAQ (task 19C, CNT-12): Clear history in the dossier of a person clears the conversation as a
+ * group's is cleared, nothing waiting or with messages that still wait for the person. Those go
+ * with it, unsent: from the queue, from the dispatcher and from the next start. Their queue rows go
+ * too and are not kept as cancelled, which at the next start would remove the history rows of
+ * their numbers: by then those may be messages written after the clear.
+ */
+void TestChatHistory::aPersonsHistoryClearsWithWhatWaitsForThem()
+{
     Friend person(0, maryam);
-    WaitingDispatcher waiting;
-    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
-                              groupList, &entryStore);
-    history->addNewMessage(person.getPersistentId(), QStringLiteral("Between us"), maryam,
-                           QDateTime::currentDateTime(), true, ExtensionSet(),
-                           QStringLiteral("Maryam"));
-    history->sync();
-    QSignalSpy personCleared(&personHistory, &IChatLog::cleared);
-    QVERIFY(!personHistory.clearHistory());
-    QCOMPARE(personCleared.count(), 0);
-    QCOMPARE(history->getNumMessagesForChat(person.getPersistentId()), size_t{1});
+    const ChatId& chatId = person.getPersistentId();
+    const auto said = [this, &chatId](const QString& text) {
+        history->addNewMessage(chatId, text, maryam, QDateTime::currentDateTime(), true,
+                               ExtensionSet(), QStringLiteral("Maryam"));
+    };
+    {
+        WaitingDispatcher waiting;
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting,
+                                  friendList, groupList, &entryStore);
+        said(QStringLiteral("Between us"));
+        history->sync();
+        QSignalSpy cleared(&personHistory, &IChatLog::cleared);
+        QSignalSpy queue(&personHistory, &ChatHistory::queueChanged);
+        QVERIFY(personHistory.clearHistory());
+        QCOMPARE(cleared.count(), 1);
+        QCOMPARE(queue.count(), 0);
+        QVERIFY(waiting.cancelled.isEmpty());
+        history->sync();
+        QCOMPARE(history->getNumMessagesForChat(chatId), size_t{0});
+    }
+    {
+        WaitingDispatcher waiting;
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting,
+                                  friendList, groupList, &entryStore);
+        said(QStringLiteral("Between us"));
+        std::ignore = waiting.sendMessage(false, QStringLiteral("Not yet"));
+        std::ignore = waiting.sendMessage(false, QStringLiteral("Nor this"));
+        QCOMPARE(personHistory.queuedMessages().size(), 2);
+        history->sync();
+        QCOMPARE(history->getNumMessagesForChat(chatId), size_t{3});
+        QSignalSpy cleared(&personHistory, &IChatLog::cleared);
+        QSignalSpy queue(&personHistory, &ChatHistory::queueChanged);
+        QVERIFY(personHistory.clearHistory());
+        QCOMPARE(cleared.count(), 1);
+        QCOMPARE(queue.count(), 1);
+        QVERIFY(personHistory.queuedMessages().isEmpty());
+        QCOMPARE(waiting.cancelled.size(), 2);
+        QCOMPARE(personHistory.getFirstIdx(), personHistory.getNextIdx());
+        history->sync();
+        QCOMPARE(history->getNumMessagesForChat(chatId), size_t{0});
+        QVERIFY(history->getOutbox()->entriesForChat(chatId).isEmpty());
+    }
+    {
+        // Written after the clear, under the numbers the rows that went had: kept at the next
+        // start, when the queue is opened again.
+        WaitingDispatcher waiting;
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting,
+                                  friendList, groupList, &entryStore);
+        said(QStringLiteral("After"));
+        std::ignore = waiting.sendMessage(false, QStringLiteral("Ours after"));
+        std::ignore = waiting.sendMessage(false, QStringLiteral("And again"));
+        history->sync();
+        QCOMPARE(history->getNumMessagesForChat(chatId), size_t{3});
+        Outbox nextStart(database);
+        QCOMPARE(history->getNumMessagesForChat(chatId), size_t{3});
+        QCOMPARE(nextStart.entriesForChat(chatId).size(), 2);
+    }
     history->sync();
 }
 

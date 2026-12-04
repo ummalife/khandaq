@@ -140,7 +140,8 @@ public:
      * too. In a group the members relay its last hours to whoever asks: what they could bring back,
      * of theirs and of ours, stays deleted (keepCleared). The texts that wait to be sent go as
      * well; the dispatcher has to let go of them first (GroupMessageDispatcher::dropWaiting).
-     * Between two people it does nothing: the queue of what waits for them lives in these rows.
+     * KHANDAQ (task 19C, CNT-12): between two people the same, and what waits for them in the
+     * queue (Outbox) goes as well, unsent; nothing is sent to them.
      */
     bool clearHistory() override;
     int systemMessageCount() const override;

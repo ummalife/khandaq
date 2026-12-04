@@ -173,6 +173,8 @@ void AirSource::watchFriend(Friend& frnd, std::shared_ptr<IChatLog> chatLog)
     connect(&frnd, &QObject::destroyed, this, [this, id] { forget(id); });
     if (entry.log) {
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
+        // KHANDAQ (task 19C, CNT-12): Clear history in the dossier empties the row's words too.
+        connect(entry.log.get(), &IChatLog::cleared, this, &AirSource::changed);
     }
     watched.insert(id, entry);
     restoreUnread(id);

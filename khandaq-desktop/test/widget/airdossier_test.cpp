@@ -23,6 +23,7 @@
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 
@@ -130,6 +131,7 @@ private slots:
     void copyIsTheWholeIdOnceItIsKnown();
     void noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline();
     void theDossierSaysTheLinkAndTheKeyOnceAndNoDay();
+    void clearHistoryAsksAndNamesWhatIsNotSentYet();
     void muteNotificationsOpensTheMenuOfTheBell();
 
 private:
@@ -404,6 +406,75 @@ void TestAirDossier::theDossierSaysTheLinkAndTheKeyOnceAndNoDay()
     QCOMPARE(shown(AirStrings::text(Text::DossierLinkTitle)), 1);
     QCOMPARE(shown(AirStrings::text(Text::DossierLinkRelay)), 1);
     QCOMPARE(shown(AirStrings::text(Text::DossierKeyTitle)), 1);
+}
+
+/**
+ * KHANDAQ (task 19C, CNT-12): Clear history, under Files, asks once, as a group's does; when
+ * messages of ours still wait for the person the question says how many will not be sent, and
+ * says nothing of it when none do. Only the confirmation clears, and the dossier closes.
+ */
+void TestAirDossier::clearHistoryAsksAndNamesWhatIsNotSentYet()
+{
+    using AirStrings::Text;
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirDossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    dossier->setInfo(info);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    dossier->open();
+    const auto openDialog = [&host]() -> AirDialog* {
+        for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+            if (dialog->isVisible()) {
+                return dialog;
+            }
+        }
+        return nullptr;
+    };
+    const auto says = [](const QWidget* dialog, const QString& text) {
+        for (const QLabel* const label : dialog->findChildren<QLabel*>()) {
+            if (label->isVisibleTo(dialog) && label->text() == text) {
+                return true;
+            }
+        }
+        return false;
+    };
+    auto* const clear = dossier->findChild<AirButton*>(QStringLiteral("dossierClearHistory"));
+    if (!clear) {
+        QFAIL("The dossier has no Clear history");
+    }
+    QCOMPARE(clear->text(), AirStrings::text(Text::DossierClearHistory));
+    QSignalSpy clears(dossier, &AirDossier::clearHistoryRequested);
+
+    // Nothing waits: the question says what clearing does, and only that.
+    const QString plain = AirStrings::text(Text::DossierClearHistoryMessage);
+    QCOMPARE(AirDossier::clearHistoryMessage(0), plain);
+    clear->click();
+    AirDialog* dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(says(dialog, AirStrings::text(Text::DossierClearHistoryTitle)));
+    QVERIFY(says(dialog, plain));
+    dialog->findChild<AirButton*>(QStringLiteral("dialogCancel"))->click();
+    QCOMPARE(clears.count(), 0);
+    QVERIFY(dossier->isOpen());
+
+    // Three wait: the question names them.
+    info.waiting = 3;
+    dossier->setInfo(info);
+    const QString named = AirDossier::clearHistoryMessage(3);
+    QVERIFY(named.startsWith(plain));
+    QVERIFY(named.endsWith(AirStrings::text(Text::DossierClearHistoryWaiting, 3)));
+    QVERIFY(named.contains(AirStrings::appNumber(3)));
+    clear->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(says(dialog, named));
+    QVERIFY(!says(dialog, plain));
+    dialog->findChild<AirButton*>(QStringLiteral("dialogConfirm"))->click();
+    QCOMPARE(clears.count(), 1);
+    QVERIFY(!dossier->isOpen());
 }
 
 /**

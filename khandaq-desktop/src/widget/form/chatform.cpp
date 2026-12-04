@@ -260,6 +260,14 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
         AirMuteMenu::fill(muteMenu, AirMuteMenu::Chat{airLocal, f->getPublicKey()}, dossier);
         muteMenu.exec(globalPos);
     });
+    // KHANDAQ (task 19C, CNT-12): Clear history, asked in the dossier: the log takes what waits
+    // for the person with it (ChatHistory::clearHistory).
+    connect(dossier, &AirDossier::clearHistoryRequested, this, [this] {
+        if (!chatLog.clearHistory()) {
+            AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorClearHistoryTitle),
+                              AirStrings::text(AirStrings::Text::TryAgain));
+        }
+    });
     connect(dossier, &AirDossier::verifiedChanged, this, [this](bool verified) {
         if (airLocal) {
             airLocal->setVerified(f->getPublicKey(), verified);
@@ -574,6 +582,10 @@ void ChatForm::refreshQueue()
                    !airSource || Air::nodeOnline(airSource->networkState()));
     // The rows of the unsent messages are made afresh: they join the order where they stand.
     orderTabs();
+    // The question of Clear history says how many of them it takes.
+    if (dossier->isOpen()) {
+        dossier->setInfo(dossierInfo());
+    }
 }
 
 void ChatForm::orderTabs()
@@ -649,6 +661,7 @@ AirDossierInfo ChatForm::dossierInfo() const
     info.link = Air::linkState(reach);
     info.network = airSource ? airSource->networkState() : Air::NetworkState::Direct;
     info.muted = airLocal && airLocal->isMuted(friendPk);
+    info.waiting = queueLog ? static_cast<int>(queueLog->queuedMessages().size()) : 0;
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
     if (verified.isValid()) {
         const QString date =

@@ -99,6 +99,12 @@ OpenAL::OpenAL(IAudioSettings& _settings)
     echoCancellation = settings.getEchoCancellation();
     settings.connectTo_echoCancellationChanged(this,
                                               [this](bool enabled) { setEchoCancellation(enabled); });
+    noiseReduction = settings.getNoiseReduction();
+    settings.connectTo_noiseReductionChanged(this,
+                                            [this](bool enabled) { setNoiseReduction(enabled); });
+    autoMicLevel = settings.getAutoMicLevel();
+    settings.connectTo_autoMicLevelChanged(this,
+                                          [this](bool enabled) { setAutoMicLevel(enabled); });
 
     audioThread->setObjectName("qTox Audio");
     QObject::connect(audioThread, &QThread::finished, &captureTimer, &QTimer::stop);
@@ -865,7 +871,9 @@ void OpenAL::doInput()
     // KHANDAQ (parity 28.11.2026, calls #240): while a call plays, the microphone goes without what
     // the speakers play of it; outside a call, and while one only rings, the test of the microphone
     // and a voice note get it as it is.
-    if (cancelsEcho()) {
+    // KHANDAQ (calls, CALL-05): and with its noise taken down and its level brought up, each as its
+    // row says, the echo canceller on or off.
+    if (processesCall()) {
         echoCanceller->capture(inputBuffer, static_cast<unsigned>(inputChannels));
     }
 
@@ -1092,14 +1100,38 @@ void OpenAL::setEchoCancellation(bool enabled)
         return;
     }
     echoCancellation = enabled;
+    // The filter learnt nothing while it was off: it starts afresh.
     if (enabled && !callSources.empty()) {
         restartEchoCanceller();
     }
+    applyProcessing();
+}
+
+/** KHANDAQ (calls, CALL-05): Noise reduction of Settings > Calls, from the next frame of a call. */
+void OpenAL::setNoiseReduction(bool enabled)
+{
+    QMutexLocker locker(&audioLock);
+    noiseReduction = enabled;
+    if (!echoCanceller && !callSources.empty()) {
+        restartEchoCanceller();
+    }
+    applyProcessing();
+}
+
+/** KHANDAQ (calls, CALL-05): Automatic microphone level of Settings > Calls, likewise. */
+void OpenAL::setAutoMicLevel(bool enabled)
+{
+    QMutexLocker locker(&audioLock);
+    autoMicLevel = enabled;
+    if (!echoCanceller && !callSources.empty()) {
+        restartEchoCanceller();
+    }
+    applyProcessing();
 }
 
 void OpenAL::restartEchoCanceller()
 {
-    if (!echoCancellation) {
+    if (!processesAnything()) {
         return;
     }
     if (echoCanceller) {
@@ -1109,15 +1141,36 @@ void OpenAL::restartEchoCanceller()
                                               static_cast<int>(AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL),
                                               ECHO_TAIL_MS));
     }
+    applyProcessing();
     if (!echoCanceller->isValid()) {
         qWarning() << "The echo canceller could not start; calls go without it";
     }
+}
+
+/** KHANDAQ (calls, CALL-05): the rows of Settings > Calls, handed to the processing of a call. */
+void OpenAL::applyProcessing()
+{
+    if (echoCanceller) {
+        echoCanceller->setProcessing(echoCancellation, noiseReduction, autoMicLevel);
+    }
+}
+
+/** KHANDAQ (calls, CALL-05): whether a call's microphone is to be processed at all. */
+bool OpenAL::processesAnything() const
+{
+    return echoCancellation || noiseReduction || autoMicLevel;
 }
 
 /** KHANDAQ (calls audio, 30.11.2026): whether the microphone goes through the echo canceller now. */
 bool OpenAL::cancelsEcho() const
 {
     return echoCancellation && echoCanceller && !callSources.empty();
+}
+
+/** KHANDAQ (calls, CALL-05): whether the microphone of a call goes through the processing now. */
+bool OpenAL::processesCall() const
+{
+    return processesAnything() && echoCanceller && !callSources.empty();
 }
 
 /**

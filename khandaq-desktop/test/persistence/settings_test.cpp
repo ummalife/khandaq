@@ -76,6 +76,7 @@ private slots:
     void soundsInChatStartOn();
     void soundsInChatOffIsKept();
     void echoCancellationIsOnUntilTurnedOff();
+    void noiseReductionAndTheLevelAreOnUntilTurnedOff();
     void theSoundSetIsDropsUntilChosen();
     void anUnknownSoundSetIsKept();
     void pinnedChatsAreKeptWithTheProfile();
@@ -276,6 +277,34 @@ void TestSettings::echoCancellationIsOnUntilTurnedOff()
     }
     Settings again(messages);
     QVERIFY(!again.getEchoCancellation());
+}
+
+void TestSettings::noiseReductionAndTheLevelAreOnUntilTurnedOff()
+{
+    // KHANDAQ (calls, CALL-05): rows of their own, which went with the echo canceller before.
+    {
+        Settings settings(messages);
+        QVERIFY(settings.getNoiseReduction());
+        QVERIFY(settings.getAutoMicLevel());
+        QSignalSpy noise(&settings, &Settings::noiseReductionChanged);
+        QSignalSpy level(&settings, &Settings::autoMicLevelChanged);
+        settings.setNoiseReduction(false);
+        settings.setNoiseReduction(false);
+        settings.setAutoMicLevel(false);
+        QCOMPARE(noise.count(), 1);
+        QCOMPARE(level.count(), 1);
+        // The echo canceller is a row of its own: it stays on.
+        QVERIFY(settings.getEchoCancellation());
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("Audio/noiseReduction")).toBool(), false);
+        QCOMPARE(ini.value(QStringLiteral("Audio/autoMicLevel")).toBool(), false);
+    }
+    Settings again(messages);
+    QVERIFY(!again.getNoiseReduction());
+    QVERIFY(!again.getAutoMicLevel());
 }
 
 void TestSettings::theSoundSetIsDropsUntilChosen()

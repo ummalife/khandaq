@@ -78,6 +78,8 @@ private slots:
     void on_cbEnableTestSound_stateChanged();
     void on_cbEnableMicTest_stateChanged();
     void on_cbEchoCancellation_stateChanged();
+    void on_cbNoiseReduction_stateChanged();
+    void on_cbAutoMicLevel_stateChanged();
     void on_microphoneSlider_valueChanged(int sliderSteps);
     void on_audioThresholdSlider_valueChanged(int sliderSteps);
     void on_audioQualityComboBox_currentIndexChanged(int index);

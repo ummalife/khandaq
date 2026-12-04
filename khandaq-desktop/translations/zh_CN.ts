@@ -116,6 +116,22 @@
         <translation>通话时从麦克风中去除扬声器的声音，对方就不会听到自己的回声。</translation>
     </message>
     <message>
+        <source>Noise reduction</source>
+        <translation>降噪</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>通话时去掉你声音中稳定的背景噪声，例如风扇声或车流声。</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>麦克风自动音量</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>通话时把轻声调高、把大声调低，让对方听到的音量一致。</translation>
+    </message>
+    <message>
         <source>Test microphone</source>
         <translation>测试麦克风</translation>
     </message>

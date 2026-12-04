@@ -62,6 +62,9 @@ AVForm::AVForm(IAudioControl& audio_, CoreAV* coreAV_, CameraSource& camera_,
     cbEnableTestSound->setChecked(audioSettings_->getEnableTestSound());
     // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls, on unless turned off.
     cbEchoCancellation->setChecked(audioSettings_->getEchoCancellation());
+    // KHANDAQ (calls, CALL-05): each its own row now; they went with the echo canceller.
+    cbNoiseReduction->setChecked(audioSettings_->getNoiseReduction());
+    cbAutoMicLevel->setChecked(audioSettings_->getAutoMicLevel());
     cbEnableTestSound->setToolTip(tr("Play a test sound while changing the output volume."));
     cbEnableMicTest->setToolTip(
         tr("Listen to your microphone while adjusting gain. Use headphones to avoid echo."));
@@ -630,6 +633,16 @@ void AVForm::on_cbEnableMicTest_stateChanged()
 void AVForm::on_cbEchoCancellation_stateChanged()
 {
     audioSettings->setEchoCancellation(cbEchoCancellation->isChecked());
+}
+
+void AVForm::on_cbNoiseReduction_stateChanged()
+{
+    audioSettings->setNoiseReduction(cbNoiseReduction->isChecked());
+}
+
+void AVForm::on_cbAutoMicLevel_stateChanged()
+{
+    audioSettings->setAutoMicLevel(cbAutoMicLevel->isChecked());
 }
 
 void AVForm::setMicTestEnabled(bool enabled)

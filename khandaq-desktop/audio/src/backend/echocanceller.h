@@ -83,6 +83,12 @@ public:
      * interleaved.
      */
     void capture(int16_t* data, unsigned channels);
+    /**
+     * KHANDAQ (calls, CALL-05): what capture does, row by row of Settings > Calls: take the echo
+     * out, take a steady noise down, bring the voice to its loudness. All three by default; with
+     * the echo off, the noise and the level still work on the microphone as it is.
+     */
+    void setProcessing(bool cancelEcho, bool reduceNoise, bool levelVoice);
     /** Forgets the echo it learnt, the sources and the sound they had to play. */
     void reset();
 
@@ -127,6 +133,8 @@ private:
     };
 
     void makeStates();
+    /** The preprocessor's switches for the rows of setProcessing. */
+    void applyProcessing();
     void holdAgcOutsideSpeech();
     size_t slot(int64_t at) const;
     /**
@@ -154,4 +162,7 @@ private:
     std::vector<int16_t> resampled;
     /** KHANDAQ (calls audio, 30.11.2026): the power of the last frames out of the filter, in dB. */
     std::deque<double> levels;
+    bool cancelsEcho = true;
+    bool reducesNoise = true;
+    bool levelsVoice = true;
 };

@@ -116,6 +116,22 @@
         <translation>أثناء المكالمة يزيل صوت مكبّرات الصوت من الميكروفون، كي لا يسمع الطرف الآخر صدى صوته.</translation>
     </message>
     <message>
+        <source>Noise reduction</source>
+        <translation>تقليل الضوضاء</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>أثناء المكالمة يزيل الضجيج الثابت في الخلفية، مثل المروحة أو حركة السير، من صوتك.</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>المستوى التلقائي للميكروفون</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>أثناء المكالمة يرفع الصوت الخافت ويخفض الصوت العالي، ليسمعك الطرف الآخر بمستوى واحد.</translation>
+    </message>
+    <message>
         <source>Test microphone</source>
         <translation>اختبار الميكروفون</translation>
     </message>

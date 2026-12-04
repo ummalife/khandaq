@@ -372,6 +372,8 @@ void Settings::loadGlobal()
         enableTestSound = s.value("enableTestSound", true).toBool();
         audioBitrate = s.value("audioBitrate", 64).toInt();
         echoCancellation = s.value("echoCancellation", true).toBool();
+        noiseReduction = s.value("noiseReduction", true).toBool();
+        autoMicLevel = s.value("autoMicLevel", true).toBool();
     }
     s.endGroup();
 
@@ -996,6 +998,8 @@ void Settings::saveGlobal()
         s.setValue("enableTestSound", enableTestSound);
         s.setValue("audioBitrate", audioBitrate);
         s.setValue("echoCancellation", echoCancellation);
+        s.setValue("noiseReduction", noiseReduction);
+        s.setValue("autoMicLevel", autoMicLevel);
     }
     s.endGroup();
 
@@ -1190,6 +1194,32 @@ void Settings::setEchoCancellation(bool enabled)
 {
     if (setVal(echoCancellation, enabled)) {
         emit echoCancellationChanged(enabled);
+    }
+}
+
+bool Settings::getNoiseReduction() const
+{
+    QMutexLocker locker{&bigLock};
+    return noiseReduction;
+}
+
+void Settings::setNoiseReduction(bool enabled)
+{
+    if (setVal(noiseReduction, enabled)) {
+        emit noiseReductionChanged(enabled);
+    }
+}
+
+bool Settings::getAutoMicLevel() const
+{
+    QMutexLocker locker{&bigLock};
+    return autoMicLevel;
+}
+
+void Settings::setAutoMicLevel(bool enabled)
+{
+    if (setVal(autoMicLevel, enabled)) {
+        emit autoMicLevelChanged(enabled);
     }
 }
 

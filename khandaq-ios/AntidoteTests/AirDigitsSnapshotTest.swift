@@ -5,7 +5,7 @@
 import Foundation
 @testable import Antidote
 
-/// KHANDAQ (UX-1, CNT-10; design/DESIGN.md, Digits): the numbers of the log, of the list and of the day strip in an
+/// KHANDAQ (UX-1, CNT-10; design/DESIGN.md, Digits): the numbers of the log and of the list in an
 /// Arabic session, as an Arabic phone shows them: from the right, in Arabic-Indic digits, each in the light ("light")
 /// and in the dark ("dark"). The words come from the app as the screens write them, so a number that stays in 0 to 9
 /// shows here.
@@ -77,53 +77,6 @@ class AirDigitsSnapshotTest: CellSnapshotTest {
             cell.forceRightToLeft()
             cell.configure(with: row, photo: nil)
             return cell
-        }
-    }
-
-    /// The band over the log: online since 18:05, the strip of the day with the hours 18 to 21, and their words; then the
-    /// tall strip of the dossier with its hours under it.
-    func testTheDayStrip() {
-        var online = [Bool](repeating: false, count: 24)
-        for hour in 18..<21 {
-            online[hour] = true
-        }
-        let strip = AirDayStrip(online: online, nowHour: 21)
-        let ranges = strip.ranges.map { String(localized: "air_day_range_format", $0.from, $0.to) }
-        let band = AirPresenceBandView()
-        band.configure(link: .direct,
-                       presence: AirPresenceLine.text(reach: .direct, onlineSince: evening, isTyping: false,
-                                                      time: DateFormatter(type: .time).string(from:)),
-                       strip: strip,
-                       nowOnline: true,
-                       stripHint: String(localized: "air_day_hint_ranges_format", ranges.joined(separator: ", ")),
-                       stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: true))
-        let tall = AirDayStripView(style: .tall)
-        tall.configure(strip: strip, nowOnline: true)
-        let title = AirKit.label(.caption, color: KQColor.ink3)
-        title.text = String(localized: "air_dossier_day_title")
-        let best = AirKit.label(.body, lines: 0)
-        best.text = String(localized: "air_dossier_best_format", 18, 21)
-        let column = UIStackView(arrangedSubviews: [band, title, tall, AirDayAxisView(), best])
-        column.axis = .vertical
-        column.spacing = KQSpace.x8
-        column.isLayoutMarginsRelativeArrangement = true
-        column.layoutMargins = UIEdgeInsets(top: KQSpace.x8, left: KQSpace.x16, bottom: KQSpace.x8, right: KQSpace.x16)
-        column.forceRightToLeft()
-
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 900))
-            window.overrideUserInterfaceStyle = style
-            column.backgroundColor = KQColor.bg
-            window.addSubview(column)
-            window.isHidden = false
-            let size = column.systemLayoutSizeFitting(CGSize(width: 320, height: UILayoutFittingCompressedSize.height),
-                                                      withHorizontalFittingPriority: .required,
-                                                      verticalFittingPriority: .fittingSizeLevel)
-            column.frame = CGRect(x: 0, y: 0, width: 320, height: ceil(size.height))
-            column.layoutIfNeeded()
-            FBSnapshotVerifyView(column, identifier: style == .dark ? "dark" : "light")
-            column.removeFromSuperview()
-            window.isHidden = true
         }
     }
 

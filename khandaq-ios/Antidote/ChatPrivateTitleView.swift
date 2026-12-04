@@ -5,9 +5,10 @@
 import SnapKit
 import UIKit
 
-/// The header of the conversation with one person, next to the back button: the person's tile, the
-/// name on one line and a chevron that turns over while the dossier is open. The whole view is one
-/// button that opens and closes the dossier; the presence line lives in the band under the bar.
+/// The header of a conversation, next to the back button: the tile, the name on one line with the presence line
+/// under it, and a chevron that turns over while the dossier is open. The whole view is one button that opens and
+/// closes the dossier. Task 19A: the presence of a person ("online", "typing", "offline for 25 minutes") and the
+/// counts of a group ("128 members, 37 online") are said here and nowhere else; no band under the bar.
 final class ChatPrivateTitleView: UIControl {
     /// A navigation bar measures a custom bar item once; the controller re-installs the item when the
     /// size of this view changes.
@@ -25,10 +26,17 @@ final class ChatPrivateTitleView: UIControl {
         }
     }
 
-    /// What the band under the header says, read with the name.
-    var spokenPresence = "" {
+    /// The line under the name: a person's presence, a group's counts, a member's status; read with the name. Empty,
+    /// the name stands alone in the middle of the bar.
+    var presence = "" {
         didSet {
+            guard presence != oldValue else {
+                return
+            }
+            presenceLabel.text = presence
+            presenceLabel.isHidden = presence.isEmpty || isCompact
             updateAccessibility()
+            reportSizeIfChanged()
         }
     }
 
@@ -39,6 +47,8 @@ final class ChatPrivateTitleView: UIControl {
                 return
             }
             nameWidthConstraint?.update(offset: maximumNameWidth)
+            presenceWidthConstraint?.update(offset: maximumNameWidth)
+            fillConstraint?.update(offset: maximumNameWidth)
             reportSizeIfChanged()
         }
     }
@@ -48,8 +58,13 @@ final class ChatPrivateTitleView: UIControl {
 
     private let tile = AirTileView(side: KQSize.tileDesk)
     private let nameLabel = UILabel()
+    private let presenceLabel = UILabel()
+    private let texts = UIStackView()
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private var nameWidthConstraint: Constraint?
+    private var presenceWidthConstraint: Constraint?
+    /// While the bar is measured (fitName): the name and the line under it as wide as they may run.
+    private var fillConstraint: Constraint?
     private var lastReportedSize: CGSize = .zero
     /// The bar item that shows this view (makeBarItem), whose menu representation follows the name and the tile.
     private weak var barItem: UIBarButtonItem?
@@ -83,14 +98,28 @@ final class ChatPrivateTitleView: UIControl {
         nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.textAlignment = .natural
 
+        presenceLabel.font = ChatPrivateTitleView.presenceFont()
+        presenceLabel.textColor = KQColor.ink2
+        presenceLabel.numberOfLines = 1
+        presenceLabel.lineBreakMode = .byTruncatingTail
+        presenceLabel.textAlignment = .natural
+        presenceLabel.isHidden = true
+        presenceLabel.accessibilityIdentifier = "air.chat.title.presence"
+
+        texts.addArrangedSubview(nameLabel)
+        texts.addArrangedSubview(presenceLabel)
+        texts.axis = .vertical
+        texts.alignment = .leading
+        texts.spacing = 0
+
         chevron.tintColor = KQColor.ink3
         chevron.contentMode = .scaleAspectFit
 
-        let stack = UIStackView(arrangedSubviews: [tile, nameLabel, chevron])
+        let stack = UIStackView(arrangedSubviews: [tile, texts, chevron])
         stack.axis = .horizontal
         stack.alignment = .center
         stack.spacing = KQSpace.x8
-        stack.setCustomSpacing(KQSpace.x4, after: nameLabel)
+        stack.setCustomSpacing(KQSpace.x4, after: texts)
         stack.isUserInteractionEnabled = false
         addSubview(stack)
 
@@ -108,6 +137,13 @@ final class ChatPrivateTitleView: UIControl {
         nameLabel.snp.makeConstraints {
             nameWidthConstraint = $0.width.lessThanOrEqualTo(maximumNameWidth).constraint
         }
+        presenceLabel.snp.makeConstraints {
+            presenceWidthConstraint = $0.width.lessThanOrEqualTo(maximumNameWidth).constraint
+        }
+        texts.snp.makeConstraints {
+            fillConstraint = $0.width.equalTo(maximumNameWidth).constraint
+        }
+        fillConstraint?.deactivate()
         snp.makeConstraints {
             $0.height.equalTo(KQSize.targetIos)
         }
@@ -241,6 +277,14 @@ final class ChatPrivateTitleView: UIControl {
             fitted = nil
             return
         }
+        // Measured as wide as the name and the line under it may run, so a longer presence line later ("offline for
+        // 25 minutes" after "online") or a longer name stays clear of the buttons too.
+        fillConstraint?.update(offset: maximumNameWidth)
+        fillConstraint?.activate()
+        defer {
+            fillConstraint?.deactivate()
+            reportSizeIfChanged()
+        }
         func fits() -> Bool {
             bar.layoutIfNeeded()
             return AirTitleRoom.fits(self, trailing: trailing, navigationItem: navigationItem, bar: bar)
@@ -281,8 +325,12 @@ final class ChatPrivateTitleView: UIControl {
         let compactChanged = compact != isCompact
         if compactChanged {
             isCompact = compact
-            nameLabel.isHidden = compact
+            texts.isHidden = compact
+            presenceLabel.isHidden = presence.isEmpty || compact
             chevron.isHidden = compact || !opensDossier
+        }
+        if compactChanged && compact {
+            fillConstraint?.deactivate()
         }
         if abs(maximumNameWidth - width) > 0.5 {
             maximumNameWidth = width
@@ -319,19 +367,27 @@ final class ChatPrivateTitleView: UIControl {
         super.traitCollectionDidChange(previousTraitCollection)
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             nameLabel.font = ChatPrivateTitleView.nameFont()
+            presenceLabel.font = ChatPrivateTitleView.presenceFont()
             reportSizeIfChanged()
         }
     }
 
-    /// The heading role, grown with the text size only as far as the 44 point bar has room for.
+    /// The heading role, grown with the text size only as far as the 44 point bar has room for it over the presence
+    /// line: 18 points and a line of 13 take 41 of the 44 (task 19A).
     private static func nameFont() -> UIFont {
         let font = KQFont.font(.heading)
-        return font.pointSize > 22 ? font.withSize(22) : font
+        return font.pointSize > 18 ? font.withSize(18) : font
+    }
+
+    /// The caption role, at most 13 points (nameFont).
+    private static func presenceFont() -> UIFont {
+        let font = KQFont.font(.caption)
+        return font.pointSize > 13 ? font.withSize(13) : font
     }
 
     private func updateAccessibility() {
         accessibilityLabel = name
-        accessibilityValue = spokenPresence.isEmpty ? nil : spokenPresence
+        accessibilityValue = presence.isEmpty ? nil : presence
         accessibilityTraits = opensDossier ? UIAccessibilityTraitButton : UIAccessibilityTraitHeader
         if opensDossier {
             accessibilityHint = String(localized: isExpanded ? "air_dossier_close_hint" : "air_chat_dossier_hint")

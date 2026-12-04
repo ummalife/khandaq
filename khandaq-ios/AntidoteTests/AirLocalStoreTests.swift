@@ -117,13 +117,13 @@ class AirLocalStoreTests: XCTestCase {
         let locked = AirLocalStore(sealing: LockedSealing())
         locked.attach(directory: directory)
         XCTAssertTrue(locked.blockedKeys.isEmpty)
-        locked.markOnline(publicKey: yusufKey, at: Date())
+        locked.setMuted(true, publicKey: yusufKey)
         locked.flush()
 
         let unlocked = AirLocalStore(sealing: FixedKeySealing())
         unlocked.attach(directory: directory)
         XCTAssertEqual(unlocked.blockedKeys, [aminaKey])
-        XCTAssertEqual(unlocked.hours(publicKey: yusufKey).count, 1)
+        XCTAssertTrue(unlocked.isMuted(publicKey: yusufKey))
     }
 
     func testASealedPartWhoseKeyIsGoneMakesWayForANewOne() {
@@ -156,7 +156,7 @@ class AirLocalStoreTests: XCTestCase {
         try Data(legacy.utf8).write(to: directory.appendingPathComponent(AirLocalStore.fileName))
         let store = AirLocalStore(sealing: FixedKeySealing())
         store.attach(directory: directory)
-        XCTAssertEqual(store.hours(publicKey: aminaKey), [hour])
+        // Task 19A: the hours are read no more; the marks beside them are.
         XCTAssertTrue(store.isMuted(publicKey: aminaKey))
         XCTAssertTrue(store.blockedKeys.isEmpty)
     }

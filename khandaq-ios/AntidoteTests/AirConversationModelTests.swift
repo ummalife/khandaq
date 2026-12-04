@@ -310,55 +310,33 @@ class AirConversationModelTests: XCTestCase {
 
     // MARK: - Presence line
 
-    func testPresenceLineNamesTheLinkAndWhenThePersonCameOnline() {
-        let since = date(2026, 11, 11, 9, 40)
-        let time: (Date) -> String = { _ in "9:40" }
-        XCTAssertEqual(AirPresenceLine.text(reach: .direct, onlineSince: since, isTyping: false, time: time), "online since 9:40, direct link")
-        XCTAssertEqual(AirPresenceLine.text(reach: .relay, onlineSince: nil, isTyping: false, time: time), "online, via a relay")
-        XCTAssertEqual(AirPresenceLine.text(reach: .direct, onlineSince: since, isTyping: true, time: time), "typing")
-        XCTAssertEqual(AirPresenceLine.text(reach: .pending, onlineSince: nil, isTyping: false, time: time), "waiting for a reply to the request")
+    /// Task 19A: online is one word, with no time the person came online and no words of the link.
+    func testPresenceLineSaysOnlineInOneWord() {
+        XCTAssertEqual(AirPresenceLine.text(reach: .direct, isTyping: false), "online")
+        XCTAssertEqual(AirPresenceLine.text(reach: .relay, isTyping: false), "online")
+        XCTAssertEqual(AirPresenceLine.text(reach: .direct, isTyping: true), "typing")
+        XCTAssertEqual(AirPresenceLine.text(reach: .pending, isTyping: false), "waiting for a reply to the request")
+        XCTAssertEqual(AirPresenceLine.text(reach: .away(secondsAgo: 25 * 60), isTyping: true), "offline for 25 minutes",
+                       "typing counts only while online")
 
         use("ru")
-        XCTAssertEqual(AirPresenceLine.text(reach: .direct, onlineSince: since, isTyping: false, time: time), "в сети с 9:40, связь напрямую")
+        XCTAssertEqual(AirPresenceLine.text(reach: .direct, isTyping: false), "в сети")
     }
 
     /// KHANDAQ (UX-1, NET-01): while our own node is not online the line says its state in the words of the Network
-    /// screen in place of the person's presence, typing or not, with no link mark, and the band does not say the link
-    /// again.
+    /// screen in place of the person's presence, typing or not, and the dossier shows no link.
     func testThePresenceLineSaysOurOwnNodeWhileItIsNotOnline() {
-        let time: (Date) -> String = { _ in "9:40" }
         let titles: [(AirNetworkState, String)] = [(.offline, "No network"),
                                                    (.connecting, "Connecting"),
                                                    (.restricted, "No connection through this internet")]
         for (own, title) in titles {
             let reach = AirReach.direct.known(ownNode: own)
-            XCTAssertEqual(AirPresenceLine.text(reach: reach, onlineSince: Date(), isTyping: false, time: time), title)
-            XCTAssertEqual(AirPresenceLine.text(reach: reach, onlineSince: Date(), isTyping: true, time: time), title)
+            XCTAssertEqual(AirPresenceLine.text(reach: reach, isTyping: false), title)
+            XCTAssertEqual(AirPresenceLine.text(reach: reach, isTyping: true), title)
             XCTAssertEqual(AirLinkState(reach: reach), AirLinkState.none)
-            XCTAssertTrue(AirPresenceLine.namesLink(reach: reach, isTyping: true))
         }
         use("ru")
-        XCTAssertEqual(AirPresenceLine.text(reach: .ownNode(.offline), onlineSince: nil, isTyping: false, time: time), "Нет сети")
-    }
-
-    /// QA live 0.2.61: the band read the link after a presence line that had already named it.
-    func testTheBandSaysTheLinkOnlyWhenThePresenceLineDoesNot() {
-        XCTAssertTrue(AirPresenceLine.namesLink(reach: .direct, isTyping: false))
-        XCTAssertTrue(AirPresenceLine.namesLink(reach: .relay, isTyping: false))
-        XCTAssertTrue(AirPresenceLine.namesLink(reach: .away(secondsAgo: 25 * 60), isTyping: false))
-        XCTAssertTrue(AirPresenceLine.namesLink(reach: .pending, isTyping: false))
-        XCTAssertFalse(AirPresenceLine.namesLink(reach: .direct, isTyping: true), "the typing line names no link")
-        XCTAssertTrue(AirPresenceLine.namesLink(reach: .away(secondsAgo: 60), isTyping: true), "typing counts only while online")
-
-        let strip = AirDayStrip.make(hours: [], now: Date())
-        let band = AirPresenceBandView()
-        band.configure(link: .direct, presence: "online since 9:40, direct link", strip: strip, nowOnline: true,
-                       stripHint: "", stripSpoken: "no marks",
-                       speaksLink: !AirPresenceLine.namesLink(reach: .direct, isTyping: false))
-        XCTAssertEqual(band.accessibilityLabel, "online since 9:40, direct link. Last 24 hours: no marks")
-        band.configure(link: .relay, presence: "typing", strip: strip, nowOnline: true, stripHint: "", stripSpoken: "no marks",
-                       speaksLink: !AirPresenceLine.namesLink(reach: .relay, isTyping: true))
-        XCTAssertEqual(band.accessibilityLabel, "typing. link via a relay. Last 24 hours: no marks")
+        XCTAssertEqual(AirPresenceLine.text(reach: .ownNode(.offline), isTyping: false), "Нет сети")
     }
 
     func testTheQuoteOverAReplyIsSpokenAsItIsShown() {
@@ -405,26 +383,15 @@ class AirConversationModelTests: XCTestCase {
 
     // MARK: - Under the field
 
-    func testHintSaysWhatHappensToAMessageSentNow() {
-        // KHANDAQ (names, docs/NAMES.md §6.2): a name in a sentence is isolated (FSI ... PDI).
-        let live = AirComposeHint.make(isSaved: false, contactExists: true, name: "Amina", reach: .direct)
-        XCTAssertEqual(live.text, "Goes right away: \u{2068}Amina\u{2069} is online")
-        XCTAssertEqual(live.dot, .live)
+    /// Task 19A: the line under the field says nothing of the person's presence; "For yourself" keeps its note.
+    func testHintSaysNothingOfThePersonAndKeepsTheNoteOfForYourself() {
+        let person = AirComposeHint.make(isSaved: false)
+        XCTAssertEqual(person.text, "")
+        XCTAssertEqual(person.dot, .none)
 
-        let waiting = AirComposeHint.make(isSaved: false, contactExists: true, name: "Yusuf", reach: .away(secondsAgo: 1500))
-        XCTAssertEqual(waiting.text, "Waits in transit: \u{2068}Yusuf\u{2069} is offline. It will go on its own")
-        XCTAssertEqual(waiting.dot, .transit)
-
-        let saved = AirComposeHint.make(isSaved: true, contactExists: false, name: "", reach: .local)
+        let saved = AirComposeHint.make(isSaved: true)
         XCTAssertEqual(saved.text, "The note stays only on this device")
         XCTAssertEqual(saved.dot, .none)
-
-        XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: false, name: "", reach: .local).text, "")
-
-        use("ru")
-        XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: true, name: "Амина", reach: .relay).text, "Уйдёт сразу: \u{2068}Амина\u{2069} в сети")
-        XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: true, name: "Юсуф", reach: .pending).text,
-                       "Подождёт в пути: \u{2068}Юсуф\u{2069} не в сети. Уйдёт само")
     }
 
     func testCounterAppearsInTheLastTenthOfTheRoom() {
@@ -719,61 +686,6 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(AirKeyFormat.groups(""), [])
     }
 
-    // MARK: - Day strip and best hours
-
-    func testDayStripCoversTheLastTwentyFourHours() {
-        let now = date(2026, 11, 11, 10, 30)
-        let hours: Set<Int> = [
-            hourStart(2026, 11, 11, 9), hourStart(2026, 11, 11, 10),
-            // Yesterday 22:00 is still within the last day; yesterday 9:00 is not (today's 9:00 took its cell).
-            hourStart(2026, 11, 10, 22), hourStart(2026, 11, 10, 8),
-        ]
-        let strip = AirDayStrip.make(hours: hours, now: now, calendar: calendar)
-        XCTAssertEqual(strip.nowHour, 10)
-        XCTAssertEqual(strip.online.count, 24)
-        XCTAssertTrue(strip.online[9])
-        XCTAssertTrue(strip.online[10])
-        XCTAssertTrue(strip.online[22])
-        XCTAssertFalse(strip.online[8])
-        XCTAssertTrue(strip.hasMarks)
-        XCTAssertEqual(strip.ranges.map { [$0.from, $0.to] }, [[9, 11], [22, 23]])
-
-        let empty = AirDayStrip.make(hours: [], now: now, calendar: calendar)
-        XCTAssertFalse(empty.hasMarks)
-        XCTAssertEqual(empty.spokenText(locale: Locale(identifier: "en_US"), nowOnline: false), "no marks")
-        XCTAssertEqual(strip.spokenText(locale: Locale(identifier: "en_US"), nowOnline: true),
-                       "online 9:00 to 11:00 and 22:00 to 23:00. Online now")
-    }
-
-    func testBestHoursNeedTwoDaysAndPickTheLongestRunSeenMostOften() {
-        let now = date(2026, 11, 11, 12, 0)
-        XCTAssertNil(AirBestHours.find(hours: [hourStart(2026, 11, 11, 9)], now: now, calendar: calendar))
-
-        var hours = Set<Int>()
-        for day in 6...10 {
-            for hour in 19...21 {
-                hours.insert(hourStart(2026, 11, day, hour))
-            }
-        }
-        hours.insert(hourStart(2026, 11, 10, 7))
-        let best = AirBestHours.find(hours: hours, now: now, calendar: calendar)
-        XCTAssertEqual(best?.from, 19)
-        XCTAssertEqual(best?.to, 22)
-
-        // Marks older than a week do not count.
-        let old: Set<Int> = [hourStart(2026, 10, 1, 19), hourStart(2026, 10, 2, 19)]
-        XCTAssertNil(AirBestHours.find(hours: old, now: now, calendar: calendar))
-
-        // Online around the clock: no "best time".
-        var allDay = Set<Int>()
-        for day in 9...10 {
-            for hour in 0..<24 {
-                allDay.insert(hourStart(2026, 11, day, hour))
-            }
-        }
-        XCTAssertNil(AirBestHours.find(hours: allDay, now: now, calendar: calendar))
-    }
-
     // MARK: - Stores outside Realm
 
     func testLocalStoreFilesContactsUnderAHashAndKeepsMarksAcrossLaunches() {
@@ -787,12 +699,8 @@ class AirConversationModelTests: XCTestCase {
         let store = AirLocalStore()
         store.attach(directory: directory)
         let now = Date()
-        store.markOnline(publicKey: key, at: now)
         store.setMuted(true, publicKey: key)
         store.setVerified(now, publicKey: key)
-        store.noteConnected(publicKey: key, at: now)
-        XCTAssertEqual(store.hours(publicKey: key).count, 1)
-        XCTAssertNotNil(store.onlineSince(publicKey: key))
 
         let file = directory.appendingPathComponent(AirLocalStore.fileName)
         let written = expectation(description: "the marks reach the file")
@@ -805,15 +713,12 @@ class AirConversationModelTests: XCTestCase {
 
         let again = AirLocalStore()
         again.attach(directory: directory)
-        XCTAssertEqual(again.hours(publicKey: key).count, 1)
         XCTAssertTrue(again.isMuted(publicKey: key))
         XCTAssertNotNil(again.verifiedAt(publicKey: key))
-        // When someone came online is memory only.
-        XCTAssertNil(again.onlineSince(publicKey: key))
 
         again.forget(publicKey: key)
-        XCTAssertTrue(again.hours(publicKey: key).isEmpty)
         XCTAssertFalse(again.isMuted(publicKey: key))
+        XCTAssertNil(again.verifiedAt(publicKey: key))
     }
 
     func testRefusedMessagesStayPerChatUntilSentOrDropped() {
@@ -879,10 +784,6 @@ private extension AirConversationModelTests {
 
     func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
         return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
-    }
-
-    func hourStart(_ year: Int, _ month: Int, _ day: Int, _ hour: Int) -> Int {
-        return Int(date(year, month, day, hour, 0).timeIntervalSince1970)
     }
 
     func makeTemporaryDirectory() -> URL {
@@ -2767,10 +2668,6 @@ final class AirDossierHeadTests: XCTestCase {
                                  initials: initials,
                                  link: .direct,
                                  linkText: String(localized: "air_dossier_link_direct"),
-                                 strip: AirDayStrip.make(hours: [], now: Date(timeIntervalSince1970: 1_790_000_000)),
-                                 nowOnline: true,
-                                 stripSpoken: "",
-                                 bestHours: "",
                                  notifications: String(localized: "air_dossier_push_off"),
                                  notifyValue: String(localized: "chat_notify_value_on"),
                                  verification: String(localized: "air_dossier_not_verified"),
@@ -2798,9 +2695,9 @@ final class AirDossierHeadTests: XCTestCase {
 }
 
 /**
- KHANDAQ (inbox #80): the line under the field of a conversation names the person whole, as the header does. A tester
- wrote to "Isa Windows" and the line said "Will go now: Isa is online": the first word alone left two devices of one
- person, "Isa Windows" and "Isa MacOS", the same "Isa".
+ KHANDAQ (inbox #80): the line under the field of a conversation named the person whole, as the header does ("Will go
+ now: Isa is online" had left two devices of one person, "Isa Windows" and "Isa MacOS", the same "Isa"). Task 19A: it
+ says nothing of the person any more, online or not; their presence is the line under the name in the title.
  */
 final class ConversationHintNameTests: XCTestCase {
     private var directories: [URL] = []
@@ -2826,16 +2723,14 @@ final class ConversationHintNameTests: XCTestCase {
         super.tearDown()
     }
 
-    func testTheLineNamesAPersonOnlineWhole() throws {
+    func testTheLineSaysNothingOfAPersonOnline() throws {
         let hint = try hint(ofAConversationWith: "Isa Windows", connection: .UDP)
-        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_live_format", NameDisplay.isolate("Isa Windows")))
-        XCTAssertEqual(hint.dot, .live)
+        XCTAssertEqual(hint, AirComposeHint.none)
     }
 
-    func testTheLineNamesAPersonOfflineWhole() throws {
+    func testTheLineSaysNothingOfAPersonOffline() throws {
         let hint = try hint(ofAConversationWith: "Isa MacOS", connection: .none)
-        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_wait_format", NameDisplay.isolate("Isa MacOS")))
-        XCTAssertEqual(hint.dot, .transit)
+        XCTAssertEqual(hint, AirComposeHint.none)
     }
 
     // MARK: - Helpers
@@ -2905,8 +2800,8 @@ private final class QuietConversationDelegate: ChatPrivateControllerDelegate {
 }
 
 /**
- KHANDAQ (UX-1, NET-01): a conversation open while our own node goes off: the band under the name says the state of our
- node in place of the person's presence, with no link mark, though toxcore still counts her link; the text toxcore took
+ KHANDAQ (UX-1, NET-01): a conversation open while our own node goes off: the line under the name says the state of our
+ node in place of the person's presence, though toxcore still counts her link; the text toxcore took
  while she was online leaves the log for the tray, in transit; the line under the field says our node. All of it on the
  screen as it is, without opening it again, and back at once when our node is.
  */
@@ -2935,24 +2830,24 @@ final class OwnNodeConversationTests: XCTestCase {
 
     func testTheOpenConversationLosesThePresenceWithOurOwnNodeAndHasItBackAtOnce() throws {
         let screen = try conversation()
-        let band = try XCTUnwrap(firstView(AirPresenceBandView.self, in: screen.view), "the conversation has no band")
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the conversation has no title")
         let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
         let hint = try XCTUnwrap(firstView(ChatInputView.self, in: screen.view)?.hintView, "the field has no line under it")
-        let online = try XCTUnwrap(band.presenceLabel.text)
-        XCTAssertEqual(band.linkMark.state, .direct)
+        let online = title.presence
+        XCTAssertEqual(online, "online")
         XCTAssertEqual(try logTexts(screen), ["Salam"], "a text toxcore took stands in the log while she is online")
         XCTAssertEqual(tray.items, [])
-        XCTAssertEqual(hint.hint.dot, .live)
+        XCTAssertEqual(hint.hint.text, "", "the line under the field says nothing of her presence (task 19A)")
 
         let states: [(AirNetworkState, String, String)] = [
             (.offline, "No network", "air_compose_hint_self_offline"),
             (.connecting, "Connecting", "air_compose_hint_self_connecting"),
             (.restricted, "No connection through this internet", "air_compose_hint_self_connecting"),
         ]
-        for (own, title, hintKey) in states {
+        for (own, ownTitle, hintKey) in states {
             ownNodeBecomes(own)
-            XCTAssertEqual(band.presenceLabel.text, title, "\(own)")
-            XCTAssertEqual(band.linkMark.state, AirLinkState.none, "\(own)")
+            XCTAssertEqual(title.presence, ownTitle, "\(own)")
             XCTAssertEqual(try logTexts(screen), [], "\(own)")
             XCTAssertEqual(tray.items.map { $0.text }, ["Salam"], "\(own)")
             XCTAssertEqual(tray.items.map { $0.status }, [.transit], "\(own)")
@@ -2960,11 +2855,10 @@ final class OwnNodeConversationTests: XCTestCase {
         }
 
         ownNodeBecomes(.direct)
-        XCTAssertEqual(band.presenceLabel.text, online)
-        XCTAssertEqual(band.linkMark.state, .direct)
+        XCTAssertEqual(title.presence, online)
         XCTAssertEqual(try logTexts(screen), ["Salam"])
         XCTAssertEqual(tray.items, [])
-        XCTAssertEqual(hint.hint.dot, .live)
+        XCTAssertEqual(hint.hint.text, "")
     }
 
     // MARK: - Helpers
@@ -3048,8 +2942,8 @@ final class OwnNodeConversationTests: XCTestCase {
 /**
  KHANDAQ (UX-1, NET-01): while our own node is not online the line under a group's name says its state in the words of
  the Network screen, with no count, though toxcore still lists a member online; the numbers are back at once with our
- node, on the screen as it is. KHANDAQ (03.12.2026, task 17): the band names no member and holds no tile, online or not:
- the strip of who gets a message now is gone.
+ node, on the screen as it is. KHANDAQ (03.12.2026, task 17): the line names no member, online or not: the strip of who
+ gets a message now is gone. Task 19A: the line is the one under the name in the title; no band under the bar.
  */
 final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
     fileprivate let lastRead: TimeInterval = 1_800_000_000
@@ -3083,23 +2977,25 @@ final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
         groups.onlinePeers[chat.groupNumber] = [3]
         let screen = try open(chat, realmManager, groups: groups)
         settle(for: 0.1)
-        let band = try XCTUnwrap(firstView(AirGroupBandView.self, in: screen.view), "the group has no band")
-        let online = try XCTUnwrap(band.accessibilityLabel)
-        XCTAssertFalse(online.contains("Amina"), "the band names who gets it now: \(online)")
-        XCTAssertNil(firstView(AirTileView.self, in: band), "the band holds a tile of who gets it now")
+        // Task 19A: the counts are the line under the name in the title; no band under the bar.
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the group has no title")
+        let online = title.presence
+        XCTAssertFalse(online.isEmpty)
+        XCTAssertFalse(online.contains("Amina"), "the header names who gets it now: \(online)")
 
         let titles: [(AirNetworkState, String)] = [(.offline, "No network"),
                                                    (.connecting, "Connecting"),
                                                    (.restricted, "No connection through this internet")]
-        for (own, title) in titles {
+        for (own, ownTitle) in titles {
             AirSelfNetwork.update(own)
             settle(for: 0.1)
-            XCTAssertEqual(band.accessibilityLabel, title, "\(own)")
+            XCTAssertEqual(title.presence, ownTitle, "\(own)")
         }
 
         AirSelfNetwork.update(.direct)
         settle(for: 0.1)
-        XCTAssertEqual(band.accessibilityLabel, online)
+        XCTAssertEqual(title.presence, online)
     }
 
     private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {

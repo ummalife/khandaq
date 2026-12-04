@@ -115,23 +115,23 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertFalse(AirGroupMembers.isSelfPeer(0, selfPeerId: 0, groupNumber: -1), "a chat without a group number has no you")
     }
 
+    /// Task 19A: "9 members, 4 online", no "now"; while someone gets a message nothing is said under the field (the
+    /// dossier says who gets it now).
     func testHeaderAndHintCountTheMembersAndTheOnesOnline() {
         // The plan's group: 9 members with you, 4 others online. A message is for the 8 others.
         let reach = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true)
         XCTAssertEqual(reach.total, 9)
         XCTAssertEqual(reach.recipients, 8)
-        XCTAssertEqual(reach.headerText, "9 members, 4 online now")
-        XCTAssertEqual(reach.hint, AirComposeHint(text: "4 of 8 get it now, the rest when they come online", dot: .live))
-        XCTAssertEqual(AirGroupReach(peerCount: 9, knownMembers: 9, online: 1, connected: true).hint.text,
-                       "1 of 8 gets it now, the rest when they come online")
+        XCTAssertEqual(reach.headerText, "9 members, 4 online")
+        XCTAssertEqual(reach.hintKind, .some(4, of: 8))
+        XCTAssertEqual(reach.hint, AirComposeHint.none)
+        XCTAssertEqual(AirGroupReach(peerCount: 9, knownMembers: 9, online: 1, connected: true).hint.text, "")
 
         use("ru")
-        XCTAssertEqual(reach.headerText, "9 участников, 4 в сети сейчас")
-        XCTAssertEqual(reach.hint.text, "Сразу получат 4 из 8, остальные, когда появятся в сети")
+        XCTAssertEqual(reach.headerText, "9 участников, 4 в сети")
         let large = AirGroupReach(peerCount: 31, knownMembers: 31, online: 21, connected: true)
-        XCTAssertEqual(large.headerText, "31 участник, 21 в сети сейчас")
-        XCTAssertEqual(large.hint.text, "Сразу получит 21 из 30, остальные, когда появятся в сети")
-        XCTAssertEqual(AirGroupReach(peerCount: 3, knownMembers: 3, online: 1, connected: true).headerText, "3 участника, 1 в сети сейчас")
+        XCTAssertEqual(large.headerText, "31 участник, 21 в сети")
+        XCTAssertEqual(AirGroupReach(peerCount: 3, knownMembers: 3, online: 1, connected: true).headerText, "3 участника, 1 в сети")
     }
 
     /// KHANDAQ (UX-1, NET-01): while our own node is not online nothing of the members' presence is known, though toxcore
@@ -155,8 +155,8 @@ class AirGroupModelTests: XCTestCase {
         }
         for own in [AirNetworkState.direct, .relay] {
             let reach = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true, ownNode: own)
-            XCTAssertEqual(reach.headerText, "9 members, 4 online now")
-            XCTAssertEqual(reach.hint.text, "4 of 8 get it now, the rest when they come online")
+            XCTAssertEqual(reach.headerText, "9 members, 4 online")
+            XCTAssertEqual(reach.hint.text, "")
         }
 
         use("ru")
@@ -179,22 +179,23 @@ class AirGroupModelTests: XCTestCase {
         let on = AirGroupMemberCounts.make(isPublic: false, connected: true, now: 1_800_000_100, you: you, live: live, known: [],
                                            peerCount: 3, ownNode: .direct)
         XCTAssertEqual(on.members.filter { $0.isOnline }.map { $0.name }.sorted(), ["AZ iOS", "Amina", "Bilal"])
-        XCTAssertEqual(on.reach.headerText, "3 members, 2 online now")
+        XCTAssertEqual(on.reach.headerText, "3 members, 2 online")
     }
 
     func testEveryoneOnlineNobodyOnlineAloneAndNotConnected() {
-        XCTAssertEqual(AirGroupReach(peerCount: 5, knownMembers: 5, online: 4, connected: true).hint,
-                       AirComposeHint(text: "All 4 get it now: everyone is online", dot: .live))
-        XCTAssertEqual(AirGroupReach(peerCount: 2, knownMembers: 2, online: 1, connected: true).hint,
-                       AirComposeHint(text: "The other member is online and gets it now", dot: .live))
+        // Everyone gets it now: nothing to say under the field (task 19A); the kinds stay for the dossier.
+        XCTAssertEqual(AirGroupReach(peerCount: 5, knownMembers: 5, online: 4, connected: true).hintKind, .all(4))
+        XCTAssertEqual(AirGroupReach(peerCount: 5, knownMembers: 5, online: 4, connected: true).hint, AirComposeHint.none)
+        XCTAssertEqual(AirGroupReach(peerCount: 2, knownMembers: 2, online: 1, connected: true).hintKind, .oneOther)
+        XCTAssertEqual(AirGroupReach(peerCount: 2, knownMembers: 2, online: 1, connected: true).hint, AirComposeHint.none)
 
         let nobody = AirGroupReach(peerCount: 9, knownMembers: 9, online: 0, connected: true)
-        XCTAssertEqual(nobody.headerText, "9 members, only you online now")
+        XCTAssertEqual(nobody.headerText, "9 members, only you online")
         XCTAssertEqual(nobody.hint.dot, .transit)
         XCTAssertEqual(nobody.hint.text, "Nobody is online: members get it when they come online")
 
         let alone = AirGroupReach(peerCount: 1, knownMembers: 1, online: 0, connected: true)
-        XCTAssertEqual(alone.headerText, "1 member, only you online now")
+        XCTAssertEqual(alone.headerText, "1 member, only you online")
         XCTAssertEqual(alone.hint, AirComposeHint(text: "Only you are in the group so far: invite people from the group dossier", dot: .none))
 
         let offline = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: false)
@@ -203,13 +204,9 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(offline.hint.dot, .transit)
 
         use("ru")
-        XCTAssertEqual(alone.headerText, "1 участник, сейчас в сети только вы",
+        XCTAssertEqual(alone.headerText, "1 участник, в сети только вы",
                        "you are online in a group you are alone in, so the header must not say nobody is")
-        XCTAssertEqual(nobody.headerText, "9 участников, сейчас в сети только вы")
-        XCTAssertEqual(AirGroupReach(peerCount: 22, knownMembers: 22, online: 21, connected: true).hint.text,
-                       "Сразу получат все 21: все в сети", "21 is a plural form of one in Russian, not one other member")
-        XCTAssertEqual(AirGroupReach(peerCount: 2, knownMembers: 2, online: 1, connected: true).hint.text,
-                       "Второй участник в сети и получит сразу")
+        XCTAssertEqual(nobody.headerText, "9 участников, в сети только вы")
     }
 
     func testCountsNeverContradictEachOther() {
@@ -220,7 +217,7 @@ class AirGroupModelTests: XCTestCase {
         // More online than there are others: capped, so "5 of 3" cannot happen.
         let capped = AirGroupReach(peerCount: 4, knownMembers: 4, online: 9, connected: true)
         XCTAssertEqual(capped.online, 3)
-        XCTAssertEqual(capped.hint.text, "All 3 get it now: everyone is online")
+        XCTAssertEqual(capped.hintKind, .all(3))
         XCTAssertEqual(AirGroupReach(peerCount: 4, knownMembers: 4, online: -2, connected: true).online, 0)
     }
 
@@ -1023,21 +1020,21 @@ class AirGroupModelTests: XCTestCase {
         let search = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.search"))
         let counts = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.counts") as? UILabel)
         XCTAssertFalse(search.isHidden)
-        XCTAssertEqual(counts.text, "20 members, 19 online now")
+        XCTAssertEqual(counts.text, "20 members, 19 online")
 
         // Member 19 goes offline: toxcore lists them no more, this device keeps them.
         try unlistMember(19, in: world)
         groups.onlinePeers[DossierWorld.groupNumber]?.remove(19)
         postPeersUpdated(world)
         XCTAssertFalse(search.isHidden, "the search went away with a member who went offline")
-        XCTAssertEqual(counts.text, "20 members, 18 online now")
+        XCTAssertEqual(counts.text, "20 members, 18 online")
 
         // Member 18 leaves: 19 members, and the open dossier keeps its search.
         try unlistMember(18, in: world, leaving: true)
         groups.onlinePeers[DossierWorld.groupNumber]?.remove(18)
         postPeersUpdated(world)
         XCTAssertFalse(search.isHidden)
-        XCTAssertEqual(counts.text, "19 members, 17 online now")
+        XCTAssertEqual(counts.text, "19 members, 17 online")
 
         let opened = dossier(of: world, groups: groups)
         opened.loadViewIfNeeded()

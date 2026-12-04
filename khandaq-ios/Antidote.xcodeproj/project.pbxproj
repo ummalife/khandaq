@@ -62,7 +62,6 @@
 		B2BAIRF10611000000000007 /* IBMPlexSansArabic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2BAIRF00611000000000007 /* IBMPlexSansArabic-Regular.ttf */; };
 		B2BAIRF10611000000000008 /* IBMPlexSansArabic-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2BAIRF00611000000000008 /* IBMPlexSansArabic-SemiBold.ttf */; };
 		01BD534CD91F42115BE7621C /* MediaGalleryCells.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA108C65EEC7B723036A779D /* MediaGalleryCells.swift */; };
-		1105B18D1EA09B1A0035B213 /* ChatFauxOfflineHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1105B18C1EA09B1A0035B213 /* ChatFauxOfflineHeaderView.swift */; };
 		1109019B1D83417500BC5751 /* PinInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1109019A1D83417500BC5751 /* PinInputView.swift */; };
 		110E078F1EB0756C00B2CA9D /* ResultsExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110E078E1EB0756C00B2CA9D /* ResultsExtension.swift */; };
 		110E425C1C00DC5E001A3CA2 /* StaticTableController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110E425B1C00DC5E001A3CA2 /* StaticTableController.swift */; };
@@ -244,9 +243,7 @@
 		11B0A0161C45BDB100E80A8A /* GroupImagePreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0141C45229500DCE002 /* GroupImagePreparer.swift */; };
 		11B0A0164E8FDC00A1ECB6 /* GroupPeerPrivateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A00F1C45229500DCE001 /* GroupPeerPrivateController.swift */; };
 		11B0A0174E8FDC00A1ECB7 /* GroupImagePreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0141C45229500DCE002 /* GroupImagePreparer.swift */; };
-		11B0A0241C45BDB100E80A89 /* GroupMembersDrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0201C45229500DCE001 /* GroupMembersDrawerView.swift */; };
 		11B0A0251C45BDB100E80A89 /* GroupPeerActionsPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0211C45229500DCE001 /* GroupPeerActionsPresenter.swift */; };
-		11B0A0264E8FDC00A1ECB6 /* GroupMembersDrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0201C45229500DCE001 /* GroupMembersDrawerView.swift */; };
 		11B0A0274E8FDC00A1ECB6 /* GroupPeerActionsPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0211C45229500DCE001 /* GroupPeerActionsPresenter.swift */; };
 		11B0A02A1C45BDB100E80A89 /* ChatGroupController+MessageTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0281C45229500DCE003 /* ChatGroupController+MessageTools.swift */; };
 		11B0A02B1C45BDB100E80A89 /* GroupMessageQuoteFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0291C45229500DCE003 /* GroupMessageQuoteFormatter.swift */; };
@@ -412,6 +409,7 @@
 		KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */; };
 		KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */; };
 		KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */; };
+		KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */; };
 		KQBARFIX0000000000000003 /* HeaderBarSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */; };
 		KQMEMBERS000000000000001 /* GroupKnownMembersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */; };
 		KQCONTID0000000000000001 /* ContactIdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCONTID0000000000000002 /* ContactIdTests.swift */; };
@@ -748,7 +746,6 @@
 		02404DE3D3BB1BF461C45EA0 /* Pods-ScreenshotsUITests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ScreenshotsUITests.debug.xcconfig"; path = "Pods/Target Support Files/Pods-ScreenshotsUITests/Pods-ScreenshotsUITests.debug.xcconfig"; sourceTree = "<group>"; };
 		034E57B3AE56E352BBAA0487 /* libPods-Antidote.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Antidote.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0EB30B71A73F5F6307B09B04 /* ReconnectBackoffCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReconnectBackoffCoordinator.swift; sourceTree = "<group>"; };
-		1105B18C1EA09B1A0035B213 /* ChatFauxOfflineHeaderView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatFauxOfflineHeaderView.swift; sourceTree = "<group>"; };
 		1109019A1D83417500BC5751 /* PinInputView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinInputView.swift; sourceTree = "<group>"; };
 		110E078E1EB0756C00B2CA9D /* ResultsExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResultsExtension.swift; sourceTree = "<group>"; };
 		110E425B1C00DC5E001A3CA2 /* StaticTableController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StaticTableController.swift; sourceTree = "<group>"; };
@@ -927,7 +924,6 @@
 		11B0A00F1C45229500DCE001 /* GroupPeerPrivateController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPeerPrivateController.swift; sourceTree = "<group>"; };
 		11B0A0131C45229500DCE001 /* ChatGroupInputViewManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatGroupInputViewManager.swift; sourceTree = "<group>"; };
 		11B0A0141C45229500DCE002 /* GroupImagePreparer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupImagePreparer.swift; sourceTree = "<group>"; };
-		11B0A0201C45229500DCE001 /* GroupMembersDrawerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMembersDrawerView.swift; sourceTree = "<group>"; };
 		11B0A0211C45229500DCE001 /* GroupPeerActionsPresenter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPeerActionsPresenter.swift; sourceTree = "<group>"; };
 		11B0A0281C45229500DCE003 /* ChatGroupController+MessageTools.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+MessageTools.swift"; sourceTree = "<group>"; };
 		11B0A0291C45229500DCE003 /* GroupMessageQuoteFormatter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMessageQuoteFormatter.swift; sourceTree = "<group>"; };
@@ -1101,6 +1097,7 @@
 		KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupDossierSnapshotTest.swift; sourceTree = "<group>"; };
 		KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOnlineCountTests.swift; sourceTree = "<group>"; };
 		KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarItemsTests.swift; sourceTree = "<group>"; };
+		KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PresenceInTheTitleTests.swift; sourceTree = "<group>"; };
 		KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarSnapshotTest.swift; sourceTree = "<group>"; };
 		KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupKnownMembersTests.swift; sourceTree = "<group>"; };
 		KQCONTID0000000000000002 /* ContactIdTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContactIdTests.swift; sourceTree = "<group>"; };
@@ -1401,6 +1398,7 @@
 				KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */,
 				KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */,
 				KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */,
+				KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */,
 				KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */,
 				KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */,
 				KQCONTID0000000000000002 /* ContactIdTests.swift */,
@@ -1561,7 +1559,6 @@
 				11B253131C4A79A50068F47C /* BubbleView.swift */,
 				KQW1MENU0000000000000002 /* ChatMessageMenu.swift */,
 				112E4EE41C676553004312CF /* CallButton.swift */,
-				1105B18C1EA09B1A0035B213 /* ChatFauxOfflineHeaderView.swift */,
 				11A21EFC1C45BDF200E80A89 /* ChatInputView.swift */,
 				11B253551C4AEA400068F47C /* ChatPrivateTitleView.swift */,
 				113BBBA61EA88EAC00540E6C /* ChatTypingHeaderView.swift */,
@@ -1980,7 +1977,6 @@
 				KHPORTRAIT001A1B2C3D4E5F601 /* PortraitChatController.swift */,
 				11B0A0011C45229500DCE001 /* ChatGroupController.swift */,
 				11B0A00F1C45229500DCE001 /* GroupPeerPrivateController.swift */,
-				11B0A0201C45229500DCE001 /* GroupMembersDrawerView.swift */,
 				KHSHRINBOX001A1B2C3D4E5F6 /* ShareInboxStorage.swift */,
 				KHGRPSEL001A1B2C3D4E5F6 /* GroupSelectController.swift */,
 				KHGRPJOIN001A1B2C3D4E5F6 /* GroupJoinHelper.swift */,
@@ -2738,7 +2734,6 @@
 				11B253AE1C4EC47D0068F47C /* IncompressibleView.swift in Sources */,
 				11F276BB1D3EBF3000C613AA /* ChatBaseTextCellModel.swift in Sources */,
 				11628E3E1CA30C13008C097E /* QuickLookPreviewController.swift in Sources */,
-				1105B18D1EA09B1A0035B213 /* ChatFauxOfflineHeaderView.swift in Sources */,
 				1164C8ED1BC9801200B91107 /* RoundedButton.swift in Sources */,
 				11FA0EF11BC5A6A500F3DA5B /* SettingsTabCoordinator.swift in Sources */,
 				1156A4891C15FB2B005AC8C6 /* AvatarManager.swift in Sources */,
@@ -2860,7 +2855,6 @@
 				KHPORTRAIT021A1B2C3D4E5F601 /* PortraitChatController.swift in Sources */,
 				11B0A0031C45BDB100E80A89 /* ChatGroupController.swift in Sources */,
 				11B0A0151C45BDB100E80A89 /* GroupPeerPrivateController.swift in Sources */,
-				11B0A0241C45BDB100E80A89 /* GroupMembersDrawerView.swift in Sources */,
 				11B0A0251C45BDB100E80A89 /* GroupPeerActionsPresenter.swift in Sources */,
 				11B0A02A1C45BDB100E80A89 /* ChatGroupController+MessageTools.swift in Sources */,
 				11B0A02B1C45BDB100E80A89 /* GroupMessageQuoteFormatter.swift in Sources */,
@@ -3021,6 +3015,7 @@
 				KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */,
 				KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */,
 				KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */,
+				KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */,
 				KQBARFIX0000000000000003 /* HeaderBarSnapshotTest.swift in Sources */,
 				KQMEMBERS000000000000001 /* GroupKnownMembersTests.swift in Sources */,
 				KQCONTID0000000000000001 /* ContactIdTests.swift in Sources */,

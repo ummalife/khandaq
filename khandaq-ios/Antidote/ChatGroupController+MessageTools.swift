@@ -309,7 +309,6 @@ extension ChatGroupController {
         }
 
         if editing {
-            closeMembersDrawer(animated: false)
             _ = chatInputView.resignFirstResponder()
             navigationItem.rightBarButtonItems = [UIBarButtonItem(
                     title: String(localized: "alert_cancel"),

@@ -104,7 +104,6 @@ class ChatPrivateController: PortraitChatController {
 
     fileprivate var audioButton: UIBarButtonItem!
     fileprivate var videoButton: UIBarButtonItem!
-    fileprivate var locationButton: UIBarButtonItem!
     // KHANDAQ (redesign stage 3, E9): waiting for an offline person before a call (requestCall).
     fileprivate var callWaiting: AirCallWaitingController?
     fileprivate var callWaitingVideo = false
@@ -113,7 +112,6 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var titleView: ChatPrivateTitleView!
     fileprivate var tableView: UITableView?
     fileprivate var typingHeaderView: ChatTypingHeaderView!
-    fileprivate var fauxOfflineHeaderView: ChatFauxOfflineHeaderView!
     // KHANDAQ design (Figma): end-to-end encryption notice card shown at the top of an empty chat.
     fileprivate var encryptionBanner: UIView!
     fileprivate var newMessagesView: UIView!
@@ -129,12 +127,12 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var editMessagesToolbar: UIToolbar!
 
     // KHANDAQ (redesign stage 2): the parts of the conversation in the "Air conversation" extension at
-    // the end of this file. Under the header: the presence band and the pinned strip; between the log
-    // and the field: the refused messages and the "On its way" tray; over everything: the dossier.
+    // the end of this file. Under the header: the pinned strip; between the log and the field: the refused messages
+    // and the "On its way" tray; over everything: the dossier. The person's presence is the line under the name in
+    // the title (task 19A).
     fileprivate var topStack: UIStackView!
-    /// KHANDAQ (0.2.57): above the presence band, the band of no network (AirNetworkNotice).
+    /// KHANDAQ (0.2.57): over the pinned strip, the band of no network (AirNetworkNotice).
     fileprivate var networkBand: AirNetworkBandView!
-    fileprivate var presenceBand: AirPresenceBandView?
     fileprivate var pinnedStrip: AirPinnedStripView!
     /// KHANDAQ (inbox #110): the pins of this chat and the one the strip shows, the latest when the chat opens.
     fileprivate var pins = ChatPins()
@@ -146,10 +144,6 @@ class ChatPrivateController: PortraitChatController {
     /// At the accessibility text sizes the strips under the log take at most half of `stripsRoom`.
     fileprivate var stripsHalfConstraint: Constraint?
     fileprivate var isKeyboardUp = false
-    /// The presence band's height when it was last on the screen, for the room it would take back.
-    fileprivate var shownBandHeight: CGFloat = 0
-    /// A fold of the band decided while laying out waits for the next turn of the run loop (keepRoomForLog).
-    fileprivate var isBandFoldPending = false
     fileprivate var dossierView: AirDossierView?
     fileprivate var searchButton: UIBarButtonItem!
     fileprivate var filesButton: UIBarButtonItem?
@@ -782,8 +776,8 @@ class ChatPrivateController: PortraitChatController {
     override func keyboardWillShowAnimated(keyboardFrame frame: CGRect) {
         super.keyboardWillShowAnimated(keyboardFrame: frame)
         trayView?.hidesDetail = true
-        // At the accessibility text sizes the presence band and the tray fold away while the keyboard is
-        // up: the hint under the field says the same, and the log keeps some room (at AX5 it had none).
+        // At the accessibility text sizes the tray folds away while the keyboard is up, and the log keeps some room
+        // (at AX5 it had none).
         isKeyboardUp = true
         keepRoomForLog()
 
@@ -806,7 +800,7 @@ class ChatPrivateController: PortraitChatController {
 
         updateInputViewMaxHeight()
         updateTitleWidth()
-        keepRoomForLog(whileLayingOut: true)
+        keepRoomForLog()
 
         // KHANDAQ (beta 8251): dragging the log down hands the keyboard to the finger as soon as the finger
         // leaves the log, as in Telegram. Without the padding the keyboard waited until the finger had
@@ -921,48 +915,8 @@ extension ChatPrivateController {
         requestCall(video: false)
     }
     
-    @objc func displayalert() {
-        var alert = UIAlertController(title: "Location Sharing", message: "Would you like to enable location sharing with this contact?\nYou can disable this feature by clicking on the location icon after it has been enabled.", preferredStyle: UIAlertControllerStyle.alert)
-        var action_title = "Enable"
-
-        if (AppDelegate.location_sharing_contact_pubkey != "-1")
-        {
-            alert = UIAlertController(title: "Location Sharing", message: "Disable sharing with this contact " + AppDelegate.location_sharing_contact_pubkey + " ?" , preferredStyle: UIAlertControllerStyle.alert)
-            action_title = "Disable"
-        }
-
-        alert.addAction((UIAlertAction(title: action_title, style: .default, handler: { [self] (action) -> Void in
-            if (action_title == "Disable")
-            {
-                AppDelegate.location_sharing_contact_pubkey = "-1"
-                self.stopLocationSharing()
-                let locationImage = UIImage(named: "location-call-medium")!.withRenderingMode(.alwaysOriginal)
-                locationButton.setBackgroundImage(locationImage, for: .normal, barMetrics: .default)
-            }
-            else
-            {
-                AppDelegate.location_sharing_contact_pubkey = self.friend?.publicKey ?? "-1"
-                let locationImage = UIImage(named: "location-call-activated-medium")!.withRenderingMode(.alwaysOriginal)
-                locationButton.setBackgroundImage(locationImage, for: .normal, barMetrics: .default)
-                self.startLocationSharing(sendImmediately: true)
-            }
-            alert.dismiss(animated: true, completion: nil)
-        })))
-
-        alert.addAction(
-            UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: { (action) -> Void in
-                alert.dismiss(animated: true, completion: nil)
-            }))
-
-        self.present(alert, animated: true, completion: nil)
-    }
-
     @objc func videoCallButtonPressed() {
         requestCall(video: true)
-    }
-
-    @objc func locationButtonPressed() {
-        displayalert()
     }
 
     @objc func editMessagesDeleteButtonPressed(_ barButtonItem: UIBarButtonItem) {
@@ -2436,10 +2390,6 @@ private extension ChatPrivateController {
         // in friend-less chats (Saved Messages), where updateTableHeaderView() bails out early.
         typingHeaderView.isHidden = true
         view.addSubview(typingHeaderView)
-
-        fauxOfflineHeaderView = ChatFauxOfflineHeaderView(theme: theme)
-        fauxOfflineHeaderView.transform = tableView!.transform
-        view.addSubview(fauxOfflineHeaderView)
     }
 
     func createNewMessagesView() {
@@ -3036,14 +2986,12 @@ private extension ChatPrivateController {
                 titleView.configure(name: String(localized: "saved_messages_title"), style: .saved, photo: nil)
                 setBarItem(audioButton, enabled: false)
                 setBarItem(videoButton, enabled: false)
-                locationButton.isEnabled = false
                 chatInputView.cameraButtonEnabled = true
                 return
             }
             titleView.configure(name: String(localized: "contact_deleted"), style: .person(initials: "", tone: 0), photo: nil)
             setBarItem(audioButton, enabled: true)
             setBarItem(videoButton, enabled: false)
-            locationButton.isEnabled = true
             chatInputView.cameraButtonEnabled = false
             return
         }
@@ -3078,7 +3026,6 @@ private extension ChatPrivateController {
                     if isConnected {
                         self.checkCallWaiting()
                     }
-                    self.locationButton.isEnabled = true
                     self.chatInputView.cameraButtonEnabled = true
 
                     self.updateTableHeaderView()
@@ -3087,19 +3034,6 @@ private extension ChatPrivateController {
                     log("ChatPrivateController friend notification error: \(error)")
             }
         }
-    }
-
-    fileprivate func hasPendingOutgoingDelivery() -> Bool {
-        let textPredicate = NSPredicate(
-            format: "messageText.isDelivered == NO AND senderUniqueIdentifier == nil")
-        // internalFileNumber is a signed int: a file queued for an offline friend carries
-        // kOCTToxFileNumberFailure (UINT32_MAX) stored as -1, so compare with -1 (objcTox #165).
-        let filePredicate = NSPredicate(
-            format: "messageFile != nil AND messageFile.fileType == %d AND messageFile.internalFileNumber == %d AND senderUniqueIdentifier == nil",
-            OCTMessageFileType.waitingConfirmation.rawValue,
-            Int32(bitPattern: kOCTToxFileNumberFailure))
-        let compound = NSCompoundPredicate(orPredicateWithSubpredicates: [textPredicate, filePredicate])
-        return messages.objects(with: compound).count > 0
     }
 
     fileprivate func updateTitleAvatar(for friend: OCTFriend) {
@@ -3117,12 +3051,11 @@ private extension ChatPrivateController {
         // KHANDAQ (#43): typing shows in the presence line under the header instead of a bottom bubble
         // that overlapped the last message. Resolved here (not just in the typing callback) so any
         // presence refresh while the peer is typing keeps showing it.
-        // KHANDAQ (redesign stage 2): the band under the header carries the link mark, "online since
-        // 9:40, direct" or "offline for 25 minutes", and the day strip.
+        // Task 19A: the line under the name in the title, the one place of the person's presence (updatePresence).
         guard !friend.isInvalidated else {
             return
         }
-        updatePresenceBand(for: friend)
+        updatePresence(for: friend)
 
         if friend.isConnected {
             presenceRefreshTimer?.invalidate()
@@ -3146,8 +3079,6 @@ private extension ChatPrivateController {
             return
         }
 
-        let hasPendingDelivery = hasPendingOutgoingDelivery()
-
         // KHANDAQ: flush any pending table layout (e.g. the reloadData() a message deletion just
         // issued in the notification block) OUTSIDE the animation. Otherwise the layoutIfNeeded()
         // inside UIView.animate below re-lays-out the freshly reloaded cells within the animation
@@ -3161,35 +3092,22 @@ private extension ChatPrivateController {
             return
         }
         if friend.isConnected {
-            // KHANDAQ (#43): typing shows in the presence line under the header (updateTitlePresence),
-            // set outside the animation so the band does not animate its text.
+            // KHANDAQ (#43): typing shows in the presence line under the name (updateTitlePresence), set outside the
+            // animation so the line does not animate its text.
             updateTitlePresence(for: friend)
         }
 
+        // Task 19A: no note over the log while the person is offline ("Messages and files will be delivered when your
+        // contact comes online"): the tray and the amber clocks of the messages say it.
         UIView.animate(withDuration: Constants.NewMessageViewAnimationDuration, animations: {
-        if friend.isConnected {
-            if tableView.tableHeaderView === self.fauxOfflineHeaderView {
-                tableView.tableHeaderView = nil
-            }
-
             // Keep the table anchored to the input bar and the old bottom typing bubble permanently hidden.
             self.pinLogBottom()
             self.typingViewToChatInputConstraint.deactivate()
             self.typingHeaderView.isHidden = true
             self.typingHeaderView.stopAnimation()
-
-            self.view.layoutIfNeeded()
-        }
-        else {
-            self.pinLogBottom()
-            self.typingViewToChatInputConstraint.deactivate()
-            self.typingHeaderView.isHidden = true
-            self.typingHeaderView.stopAnimation()
-
-            // KHANDAQ (redesign stage 2): texts waiting for the person are in the tray, which says the
-            // same; the note stays for files waiting for them (they are not in the tray).
-            tableView.tableHeaderView = (hasPendingDelivery && self.trayIds.isEmpty) ? self.fauxOfflineHeaderView : nil
-        }
+            if friend.isConnected {
+                self.view.layoutIfNeeded()
+            }
         })
 
         updateTableHeaderViewLayout()
@@ -3697,16 +3615,6 @@ private extension ChatPrivateController {
                     action: #selector(ChatPrivateController.cancelEditingButtonPressed))]
         }
         else {
-            // Location sharing lives in the "+" attachment menu; the item is kept for displayalert(),
-            // which redraws it, but it is not in the header.
-            let locationImage = UIImage(named: "location-call-medium")!.withRenderingMode(.alwaysOriginal)
-            locationButton = UIBarButtonItem(image: locationImage, style: .plain, target: self, action: #selector(ChatPrivateController.locationButtonPressed))
-
-            if (AppDelegate.location_sharing_contact_pubkey != "-1") {
-                let locationImage = UIImage(named: "location-call-activated-medium")!.withRenderingMode(.alwaysOriginal)
-                locationButton.setBackgroundImage(locationImage, for: .normal, barMetrics: .default)
-            }
-
             // KHANDAQ (redesign stage 2): the icon buttons of the design system (a 20 point glyph in a
             // 44 point target, grey until pressed). A person: call, video call and the search behind its
             // button; their files are in the dossier. "For yourself" and a removed contact: files and
@@ -3721,12 +3629,11 @@ private extension ChatPrivateController {
             // KHANDAQ (Figma): the tile and the name, left-aligned next to the back button.
             installTitleLeftItem()
 
-            if let friend = friend {
+            if friend != nil {
                 filesButton = nil
+                // Video follows the call (task 19A): both stay enabled, and for someone offline they say the call will not
+                // get through and offer to wait (requestCall).
                 navigationItem.rightBarButtonItems = [audioButton, videoButton, searchButton]
-                if !friend.isInvalidated {
-                    setBarItem(videoButton, enabled: friend.isConnected)
-                }
             }
             else {
                 let files = airBarButton(icon: "file", label: String(localized: "attachments_title"),
@@ -4089,15 +3996,7 @@ extension ChatPrivateController {
         networkBand.layoutHost = { [weak self] in
             self?.view.layoutIfNeeded()
         }
-        var topViews: [UIView] = [networkBand]
-        if friend != nil {
-            let band = AirPresenceBandView()
-            band.addTarget(self, action: #selector(ChatPrivateController.presenceBandTapped), for: .touchUpInside)
-            presenceBand = band
-            topViews.append(band)
-        }
-        topViews.append(pinnedStrip)
-        topStack = UIStackView(arrangedSubviews: topViews)
+        topStack = UIStackView(arrangedSubviews: [networkBand, pinnedStrip])
         topStack.axis = .vertical
         view.addSubview(topStack)
 
@@ -4184,66 +4083,15 @@ extension ChatPrivateController {
         item?.isEnabled = enabled
     }
 
-    /// At the accessibility text sizes the log keeps its room (AirLogRoom): the presence band folds away
-    /// while the keyboard is up and where the log would have less than its share with it, the tray folds
-    /// away while the keyboard is up, and the refused messages and the tray keep to half of the room
-    /// between the band and the field. The hint under the field says what the band and the tray said,
-    /// and the title opens the dossier the band opened.
-    ///
-    /// The band is arranged in a stack. Hidden in the middle of a layout pass (the tray opens inside one),
-    /// the stack gave its room back to the constraints while the screen kept the frames it had: at AX5 the
-    /// words of the band went, its 136 points stayed above a log of 145, and the open tray stood over the
-    /// field. So a fold decided while laying out is made on the next turn of the run loop, with a layout of
-    /// the whole screen.
-    fileprivate func keepRoomForLog(whileLayingOut: Bool = false) {
+    /// At the accessibility text sizes the log keeps its room: the tray folds away while the keyboard is up, and the
+    /// refused messages and the tray keep to half of the room between the strips under the header and the field.
+    /// Task 19A: the presence band that folded away here too is gone; its line is the one under the name.
+    fileprivate func keepRoomForLog() {
         let accessible = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         if let half = stripsHalfConstraint, half.isActive != accessible {
             half.isActive = accessible
         }
         trayView?.foldsAway = accessible && isKeyboardUp
-        guard let band = presenceBand, let tableView = tableView else {
-            return
-        }
-        if !band.isHidden, band.bounds.height > 0 {
-            shownBandHeight = band.bounds.height
-        }
-        var bandHeight = band.bounds.height
-        if band.isHidden {
-            let fitting = band.systemLayoutSizeFitting(CGSize(width: view.bounds.width, height: UILayoutFittingCompressedSize.height),
-                                                       withHorizontalFittingPriority: .required,
-                                                       verticalFittingPriority: .fittingSizeLevel)
-            bandHeight = max(shownBandHeight, fitting.height)
-        }
-        let folds = AirLogRoom.bandFolds(accessible: accessible, keyboardUp: isKeyboardUp, log: tableView.bounds.height,
-                                         band: bandHeight, bandShown: !band.isHidden, screen: view.bounds.height)
-        guard band.isHidden != folds else {
-            return
-        }
-        guard whileLayingOut else {
-            band.isHidden = folds
-            return
-        }
-        guard !isBandFoldPending else {
-            return
-        }
-        isBandFoldPending = true
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else {
-                return
-            }
-            self.isBandFoldPending = false
-            let changes = {
-                self.keepRoomForLog()
-                self.view.setNeedsLayout()
-                self.view.layoutIfNeeded()
-            }
-            guard self.view.window != nil else {
-                changes()
-                return
-            }
-            UIView.animate(withDuration: KQMotion.duration(KQMotion.layout), delay: 0, options: [.beginFromCurrentState, .curveEaseOut],
-                           animations: changes, completion: nil)
-        }
     }
 
     /// The name in the header runs as wide as the bar leaves it next to the back button and the buttons, measured on
@@ -4262,33 +4110,17 @@ extension ChatPrivateController {
 
     // MARK: Presence
 
-    fileprivate func updatePresenceBand(for friend: OCTFriend) {
+    /// Task 19A: the person's presence in one place, the line under the name in the title: "online", "typing",
+    /// "offline for 25 minutes", "online in «Book club»", "waiting for a reply to the request" or the state of our own
+    /// node. No time they came online and no words of the link: how the link goes is the dossier's (Link).
+    fileprivate func updatePresence(for friend: OCTFriend) {
         guard !friend.isInvalidated else {
             return
         }
-        let reach = currentReach(for: friend)
-        let now = Date()
         // KHANDAQ (inbox #81): offline here and online in a group of yours: the line says where, not since when offline.
         let inGroup = AirContactInGroup.linkIsDown(friend) ? onlineInGroupName : nil
-        let presence = inGroup.map { AirPresenceLine.inGroupText(groupName: $0) }
-            ?? AirPresenceLine.text(reach: reach,
-                                    onlineSince: AirLocalStore.shared.onlineSince(publicKey: friend.publicKey),
-                                    isTyping: friend.isTyping,
-                                    time: timeFormatter.string(from:))
-        titleView.spokenPresence = presence
-
-        guard let band = presenceBand else {
-            return
-        }
-        let hours = AirLocalStore.shared.hours(publicKey: friend.publicKey)
-        let strip = AirDayStrip.make(hours: hours, now: now)
-        band.configure(link: AirLinkState(reach: reach),
-                       presence: presence,
-                       strip: strip,
-                       nowOnline: reach.isLive,
-                       stripHint: dayStripHint(hours: hours, strip: strip, now: now),
-                       stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: reach.isLive),
-                       speaksLink: inGroup != nil || !AirPresenceLine.namesLink(reach: reach, isTyping: friend.isTyping))
+        titleView.presence = inGroup.map { AirPresenceLine.inGroupText(groupName: $0) }
+            ?? AirPresenceLine.text(reach: currentReach(for: friend), isTyping: friend.isTyping)
     }
 
     /// KHANDAQ (inbox #81): reads again where the person is online while their own link is down; true when that changed.
@@ -4309,35 +4141,18 @@ extension ChatPrivateController {
     fileprivate func ownNodeChanged() {
         refreshOnlineInGroup()
         if let friend = friend, !friend.isInvalidated {
-            updatePresenceBand(for: friend)
+            updatePresence(for: friend)
         }
         friendReachabilityChanged()
     }
 
-    /// A group's members or its link changed, or our own node did: the band and the line under the field say where the
-    /// person is online now.
+    /// A group's members or its link changed, or our own node did: the line under the name says where the person is
+    /// online now.
     fileprivate func onlineInGroupMayHaveChanged() {
         guard refreshOnlineInGroup(), let friend = friend, !friend.isInvalidated else {
             return
         }
-        updatePresenceBand(for: friend)
-        refreshComposeState(animated: true)
-    }
-
-    /// Beside the strip: when the person is usually online, or the hours of the last day, or why it is empty.
-    fileprivate func dayStripHint(hours: Set<Int>, strip: AirDayStrip, now: Date) -> String {
-        if let best = AirBestHours.find(hours: hours, now: now) {
-            return String(localized: "air_day_best_format", best.from, best.to)
-        }
-        if strip.hasMarks {
-            let ranges = strip.ranges.map { String(localized: "air_day_range_format", $0.from, $0.to) }
-            return String(localized: "air_day_hint_ranges_format", ranges.joined(separator: ", "))
-        }
-        return String(localized: "air_day_empty")
-    }
-
-    @objc fileprivate func presenceBandTapped() {
-        toggleDossier()
+        updatePresence(for: friend)
     }
 
     /// The person came online or went away, or something about them changed: the hint, the tray, the
@@ -4361,11 +4176,13 @@ extension ChatPrivateController {
         refreshDossierIfNeeded()
     }
 
+    /// The marks this device keeps changed (a request asked, a mute, a verification): the line under the name ("waiting
+    /// for a reply to the request") and the open dossier follow.
     fileprivate func localMarksChanged() {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        updatePresenceBand(for: friend)
+        updatePresence(for: friend)
         refreshDossierIfNeeded()
     }
 
@@ -4753,30 +4570,16 @@ extension ChatPrivateController {
 
     // MARK: Composer
 
-    /// The line under the field: "Will go now: Amina Safina is online" or "Will wait on its way: Yusuf Aliev is offline".
-    /// KHANDAQ (inbox #80): it names the person whole, as the header does. The line speaks of this one person, and the
-    /// first word alone left two devices of one person ("Isa Windows", "Isa MacOS") the same "Isa".
+    /// The line under the field says nothing of the person's presence, which the line under the name says (task 19A):
+    /// only what our own node does to a message, and that a note of "For yourself" stays on this device. Before task 19A
+    /// it said "Goes right away: Amina is online" and "Waits in transit: Yusuf is offline".
     fileprivate func refreshComposeState(animated: Bool) {
         guard let hintView = chatInputView?.hintView else {
             return
         }
-        let hint: AirComposeHint
-        if let friend = friend, !friend.isInvalidated, AirContactInGroup.linkIsDown(friend), onlineInGroupName != nil {
-            // KHANDAQ (inbox #81): online in a group of yours, offline here: the message waits for the link of the two of you.
-            hint = AirComposeHint.waitsForDirectLink(name: personName(friend))
-        }
-        else if let friend = friend, !friend.isInvalidated {
-            hint = AirComposeHint.make(isSaved: false,
-                                       contactExists: true,
-                                       name: personName(friend),
-                                       reach: currentReach(for: friend))
-        }
-        else {
-            hint = AirComposeHint.make(isSaved: chat.isSavedMessages, contactExists: false, name: "", reach: .local)
-        }
         // Saved messages never leave the phone, so our own node has nothing to say there.
         let ownNode = chat.isSavedMessages ? nil : AirComposeHint.ownNode(AirSelfNetwork.state)
-        hintView.setHint(ownNode ?? hint, animated: animated)
+        hintView.setHint(ownNode ?? AirComposeHint.make(isSaved: chat.isSavedMessages), animated: animated)
     }
 
     /// The length counter once a tenth of the room is left, then how many messages a longer text goes
@@ -4926,10 +4729,8 @@ extension ChatPrivateController {
 
     /// Everything the dossier shows that can change while it is open.
     fileprivate func signature(of content: AirDossierContent) -> String {
-        let strip = content.strip.online.map { $0 ? "1" : "0" }.joined()
-        return [content.name, content.statusMessage, content.linkText, strip, String(content.strip.nowHour),
-                String(content.nowOnline), content.bestHours, content.notifications, content.notifyValue, content.verification,
-                String(content.photo != nil), content.copy.text].joined(separator: "|")
+        return [content.name, content.statusMessage, content.linkText, content.notifications, content.notifyValue,
+                content.verification, String(content.photo != nil), content.copy.text].joined(separator: "|")
     }
 
     fileprivate func dossierContent(for friend: OCTFriend) -> AirDossierContent {
@@ -4938,8 +4739,6 @@ extension ChatPrivateController {
         let reach = currentReach(for: friend)
         let link = AirLinkState(reach: reach)
         let now = Date()
-        let hours = AirLocalStore.shared.hours(publicKey: friend.publicKey)
-        let strip = AirDayStrip.make(hours: hours, now: now)
 
         let linkText: String
         switch link {
@@ -4985,10 +4784,6 @@ extension ChatPrivateController {
                 initials: initials,
                 link: link,
                 linkText: linkText,
-                strip: strip,
-                nowOnline: reach.isLive,
-                stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: reach.isLive),
-                bestHours: AirBestHours.find(hours: hours, now: now).map { String(localized: "air_dossier_best_format", $0.from, $0.to) } ?? "",
                 notifications: hasPush ? String(localized: "air_dossier_push_on_format", NameDisplay.isolate(shortName)) : String(localized: "air_dossier_push_off"),
                 notifyValue: ChatNotifications.valueText(ChatNotifications.state(of: chat, now: now), now: now),
                 verification: verification,

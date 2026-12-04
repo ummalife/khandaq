@@ -414,7 +414,6 @@
 /* Outgoing message label */
 "accessibility_outgoing_message_label" = "你的消息";
 /* Text shown in chat when there are undelivered faux offline messages */
-"chat_pending_faux_offline_messages" = "当您和朋友都在线时，将发送未送达的消息。";
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "正在打字...";
 "group_live_audio_toggle" = "实时音频";
@@ -631,10 +630,7 @@
 "group_chat_id_footer" = "分享此ID，其他人即可加入群组。";
 "group_chat_id_loading" = "加载中...";
 "group_members_header" = "成员";
-"group_members_header_format" = "成员（%d）";
-"group_members_header_online_format" = "成员：%1$d，在线：%2$d";
 "group_members_empty" = "暂无成员";
-"group_member_list_title" = "成员";
 "group_member_status_offline" = "离线";
 "group_member_action_private_msg" = "群内私信";
 "group_member_action_open_chat" = "打开单聊";
@@ -920,10 +916,7 @@
 "air_compose_attach" = "附加文件";
 "air_compose_bytes_left" = "还剩 %d 字节";
 "air_compose_bytes_over" = "超出上限 %d 字节";
-"air_compose_hint_live_format" = "会立即发出：%@ 在线";
 "air_compose_hint_saved" = "笔记只保存在此设备上";
-"air_compose_hint_wait_direct_format" = "将在传送中等待：与 %@ 的直连尚未建立，之后会自动发出";
-"air_compose_hint_wait_format" = "将在传送中等待：%@ 不在线，之后会自动发出";
 "air_compose_parts_format" = "将分 %d 条消息发出";
 "air_compose_placeholder" = "消息";
 "air_compose_send" = "发送";
@@ -931,22 +924,11 @@
 "air_compose_voice" = "语音消息";
 "air_compose_voice_hint" = "按住录音，或点按开始录音，无需一直按住";
 "voice_recording_too_short" = "录音太短。请按住更久，或点按开始录音，无需一直按住。";
-"air_day_a11y_format" = "在线时段：%@";
-"air_day_a11y_none" = "没有记录";
-"air_day_best_format" = "通常在线 %d:00 至 %d:00";
-"air_day_empty" = "暂无记录";
-"air_day_hint_ranges_format" = "过去 24 小时在线：%@";
-"air_day_note" = "此手机会记下看到对方在线的小时。记录只保存在这里，保留七天。";
-"air_day_now_online" = "现在在线";
-"air_day_range_format" = "%d:00 至 %d:00";
-"air_day_title" = "过去 24 小时";
 "air_delivery_failed" = "未发送";
 "air_delivery_sending" = "发送中";
-"air_dossier_best_format" = "最佳联系时间：%d:00 至 %d:00，对方通常在这段时间在线。";
 "air_dossier_block" = "屏蔽";
 "air_dossier_close_hint" = "关闭档案";
 "air_dossier_copy_key" = "复制密钥";
-"air_dossier_day_title" = "过去 24 小时";
 "air_dossier_files_title" = "文件";
 "air_dossier_key_copied" = "密钥已复制";
 "air_dossier_full_id_note" = "对方使用最新版 Khandaq 上线后，会发来完整 ID。";
@@ -972,9 +954,6 @@
 "air_failed_item_hint" = "打开此消息的操作";
 "air_failed_retry" = "未发送。重试";
 "air_failed_retry_hint" = "再次发送此消息";
-"air_link_direct" = "直连";
-"air_link_none" = "未连接";
-"air_link_relay" = "经中继连接";
 "air_path_relay" = "中继";
 "air_pin_jump_hint" = "在聊天中显示置顶消息";
 "air_pin_remove" = "取消置顶";
@@ -985,12 +964,8 @@
 "air_presence_away_just_now" = "刚刚离线";
 "air_presence_away_long" = "已离线超过一周";
 "air_presence_away_minutes" = "已离线 %d 分钟";
-"air_presence_direct" = "在线，直连";
-"air_presence_direct_since_format" = "%@ 起在线，直连";
 "air_presence_in_group_format" = "在群组「%@」中在线";
 "air_presence_pending" = "等待对方回应请求";
-"air_presence_relay" = "在线，经中继";
-"air_presence_relay_since_format" = "%@ 起在线，经中继";
 "air_presence_typing" = "正在输入";
 "air_qr_key_heading_format" = "密钥：%@";
 "air_qr_key_subtitle" = "请与对方个人资料中的 ID 核对：前 64 个字符应一致。";
@@ -1100,22 +1075,18 @@
 "air_group_you_observer" = "你是旁观者：可以阅读群组，但不能发言。管理员可以授予你发言权。";
 "air_group_members_count" = "%d 位成员";
 "air_group_header_format" = "%1$@，%2$d 人在线";
-"air_group_header_none_format" = "%@，当前仅你在线";
+"air_group_header_none_format" = "%@，仅你在线";
 "air_group_header_offline_format" = "%@，未连接到群组";
 "air_group_hint_offline" = "未连接到群组：消息会留在本设备，连接后发出";
 // KHANDAQ (inbox #105, docs/MEMBERS.md): a public group says who is online and no total; the members not seen for
 // a long time stand apart.
-"air_group_header_open_none" = "当前仅你在线";
+"air_group_header_open_none" = "仅你在线";
 "air_group_header_open_offline" = "未连接到群组";
-"air_group_hint_open_format" = "现在有 %d 人会收到，其他人上线后收到";
 "air_group_members_seen_format" = "此设备见过的成员：%d";
 "air_group_members_old" = "很久未上线";
 "air_group_who_gets_now_open_note_format" = "当前在线 %d 人（不含你），其他人上线后会收到消息。";
 "air_group_hint_alone" = "群组里目前只有你：可在群组资料中邀请他人";
 "air_group_hint_none" = "当前无人在线：成员上线后会收到";
-"air_group_hint_all_format" = "%d 人全部在线，会立即收到";
-"air_group_hint_format" = "现在有 %1$d 人（共 %2$d 人）会收到，其他人上线后收到";
-"air_group_dossier_hint" = "打开群组资料";
 "air_group_read_only_observer" = "只读。你是旁观者：管理员可以授予你发言权。";
 "air_group_read_only_moderators" = "只读。这里只有管理员和创建者可以发言。";
 "air_group_read_only_founder" = "只读。这里只有创建者可以发言。";
@@ -1218,7 +1189,6 @@
 "air_group_author_unconfirmed" = "作者未确认";
 "air_group_mentions_you" = "提到了你";
 "air_group_live_on" = "已开启";
-"air_group_hint_one_other" = "另一位成员在线，会立即收到";
 "air_group_open_chat" = "打开聊天";
 "air_group_author_unknown" = "群成员";
 "air_group_author_not_here_format" = "%@ 目前不在群组中";

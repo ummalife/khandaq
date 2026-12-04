@@ -588,8 +588,7 @@ final class ChatMuteTests: XCTestCase {
     private static func dossierContent(notifyValue: String) -> AirDossierContent {
         return AirDossierContent(name: "Amina", statusMessage: "", tile: .person(initials: "A", tone: 1), photo: nil,
                                  initials: "A", link: AirLinkState.none, linkText: "",
-                                 strip: AirDayStrip.make(hours: [], now: Date()), nowOnline: false, stripSpoken: "",
-                                 bestHours: "", notifications: "", notifyValue: notifyValue, verification: "", isVerified: false,
+                                 notifications: "", notifyValue: notifyValue, verification: "", isVerified: false,
                                  key: String(repeating: "A", count: 64))
     }
 

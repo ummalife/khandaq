@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 
 #import "OCTToxConstants.h"
+#import "OCTNewMemberHistory.h"
 
 @class OCTChat;
 @class OCTMessageAbstract;
@@ -76,7 +77,34 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
                                                                              NSData *textData,
                                                                              NSString *text);
 
+/**
+ * KHANDAQ (inbox #137): the window of a new member's open session (docs/DESIGN-history-new-members.md, rules 27 to 30),
+ * which a history row from the session's server takes in place of the 200 minutes. Asked on the thread of the row.
+ */
+@protocol OCTNgcGroupHistSyncSessionWindow <NSObject>
+
+/// What a history row from `peerId`, taken at `timestamp`, does against the open session of the group.
+- (OCTNewMemberHistoryAccept)sessionWindowAcceptInGroupNumber:(uint32_t)groupNumber
+                                                       peerId:(uint32_t)peerId
+                                                    timestamp:(uint64_t)timestamp;
+
+/// Whether one more row of the session, of `bytes`, stays within its own 500 rows and 8 MiB (rule 30).
+- (BOOL)sessionWindowFitsInGroupNumber:(uint32_t)groupNumber bytes:(uint64_t)bytes;
+
+/// A row of the session was stored as `message`: it counts for the session (rule 19) and is read (rule 29).
+- (void)sessionWindowStored:(OCTMessageAbstract *)message
+                     inChat:(OCTChat *)chat
+                groupNumber:(uint32_t)groupNumber
+                     peerId:(uint32_t)peerId
+                  timestamp:(uint64_t)timestamp
+                      bytes:(uint64_t)bytes;
+
+@end
+
 @interface OCTNgcGroupHistSync : NSObject
+
+/// KHANDAQ (inbox #137): the sessions of a new member; nil keeps every row to the 200 minutes, as before.
+@property (nonatomic, weak, nullable) id<OCTNgcGroupHistSyncSessionWindow> sessionWindow;
 
 @property (nonatomic, copy, nullable) NSArray<NSData *> *(^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
 
@@ -141,6 +169,21 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
 - (void)handleIncomingPrivatePacketWithGroupNumber:(uint32_t)groupNumber
                                             peerId:(uint32_t)peerId
                                               data:(NSData *)data;
+
+/**
+ * KHANDAQ (inbox #137): a file of a new member's session, a preview (`02 62`) or a voice note put together (`02 63`,
+ * `02 64`), kept as a file of history sync is kept (rule 28): the author's own and deleted checks, the same id, stored
+ * as relayed and named by the author's own serve only, outside the budget of the run and read. Nil when nothing was
+ * stored: a file with this id is here already, or the author is blocked.
+ */
+- (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
+                                                            peerId:(uint32_t)peerId
+                                                   senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                         timestamp:(uint64_t)timestamp
+                                                          peerName:(nullable NSString *)peerName
+                                                          fileName:(NSString *)fileName
+                                                      msgIdHashHex:(NSString *)msgIdHashHex
+                                                          fileData:(NSData *)fileData;
 
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
 

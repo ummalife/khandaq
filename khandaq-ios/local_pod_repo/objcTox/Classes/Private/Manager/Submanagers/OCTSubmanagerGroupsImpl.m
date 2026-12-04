@@ -37,6 +37,10 @@
 #import "OCTSubmanagerFriendsImpl.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTNewMemberHistory.h"
+#import "OCTNewMemberHistoryStore.h"
+#import "OCTNewMemberHistoryClient.h"
+#import "OCTNewMemberHistoryServer.h"
 #import <toxcore/tox.h>
 
 #if TARGET_OS_IPHONE
@@ -134,6 +138,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @property (nonatomic, strong) OCTNgcGroupHistSync *histSync;
 @property (nonatomic, strong) OCTNgcHskAnnounce *hskAnnounce;
 @property (nonatomic, strong) OCTNgcSignedHistory *signedHistory;
+// KHANDAQ (inbox #137): the history for new members (docs/DESIGN-history-new-members.md): what the profile keeps of it,
+// the new member's side and the server. Made with the history sync.
+@property (nonatomic, strong) OCTNewMemberHistoryStore *memberHistoryStore;
+@property (nonatomic, strong) OCTNewMemberHistoryClient *memberHistoryClient;
+@property (nonatomic, strong) OCTNewMemberHistoryServer *memberHistoryServer;
 // KHANDAQ (tester 21.11, 8256/8261): what was deleted here, so that history sync and resends do not bring it back.
 @property (nonatomic, strong) OCTGroupMessageTombstones *messageTombstones;
 // KHANDAQ (inbox #74): the keys this profile has had in each group, and the ledger of the texts it sent there, to know
@@ -584,10 +593,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:nil];
     }];
 
+    // KHANDAQ (inbox #137, rule 8): a group this profile did not hold makes this device a new member.
+    const BOOL newMember = [realmManager chatWithGroupChatIdHex:normalizedChatIdHex] == nil;
     OCTChat *chat = [realmManager getOrCreateGroupChatWithGroupNumber:groupNumber
                                                             chatIdHex:normalizedChatIdHex
                                                             groupName:nil
                                                          privacyState:privacyState];
+    [self memberHistoryJoinedChatIdHex:normalizedChatIdHex newMember:newMember];
     if (password.length > 0) {
         [realmManager updateGroupPassword:password forChat:chat];
     }
@@ -666,6 +678,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     }
 
     if (result) {
+        // KHANDAQ (inbox #137): the setting heard for the group, the join and its attempt go with it; a later join is new.
+        [self setupNewMemberHistoryIfNeeded];
+        [self.memberHistoryClient leftChatId:deferredChatIdHex ?: chatIdHex];
         // KHANDAQ (0.2.69, group message wakes): a group left wakes us no more; its chat goes right after this.
         [self scheduleGroupWakeBroadcast];
         // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): leaving the group drops the offers that wait in it.
@@ -1189,10 +1204,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         }
     }
 
+    // KHANDAQ (inbox #137, rule 8): a group this profile did not hold makes this device a new member.
+    const BOOL newMember = resolvedChatIdHex.length > 0 && [realmManager chatWithGroupChatIdHex:resolvedChatIdHex] == nil;
     OCTChat *chat = [realmManager getOrCreateGroupChatWithGroupNumber:groupNumber
                                                             chatIdHex:resolvedChatIdHex
                                                             groupName:groupName
                                                          privacyState:privacyState];
+    [self memberHistoryJoinedChatIdHex:resolvedChatIdHex newMember:newMember];
 
     if (password.length > 0) {
         [realmManager updateGroupPassword:password forChat:chat];
@@ -3848,6 +3866,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (status > 0) {
             [self setupHistSyncIfNeeded];
             [self.histSync handleGroupConnectedWithGroupNumber:groupNumber];
+            // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
+            [self.memberHistoryClient peersChangedInGroupNumber:groupNumber];
             [self setupHskAnnounceIfNeeded];
             [self.hskAnnounce announceToGroupNumber:groupNumber force:NO];
             [self scheduleGroupPresenceBroadcast];
@@ -3956,6 +3976,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
     [self setupHistSyncIfNeeded];
     [self.histSync handlePeerJoinedWithGroupNumber:groupNumber peerId:peerId];
+    // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
+    if (selfPeerId == 0 || peerId != selfPeerId) {
+        [self memberHistoryPeerJoinedGroupNumber:groupNumber peerId:peerId];
+    }
     // KHANDAQ (audit #2 finding 1): the arriving peer can verify nothing we wrote until it
     // has our signing key, and our own connect-time announcement went out before it existed.
     [self setupHskAnnounceIfNeeded];
@@ -4173,6 +4197,10 @@ partMessage:(NSString *)partMessage
         NSString *exitPubkey = leavingPubkey.length > 0
             ? leavingPubkey
             : [self listedGroupPeerKeyForChatKey:chat.uniqueIdentifier peerId:peerId];
+
+        // KHANDAQ (inbox #137): a new member's attempt goes on without a member that left or closed its app.
+        [self setupNewMemberHistoryIfNeeded];
+        [self.memberHistoryClient peerLeftGroupNumber:groupNumber peerKey:exitPubkey];
 
         // KHANDAQ (inbox #74, spec B4): a key we had in the group before is no member who leaves.
         if ([self isPreviousOwnGroupKeyHex:exitPubkey groupNumber:groupNumber inChat:chat]) {
@@ -6265,6 +6293,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (inbox #137): the founder's setting History for new members, said to the whole group (02 66).
+    if ([OCTNewMemberHistory isPacket:data withId:kOCTNewMemberHistoryPacketSetting]) {
+        [self handleNewMemberHistorySettingPacket:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -6330,6 +6364,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
+        return;
+    }
+
+    // KHANDAQ (inbox #137): the history for new members, 02 60 to 02 66 (docs/DESIGN-history-new-members.md), before every
+    // other handler and any size check of theirs: a preview (02 62) is up to 37,077 bytes.
+    if ([OCTNewMemberHistory isNewMemberHistoryPacket:data]) {
+        [self handleNewMemberHistoryPacket:data groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -6767,6 +6808,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 {
     OCTChat *chat = [self persistGroupChatWithNumber:groupNumber groupName:groupName privacyState:privacyState];
     [self finishNewGroupSetupForChat:chat groupNumber:groupNumber];
+    // KHANDAQ (inbox #137): the founder's record starts here; a group made here asks nobody for its history.
+    [self memberHistoryJoinedChatIdHex:[[self.dataSource managerGetTox] groupChatIdHexForGroupNumber:groupNumber error:nil]
+                             newMember:NO];
 
     if (systemMessageKey.length > 0) {
         [self addGroupSystemMessageWithFormatKey:systemMessageKey argument:nil toChat:chat];
@@ -7583,6 +7627,483 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }];
 }
 
+#pragma mark - KHANDAQ (inbox #137): the history for new members
+
+/**
+ * The store, the new member's side and the server of the history for new members (docs/DESIGN-history-new-members.md),
+ * over what toxcore and the profile hold. Made once, on the main thread.
+ */
+- (void)setupNewMemberHistoryIfNeeded
+{
+    if (self.memberHistoryStore) {
+        return;
+    }
+
+    __weak typeof(self) weakSelf = self;
+
+    OCTNewMemberHistoryStore *store = [[OCTNewMemberHistoryStore alloc] initWithGetBlock:^NSString *(NSString *key) {
+        return [[weakSelf.dataSource managerGetRealmManager] ngcValueForKey:key];
+    } setBlock:^BOOL(NSString *key, NSString *value) {
+        return [[weakSelf.dataSource managerGetRealmManager] setNgcValue:value forKey:key];
+    } removeBlock:^(NSString *key) {
+        [[weakSelf.dataSource managerGetRealmManager] removeNgcValueForKey:key];
+    } prefixBlock:^NSDictionary<NSString *, NSString *> *(NSString *prefix) {
+        return [[weakSelf.dataSource managerGetRealmManager] ngcValuesWithKeyPrefix:prefix] ?: @{};
+    }];
+
+    NSString *(^chatIdForGroupNumber)(uint32_t) = ^NSString *(uint32_t groupNumber) {
+        return [[[weakSelf.dataSource managerGetTox] groupChatIdHexForGroupNumber:groupNumber error:nil] uppercaseString];
+    };
+    NSString *(^peerKey)(uint32_t, uint32_t) = ^NSString *(uint32_t groupNumber, uint32_t peerId) {
+        return [[[weakSelf.dataSource managerGetTox] groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil] uppercaseString];
+    };
+    BOOL (^selfIsObserver)(uint32_t) = ^BOOL(uint32_t groupNumber) {
+        return [[weakSelf.dataSource managerGetTox] groupSelfRoleForGroupNumber:groupNumber error:nil] == OCTToxGroupRoleObserver;
+    };
+
+    OCTNewMemberHistoryClient *client = [[OCTNewMemberHistoryClient alloc] initWithStore:store];
+    client.chatIdForGroupNumberBlock = chatIdForGroupNumber;
+    client.peerKeyBlock = peerKey;
+    client.selfIsObserverBlock = selfIsObserver;
+    client.groupNumberForChatIdBlock = ^int64_t(NSString *chatIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+        }];
+        return groupNumber == kOCTToxGroupNumberFailure ? -1 : (int64_t)groupNumber;
+    };
+    client.peersBlock = ^NSArray<OCTNewMemberHistoryPeer *> *(uint32_t groupNumber) {
+        return [weakSelf memberHistoryPeersOfGroupNumber:groupNumber];
+    };
+    client.sendBlock = ^BOOL(uint32_t groupNumber, NSString *key, NSData *packet) {
+        NSString *chatIdHex = chatIdForGroupNumber(groupNumber);
+        return chatIdHex.length == 64 && [weakSelf sendMemberHistoryPacket:packet toPeerKey:key chatIdHex:chatIdHex];
+    };
+    client.storeFileBlock = ^OCTMessageAbstract *(uint32_t groupNumber, uint32_t peerId, OCTNewMemberHistoryFileRow *row, NSData *bytes) {
+        __strong typeof(weakSelf) self = weakSelf;
+        [self setupHistSyncIfNeeded];
+        return [self.histSync storeNewMemberFileWithGroupNumber:groupNumber
+                                                         peerId:peerId
+                                                senderPubkeyHex:row.author
+                                                      timestamp:row.ts
+                                                       peerName:row.name
+                                                       fileName:row.filename
+                                                   msgIdHashHex:[OCTNewMemberHistory upperHexOfData:row.msgId]
+                                                       fileData:bytes];
+    };
+    client.rowReadBlock = ^(OCTMessageAbstract *message, OCTChat *chat) {
+        [weakSelf markNewMemberHistoryRowRead:message inChat:chat];
+    };
+
+    OCTNewMemberHistoryServer *server = [[OCTNewMemberHistoryServer alloc] initWithStore:store];
+    server.chatIdForGroupNumberBlock = chatIdForGroupNumber;
+    server.peerKeyBlock = peerKey;
+    server.selfIsObserverBlock = selfIsObserver;
+    server.batteryBlock = ^OCTNewMemberHistoryBattery *{
+        return [OCTSubmanagerGroupsImpl memberHistoryBattery];
+    };
+    server.rowsBlock = ^NSArray<OCTNewMemberHistoryRow *> *(uint32_t groupNumber, uint64_t since) {
+        return [weakSelf memberHistoryRowsOfGroupNumber:groupNumber since:since];
+    };
+    server.oldestFirstHandBlock = ^uint64_t(uint32_t groupNumber) {
+        return (uint64_t)[[weakSelf.dataSource managerGetRealmManager] oldestFirstHandGroupMessageDateForGroupNumber:groupNumber];
+    };
+    server.prepareBlock = ^(uint32_t groupNumber) {
+        // Outside the queue of the realm: the signed twin of a text of ours is minted inside it (as for 01 01).
+        [weakSelf.signedHistory prepareKeyForGroupNumber:groupNumber];
+    };
+    server.packetsBlock = ^NSArray<NSData *> *(uint32_t groupNumber, OCTNewMemberHistoryServeItem *item) {
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTNgcGroupHistSync *histSync = self.histSync;
+        if (! histSync) {
+            return @[];
+        }
+        return [[self.dataSource managerGetRealmManager] groupHistoryPacketsForMessageWithUniqueIdentifier:item.messageId
+                                                                                         packetsFromMessage:^NSArray<NSData *> *(OCTMessageAbstract *message) {
+            NSData *signedTwin = nil;
+            NSData *packet = [histSync buildSyncPacketForMessage:message groupNumber:groupNumber signedTwin:&signedTwin];
+            if (! packet) {
+                return @[];
+            }
+            // The signed copy first, as the serve of 01 01 sends it.
+            return signedTwin ? @[signedTwin, packet] : @[packet];
+        }];
+    };
+    server.sendBlock = ^BOOL(NSString *chatIdHex, NSString *key, NSData *packet) {
+        return [weakSelf sendMemberHistoryPacket:packet toPeerKey:key chatIdHex:chatIdHex];
+    };
+    server.presentBlock = ^BOOL(NSString *chatIdHex, NSString *key) {
+        return [weakSelf memberHistoryConnectionOfPeerKey:key chatIdHex:chatIdHex] != OCTToxConnectionStatusNone;
+    };
+    server.relayedBlock = ^BOOL(NSString *chatIdHex, NSString *key) {
+        return [weakSelf memberHistoryConnectionOfPeerKey:key chatIdHex:chatIdHex] == OCTToxConnectionStatusTCP;
+    };
+
+    self.memberHistoryStore = store;
+    self.memberHistoryClient = client;
+    self.memberHistoryServer = server;
+}
+
+/// A packet `02 60` to `02 66` from a member, privately.
+- (void)handleNewMemberHistoryPacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    [self setupHistSyncIfNeeded];
+    const uint8_t packetId = ((const uint8_t *)data.bytes)[7];
+
+    if (packetId == kOCTNewMemberHistoryPacketRequest) {
+        [self.memberHistoryServer handleRequest:data groupNumber:groupNumber peerId:peerId];
+    }
+    else if (packetId == kOCTNewMemberHistoryPacketSetting) {
+        [self handleNewMemberHistorySettingPacket:data groupNumber:groupNumber peerId:peerId];
+    }
+    else {
+        [self.memberHistoryClient handlePacket:data groupNumber:groupNumber peerId:peerId];
+    }
+}
+
+/// A `02 66`, to the group or to us: taken from the founder alone, never for Khandaq Community (rule 6).
+- (void)handleNewMemberHistorySettingPacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    [self setupNewMemberHistoryIfNeeded];
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+
+    if (chatIdHex.length != 64 || [OCTNewMemberHistory isCommunityChatId:chatIdHex]) {
+        return;
+    }
+
+    NSError *roleError = nil;
+    OCTToxGroupRole role = [tox groupPeerRoleForGroupNumber:groupNumber peerId:peerId error:&roleError];
+    OCTNewMemberHistorySetting held = [self.memberHistoryStore heldForChatId:chatIdHex];
+    OCTNewMemberHistorySetting after = [OCTNewMemberHistory settingAfterChatId:chatIdHex
+                                                                   fromFounder:! roleError && role == OCTToxGroupRoleFounder
+                                                                          data:data
+                                                                          held:held];
+    if (after != held) {
+        [self.memberHistoryStore hold:after forChatId:chatIdHex];
+        OCTLogInfo(@"new member history: the founder of %@ says %ld", [chatIdHex substringToIndex:8], (long)after);
+    }
+}
+
+/// A peer joined: the founder who chose on this device tells it, 5 to 11 s later (rule 6), and an attempt may ask.
+- (void)memberHistoryPeerJoinedGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    [self setupNewMemberHistoryIfNeeded];
+    [self.memberHistoryClient peersChangedInGroupNumber:groupNumber];
+
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *chatIdHex = [[tox groupChatIdHexForGroupNumber:groupNumber error:nil] uppercaseString];
+    NSString *key = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil] uppercaseString];
+
+    if (chatIdHex.length != 64 || key.length != 64 || [OCTNewMemberHistory isCommunityChatId:chatIdHex]
+        || [tox groupSelfRoleForGroupNumber:groupNumber error:nil] != OCTToxGroupRoleFounder) {
+        return;
+    }
+
+    OCTNewMemberHistorySetting own = [self.memberHistoryStore ownForChatId:chatIdHex];
+
+    if (own == OCTNewMemberHistorySettingUnknown) {
+        return;
+    }
+
+    NSData *packet = [OCTNewMemberHistory settingPacketVisible:own == OCTNewMemberHistorySettingVisible];
+    NSTimeInterval delay = 5.0 + arc4random_uniform(6001) / 1000.0;
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [weakSelf sendMemberHistoryPacket:packet toPeerKey:key chatIdHex:chatIdHex];
+    });
+}
+
+/// This device joined the group (rule 8): a new member when the profile did not hold the group before the join.
+- (void)memberHistoryJoinedChatIdHex:(nullable NSString *)chatIdHex newMember:(BOOL)newMember
+{
+    if (chatIdHex.length != 64) {
+        return;
+    }
+    [self setupNewMemberHistoryIfNeeded];
+    [self.memberHistoryClient joinedChatId:chatIdHex newMember:newMember];
+}
+
+/// The members of a group as an attempt sees them: their keys, whether toxcore reaches them, whether they observe, and
+/// whether a key is one of ours, the ones we had there before included (rule 15). Main thread.
+- (NSArray<OCTNewMemberHistoryPeer *> *)memberHistoryPeersOfGroupNumber:(uint32_t)groupNumber
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    NSString *selfKey = [[tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil] uppercaseString];
+    NSMutableArray<OCTNewMemberHistoryPeer *> *peers = [NSMutableArray array];
+
+    for (NSDictionary *entry in [tox groupPeersForGroupNumber:groupNumber error:nil]) {
+        uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
+        NSString *key = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil] uppercaseString];
+
+        if (key.length != 64) {
+            continue;
+        }
+
+        BOOL own = [key isEqualToString:selfKey] || (chat && [self isOwnGroupKeyHex:key inChat:chat]);
+        BOOL online = [tox groupPeerConnectionStatusForGroupNumber:groupNumber peerId:peerId error:nil] != OCTToxConnectionStatusNone;
+        BOOL observer = [entry[@"role"] integerValue] == OCTToxGroupRoleObserver;
+        [peers addObject:[[OCTNewMemberHistoryPeer alloc] initWithKey:key observer:observer online:online own:own]];
+    }
+
+    return peers;
+}
+
+/// The rows of a group from `since` on, as a serve weighs them (rules 9 to 12), each tagged with what the serve needs to
+/// send it. On a queue of the server.
+- (NSArray<OCTNewMemberHistoryRow *> *)memberHistoryRowsOfGroupNumber:(uint32_t)groupNumber since:(uint64_t)since
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    if (! tox || ! realmManager) {
+        return @[];
+    }
+
+    NSString *selfKey = [[tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil] uppercaseString];
+    NSString *selfName = [self defaultGroupPeerName];
+
+    return [realmManager groupNewMemberHistoryRowsForGroupNumber:groupNumber
+                                                           since:(NSTimeInterval)since
+                                                  rowFromMessage:^id (OCTMessageAbstract *message) {
+        OCTNewMemberHistoryServeItem *item = [OCTNewMemberHistoryServeItem new];
+        item.messageId = message.uniqueIdentifier ?: @"";
+        item.ts = (uint64_t)MAX(0.0, message.dateInterval);
+        BOOL text = message.messageText != nil;
+        uint64_t bytes = 0;
+        BOOL hasAuthor = NO;
+        int64_t preview = -1;
+
+        if (text) {
+            OCTMessageText *messageText = message.messageText;
+            bytes = [messageText.text dataUsingEncoding:NSUTF8StringEncoding].length;
+            // As the builder of 01 02 names the author (OCTNgcGroupHistSync): the key frozen on the row, ours for a row
+            // of ours, never a text of ours under a key we had before.
+            NSString *kept = message.groupPrivatePeerPubkey;
+            NSString *author = kept.length > 0
+                ? kept
+                : (message.groupSenderPeerId == 0
+                   ? (messageText.groupSenderPubkey.length > 0 ? nil : selfKey)
+                   : [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:message.groupSenderPeerId error:nil]);
+            hasAuthor = author.length == 64 && bytes > 0;
+        }
+        else {
+            OCTMessageFile *file = message.messageFile;
+            BOOL ready = file.fileType == OCTMessageFileTypeReady && file.groupMsgIdHashHex.length == 64;
+            bytes = file.fileSize;
+            // As the builder of 01 03 names it: the key frozen at receipt, ours for a row of ours.
+            NSString *author = file.groupSenderPubkey.length > 0
+                ? file.groupSenderPubkey
+                : (message.groupSenderPeerId == 0
+                   ? selfKey
+                   : [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:message.groupSenderPeerId error:nil]);
+            hasAuthor = ready && author.length == 64;
+            item.authorKey = author.uppercaseString ?: @"";
+            item.authorName = file.groupPeerName.length > 0
+                ? file.groupPeerName
+                : (message.groupSenderPeerId == 0 && file.groupSenderPubkey.length == 0 ? selfName : @"peer");
+            item.filePath = [file filePath];
+            item.fileName = file.fileName;
+            item.fileSize = file.fileSize;
+            item.msgIdHex = file.groupMsgIdHashHex.uppercaseString;
+            if ([OCTNewMemberHistory isPhoto:file.fileName] && file.fileSize > kOCTNewMemberHistoryWholeFileMax) {
+                // Counted at its most: the preview is made when its turn comes.
+                preview = (int64_t)kOCTNewMemberHistoryPreviewMax;
+            }
+        }
+
+        return [[OCTNewMemberHistoryRow alloc] initWithTs:item.ts
+                                                     text:text
+                                                    bytes:bytes
+                                                 filename:item.fileName
+                                                  preview:preview
+                                                firstHand:! message.groupHistorySync
+                                               privateRow:message.groupPrivateMessage
+                                                  deleted:NO
+                                                  pending:message.groupPendingSend
+                                                hasAuthor:hasAuthor
+                                                      tag:item];
+    }];
+}
+
+/// A private lossless packet to the member of that key in that group, one try, on the queue of toxcore.
+- (BOOL)sendMemberHistoryPacket:(NSData *)packet toPeerKey:(NSString *)peerKey chatIdHex:(NSString *)chatIdHex
+{
+    __block BOOL sent = NO;
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+
+        if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        NSError *error = nil;
+        uint32_t peerId = [tox groupPeerIdForPublicKeyHex:peerKey groupNumber:groupNumber error:&error];
+
+        if (error) {
+            return;
+        }
+
+        sent = [tox groupSendCustomPrivatePacket:packet groupNumber:groupNumber peerId:peerId lossless:YES error:nil];
+    }];
+
+    return sent;
+}
+
+/// How toxcore reaches the member of that key in that group; None when it is not there.
+- (OCTToxConnectionStatus)memberHistoryConnectionOfPeerKey:(NSString *)peerKey chatIdHex:(NSString *)chatIdHex
+{
+    __block OCTToxConnectionStatus status = OCTToxConnectionStatusNone;
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+
+        if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        NSError *error = nil;
+        uint32_t peerId = [tox groupPeerIdForPublicKeyHex:peerKey groupNumber:groupNumber error:&error];
+
+        if (! error) {
+            status = [tox groupPeerConnectionStatusForGroupNumber:groupNumber peerId:peerId error:nil];
+        }
+    }];
+
+    return status;
+}
+
+/// The battery when a member is asked (rule 22). Main thread.
++ (OCTNewMemberHistoryBattery *)memberHistoryBattery
+{
+    OCTNewMemberHistoryBattery *battery = [OCTNewMemberHistoryBattery new];
+#if TARGET_OS_IPHONE
+    UIDevice *device = [UIDevice currentDevice];
+
+    if (! device.batteryMonitoringEnabled) {
+        device.batteryMonitoringEnabled = YES;
+    }
+
+    battery.charging = device.batteryState == UIDeviceBatteryStateCharging || device.batteryState == UIDeviceBatteryStateFull;
+    battery.percent = device.batteryLevel >= 0 ? (NSInteger)lround(device.batteryLevel * 100.0) : 100;
+#endif
+    battery.saver = [NSProcessInfo processInfo].isLowPowerModeEnabled;
+    return battery;
+}
+
+/**
+ * A row of a new member's session is read (rule 29): the chat reads up to it, unless a message that came live and is
+ * not read yet lies before it, which stays unread.
+ */
+- (void)markNewMemberHistoryRowRead:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    if (! message || message.isInvalidated || ! chat || chat.isInvalidated) {
+        return;
+    }
+
+    const NSTimeInterval date = message.dateInterval;
+
+    if (chat.lastReadDateInterval >= date) {
+        return;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSPredicate *live = [NSPredicate predicateWithFormat:
+                         @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND dateInterval <= %@ AND groupHistorySync == NO "
+                         @"AND groupSystemMessage == NO AND senderUniqueIdentifier == nil AND groupSenderPeerId != 0",
+                         chat.uniqueIdentifier, @(chat.lastReadDateInterval), @(date)];
+
+    if ([realmManager objectsWithClass:[OCTMessageAbstract class] predicate:live].count > 0) {
+        return;
+    }
+
+    [realmManager updateObject:chat withBlock:^(OCTChat *theChat) {
+        theChat.lastReadDateInterval = MAX(theChat.lastReadDateInterval, date);
+    }];
+}
+
+- (BOOL)isNewMemberHistoryVisibleInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || chat.groupChatIdHex.length != 64) {
+        return NO;
+    }
+    [self setupNewMemberHistoryIfNeeded];
+    return [self.memberHistoryStore heldForChatId:chat.groupChatIdHex] == OCTNewMemberHistorySettingVisible;
+}
+
+- (BOOL)canChooseNewMemberHistoryInChat:(OCTChat *)chat
+{
+    return chat && ! chat.isInvalidated && chat.isGroup && chat.groupNumber >= 0 && chat.groupChatIdHex.length == 64
+        && ! [OCTNewMemberHistory isCommunityChatId:chat.groupChatIdHex]
+        && [self selfRoleInChat:chat] == OCTToxGroupRoleFounder;
+}
+
+- (BOOL)setNewMemberHistoryVisible:(BOOL)visible inChat:(OCTChat *)chat error:(NSError **)error
+{
+    if (! [self canChooseNewMemberHistoryInChat:chat]) {
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupSendCustomPacketPermissions
+                                     description:@"Cannot change the history for new members"
+                                   failureReason:@"Only the founder of the group changes it"];
+        }
+        return NO;
+    }
+
+    [self setupNewMemberHistoryIfNeeded];
+    NSData *packet = [OCTNewMemberHistory settingPacketVisible:visible];
+    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    __block BOOL sent = NO;
+    __block NSError *sendError = nil;
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        sent = [tox groupSendCustomPacket:packet groupNumber:groupNumber lossless:YES error:&sendError];
+    }];
+
+    if (! sent) {
+        if (error) {
+            *error = sendError ?: [OCTTox createErrorWithCode:OCTToxErrorGroupSendCustomPacketDisconnected
+                                                  description:@"Cannot change the history for new members"
+                                                failureReason:@"The group did not take the change"];
+        }
+        return NO;
+    }
+
+    // Kept only once toxcore took it, so a founder who chose here tells every member that joins (rule 6).
+    [self.memberHistoryStore chooseVisible:visible forChatId:chat.groupChatIdHex];
+    return YES;
+}
+
+/// Whether the file with this id in this chat is a preview this device got as a new member (rule 31).
+- (BOOL)isNewMemberHistoryPreviewInChat:(OCTChat *)chat msgIdHex:(NSString *)msgIdHex
+{
+    if (! chat || chat.isInvalidated || chat.groupChatIdHex.length != 64 || msgIdHex.length == 0) {
+        return NO;
+    }
+    [self setupNewMemberHistoryIfNeeded];
+    return [self.memberHistoryStore isPreviewInChatId:chat.groupChatIdHex msgId:msgIdHex];
+}
+
+- (BOOL)isNewMemberHistoryPreview:(OCTMessageAbstract *)message
+{
+    if (! message || message.isInvalidated || message.messageFile.groupMsgIdHashHex.length == 0) {
+        return NO;
+    }
+
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:message.chatUniqueIdentifier
+                                                                                    class:[OCTChat class]];
+
+    if (! chat || chat.groupChatIdHex.length != 64) {
+        return NO;
+    }
+
+    [self setupNewMemberHistoryIfNeeded];
+    return [self.memberHistoryStore isPreviewInChatId:chat.groupChatIdHex msgId:message.messageFile.groupMsgIdHashHex];
+}
+
 - (void)setupHistSyncIfNeeded
 {
     if (self.histSync) {
@@ -7971,6 +8492,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     [self setupSignedHistoryIfNeeded];
     self.histSync.signedHistory = self.signedHistory;
 
+    // KHANDAQ (inbox #137): a new member's open session gives the rows of its server a window of its own (rule 27).
+    [self setupNewMemberHistoryIfNeeded];
+    self.histSync.sessionWindow = self.memberHistoryClient;
+
     self.histSync.incomingFileNamesInUseBlock = ^NSSet<NSString *> *(uint32_t groupNumber) {
         __strong typeof(weakSelf) self = weakSelf;
 
@@ -8142,7 +8667,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // (a file sent again after a restart, which the transfer no longer remembers; a re-served copy of our own file)
     // added a second, loading row that no completion finished. The test that row is finished is asked of the
     // manager's Realm here; the rest of the lookup stays as it was.
-    if ([realmManager groupIncomingFileIsReadyInChat:chat msgIdHash:msgIdHex senderPubkey:senderPublicKeyHex]) {
+    // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): a full picture with the id of a preview this device
+    // got as a new member takes its place: the preview's row takes the transfer, as a resumed one does.
+    const BOOL replacesPreview = [self isNewMemberHistoryPreviewInChat:chat msgIdHex:msgIdHex];
+
+    if (! replacesPreview && [realmManager groupIncomingFileIsReadyInChat:chat msgIdHash:msgIdHex senderPubkey:senderPublicKeyHex]) {
         OCTLogInfo(@"NGC group file %@ of group %u: BEGIN from peer %u, its message is Ready here: no new row",
                    [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
                    groupNumber, peerId);
@@ -8163,7 +8692,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                               chat:chat];
 
     if (existing) {
-        if (existing.messageFile.fileType == OCTMessageFileTypeReady) {
+        if (existing.messageFile.fileType == OCTMessageFileTypeReady && ! replacesPreview) {
             // A finished row is never re-opened. This is also what absorbs a re-served copy of our OWN
             // file (#170): our row is Ready as soon as the upload succeeded, so the own-outgoing guard
             // below is never reached for it and no duplicate is created.
@@ -8190,6 +8719,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
     if (existing) {
         NSString *fileUTI = [self fileUTIFromFileName:fileName];
+
+        if (replacesPreview) {
+            NSString *previewPath = [existing.messageFile filePath];
+            if (previewPath.length > 0 && ! [previewPath isEqualToString:filePath]) {
+                [[NSFileManager defaultManager] removeItemAtPath:previewPath error:nil];
+            }
+            [self.memberHistoryStore markPreview:NO inChatId:chat.groupChatIdHex msgId:msgIdHex];
+            OCTLogInfo(@"NGC group file %@ of group %u: the full picture takes the place of its preview",
+                       [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString], groupNumber);
+        }
 
         [realmManager updateObject:existing.messageFile withBlock:^(OCTMessageFile *file) {
             file.fileName = fileName;

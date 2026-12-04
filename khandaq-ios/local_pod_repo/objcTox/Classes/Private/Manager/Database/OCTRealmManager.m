@@ -1880,6 +1880,85 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return packets;
 }
 
+- (NSArray *)groupNewMemberHistoryRowsForGroupNumber:(uint32_t)groupNumber
+                                               since:(NSTimeInterval)since
+                                      rowFromMessage:(id _Nullable (^)(OCTMessageAbstract *message))rowBlock
+{
+    NSParameterAssert(rowBlock);
+
+    NSMutableArray *rows = [NSMutableArray new];
+
+    dispatch_sync(self.queue, ^{
+        OCTChat *chat = [[OCTChat objectsInRealm:self.realm where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+
+        if (! chat) {
+            return;
+        }
+
+        NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                  @"chatUniqueIdentifier == %@ AND dateInterval >= %@ AND groupSystemMessage == NO AND "
+                                  @"(messageText != nil OR messageFile != nil)",
+                                  chat.uniqueIdentifier, @(since)];
+        RLMResults *sorted = [[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
+                              sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
+
+        for (OCTMessageAbstract *message in sorted) {
+            id row = rowBlock(message);
+
+            if (row) {
+                [rows addObject:row];
+            }
+        }
+    });
+
+    return rows;
+}
+
+- (NSTimeInterval)oldestFirstHandGroupMessageDateForGroupNumber:(uint32_t)groupNumber
+{
+    __block NSTimeInterval oldest = 0;
+
+    dispatch_sync(self.queue, ^{
+        OCTChat *chat = [[OCTChat objectsInRealm:self.realm where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+
+        if (! chat) {
+            return;
+        }
+
+        NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                  @"chatUniqueIdentifier == %@ AND groupHistorySync == NO AND groupSystemMessage == NO AND "
+                                  @"groupPrivateMessage == NO AND (messageText != nil OR messageFile != nil)",
+                                  chat.uniqueIdentifier];
+        OCTMessageAbstract *first = [[[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
+                                      sortedResultsUsingKeyPath:@"dateInterval" ascending:YES] firstObject];
+        oldest = first ? MAX(0, first.dateInterval) : 0;
+    });
+
+    return oldest;
+}
+
+- (NSArray<NSData *> *)groupHistoryPacketsForMessageWithUniqueIdentifier:(NSString *)uniqueIdentifier
+                                                       packetsFromMessage:(NSArray<NSData *> *(^)(OCTMessageAbstract *message))packetsBlock
+{
+    NSParameterAssert(packetsBlock);
+
+    __block NSArray<NSData *> *packets = @[];
+
+    if (uniqueIdentifier.length == 0) {
+        return packets;
+    }
+
+    dispatch_sync(self.queue, ^{
+        OCTMessageAbstract *message = [OCTMessageAbstract objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
+
+        if (message && ! message.isInvalidated) {
+            packets = packetsBlock(message) ?: @[];
+        }
+    });
+
+    return packets;
+}
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId
                               peerId:(uint32_t)peerId

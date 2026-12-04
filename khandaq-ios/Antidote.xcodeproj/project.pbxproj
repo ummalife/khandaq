@@ -554,6 +554,10 @@
 		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
 		KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */; };
+		KQNMH137000000000000001 /* NewMemberHistoryVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */; };
+		KQNMH137000000000000003 /* NewMemberHistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */; };
+		KQNMH137000000000000005 /* NewMemberHistorySessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000006 /* NewMemberHistorySessionTests.swift */; };
+		KQNMH137000000000000007 /* NewMemberHistoryServeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000008 /* NewMemberHistoryServeTests.swift */; };
 		KQNAMS02120000000000001 /* AirNamesIsolatedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNAMS02120000000000002 /* AirNamesIsolatedTests.swift */; };
 		KQVOIC02120000000000001 /* AirVoiceHoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVOIC02120000000000002 /* AirVoiceHoldTests.swift */; };
 		KHREPLY031A1B2C3D4E5F601 /* MessageReplyHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY001A1B2C3D4E5F601 /* MessageReplyHelper.swift */; };
@@ -1202,6 +1206,10 @@
 		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
 		KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupMemberVectorsTests.swift; sourceTree = "<group>"; };
+		KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistoryVectorTests.swift; sourceTree = "<group>"; };
+		KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistoryStoreTests.swift; sourceTree = "<group>"; };
+		KQNMH137000000000000006 /* NewMemberHistorySessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistorySessionTests.swift; sourceTree = "<group>"; };
+		KQNMH137000000000000008 /* NewMemberHistoryServeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistoryServeTests.swift; sourceTree = "<group>"; };
 		KQNAMS02120000000000002 /* AirNamesIsolatedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirNamesIsolatedTests.swift; sourceTree = "<group>"; };
 		KQVOIC02120000000000002 /* AirVoiceHoldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirVoiceHoldTests.swift; sourceTree = "<group>"; };
 		KHSHREXT002A1B2C3D4E5F6 /* shareextension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = shareextension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1597,6 +1605,10 @@
 				KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */,
 				KQHEADS02120000000000008 /* ForwardVectorsTests.swift */,
 				KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */,
+				KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */,
+				KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */,
+				KQNMH137000000000000006 /* NewMemberHistorySessionTests.swift */,
+				KQNMH137000000000000008 /* NewMemberHistoryServeTests.swift */,
 				KQNAMS02120000000000002 /* AirNamesIsolatedTests.swift */,
 				KQVOIC02120000000000002 /* AirVoiceHoldTests.swift */,
 				11F83BD31CAFB0F30074FE11 /* AntidoteTests-Bridging-Header.h */,
@@ -2880,6 +2892,10 @@
 				KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */,
 				KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */,
 				KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */,
+				KQNMH137000000000000001 /* NewMemberHistoryVectorTests.swift in Sources */,
+				KQNMH137000000000000003 /* NewMemberHistoryStoreTests.swift in Sources */,
+				KQNMH137000000000000005 /* NewMemberHistorySessionTests.swift in Sources */,
+				KQNMH137000000000000007 /* NewMemberHistoryServeTests.swift in Sources */,
 				KQNAMS02120000000000001 /* AirNamesIsolatedTests.swift in Sources */,
 				KQVOIC02120000000000001 /* AirVoiceHoldTests.swift in Sources */,
 				113F031F1CAFE2130009ABE1 /* ChatOutgoingCallCellSnapshotTest.swift in Sources */,

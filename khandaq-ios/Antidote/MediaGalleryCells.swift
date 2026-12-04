@@ -153,6 +153,10 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
         isVideoCell = item.isVideo
         videoURL = item.url
         unavailableLabel.isHidden = true
+        // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): VoiceOver says a preview is one.
+        imageView.isAccessibilityElement = item.previewOnlyNote != nil
+        imageView.accessibilityLabel = item.previewOnlyNote
+        imageView.accessibilityTraits = item.previewOnlyNote != nil ? UIAccessibilityTraitImage : UIAccessibilityTraitNone
         if item.isVideo {
             let frame = Self.videoFrame(for: item.url)
             imageView.image = frame

@@ -30,6 +30,12 @@ final class GroupInfoController: AirScrollController {
     private var voiceRows: [AirChoiceRow] = []
     private let joinFailure = AirKit.note("")
     private let writeFailure = AirKit.note("")
+    /// KHANDAQ (inbox #137): History for new members, the founder's alone (AirNewMemberHistory).
+    private var canChooseHistory = false
+    private var historyVisible = false
+    private var historyRows: [AirChoiceRow] = []
+    private let historyNote = AirKit.note("")
+    private let historyFailure = AirKit.note("")
     private var privacyToken: RLMNotificationToken?
 
     init(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
@@ -51,7 +57,7 @@ final class GroupInfoController: AirScrollController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.group.settings"
-        for failure in [joinFailure, writeFailure] {
+        for failure in [joinFailure, writeFailure, historyFailure] {
             failure.textColor = KQColor.danger
             failure.isHidden = true
         }
@@ -127,6 +133,8 @@ final class GroupInfoController: AirScrollController {
         if peerLimit < 1 {
             peerLimit = kOCTDefaultGroupPeerLimit
         }
+        canChooseHistory = submanagerGroups.canChooseNewMemberHistory(in: chat)
+        historyVisible = submanagerGroups.isNewMemberHistoryVisible(in: chat)
     }
 
     // MARK: Building
@@ -135,6 +143,7 @@ final class GroupInfoController: AirScrollController {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         joinFailure.isHidden = true
         writeFailure.isHidden = true
+        historyFailure.isHidden = true
 
         // Your name here, then the group's.
         let nameRow = AirSettingRow(title: String(localized: "air_group_settings_self_name"),
@@ -224,6 +233,23 @@ final class GroupInfoController: AirScrollController {
             addSection(String(localized: "air_group_settings_write"), rows: [row],
                        note: String(localized: "air_group_settings_founder_only"))
         }
+
+        // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 1): History for new members, offered to the
+        // founder alone and never for Khandaq Community; the note under the choices is the one of the value shown.
+        historyRows = []
+        if canChooseHistory {
+            historyRows = [true, false].map { visible in
+                let row = AirChoiceRow(title: AirNewMemberHistory.choiceTitle(visible: visible))
+                row.accessibilityIdentifier = visible ? "air.group.settings.history.visible" : "air.group.settings.history.hidden"
+                row.addTarget(self, action: #selector(historyTapped(_:)), for: .touchUpInside)
+                return row
+            }
+            let history = addSection(AirNewMemberHistory.title, rows: historyRows)
+            historyNote.accessibilityIdentifier = "air.group.settings.history.note"
+            history.addArrangedSubview(historyNote)
+            history.addArrangedSubview(historyFailure)
+            updateChoices()
+        }
     }
 
     private func updateChoices() {
@@ -233,6 +259,10 @@ final class GroupInfoController: AirScrollController {
         for (row, state) in zip(voiceRows, [OCTToxGroupVoiceState.all, .moderator, .founder]) {
             row.isSelected = state == voice
         }
+        for (row, visible) in zip(historyRows, [true, false]) {
+            row.isSelected = visible == historyVisible
+        }
+        historyNote.text = AirNewMemberHistory.note(visible: historyVisible, publicGroup: privacy == .openById)
     }
 
     // MARK: Changes on this screen
@@ -274,6 +304,27 @@ final class GroupInfoController: AirScrollController {
         }
         catch let error as NSError {
             show(errorAlert(for: .setGroupVoice, error: error), in: writeFailure)
+        }
+    }
+
+    @objc private func historyTapped(_ row: AirChoiceRow) {
+        guard let index = historyRows.firstIndex(where: { $0 === row }) else {
+            return
+        }
+        let visible = index == 0
+        guard visible != historyVisible else {
+            return
+        }
+        do {
+            try submanagerGroups.setNewMemberHistoryVisible(visible, in: chat)
+            historyVisible = visible
+            updateChoices()
+            historyFailure.isHidden = true
+            saved()
+        }
+        catch {
+            // toxcore must be connected for the change, as for the other settings (GROUP-SETTINGS.md rule 3).
+            show(nil, in: historyFailure)
         }
     }
 
@@ -337,6 +388,38 @@ final class GroupInfoController: AirScrollController {
             AirToast.show(words, in: self.navigationController?.view ?? self.view)
         }
         navigationController?.pushViewController(controller, animated: true)
+    }
+}
+
+/// KHANDAQ (inbox #137): the words of the founder's choice History for new members (docs/DESIGN-history-new-members.md,
+/// section 6). The numbers of the visible note are those of the contract, held to objcTox's by a test, in the digits
+/// of the app's language.
+enum AirNewMemberHistory {
+    /// The most messages a new member gets.
+    static let mostMessages = 500
+    /// The days they come from.
+    static let days = 7
+
+    static var title: String {
+        return String(localized: "air_group_settings_history")
+    }
+
+    static func choiceTitle(visible: Bool) -> String {
+        return String(localized: visible ? "air_group_settings_history_visible" : "air_group_settings_history_hidden")
+    }
+
+    /// The note under the choices, of the value shown: a public group keeps the 2 hours of today when Hidden.
+    static func note(visible: Bool, publicGroup: Bool) -> String {
+        if visible {
+            return String(localized: "air_group_settings_history_visible_note", mostMessages, days)
+        }
+        return String(localized: publicGroup ? "air_group_settings_history_hidden_note_public"
+                                             : "air_group_settings_history_hidden_note_private")
+    }
+
+    /// What a picture a new member got as a preview says, on its bubble and in the viewer (rule 31).
+    static var previewOnly: String {
+        return String(localized: "air_history_preview_only")
     }
 }
 

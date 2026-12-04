@@ -26,6 +26,9 @@ struct MediaAlbumTileModel {
     var showsOnTap = false
     var retryHandle: (() -> Void)?
     var openHandle: (() -> Void)?
+    /// KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): what a picture a new member got as a preview
+    /// says to VoiceOver; nil for any other.
+    var previewOnlyNote: String?
 
     /// An empty cell, of the same size as an item.
     static let empty = MediaAlbumTileModel()
@@ -47,6 +50,7 @@ struct MediaAlbumTileModel {
         self.showsOnTap = model.showsOnTap
         self.retryHandle = model.retryHandle
         self.openHandle = model.openHandle
+        self.previewOnlyNote = model.previewOnlyNote
     }
 
     init() {}
@@ -434,7 +438,8 @@ final class MediaAlbumTileView: UIControl {
             default:
                 note = nil
         }
-        accessibilityValue = note
+        let spoken = [note, model.isEmpty ? nil : model.previewOnlyNote].compactMap { $0 }
+        accessibilityValue = spoken.isEmpty ? nil : spoken.joined(separator: ", ")
         accessibilityTraits = model.isEmpty ? UIAccessibilityTraitNone : UIAccessibilityTraitButton
         // Its mark of Send again may stand under the line of the album; VoiceOver offers it all the same.
         if model.state == .cancelled, model.retryHandle != nil {

@@ -1779,6 +1779,9 @@ private extension ChatGroupController {
         // row sizes itself once; the bar starts where the transfer is.
         model.previewSize = inlinePreviewSize(for: message)
         model.transferProgress = messageFile.groupTransferProgress
+        // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): a picture this device got as a preview when it
+        // joined the group says so to VoiceOver.
+        model.previewOnlyNote = submanagerGroups?.isNewMemberHistoryPreview(message) == true ? AirNewMemberHistory.previewOnly : nil
 
         // Telegram-style merged caption (the text message sent right after this file).
         if messageSearchQuery.isEmpty {
@@ -1942,7 +1945,10 @@ private extension ChatGroupController {
         let qlDataSource = FilePreviewControllerDataSource(chat: chat,
                                                           submanagerObjects: submanagerObjects,
                                                           excludingMessageIds: KhandaqCommunity.heldMessageIds(in: chat, objects: submanagerObjects),
-                                                          albums: albumLog)
+                                                          albums: albumLog,
+                                                          previewOnly: { [weak self] in
+                                                              self?.submanagerGroups?.isNewMemberHistoryPreview($0) == true
+                                                          })
         guard let index = qlDataSource.indexOfMessage(message), index >= 0 else {
             return
         }

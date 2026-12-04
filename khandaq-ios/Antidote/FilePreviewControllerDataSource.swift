@@ -36,6 +36,8 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
         let date: TimeInterval
         /// KHANDAQ (media albums): its place in its album.
         var album: GalleryAlbumPlace? = nil
+        /// KHANDAQ (inbox #137): a picture this device got as a preview when it joined the group.
+        var previewOnly = false
     }
 
     private let entries: [Entry]
@@ -44,8 +46,9 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
     /// `excludingMessageIds`: entries whose files are not to be shown, as those of Khandaq Community that wait
     /// for Accept (KhandaqCommunity.heldMessageIds). `albums`: the albums of the conversation, whose items the viewer
     /// shows one after another in their order, and whose copies it leaves out (DESIGN-media-albums.md 5.5).
+    /// `previewOnly` (inbox #137): whether a message is a picture a new member got as a preview, which the viewer says.
     init(chat: OCTChat, submanagerObjects: OCTSubmanagerObjects, excludingMessageIds: [String] = [],
-         albums: MediaAlbumLog = .empty) {
+         albums: MediaAlbumLog = .empty, previewOnly: (OCTMessageAbstract) -> Bool = { _ in false }) {
         var subpredicates: [NSPredicate] = [
             NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", chat.uniqueIdentifier),
 
@@ -86,7 +89,8 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
                                  isVideo: isVideo,
                                  isMedia: isMedia,
                                  isOutgoing: message.isOutgoing(),
-                                 date: message.dateInterval))
+                                 date: message.dateInterval,
+                                 previewOnly: !isVideo && isMedia && previewOnly(message)))
         }
         self.entries = albums.isEmpty ? entries : FilePreviewControllerDataSource.gathered(entries, albums: albums)
         self.friendName = (chat.friends.lastObject() as? OCTFriend)?.displayName ?? ""
@@ -168,7 +172,8 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
                         // KHANDAQ (names, docs/NAMES.md §8): our own name cleaned as the contact's is, whoever opens the viewer.
                         senderName: entry.isOutgoing ? NameDisplay.clean(myName) : friendName,
                         date: Date(timeIntervalSince1970: entry.date),
-                        album: entry.album)
+                        album: entry.album,
+                        previewOnlyNote: entry.previewOnly ? AirNewMemberHistory.previewOnly : nil)
         }
     }
 }

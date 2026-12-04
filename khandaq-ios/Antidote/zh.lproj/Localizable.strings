@@ -1619,6 +1619,14 @@
 "air_group_voice_all_note" = "除旁观者外的所有人。";
 "air_group_settings_founder_only" = "此项由群组创建者更改。";
 "air_group_settings_saved" = "已保存";
+/* KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 6): the founder's choice History for new members, and a picture a new member got as a preview. %1$d is the most messages (500), %2$d the days (7). */
+"air_group_settings_history" = "新成员的历史消息";
+"air_group_settings_history_visible" = "可见";
+"air_group_settings_history_hidden" = "隐藏";
+"air_group_settings_history_visible_note" = "新成员可从在线成员处获取最近 %2$d 天内最多 %1$d 条消息。";
+"air_group_settings_history_hidden_note_public" = "新成员只能获取大约最近 2 小时的消息。";
+"air_group_settings_history_hidden_note_private" = "新成员无法获取之前的消息。";
+"air_history_preview_only" = "仅预览：此图片在您加入前发送。";
 "air_group_password_remove" = "移除密码";
 "air_group_password_removed" = "密码已移除";
 "air_group_name_empty" = "名字不能为空。";

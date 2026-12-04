@@ -794,7 +794,12 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     uint32_t messageId = ((uint32_t)bytes[8] << 24) | ((uint32_t)bytes[9] << 16) | ((uint32_t)bytes[10] << 8) | (uint32_t)bytes[11];
     uint32_t timestamp = ((uint32_t)bytes[44] << 24) | ((uint32_t)bytes[45] << 16) | ((uint32_t)bytes[46] << 8) | (uint32_t)bytes[47];
 
-    if (! [self isTimestampValid:timestamp]) {
+    // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 27): from the server of a new member's open session,
+    // the session's window in place of the 200 minutes; any other row keeps them.
+    const OCTNewMemberHistoryAccept window = [self sessionWindowForGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
+    const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
+
+    if (window == OCTNewMemberHistoryAcceptDrop || (! sessionRow && ! [self isTimestampValid:timestamp])) {
         return;
     }
 
@@ -906,19 +911,33 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         return;
     }
 
-    if (! [self budgetFitsGroupNumber:groupNumber addingBytes:text.length]) {
+    // KHANDAQ (inbox #137, rule 30): a row of a session is bounded by its session, not by the budget of the run.
+    if (sessionRow ? ! [self.sessionWindow sessionWindowFitsInGroupNumber:groupNumber bytes:textData.length]
+                   : ! [self budgetFitsGroupNumber:groupNumber addingBytes:text.length]) {
         return;
     }
 
-    self.insertSyncedMessageBlock(chat,
-                                  text,
-                                  OCTToxMessageTypeNormal,
-                                  senderPeerId,
-                                  peerName,
-                                  senderPubkeyHex,
-                                  messageId,
-                                  (NSTimeInterval)timestamp);
-    [self budgetRecordGroupNumber:groupNumber bytes:text.length];
+    OCTMessageAbstract *storedText = self.insertSyncedMessageBlock(chat,
+                                                                   text,
+                                                                   OCTToxMessageTypeNormal,
+                                                                   senderPeerId,
+                                                                   peerName,
+                                                                   senderPubkeyHex,
+                                                                   messageId,
+                                                                   (NSTimeInterval)timestamp);
+    if (sessionRow) {
+        if (storedText) {
+            [self.sessionWindow sessionWindowStored:storedText
+                                             inChat:chat
+                                        groupNumber:groupNumber
+                                             peerId:peerId
+                                          timestamp:timestamp
+                                              bytes:textData.length];
+        }
+    }
+    else {
+        [self budgetRecordGroupNumber:groupNumber bytes:text.length];
+    }
 
     // KHANDAQ (inbox #88): asked of the row just stored, so it keeps its author's name when the gate would decide
     // otherwise later: it asks again on every draw, and a key learned after this copy came turns Legacy into Reject.
@@ -926,7 +945,8 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         self.authorRelayedTextBlock(chat, messageId, text, senderPubkeyHex);
     }
 
-    if (senderPeerId > 0 && ! unproved) {
+    // KHANDAQ (inbox #137, rule 29): a row of a session sends no receipt to anyone.
+    if (senderPeerId > 0 && ! unproved && ! sessionRow) {
         [self sendDeliveryReceiptWithGroupNumber:groupNumber peerId:senderPeerId messageId:messageId];
     }
 }
@@ -942,9 +962,87 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     const uint8_t *bytes = data.bytes;
     NSString *msgIdHashHex = [[OCTTox binToHexString:(uint8_t *)(bytes + 8) length:32] uppercaseString];
     NSString *senderPubkeyHex = [[OCTTox binToHexString:(uint8_t *)(bytes + 40) length:32] uppercaseString];
+    uint32_t timestamp = ((uint32_t)bytes[72] << 24) | ((uint32_t)bytes[73] << 16) | ((uint32_t)bytes[74] << 8) | (uint32_t)bytes[75];
 
-    if ([self isSelfPubkeyHex:senderPubkeyHex groupNumber:groupNumber]) {
+    // KHANDAQ (inbox #137, rule 27): the window of a new member's open session, as for a text record.
+    const OCTNewMemberHistoryAccept window = [self sessionWindowForGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
+    const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
+
+    if (window == OCTNewMemberHistoryAcceptDrop || (! sessionRow && ! [self isTimestampValid:timestamp])) {
         return;
+    }
+
+    NSString *peerName = [self peerNameFromBytes:bytes + 76 length:kOCTNgcHistMaxPeerNameBytes];
+    NSString *fileName = [self peerNameFromBytes:bytes + 101 length:kOCTNgcHistMaxFilenameBytes];
+
+    if ([fileName isEqualToString:@"peer"]) {
+        fileName = @"file";
+    }
+
+    NSData *fileData = [data subdataWithRange:NSMakeRange(kOCTNgcHistSyncFileHeader, data.length - kOCTNgcHistSyncFileHeader)];
+
+    if (fileData.length == 0 || fileData.length > kOCTNgcHistMaxFilePayload) {
+        return;
+    }
+
+    [self storeSyncedFileWithGroupNumber:groupNumber
+                                  peerId:peerId
+                         senderPubkeyHex:senderPubkeyHex
+                               timestamp:timestamp
+                                peerName:peerName
+                                fileName:fileName
+                            msgIdHashHex:msgIdHashHex
+                                fileData:fileData
+                              sessionRow:sessionRow];
+}
+
+- (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
+                                                            peerId:(uint32_t)peerId
+                                                   senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                         timestamp:(uint64_t)timestamp
+                                                          peerName:(nullable NSString *)peerName
+                                                          fileName:(NSString *)fileName
+                                                      msgIdHashHex:(NSString *)msgIdHashHex
+                                                          fileData:(NSData *)fileData
+{
+    if (senderPubkeyHex.length != 64 || msgIdHashHex.length != 64 || fileName.length == 0 || fileData.length == 0) {
+        return nil;
+    }
+
+    // The name as a field of `01 03` reads (peerNameFromBytes): a letter cut at the end of the field dropped, "peer" for
+    // none.
+    NSString *name = peerName ?: @"";
+    while ([name hasSuffix:@"\uFFFD"]) {
+        name = [name substringToIndex:name.length - 1];
+    }
+
+    return [self storeSyncedFileWithGroupNumber:groupNumber
+                                         peerId:peerId
+                                senderPubkeyHex:senderPubkeyHex.uppercaseString
+                                      timestamp:timestamp
+                                       peerName:name.length > 0 ? name : @"peer"
+                                       fileName:fileName
+                                   msgIdHashHex:msgIdHashHex.uppercaseString
+                                       fileData:fileData
+                                     sessionRow:YES];
+}
+
+/**
+ * A file record of the history, whole: stored as relayed under its author, once. `sessionRow` (inbox #137): a row of a
+ * new member's open session, bounded by its session, not by the budget of the run, and read once it is stored.
+ */
+- (nullable OCTMessageAbstract *)storeSyncedFileWithGroupNumber:(uint32_t)groupNumber
+                                                         peerId:(uint32_t)peerId
+                                                senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                      timestamp:(uint64_t)timestamp
+                                                       peerName:(NSString *)peerName
+                                                       fileName:(NSString *)fileName
+                                                   msgIdHashHex:(NSString *)msgIdHashHex
+                                                       fileData:(NSData *)fileData
+                                                     sessionRow:(BOOL)sessionRow
+{
+    if ([self isSelfPubkeyHex:senderPubkeyHex groupNumber:groupNumber]) {
+        return nil;
     }
 
     // KHANDAQ (audit round 3, F-03): the anti-downgrade gate, which guarded only the TEXT half.
@@ -978,48 +1076,30 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         }
     }
 
-    uint32_t timestamp = ((uint32_t)bytes[72] << 24) | ((uint32_t)bytes[73] << 16) | ((uint32_t)bytes[74] << 8) | (uint32_t)bytes[75];
-
-    if (! [self isTimestampValid:timestamp]) {
-        return;
-    }
-
-    NSString *peerName = [self peerNameFromBytes:bytes + 76 length:kOCTNgcHistMaxPeerNameBytes];
-    NSString *fileName = [self peerNameFromBytes:bytes + 101 length:kOCTNgcHistMaxFilenameBytes];
-
-    if ([fileName isEqualToString:@"peer"]) {
-        fileName = @"file";
-    }
-
-    NSData *fileData = [data subdataWithRange:NSMakeRange(kOCTNgcHistSyncFileHeader, data.length - kOCTNgcHistSyncFileHeader)];
-
-    if (fileData.length == 0 || fileData.length > kOCTNgcHistMaxFilePayload) {
-        return;
-    }
-
     OCTChat *chat = self.chatForGroupBlock(groupNumber, YES);
 
     if (! chat) {
-        return;
+        return nil;
     }
 
     if (self.fileExistsBlock(chat, msgIdHashHex)) {
         if (self.fileSyncConfirmationBlock) {
             self.fileSyncConfirmationBlock(chat, msgIdHashHex, peerId);
         }
-        return;
+        return nil;
     }
 
     NSString *directory = self.incomingFilesDirectoryBlock(groupNumber);
 
     if (directory.length == 0) {
-        return;
+        return nil;
     }
 
     // Before the write, not after: the disk cost is the point of the budget, and a file written and
     // then rejected has already been paid for.
-    if (! [self budgetFitsGroupNumber:groupNumber addingBytes:fileData.length]) {
-        return;
+    if (sessionRow ? ! [self.sessionWindow sessionWindowFitsInGroupNumber:groupNumber bytes:fileData.length]
+                   : ! [self budgetFitsGroupNumber:groupNumber addingBytes:fileData.length]) {
+        return nil;
     }
 
     // KHANDAQ (0.2.57): never a hidden name, never the name of a file a message of the group still names.
@@ -1027,14 +1107,14 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     NSString *filePath = [OCTFileTools createNewGroupFilePathInDirectory:directory fileName:fileName namesInUse:namesInUse];
 
     if (! [fileData writeToFile:filePath atomically:YES]) {
-        return;
+        return nil;
     }
 
     uint32_t senderPeerId = self.peerIdForPublicKeyBlock(groupNumber, senderPubkeyHex);
 
     if (senderPeerId > 0 && self.isBlockedPeerBlock(groupNumber, senderPeerId)) {
         [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
-        return;
+        return nil;
     }
 
     NSString *fileUTI = self.fileUTIBlock(fileName);
@@ -1049,7 +1129,19 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
                                                             senderPubkeyHex,
                                                             msgIdHashHex,
                                                             (NSTimeInterval)timestamp);
-    [self budgetRecordGroupNumber:groupNumber bytes:fileData.length];
+    if (sessionRow) {
+        if (stored) {
+            [self.sessionWindow sessionWindowStored:stored
+                                             inChat:chat
+                                        groupNumber:groupNumber
+                                             peerId:peerId
+                                          timestamp:timestamp
+                                              bytes:fileData.length];
+        }
+    }
+    else {
+        [self budgetRecordGroupNumber:groupNumber bytes:fileData.length];
+    }
 
     // KHANDAQ (inbox #88, K-01): the row the author's own peer served names its author, as on Android, where the file
     // gate above withholds the name of a member who signs from every other copy. An author not in the group (0)
@@ -1057,6 +1149,19 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     if (stored && senderPeerId > 0 && senderPeerId == peerId && self.authorRelayedFileBlock) {
         self.authorRelayedFileBlock(chat, stored);
     }
+
+    return stored;
+}
+
+/// KHANDAQ (inbox #137): what the open session of the group says of a row from `peerId`; Today without one.
+- (OCTNewMemberHistoryAccept)sessionWindowForGroupNumber:(uint32_t)groupNumber
+                                                    peerId:(uint32_t)peerId
+                                                 timestamp:(uint64_t)timestamp
+{
+    id<OCTNgcGroupHistSyncSessionWindow> window = self.sessionWindow;
+
+    return window ? [window sessionWindowAcceptInGroupNumber:groupNumber peerId:peerId timestamp:timestamp]
+                  : OCTNewMemberHistoryAcceptToday;
 }
 
 - (void)handleIncomingDeliveryReceiptWithGroupNumber:(uint32_t)groupNumber

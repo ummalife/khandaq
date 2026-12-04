@@ -496,4 +496,25 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  */
 - (nonnull NSSet<NSString *> *)incomingGroupFilePathsInProgress;
 
+/**
+ * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 1): whether the founder of this group lets a new member
+ * get up to 500 messages of the last 7 days from a member online (Visible). Khandaq Community always does; a group whose
+ * founder this device never heard says Hidden (rule 3).
+ */
+- (BOOL)isNewMemberHistoryVisibleInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(isNewMemberHistoryVisible(in:));
+
+/// KHANDAQ (inbox #137): whether this device may choose it: the founder's, never Khandaq Community's (rules 2 and 4).
+- (BOOL)canChooseNewMemberHistoryInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(canChooseNewMemberHistory(in:));
+
+/**
+ * KHANDAQ (inbox #137, rule 6): the founder chooses. The choice goes to the group (`02 66`) and is kept on this device,
+ * which tells it to every member that joins from then on; NO, and nothing kept, when toxcore did not take it (the group
+ * is not connected) or this device is not the founder.
+ */
+- (BOOL)setNewMemberHistoryVisible:(BOOL)visible inChat:(nonnull OCTChat *)chat error:(NSError *_Nullable *_Nullable)error
+    NS_SWIFT_NAME(setNewMemberHistoryVisible(_:in:));
+
+/// KHANDAQ (inbox #137, rule 31): whether `message` is a picture this device got as a preview when it joined the group.
+- (BOOL)isNewMemberHistoryPreview:(nonnull OCTMessageAbstract *)message NS_SWIFT_NAME(isNewMemberHistoryPreview(_:));
+
 @end

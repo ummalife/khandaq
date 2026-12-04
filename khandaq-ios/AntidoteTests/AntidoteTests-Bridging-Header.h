@@ -140,6 +140,29 @@
                                                         inChat:(nonnull OCTChat *)chat;
 @end
 
+// 04.12.2026 (inbox #137, docs/DESIGN-history-new-members.md): the history for new members as objcTox has it: its rules
+// and packets, what the profile keeps of it and the server, from their own headers (Foundation only); and the window of a
+// new member's session the history sync asks, declared here as the sync below is.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistory.h"
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryStore.h"
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryServer.h"
+
+@protocol OCTNgcGroupHistSyncSessionWindow <NSObject>
+- (OCTNewMemberHistoryAccept)sessionWindowAcceptInGroupNumber:(uint32_t)groupNumber
+                                                       peerId:(uint32_t)peerId
+                                                    timestamp:(uint64_t)timestamp
+    NS_SWIFT_NAME(sessionWindowAccept(inGroupNumber:peerId:timestamp:));
+- (BOOL)sessionWindowFitsInGroupNumber:(uint32_t)groupNumber bytes:(uint64_t)bytes
+    NS_SWIFT_NAME(sessionWindowFits(inGroupNumber:bytes:));
+- (void)sessionWindowStored:(nonnull OCTMessageAbstract *)message
+                     inChat:(nonnull OCTChat *)chat
+                groupNumber:(uint32_t)groupNumber
+                     peerId:(uint32_t)peerId
+                  timestamp:(uint64_t)timestamp
+                      bytes:(uint64_t)bytes
+    NS_SWIFT_NAME(sessionWindowStored(_:in:groupNumber:peerId:timestamp:bytes:));
+@end
+
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which
 // refuses a private message as the queries above do. objcTox is unchanged by these declarations.
 @interface OCTNgcGroupHistSync : NSObject
@@ -173,6 +196,8 @@
 @property (nonatomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber, NSString *_Nullable publicKeyHex);
 @property (nonatomic, copy, nullable) BOOL (^isBlockedPeerBlock)(uint32_t groupNumber, uint32_t peerId);
 @property (nonatomic, copy, nullable) void (^deliveryReceiptBlock)(OCTChat *_Nullable chat, uint32_t messageId, uint32_t peerId);
+// 04.12.2026 (inbox #137): the window of a new member's open session, kept weakly.
+@property (nonatomic, weak, nullable) id<OCTNgcGroupHistSyncSessionWindow> sessionWindow;
 @end
 
 // 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group
@@ -563,6 +588,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 // Tester 21.11 (8256/8261): the history sync as the submanager sets it up, with its dedup and its store.
 @property (nonatomic, strong) OCTNgcGroupHistSync *histSync;
 - (void)setupHistSyncIfNeeded;
+// 04.12.2026 (inbox #137): a row of a new member's session is read, unless a message that came live lies before it.
+- (void)markNewMemberHistoryRowRead:(nonnull OCTMessageAbstract *)message inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(markNewMemberHistoryRowRead(_:in:));
 // 28.11.2026: the reply a group file was sent as (0x45).
 - (BOOL)handleIncomingGroupFileReplyPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 // 29.11.2026 (inbox #70, DESIGN-group-invite-members.md §2): the receipt of a packet 162 once OCTTox has checked its bytes,

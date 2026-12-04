@@ -23,7 +23,8 @@
 // review): and through a form that edits and takes pasted pictures as the chats do. KHANDAQ
 // (sounds, 29.11.2026): a Send says once that the person sent. KHANDAQ (inbox #81): the head and
 // the line under the field of a person online in one of our groups, as the window holds them, and
-// pictures of the tiles of a member who wears the photo of their contact.
+// pictures of the tiles of a member who wears the photo of their contact. KHANDAQ (inbox #110):
+// several pinned messages on the bar over the transcript.
 
 #include "src/widget/form/notesform.h"
 #include "src/chatlog/documentcache.h"
@@ -45,7 +46,9 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
+#include "src/widget/air/airlocal.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airpinnedbar.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/chatformheader.h"
@@ -61,6 +64,7 @@
 #include "mock/mockcoresettings.h"
 #include "mock/mockgroupquery.h"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -286,6 +290,7 @@ private slots:
     void thePictureGoesBeforeItsWords();
     void aSendSaysOnceThatItWent();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
+    void severalPinsTakeTurnsOnTheBar();
     void theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn();
     void aShorterNameLeavesNoChevronBehindIt();
     void screenshotsOfAPersonOnlineInAGroup();
@@ -769,6 +774,74 @@ void TestNotesForm::aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody()
     QCOMPARE(groupBar->replyAuthorName(), QStringLiteral("Bilal Rahman"));
     QCOMPARE(groupBar->reply().authorName, QStringLiteral("Bilal Rahman"));
     QCOMPARE(groupBar->reply().authorKey, bilal.toString());
+}
+
+/**
+ * KHANDAQ (inbox #110, 04.12.2026): several pins on the bar of a chat (design/DESIGN.md, "Pinned
+ * messages"). It shows the latest and counts them; a click shows the message of its pin and moves
+ * on to the pin before it, after the earliest to the latest; the cross unpins the pin it shows and
+ * the bar shows the pin before it; a pin whose message is gone goes, and the count follows.
+ */
+void TestNotesForm::severalPinsTakeTurnsOnTheBar()
+{
+    Translator::translate(QStringLiteral("en"));
+    // Notes apart in time: a pin names the nearest message of its author.
+    QVector<Air::PinnedMessage> made;
+    for (const QString& words :
+         {QStringLiteral("Dates"), QStringLiteral("Milk"), QStringLiteral("Bread")}) {
+        QTest::qWait(20);
+        std::ignore = dispatcher->sendMessage(false, words);
+        const ChatLogItem& item = log->at(ChatLogIdx{log->getNextIdx().get() - 1});
+        made.append(Air::PinnedMessage{item.getTimestamp().toMSecsSinceEpoch(),
+                                       item.getSender().toString()});
+    }
+    // And the pin of a note deleted while the app was closed.
+    const Air::PinnedMessage gone{made.last().timeMs + 3600 * 1000, made.last().authorKey};
+    const QString saved = QStringLiteral("saved");
+    AirLocal local(*settings);
+    local.setPinnedMessages(saved, {made.at(0), gone, made.at(1), made.at(2)});
+    form->setPinStore(&local, saved);
+    AirPinnedBar* const pinBar = form->findChild<AirPinnedBar*>();
+    QVERIFY(pinBar);
+    QAbstractButton* const cross = pinBar->findChild<QAbstractButton*>();
+    QVERIFY(cross);
+
+    QVERIFY(pinBar->isVisible());
+    QCOMPARE(local.pinnedMessages(saved),
+             (QVector<Air::PinnedMessage>{made.at(0), made.at(1), made.at(2)}));
+    QCOMPARE(pinBar->text(), QStringLiteral("Pinned Message 3 of 3"));
+    QCOMPARE(pinBar->preview(), QStringLiteral("Bread"));
+
+    pinBar->click();
+    QCOMPARE(pinBar->text(), QStringLiteral("Pinned Message 2 of 3"));
+    QCOMPARE(pinBar->preview(), QStringLiteral("Milk"));
+    pinBar->click();
+    QCOMPARE(pinBar->text(), QStringLiteral("Pinned Message 1 of 3"));
+    QCOMPARE(pinBar->preview(), QStringLiteral("Dates"));
+    pinBar->click();
+    QCOMPARE(pinBar->text(), QStringLiteral("Pinned Message 3 of 3"));
+    QCOMPARE(pinBar->preview(), QStringLiteral("Bread"));
+    pinBar->click();
+    QCOMPARE(pinBar->preview(), QStringLiteral("Milk"));
+    // A click leaves the pins as they are.
+    QCOMPARE(local.pinnedMessages(saved).size(), 3);
+
+    // The cross unpins Milk; the bar shows the pin before it.
+    cross->click();
+    QCOMPARE(local.pinnedMessages(saved), (QVector<Air::PinnedMessage>{made.at(0), made.at(2)}));
+    QCOMPARE(pinBar->text(), QStringLiteral("Pinned Message 1 of 2"));
+    QCOMPARE(pinBar->preview(), QStringLiteral("Dates"));
+    // The earliest unpinned: the latest, and the title of one.
+    cross->click();
+    QCOMPARE(local.pinnedMessages(saved), (QVector<Air::PinnedMessage>{made.at(2)}));
+    QCOMPARE(pinBar->text(), QStringLiteral("Pinned Message"));
+    QCOMPARE(pinBar->preview(), QStringLiteral("Bread"));
+    // The bar goes with the last pin.
+    cross->click();
+    QVERIFY(local.pinnedMessages(saved).isEmpty());
+    QVERIFY(!pinBar->isVisible());
+
+    form->setPinStore(nullptr, QString());
 }
 
 /**

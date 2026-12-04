@@ -705,21 +705,14 @@ void AirLocal::noteDelivered(const ToxPk& publicKey, qint64 timeMs, qint64 atMs)
     }
 }
 
-Air::PinnedMessage AirLocal::pinnedMessage(const QString& chatId) const
+QVector<Air::PinnedMessage> AirLocal::pinnedMessages(const QString& chatId) const
 {
-    return store.pinnedMessage(chatId);
+    return store.pinnedMessages(chatId);
 }
 
-void AirLocal::pinMessage(const QString& chatId, const Air::PinnedMessage& pin)
+void AirLocal::setPinnedMessages(const QString& chatId, const QVector<Air::PinnedMessage>& pins)
 {
-    if (store.pinMessage(chatId, pin)) {
-        saveLater.start();
-    }
-}
-
-void AirLocal::unpinMessage(const QString& chatId)
-{
-    if (store.unpinMessage(chatId)) {
+    if (store.setPinnedMessages(chatId, pins)) {
         saveLater.start();
     }
 }

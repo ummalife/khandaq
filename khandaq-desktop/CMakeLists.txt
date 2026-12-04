@@ -344,6 +344,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airautoaway.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
+  src/model/air/airchatpins.cpp
+  src/model/air/airchatpins.h
   src/model/air/aircommunity.cpp
   src/model/air/aircommunity.h
   src/model/air/aircontactid.cpp

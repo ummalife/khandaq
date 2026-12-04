@@ -1124,8 +1124,8 @@ const Source sources[] = {
     {Text::ReplyTrailLatest, QT_TRANSLATE_NOOP3("Air", "To the latest messages", "the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS")},
     {Text::MessageReact, QT_TRANSLATE_NOOP3("Air", "React", "menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones")},
     {Text::MessageEdit, QT_TRANSLATE_NOOP3("Air", "Edit", "menu action on a text of yours: its words go into the message field to change; as Telegram's Edit")},
-    {Text::MessagePin, QT_TRANSLATE_NOOP3("Air", "Pin", "menu action on a message: it stands in a bar over the chat, on this device only; one per chat")},
-    {Text::MessageUnpin, QT_TRANSLATE_NOOP3("Air", "Unpin", "menu action on the pinned message, and the cross of its bar over the chat: the bar goes")},
+    {Text::MessagePin, QT_TRANSLATE_NOOP3("Air", "Pin", "menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only")},
+    {Text::MessageUnpin, QT_TRANSLATE_NOOP3("Air", "Unpin", "menu action on a pinned message, and the cross of the bar over the chat: that pin goes, and the bar with the last one")},
     {Text::MessageCopyText, QT_TRANSLATE_NOOP3("Air", "Copy Text", "menu action on a message: copies all its words, or the words chosen in it")},
     {Text::MessageCopyLink, QT_TRANSLATE_NOOP3("Air", "Copy Link", "menu action on a message: copies the link pressed, or the first link of its words")},
     {Text::MessageCopyPhoto, QT_TRANSLATE_NOOP3("Air", "Copy Photo", "menu action on a photo without words: copies the picture")},
@@ -1136,6 +1136,7 @@ const Source sources[] = {
     {Text::MessageSelect, QT_TRANSLATE_NOOP3("Air", "Select", "menu action on a message: starts choosing messages with it; a click chooses more, Esc ends")},
     {Text::MessagesDeleteTitle, QT_TRANSLATE_N_NOOP3("Air", "Delete %n message(s)?", "title of the confirmation before chosen messages are deleted"), true},
     {Text::PinnedMessage, QT_TRANSLATE_NOOP3("Air", "Pinned Message", "the bar over a chat with the start of its pinned message; a click shows the message")},
+    {Text::PinnedMessageOf, QT_TRANSLATE_NOOP3("Air", "Pinned Message %1 of %2", "the bar over a chat with several pinned messages: %1 the number of the one it shows, 1 the earliest pinned, %2 how many the chat has; the bar of a chat with one says Pinned Message")},
     {Text::ForwardTitle, QT_TRANSLATE_NOOP3("Air", "Forward to", "title of the window that chooses the chat a forward goes to")},
     {Text::ForwardSearch, QT_TRANSLATE_NOOP3("Air", "Search chats", "the search field of the window that chooses the chat a forward goes to")},
     {Text::ForwardSend, QT_TRANSLATE_NOOP3("Air", "Send", "the button of the window that chooses a chat: the forward goes to the chat chosen")},
@@ -1783,6 +1784,14 @@ QString messageFooterIcon(Air::FooterState state)
         break;
     }
     return QString();
+}
+
+QString pinnedTitle(int number, int count)
+{
+    if (count <= 1) {
+        return text(Text::PinnedMessage);
+    }
+    return text(Text::PinnedMessageOf).arg(appNumber(number), appNumber(count));
 }
 
 QString awayText(qint64 seconds)

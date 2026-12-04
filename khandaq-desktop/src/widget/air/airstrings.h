@@ -1107,6 +1107,8 @@ enum class Text
     MessageSelect,
     MessagesDeleteTitle,
     PinnedMessage,
+    // KHANDAQ (inbox #110, 04.12.2026): several pinned messages in a chat.
+    PinnedMessageOf,
     ForwardTitle,
     ForwardSearch,
     ForwardSend,
@@ -1239,6 +1241,12 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
                           const QLocale& locale, const QString& timeFormat);
 /** The icon beside it: "check-double" read, "check" delivered, "clock" sending; empty for none. */
 QString messageFooterIcon(Air::FooterState state);
+/**
+ * KHANDAQ (inbox #110, 04.12.2026): the title of the bar over a chat with pinned messages:
+ * "Pinned Message" when the chat has one, "Pinned Message 2 of 3" for the second pin of three, the
+ * numbers in the digits of the app's language (CNT-10).
+ */
+QString pinnedTitle(int number, int count);
 /**
  * KHANDAQ (parity MSG-14, 02.12.2026): the line under a file in Attachments, as iOS writes it under
  * one: "1.2 MB, Nov 12 at 15:32", the year only when it is not this one, in the digits of the

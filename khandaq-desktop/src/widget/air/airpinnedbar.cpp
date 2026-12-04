@@ -93,6 +93,16 @@ QString AirPinnedBar::preview() const
     return shown;
 }
 
+void AirPinnedBar::setNumbers(int number, int count)
+{
+    if (number == shownNumber && count == pinCount) {
+        return;
+    }
+    shownNumber = number;
+    pinCount = count;
+    retranslate();
+}
+
 QSize AirPinnedBar::sizeHint() const
 {
     return QSize(Size::listColumn, Space::s8 + air().lineHeight(TextRole::Label)
@@ -101,7 +111,7 @@ QSize AirPinnedBar::sizeHint() const
 
 void AirPinnedBar::retranslate()
 {
-    setText(AirStrings::text(Text::PinnedMessage));
+    setText(AirStrings::pinnedTitle(shownNumber, pinCount));
     setAccessibleName(text());
     unpin->setToolTip(AirStrings::text(Text::MessageUnpin));
     unpin->setAccessibleName(unpin->toolTip());

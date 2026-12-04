@@ -137,7 +137,7 @@ private slots:
     void messagesReadBeforeThisVersionAreReadWithoutATime();
     void theOldestReceiptsGoPastTheirLimit();
     void theTimeOfDeliveryIsKeptForEachMessage();
-    void oneMessageIsPinnedInAChatAndItSurvivesARestart();
+    void severalMessagesArePinnedInAChatAndTheLatestStaysWhereItWas();
 
     void aDeletionForEveryoneGoesAsThePhonesSendIt();
     void aDeletionWaitsAsAnEditDoesAndTakesItsPlace();
@@ -510,7 +510,12 @@ void TestAirMessageMenu::theTimeOfDeliveryIsKeptForEachMessage()
     QCOMPARE(again.deliveredAt(maryam, 10000), -1LL);
 }
 
-void TestAirMessageMenu::oneMessageIsPinnedInAChatAndItSurvivesARestart()
+/**
+ * KHANDAQ (inbox #110, 04.12.2026): a second pin joins the first instead of taking its place, and
+ * the latest stays where an earlier version reads the one pin of a chat (test/model/
+ * airchatpins_test.cpp has the cases of the plate and of the store).
+ */
+void TestAirMessageMenu::severalMessagesArePinnedInAChatAndTheLatestStaysWhereItWas()
 {
     LocalStore store;
     store.load(QByteArray(), QDateTime::currentDateTime());
@@ -519,8 +524,9 @@ void TestAirMessageMenu::oneMessageIsPinnedInAChatAndItSurvivesARestart()
     QVERIFY(!store.pinnedMessage(chat).isPinned());
     QVERIFY(store.pinMessage(chat, PinnedMessage{1000, maryam}));
     QVERIFY(!store.pinMessage(chat, PinnedMessage{1000, maryam}));
-    // A second pin takes the place of the first: one message per chat.
     QVERIFY(store.pinMessage(chat, PinnedMessage{2000, bilal}));
+    // The first is pinned still: pinning it again changes nothing.
+    QVERIFY(!store.pinMessage(chat, PinnedMessage{1000, maryam}));
     QCOMPARE(store.pinnedMessage(chat), (PinnedMessage{2000, bilal}));
     QVERIFY(store.pinMessage(group, PinnedMessage{3000, maryam}));
     QCOMPARE(store.pinnedMessage(chat), (PinnedMessage{2000, bilal}));
@@ -529,10 +535,8 @@ void TestAirMessageMenu::oneMessageIsPinnedInAChatAndItSurvivesARestart()
     again.load(store.save(), QDateTime::currentDateTime());
     QCOMPARE(again.pinnedMessage(chat), (PinnedMessage{2000, bilal}));
     QCOMPARE(again.pinnedMessage(group), (PinnedMessage{3000, maryam}));
-    QVERIFY(again.unpinMessage(chat));
-    QVERIFY(!again.unpinMessage(chat));
-    QVERIFY(!again.pinnedMessage(chat).isPinned());
-    QVERIFY(again.pinnedMessage(group).isPinned());
+    QVERIFY(!again.pinMessage(chat, PinnedMessage{1000, maryam.toLower()}));
+    QVERIFY(!again.pinMessage(chat, PinnedMessage{2000, bilal}));
     // No time names no message.
     QVERIFY(!again.pinMessage(chat, PinnedMessage{}));
 }

@@ -18,10 +18,12 @@
 */
 
 // KHANDAQ (UX-1, 02.12.2026): the bar of the pinned message has no stripe at its side; the pin
-// stands at the padding of the start edge and the words follow it, as iOS draws the bar.
+// stands at the padding of the start edge and the words follow it, as iOS draws the bar. KHANDAQ
+// (inbox #110, 04.12.2026): its title counts the pins of a chat with several.
 
 #include "src/widget/air/airpinnedbar.h"
 #include "src/widget/air/airtokens.h"
+#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QImage>
@@ -70,8 +72,22 @@ class TestAirPinnedBar : public QObject
 {
     Q_OBJECT
 private slots:
+    void initTestCase();
+    void cleanup();
     void onlyThePinStandsBeforeTheWords();
+    void theTitleCountsThePinsInTheDigitsOfTheLanguage();
 };
+
+void TestAirPinnedBar::initTestCase()
+{
+    Q_INIT_RESOURCE(translations);
+    Translator::translate(QStringLiteral("en"));
+}
+
+void TestAirPinnedBar::cleanup()
+{
+    Translator::translate(QStringLiteral("en"));
+}
 
 void TestAirPinnedBar::onlyThePinStandsBeforeTheWords()
 {
@@ -90,6 +106,30 @@ void TestAirPinnedBar::onlyThePinStandsBeforeTheWords()
     painted = paintedBeforeTheWords(bar);
     QVERIFY2(!painted.isEmpty(), "the pin is drawn at the right edge");
     QVERIFY2(pinPlace(bar).contains(painted), "nothing but the pin before the words, mirrored");
+}
+
+void TestAirPinnedBar::theTitleCountsThePinsInTheDigitsOfTheLanguage()
+{
+    AirPinnedBar bar;
+    QCOMPARE(bar.text(), QStringLiteral("Pinned Message"));
+    bar.setNumbers(2, 3);
+    QCOMPARE(bar.text(), QStringLiteral("Pinned Message 2 of 3"));
+    QCOMPARE(bar.accessibleName(), bar.text());
+    // One pin keeps the title of one.
+    bar.setNumbers(1, 1);
+    QCOMPARE(bar.text(), QStringLiteral("Pinned Message"));
+
+    // The words of design/DESIGN.md, the numbers in the digits of the language (CNT-10); a switch
+    // of the language writes the title again.
+    bar.setNumbers(12, 100);
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(bar.text(), QStringLiteral("Закреплённое сообщение 12 из 100"));
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(bar.text(), QStringLiteral("رسالة مثبتة ١٢ من ١٠٠"));
+    Translator::translate(QStringLiteral("zh_CN"));
+    QCOMPARE(bar.text(), QStringLiteral("置顶消息 12/100"));
+    bar.setNumbers(1, 1);
+    QCOMPARE(bar.text(), QStringLiteral("置顶消息"));
 }
 
 int main(int argc, char* argv[])

@@ -589,6 +589,10 @@ void GenericChatForm::setName(const QString& newName)
 
 void GenericChatForm::show(ContentLayout* contentLayout_)
 {
+    // KHANDAQ (inbox #110): a chat that opens shows its latest pin on the bar.
+    pins.showLatest();
+    showPinned();
+
     contentLayout_->mainHead->layout()->addWidget(headWidget);
     headWidget->show();
     contentLayout_->setFlush(true);

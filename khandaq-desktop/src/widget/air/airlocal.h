@@ -304,12 +304,12 @@ public:
     qint64 deliveredAt(const ToxPk& publicKey, qint64 timeMs) const;
     void noteDelivered(const ToxPk& publicKey, qint64 timeMs, qint64 atMs);
     /**
-     * KHANDAQ (wave 1, 30.11.2026): the message pinned in the chat of a row of the list, on this
-     * device (Air::LocalStore::pinMessage); a contact removed or a group left takes it along.
+     * KHANDAQ (wave 1, 30.11.2026): the messages pinned in the chat of a row of the list, on this
+     * device; a contact removed or a group left takes them along. KHANDAQ (inbox #110): several,
+     * in the order they were made (Air::LocalStore::pinnedMessages, setPinnedMessages).
      */
-    Air::PinnedMessage pinnedMessage(const QString& chatId) const;
-    void pinMessage(const QString& chatId, const Air::PinnedMessage& pin);
-    void unpinMessage(const QString& chatId);
+    QVector<Air::PinnedMessage> pinnedMessages(const QString& chatId) const;
+    void setPinnedMessages(const QString& chatId, const QVector<Air::PinnedMessage>& pins);
     Air::SeenAnchor readAnchor(const ToxPk& publicKey) const override;
     bool isReadPending(const ToxPk& publicKey) const override;
     /** False when anchor is not newer than readAnchor (Air::LocalStore::noteRead). */

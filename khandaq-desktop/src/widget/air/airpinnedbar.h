@@ -35,7 +35,8 @@ class QLabel;
  * KHANDAQ (wave 1, 30.11.2026): the bar over the transcript of a conversation with a pinned
  * message (spec-wave1 B, item 3): the pin, "Pinned Message" and the start of its words in one
  * line. A click brings the message to the middle of the transcript and makes it glow; the cross
- * unpins it.
+ * unpins it. KHANDAQ (inbox #110, 04.12.2026): it shows one of the pins of the chat, and its
+ * title counts them when there are several ("Pinned Message 2 of 3", AirStrings::pinnedTitle).
  */
 class AirPinnedBar : public QAbstractButton
 {
@@ -47,6 +48,8 @@ public:
     /** What the bar says of the message: the start of its words, or what kind of file it is. */
     void setPreview(const QString& preview);
     QString preview() const;
+    /** KHANDAQ (inbox #110): the bar shows pin number of count, 1 the pin made earliest. */
+    void setNumbers(int number, int count);
 
     QSize sizeHint() const override;
 
@@ -63,6 +66,8 @@ private:
     void retranslate();
 
     QString shown;
+    int shownNumber = 1;
+    int pinCount = 1;
     AirIconButton* unpin = nullptr;
     bool hovered = false;
 };

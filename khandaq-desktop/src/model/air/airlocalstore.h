@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/airchatpins.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
 
@@ -32,25 +33,6 @@
 #include <QVector>
 
 namespace Air {
-
-/**
- * KHANDAQ (wave 1, 30.11.2026): the message pinned in a conversation (spec-wave1 B, item 6), on
- * this device only: the time its history keeps for it and the key of its author, which find it in
- * the transcript again (findPinned). One per conversation.
- */
-struct PinnedMessage
-{
-    PinnedMessage() = default;
-    PinnedMessage(qint64 timeMs_, const QString& authorKey_);
-
-    /** In milliseconds since 1970; -1 for none. */
-    qint64 timeMs = -1;
-    /** The public key of its author, in upper case. */
-    QString authorKey;
-
-    bool isPinned() const;
-    bool operator==(const PinnedMessage& other) const;
-};
 
 /**
  * What the conversation remembers that the Tox profile and its history do not: the hours a
@@ -567,7 +549,7 @@ public:
     bool forgetPrivateEntries(const QString& groupKey);
     /**
      * KHANDAQ (parity GRP-06): the history of the group was cleared here, and the group stays: the
-     * private messages with its members go, the marks, ids and replies of its entries, its pin and
+     * private messages with its members go, the marks, ids and replies of its entries, its pins and
      * the edits that wait. Its mute and its members stay known.
      */
     bool forgetGroupHistory(const QString& groupKey);
@@ -699,16 +681,28 @@ public:
     bool setCommunitySoundRestored();
 
     /**
-     * KHANDAQ (wave 1, 30.11.2026): the message pinned in the chat of the list row chatId
-     * ("f:<key>", "c:<group id>", "saved"), filed under a hash of chatId; a pin takes the place of
-     * the one before. A contact forgotten or a group left takes its pin along (forget). False for
-     * an empty chat id, a pin without a time, or the same pin again.
+     * KHANDAQ (wave 1, 30.11.2026): the messages pinned in the chat of the list row chatId
+     * ("f:<key>", "c:<group id>", "saved"), filed under a hash of chatId. KHANDAQ (inbox #110,
+     * 04.12.2026): several, in the order they were made (Air::ChatPins), at most
+     * pinnedMessageLimit; the store keeps the latest where it kept the one pin before, which an
+     * earlier version reads, and a pin found only there joins the list as the latest. A contact
+     * forgotten or a group left takes the pins of its chat along (forget).
+     *
+     * Pin adds pin after the others; false for an empty chat id, a pin without a time, or a pin
+     * already there.
      */
     bool pinMessage(const QString& chatId, const PinnedMessage& pin);
-    /** The pinned message of the chat; isPinned false for none. */
+    /** The pins of the chat, the earliest first; empty for none. */
+    QVector<PinnedMessage> pinnedMessages(const QString& chatId) const;
+    /** The latest pin of the chat, which an earlier version reads; isPinned false for none. */
     PinnedMessage pinnedMessage(const QString& chatId) const;
-    /** The chat has no pinned message any more; false when it had none. */
-    bool unpinMessage(const QString& chatId);
+    /**
+     * The pins of the chat are pins from now on (Air::ChatPins::joined); none forgets them. False
+     * for an empty chat id, or nothing new.
+     */
+    bool setPinnedMessages(const QString& chatId, const QVector<PinnedMessage>& list);
+    /** That pin of the chat goes; false when the chat had no such pin. */
+    bool unpinMessage(const QString& chatId, const PinnedMessage& pin);
 
 private:
     /** KHANDAQ (wave 1, 30.11.2026): a receipt: our messages up to upTo were read at atMs. */
@@ -817,8 +811,11 @@ private:
         QHash<QString, qint64> seen;
     };
     QHash<QString, Listed> listedGroups;
-    /** KHANDAQ (wave 1, 30.11.2026): pinnedMessage, by the hash of the chat id. */
-    QHash<QString, PinnedMessage> pins;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the pinned messages, by the hash of the chat id; KHANDAQ (inbox
+     * #110): each chat's in the order they were made, never empty.
+     */
+    QHash<QString, QVector<PinnedMessage>> pins;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

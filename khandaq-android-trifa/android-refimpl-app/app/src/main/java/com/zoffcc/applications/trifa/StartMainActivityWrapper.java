@@ -98,6 +98,28 @@ public class StartMainActivityWrapper extends AppCompatActivity
             Log.i(TAG, "change_msg_notification:EE01:" + e.getMessage());
         }
 
+        // KHANDAQ (04.12.2026): after an app update the key material is repaired on a thread of its own
+        // (DbSecretKeyStorage.onApplicationStart). The profile, its wipe and its rekey wait for it, off the main
+        // thread, while the start window stays.
+        if (DbSecretKeyStorage.upgradeRepairPending())
+        {
+            new Thread(() -> {
+                DbSecretKeyStorage.awaitUpgradeRepair();
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed())
+                    {
+                        openProfile();
+                    }
+                });
+            }, "kq-key-repair-wait").start();
+            return;
+        }
+        openProfile();
+    }
+
+    /** The pending wipe, then the staged rekey, then the way to the profile (continueStartup). */
+    private void openProfile()
+    {
         // KHANDAQ (Профиль → Детали → Удалить профиль): a pending wipe deletes the encrypted DB here,
         // in this fresh process (no open file handles), before any DB/VFS resolution → onboarding.
         try

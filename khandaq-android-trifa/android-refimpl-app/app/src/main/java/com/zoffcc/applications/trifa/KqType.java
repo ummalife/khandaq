@@ -310,6 +310,8 @@ public final class KqType
                     return text.has(codePoint);
                 case ARABIC:
                     return arabic.has(codePoint);
+                case UI:
+                    return KqFontCascade.uiHas(codePoint);
                 default:
                     return false;
             }

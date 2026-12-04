@@ -238,7 +238,7 @@ final class AirGroupDossierController: AirScrollController {
         addSection(String(localized: "air_group_your_role"), views: [roleText])
 
         // The members.
-        let heading = AirGroupDossierController.membersHeading(composeRight)
+        let heading = AirGroupDossierController.membersHeading(composeRight, ownNode: AirSelfNetwork.state)
         var memberViews: [UIView] = [membersNote]
         let field = AirSearchField(placeholder: String(localized: "air_group_search_members"))
         field.accessibilityIdentifier = "air.group.dossier.search"
@@ -408,7 +408,7 @@ final class AirGroupDossierController: AirScrollController {
         if let label = roleLabel, label.text != roleLine {
             label.text = roleLine
         }
-        let heading = AirGroupDossierController.membersHeading(right, seen: counted.seenHeadingCount)
+        let heading = AirGroupDossierController.membersHeading(right, seen: counted.seenHeadingCount, ownNode: reachNow.ownNode)
         if let label = membersHeading, label.text != heading {
             label.text = heading
         }
@@ -730,12 +730,14 @@ final class AirGroupDossierController: AirScrollController {
 
     /// The heading of the members: who gets a message now while you write, the members while you read only.
     /// KHANDAQ (inbox #105): a public group heads its list "Members this device has seen: N" (`seen`), you and those
-    /// not seen for a long time among them; an invite-only one keeps its heading.
-    static func membersHeading(_ right: AirGroupComposeRight, seen: Int? = nil) -> String {
+    /// not seen for a long time among them; an invite-only one keeps its heading. KHANDAQ (UX-1, NET-01): the members
+    /// while our own node (`ownNode`) is not online, when nobody gets a message, as on every client (docs/MEMBERS.md).
+    static func membersHeading(_ right: AirGroupComposeRight, seen: Int? = nil, ownNode: AirNetworkState = .direct) -> String {
         if let seen = seen {
             return String(localized: "air_group_members_seen_format", seen)
         }
-        return right == .write ? String(localized: "air_group_who_gets_now") : String(localized: "air_group_members")
+        return right == .write && ownNode.isOnline ? String(localized: "air_group_who_gets_now")
+            : String(localized: "air_group_members")
     }
 
     @objc private func inviteTapped() {

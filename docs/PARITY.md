@@ -1035,3 +1035,11 @@ release. Nothing is listed as tested without a run.
   profile), the whole desktop suite, and a strict Windows build. Not used by hand: a screenshot and a screen recording
   on Windows 10 and 11 and on macOS (with the system's tools and an app built on ScreenCaptureKit); the switch is not
   shown on Linux, where no system lets an app ask.
+- NET-01 on iOS, the heading of a group's members while our own node is not online (UX-1, 4 December; the rule of every
+  client, docs/MEMBERS.md, as the desktop and Android say it): the list of an invite-only group was headed "Who gets a
+  message now" to whoever may write, over members of whom nobody was online and under a note that said a message waits
+  on this phone. It is headed "Members" then, and "Who gets a message now" again once our node is online; the open
+  dossier follows our node. A public group's list keeps "Members this device has seen: N". Checked by the unit tests on
+  the simulator: a group's dossier going through each state of our node (AirGroupModelTests), with the classes of the
+  dossier and of the group; red on the code before it, as a failure of the test. Not used by hand: no phone, no
+  VoiceOver.

@@ -62,6 +62,12 @@ final class AirListDataSource: NSObject {
     private var photos: [String: (data: Data, image: UIImage)] = [:]
 
     private var rebuildScheduled = false
+    /// KHANDAQ (task 19A, inbox #124): when the list was last built (system uptime), and whether a build for the presence
+    /// of contacts and members waits for its second to pass (setNeedsPresenceRebuild).
+    private var lastRebuild: TimeInterval = -.greatestFiniteMagnitude
+    private var presenceRebuildScheduled = false
+    /// The least time between two builds for presence alone.
+    static let presenceRebuildInterval: TimeInterval = 1
     private var pendingRebuild = false
     private var hasLoaded = false
     private var hasRevealed = false
@@ -289,7 +295,8 @@ private extension AirListDataSource {
             self?.handle(change, source: "chats")
         })
         tokens.append(friends.addNotificationBlock { [weak self] change in
-            self?.handle(change, source: "friends")
+            // A contact who comes or goes: presence, gathered (inbox #124).
+            self?.handle(change, source: "friends", presence: true)
         })
         tokens.append(requests.addNotificationBlock { [weak self] change in
             self?.handle(change, source: "requests")
@@ -308,13 +315,14 @@ private extension AirListDataSource {
                let chat = self.liveChat(chatId) {
                 self.submanagerGroups.refreshPeers(for: chat)
             }
-            self.setNeedsRebuild()
+            self.setNeedsPresenceRebuild()
         })
+        // Members who come and go: the online counts of the groups, gathered (inbox #124).
         observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
                 return
             }
-            self.setNeedsRebuild()
+            self.setNeedsPresenceRebuild()
         })
         observers.append(center.addObserver(forName: .airGroupInvitesDidChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
@@ -344,14 +352,42 @@ private extension AirListDataSource {
         }
     }
 
-    func handle<T: OCTObject>(_ change: ResultsChange<T>, source: String) {
+    func handle<T: OCTObject>(_ change: ResultsChange<T>, source: String, presence: Bool = false) {
         switch change {
             case .initial:
                 break
             case .update:
-                setNeedsRebuild()
+                if presence {
+                    setNeedsPresenceRebuild()
+                }
+                else {
+                    setNeedsRebuild()
+                }
             case .error(let error):
                 NSLog("AirListDataSource \(source) update error: \(error)")
+        }
+    }
+
+    /// KHANDAQ (task 19A, inbox #124): presence builds the list at most once a second. Every contact or member who came
+    /// or went built it again and sorted it ("online now" first), and a group of 128 coming online stalled the list: a
+    /// tester saw the app hang a little at each one. The first in a second builds at once, the rest are one build at
+    /// its end, of the state then; a build for anything else (a message, a chat, a request) is not held.
+    func setNeedsPresenceRebuild() {
+        guard !presenceRebuildScheduled else {
+            return
+        }
+        let wait = lastRebuild + AirListDataSource.presenceRebuildInterval - ProcessInfo.processInfo.systemUptime
+        guard wait > 0 else {
+            setNeedsRebuild()
+            return
+        }
+        presenceRebuildScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.presenceRebuildScheduled = false
+            self.setNeedsRebuild()
         }
     }
 
@@ -383,6 +419,7 @@ private extension AirListDataSource {
             return
         }
         pendingRebuild = false
+        lastRebuild = ProcessInfo.processInfo.systemUptime
 
         // KHANDAQ (UX-1, NET-01): our own node, read at every build: the list follows it (AirSelfNetwork.didChange).
         let ownNode = AirSelfNetwork.state

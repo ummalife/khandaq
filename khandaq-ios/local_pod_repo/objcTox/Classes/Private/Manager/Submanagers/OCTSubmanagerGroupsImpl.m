@@ -172,6 +172,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ: pubkeys we've already announced as "joined" (group:pubkey), so a peer that merely
 // reconnects / re-appears on our own reconnect doesn't spam another "X joined" notice every time.
 @property (nonatomic, strong) NSMutableSet<NSString *> *groupAnnouncedJoinPubkeys;
+/// KHANDAQ (task 19A, PWR-02): when a join last had the peers of each group (by chat key) read (system uptime), and the
+/// groups whose joins asked for a read that waits for the end of their window (-refreshPeersSoonForChat:). A read asked
+/// for by anything else is made at once and opens no window.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupPeerRefreshTimes;
+@property (nonatomic, strong) NSMutableSet<NSString *> *pendingGroupPeerRefreshes;
 // KHANDAQ (QA live, F11): the members that said they are leaving (chat:peerId -> @{at, pubkey}), until the
 // exit that follows reads it. Keyed by peer id: toxcore has dropped the peer, and its key, by its exit.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *groupLeaveNotices;
@@ -298,6 +303,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupResendSettleChecks = [NSMutableSet set];
     _groupResendSettleQuiet = kOCTGroupResendSettleQuietSec;
     _groupResendSettleLimit = kOCTGroupResendSettleLimitSec;
+    // KHANDAQ (task 19A, PWR-02): here, so the reads of a storm of joins are gathered on a submanager never configured too.
+    _groupPeerRefreshTimes = [NSMutableDictionary dictionary];
+    _pendingGroupPeerRefreshes = [NSMutableSet set];
 #if TARGET_OS_IPHONE
     _pendingGroupLeaveBackgroundTask = UIBackgroundTaskInvalid;
 #endif
@@ -885,6 +893,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     uint32_t leavingCount = 0;
     NSMutableArray<NSDictionary *> *members = [NSMutableArray arrayWithCapacity:peerUpdates.count];
+    // KHANDAQ (task 19A, PWR-02): the peer rows to keep, written at once below (storeGroupPeers:...) and only what
+    // changed: a row each in its own write, and a mark of "seen now" on every online peer at every refresh, were up to
+    // 2N+3 writes of the profile per refresh (55 ms at 128 members, 518 ms at 1000, all on the main thread).
+    NSMutableArray<NSDictionary *> *stored = [NSMutableArray arrayWithCapacity:peerUpdates.count];
 
     // KHANDAQ (inbox #74, spec D1): the key we have in the group now is one of ours: a create, a join, a rejoin and
     // every start come here. The keys we had before are no member of the group (spec B4): neither listed, kept nor
@@ -919,17 +931,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         }
 
         [peerIds addObject:@(peerId)];
-        [realmManager upsertGroupPeerForChat:chat
-                                      peerId:peerId
-                                    peerName:entry[@"name"]
-                                    peerRole:(OCTToxGroupRole)[entry[@"role"] integerValue]
-                          peerPublicKeyHex:entry[@"peerPublicKeyHex"]];
-
-        if ([entry[@"connectionStatus"] integerValue] != OCTToxConnectionStatusNone) {
-            [realmManager updateGroupPeerLastSeenDateInterval:[[NSDate date] timeIntervalSince1970]
-                                                      forChat:chat
-                                                       peerId:peerId];
-        }
+        [stored addObject:@{
+            @"peerId": entry[@"peerId"],
+            @"name": entry[@"name"],
+            @"role": entry[@"role"],
+            @"peerPublicKeyHex": entry[@"peerPublicKeyHex"],
+            @"online": @([entry[@"connectionStatus"] integerValue] != OCTToxConnectionStatusNone),
+        }];
 
         if (knowsSelfPeerId && peerId != selfPeerId) {
             // The name the member has, not the stand-in OCTTox gives a peer without one ("Peer 7"): that number is
@@ -949,11 +957,6 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         }
     }
 
-    [realmManager removeGroupPeersForChat:chat notInPeerIds:peerIds];
-    // KHANDAQ (inbox #50): the rows above are what toxcore lists now, and after a start it lists only the members that
-    // have reconnected; the members it lists are kept by key as well, so the others stay, offline (knownMembersForChat:).
-    [realmManager rememberGroupMembers:members forChat:chat at:now];
-
     // toxcore's count has the leaving members in it too: it counts the same confirmed peers it lists. So with a key we
     // had in the group before (inbox #74).
     leavingCount += previousOwnKeyCount;
@@ -967,8 +970,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         peerCount = 1;
     }
 
-    [realmManager updateGroupPeerCount:(int32_t)peerCount forChat:chat];
+    // The rows of the peers toxcore no longer lists go in the same write.
+    [realmManager storeGroupPeers:stored forChat:chat peerCount:(int32_t)peerCount seenAt:now];
+    // KHANDAQ (inbox #50): the rows above are what toxcore lists now, and after a start it lists only the members that
+    // have reconnected; the members it lists are kept by key as well, so the others stay, offline (knownMembersForChat:).
+    [realmManager rememberGroupMembers:members forChat:chat at:now];
     [self refreshGroupMetadataForChat:chat];
+    // Any read is the last state: a read a join left waiting has nothing more to read.
+    [self.pendingGroupPeerRefreshes removeObject:chat.uniqueIdentifier];
 
     [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupPeersUpdatedNotification
                                                                     object:nil
@@ -980,6 +989,65 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): the member list changed, or we joined: an offer that waits for a
     // member now online here goes.
     [self sendWaitingContactOffersInChat:chat];
+}
+
+/// KHANDAQ (task 19A, PWR-02): how long the reads of a group's peers that its joins ask for are gathered into one.
+static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
+
+/**
+ * KHANDAQ (task 19A, PWR-02): a join asks for the peers to be read again. The first in a quarter of a second reads them
+ * at once; the ones after it within the window are one read at its end, of what toxcore lists then, so the last state is
+ * never lost. A group that comes online reports its members one by one: a storm of 36 joins was 36 reads and 36 posts
+ * of kOCTGroupPeersUpdatedNotification, each answered by every open group screen, dossier and the chat list.
+ */
+- (void)refreshPeersSoonForChat:(OCTChat *)chat
+{
+    NSString *chatKey = chat.uniqueIdentifier;
+
+    if (chatKey.length == 0) {
+        return;
+    }
+
+    if ([self.pendingGroupPeerRefreshes containsObject:chatKey]) {
+        return;
+    }
+
+    const NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+    NSNumber *last = self.groupPeerRefreshTimes[chatKey];
+    const NSTimeInterval since = last != nil ? now - last.doubleValue : kOCTGroupPeerRefreshWindow;
+
+    if (since >= kOCTGroupPeerRefreshWindow) {
+        self.groupPeerRefreshTimes[chatKey] = @(now);
+        [self refreshPeersForChat:chat];
+        return;
+    }
+
+    [self.pendingGroupPeerRefreshes addObject:chatKey];
+    __weak OCTSubmanagerGroupsImpl *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kOCTGroupPeerRefreshWindow - since) * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        [weakSelf flushPendingPeerRefreshForChatKey:chatKey];
+    });
+}
+
+/// The read a join left waiting, now: at the end of its window, or before an event that needs the list as toxcore has it
+/// (an exit, a new name). Nothing when none waits, when the chat is gone or its group is being left.
+- (void)flushPendingPeerRefreshForChatKey:(NSString *)chatKey
+{
+    if (chatKey.length == 0 || ! [self.pendingGroupPeerRefreshes containsObject:chatKey]) {
+        return;
+    }
+
+    [self.pendingGroupPeerRefreshes removeObject:chatKey];
+    self.groupPeerRefreshTimes[chatKey] = @([NSProcessInfo processInfo].systemUptime);
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:chatKey class:[OCTChat class]];
+
+    if (! chat || chat.isInvalidated || ! chat.isGroup || chat.groupNumber < 0
+        || [self isGroupNumberBeingLeft:(OCTToxGroupNumber)chat.groupNumber]) {
+        return;
+    }
+
+    [self refreshPeersForChat:chat];
 }
 
 - (void)prepareGroupLiveMediaMonitoringForChat:(OCTChat *)chat
@@ -2559,31 +2627,26 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     NSString *topic = [tox groupTopicForGroupNumber:groupNumber error:nil];
-
-    if (topic.length > 0) {
-        [realmManager updateGroupTopic:topic forChat:chat];
-    }
-
     // KHANDAQ (#15): pull the authoritative group name from toxcore so the chat list shows the real
     // name (e.g. "Gggg") instead of a stale placeholder / the topic (e.g. "11AE2E"). This also
     // repairs already-corrupted chats where the topic previously overwrote the name.
     NSString *liveName = [tox groupNameForGroupNumber:groupNumber error:nil];
-    [realmManager updateGroupName:liveName forChat:chat];
-
     NSString *password = [tox groupPasswordForGroupNumber:groupNumber error:nil];
-    [realmManager updateGroupPassword:password forChat:chat];
-
     OCTToxGroupTopicLock topicLock = [tox groupTopicLockForGroupNumber:groupNumber error:nil];
-    [realmManager updateGroupTopicLockEnabled:(topicLock == OCTToxGroupTopicLockEnabled) forChat:chat];
-
     uint16_t peerLimit = [tox groupPeerLimitForGroupNumber:groupNumber error:nil];
-    [realmManager updateGroupPeerLimit:peerLimit > 0 ? (int32_t)peerLimit : 0 forChat:chat];
-
     OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:nil];
-    [realmManager updateGroupPrivacyState:privacyState forChat:chat];
-
     OCTToxGroupVoiceState voiceState = [tox groupVoiceStateForGroupNumber:groupNumber error:nil];
-    [realmManager updateGroupVoiceState:voiceState forChat:chat];
+
+    // KHANDAQ (task 19A, PWR-02): in one write, and none when toxcore says what the profile has (seven writes before,
+    // at every refresh of the peers).
+    [realmManager updateGroupMetadataForChat:chat
+                                       topic:topic
+                                        name:liveName
+                                    password:password
+                            topicLockEnabled:(topicLock == OCTToxGroupTopicLockEnabled)
+                                   peerLimit:peerLimit > 0 ? (int32_t)peerLimit : 0
+                                privacyState:privacyState
+                                  voiceState:voiceState];
 }
 
 - (OCTToxGroupRole)selfRoleInChat:(OCTChat *)chat
@@ -3921,7 +3984,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [[self.dataSource managerGetRealmManager] updateGroupPeerLastSeenDateInterval:[[NSDate date] timeIntervalSince1970]
                                                                               forChat:chat
                                                                                peerId:peerId];
-        [self refreshPeersForChat:chat];
+        // KHANDAQ (task 19A, PWR-02): the joins of a group coming online are read as one (-refreshPeersSoonForChat:).
+        [self refreshPeersSoonForChat:chat];
 
         uint32_t peerCount = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
 
@@ -4004,6 +4068,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
 
     if (chat) {
+        // KHANDAQ (task 19A, PWR-02): a read joins left waiting comes first, so the name before is the one listed.
+        [self flushPendingPeerRefreshForChatKey:chat.uniqueIdentifier];
         // KHANDAQ (QA live, F11): a member that said it is leaving is out of the members; a late name of it must
         // not bring its row back while toxcore still lists it.
         if ([self hasGroupLeaveNoticesForChatKey:chat.uniqueIdentifier]) {
@@ -4185,6 +4251,9 @@ partMessage:(NSString *)partMessage
     uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:nil];
 
     if (chat) {
+        // KHANDAQ (task 19A, PWR-02): a read joins left waiting comes first: the exit is told by the key the peer was
+        // listed with.
+        [self flushPendingPeerRefreshForChatKey:chat.uniqueIdentifier];
         [[self.dataSource managerGetRealmManager] updateGroupPeerLastSeenDateInterval:[[NSDate date] timeIntervalSince1970]
                                                                               forChat:chat
                                                                                peerId:peerId];

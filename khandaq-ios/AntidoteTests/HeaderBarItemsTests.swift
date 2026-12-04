@@ -348,6 +348,8 @@ final class HeaderScreens {
     var kept: [AnyObject] = []
     var window: UIWindow?
     var screen: UIViewController?
+    /// The person of the last chat opened (openPersonChat), in the test's profile.
+    var friend: OCTFriend?
 
     /// The theme the app loads in the light or in the dark (ThemeAppearance.loadTheme), so the bar and its items take
     /// the colours of the style of the window.
@@ -372,6 +374,7 @@ final class HeaderScreens {
         window = nil
         screen = nil
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        friend = nil
         kept = []
         directories.forEach { try? FileManager.default.removeItem(at: $0) }
         directories = []
@@ -416,15 +419,19 @@ final class HeaderScreens {
         self.screen = screen
     }
 
-    /// `connection` and `lastSeen` (seconds since 1970) make the person online or offline since then.
+    /// `connection` and `lastSeen` (seconds since 1970) make the person online or offline since then; `photo` is the
+    /// bytes of their photo.
     func openPersonChat(name: String = "Amina", over list: String? = nil, style: UIUserInterfaceStyle = .unspecified,
-                        connection: OCTToxConnectionStatus = .none, lastSeen: TimeInterval = 0) throws -> ChatPrivateController {
+                        connection: OCTToxConnectionStatus = .none, lastSeen: TimeInterval = 0,
+                        photo: Data? = nil) throws -> ChatPrivateController {
         let realmManager = try profile()
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.nickname = name
         friend.connectionStatus = connection
         friend.isConnected = connection != .none
         friend.lastSeenOnlineInterval = lastSeen
+        friend.avatarData = photo
+        self.friend = friend
         friend.publicKey = String(repeating: "1A5A", count: 16)
         friend.capabilities2 = ""
         realmManager.add(friend)

@@ -91,6 +91,9 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (inbox #81): the group where the person is online while their own link is down (AirContactInGroup), read
     /// when they, the groups or our own node change; nil when there is none.
     fileprivate var onlineInGroupName: String?
+    /// KHANDAQ (task 19A, PWR-02): the person's photo as last decoded, and the bytes it came from: a change of the person
+    /// (typing, a link up or down) decodes it no more (personPhoto).
+    fileprivate var decodedPhoto: (data: Data, image: UIImage)?
 
     fileprivate let imageCache = NSCache<AnyObject, AnyObject>()
     fileprivate let mediaPixelSizeCache = NSCache<NSString, NSValue>()
@@ -3041,10 +3044,27 @@ private extension ChatPrivateController {
         // KHANDAQ (redesign stage 2): in the tile of the design system; initials in the person's tone
         // when the contact has no avatar.
         let name = personName(friend)
-        let photo = friend.avatarData.flatMap { UIImage(data: $0) }
         titleView.configure(name: name,
                             style: .person(initials: AirInitials.from(name), tone: AirTone.index(for: friend.publicKey)),
-                            photo: photo)
+                            photo: personPhoto(friend))
+    }
+
+    /// The person's photo, decoded once for its bytes (task 19A, PWR-02): every change of the person, a flip of typing
+    /// too, decoded it again for the header, and for the dossier when it was open.
+    fileprivate func personPhoto(_ friend: OCTFriend) -> UIImage? {
+        guard let data = friend.avatarData, !data.isEmpty else {
+            decodedPhoto = nil
+            return nil
+        }
+        if let decoded = decodedPhoto, decoded.data == data {
+            return decoded.image
+        }
+        guard let image = UIImage(data: data) else {
+            decodedPhoto = nil
+            return nil
+        }
+        decodedPhoto = (data, image)
+        return image
     }
 
     func updateTitlePresence(for friend: OCTFriend) {
@@ -3091,11 +3111,8 @@ private extension ChatPrivateController {
         guard !friend.isInvalidated else {
             return
         }
-        if friend.isConnected {
-            // KHANDAQ (#43): typing shows in the presence line under the name (updateTitlePresence), set outside the
-            // animation so the line does not animate its text.
-            updateTitlePresence(for: friend)
-        }
+        // KHANDAQ (#43): typing shows in the presence line under the name, which the change of the person that brought
+        // it here has set already (updateTitlePresence): once per change (task 19A, PWR-02), not three times.
 
         // Task 19A: no note over the log while the person is offline ("Messages and files will be delivered when your
         // contact comes online"): the tray and the amber clocks of the messages say it.
@@ -4780,7 +4797,7 @@ extension ChatPrivateController {
                 name: name,
                 statusMessage: statusLines.joined(separator: "\n"),
                 tile: .person(initials: initials, tone: AirTone.index(for: friend.publicKey)),
-                photo: friend.avatarData.flatMap { UIImage(data: $0) },
+                photo: personPhoto(friend),
                 initials: initials,
                 link: link,
                 linkText: linkText,

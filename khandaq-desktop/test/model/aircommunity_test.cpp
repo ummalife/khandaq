@@ -54,6 +54,8 @@ private slots:
     void theCommunityIsAlwaysNamedKhandaqCommunity();
     void itJoinsOnlyWhenConnectedNeverJoinedNeverLeftAndNotInIt();
     void anAutoJoinKeepsTheSoundAndIsDone();
+    void aDebugBuildWithTheQaVariableJoinsNothing();
+    void onlyADebugBuildTakesTheQaVariable();
     void theMuteOfAnEarlierJoinIsLiftedOnce();
     void aMuteForATimeIsNeverLifted();
     void theSoundOfAGroupLeftIsLeftAsItIs();
@@ -159,6 +161,56 @@ void TestAirCommunity::anAutoJoinKeepsTheSoundAndIsDone()
         return true;
     }));
     QCOMPARE(joins, 1);
+}
+
+/**
+ * KHANDAQ (05.12.2026, QA): a Debug build run with KHANDAQ_QA_NO_COMMUNITY joins Khandaq Community
+ * neither now nor marks the join done, so the same profile without it joins as any other; a
+ * Release build ignores the variable (onlyADebugBuildTakesTheQaVariable). This test is built the
+ * way its build is (NDEBUG), as the app is.
+ */
+void TestAirCommunity::aDebugBuildWithTheQaVariableJoinsNothing()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    const QByteArray kept = qgetenv(Community::qaNoCommunityVariable);
+    qputenv(Community::qaNoCommunityVariable, QByteArrayLiteral("1"));
+    QCOMPARE(Community::qaSkipsAutoJoinHere(), debugBuild);
+    LocalStore store;
+    int joins = 0;
+    const auto join = [&joins] {
+        ++joins;
+        return true;
+    };
+    QCOMPARE(Community::autoJoin(store, true, false, join), !debugBuild);
+    QCOMPARE(joins, debugBuild ? 0 : 1);
+    QCOMPARE(store.communityAutoJoinDone(), !debugBuild);
+
+    // Without it, the profile joins once, as every profile does.
+    qunsetenv(Community::qaNoCommunityVariable);
+    QVERIFY(!Community::qaSkipsAutoJoinHere());
+    QCOMPARE(Community::autoJoin(store, true, false, join), debugBuild);
+    QCOMPARE(joins, 1);
+    QVERIFY(store.communityAutoJoinDone());
+    if (!kept.isNull()) {
+        qputenv(Community::qaNoCommunityVariable, kept);
+    }
+}
+
+/** KHANDAQ (05.12.2026, QA): the variable counts in a Debug build only, and only when set. */
+void TestAirCommunity::onlyADebugBuildTakesTheQaVariable()
+{
+    QVERIFY(Community::qaSkipsAutoJoin(true, QByteArrayLiteral("1")));
+    QVERIFY(Community::qaSkipsAutoJoin(true, QByteArrayLiteral("yes")));
+    QVERIFY(!Community::qaSkipsAutoJoin(true, QByteArray()));
+    QVERIFY(!Community::qaSkipsAutoJoin(true, QByteArrayLiteral("0")));
+    // A Release build, whatever the environment says.
+    QVERIFY(!Community::qaSkipsAutoJoin(false, QByteArrayLiteral("1")));
+    QVERIFY(!Community::qaSkipsAutoJoin(false, QByteArrayLiteral("yes")));
+    QVERIFY(!Community::qaSkipsAutoJoin(false, QByteArray()));
 }
 
 void TestAirCommunity::aGroupHereByAnyWayIsNeverJoinedByItself()

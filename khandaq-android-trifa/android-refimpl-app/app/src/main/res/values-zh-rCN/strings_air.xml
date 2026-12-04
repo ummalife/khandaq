@@ -202,6 +202,12 @@
     <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>
     <string name="air_settings_connection">连接</string>
+    <!-- KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, as on iOS and the desktop. -->
+    <string name="air_settings_restore_network">恢复默认网络设置</string>
+    <string name="air_settings_restore_network_question">恢复默认网络设置？</string>
+    <string name="air_settings_restore_network_note">Tor、你自己的代理和“仅直连”将恢复为新档案的设置，下次启动 Khandaq 时生效。</string>
+    <string name="air_settings_restore_network_verb">恢复</string>
+    <string name="air_settings_network_restored">网络设置已恢复</string>
     <string name="air_settings_about">关于</string>
     <string name="air_dossier_remove">删除</string>
     <string name="air_dossier_remove_title_format">删除联系人 %1$s？</string>

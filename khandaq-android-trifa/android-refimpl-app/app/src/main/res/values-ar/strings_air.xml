@@ -237,6 +237,12 @@
     <string name="air_settings_transfer">نقل الملف الشخصي</string>
     <string name="air_settings_network">الشبكة</string>
     <string name="air_settings_connection">الاتصال</string>
+    <!-- KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, as on iOS and the desktop. -->
+    <string name="air_settings_restore_network">استعادة إعدادات الشبكة الافتراضية</string>
+    <string name="air_settings_restore_network_question">استعادة إعدادات الشبكة الافتراضية؟</string>
+    <string name="air_settings_restore_network_note">تعود إعدادات Tor ووكيلك الخاص و«اتصالات مباشرة فقط» إلى قيم الملف الشخصي الجديد، وتسري عند تشغيل Khandaq في المرة التالية.</string>
+    <string name="air_settings_restore_network_verb">استعادة</string>
+    <string name="air_settings_network_restored">تمت استعادة إعدادات الشبكة</string>
     <string name="air_settings_about">حول التطبيق</string>
     <string name="air_dossier_remove">حذف</string>
     <string name="air_dossier_remove_title_format">حذف %1$s من جهات الاتصال؟</string>

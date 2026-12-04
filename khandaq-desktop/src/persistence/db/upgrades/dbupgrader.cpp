@@ -30,7 +30,7 @@
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 18;
+constexpr int SCHEMA_VERSION = 19;
 
 /**
  * @brief The tables of schema 12.
@@ -231,6 +231,27 @@ QVector<RawDatabase::Query> firstHandSchema()
     queries += RawDatabase::Query(
         QStringLiteral("INSERT INTO first_hand_start (id, started_at) VALUES (1, %1);")
             .arg(QDateTime::currentSecsSinceEpoch()));
+    return queries;
+}
+
+/**
+ * @brief KHANDAQ (task 14, desktop part 2, G6): what schema 19 adds to schema 18, for a new
+ * database and an upgrade alike: the files of the saved messages (notes), nothing else of the
+ * database touched.
+ *
+ * A note that keeps a file has its name, the name of the copy Saved Messages keeps of it in the
+ * profile's folder of saved files (Profile::savedFilesFolder, which moves with the profile), its
+ * size in bytes and its id, 32 bytes, the tag of an item of an album (DESIGN-media-albums.md) or a
+ * random one; its message is empty. A text note has none of them, NULL.
+ */
+QVector<RawDatabase::Query> notesFilesSchema()
+{
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN file_name BLOB;"));
+    queries += RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN file_path BLOB;"));
+    queries +=
+        RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN file_size INTEGER;"));
+    queries += RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN file_id BLOB;"));
     return queries;
 }
 
@@ -460,7 +481,8 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  DbTo11::dbSchema10to11, dbSchema11to12,
                                                  dbSchema12to13,         dbSchema13to14,
                                                  dbSchema14to15,         dbSchema15to16,
-                                                 dbSchema16to17,         dbSchema17to18};
+                                                 dbSchema16to17,         dbSchema17to18,
+                                                 dbSchema18to19};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -552,6 +574,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += ownSentSchema();
     queries += chatBadgesSchema();
     queries += firstHandSchema();
+    queries += notesFilesSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -901,6 +924,13 @@ bool DbUpgrader::dbSchema17to18(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = firstHandSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 18;"));
+    return db.execNow(upgradeQueries);
+}
+
+bool DbUpgrader::dbSchema18to19(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = notesFilesSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 19;"));
     return db.execNow(upgradeQueries);
 }
 

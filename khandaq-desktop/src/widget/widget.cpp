@@ -6789,6 +6789,13 @@ void Widget::setupAir()
     notesChat.reset(new NotesChat());
     notesChat->setName(AirStrings::text(AirStrings::Text::SavedTitle));
     notesDispatcher.reset(new NotesDispatcher(savedNotes));
+    // KHANDAQ (task 14, desktop part 2, G6): the copies of its files, a folder of the profile that
+    // goes and is renamed with it.
+    notesDispatcher->setSavedFolder(
+        Profile::savedFilesFolder(profile.getName(), settings.getPaths()));
+    connect(&profile, &Profile::renamed, this, [this](const QString& newName) {
+        notesDispatcher->moveSavedFolder(Profile::savedFilesFolder(newName, settings.getPaths()));
+    });
     notesLog = makeNotesLog(savedNotes, *notesDispatcher, *core, *friendList, *groupList);
     notesForm =
         new NotesForm(*core, *notesChat, *notesLog, *notesDispatcher, *documentCache, *smileyPack,

@@ -20,7 +20,13 @@
 #include "notesform.h"
 
 #include "src/chatlog/chatwidget.h"
+#include "src/core/khandaqlimits.h"
+#include "src/model/air/airalbum.h"
+#include "src/model/air/airfilesteps.h"
+#include "src/model/air/airlargefiles.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/names/namerules.h"
 #include "src/model/notes.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airoverlay.h"
@@ -30,6 +36,11 @@
 #include "src/widget/translator.h"
 
 #include <QAction>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QRandomGenerator>
+#include <QTimer>
 
 #include <tuple>
 
@@ -53,9 +64,18 @@ NotesForm::NotesForm(const Core& core_, NotesChat& chat_, IChatLog& chatLog_,
     headWidget->setMode(ChatFormHeader::Mode::None);
     headWidget->setTile(QString(), 0, AirTile::Kind::Saved);
     headWidget->setNameEditable(false);
-    composer->setAttachVisible(false);
-    // KHANDAQ (0.2.60): notes are text; a voice note has nobody to go to.
-    composer->setVoiceVisible(false);
+    // KHANDAQ (task 14, desktop part 2, G6): files and voice notes are kept as copies, as on the
+    // phones; a picture pasted waits over the field as in a chat.
+    takePastedImages();
+    savedCopies = new Air::FileSteps(this);
+    savingSaid = new QTimer(this);
+    savingSaid->setSingleShot(true);
+    savingSaid->setInterval(savingSaidAfterMs);
+    connect(savingSaid, &QTimer::timeout, this, [this] {
+        if (copiesRunning > 0) {
+            AirToast::post(this, AirStrings::text(AirStrings::Text::SavedSaving));
+        }
+    });
 
     retranslateUi();
     Translator::registerHandler(std::bind(&NotesForm::retranslateUi, this), this);
@@ -68,7 +88,132 @@ NotesForm::~NotesForm()
 
 void NotesForm::onAttachClicked()
 {
-    // Notes keep text only; the paperclip is hidden.
+    const QStringList paths =
+        QFileDialog::getOpenFileNames(window(), AirStrings::text(AirStrings::Text::SavedTitle),
+                                      QDir::homePath(), QString(), nullptr);
+    offerFiles(paths);
+}
+
+void NotesForm::onPasteFiles(const QStringList& paths)
+{
+    offerFiles(paths);
+}
+
+void NotesForm::sendPreparedFiles(const QStringList& paths)
+{
+    saveFiles(paths, QString(), false);
+}
+
+void NotesForm::sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum)
+{
+    saveFiles(paths, caption, asAlbum);
+}
+
+void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool asAlbum)
+{
+    const QLocale locale = Translator::locale();
+    const QString savedFolder = dispatcher.savedFolder();
+    QStringList refusals;
+    struct Going
+    {
+        QString path;
+        QString name;
+    };
+    QVector<Going> going;
+    qint64 needed = 0;
+    for (const QString& path : paths) {
+        const QFileInfo info(path);
+        const QString fileName = info.fileName();
+        if (!info.isFile() || !info.isReadable()) {
+            refusals.append(
+                AirStrings::text(AirStrings::Text::FileUnreadable).arg(Names::isolate(fileName)));
+            continue;
+        }
+        const qint64 size = info.size();
+        if (size <= 0) {
+            refusals.append(
+                AirStrings::text(AirStrings::Text::FileEmpty).arg(Names::isolate(fileName)));
+            continue;
+        }
+        if (static_cast<quint64>(size) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+            refusals.append(
+                AirStrings::fileTooLargeText(fileName, size, Air::fileLimitShownBytes, locale));
+            continue;
+        }
+        const qint64 freeBytes = Air::LargeFiles::freeBytesAt(savedFolder);
+        if (!Air::LargeFiles::hasRoom(needed + size, freeBytes)) {
+            refusals.append(AirStrings::fileNoSpaceText(
+                fileName, Air::LargeFiles::freeSpaceNeeded(needed + size), freeBytes, locale));
+            continue;
+        }
+        needed += size;
+        going.append({path, fileName});
+    }
+    if (savedFolder.isEmpty()) {
+        going.clear();
+    }
+
+    QStringList names;
+    for (const Going& file : going) {
+        names.append(file.name);
+    }
+    // KHANDAQ (DESIGN-forward-multi.md, G5 and G6): an album is kept as an album, under new ids.
+    const Air::Album::Plan album = asAlbum ? Air::Album::plan(names, caption) : Air::Album::Plan();
+    const bool grouped = album.itemIds.size() == going.size() && !going.isEmpty();
+    for (int i = 0; i < going.size(); ++i) {
+        const QString path = going.at(i).path;
+        const QString name = grouped ? album.names.at(i) : going.at(i).name;
+        QByteArray fileId = grouped ? album.itemIds.at(i) : QByteArray();
+        if (fileId.isEmpty()) {
+            fileId.resize(32);
+            auto* const words = reinterpret_cast<quint32*>(fileId.data());
+            QRandomGenerator::system()->fillRange(words, fileId.size() / 4);
+        }
+        ++copiesAsked;
+        ++copiesRunning;
+        if (!savingSaid->isActive() && copiesRunning == 1) {
+            savingSaid->start();
+        }
+        const QString folder = savedFolder;
+        savedCopies->read([this, folder, path, name, fileId]() -> Air::FileSteps::Finish {
+            const QString copy = Air::copyIntoFolder(folder, name, path);
+            const qint64 size = copy.isEmpty() ? -1 : QFileInfo(copy).size();
+            return [this, copy, name, size, fileId] {
+                if (!copy.isEmpty()) {
+                    dispatcher.addFile(name, copy, size, fileId);
+                }
+                copyEnded(!copy.isEmpty());
+            };
+        });
+    }
+    // The words come after the files, as the caption of the album, or as a note of their own.
+    const QString words = caption.trimmed();
+    if (!words.isEmpty()) {
+        savedCopies->then([this, words] { dispatcher.sendMessage(false, words); });
+    }
+    if (!going.isEmpty()) {
+        personSent();
+    }
+    sayFilesNotSent(refusals);
+}
+
+void NotesForm::copyEnded(bool kept)
+{
+    --copiesRunning;
+    if (!kept) {
+        ++copiesFailed;
+    }
+    if (copiesRunning > 0) {
+        return;
+    }
+    savingSaid->stop();
+    if (copiesFailed > 0) {
+        AirToast::post(this, AirStrings::text(AirStrings::Text::SavedFilesFailed)
+                                 .arg(copiesFailed)
+                                 .arg(copiesAsked));
+    }
+    copiesAsked = 0;
+    copiesFailed = 0;
 }
 
 void NotesForm::onScreenshotClicked() {}
@@ -77,7 +222,8 @@ void NotesForm::prepareChatMenu(QPoint globalPos)
 {
     ChatLogIdx idx{0};
     const bool onNote = chatWidget->entryAtGlobalPos(globalPos, idx) && dispatcher.hasNote(idx);
-    editAction->setVisible(onNote);
+    // KHANDAQ (G6): a note that keeps a file has no words to edit.
+    editAction->setVisible(onNote && !dispatcher.isFileNote(idx));
     deleteAction->setVisible(onNote);
     if (onNote) {
         menuNote = idx;
@@ -104,7 +250,7 @@ void NotesForm::askToDelete(ChatLogIdx idx)
 
 bool NotesForm::editsFromMenu(ChatLogIdx idx) const
 {
-    return dispatcher.hasNote(idx);
+    return dispatcher.hasNote(idx) && !dispatcher.isFileNote(idx);
 }
 
 void NotesForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone)
@@ -127,7 +273,8 @@ Air::ForwardWhere NotesForm::forwardsFrom() const
 
 QString NotesForm::forwardRefusal(bool withFiles) const
 {
-    return withFiles ? AirStrings::text(AirStrings::Text::ForwardSavedTextOnly) : QString();
+    std::ignore = withFiles;
+    return QString();
 }
 
 QString NotesForm::deleteNotice() const

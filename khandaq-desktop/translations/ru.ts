@@ -2649,6 +2649,16 @@
         <translation>Сейчас нет связи с группой. Попробуйте ещё раз, когда связь появится.</translation>
     </message>
     <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>Сохраняем в «Избранное»</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>Не удалось сохранить в «Избранное» файлов: %1 из %2</translation>
+    </message>
+    <message>
         <source>Not enough space: %1 needs %2, %3 free.</source>
         <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
         <translation>Не хватает места: %1 нужно %2, свободно %3.</translation>

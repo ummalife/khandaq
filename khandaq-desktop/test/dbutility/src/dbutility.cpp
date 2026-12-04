@@ -318,6 +318,29 @@ withFirstHandMarks(std::vector<DbUtility::SqliteMasterEntry> schema)
 const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema18 =
     withFirstHandMarks(DbUtility::schema17);
 
+namespace {
+/**
+ * KHANDAQ (task 14, desktop part 2, G6): the files of the saved messages, kept by schema 19 in the
+ * notes, as ALTER TABLE ADD COLUMN writes them into the SQL of the table.
+ */
+std::vector<DbUtility::SqliteMasterEntry>
+withNotesFiles(std::vector<DbUtility::SqliteMasterEntry> schema)
+{
+    for (auto& entry : schema) {
+        if (entry.name == QStringLiteral("notes")) {
+            entry.sql = QStringLiteral(
+                "CREATE TABLE notes (id INTEGER PRIMARY KEY, timestamp INTEGER NOT NULL, message "
+                "BLOB NOT NULL, edited_at INTEGER, file_name BLOB, file_path BLOB, file_size "
+                "INTEGER, file_id BLOB)");
+        }
+    }
+    return schema;
+}
+} // namespace
+
+const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema19 =
+    withNotesFiles(DbUtility::schema18);
+
 void DbUtility::createSchemaAtVersion(std::shared_ptr<RawDatabase> db, const std::vector<DbUtility::SqliteMasterEntry>& schema)
 {
     QVector<RawDatabase::Query> queries;

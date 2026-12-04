@@ -111,6 +111,11 @@ public:
      * files that stayed; a profile open in this or another Khandaq keeps all of them.
      */
     static QStringList removeFiles(const QString& name, Paths& paths);
+    /**
+     * KHANDAQ (task 14, desktop part 2, G6): the folder of the copies of the files of Saved
+     * Messages of the profile name, beside its files: it goes and is renamed with them.
+     */
+    static QString savedFilesFolder(const QString& name, Paths& paths);
 
 signals:
     void selfAvatarChanged(const QPixmap& pixmap);
@@ -121,6 +126,8 @@ signals:
     // emit on set to default, used by those that modify on active
     void friendAvatarRemoved(const ToxPk& friendPk);
     void coreChanged(Core& core);
+    /** KHANDAQ (G6): the profile took newName (rename), its files and folders with it. */
+    void renamed(const QString& newName);
 
 public slots:
     void onRequestSent(const ToxPk& friendPk, const QString& message);

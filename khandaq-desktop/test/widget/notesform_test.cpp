@@ -32,7 +32,10 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/core/khandaqlimits.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airsounds.h"
@@ -291,6 +294,7 @@ private slots:
     void theLatestTimeIsThatOfAnEntryLeft();
     void thePictureGoesBeforeItsWords();
     void aSendSaysOnceThatItWent();
+    void filesForwardedIntoSavedMessagesAreKeptAsCopies();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
     void theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn();
@@ -672,6 +676,91 @@ void TestNotesForm::thePictureGoesBeforeItsWords()
     editForm->files.clear();
     editForm->logAtFiles.clear();
     editDispatcher->captionFiles.clear();
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2, G6 of DESIGN-forward-multi.md): a forward with files and an
+ * album is taken by Saved Messages, which keeps copies of them in its folder, one after another,
+ * each a note once whole, an album as one under new ids with its caption after it; the files chosen
+ * stay as they were. A file over the cap is refused at once, and nothing of it is kept.
+ */
+void TestNotesForm::filesForwardedIntoSavedMessagesAreKeptAsCopies()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("me.saved"));
+    dispatcher->setSavedFolder(saved);
+    const auto write = [&dir](const QString& name, const QByteArray& bytes) {
+        const QString path = dir.filePath(name);
+        QFile out(path);
+        if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size()) {
+            return QString();
+        }
+        return path;
+    };
+    const QByteArray planBytes(5000, 'p');
+    const QString plan = write(QStringLiteral("plan.pdf"), planBytes);
+    const QString first = write(QStringLiteral("gate.jpg"), QByteArray(3000, 'a'));
+    const QString second = write(QStringLiteral("pond.jpg"), QByteArray(3000, 'b'));
+    QVERIFY(!plan.isEmpty() && !first.isEmpty() && !second.isEmpty());
+
+    const ChatLogIdx start = log->getNextIdx();
+    Air::ForwardPiece file;
+    file.kind = Air::ForwardPiece::Kind::File;
+    file.paths = QStringList{plan};
+    Air::ForwardPiece album;
+    album.kind = Air::ForwardPiece::Kind::Album;
+    album.paths = QStringList{first, second};
+    album.text = QStringLiteral("The garden");
+    const GenericChatForm::ForwardTaken taken = form->takeForward({file, album});
+    QVERIFY(taken.went);
+    QVERIFY2(taken.refusal.isEmpty(), qPrintable(taken.refusal));
+
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 4));
+    const auto fileAt = [this, start](size_t n) -> const ToxFile& {
+        return log->at(ChatLogIdx(start.get() + n)).getContentAsFile().file;
+    };
+    for (size_t n = 0; n < 3; ++n) {
+        QCOMPARE(log->at(ChatLogIdx(start.get() + n)).getContentType(),
+                 ChatLogItem::ContentType::fileTransfer);
+        QCOMPARE(fileAt(n).status, ToxFile::FINISHED);
+        QVERIFY(fileAt(n).filePath.startsWith(saved + QLatin1Char('/')));
+        QCOMPARE(fileAt(n).resumeFileId.size(), 32);
+        QVERIFY(dispatcher->isFileNote(ChatLogIdx(start.get() + n)));
+    }
+    QFile copy(fileAt(0).filePath);
+    QVERIFY(copy.open(QIODevice::ReadOnly));
+    QCOMPARE(copy.readAll(), planBytes);
+    QCOMPARE(fileAt(0).fileName, QStringLiteral("plan.pdf"));
+    QVERIFY(!Air::Album::readTag(fileAt(0).resumeFileId, Air::Album::Where::File));
+    // The album is one, under ids of its own, in its order, and its caption comes after it.
+    QVERIFY(Air::Album::readTag(fileAt(1).resumeFileId, Air::Album::Where::File));
+    QVERIFY(Air::Album::readTag(fileAt(2).resumeFileId, Air::Album::Where::File));
+    QFile item(fileAt(2).filePath);
+    QVERIFY(item.open(QIODevice::ReadOnly));
+    QCOMPARE(item.readAll(), QByteArray(3000, 'b'));
+    QCOMPARE(log->at(ChatLogIdx(start.get() + 3)).getContentAsMessage().message.content,
+             QStringLiteral("The garden"));
+    // What was chosen stays where it was.
+    QVERIFY(QFileInfo::exists(plan) && QFileInfo::exists(first) && QFileInfo::exists(second));
+
+    // Over the cap: refused at once, by its name, and nothing is kept.
+    const QString big = dir.filePath(QStringLiteral("backup.zip"));
+    {
+        QFile out(big);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        // One byte over the cap, sparse: it takes no room on the disk.
+        QVERIFY(out.resize(static_cast<qint64>(KHANDAQ_MAX_FILE_TRANSFER_BYTES) + 1));
+    }
+    Air::ForwardPiece tooLarge;
+    tooLarge.kind = Air::ForwardPiece::Kind::File;
+    tooLarge.paths = QStringList{big};
+    const GenericChatForm::ForwardTaken refused = form->takeForward({tooLarge});
+    QVERIFY(!refused.went);
+    QVERIFY2(refused.refusal.contains(QStringLiteral("backup.zip")), qPrintable(refused.refusal));
+    QCoreApplication::processEvents();
+    QCOMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 4));
+    dispatcher->setSavedFolder(QString());
 }
 
 /**

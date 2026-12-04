@@ -716,6 +716,33 @@ void SessionChatLog::insertFileAtIdx(ChatLogIdx idx, const ToxPk& sender, QStrin
     items.emplace(idx, std::move(item));
 }
 
+ChatLogIdx SessionChatLog::appendFile(const ToxPk& sender, const ChatLogFile& file)
+{
+    const ChatLogIdx idx = nextIdx++;
+    items.emplace(idx, ChatLogItem(sender, resolveSenderNameFromSender(sender), file));
+    emit itemUpdated(idx);
+    return idx;
+}
+
+void SessionChatLog::retargetFiles(const QString& from, const QString& to)
+{
+    const QString prefix = from + QLatin1Char('/');
+    std::vector<ChatLogIdx> moved;
+    for (auto& item : items) {
+        if (item.second.getContentType() != ChatLogItem::ContentType::fileTransfer) {
+            continue;
+        }
+        ToxFile& file = item.second.getContentAsFile().file;
+        if (file.filePath.startsWith(prefix)) {
+            file.filePath = to + QLatin1Char('/') + file.filePath.mid(prefix.size());
+            moved.push_back(item.first);
+        }
+    }
+    for (const ChatLogIdx idx : moved) {
+        emit itemUpdated(idx);
+    }
+}
+
 void SessionChatLog::insertSystemMessageAtIdx(ChatLogIdx idx, SystemMessage message)
 {
     auto item = ChatLogItem(std::move(message));

@@ -595,6 +595,9 @@ enum class Text
     // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): no room, an earlier Khandaq of the person, a
     // file of theirs over the cap.
     FileNoSpace,
+    // KHANDAQ (task 14, desktop part 2, G6): the copies into Saved Messages, as Android says them.
+    SavedSaving,
+    SavedFilesFailed,
     FileTheirLimit,
     FileIncomingOverLimit,
     // KHANDAQ (inbox #106, task 14): a file of a member asked for again.

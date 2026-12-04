@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import AVFoundation
+import ImageIO
 import PhotosUI
 import UserNotifications
 import XCTest
@@ -853,6 +855,29 @@ final class MediaAlbumGridTests: XCTestCase {
         XCTAssertEqual(three.tiles[0].frame.maxX, 240)
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): once every cell has the shape of its picture, the grid is laid out
+    /// by them, from the left and from the right; while one has none, as section 4.1 draws it.
+    func testTheGridTakesTheShapesOnceEveryCellHasOne() {
+        let shapes = [1333, 750, 1778, 563, 1000]
+        for rightToLeft in [false, true] {
+            let grid = laidOutGrid(5, rightToLeft: rightToLeft, shapes: shapes)
+            let drawn = MediaAlbum.drawnCells(5, shapes: shapes, width: 240, mirrored: rightToLeft)
+            XCTAssertEqual(drawn.cells, MediaAlbum.drawnShapedCells(shapes, width: 240, mirrored: rightToLeft).cells)
+            XCTAssertNotEqual(drawn.cells, MediaAlbum.drawnCells(5, width: 240, mirrored: rightToLeft).cells)
+            XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 240, height: drawn.height), "the size by the shapes")
+            XCTAssertEqual(grid.tiles.prefix(5).map { $0.frame }, drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
+                           "the cells by the shapes" + (rightToLeft ? " from the right" : ""))
+        }
+        var missing: [Int?] = shapes
+        missing[3] = nil
+        let grid = laidOutGrid(5, rightToLeft: false, shapes: missing)
+        let square = MediaAlbum.drawnCells(5, width: 240, mirrored: false)
+        XCTAssertEqual(MediaAlbum.drawnCells(5, shapes: missing, width: 240, mirrored: false).cells, square.cells)
+        XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 240, height: square.height), "a cell without a shape")
+        XCTAssertEqual(grid.tiles.prefix(5).map { $0.frame }, square.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
+                       "the cells while one has no shape")
+    }
+
     func testAGridDrawnAgainWithFewerItemsHidesTheRest() {
         let grid = laidOutGrid(5, rightToLeft: false)
         grid.configure(Array(repeating: tile(), count: 2))
@@ -910,13 +935,113 @@ final class MediaAlbumGridTests: XCTestCase {
         return tile
     }
 
-    private func laidOutGrid(_ n: Int, rightToLeft: Bool) -> MediaAlbumGridView {
+    private func laidOutGrid(_ n: Int, rightToLeft: Bool, shapes: [Int?]? = nil) -> MediaAlbumGridView {
         let grid = MediaAlbumGridView()
-        grid.configure((0..<n).map { _ in tile() })
+        grid.configure((0..<n).map { index in
+            var item = tile()
+            item.shape = shapes?[index]
+            return item
+        })
         grid.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
         grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
         grid.layoutIfNeeded()
         return grid
+    }
+}
+
+/// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the shape of a cell's picture is read from its file as it is shown: a
+/// photo after its EXIF turn, a video after the rotation of its header; a file that gives no size has none.
+final class MediaAlbumShapesTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("album-shapes-\(UUID().uuidString)",
+                                                                                 isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: directory)
+        super.tearDown()
+    }
+
+    func testAPhotoIsReadAfterItsTurn() throws {
+        XCTAssertEqual(MediaAlbumShapes.shape(ofFileAt: try photo(orientation: 1), isVideo: false), 1333)
+        XCTAssertEqual(MediaAlbumShapes.shape(ofFileAt: try photo(orientation: 6), isVideo: false), 750,
+                       "a photo turned by its EXIF is read as it lies")
+        XCTAssertNil(MediaAlbumShapes.shape(ofFileAt: directory.appendingPathComponent("none.jpg").path, isVideo: false))
+    }
+
+    func testAVideoIsReadAfterItsRotation() throws {
+        XCTAssertEqual(MediaAlbumShapes.shape(ofFileAt: try video(turned: false), isVideo: true), 2000)
+        XCTAssertEqual(MediaAlbumShapes.shape(ofFileAt: try video(turned: true), isVideo: true), 500,
+                       "a video turned by its header is read as it lies")
+    }
+
+    /// A JPEG of 40 by 30 pixels with the EXIF `orientation`.
+    private func photo(orientation: Int) throws -> String {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        }
+        let url = directory.appendingPathComponent("photo-\(orientation).jpg")
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(image.cgImage),
+                                   [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return url.path
+    }
+
+    /// An H.264 video of 64 by 32 pixels, two frames, its header turned by a quarter when `turned`.
+    private func video(turned: Bool) throws -> String {
+        let url = directory.appendingPathComponent("clip-\(turned).mp4")
+        let width = 64
+        let height = 32
+        let writer = try AVAssetWriter(outputURL: url, fileType: AVFileType.mp4)
+        let input = AVAssetWriterInput(mediaType: AVMediaType.video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+        ])
+        input.transform = turned ? CGAffineTransform(rotationAngle: .pi / 2) : .identity
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        XCTAssertTrue(writer.startWriting(), "the writer did not start: \(String(describing: writer.error))")
+        writer.startSession(atSourceTime: kCMTimeZero)
+        for frame in 0..<2 {
+            while !input.isReadyForMoreMediaData {
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            var buffer: CVPixelBuffer?
+            guard let pool = adaptor.pixelBufferPool,
+                  CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess,
+                  let pixels = buffer else {
+                XCTFail("no pixel buffer for frame \(frame)")
+                break
+            }
+            CVPixelBufferLockBaseAddress(pixels, [])
+            if let base = CVPixelBufferGetBaseAddress(pixels) {
+                memset(base, Int32(frame * 64), CVPixelBufferGetDataSize(pixels))
+            }
+            CVPixelBufferUnlockBaseAddress(pixels, [])
+            XCTAssertTrue(adaptor.append(pixels, withPresentationTime: CMTimeMake(Int64(frame), 10)))
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTimeMake(2, 10))
+        let written = expectation(description: "the video is written")
+        writer.finishWriting {
+            written.fulfill()
+        }
+        wait(for: [written], timeout: 20)
+        XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
+        return url.path
     }
 }
 

@@ -65,6 +65,42 @@ final class MediaAlbumVectorTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the shape of a picture as it is shown, held to 1:2 to 2:1.
+    func testTheShapesOfThePictures() throws {
+        let shapes = try XCTUnwrap(try vectors()["shapes"] as? [[String: Any]])
+        XCTAssertEqual(shapes.count, 7)
+        for vector in shapes {
+            let width = try XCTUnwrap(vector["width"] as? Int)
+            let height = try XCTUnwrap(vector["height"] as? Int)
+            XCTAssertEqual(MediaAlbum.shape(width: width, height: height), vector["q"] as? Int, "\(vector["name"] ?? "")")
+        }
+        XCTAssertNil(MediaAlbum.shape(width: 0, height: 1000), "a picture of no size has a shape")
+        XCTAssertNil(MediaAlbum.shape(width: 1000, height: 0), "a picture of no size has a shape")
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the grids by the shapes of the pictures, on the canvas and drawn.
+    func testTheGridsByTheShapesOfThePictures() throws {
+        let shaped = try XCTUnwrap(try vectors()["shaped"] as? [[String: Any]])
+        XCTAssertEqual(shaped.count, 9)
+        var drawn = 0
+        for vector in shaped {
+            let name = try XCTUnwrap(vector["name"] as? String)
+            let shapes = try XCTUnwrap(vector["shapes"] as? [Int])
+            let grid = MediaAlbum.shapedCells(shapes)
+            XCTAssertEqual(grid.cells.map { [$0.x, $0.y, $0.w, $0.h] }, vector["cells"] as? [[Int]], "the cells of \(name)")
+            XCTAssertEqual([MediaAlbum.canvasWidth, grid.height], vector["canvas"] as? [Int], "the canvas of \(name)")
+            guard let width = vector["width"] as? Int else {
+                continue
+            }
+            let mirrored = try XCTUnwrap(vector["mirrored"] as? Bool)
+            let shown = MediaAlbum.drawnCells(shapes.count, shapes: shapes, width: width, mirrored: mirrored)
+            XCTAssertEqual(shown.cells.map { [$0.x, $0.y, $0.w, $0.h] }, vector["drawn"] as? [[Int]], "\(name) drawn")
+            XCTAssertEqual(shown.height, vector["height"] as? Int, "the height of \(name) drawn")
+            drawn += 1
+        }
+        XCTAssertEqual(drawn, 1, "no grid by shapes was drawn")
+    }
+
     func testTheNamesOfTheFiles() throws {
         let names = try XCTUnwrap(try vectors()["names"] as? [[String: [String]]])
         XCTAssertEqual(names.count, 7)

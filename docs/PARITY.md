@@ -898,7 +898,9 @@ release. Nothing is listed as tested without a run.
   hand: two devices in one group, a serve between an iPhone and an Android phone or the desktop, a serve over a relay,
   a voice note of 1 MiB in parts, a preview in the viewer with VoiceOver, the founder's choice reaching a member that
   joins, Khandaq Community joined anew: no second device or profile here may join a group, and test profiles never
-  post in Khandaq Community.
+  post in Khandaq Community. Until that check with two clients, iOS serves the history of new members (GRP-18, a 02 60
+  answered) in Debug builds only: a Release or TestFlight build answers no 02 60 and serves the 130 minutes as before
+  (KQ_SERVE_NEW_MEMBER_HISTORY, objcTox.podspec); asking for the history and the founder's choice stay on.
 - TF 143033 on iOS, an action on a row of the log takes the message the row was drawn with (4 December; after TF 143032):
   an action started by a touch on a row read the message at the row the table gives the cell. While the table has not
   heard of a write of the profile on the main thread (TF 143032), each row of the source may hold another message

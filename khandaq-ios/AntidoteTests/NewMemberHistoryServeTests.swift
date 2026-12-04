@@ -25,6 +25,12 @@ final class NewMemberHistoryServeTests: XCTestCase {
 
     // MARK: - The serve
 
+    /// KHANDAQ (inbox #137): the tests run a Debug build, which serves; a Release or TestFlight build does not until
+    /// the check with two clients (KQ_SERVE_NEW_MEMBER_HISTORY, objcTox.podspec), and its handleRequest answers nothing.
+    func testThisDebugBuildServesTheHistoryOfNewMembers() {
+        XCTAssertTrue(OCTNewMemberHistoryServer.servesInThisBuild())
+    }
+
     func testAVisibleGroupIsServedOldestFirstThenTheEnd() throws {
         let world = makeWorld(setting: .visible)
 

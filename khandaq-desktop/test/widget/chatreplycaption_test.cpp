@@ -424,6 +424,7 @@ private slots:
     void aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun();
     void theLineOverAForwardSaysWhomItsHeaderNames();
     void forwardScreenshots();
+    void anAlbumIsForwardedAsOneAlbum();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat();
 
@@ -1920,6 +1921,58 @@ void TestChatReplyCaption::forwardScreenshots()
         }
         close();
     }
+}
+
+/**
+ * KHANDAQ (inbox #122, DESIGN-forward-multi.md G5): Forward on an album hands the window one album,
+ * its files in the order of the album and its caption, which goes on under a new album id; not its
+ * files one by one and its caption as a text of its own. Chosen with words before it, the words go
+ * first, as they stand in the log.
+ */
+void TestChatReplyCaption::anAlbumIsForwardedAsOneAlbum()
+{
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x61');
+    tag.count = 3;
+    tag.hasCaption = true;
+    makeLog(5);
+    putText(0, maryam, start, seaWords, QByteArray(32, '\x01'));
+    // The items come in another order than the album's.
+    QStringList paths;
+    for (int index = 0; index < tag.count; ++index) {
+        paths.append(QString());
+    }
+    int place = 1;
+    for (const int index : {2, 0, 1}) {
+        tag.index = index;
+        const QString name = QStringLiteral("dune %1.png").arg(index);
+        paths[index] = photo(name);
+        putFile(place++, maryam, start + minute + 700 * index, name, paths.at(index),
+                Air::Album::makeTag(tag));
+    }
+    tag.index = -1;
+    putText(4, maryam, start + minute + 3000, QStringLiteral("The dunes"), Air::Album::makeTag(tag));
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, true);
+    QTRY_VERIFY_WITH_TIMEOUT(view->albumOf(ChatLogIdx(size_t{2})), 5000);
+
+    // Forward on the album, as its menu starts it, from any of its items.
+    for (const int at : {2, 1, 4}) {
+        const QVector<Air::ForwardItem> items = forwardOf(*form, {at});
+        QCOMPARE(items.size(), 1);
+        QCOMPARE(items.first().albumPaths, paths);
+        QVERIFY(items.first().filePath.isEmpty());
+        QCOMPARE(items.first().row.text, QStringLiteral("The dunes"));
+        QVERIFY(!items.first().row.ours);
+    }
+
+    // The words and the album chosen together: two messages, the words first.
+    const QVector<Air::ForwardItem> both = forwardOf(*form, {0, 3, 4});
+    QCOMPARE(both.size(), 2);
+    QCOMPARE(writtenOf({both.first()}, false),
+             QStringList{headerOf(QStringLiteral("Maryam")) + seaWords});
+    QCOMPARE(both.last().albumPaths, paths);
+    view = nullptr;
 }
 
 void TestChatReplyCaption::anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data()

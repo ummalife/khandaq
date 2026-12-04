@@ -131,55 +131,6 @@ ForwardRoute forwardRoute(const QString& entryId)
     return route;
 }
 
-bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items, const ForwardWords& words,
-               const ForwardSinks& sinks)
-{
-    const ForwardRoute route = forwardRoute(entryId);
-    if (route.kind == ForwardRoute::Kind::None) {
-        return false;
-    }
-    const bool saved = route.kind == ForwardRoute::Kind::Saved;
-    for (const ForwardItem& item : items) {
-        if (!item.filePath.isEmpty()) {
-            if (!saved && sinks.file) {
-                sinks.file(route, item.filePath);
-            }
-            continue;
-        }
-        const QString text = writeForward(item.row, saved, words);
-        if (text.isEmpty() || !sinks.text) {
-            continue;
-        }
-        sinks.text(route, text);
-    }
-    return true;
-}
-
-QVector<Entry> forwardTargets(const QVector<Entry>& entries, bool withFiles)
-{
-    QVector<Entry> chats;
-    Entry saved;
-    bool hasSaved = false;
-    for (const Entry& entry : entries) {
-        if (entry.kind == EntryKind::Saved) {
-            saved = entry;
-            hasSaved = true;
-        } else if (forwardRoute(entry.id).kind != ForwardRoute::Kind::None) {
-            chats.append(entry);
-        }
-    }
-    std::stable_sort(chats.begin(), chats.end(), [](const Entry& first, const Entry& second) {
-        if (first.activity != second.activity) {
-            return first.activity > second.activity;
-        }
-        return first.title.localeAwareCompare(second.title) < 0;
-    });
-    if (hasSaved && !withFiles) {
-        chats.prepend(saved);
-    }
-    return chats;
-}
-
 bool findPinned(const IChatLog& log, const PinnedMessage& pin, PinnedFound* found)
 {
     if (!pin.isPinned()) {

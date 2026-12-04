@@ -1128,6 +1128,17 @@ const Source sources[] = {
     {Text::ForwardedFrom, QT_TRANSLATE_NOOP3("Air", "Forwarded from %1", "the first line of a forwarded message: %1 is who wrote it; as the phones write it")},
     {Text::ForwardedNobody, QT_TRANSLATE_NOOP3("Air", "Forwarded", "the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it")},
     {Text::ForwardedFromYou, QT_TRANSLATE_NOOP3("Air", "Forwarded from you", "the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent")},
+    {Text::ForwardNone, QT_TRANSLATE_NOOP3("Air", "No chat by that name", "the window that chooses the chats a forward goes to, when its search finds none")},
+    {Text::ForwardComment, QT_TRANSLATE_NOOP3("Air", "Add a comment", "the field under the chats chosen for a forward: words that go before the messages forwarded")},
+    {Text::ForwardSendCount, QT_TRANSLATE_NOOP3("Air", "Send (%1)", "the button that sends a forward: %1 is how many chats are chosen")},
+    {Text::ForwardSendSpoken, QT_TRANSLATE_NOOP3("Air", "Send to chats: %1", "what a screen reader says of the button that sends a forward: %1 is how many chats are chosen")},
+    {Text::ForwardFull, QT_TRANSLATE_NOOP3("Air", "You can choose up to 20 chats", "said when one more chat is chosen for a forward than it may go to; keep the number 20")},
+    {Text::ForwardDone, QT_TRANSLATE_NOOP3("Air", "Forwarded to chats: %1", "the line of the toast after a forward to several chats: %1 is how many got it")},
+    {Text::ForwardNotSent, QT_TRANSLATE_NOOP3("Air", "Not sent to %1: %2", "a line of the toast after a forward: %1 is the chat that did not get it, %2 why, in the words of that chat")},
+    {Text::ForwardDeleted, QT_TRANSLATE_NOOP3("Air", "A deleted message was not forwarded", "a line of the toast after a forward: a message chosen was deleted before Send")},
+    {Text::ForwardReadOnly, QT_TRANSLATE_NOOP3("Air", "Read only", "why a group takes no forward: you may not write there")},
+    {Text::ForwardFilesAway, QT_TRANSLATE_NOOP3("Air", "Files that are not on this device yet can't be forwarded", "why Forward does nothing: a file chosen has not come whole to this computer")},
+    {Text::ForwardSavedTextOnly, QT_TRANSLATE_NOOP3("Air", "Text only on this computer", "why Saved Messages takes no forward with a file in it: the notes of this computer keep only text")},
     {Text::SelectionCount, QT_TRANSLATE_N_NOOP3("Air", "%n selected", "the bar of chosen messages, in place of the message field: how many are chosen"), true},
     {Text::SelectionCopy, QT_TRANSLATE_NOOP3("Air", "Copy", "a button of the bar of chosen messages: copies their words, one after another")},
     {Text::FooterReadToday, QT_TRANSLATE_NOOP3("Air", "today at %1", "under the menu of a message of yours, after two ticks: it was read today; %1 is the time")},
@@ -1927,6 +1938,36 @@ QString forwardLine(const Air::ForwardLine& line)
                               : QString();
     return line.name.isEmpty() ? text(Text::ForwardedNobody) + group
                                : text(Text::ForwardedFrom).arg(Names::isolate(line.name) + group);
+}
+
+QString forwardSendText(int chats)
+{
+    return text(Text::ForwardSendCount).arg(appNumber(chats));
+}
+
+QString forwardSendSpoken(int chats)
+{
+    return text(Text::ForwardSendSpoken).arg(appNumber(chats));
+}
+
+QString forwardToastText(const QVector<Air::ForwardToastLine>& lines)
+{
+    QStringList said;
+    for (const Air::ForwardToastLine& line : lines) {
+        switch (line.kind) {
+        case Air::ForwardToastLine::Kind::Forwarded:
+            said.append(text(Text::ForwardDone).arg(appNumber(line.count)));
+            break;
+        case Air::ForwardToastLine::Kind::NotSent:
+            // One arg() for both: a title with "%2" in it stays a title.
+            said.append(text(Text::ForwardNotSent).arg(Names::isolate(line.title), line.refusal));
+            break;
+        case Air::ForwardToastLine::Kind::Deleted:
+            said.append(text(Text::ForwardDeleted));
+            break;
+        }
+    }
+    return said.join(QLatin1Char('\n'));
 }
 
 QString quotedWords(const QString& raw)

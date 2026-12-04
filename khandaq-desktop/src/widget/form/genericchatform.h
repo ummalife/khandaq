@@ -22,6 +22,7 @@
 #include "src/chatlog/chatmessage.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airchatpins.h"
+#include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/ichatlog.h"
@@ -29,6 +30,7 @@
 
 #include <QMenu>
 #include <QPixmap>
+#include <QStringList>
 #include <QWidget>
 
 /**
@@ -138,23 +140,42 @@ public:
      * transcript shows them from then on, the latest first (inbox #110).
      */
     void setPinStore(AirLocal* store, const QString& chatEntryId);
+    /** KHANDAQ (inbox #122): what a forward into this chat came to (takeForward). */
+    struct ForwardTaken
+    {
+        /** Something went, or waits in transit. */
+        bool went = false;
+        /** Why something did not go, in the words of this chat; empty when everything went. */
+        QString refusal;
+    };
     /**
-     * KHANDAQ (wave 1, 30.11.2026): a forward to this chat (Air::forwardTo): the text goes as a
-     * message of the person, the file as a file. Why the chat takes no message now
-     * (forwardRefusal) is said instead.
+     * KHANDAQ (inbox #122): a forward into this chat (Air::forwardEach), in its own way: a text as
+     * a message of the person, a file as a file, an album as one album. Nothing when the chat takes
+     * no forward now (forwardRefusal). No dialog, no sound and no reply that waits over the field
+     * goes with it; every refusal of a file is gathered instead, for the window to say once.
      */
-    void sendForwardedText(const QString& text);
-    void sendForwardedFile(const QString& path);
-    /** Why the chat takes no message now, in the words of its field; empty when it does. */
-    virtual QString forwardRefusal() const;
+    ForwardTaken takeForward(const QVector<Air::ForwardPiece>& pieces);
+    /**
+     * Why the chat takes no forward now, in the words of its hint ("Read only"); empty when it
+     * takes one. withFiles: a file or an album is among what goes.
+     */
+    virtual QString forwardRefusal(bool withFiles) const;
+    /**
+     * KHANDAQ (inbox #122): whether a message of this chat a forward took is still there, read at
+     * Send: not deleted since, and its files still on this device.
+     */
+    bool stillForwardable(const Air::ForwardItem& item) const;
 
 signals:
     void messageInserted();
     /**
-     * KHANDAQ (wave 1, 30.11.2026): Forward on a message or on the chosen ones: the chat they go to
-     * is chosen in the window (Widget), Saved Messages not offered when a file is among them.
+     * KHANDAQ (wave 1, 30.11.2026): Forward on a message or on the chosen ones: the chats they go
+     * to are chosen in the window (Widget). withFiles: a file or an album is among them.
+     * KHANDAQ (inbox #122): privateOf, the id of this group when a private message of its feed is
+     * among them: it does not go back to the group, where every member would read it.
      */
-    void forwardRequested(const QVector<Air::ForwardItem>& items, bool withFiles);
+    void forwardRequested(const QVector<Air::ForwardItem>& items, bool withFiles,
+                          const QString& privateOf);
     /**
      * KHANDAQ (sounds, 29.11.2026): the person sent from this conversation: words, files or a voice
      * note, once for what one send took, a picture and its words too (personSent; message_out of
@@ -361,6 +382,11 @@ protected:
     QString fileReplyHeader() const;
     /** KHANDAQ (28.11.2026): a file took the reply along: the bar closes, as after a text reply. */
     void fileReplySent();
+    /**
+     * KHANDAQ (inbox #122): files that were not sent, each with why: in one dialog, or, while a
+     * forward goes (takeForward), gathered for the window to say once.
+     */
+    void sayFilesNotSent(QStringList refusals);
     /**
      * KHANDAQ (sounds, 29.11.2026): what the person sent from here went: says sentByPerson, once
      * for a Send, which takes the picture over the field and then its words (sendComposed).
@@ -578,4 +604,11 @@ private:
      */
     bool sending = false;
     bool sendSaid = false;
+    /**
+     * KHANDAQ (inbox #122): a forward goes into this chat (takeForward): what went, and why what
+     * did not, instead of a sound and a dialog.
+     */
+    bool forwarding = false;
+    bool forwardWent = false;
+    QStringList forwardRefusals;
 };

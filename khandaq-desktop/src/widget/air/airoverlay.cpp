@@ -256,6 +256,20 @@ void AirDialog::setVerbEnabled(bool enabled)
     verbButton->setEnabled(enabled);
 }
 
+void AirDialog::setVerb(const QString& text, const QString& spoken)
+{
+    verbButton->setText(text);
+    verbButton->setAccessibleName(spoken.isEmpty() ? text : spoken);
+    place();
+}
+
+void AirDialog::accept()
+{
+    if (verbButton->isEnabled()) {
+        finish(true);
+    }
+}
+
 void AirDialog::setTitle(const QString& title)
 {
     titleLabel->setText(title);
@@ -577,6 +591,16 @@ AirToast* AirToast::post(QWidget* anchor, const QString& text, const QString& ac
     return toast;
 }
 
+AirToast* AirToast::postHeld(QWidget* anchor, const QString& text, const QString& closeText)
+{
+    AirToast* const toast = post(anchor, text, closeText);
+    if (toast) {
+        toast->held = true;
+        toast->timer.stop();
+    }
+    return toast;
+}
+
 void AirToast::dismiss(QWidget* anchor)
 {
     QWidget* const window = AirWindow::of(anchor);
@@ -753,7 +777,7 @@ void AirToast::enterEvent(QEvent* event)
 
 void AirToast::leaveEvent(QEvent* event)
 {
-    if (!closing && !timer.isActive()) {
+    if (!closing && !held && !timer.isActive()) {
         // Some time to read it again, never less than a second and a half.
         remainingMs = qMax(remainingMs, 1500);
         shown.restart();

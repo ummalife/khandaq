@@ -1358,7 +1358,9 @@ ChatLogIdx GenericChatForm::editedEntry() const
 
 QString GenericChatForm::fileReplyHeader() const
 {
-    if (!quotePreview->hasQuote() || !quotePreview->isReply()) {
+    // KHANDAQ (inbox #122): a forward is no answer to what the person is replying to here: the
+    // reply stays over the field for their own words.
+    if (forwarding || !quotePreview->hasQuote() || !quotePreview->isReply()) {
         return QString();
     }
     return Air::replyHead(quotePreview->reply());
@@ -1373,6 +1375,11 @@ void GenericChatForm::fileReplySent()
 
 void GenericChatForm::personSent()
 {
+    // KHANDAQ (inbox #122): a forward plays the sound once, for every chat it went to (Widget).
+    if (forwarding) {
+        forwardWent = true;
+        return;
+    }
     // KHANDAQ (sounds, 29.11.2026): the picture of a Send and its words, its caption, are one send
     // (docs/SOUNDS.md, rule 2).
     if (sending && sendSaid) {

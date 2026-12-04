@@ -81,6 +81,8 @@
 #include <QPushButton>
 #include <QUrl>
 
+#include <tuple>
+
 using AirText = AirStrings::Text;
 
 namespace
@@ -1367,11 +1369,7 @@ void GroupChatForm::sendPreparedAlbum(const QStringList& paths, const QString& c
     if (sentAny) {
         personSent();
     }
-    if (!refusals.isEmpty()) {
-        refusals.removeDuplicates();
-        AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
-                          refusals.join(QLatin1Char('\n')));
-    }
+    sayFilesNotSent(refusals);
 }
 
 /**
@@ -1467,11 +1465,7 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
     if (sentAny) {
         personSent();
     }
-    if (!refusals.isEmpty()) {
-        refusals.removeDuplicates();
-        AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
-                          refusals.join(QLatin1Char('\n')));
-    }
+    sayFilesNotSent(refusals);
     return sentAny;
 }
 
@@ -1917,10 +1911,12 @@ void GroupChatForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool e
     GenericChatForm::deleteEntries(entries, everyone);
 }
 
-QString GroupChatForm::forwardRefusal() const
+QString GroupChatForm::forwardRefusal(bool withFiles) const
 {
+    std::ignore = withFiles;
+    // KHANDAQ (inbox #122): the words a row of the picker has room for, and the toast says.
     if (right != Air::ComposeRight::Write) {
-        return AirStrings::groupReadOnlyText(right);
+        return AirStrings::text(AirStrings::Text::ForwardReadOnly);
     }
     const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
     return hint.sendWaits() ? AirStrings::groupHintText(hint) : QString();

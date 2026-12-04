@@ -359,6 +359,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airfilesteps.h
   src/model/air/airforward.cpp
   src/model/air/airforward.h
+  src/model/air/airforwardtargets.cpp
+  src/model/air/airforwardtargets.h
   src/model/air/airgroup.cpp
   src/model/air/airgroup.h
   src/model/air/airgroupcontact.cpp

@@ -223,7 +223,7 @@ protected:
     void reportEntry(ChatLogIdx idx) override;
     Air::DeleteFacts deleteFacts(ChatLogIdx idx) const override;
     void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
-    QString forwardRefusal() const override;
+    QString forwardRefusal(bool withFiles) const override;
     /** KHANDAQ (inbox #113): a forward of a message of the group, with its title for Saved Messages. */
     Air::ForwardWhere forwardsFrom() const override;
     QString forwardGroupTitle() const override;

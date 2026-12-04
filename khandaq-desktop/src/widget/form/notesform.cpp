@@ -125,6 +125,11 @@ Air::ForwardWhere NotesForm::forwardsFrom() const
     return Air::ForwardWhere::Saved;
 }
 
+QString NotesForm::forwardRefusal(bool withFiles) const
+{
+    return withFiles ? AirStrings::text(AirStrings::Text::ForwardSavedTextOnly) : QString();
+}
+
 QString NotesForm::deleteNotice() const
 {
     return AirStrings::text(AirStrings::Text::NoteDeleteMessage);

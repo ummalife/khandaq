@@ -2137,8 +2137,9 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     friendForm->setAir(airSource, airLocal);
     // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
     connect(friendForm, &GenericChatForm::forwardRequested, this,
-            [this, friendForm](const QVector<Air::ForwardItem>& items, bool withFiles) {
-                forwardMessages(friendForm, items, withFiles);
+            [this, friendForm](const QVector<Air::ForwardItem>& items, bool withFiles,
+                               const QString& privateOf) {
+                forwardMessages(friendForm, items, withFiles, privateOf);
             });
     // Queued: the dossier that asks lives in the form that the removal deletes.
     connect(
@@ -5407,8 +5408,9 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     form->setBadges(badgeBook, groupId.toString());
     // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
     connect(form, &GenericChatForm::forwardRequested, this,
-            [this, form](const QVector<Air::ForwardItem>& items, bool withFiles) {
-                forwardMessages(form, items, withFiles);
+            [this, form](const QVector<Air::ForwardItem>& items, bool withFiles,
+                         const QString& privateOf) {
+                forwardMessages(form, items, withFiles, privateOf);
             });
     // The form goes with the group, so leaving waits until the dossier's click is over.
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
@@ -6433,8 +6435,8 @@ void Widget::setupAir()
     // KHANDAQ (wave 1, 30.11.2026): its pinned message, and Forward of its notes.
     notesForm->setPinStore(airLocal, AirSource::savedEntryId());
     connect(notesForm, &GenericChatForm::forwardRequested, this,
-            [this](const QVector<Air::ForwardItem>& items, bool withFiles) {
-                forwardMessages(notesForm, items, withFiles);
+            [this](const QVector<Air::ForwardItem>& items, bool withFiles, const QString& privateOf) {
+                forwardMessages(notesForm, items, withFiles, privateOf);
             });
     airSource->watchNotes(*notesLog);
 
@@ -7013,51 +7015,133 @@ GenericChatForm* Widget::formOfEntry(const QString& entryId) const
     return nullptr;
 }
 
+QVector<Air::ForwardChat> Widget::forwardChats(bool withFiles) const
+{
+    QVector<Air::ForwardChat> chats;
+    if (!airSource) {
+        return chats;
+    }
+    for (const Air::Entry& entry : airSource->entries()) {
+        GenericChatForm* const form = formOfEntry(entry.id);
+        if (!form) {
+            continue;
+        }
+        Air::ForwardChat chat;
+        chat.entry = entry;
+        // KHANDAQ (inbox #122): a chat whose Send is off now is dimmed with the words of its hint.
+        chat.refusal = form->forwardRefusal(withFiles);
+        chats.append(chat);
+    }
+    return chats;
+}
+
 void Widget::forwardMessages(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
-                             bool withFiles)
+                             bool withFiles, const QString& privateOf)
 {
     if (!airSource || items.isEmpty()) {
         return;
     }
-    const QVector<Air::Entry> targets = Air::forwardTargets(airSource->entries(), withFiles);
-    if (targets.isEmpty()) {
+    auto* const picker = new AirChatPicker();
+    picker->setChats(forwardChats(withFiles), privateOf);
+    const QPointer<AirChatPicker> shown(picker);
+    const QPointer<GenericChatForm> source(from);
+    AirDialog* const dialog =
+        AirDialog::confirm(from, AirStrings::text(AirStrings::Text::ForwardTitle), QString(),
+                           AirStrings::text(AirStrings::Text::ForwardSend), AirDialog::Verb::Ink,
+                           [this, shown, source, items] {
+                               if (shown) {
+                                   sendForward(source.data(), items, shown->chosenIds(),
+                                               shown->comment());
+                               }
+                           });
+    if (!dialog) {
+        delete picker;
         return;
     }
-    auto* const picker = new AirChatPicker();
-    picker->setTargets(targets);
-    const QPointer<AirChatPicker> chosen(picker);
-    AirDialog* const dialog = AirDialog::confirm(
-        from, AirStrings::text(AirStrings::Text::ForwardTitle), QString(),
-        AirStrings::text(AirStrings::Text::ForwardSend), AirDialog::Verb::Ink,
-        [this, chosen, items] {
-            if (!chosen) {
-                return;
-            }
-            const QString entryId = chosen->chosenId();
-            Air::ForwardSinks sinks;
-            sinks.text = [this, &entryId](const Air::ForwardRoute&, const QString& text) {
-                if (GenericChatForm* const form = formOfEntry(entryId)) {
-                    form->sendForwardedText(text);
-                }
-            };
-            sinks.file = [this, &entryId](const Air::ForwardRoute&, const QString& path) {
-                if (GenericChatForm* const form = formOfEntry(entryId)) {
-                    form->sendForwardedFile(path);
-                }
-            };
-            if (!formOfEntry(entryId)) {
-                return;
-            }
-            // The chat opens first: what it says of a forward it does not take shows there.
-            openAirEntry(entryId);
-            // KHANDAQ (02.12.2026, inbox #113): the header goes in our language where every
-            // client reads it so, in English otherwise.
-            Air::ForwardWords words;
-            words.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
-            words.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
-            Air::forwardTo(entryId, items, Air::readableForwardWords(words), sinks);
-        });
     dialog->setContent(picker);
+    // KHANDAQ (inbox #122): Send counts the chats chosen and is off while none is; Enter and a
+    // double click send as it does.
+    const QPointer<AirDialog> asking(dialog);
+    const auto follow = [asking, shown] {
+        if (!asking || !shown) {
+            return;
+        }
+        const int count = shown->chosenIds().size();
+        asking->setVerb(count > 0 ? AirStrings::forwardSendText(count)
+                                  : AirStrings::text(AirStrings::Text::ForwardSend),
+                        AirStrings::forwardSendSpoken(count));
+        asking->setVerbEnabled(count > 0);
+    };
+    connect(picker, &AirChatPicker::choiceChanged, dialog, follow);
+    connect(picker, &AirChatPicker::heightChanged, dialog, &AirDialog::contentChanged);
+    connect(picker, &AirChatPicker::sendAsked, dialog, [asking] {
+        if (asking) {
+            asking->accept();
+        }
+    });
+    // A chat that goes while the picker is open goes from it, and one whose Send turns off dims.
+    connect(airSource, &AirSource::changed, picker, [this, shown, withFiles] {
+        if (shown) {
+            shown->updateChats(forwardChats(withFiles));
+        }
+    });
+    follow();
+    picker->focusSearch();
+}
+
+void Widget::sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
+                         const QStringList& chosen, const QString& comment)
+{
+    // What goes is read now: a message deleted since the picker opened is left out.
+    const QVector<Air::ForwardFacts> facts =
+        Air::forwardFactsOf(items, [from](const Air::ForwardItem& item) {
+            return !from || from->stillForwardable(item);
+        });
+    QStringList going;
+    QHash<QString, QString> titles;
+    for (const Air::ForwardChat& chat : forwardChats(false)) {
+        titles.insert(chat.entry.id, chat.entry.title);
+    }
+    for (const QString& id : chosen) {
+        // A chat gone since is no longer anywhere to send to.
+        if (formOfEntry(id)) {
+            going.append(id);
+        }
+    }
+    const Air::ForwardPlan plan = Air::forwardPlan(going, facts, comment);
+    // KHANDAQ (02.12.2026, inbox #113): the header goes in our language where every client reads
+    // it so, in English otherwise.
+    Air::ForwardWords words;
+    words.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
+    words.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
+    const QVector<Air::ForwardOutcome> outcomes =
+        Air::forwardEach(plan, items, Air::readableForwardWords(words),
+                         [this, &titles](const QString& id, const QVector<Air::ForwardPiece>& pieces) {
+                             Air::ForwardOutcome outcome;
+                             outcome.title = titles.value(id);
+                             if (GenericChatForm* const form = formOfEntry(id)) {
+                                 const GenericChatForm::ForwardTaken taken = form->takeForward(pieces);
+                                 outcome.went = taken.went;
+                                 outcome.refusal = taken.refusal;
+                             }
+                             return outcome;
+                         });
+    const Air::ForwardResult result = Air::forwardResult(outcomes, plan.deleted);
+    if (!result.open.isEmpty()) {
+        openAirEntry(result.open);
+    }
+    // One sound for the whole forward, as for one Send (docs/SOUNDS.md).
+    if (result.sound) {
+        onSentByPerson();
+    }
+    if (!result.lines.isEmpty()) {
+        const QString said = AirStrings::forwardToastText(result.lines);
+        if (result.held) {
+            AirToast::postHeld(this, said, AirStrings::text(AirStrings::Text::Close));
+        } else {
+            AirToast::post(this, said);
+        }
+    }
 }
 
 void Widget::showAirBackgroundMenu(const QPoint& globalPos)

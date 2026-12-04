@@ -19,17 +19,23 @@
 
 #include "airchatpicker.h"
 
+#include "src/model/air/airconversation.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airnewcontact.h"
+#include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
 
-#include <QButtonGroup>
+#include <QApplication>
+#include <QKeyEvent>
+#include <QLabel>
 #include <QPainter>
 #include <QScrollArea>
+#include <QTextEdit>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -47,8 +53,8 @@ const AirStyle& air()
     return AirStyle::instance();
 }
 
-/** As many rows show at once; the rest scroll. */
-constexpr int shownRows = 6;
+/** As many rows show at once (section 4); the rest scroll. */
+constexpr int rowsTall = 8;
 
 /** A rect given from the start of widget: mirrored in a right-to-left interface. */
 QRect fromStart(const QWidget* widget, const QRect& rect)
@@ -72,31 +78,68 @@ AirTile::Kind tileKindOf(const Air::Entry& entry)
     }
     return AirTile::Kind::Person;
 }
+
+bool isUpOrDown(const QKeyEvent* key)
+{
+    return key->key() == Qt::Key_Up || key->key() == Qt::Key_Down;
+}
+
+bool isEnter(const QKeyEvent* key)
+{
+    return (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)
+           && !(key->modifiers() & Qt::ShiftModifier);
+}
 } // namespace
 
-AirChatPickerRow::AirChatPickerRow(const Air::Entry& entry, QWidget* parent)
+AirChatPickerRow::AirChatPickerRow(const Air::ForwardChat& chat, QWidget* parent)
     : QAbstractButton(parent)
-    , id{entry.id}
+    , id{chat.entry.id}
 {
     setObjectName(QStringLiteral("chatPickerRow"));
+    // Checkable for what a screen reader says of it; the picker sets the mark (nextCheckState).
     setCheckable(true);
-    setText(entry.title);
-    // KHANDAQ (names, 30.11.2026): an "&" in the name made a shortcut of the letter after it.
-    setShortcut(QKeySequence());
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     tile = new AirTile(Size::tileCompact, this);
     tile->setAttribute(Qt::WA_TransparentForMouseEvents);
-    tile->setPerson(entry.title, entry.tone);
-    tile->setKind(tileKindOf(entry));
-    setAccessibleName(entry.title);
+    setChat(chat);
     AirPaint::followTheme(this);
 }
 
 const QString& AirChatPickerRow::entryId() const
 {
     return id;
+}
+
+void AirChatPickerRow::setChat(const Air::ForwardChat& chat)
+{
+    setText(chat.entry.title);
+    // KHANDAQ (names, 30.11.2026): an "&" in the name made a shortcut of the letter after it.
+    setShortcut(QKeySequence());
+    refusal = chat.refusal;
+    tile->setPerson(chat.entry.title, chat.entry.tone);
+    tile->setKind(tileKindOf(chat.entry));
+    describe();
+    update();
+}
+
+void AirChatPickerRow::setMarked(bool marked)
+{
+    setChecked(marked);
+    update();
+}
+
+bool AirChatPickerRow::isDimmed() const
+{
+    return !refusal.isEmpty();
+}
+
+void AirChatPickerRow::describe()
+{
+    setAccessibleName(text());
+    // A dimmed row says why it takes no mark.
+    setAccessibleDescription(refusal);
 }
 
 QSize AirChatPickerRow::sizeHint() const
@@ -115,17 +158,54 @@ void AirChatPickerRow::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    if (isChecked() || hovered) {
-        AirPaint::box(painter, QRectF(rect()), Radius::field,
-                      air().color(isChecked() ? Color::Selected : Color::Sunken), QColor());
+    const bool dimmed = isDimmed();
+    if (hovered && !dimmed) {
+        AirPaint::box(painter, QRectF(rect()), Radius::field, air().color(Color::Sunken), QColor());
     }
+    const int mark = Size::badge;
     const int textStart = Space::s8 + Size::tileCompact + Space::s10;
-    const int textWidth = std::max(0, width() - textStart - Space::s8);
-    painter.setFont(air().font(TextRole::Body));
-    painter.setPen(air().color(Color::Ink));
-    AirPaint::ownText(painter, fromStart(this, QRect(textStart, 0, textWidth, height())),
-                      Qt::AlignVCenter | Qt::TextSingleLine,
-                      painter.fontMetrics().elidedText(text(), Qt::ElideRight, textWidth));
+    const int textWidth = std::max(0, width() - textStart - Space::s10 - mark - Space::s12);
+    const QFont titleFont = air().font(TextRole::Body);
+    const QFontMetrics titleMetrics(titleFont);
+    painter.setFont(titleFont);
+    painter.setPen(air().color(dimmed ? Color::Ink3 : Color::Ink));
+    if (!dimmed) {
+        AirPaint::ownText(painter, fromStart(this, QRect(textStart, 0, textWidth, height())),
+                          Qt::AlignVCenter | Qt::TextSingleLine,
+                          titleMetrics.elidedText(text(), Qt::ElideRight, textWidth));
+    } else {
+        // The title over the words of the chat's own hint, both dimmed.
+        const QFont whyFont = air().font(TextRole::Caption);
+        const QFontMetrics whyMetrics(whyFont);
+        const int lines = titleMetrics.height() + whyMetrics.height();
+        const int top = (height() - lines) / 2;
+        AirPaint::ownText(painter,
+                          fromStart(this, QRect(textStart, top, textWidth, titleMetrics.height())),
+                          Qt::AlignVCenter | Qt::TextSingleLine,
+                          titleMetrics.elidedText(text(), Qt::ElideRight, textWidth));
+        painter.setFont(whyFont);
+        AirPaint::ownText(painter,
+                          fromStart(this, QRect(textStart, top + titleMetrics.height(), textWidth,
+                                                whyMetrics.height())),
+                          Qt::AlignVCenter | Qt::TextSingleLine,
+                          whyMetrics.elidedText(refusal, Qt::ElideRight, textWidth));
+    }
+    if (!dimmed) {
+        // The round mark at the end edge: a ring, filled in ink with a check while chosen.
+        const QRectF circle(
+            fromStart(this, QRect(width() - Space::s12 - mark, (height() - mark) / 2, mark, mark)));
+        if (isChecked()) {
+            AirPaint::box(painter, circle, mark / 2.0, air().color(Color::Ink), QColor());
+            const int icon = Size::iconSmall;
+            painter.drawPixmap(QPointF(circle.center().x() - icon / 2.0,
+                                       circle.center().y() - icon / 2.0),
+                               air().icon(QStringLiteral("check"), air().color(Color::OnInk), icon,
+                                          devicePixelRatioF()));
+        } else {
+            AirPaint::box(painter, circle, mark / 2.0, air().color(Color::Surface),
+                          air().color(Color::LineStrong));
+        }
+    }
     if (AirPaint::keyboardFocus(this)) {
         AirPaint::focusRing(painter, QRectF(rect()), Radius::field);
     }
@@ -145,6 +225,15 @@ void AirChatPickerRow::leaveEvent(QEvent* event)
     QAbstractButton::leaveEvent(event);
 }
 
+void AirChatPickerRow::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    // The first click of the two marked the row already: the second is no click of its own.
+    event->accept();
+    emit doubleClicked();
+}
+
+void AirChatPickerRow::nextCheckState() {}
+
 AirChatPicker::AirChatPicker(QWidget* parent)
     : QWidget(parent)
 {
@@ -159,23 +248,73 @@ AirChatPicker::AirChatPicker(QWidget* parent)
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setFixedHeight(shownRows * Size::rowDeskCompact);
+    scroll->setFixedHeight(rowsTall * Size::rowDeskCompact);
     rowsHolder = new QWidget(scroll);
     rowsHolder->setAutoFillBackground(false);
     rows = new QVBoxLayout(rowsHolder);
     rows->setContentsMargins(0, 0, 0, 0);
     rows->setSpacing(0);
+    none = new QLabel(rowsHolder);
+    none->setObjectName(QStringLiteral("chatPickerNone"));
+    none->setAlignment(Qt::AlignCenter);
+    none->setWordWrap(true);
+    none->setFont(air().font(TextRole::Body));
+    none->hide();
+    rows->addWidget(none);
     rows->addStretch(1);
     scroll->setWidget(rowsHolder);
     scroll->viewport()->setAutoFillBackground(false);
     column->addWidget(scroll);
-    group = new QButtonGroup(this);
-    group->setExclusive(true);
+
+    bar = new QWidget(this);
+    bar->setObjectName(QStringLiteral("chatPickerBar"));
+    auto* const barColumn = new QVBoxLayout(bar);
+    barColumn->setContentsMargins(0, 0, 0, 0);
+    barColumn->setSpacing(Space::s8);
+    names = new QLabel(bar);
+    names->setObjectName(QStringLiteral("chatPickerNames"));
+    names->setTextFormat(Qt::PlainText);
+    names->setFont(air().font(TextRole::Label));
+    // Elided by hand to its width (refreshBar): a long list must not widen the dialog.
+    names->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    barColumn->addWidget(names);
+    commentField = new AirTextField(AirTextField::Kind::Message, bar);
+    commentField->setObjectName(QStringLiteral("chatPickerComment"));
+    barColumn->addWidget(commentField);
+    counter = new QLabel(bar);
+    counter->setObjectName(QStringLiteral("chatPickerCounter"));
+    counter->setFont(air().font(TextRole::Caption));
+    counter->hide();
+    barColumn->addWidget(counter);
+    bar->hide();
+    column->addWidget(bar);
 
     connect(search, &AirTextField::changed, this, [this] {
-        query = search->text().trimmed();
+        query = search->text();
         rebuild();
     });
+    connect(search, &AirTextField::submitted, this, [this] {
+        if (!chosen.isEmpty()) {
+            emit sendAsked();
+        }
+    });
+    connect(commentField, &AirTextField::changed, this, [this] {
+        refreshCounter();
+        emit heightChanged();
+    });
+    connect(commentField, &AirTextField::submitted, this, [this] {
+        if (!chosen.isEmpty()) {
+            emit sendAsked();
+        }
+    });
+    search->edit()->installEventFilter(this);
+    const auto restyle = [this] {
+        AirPaint::textColor(none, air().color(Color::Ink3));
+        AirPaint::textColor(names, air().color(Color::Ink2));
+        AirPaint::textColor(counter, air().color(Color::Ink3));
+    };
+    connect(&AirStyle::instance(), &AirStyle::changed, this, restyle);
+    restyle();
     retranslate();
     Translator::registerHandler(std::bind(&AirChatPicker::retranslate, this), this);
 }
@@ -188,65 +327,243 @@ AirChatPicker::~AirChatPicker()
 void AirChatPicker::retranslate()
 {
     search->setPlaceholder(AirStrings::text(Text::ForwardSearch));
+    commentField->setPlaceholder(AirStrings::text(Text::ForwardComment));
+    none->setText(AirStrings::text(Text::ForwardNone));
+    refreshBar();
+    refreshCounter();
 }
 
-void AirChatPicker::setTargets(const QVector<Air::Entry>& chats)
+void AirChatPicker::setChats(const QVector<Air::ForwardChat>& chats, const QString& privateOfGroup)
 {
-    targets = chats;
-    if (chosen.isEmpty() && !targets.isEmpty()) {
-        chosen = targets.first().id;
-    }
+    privateOf = privateOfGroup;
+    ordered = Air::forwardRows(chats, privateOf, QString());
+    chosen = Air::forwardMarked(chosen, ordered, privateOf);
     rebuild();
+    refreshBar();
 }
 
-QString AirChatPicker::chosenId() const
+void AirChatPicker::updateChats(const QVector<Air::ForwardChat>& chats)
 {
-    for (QAbstractButton* button : group->buttons()) {
-        if (button->isChecked()) {
-            return static_cast<AirChatPickerRow*>(button)->entryId();
+    QHash<QString, Air::ForwardChat> now;
+    for (const Air::ForwardChat& chat : chats) {
+        now.insert(chat.entry.id, chat);
+    }
+    QVector<Air::ForwardChat> kept;
+    bool gone = false;
+    for (const Air::ForwardChat& chat : ordered) {
+        const auto found = now.constFind(chat.entry.id);
+        if (found == now.constEnd() || found->gone != Air::ForwardChat::Gone::None) {
+            gone = true;
+            continue;
+        }
+        kept.append(*found);
+        if (AirChatPickerRow* const row = rowsById.value(chat.entry.id)) {
+            row->setChat(*found);
+        }
+    }
+    ordered = kept;
+    const QStringList before = chosen;
+    chosen = Air::forwardMarked(chosen, ordered, privateOf);
+    if (gone) {
+        rebuild();
+    }
+    refreshBar();
+    if (chosen != before) {
+        emit choiceChanged();
+    }
+}
+
+QStringList AirChatPicker::chosenIds() const
+{
+    return chosen;
+}
+
+QString AirChatPicker::comment() const
+{
+    return commentField->text();
+}
+
+QString AirChatPicker::titleOf(const QString& entryId) const
+{
+    for (const Air::ForwardChat& chat : ordered) {
+        if (chat.entry.id == entryId) {
+            return chat.entry.title;
         }
     }
     return QString();
 }
 
-void AirChatPicker::choose(const QString& entryId)
+Air::ForwardTap AirChatPicker::tap(const QString& entryId)
 {
-    chosen = entryId;
-    for (QAbstractButton* button : group->buttons()) {
-        if (static_cast<AirChatPickerRow*>(button)->entryId() == entryId) {
-            button->setChecked(true);
+    const auto found =
+        std::find_if(ordered.cbegin(), ordered.cend(),
+                     [&entryId](const Air::ForwardChat& chat) { return chat.entry.id == entryId; });
+    if (found == ordered.cend()) {
+        return Air::ForwardTap::Dimmed;
+    }
+    const Air::ForwardTap did = Air::forwardTap(&chosen, *found);
+    switch (did) {
+    case Air::ForwardTap::Marked:
+    case Air::ForwardTap::Unmarked:
+        if (AirChatPickerRow* const row = rowsById.value(entryId)) {
+            row->setMarked(did == Air::ForwardTap::Marked);
+        }
+        refreshBar();
+        emit choiceChanged();
+        break;
+    case Air::ForwardTap::Full:
+        AirToast::post(this, AirStrings::text(Text::ForwardFull));
+        break;
+    case Air::ForwardTap::Dimmed:
+        break;
+    }
+    return did;
+}
+
+QStringList AirChatPicker::shownIds() const
+{
+    QStringList ids;
+    for (const AirChatPickerRow* row : shownRows()) {
+        ids.append(row->entryId());
+    }
+    return ids;
+}
+
+void AirChatPicker::focusSearch()
+{
+    search->edit()->setFocus(Qt::OtherFocusReason);
+}
+
+QVector<AirChatPickerRow*> AirChatPicker::shownRows() const
+{
+    QVector<AirChatPickerRow*> shown;
+    for (int i = 0; i < rows->count(); ++i) {
+        if (auto* const row = qobject_cast<AirChatPickerRow*>(rows->itemAt(i)->widget())) {
+            shown.append(row);
         }
     }
+    return shown;
 }
 
 void AirChatPicker::rebuild()
 {
-    for (QAbstractButton* button : group->buttons()) {
-        group->removeButton(button);
+    const bool hadFocus = rowsHolder->isAncestorOf(QApplication::focusWidget());
+    for (AirChatPickerRow* const row : shownRows()) {
+        rows->removeWidget(row);
+        delete row;
     }
-    while (rows->count() > 1) {
-        QLayoutItem* const item = rows->takeAt(0);
-        delete item->widget();
-        delete item;
-    }
+    rowsById.clear();
     int at = 0;
-    for (const Air::Entry& entry : targets) {
-        if (!query.isEmpty() && !entry.title.contains(query, Qt::CaseInsensitive)) {
+    for (const Air::ForwardChat& chat : ordered) {
+        if (!Air::forwardTitleMatches(chat.entry.title, query)) {
             continue;
         }
-        auto* const row = new AirChatPickerRow(entry, rowsHolder);
-        group->addButton(row);
-        row->setChecked(entry.id == chosen);
-        const QString id = entry.id;
-        connect(row, &QAbstractButton::toggled, this, [this, id](bool checked) {
-            if (checked) {
-                chosen = id;
+        auto* const row = new AirChatPickerRow(chat, rowsHolder);
+        row->setMarked(chosen.contains(chat.entry.id));
+        const QString id = chat.entry.id;
+        connect(row, &QAbstractButton::clicked, this, [this, id] { tap(id); });
+        connect(row, &AirChatPickerRow::doubleClicked, this, [this, id] {
+            if (!chosen.contains(id)) {
+                tap(id);
+            }
+            if (!chosen.isEmpty()) {
+                emit sendAsked();
             }
         });
-        rows->insertWidget(at++, row);
+        row->installEventFilter(this);
+        rowsById.insert(id, row);
+        // Under the line of no match, which stays first and hidden while a row shows.
+        rows->insertWidget(1 + at++, row);
+        // Shown now, not from the loop as a layout shows a widget put into it: Down from the search moves the focus to
+        // the first row even when it comes right after the rows were made (a key typed into the search, then Down).
+        row->show();
     }
-    // A search that hides the chosen row chooses the first one it shows.
-    if (chosenId().isEmpty() && !group->buttons().isEmpty()) {
-        group->buttons().first()->setChecked(true);
+    none->setVisible(at == 0 && !query.trimmed().isEmpty());
+    if (hadFocus) {
+        focusSearch();
     }
+}
+
+void AirChatPicker::refreshBar()
+{
+    const bool barShown = !chosen.isEmpty();
+    if (bar->isVisibleTo(this) != barShown) {
+        bar->setVisible(barShown);
+        emit heightChanged();
+    }
+    QStringList titles;
+    for (const QString& id : chosen) {
+        titles.append(Names::isolate(titleOf(id)));
+    }
+    const QString all = Translator::locale().createSeparatedList(titles);
+    const int room = std::max(0, names->width());
+    names->setText(room > 0 ? names->fontMetrics().elidedText(all, Qt::ElideRight, room) : all);
+    names->setToolTip(all);
+}
+
+void AirChatPicker::refreshCounter()
+{
+    // The room a comment has as the composer counts it; past it the words go in parts.
+    const Air::ComposeRoom room = Air::composeRoom(Air::utf8Length(commentField->text()));
+    counter->setText(room.shown ? AirStrings::composeCounterText(room.left) : QString());
+    counter->setVisible(room.shown);
+}
+
+void AirChatPicker::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    refreshBar();
+}
+
+void AirChatPicker::moveFocus(QWidget* from, int step)
+{
+    const QVector<AirChatPickerRow*> shown = shownRows();
+    if (shown.isEmpty()) {
+        return;
+    }
+    const int at = shown.indexOf(qobject_cast<AirChatPickerRow*>(from));
+    int next = at < 0 ? (step > 0 ? 0 : -1) : at + step;
+    if (next < 0) {
+        // Up from the first row goes back to the search.
+        focusSearch();
+        return;
+    }
+    if (next >= shown.size()) {
+        if (bar->isVisible()) {
+            commentField->edit()->setFocus(Qt::TabFocusReason);
+        }
+        return;
+    }
+    shown.at(next)->setFocus(Qt::TabFocusReason);
+    scroll->ensureWidgetVisible(shown.at(next), 0, 0);
+}
+
+bool AirChatPicker::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() != QEvent::KeyPress) {
+        return QWidget::eventFilter(watched, event);
+    }
+    const auto* const key = static_cast<QKeyEvent*>(event);
+    if (watched == search->edit()) {
+        if (key->key() == Qt::Key_Down) {
+            moveFocus(nullptr, 1);
+            return true;
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+    auto* const row = qobject_cast<AirChatPickerRow*>(watched);
+    if (!row) {
+        return QWidget::eventFilter(watched, event);
+    }
+    if (isUpOrDown(key)) {
+        moveFocus(row, key->key() == Qt::Key_Down ? 1 : -1);
+        return true;
+    }
+    if (isEnter(key)) {
+        if (!chosen.isEmpty()) {
+            emit sendAsked();
+        }
+        return true;
+    }
+    return QWidget::eventFilter(watched, event);
 }

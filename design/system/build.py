@@ -1267,8 +1267,39 @@ def android_palette_java(roles, palettes):
         out.append("            {")
         out += [f"                    R.style.{android_overlay(theme_id, side).replace('.', '_')}," for side in sides]
         out.append("            },")
+    out += ["    };", "    /** The name of each theme (THEMES), in the language of the interface (kq_theme_names.xml). */",
+            "    static final int[] NAMES = {"]
+    out += [f"            R.string.{android_theme_name(theme_id)}," for theme_id in themes]
     out += ["    };", "", "    private KqPaletteTokens()", "    {", "    }", "}", ""]
     return "\n".join(out)
+
+
+# The resource folder of each language of the theme names (tokens.json themes.<id>.names): the app's Chinese is
+# values-zh-rCN; values-zh-rTW, like most of the app there, falls back to English.
+ANDROID_NAME_FOLDERS = {"en": "values", "ru": "values-ru", "ar": "values-ar", "zh": "values-zh-rCN"}
+
+
+def android_theme_name(theme_id):
+    """The string of a theme's name: kq_theme_air, kq_theme_contrast."""
+    return android_name("theme", theme_id)
+
+
+def android_xml_text(value):
+    """A string resource's text: XML's escapes and Android's apostrophe and quote."""
+    return (value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("'", "\\'").replace('"', '\\"'))
+
+
+def android_theme_names(tokens):
+    """kq_theme_names.xml of every language of the app: the name of each authored theme (design/DESIGN.md, "Themes on
+    the clients": a card names its theme in the language of the interface)."""
+    files = {}
+    themes = [(theme_id, spec) for theme_id, spec in tokens["themes"].items() if not theme_id.startswith("$")]
+    for language, folder in ANDROID_NAME_FOLDERS.items():
+        lines = [f'    <string name="{android_theme_name(theme_id)}">{android_xml_text(spec["names"][language])}</string>'
+                 for theme_id, spec in themes]
+        files[ANDROID_RES / folder / "kq_theme_names.xml"] = android_resources(lines)
+    return files
 
 
 def android_dimens(tokens):
@@ -1395,6 +1426,7 @@ def android_files(tokens, faces):
         ANDROID_RES / "values" / "kq_attrs.xml": android_attrs(roles),
         ANDROID_RES / "values" / "kq_palettes.xml": android_overlays(roles, palettes),
         ANDROID_JAVA / "KqPaletteTokens.java": android_palette_java(roles, palettes),
+        **android_theme_names(tokens),
         ANDROID_RES / "values" / "kq_dimens.xml": android_dimens(tokens),
         ANDROID_RES / "values" / "kq_type.xml": android_type(tokens, "latin"),
         ANDROID_RES / "values-ar" / "kq_type.xml": android_type(tokens, "arabic"),

@@ -696,9 +696,10 @@ public class HelperMessageSeenTest
         assertTrue(bare(adapter).contains(bare(
                 "tint = next.kind == AirModel.EntryKind.GROUP ? R.color.kq_ink : R.color.kq_ink_3;")));
 
-        // In the old rows, and what the old rows tint their icon with.
-        assertEquals("@color/kq_mark_seen", BubbleTokens.values("values/tg_chat_bubbles.xml").get("msg_status_read"));
-        assertTrue(read(RES + "drawable/msg_status_check_two_read.xml").contains("@color/msg_status_read"));
+        // In the old rows, and what the old rows tint their icon with: the seen mark of the palette in force (task 16,
+        // stage 2b, part 2), no colour of its own.
+        assertFalse(BubbleTokens.values("values/tg_chat_bubbles.xml").containsKey("msg_status_read"));
+        assertTrue(read(RES + "drawable/msg_status_check_two_read.xml").contains("?attr/kqMarkSeen"));
         // The hex all three clients match: #017D65 light, #10B98F dark; the brand teal stays the brand's.
         assertTrue(read(RES + "values/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#017D65</color>"));
         assertTrue(read(RES + "values-night/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#10B98F</color>"));

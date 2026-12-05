@@ -21,8 +21,9 @@ import java.util.Map;
  * at run time, so each colour role of the tokens is a theme attribute (kq_attrs.xml) and every authored palette an
  * overlay that sets them all (kq_palettes.xml, ThemeOverlay.KQ.&lt;Theme&gt;.&lt;Side&gt;). An activity puts the
  * overlay of the palette in force on its theme before its first view ({@link #apply}); a colour asked for in code by
- * its token resolves the role's attribute in the theme of the context ({@link #color}). Until a profile's theme comes
- * in, the palette in force is Air, whose overlays are the colour resources of the tokens.
+ * its token resolves the role's attribute in the theme of the context ({@link #color}). Until a profile opens, the
+ * palette in force is Air, whose overlays are the colour resources of the tokens; then the profile's theme, or the one
+ * Appearance previews, on the side of the screen, black when the profile asks for it (part 2).
  */
 final class KqPalette
 {
@@ -48,19 +49,27 @@ final class KqPalette
                 [Math.max(0, indexOf(KqPaletteTokens.SIDES, side))];
     }
 
-    /** The overlay of the palette in force on a screen drawn by night or by day: Air, on the side of the screen. */
+    /**
+     * The overlay of the palette in force on a screen drawn by night or by day: the theme of the open profile (or the
+     * one previewed on Appearance), Air before a profile opens; by night its black side when the profile asks for it.
+     */
     static int overlayInForce(final boolean night)
     {
-        return overlay("air", night ? "dark" : "light");
+        return overlay(ProfileAppearance.paletteTheme(),
+                       !night ? AppearanceDocument.VARIANT_LIGHT
+                              : ProfileAppearance.black() ? AppearanceDocument.VARIANT_BLACK
+                                                          : AppearanceDocument.VARIANT_DARK);
     }
 
     /**
      * Puts the palette in force on an activity's theme, on the side its configuration draws: before super.onCreate,
-     * so its first view, and every fragment it brings back, is made in it.
+     * so its first view, and every fragment it brings back, is made in it. Returns the overlay put on.
      */
-    static void apply(@NonNull final Activity activity)
+    static int apply(@NonNull final Activity activity)
     {
-        activity.getTheme().applyStyle(overlayInForce(isNight(activity.getResources().getConfiguration())), true);
+        final int overlay = overlayInForce(isNight(activity.getResources().getConfiguration()));
+        activity.getTheme().applyStyle(overlay, true);
+        return overlay;
     }
 
     static boolean isNight(@NonNull final Configuration configuration)

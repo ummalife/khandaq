@@ -424,13 +424,24 @@ final class AirCallStageController
         return zone - words - tileGap;
     }
 
-    /** R9 and R12: the tile in the night colours, since the call screen is dark in both themes. */
+    /**
+     * R9 and R12: the tile in the night colours, since the call screen is dark in both themes. KHANDAQ (task 16, stage
+     * 2b, part 2): AppTheme puts every role back to its colour resource (Air), so the palette in force goes on again
+     * over it, on its dark side.
+     */
     private Context darkContext()
     {
-        final Configuration night = new Configuration(activity.getResources().getConfiguration());
+        return darkContext(activity);
+    }
+
+    /** A context of {@code base} drawn by night, in the palette in force. */
+    static Context darkContext(final Context base)
+    {
+        final Configuration night = new Configuration(base.getResources().getConfiguration());
         night.uiMode = (night.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
-        final ContextThemeWrapper dark = new ContextThemeWrapper(activity, R.style.AppTheme);
+        final ContextThemeWrapper dark = new ContextThemeWrapper(base, R.style.AppTheme);
         dark.applyOverrideConfiguration(night);
+        dark.getTheme().applyStyle(KqPalette.overlayInForce(true), true);
         return dark;
     }
 

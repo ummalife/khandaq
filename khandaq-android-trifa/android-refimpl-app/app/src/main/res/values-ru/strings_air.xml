@@ -227,6 +227,15 @@
     <string name="air_theme_system">Как в системе</string>
     <string name="air_theme_light">Светлая</string>
     <string name="air_theme_dark">Тёмная</string>
+    <!-- Task 16, stage 2b, part 2: the themes (design/DESIGN.md "Themes on the clients"); the Arabic and Chinese wait for proof-reading (PARITY APP-01). -->
+    <string name="air_settings_mode">Режим</string>
+    <string name="air_theme_card_said">Тема: %1$s</string>
+    <string name="air_settings_black">Чёрный фон в тёмной теме</string>
+    <string name="air_theme_apply">Применить</string>
+    <string name="air_settings_restore_appearance">Сбросить оформление</string>
+    <string name="air_settings_restore_appearance_question">Сбросить оформление?</string>
+    <string name="air_settings_restore_appearance_note">Тема, ваши цвета, фоны чатов и настройки текста станут такими, как в самом начале.</string>
+    <string name="air_settings_restore_appearance_verb">Сбросить</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Список чатов</string>
     <string name="air_chat_list_regular">Обычный</string>

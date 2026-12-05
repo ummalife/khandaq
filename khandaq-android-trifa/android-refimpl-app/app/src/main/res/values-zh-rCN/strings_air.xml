@@ -206,6 +206,15 @@
     <string name="air_theme_system">跟随系统</string>
     <string name="air_theme_light">浅色</string>
     <string name="air_theme_dark">深色</string>
+    <!-- Task 16, stage 2b, part 2: the themes (design/DESIGN.md "Themes on the clients"); the Arabic and Chinese wait for proof-reading (PARITY APP-01). -->
+    <string name="air_settings_mode">模式</string>
+    <string name="air_theme_card_said">主题：%1$s</string>
+    <string name="air_settings_black">深色主题使用纯黑背景</string>
+    <string name="air_theme_apply">应用</string>
+    <string name="air_settings_restore_appearance">恢复默认外观</string>
+    <string name="air_settings_restore_appearance_question">恢复默认外观？</string>
+    <string name="air_settings_restore_appearance_note">主题、你的颜色、聊天背景和文字设置将恢复为 Khandaq 最初的样子。</string>
+    <string name="air_settings_restore_appearance_verb">恢复</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">聊天列表</string>
     <string name="air_chat_list_regular">标准</string>

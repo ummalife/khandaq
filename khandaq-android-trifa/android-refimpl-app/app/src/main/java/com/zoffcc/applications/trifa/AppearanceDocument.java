@@ -7,6 +7,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -55,6 +56,15 @@ final class AppearanceDocument
     private static final String KEY_BLACK = "black";
     private static final String KEY_CUSTOM = "custom";
     private static final String KEY_BASE = "base";
+    /** The chat backgrounds (task 16, stage 3): known to this version so that Restore takes them away. */
+    private static final String KEY_BACKGROUND = "background";
+    private static final String KEY_CHATS = "chats";
+    /**
+     * Every key at the top of a document this version knows. Restore makes them a new profile's and keeps the others
+     * as a newer version wrote them (design/DESIGN.md, "Themes on the clients", Restore).
+     */
+    private static final String[] KNOWN_KEYS = {KEY_FORMAT, KEY_VERSION, KEY_MODE, KEY_THEME, KEY_BLACK, KEY_CUSTOM,
+                                                KEY_BACKGROUND, KEY_CHATS, KEY_DENSITY, KEY_TYPE};
     static final String THEME_CUSTOM = "custom";
     static final String VARIANT_LIGHT = "light";
     static final String VARIANT_DARK = "dark";
@@ -320,8 +330,7 @@ final class AppearanceDocument
     {
         final String mode = mode();
         final boolean dark = MODE_SYSTEM.equals(mode) ? systemDark : MODE_DARK.equals(mode);
-        final String variant = !dark ? VARIANT_LIGHT
-                                     : Boolean.TRUE.equals(object.opt(KEY_BLACK)) ? VARIANT_BLACK : VARIANT_DARK;
+        final String variant = !dark ? VARIANT_LIGHT : black() ? VARIANT_BLACK : VARIANT_DARK;
         if (!THEME_CUSTOM.equals(object.opt(KEY_THEME)))
         {
             final String base = authored(object.opt(KEY_THEME));
@@ -341,6 +350,88 @@ final class AppearanceDocument
             }
         }
         return new Theme(THEME_CUSTOM, authored(custom.opt(KEY_BASE)), variant, colours);
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the theme chosen: an authored id of the tokens, or "custom" for the person's
+     * colours; anything else, or nothing, reads as Air.
+     */
+    @NonNull
+    String theme()
+    {
+        return THEME_CUSTOM.equals(object.opt(KEY_THEME)) ? THEME_CUSTOM : authored(object.opt(KEY_THEME));
+    }
+
+    /** Apply of a theme card: an authored id; `custom` stays as it was, so "Your colours" finds it again. */
+    void setTheme(@NonNull final String theme)
+    {
+        if (object.has(KEY_THEME) && theme().equals(theme))
+        {
+            return;
+        }
+        put(object, KEY_THEME, theme);
+    }
+
+    /** Black background in the dark theme: only JSON's true turns it on. */
+    boolean black()
+    {
+        return Boolean.TRUE.equals(object.opt(KEY_BLACK));
+    }
+
+    void setBlack(final boolean black)
+    {
+        if (object.has(KEY_BLACK) && black() == black)
+        {
+            return;
+        }
+        put(object, KEY_BLACK, black);
+    }
+
+    /**
+     * The document a profile made on this phone starts with: as in the system, the compact chat list and the message
+     * size M, written so that the phone's older keys are never read into it (ProfileAppearance.open).
+     */
+    @NonNull
+    static AppearanceDocument newProfile()
+    {
+        final AppearanceDocument made = new AppearanceDocument();
+        made.setMode(MODE_SYSTEM);
+        made.setDensity(DENSITY_COMPACT);
+        made.setMessageSize(1f);
+        return made;
+    }
+
+    /**
+     * Restore default appearance (design/DESIGN.md, "Themes on the clients"): the document of a new profile, with
+     * every key at the top that this version does not know kept as it was. The theme, black, the person's colours,
+     * the chat backgrounds and the text settings, with whatever `type` held, are the new profile's or gone.
+     */
+    @NonNull
+    AppearanceDocument restored()
+    {
+        final AppearanceDocument made = newProfile();
+        final Iterator<String> keys = object.keys();
+        while (keys.hasNext())
+        {
+            final String key = keys.next();
+            if (!isKnown(key))
+            {
+                put(made.object, key, object.opt(key));
+            }
+        }
+        return made;
+    }
+
+    private static boolean isKnown(@NonNull final String key)
+    {
+        for (final String known : KNOWN_KEYS)
+        {
+            if (known.equals(key))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** An authored theme of the tokens, or Air for anything else. */

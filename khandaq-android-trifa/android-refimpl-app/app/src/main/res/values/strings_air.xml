@@ -214,6 +214,15 @@
     <string name="air_theme_system">Match system</string>
     <string name="air_theme_light">Light</string>
     <string name="air_theme_dark">Dark</string>
+    <!-- Task 16, stage 2b, part 2: the themes (design/DESIGN.md "Themes on the clients"); the Arabic and Chinese wait for proof-reading (PARITY APP-01). -->
+    <string name="air_settings_mode">Mode</string>
+    <string name="air_theme_card_said">Theme: %1$s</string>
+    <string name="air_settings_black">Black background in the dark theme</string>
+    <string name="air_theme_apply">Apply</string>
+    <string name="air_settings_restore_appearance">Restore default appearance</string>
+    <string name="air_settings_restore_appearance_question">Restore default appearance?</string>
+    <string name="air_settings_restore_appearance_note">The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</string>
+    <string name="air_settings_restore_appearance_verb">Restore</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Chat list</string>
     <string name="air_chat_list_regular">Regular</string>

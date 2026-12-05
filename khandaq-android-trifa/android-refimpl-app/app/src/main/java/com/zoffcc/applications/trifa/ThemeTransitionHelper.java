@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
 import android.animation.Animator;
@@ -10,8 +11,11 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -30,6 +34,13 @@ final class ThemeTransitionHelper
     @Nullable
     private static Bitmap pendingSnapshot;
     private static boolean pendingCrossfade;
+    /**
+     * KHANDAQ (task 16, stage 2b, design/DESIGN.md "Performance"): in a debug build, when the activity was asked to be
+     * made again and for what (a mode or a theme); its first frame logs the time it took (tag KqThemeTiming).
+     */
+    private static long remakeAskedAt = 0L;
+    @Nullable
+    private static String remakeKind = null;
 
     private ThemeTransitionHelper()
     {
@@ -37,6 +48,7 @@ final class ThemeTransitionHelper
 
     static void recreateWithThemeCrossfade(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
     {
+        timeRemake("mode");
         captureSnapshot(activity);
         // KHANDAQ (task 16, stage 2): the choice is the open profile's (ProfileAppearance), and the launch screen
         // follows the system whatever it is.
@@ -53,6 +65,7 @@ final class ThemeTransitionHelper
      */
     static void recreateWithCrossfade(@NonNull final Activity activity)
     {
+        timeRemake("theme");
         captureSnapshot(activity);
         activity.recreate();
     }
@@ -64,22 +77,7 @@ final class ThemeTransitionHelper
      */
     static void applyThemeChoice(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
     {
-        final boolean nightNow = HelperGeneric.is_nightmode_active(activity);
-        final boolean nightNext;
-        if ("1".equals(darkModePrefValue))
-        {
-            nightNext = true;
-        }
-        else if ("2".equals(darkModePrefValue))
-        {
-            nightNext = false;
-        }
-        else
-        {
-            nightNext = (Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES;
-        }
-        if (nightNext != nightNow)
+        if (nightOf(darkModePrefValue) != HelperGeneric.is_nightmode_active(activity))
         {
             recreateWithThemeCrossfade(activity, darkModePrefValue);
             return;
@@ -87,8 +85,40 @@ final class ThemeTransitionHelper
         ProfileAppearance.choose(darkModePrefValue);
     }
 
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): Restore default appearance. The mode it leaves is put in force; the activity
+     * is made again under the cross-fade once, by AppCompat when the mode turns the window to the other side, by
+     * itself otherwise (the theme, black, the text settings).
+     */
+    static void remakeInChoice(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
+    {
+        if (nightOf(darkModePrefValue) != HelperGeneric.is_nightmode_active(activity))
+        {
+            recreateWithThemeCrossfade(activity, darkModePrefValue);
+            return;
+        }
+        ProfileAppearance.choose(darkModePrefValue);
+        recreateWithCrossfade(activity);
+    }
+
+    /** Whether a dark_mode_pref value draws dark now: "1" dark, "2" light, anything else as the system. */
+    private static boolean nightOf(@NonNull final String darkModePrefValue)
+    {
+        if ("1".equals(darkModePrefValue))
+        {
+            return true;
+        }
+        if ("2".equals(darkModePrefValue))
+        {
+            return false;
+        }
+        return (Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+               == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     static void scheduleCrossfadeAfterCreate(@NonNull final Activity activity)
     {
+        logFirstFrame(activity);
         if (!pendingCrossfade || pendingSnapshot == null)
         {
             return;
@@ -101,6 +131,45 @@ final class ThemeTransitionHelper
         {
             activity.getWindow().getDecorView().post(fade);
         }
+    }
+
+    private static void timeRemake(@NonNull final String kind)
+    {
+        if (BuildConfig.DEBUG)
+        {
+            remakeAskedAt = SystemClock.elapsedRealtime();
+            remakeKind = kind;
+        }
+    }
+
+    /** The time from the request to the first frame of the activity made again, once, in a debug build. */
+    private static void logFirstFrame(@NonNull final Activity activity)
+    {
+        if (!BuildConfig.DEBUG || remakeKind == null)
+        {
+            return;
+        }
+        final String kind = remakeKind;
+        final long asked = remakeAskedAt;
+        remakeKind = null;
+        final View decor = activity.getWindow().getDecorView();
+        decor.getViewTreeObserver().addOnDrawListener(new ViewTreeObserver.OnDrawListener()
+        {
+            private boolean logged = false;
+
+            @Override
+            public void onDraw()
+            {
+                if (logged)
+                {
+                    return;
+                }
+                logged = true;
+                Log.i("KqThemeTiming", kind + " " + (SystemClock.elapsedRealtime() - asked) + " ms");
+                // A listener cannot leave the observer while it draws.
+                decor.post(() -> decor.getViewTreeObserver().removeOnDrawListener(this));
+            }
+        });
     }
 
     private static void captureSnapshot(@NonNull final Activity activity)

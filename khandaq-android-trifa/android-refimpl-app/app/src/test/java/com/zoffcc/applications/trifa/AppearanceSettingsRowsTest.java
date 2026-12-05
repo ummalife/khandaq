@@ -217,8 +217,9 @@ public class AppearanceSettingsRowsTest
     public void the_chat_list_is_a_row_of_appearance_in_the_four_languages()
     {
         final String tab = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");
-        assertTrue(tab.contains("AirScreenKit.plateOf(context, themeRow(context, prefs),"));
-        assertTrue(tab.contains("chatListRow(context)));"));
+        // KHANDAQ (task 16, stage 2b, part 2): after the text settings, as on iOS; Mode and the themes come first.
+        assertTrue(tab.contains(
+                "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));"));
         for (final String folder : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
         {
             final String strings = BubbleTokens.read("src/main/res/" + folder + "/strings_air.xml");

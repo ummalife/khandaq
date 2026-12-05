@@ -349,6 +349,8 @@ public class KqPaletteTest
     @Test
     public void the_palette_in_force_is_air_on_the_side_of_the_screen()
     {
+        // Before a profile opens (ThemeChoiceTest: the profile's theme and black).
+        ProfileAppearance.close();
         assertEquals(KqPaletteTokens.OVERLAYS[0][0], KqPalette.overlayInForce(false));
         assertEquals(KqPaletteTokens.OVERLAYS[0][1], KqPalette.overlayInForce(true));
         assertEquals(KqPaletteTokens.OVERLAYS[1][2], KqPalette.overlay("sand", "black"));

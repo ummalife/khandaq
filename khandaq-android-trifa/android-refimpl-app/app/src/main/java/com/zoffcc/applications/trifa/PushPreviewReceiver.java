@@ -166,7 +166,9 @@ public final class PushPreviewReceiver
             return Outcome.MUTED;
         }
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        // KHANDAQ (task 18, A6): the level Off is notifications off too (DESIGN-spaces.md 9.2).
         if (!settings.getBoolean("notifications_new_message", true)
+            || (NotificationPreference.level(settings) == NotifyLevel.OFF)
             || !NotificationManagerCompat.from(context).areNotificationsEnabled())
         {
             return Outcome.NOTIFICATIONS_OFF;
@@ -198,9 +200,9 @@ public final class PushPreviewReceiver
             {
                 return Outcome.ALREADY_SHOWN;
             }
-            final PushPreviewText.Shown shown = PushPreviewText.select(
-                    p, localName, localGroupName, settings.getBoolean("notification_show_content", true),
-                    nowMs / 1000L, labels(context));
+            final PushPreviewText.Shown shown = PushPreviewText.selectAt(
+                    p, localName, localGroupName, NotificationPreference.level(settings), nowMs / 1000L,
+                    labels(context));
             post(context, nm, settings, chatKey, shown, event, (held != null) ? held : new ArrayList<String>());
             PushPreviewSeen.SHARED.pushShown(seen, event, nowMs);
         }
@@ -359,6 +361,12 @@ public final class PushPreviewReceiver
             public String newReaction()
             {
                 return context.getString(R.string.push_preview_new_reaction);
+            }
+
+            @Override
+            public String newFile()
+            {
+                return context.getString(R.string.air_notify_new_file);
             }
 
             @Override

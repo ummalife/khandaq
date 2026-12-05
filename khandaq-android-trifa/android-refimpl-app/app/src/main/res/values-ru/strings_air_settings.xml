@@ -121,6 +121,12 @@
     <string name="air_settings_startup">Запуск</string>
     <string name="air_settings_help">Помощь</string>
     <string name="air_settings_debug">Отладка</string>
-    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
-    <string name="air_settings_preview_note">Текст сообщений и имена файлов видны на заблокированном экране. Без них уведомление скажет только «Новое сообщение».</string>
+    <!-- KHANDAQ (task 18, A6): Settings, Notifications, Notification content: the four levels of DESIGN-spaces.md 9.2, in the desktop's words, and what No text says of a file. -->
+    <string name="air_settings_notify_level">Содержимое уведомлений</string>
+    <string name="air_notify_level_off">Выключены</string>
+    <string name="air_notify_level_no_text">Без текста</string>
+    <string name="air_notify_level_no_sender">Без имени отправителя</string>
+    <string name="air_notify_level_normal">Обычные</string>
+    <string name="air_settings_notify_level_note">«Без текста» показывает, кто написал, но не что. «Без имени отправителя» показывает слова без имени, группы и фото, хотя сами слова могут выдать, кто их написал. «Выключены» не показывают ничего для этого профиля.</string>
+    <string name="air_notify_new_file">Новый файл</string>
 </resources>

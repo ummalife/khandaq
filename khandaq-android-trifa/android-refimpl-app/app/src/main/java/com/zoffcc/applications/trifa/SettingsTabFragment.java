@@ -532,13 +532,9 @@ public class SettingsTabFragment extends Fragment
         notify.withSwitch(MainActivity.PREF__notification,
                           (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY,
                                                                           checked));
-        final AirSettingRow preview = new AirSettingRow(context, getString(R.string.settings_notif_preview), false);
-        // KHANDAQ (task 19C, G-31): Show message text, with what it shows, as on iOS and the desktop.
-        preview.detail(getString(R.string.air_settings_preview_note));
-        // KHANDAQ (0.2.64): the switch shows the default the notifications use (on), not off.
-        preview.withSwitch(MainActivity.PREF__notification_show_content,
-                           (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_SHOW_TEXT,
-                                                                           checked));
+        // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): Notification content, the four levels, in place of Show message
+        // text and in the desktop's words; its note says that the words themselves can tell who wrote them.
+        final AirSettingRow preview = notificationLevelRow(context, prefs);
         final AirSettingRow sound = new AirSettingRow(context, getString(R.string.air_settings_notification_sound),
                                                       false);
         sound.withSwitch(MainActivity.PREF__notification_sound,
@@ -1199,6 +1195,57 @@ public class SettingsTabFragment extends Fragment
             default:
                 return R.string.air_vibration_always;
         }
+    }
+
+    /** KHANDAQ (task 18, A6): the words of a level of {@link NotifyLevel}. */
+    private static int notificationLevelWord(final int level)
+    {
+        switch (NotifyLevel.of(level))
+        {
+            case NotifyLevel.OFF:
+                return R.string.air_notify_level_off;
+            case NotifyLevel.NO_TEXT:
+                return R.string.air_notify_level_no_text;
+            case NotifyLevel.NO_SENDER:
+                return R.string.air_notify_level_no_sender;
+            default:
+                return R.string.air_notify_level_normal;
+        }
+    }
+
+    /**
+     * KHANDAQ (task 18, A6; docs/DESIGN-spaces.md 9.2): Notification content: Off, No text, No sender name or Normal,
+     * kept at once and counted for the next notification (NotificationPreference.setLevel).
+     */
+    private AirSettingRow notificationLevelRow(final Context context, final SharedPreferences prefs)
+    {
+        final int[] levels = {NotifyLevel.OFF, NotifyLevel.NO_TEXT, NotifyLevel.NO_SENDER, NotifyLevel.NORMAL};
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_settings_notify_level), true);
+        row.detail(getString(R.string.air_settings_notify_level_note));
+        row.setValue(getString(notificationLevelWord(MainActivity.PREF__notification_level)));
+        row.setOnClickListener(v -> {
+            final CharSequence[] items = new CharSequence[levels.length];
+            int current = levels.length - 1;
+            for (int i = 0; i < levels.length; i++)
+            {
+                items[i] = getString(notificationLevelWord(levels[i]));
+                if (levels[i] == MainActivity.PREF__notification_level)
+                {
+                    current = i;
+                }
+            }
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
+                    .setTitle(R.string.air_settings_notify_level)
+                    .setSingleChoiceItems(items, current, (d, which) -> {
+                        d.dismiss();
+                        NotificationPreference.setLevel(prefs, levels[which]);
+                        row.setValue(getString(notificationLevelWord(levels[which])));
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .create();
+            AirUi.showDialog(requireContext(), dialog, false);
+        });
+        return row;
     }
 
     /**

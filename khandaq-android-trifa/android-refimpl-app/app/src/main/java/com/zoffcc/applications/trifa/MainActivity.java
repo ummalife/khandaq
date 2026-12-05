@@ -484,7 +484,9 @@ public class MainActivity extends KqActivity
     static boolean PREF__UV_reversed = true; // TODO: on older phones this needs to be "false"
     static boolean PREF__notification_sound = true;
     static boolean PREF__notification_vibrate = false;
-    static boolean PREF__notification_show_content = true; // KHANDAQ #200: show sender+preview by default
+    // KHANDAQ (task 18, A6): Notification content, a level of NotifyLevel (NotificationPreference.level); Normal, as
+    // Show message text was on by default (#200).
+    static int PREF__notification_level = NotifyLevel.NORMAL;
     // KHANDAQ (user request, 17 Aug): hide emoji depicting living beings (faces, people, animals)
     // from the picker. OFF by default on purpose — that is most of the standard set, so turning it
     // on for everyone would empty the emoji keyboard for users who never asked for it.
@@ -998,7 +1000,7 @@ public class MainActivity extends KqActivity
         PREF__notification_sound = settings.getBoolean("notifications_new_message_sound", true);
         // KHANDAQ (sounds v2, 30.11): khandaq_vibration, made once from this old switch (docs/SOUNDS.md, rule 12).
         KhandaqVibration.load(settings);
-        PREF__notification_show_content = settings.getBoolean("notification_show_content", true);
+        PREF__notification_level = NotificationPreference.level(settings);
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
         PREF__software_echo_cancel = settings.getBoolean("software_echo_cancel", false);
@@ -3938,7 +3940,7 @@ public class MainActivity extends KqActivity
         PREF__UV_reversed = settings.getBoolean("video_uv_reversed", true);
         PREF__notification_sound = settings.getBoolean("notifications_new_message_sound", true);
         KhandaqVibration.load(settings);
-        PREF__notification_show_content = settings.getBoolean("notification_show_content", true);
+        PREF__notification_level = NotificationPreference.level(settings);
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
         if ((nmn3 != null) && (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O))

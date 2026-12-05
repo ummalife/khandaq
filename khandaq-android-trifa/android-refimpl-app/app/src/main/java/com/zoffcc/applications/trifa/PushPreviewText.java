@@ -22,6 +22,12 @@ final class PushPreviewText
         /** "New reaction". */
         String newReaction();
 
+        /** KHANDAQ (task 18, A6): "New file", what a file, a voice message, a video or a photo says at No text. */
+        default String newFile()
+        {
+            return newMessage();
+        }
+
         /** The voice message label, its emoji first. */
         String voice();
 
@@ -109,6 +115,20 @@ final class PushPreviewText
     static Shown select(final PushPreviewPayload p, final String localSenderName, final String localGroupName,
                         final boolean showContent, final long nowSeconds, final Labels labels)
     {
+        return selectAt(p, localSenderName, localGroupName, NotifyLevel.ofShowText(showContent), nowSeconds, labels);
+    }
+
+    /**
+     * KHANDAQ (task 18, A6; docs/DESIGN-spaces.md 9.2): the same by the level of Notification content. No text names
+     * the sender or the group and says only what came; No sender name says the body under "Khandaq", without the
+     * sender, the group or who it was in the group; Normal as before. Off shows nothing, which the receiver decides
+     * before it asks.
+     *
+     * @param level a level of {@link NotifyLevel}
+     */
+    static Shown selectAt(final PushPreviewPayload p, final String localSenderName, final String localGroupName,
+                          final int level, final long nowSeconds, final Labels labels)
+    {
         if (nowSeconds - p.ts > MAX_AGE_SECONDS)
         {
             return new Shown(labels.appTitle(), labels.newMessage(), false);
@@ -122,9 +142,10 @@ final class PushPreviewText
         final String title = (group && groupTitle != null) ? groupTitle : senderTitle;
         final boolean reaction = PushPreviewPayload.KIND_REACTION.equals(p.kind);
 
-        if (!showContent)
+        if (NotifyLevel.of(level) == NotifyLevel.NO_TEXT)
         {
-            return new Shown(title, reaction ? labels.newReaction() : labels.newMessage(), false);
+            return new Shown(title, reaction ? labels.newReaction() : (isFile(p.kind) ? labels.newFile()
+                                                                                    : labels.newMessage()), false);
         }
 
         final String body;
@@ -172,12 +193,23 @@ final class PushPreviewText
                 body = reactionBody(p, labels);
                 break;
         }
+        if (NotifyLevel.of(level) == NotifyLevel.NO_SENDER)
+        {
+            return new Shown(labels.appTitle(), body, messageText);
+        }
         if (group && sender != null)
         {
             // A group event names its group in the title and who it was in the body (n: + the body).
             return new Shown(title, NameRules.isolate(sender) + ": " + (messageText ? oneLine(body) : body), false);
         }
         return new Shown(title, body, messageText);
+    }
+
+    /** A file, a voice message, a video or a photo: what No text calls "New file". */
+    private static boolean isFile(final String kind)
+    {
+        return PushPreviewPayload.KIND_FILE.equals(kind) || PushPreviewPayload.KIND_VOICE.equals(kind)
+               || PushPreviewPayload.KIND_VIDEO.equals(kind) || PushPreviewPayload.KIND_PHOTO.equals(kind);
     }
 
     /** The body of a reaction by what is known of the reacted message (the table of the spec). */

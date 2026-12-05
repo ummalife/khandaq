@@ -561,7 +561,6 @@
     <string name="settings_dark_theme">深色主题</string>
     <string name="myid_not_ready">正在加载你的 ID</string>
     <string name="settings_light_theme">浅色主题</string>
-    <string name="settings_notif_preview">显示消息内容</string>
     <string name="settings_group_system">群组系统消息</string>
     <string name="settings_advanced">高级设置</string>
     <string name="settings_section_appearance">外观</string>

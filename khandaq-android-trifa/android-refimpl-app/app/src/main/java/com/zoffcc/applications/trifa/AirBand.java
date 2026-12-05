@@ -550,9 +550,27 @@ final class AirBand
     {
         final String safeKey = key == null ? "" : key;
         final String newMessage = context.getString(R.string.air_band_new_message);
-        final boolean previews = MainActivity.PREF__notification_show_content;
+        // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): No text names who and says only what came; No sender name
+        // says the words in a band of the app's, without the contact, the group, who wrote or the photo.
+        final int level = MainActivity.PREF__notification_level;
+        final boolean previews = level != NotifyLevel.NO_TEXT;
         final String preview = HelperMsgNotification.trim_message_preview(text);
         final String said = preview.isEmpty() ? newMessage : preview;
+        if (level == NotifyLevel.NO_SENDER)
+        {
+            // It opens what the band of the chat would open.
+            final GroupDB inGroup = group(safeKey);
+            if (inGroup != null)
+            {
+                return appContent(context, said, Content.Opens.GROUP, inGroup.group_identifier,
+                                  R.string.air_band_hint_chat);
+            }
+            final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(safeKey);
+            return (friend != null)
+                   ? appContent(context, said, Content.Opens.FRIEND, friend.tox_public_key_string,
+                                R.string.air_band_hint_chat)
+                   : appContent(context, said, Content.Opens.OTHER_CHAT, safeKey, R.string.air_band_hint_chat);
+        }
 
         // A group first: it is one query, where a miss of the friend lookup costs three.
         final GroupDB group = group(safeKey);
@@ -579,7 +597,8 @@ final class AirBand
             final String name = !stored.isEmpty() ? stored
                                                   : (!TextUtils.isEmpty(title) ? title : shortId(groupId));
             String body = newMessage;
-            if (previews)
+            // Who wrote leads a group's words at Normal only.
+            if (previews && (level == NotifyLevel.NORMAL))
             {
                 String member = null;
                 if (!TextUtils.isEmpty(groupPeerKey))
@@ -610,7 +629,8 @@ final class AirBand
     /** A request: its own kind, with the dashed tile, "Incoming contact request" and its words. */
     static Content forRequest(final Context context, final String publicKey, @Nullable final String message)
     {
-        final String words = MainActivity.PREF__notification_show_content
+        // KHANDAQ (task 18, A6): a request names nobody, so only No text keeps its words out (DESIGN-spaces.md 9.2).
+        final String words = (MainActivity.PREF__notification_level != NotifyLevel.NO_TEXT)
                              ? HelperMsgNotification.trim_message_preview(message) : "";
         return new Content(context.getString(R.string.air_band_request_title), words, AirTileView.Kind.PENDING, "",
                            AirModel.Tone.index(publicKey), null, Content.Opens.REQUESTS, null,
@@ -624,6 +644,13 @@ final class AirBand
     static Content forInvite(final Context context, final AirInviteStore.Invite invite,
                              @Nullable final FriendList inviter)
     {
+        // KHANDAQ (task 18, A6): an invitation has no text, so No text shows it whole; No sender name names neither
+        // who invites nor the group (DESIGN-spaces.md 9.2).
+        if (MainActivity.PREF__notification_level == NotifyLevel.NO_SENDER)
+        {
+            return appContent(context, context.getString(R.string.air_band_invite), Content.Opens.REQUESTS, null,
+                              R.string.air_band_hint_invite);
+        }
         String name = inviter == null ? null : HelperFriend.display_name_from_friendlist(inviter, invite.inviterKey);
         if (TextUtils.isEmpty(name))
         {
@@ -637,6 +664,17 @@ final class AirBand
         return new Content(name, body, AirTileView.Kind.PERSON, name, AirModel.Tone.index(invite.inviterKey),
                            inviter == null ? null : ChatBubbleUiHelper.peer_avatar_meta(inviter),
                            Content.Opens.REQUESTS, null, R.string.air_band_hint_invite);
+    }
+
+    /**
+     * KHANDAQ (task 18, A6): a band that names nobody, at No sender name: the app's name over the words, in a plain
+     * tile of the app's initial, without a photo.
+     */
+    private static Content appContent(final Context context, final String body, final Content.Opens opens,
+                                      @Nullable final String openKey, @StringRes final int hint)
+    {
+        final String app = context.getString(R.string.notification_app_title);
+        return new Content(app, body, AirTileView.Kind.PERSON, app, 0, null, opens, openKey, hint);
     }
 
     @Nullable

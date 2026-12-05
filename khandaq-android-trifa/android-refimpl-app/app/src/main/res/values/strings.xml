@@ -54,7 +54,6 @@
     <string name="settings_dark_theme">Dark theme</string>
     <string name="myid_not_ready">Loading your ID</string>
     <string name="settings_light_theme">Light theme</string>
-    <string name="settings_notif_preview">Show message text</string>
     <string name="settings_hide_living_emoji">Hide emoji of living beings</string>
     <string name="settings_hide_living_emoji_hint">Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</string>
     <string name="settings_group_system">Group system messages</string>

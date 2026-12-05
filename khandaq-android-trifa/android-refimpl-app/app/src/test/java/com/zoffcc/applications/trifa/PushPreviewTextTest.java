@@ -33,6 +33,12 @@ public class PushPreviewTextTest
         }
 
         @Override
+        public String newFile()
+        {
+            return "New file";
+        }
+
+        @Override
         public String newReaction()
         {
             return "New reaction";
@@ -290,6 +296,44 @@ public class PushPreviewTextTest
     public void a_text_without_words_is_a_new_message()
     {
         assertEquals("New message", show(PushPreviewPayload.text("", null, "Isa", NOW)).body);
+    }
+
+    /**
+     * KHANDAQ (task 18, A6; docs/DESIGN-spaces.md 9.2): No sender name says the body under "Khandaq", without the
+     * sender, the group or who it was in the group; No text names them and says only what came, a file, a voice
+     * message, a video and a photo as "New file"; Show message text maps to Normal and No text as before.
+     */
+    @Test
+    public void the_levels_show_what_the_table_says()
+    {
+        final PushPreviewPayload inGroup = PushPreviewPayload.text("Hello all", null, "Isa", NOW)
+                                                             .inGroup("Team", repeat("0f", 32));
+        PushPreviewText.Shown shown = PushPreviewText.selectAt(inGroup, null, null, NotifyLevel.NO_SENDER, NOW, EN);
+        assertEquals("Khandaq", shown.title);
+        assertEquals("Hello all", shown.body);
+        shown = PushPreviewText.selectAt(PushPreviewPayload.text("See you at 5", null, "Isa", NOW), null, null,
+                                         NotifyLevel.NO_SENDER, NOW, EN);
+        assertEquals("Khandaq", shown.title);
+        assertEquals("See you at 5", shown.body);
+        assertTrue(shown.messageText);
+        assertEquals("\uD83D\uDCCE report.pdf",
+                     PushPreviewText.selectAt(file(PushPreviewPayload.KIND_FILE, "report.pdf"), null, null,
+                                              NotifyLevel.NO_SENDER, NOW, EN).body);
+
+        shown = PushPreviewText.selectAt(inGroup, null, null, NotifyLevel.NO_TEXT, NOW, EN);
+        assertEquals("Team", shown.title);
+        assertEquals("New message", shown.body);
+        shown = PushPreviewText.selectAt(file(PushPreviewPayload.KIND_VOICE, null), null, null, NotifyLevel.NO_TEXT,
+                                         NOW, EN);
+        assertEquals("Isa", shown.title);
+        assertEquals("New file", shown.body);
+        assertEquals("New reaction", PushPreviewText.selectAt(reaction(PushPreviewPayload.KIND_TEXT, "hi"), null,
+                                                              null, NotifyLevel.NO_TEXT, NOW, EN).body);
+
+        assertEquals("Isa: Hello all",
+                     PushPreviewText.selectAt(inGroup, null, null, NotifyLevel.NORMAL, NOW, EN).body
+                                    .replace("\u2068", "").replace("\u2069", ""));
+        assertEquals("New message", PushPreviewText.select(inGroup, null, null, false, NOW, EN).body);
     }
 
     private static PushPreviewText.Shown show(final PushPreviewPayload p)

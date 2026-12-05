@@ -58,7 +58,7 @@ import static com.zoffcc.applications.trifa.MainActivity.Notification_new_messag
 import static com.zoffcc.applications.trifa.MainActivity.Notification_new_message_every_millis;
 import static com.zoffcc.applications.trifa.MainActivity.Notification_new_message_last_shown_timestamp;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__notification;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__notification_show_content;
+import static com.zoffcc.applications.trifa.MainActivity.PREF__notification_level;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__notification_sound;
 import static com.zoffcc.applications.trifa.HelperFriend.get_friend_name_from_pubkey;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
@@ -912,7 +912,7 @@ public class HelperMsgNotification
         // in-app band instead. What the band says reads the database, so it is put together here, before
         // the hop to the main thread, and only when a band could come down at all.
         AirBand.Content band_content = null;
-        if (!already_alerted && PREF__notification && (context_s != null) && AirBand.mayShow())
+        if (!already_alerted && NotificationPreference.notificationsOn() && (context_s != null) && AirBand.mayShow())
         {
             try
             {
@@ -928,8 +928,10 @@ public class HelperMsgNotification
         // notification ("Name: text"), as the in-app band says it (AirBand.forMessage), and as iOS and the desktop
         // say it. Only the group's name was there, so nobody could tell who wrote. Read here, off the main thread,
         // as the band's content is.
+        // KHANDAQ (task 18, A6): only Normal names who wrote in a group (DESIGN-spaces.md 9.2).
         String member_name = null;
-        if (PREF__notification_show_content && !TextUtils.isEmpty(group_peer_key) && !TextUtils.isEmpty(nf_key))
+        if ((PREF__notification_level == NotifyLevel.NORMAL) && !TextUtils.isEmpty(group_peer_key)
+            && !TextUtils.isEmpty(nf_key))
         {
             try
             {
@@ -995,7 +997,8 @@ public class HelperMsgNotification
                         // arrives while already foregrounded (>3s after resume) still rings normally.
                         // KHANDAQ (sounds, 29.11): the chat on screen plays message_in (KhandaqSounds), the
                         // main screen the notification sound.
-                        if (!already_alerted
+                        // KHANDAQ (task 18, A6): at Off no notification sound; the chat on screen keeps its own.
+                        if (!already_alerted && (PREF__notification_level != NotifyLevel.OFF)
                             && (System.currentTimeMillis() - MainActivity.main_activity_resumed_ts) >= 3000L
                             && (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false,
                                                              chat_sound) == SoundPolicy.Sound.NOTIFICATION))
@@ -1023,7 +1026,7 @@ public class HelperMsgNotification
                     if (already_alerted || (last_key_shown == null) ||
                         ((last_key_shown + Notification_new_message_every_millis) < System.currentTimeMillis()))
                     {
-                        if (PREF__notification)
+                        if (NotificationPreference.notificationsOn())
                         {
                             last_shown_by_key.put(rl_key, System.currentTimeMillis());
                             Notification_new_message_last_shown_timestamp = System.currentTimeMillis();
@@ -1066,7 +1069,11 @@ public class HelperMsgNotification
                             }
                             put_push_preview_marks(b, carried_marks);
 
-                            final String senderLabel = resolve_sender_label(nf_title, nf_key);
+                            // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): by the level. No text names the
+                            // contact or the group and says only what came; No sender name says the words under
+                            // "Khandaq", without the contact, the group, who wrote or the photo; Normal as before.
+                            final boolean names = PREF__notification_level != NotifyLevel.NO_SENDER;
+                            final String senderLabel = names ? resolve_sender_label(nf_title, nf_key) : null;
                             final String genericBody = context_s.getString(
                                     reaction ? R.string.push_preview_new_reaction
                                              : R.string.MainActivity_notification_new_message2);
@@ -1075,7 +1082,7 @@ public class HelperMsgNotification
                                     : context_s.getString(R.string.notification_app_title));
                             b.setAutoCancel(true);
 
-                            if (PREF__notification_show_content)
+                            if (PREF__notification_level != NotifyLevel.NO_TEXT)
                             {
                                 final String preview = trim_message_preview(nf_text);
                                 if (!preview.isEmpty())
@@ -1097,17 +1104,20 @@ public class HelperMsgNotification
                                 b.setContentText(genericBody);
                             }
 
-                            try
+                            if (names)
                             {
-                                final android.graphics.Bitmap largeIcon =
-                                        get_friend_notification_large_icon(context_s, nf_key);
-                                if (largeIcon != null)
+                                try
                                 {
-                                    b.setLargeIcon(largeIcon);
+                                    final android.graphics.Bitmap largeIcon =
+                                            get_friend_notification_large_icon(context_s, nf_key);
+                                    if (largeIcon != null)
+                                    {
+                                        b.setLargeIcon(largeIcon);
+                                    }
                                 }
-                            }
-                            catch (Exception ignored)
-                            {
+                                catch (Exception ignored)
+                                {
+                                }
                             }
 
                             Notification notification3 = b.build();
@@ -1119,6 +1129,7 @@ public class HelperMsgNotification
                         }
                     }
                     else if (PREF__notification_sound && !already_alerted
+                             && (PREF__notification_level != NotifyLevel.OFF)
                              && (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, false, chat_sound)
                                  == SoundPolicy.Sound.NOTIFICATION))
                     {
@@ -1336,7 +1347,7 @@ public class HelperMsgNotification
     static void notify_incoming_request(final String public_key, final String message)
     {
         final AirRequestStore.Pending request = AirRequestStore.Pending.of(public_key, message, 0L);
-        if ((request == null) || (!PREF__notification) || (context_s == null))
+        if ((request == null) || (!NotificationPreference.notificationsOn()) || (context_s == null))
         {
             return;
         }
@@ -1350,7 +1361,7 @@ public class HelperMsgNotification
      */
     static void notify_group_invite(final AirInviteStore.Invite invite)
     {
-        if ((invite == null) || (!PREF__notification) || (context_s == null))
+        if ((invite == null) || (!NotificationPreference.notificationsOn()) || (context_s == null))
         {
             return;
         }
@@ -1367,7 +1378,9 @@ public class HelperMsgNotification
         catch (Exception ignored)
         {
         }
-        tell_request(invite_card(invite), AirBand.forInvite(context_s, invite, inviter), photo);
+        // KHANDAQ (task 18, A6): No sender name names neither who invites nor the group, nor shows the photo.
+        tell_request(invite_card(invite), AirBand.forInvite(context_s, invite, inviter),
+                     (PREF__notification_level == NotifyLevel.NO_SENDER) ? null : photo);
     }
 
     /**

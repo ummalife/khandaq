@@ -272,6 +272,7 @@
     <string name="air_line_normal">عادي</string>
     <string name="air_line_relaxed">واسع</string>
     <string name="air_settings_text_default">الافتراضي</string>
+    <string name="air_settings_text_preview">معاينة</string>
     <string name="air_settings_notifications">الإشعارات</string>
     <string name="air_settings_transfer">نقل الملف الشخصي</string>
     <string name="air_settings_network">الشبكة</string>

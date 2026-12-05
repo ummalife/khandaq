@@ -237,6 +237,7 @@
     <string name="air_line_normal">标准</string>
     <string name="air_line_relaxed">宽松</string>
     <string name="air_settings_text_default">默认</string>
+    <string name="air_settings_text_preview">预览</string>
     <string name="air_settings_notifications">通知</string>
     <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>

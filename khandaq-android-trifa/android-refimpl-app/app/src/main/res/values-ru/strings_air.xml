@@ -258,6 +258,7 @@
     <string name="air_line_normal">Обычный</string>
     <string name="air_line_relaxed">Свободный</string>
     <string name="air_settings_text_default">По умолчанию</string>
+    <string name="air_settings_text_preview">Как это выглядит</string>
     <string name="air_settings_notifications">Уведомления</string>
     <string name="air_settings_transfer">Перенос профиля</string>
     <string name="air_settings_network">Сеть</string>

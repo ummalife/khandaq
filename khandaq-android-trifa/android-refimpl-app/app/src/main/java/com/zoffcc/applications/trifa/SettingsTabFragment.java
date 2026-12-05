@@ -290,7 +290,7 @@ public class SettingsTabFragment extends Fragment
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_message_size), null,
-                                        text.messagePlate());
+                                        text.preview(), text.messagePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_interface_size), null,
                                         text.interfacePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_font_per_script), null,
@@ -855,11 +855,7 @@ public class SettingsTabFragment extends Fragment
     static LinearLayout titledRow(final Context context, final CharSequence name, final View control)
     {
         final Resources res = context.getResources();
-        final LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.VERTICAL);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        row.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
-                               res.getDimensionPixelSize(R.dimen.kq_space_4));
+        final LinearLayout row = controlRow(context, null);
         final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
         title.setText(name);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -867,6 +863,25 @@ public class SettingsTabFragment extends Fragment
         final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
         params.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
         row.addView(control, params);
+        return row;
+    }
+
+    /**
+     * A row of Appearance that holds only its control, for a control the heading of its section already names (the
+     * presets of a size, the line spacing); the control says its name to TalkBack itself.
+     */
+    static LinearLayout controlRow(final Context context, @Nullable final View control)
+    {
+        final Resources res = context.getResources();
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        row.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
+                               res.getDimensionPixelSize(R.dimen.kq_space_4));
+        if (control != null)
+        {
+            row.addView(control, AirScreenKit.matchWidth());
+        }
         return row;
     }
 

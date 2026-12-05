@@ -2504,7 +2504,11 @@ Chats (03.12.2026).
   the largest sizes (the tile column, the whole column). A choice makes the activity again under the cross-fade of a
   new theme, never during a call; a profile that opens under an activity made at M makes it again before anything
   starts (`ProfileStore.applyRecreates`); the sign-in and the first launch, before a profile opens, are at M. Default
-  puts the interface size back too.
+  puts the interface size back too. Over the message size stands the preview of iOS, its words, times and quote:
+  Arabic with its marks and English from the other side, a reply in Russian with its quote and our mark, English with
+  Russian, drawn by the entries of a conversation themselves (`AirTextPreview`, `air_entry_text`, `AirTranscript`) and
+  drawn again when a choice of the size, Heavier, the spacing or the faces comes in; TalkBack hears it as one element,
+  "Preview".
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`): a profile from before whose document holds no message size takes the step of
   `global_font_size` (the index of the size, a value that is none of the seven reads as M) as `type.message` when it

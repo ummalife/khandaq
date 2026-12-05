@@ -188,6 +188,10 @@ public class AppearanceSettingsRowsTest
                 "AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind),"));
         assertTrue("and the slider's value as the percentage",
                    text.contains("ViewCompat.setStateDescription(sliders[at], text);"));
+        // The heading of the section names the size and the spacing; their segments stand without a title of their own.
+        assertTrue(text.contains("return SettingsTabFragment.controlRow(context, segments[at]);"));
+        assertTrue(text.contains("final View spacing = SettingsTabFragment.controlRow("));
+        assertTrue(!text.contains("SettingsTabFragment.titledRow("));
         assertTrue("a new interface size makes the activity again, never during a call",
                    text.contains("if (Callstate.state == 0 && pickSize(kind, factor))")
                    && tab.contains("ThemeTransitionHelper.recreateWithCrossfade(activity);"));

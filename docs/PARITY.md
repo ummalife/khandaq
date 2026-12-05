@@ -1061,6 +1061,14 @@ release. Nothing is listed as tested without a run.
   one group, a serve of 7 days over a relay, a voice note of 1 MiB in parts, a preview opened in the viewer, the
   founder's choice reaching a member that joins, Khandaq Community joined anew; Robolectric cannot decode a picture, so
   the preview is not tested either.
+- GRP-07 and GRP-18 on Android, who a relayed text is named for (K-01, 5 December, rule 28 of
+  docs/DESIGN-history-new-members.md): a text another member relays for an author who never announced a signing key
+  (ACCEPT_LEGACY) is stored without the name (TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED) until the author's own copy or a
+  signature proves it, as its files already were and as on the desktop and iOS (GroupTextAttribution, called by
+  HelperGroup handle_incoming_sync_group_message; GroupTextAttributionTest, red on the rule before it). The shared policy
+  (NgcHistoryDowngradePolicy) and its truth table are unchanged. Such a copy sends no delivery receipt any more: Android
+  sends one only for a row that names its author (GroupTextReceipts.forHistoryCopy). Rows stored before keep the label
+  they were stored with until the author's copy comes. Not used by hand on a phone.
 - Task 18, A12 on Android (Block screenshots on every screen from one place): Robolectric tests of the guard (the first
   screen made after a start is marked when it is made, a screen with the setting off is not, a change reaches the
   screen in front at once and a screen behind when it comes back, the lock screen always) and of its wiring (the

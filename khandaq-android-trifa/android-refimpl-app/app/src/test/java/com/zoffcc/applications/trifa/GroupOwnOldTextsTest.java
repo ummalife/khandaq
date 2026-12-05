@@ -382,16 +382,15 @@ public class GroupOwnOldTextsTest
         joinAgain();
         final long ts = nowSeconds() - 60L;
 
-        // A member's text, relayed by another member: hers, by name, and its receipt goes to her (spec B5).
+        // A member's text, relayed by another member: a member's, not ours (spec B5). KHANDAQ (05.12.2026, K-01, rule 28
+        // of docs/DESIGN-history-new-members.md): kept without her name until her own copy proves it, so no receipt
+        // goes to her for it either (GroupTextReceipts.forHistoryCopy).
         handOver(DANA, AMINA_KEY, "0c000001", ts, "Amina", WORDS);
         final GroupMessage hers = only("0c000001");
         assertEquals(0, hers.direction);
-        assertEquals(ATTRIBUTED, hers.TRIFA_SYNC_TYPE);
-        assertEquals("Amina", hers.tox_group_peername);
-        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, hers));
-        final List<Tox.Sent> receipts = Tox.receipts(1);
-        assertEquals(1, receipts.size());
-        assertEquals(AMINA, receipts.get(0).peer);
+        assertEquals(UNATTRIBUTED, hers.TRIFA_SYNC_TYPE);
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, hers));
+        assertTrue(Tox.receipts(0).isEmpty());
 
         // A key we never had, with one of our message ids: nothing of ours.
         handOver(AMINA, DANA_KEY, sent.message_id_tox, ts, "Dana", "Salam");
@@ -402,7 +401,7 @@ public class GroupOwnOldTextsTest
             {
                 danas++;
                 assertEquals(0, row.direction);
-                assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
+                assertEquals(UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
             }
         }
         assertEquals(1, danas);

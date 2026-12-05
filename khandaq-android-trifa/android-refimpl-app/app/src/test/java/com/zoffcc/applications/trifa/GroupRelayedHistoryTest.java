@@ -188,21 +188,25 @@ public class GroupRelayedHistoryTest
         assertFalse(GroupMessageListHolder_text_incoming_not_read.should_open_author_profile(false, row, AUTHOR_KEY));
     }
 
+    /**
+     * KHANDAQ (05.12.2026, K-01, rule 28 of docs/DESIGN-history-new-members.md): the same words of an author without a
+     * signing key, relayed by another member, name nobody either: nothing proves the name the relaying member put on
+     * them (GroupTextAttribution).
+     */
     @Test
-    public void the_same_words_of_an_author_without_a_key_keep_the_name()
+    public void the_same_words_of_an_author_without_a_key_name_nobody_either()
     {
         handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
         handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", WORDS);
 
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
         final GroupMessage legacy = only(LEGACY_TEXT_ID);
-        assertEquals(ATTRIBUTED, legacy.TRIFA_SYNC_TYPE);
-        assertEquals("Bilal", legacy.tox_group_peername);
-        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, legacy));
+        assertEquals(UNATTRIBUTED, legacy.TRIFA_SYNC_TYPE);
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, legacy));
     }
 
     @Test
-    public void a_row_nobody_proved_gets_no_receipt_and_confirms_nothing_while_one_of_an_author_without_a_key_does()
+    public void a_row_nobody_proved_confirms_nothing_while_one_of_an_author_without_a_key_is_confirmed()
             throws Exception
     {
         handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
@@ -210,12 +214,10 @@ public class GroupRelayedHistoryTest
         handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
         handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
 
-        // The insert's receipt goes to the author, here for the text of the author without a key only. The dedup's
-        // is the sync confirmation: the second member confirms that text, and nothing of the other.
-        final List<Tox.Sent> receipts = Tox.receipts(1);
-        assertEquals(1, receipts.size());
-        assertEquals(LEGACY, receipts.get(0).peer);
-        assertEquals(hexId(LEGACY_TEXT_ID), receipts.get(0).messageId());
+        // The insert's receipt goes only for a row that names its author: since 05.12.2026 (K-01, rule 28) neither does,
+        // the text of the author without a key included. The dedup's is the sync confirmation: the second member
+        // confirms that text, and nothing of the other.
+        assertTrue(Tox.receipts(0).isEmpty());
         assertEquals(0, only(TEXT_ID).sync_confirmations);
         assertEquals(1, only(LEGACY_TEXT_ID).sync_confirmations);
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
@@ -505,7 +507,8 @@ public class GroupRelayedHistoryTest
         assertEquals("", reply.senderName);
         assertEquals("", reply.senderPubkeyTail);
         assertEquals(WORDS, reply.previewText);
-        assertEquals("Bilal", replyTo(context, only(LEGACY_TEXT_ID)).senderName);
+        // KHANDAQ (05.12.2026, K-01, rule 28): nor the text of an author without a key another member relayed.
+        assertEquals("", replyTo(context, only(LEGACY_TEXT_ID)).senderName);
 
         final String forward = forward(context, only(TEXT_ID));
         // KHANDAQ (inbox #113, tools/forwards): the word for nobody, and the group, isolated (docs/NAMES.md §6.2).
@@ -513,7 +516,7 @@ public class GroupRelayedHistoryTest
         assertFalse(forward, forward.contains("Amina"));
         assertTrue(forward.endsWith(WORDS));
         assertTrue(forward(context, only(LEGACY_TEXT_ID)).startsWith(
-                "↪ " + NameRules.isolate("Bilal") + " · " + NameRules.isolate("Study circle") + "\n"));
+                "↪ " + nobody + " · " + NameRules.isolate("Study circle") + "\n"));
     }
 
     @Test
@@ -529,16 +532,17 @@ public class GroupRelayedHistoryTest
         // KHANDAQ (docs/NAMES.md §6.2): the author before ": " is isolated.
         assertEquals(NameRules.isolate(AppStrings.value("air_group_author_unconfirmed")) + ": " + WORDS,
                      ChatListUiHelper.air_group_preview(context, relayed));
-        assertEquals(NameRules.isolate("Bilal") + ": " + LEGACY_WORDS,
+        // KHANDAQ (05.12.2026, K-01, rule 28): nor the text of an author without a key another member relayed.
+        assertEquals(NameRules.isolate(AppStrings.value("air_group_author_unconfirmed")) + ": " + LEGACY_WORDS,
                      ChatListUiHelper.air_group_preview(context, legacy));
 
         // A live text of each a minute before it: the author's run does not take in what nobody proved, so it keeps
-        // the header "Author not confirmed"; the text of the author without a key goes on with that author's run.
+        // the header "Author not confirmed"; since 05.12.2026 so does the text of the author without a key.
         final long relayedAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(relayed);
         final long legacyAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(legacy);
         assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(relayed), AirTranscript.groupRunKey(
                 live(AUTHOR_KEY, "Amina", relayedAt - 60_000L)), noonAt(relayedAt)));
-        assertFalse(AirConversationModel.startsRun(AirTranscript.groupRunKey(legacy), AirTranscript.groupRunKey(
+        assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(legacy), AirTranscript.groupRunKey(
                 live(LEGACY_KEY, "Bilal", legacyAt - 60_000L)), noonAt(legacyAt)));
         // KHANDAQ (01.12.2026, #102): it is a run of one, so nothing of the author's goes on from it either.
         assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(
@@ -660,17 +664,19 @@ public class GroupRelayedHistoryTest
     public void the_live_copy_of_a_text_the_history_brought_under_its_authors_name_gets_the_receipt_of_a_live_text()
             throws Exception
     {
-        // The author without a key: the history's row is theirs by name, and the history's receipt went.
+        // The author without a key: since 05.12.2026 (K-01, rule 28) the history's row names nobody, and no receipt goes.
         handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        assertEquals(UNATTRIBUTED, only(LEGACY_TEXT_ID).TRIFA_SYNC_TYPE);
+        assertTrue(Tox.receipts(0).isEmpty());
+
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+
+        // The live copy names the row and gets the receipt of a live text, as iOS sends it; not one more each time NGC
+        // hands it over.
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
         assertEquals(ATTRIBUTED, only(LEGACY_TEXT_ID).TRIFA_SYNC_TYPE);
-        assertEquals(1, Tox.receipts(1).size());
-
-        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
-        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
-
-        // One more, for the live copy, as iOS sends it; not one more each time NGC hands it over.
-        final List<Tox.Sent> receipts = Tox.receipts(2);
-        assertEquals(2, receipts.size());
         for (final Tox.Sent receipt : receipts)
         {
             assertEquals(LEGACY, receipt.peer);
@@ -683,21 +689,21 @@ public class GroupRelayedHistoryTest
     public void the_live_copy_of_a_text_the_history_brought_under_another_key_takes_the_row_and_gets_one_receipt()
             throws Exception
     {
-        // A member relays the text under the key of a member who never announced a history key: the row names that
-        // member (ACCEPT_LEGACY), who gets the history's receipt.
+        // A member relays the text under the key of a member who never announced a history key: since 05.12.2026 (K-01,
+        // rule 28) the row names nobody (ACCEPT_LEGACY proves nothing), and no receipt goes to that member.
         handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
         assertEquals(LEGACY_KEY, only(TEXT_ID).tox_group_peer_pubkey);
-        assertEquals(1, Tox.receipts(1).size());
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        assertTrue(Tox.receipts(0).isEmpty());
 
         // The live copy of its author takes the row (#89) and gets the receipt of a live text, once.
         comesLive(AUTHOR, TEXT_ID, WORDS);
         comesLive(AUTHOR, TEXT_ID, WORDS);
 
-        final List<Tox.Sent> receipts = Tox.receipts(2);
-        assertEquals(2, receipts.size());
-        assertEquals(LEGACY, receipts.get(0).peer);
-        assertEquals(AUTHOR, receipts.get(1).peer);
-        assertEquals(hexId(TEXT_ID), receipts.get(1).messageId());
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(AUTHOR, receipts.get(0).peer);
+        assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
         assertEquals(AUTHOR_KEY, only(TEXT_ID).tox_group_peer_pubkey);
     }
 

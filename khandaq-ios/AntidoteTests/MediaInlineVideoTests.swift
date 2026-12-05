@@ -243,8 +243,11 @@ final class MediaInlineVideoTests: XCTestCase {
 
     func testClosingTheGalleryStopsTheVideo() throws {
         let clip = try video(named: "clip")
-        let root = UIViewController()
+        let root = GalleryTestScreen()
         _ = try hostOnScreen(root)
+        // Over a screen that stands on the screen, as a chat does (iOS batch 10).
+        runMainLoop { root.appearances > 0 }
+        XCTAssertGreaterThan(root.appearances, 0, "the screen under the gallery did not appear")
         let gallery = MediaGalleryViewController(items: [galleryItem(clip, isVideo: true)], startIndex: 0)
         root.present(gallery, animated: false, completion: nil)
         let player = try XCTUnwrap(waitForPlayer(in: gallery)?.player, "the video does not play")
@@ -252,11 +255,39 @@ final class MediaInlineVideoTests: XCTestCase {
 
         let close = try XCTUnwrap(button("media.gallery.close", in: gallery.view))
         close.sendActions(for: .touchUpInside)
-        runMainLoop { root.presentedViewController == nil }
+        // Closed whole: the screen under it appeared again.
+        runMainLoop { root.presentedViewController == nil && root.appearances > 1 }
         XCTAssertNil(root.presentedViewController, "the gallery did not close")
         XCTAssertEqual(player.rate, 0, "the video plays on after the gallery closed")
         XCTAssertNil(player.currentItem, "the player still holds the video after the gallery closed")
         XCTAssertTrue(players(of: gallery).isEmpty)
+    }
+
+    /// KHANDAQ (iOS batch 10): a gallery on its way out, or closed, starts no player, whatever comes to it late: the end
+    /// of its appearance, put off until it had begun to go (the run of batch 10 logged unbalanced appearances), or a
+    /// page that settles after it closed. Such a player played on with no gallery left to stop it.
+    func testAGalleryThatGoesStartsNoPlayer() throws {
+        let clip = try video(named: "clip")
+        let root = GalleryTestScreen()
+        _ = try hostOnScreen(root)
+        runMainLoop { root.appearances > 0 }
+        let gallery = MediaGalleryViewController(items: [galleryItem(clip, isVideo: true)], startIndex: 0)
+        root.present(gallery, animated: false, completion: nil)
+        XCTAssertNotNil(waitForPlayer(in: gallery), "the video does not play")
+        let close = try XCTUnwrap(button("media.gallery.close", in: gallery.view))
+
+        close.sendActions(for: .touchUpInside)
+        // Going: its player let go as it began to.
+        runMainLoop(for: 5) { gallery.isBeingDismissed && self.players(of: gallery).isEmpty }
+        XCTAssertTrue(gallery.isBeingDismissed, "the gallery does not go")
+        XCTAssertTrue(players(of: gallery).isEmpty, "the player stays as the gallery goes")
+        gallery.viewDidAppear(false)
+        XCTAssertTrue(players(of: gallery).isEmpty, "a gallery on its way out started a player")
+
+        runMainLoop { root.presentedViewController == nil && root.appearances > 1 }
+        XCTAssertNil(root.presentedViewController, "the gallery did not close")
+        gallery.scrollViewDidEndDecelerating(try XCTUnwrap(pager(of: gallery)))
+        XCTAssertTrue(players(of: gallery).isEmpty, "a closed gallery started a player")
     }
 
     /// KHANDAQ (#207): a tap on a photo still hides the bars; a tap by a playing video keeps them, as its player shows

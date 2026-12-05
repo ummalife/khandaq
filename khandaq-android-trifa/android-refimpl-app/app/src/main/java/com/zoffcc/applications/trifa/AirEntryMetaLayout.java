@@ -70,6 +70,16 @@ public class AirEntryMetaLayout extends LinearLayout
     /** Wider than any screen, for a measure without a limit. */
     private static final int NO_LIMIT = 1 << 24;
 
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): a picture that keeps what it draws clear of the plate of the meta
+     * over it, as the grid of an album keeps its cells' marks clear of the time.
+     */
+    interface PlateOverPicture
+    {
+        /** The plate of the meta over the picture, in the picture's own space; null while the meta stands elsewhere. */
+        void plateOver(@Nullable Rect plate);
+    }
+
     /** Where the meta goes. */
     enum Place
     {
@@ -826,6 +836,34 @@ public class AirEntryMetaLayout extends LinearLayout
 
     @Override
     protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
+    {
+        placeAll(changed, l, t, r, b);
+        tellPicture();
+    }
+
+    /** KHANDAQ (task 14): the picture is told where the plate of the meta stands over it, once both are placed. */
+    private void tellPicture()
+    {
+        if (!(picture instanceof PlateOverPicture))
+        {
+            return;
+        }
+        Rect over = null;
+        if (place == Place.OVER && !plate.isEmpty())
+        {
+            final int left = leftIn(picture);
+            final int top = topIn(picture);
+            over = new Rect(Math.round(plate.left) - left, Math.round(plate.top) - top, Math.round(plate.right) - left,
+                            Math.round(plate.bottom) - top);
+            if (!Rect.intersects(over, new Rect(0, 0, picture.getWidth(), picture.getHeight())))
+            {
+                over = null;
+            }
+        }
+        ((PlateOverPicture) picture).plateOver(over);
+    }
+
+    private void placeAll(final boolean changed, final int l, final int t, final int r, final int b)
     {
         justRead = false;
         plate.setEmpty();

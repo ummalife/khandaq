@@ -208,6 +208,10 @@
 @property (nonatomic, copy, nullable) void (^deliveryReceiptBlock)(OCTChat *_Nullable chat, uint32_t messageId, uint32_t peerId);
 // 04.12.2026 (inbox #137): the window of a new member's open session, kept weakly.
 @property (nonatomic, weak, nullable) id<OCTNgcGroupHistSyncSessionWindow> sessionWindow;
+// 05.12.2026 (task 19A, PWR-02): a member's join as the groups submanager hands it on, and the list of history the sync
+// builds for each member it serves.
+- (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
+@property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
 // 05.12.2026 (inbox #137): a file of a serve put together by the new member's side (a preview, 02 62, or a voice note,
 // 02 63 and 02 64), stored as its storeFileBlock stores it.
 - (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber

@@ -4006,6 +4006,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // who merely reconnects / flaps online does not re-announce "joined", even after an app restart
         // (the in-memory set alone resets on restart and let the spam back in).
         NSString *joinPubkey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+        // KHANDAQ (task 19A, PWR-02): the key of this id for its exit, at once: the read of the peers may wait for the
+        // joins and exits of the quarter of a second (-refreshPeersSoonForChat:), and an exit no longer reads first.
+        [self noteListedGroupPeerKey:joinPubkey forChatKey:chat.uniqueIdentifier peerId:peerId];
         // KHANDAQ (QA live, F11): a member that said it was leaving and joins again is a member again, on any id.
         [self forgetGroupLeaveNoticesForChatKey:chat.uniqueIdentifier publicKeyHex:joinPubkey];
         BOOL peerKnownBefore = NO;
@@ -4290,9 +4293,10 @@ partMessage:(NSString *)partMessage
     uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:nil];
 
     if (chat) {
-        // KHANDAQ (task 19A, PWR-02): a read joins left waiting comes first: the exit is told by the key the peer was
-        // listed with.
-        [self flushPendingPeerRefreshForChatKey:chat.uniqueIdentifier];
+        // KHANDAQ (task 19A, PWR-02): the exit is told by the key the peer was listed with, which its join or a read
+        // noted (-noteListedGroupPeerKey:forChatKey:peerId:). The read of the peers comes once for the joins and exits
+        // of a quarter of a second (-refreshPeersSoonForChat:): each exit read the whole list at once, a read waiting
+        // for joins first, so the members of a group that went away together were read once each.
         [[self.dataSource managerGetRealmManager] updateGroupPeerLastSeenDateInterval:[[NSDate date] timeIntervalSince1970]
                                                                               forChat:chat
                                                                                peerId:peerId];
@@ -4316,7 +4320,7 @@ partMessage:(NSString *)partMessage
 
         // KHANDAQ (inbox #74, spec B4): a key we had in the group before is no member who leaves.
         if ([self isPreviousOwnGroupKeyHex:exitPubkey groupNumber:groupNumber inChat:chat]) {
-            [self refreshPeersForChat:chat];
+            [self refreshPeersSoonForChat:chat];
             OCTLogInfo(@"NGC group peer exit of a key we had in the group group=%u peer=%u", groupNumber, peerId);
             return;
         }
@@ -4327,7 +4331,7 @@ partMessage:(NSString *)partMessage
                                                                                   forChat:chat
                                                                                        at:[[NSDate date] timeIntervalSince1970]];
             [self markGroupPeerReconnectSuppressForChat:chat peerId:peerId];
-            [self refreshPeersForChat:chat];
+            [self refreshPeersSoonForChat:chat];
             OCTLogInfo(@"NGC group peer exit (closed or reconnect noise) group=%u peer=%u type=%ld name=%@",
                        groupNumber, peerId, (long)exitType, name);
             return;
@@ -4343,7 +4347,7 @@ partMessage:(NSString *)partMessage
             [self forgetAnnouncedJoinForChat:chat pubkeyLower:exitPubkey.lowercaseString];
         }
 
-        [self refreshPeersForChat:chat];
+        [self refreshPeersSoonForChat:chat];
 
         // KHANDAQ (QA live, F11): a member that said it was leaving was told as gone at its notice, so this exit,
         // its QUIT or the timeout of a lost one, adds nothing. What is left to tell is a kick.

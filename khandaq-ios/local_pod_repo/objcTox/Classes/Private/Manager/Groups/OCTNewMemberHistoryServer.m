@@ -8,15 +8,6 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <ImageIO/ImageIO.h>
 
-// KHANDAQ (inbox #137): 1 in Debug builds only: objcTox.podspec sets KQ_SERVE_NEW_MEMBER_HISTORY_DEFINITION for Debug
-// alone and puts it into GCC_PREPROCESSOR_DEFINITIONS. A Release or TestFlight build serves no history to new members
-// until it is checked with two clients (the coordinator's rule for the history of Khandaq Community before a release
-// ships it): a member asked answers nothing, as an older client does, and the new member asks the next one 8 s later.
-// Asking for the history and the founder's choice are not affected.
-#ifndef KQ_SERVE_NEW_MEMBER_HISTORY
-#define KQ_SERVE_NEW_MEMBER_HISTORY 0
-#endif
-
 static const uint64_t kOCTNewMemberHistoryPreviewSourceMax = 64ull * 1024ull * 1024ull;
 static const double kOCTNewMemberHistoryDirectBytesPerSecond = 512.0 * 1024.0;
 static const double kOCTNewMemberHistoryRelayedBytesPerSecond = 64.0 * 1024.0;
@@ -89,12 +80,14 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
 
 + (BOOL)servesInThisBuild
 {
-    return KQ_SERVE_NEW_MEMBER_HISTORY != 0;
+    // KHANDAQ (#713, 5 December 2026): every build, in every configuration, since the checks with two clients. The one
+    // place to stop serving again (handleRequest then answers nothing, as an older client does).
+    return YES;
 }
 
 - (void)handleRequest:(NSData *)data groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
 {
-    // A build that does not serve answers nothing, before anything else (KQ_SERVE_NEW_MEMBER_HISTORY above).
+    // A build that does not serve answers nothing, before anything else (servesInThisBuild).
     if (! [OCTNewMemberHistoryServer servesInThisBuild]) {
         return;
     }

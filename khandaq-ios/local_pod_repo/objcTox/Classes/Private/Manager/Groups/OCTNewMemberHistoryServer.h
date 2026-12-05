@@ -79,8 +79,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Whether this device serves a session now.
 @property (atomic, assign, readonly, getter=isServing) BOOL serving;
 
-/// Whether this build serves the history of new members: YES in Debug builds only, until the check with two clients
-/// (KQ_SERVE_NEW_MEMBER_HISTORY, objcTox.podspec). When NO, handleRequest answers nothing at all.
+/// Whether this build serves the history of new members: YES in every build and configuration since the checks with two
+/// clients (#713, 5 December 2026). When NO, handleRequest answers nothing at all.
 + (BOOL)servesInThisBuild;
 
 /// A `02 60` from a peer of a group, on the main thread.

@@ -31,15 +31,9 @@ Pod::Spec.new do |s|
   s.dependency 'CocoaLumberjack', '1.9.2'
   s.dependency 'Realm', '10.36.0'
 
-  # KHANDAQ (inbox #137): the history for new members is served (a 02 60 answered) by Debug builds only, until it is
-  # checked with two clients: the coordinator's rule for the history of Khandaq Community before a release ships it
-  # (docs/DESIGN-history-new-members.md; docs/PARITY.md, GRP-18). Release and TestFlight builds leave the macro out
-  # and answer no 02 60 (OCTNewMemberHistoryServer). Asking for the history and the founder's choice stay on.
-  # A setting of its own keeps the definitions CocoaPods writes (COCOAPODS=1) in every configuration.
-  s.pod_target_xcconfig = {
-      'KQ_SERVE_NEW_MEMBER_HISTORY_DEFINITION[config=Debug]' => 'KQ_SERVE_NEW_MEMBER_HISTORY=1',
-      'GCC_PREPROCESSOR_DEFINITIONS' => '$(KQ_SERVE_NEW_MEMBER_HISTORY_DEFINITION)'
-  }
+  # KHANDAQ (inbox #137, #713, 5 December 2026): every build serves the history for new members (a 02 60 answered),
+  # Release and TestFlight too, since the checks with two clients (docs/PARITY.md, GRP-18); no setting of the pod
+  # switches it by configuration any more.
 
   s.resource_bundle = {
       'objcTox' => 'Classes/Public/Manager/nodes.json'

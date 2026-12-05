@@ -19,6 +19,8 @@
 
 #include "appearancedocument.h"
 
+#include "src/widget/air/airtokens.h"
+
 #include <QJsonDocument>
 #include <QJsonValue>
 #include <QLatin1String>
@@ -39,6 +41,41 @@ const QLatin1String spacingKey{"spacing"};
 const QLatin1String familiesKey{"families"};
 const QLatin1String latinKey{"latin"};
 const QLatin1String arabicKey{"arabic"};
+const QLatin1String themeKey{"theme"};
+const QLatin1String blackKey{"black"};
+const QLatin1String customKey{"custom"};
+const QLatin1String baseKey{"base"};
+/** The colours a person may set in "Your colours" (design/DESIGN.md, "Themes on tokens"). */
+const char* const customSeeds[] = {"accent", "bubble-own", "bubble-other", "ground"};
+
+/** An authored theme of the tokens, or Air for anything else. */
+QString authoredOrAir(const QJsonValue& value)
+{
+    const QString stored = value.toString();
+    for (const char* const id : AirTokens::themeIds) {
+        if (stored == QLatin1String(id)) {
+            return stored;
+        }
+    }
+    return QStringLiteral("air");
+}
+
+/** "#" and six hexadecimal digits, in any case. */
+bool isColour(const QString& value)
+{
+    if (value.size() != 7 || value.at(0) != QLatin1Char('#')) {
+        return false;
+    }
+    for (int index = 1; index < value.size(); ++index) {
+        const ushort code = value.at(index).unicode();
+        const bool digit = (code >= '0' && code <= '9') || (code >= 'a' && code <= 'f')
+                           || (code >= 'A' && code <= 'F');
+        if (!digit) {
+            return false;
+        }
+    }
+    return true;
+}
 
 /** A face of `families` known here, or Plex. */
 QString faceOf(const QJsonObject& families, const QLatin1String& key, const QStringList& known)
@@ -200,4 +237,46 @@ void AppearanceDocument::setText(const Text& text)
     }
     type.insert(familiesKey, families);
     object.insert(typeKey, type);
+}
+
+bool AppearanceDocument::Theme::operator==(const Theme& other) const
+{
+    return theme == other.theme && base == other.base && variant == other.variant
+           && hasCustom == other.hasCustom && custom == other.custom;
+}
+
+bool AppearanceDocument::Theme::operator!=(const Theme& other) const
+{
+    return !(*this == other);
+}
+
+AppearanceDocument::Theme AppearanceDocument::theme(bool systemDark) const
+{
+    const Mode stored = mode();
+    const bool dark = stored == Mode::System ? systemDark : stored == Mode::Dark;
+    const QJsonValue black = object.value(blackKey);
+    Theme out;
+    out.variant = !dark ? QStringLiteral("light")
+                  : black.isBool() && black.toBool() ? QStringLiteral("black")
+                                                     : QStringLiteral("dark");
+    if (object.value(themeKey).toString() != QLatin1String("custom")) {
+        out.theme = authoredOrAir(object.value(themeKey));
+        out.base = out.theme;
+        return out;
+    }
+    const QJsonObject custom = object.value(customKey).toObject();
+    out.theme = QStringLiteral("custom");
+    out.base = authoredOrAir(custom.value(baseKey));
+    out.hasCustom = true;
+    // The seeds of the side drawn, the black side taking the dark ones.
+    const bool light = out.variant == QLatin1String("light");
+    const QJsonValue side = custom.value(light ? QLatin1String("light") : QLatin1String("dark"));
+    const QJsonObject seeds = side.isObject() ? side.toObject() : custom;
+    for (const char* const seed : customSeeds) {
+        const QJsonValue value = seeds.value(QLatin1String(seed));
+        if (value.isString() && isColour(value.toString())) {
+            out.custom.insert(QLatin1String(seed), value.toString().toLower());
+        }
+    }
+    return out;
 }

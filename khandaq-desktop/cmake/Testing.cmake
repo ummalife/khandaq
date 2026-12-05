@@ -193,6 +193,11 @@ target_compile_definitions(test_airmodel PRIVATE
 auto_test(model airtypescale "" "")
 target_compile_definitions(test_airtypescale PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
+# KHANDAQ (task 16, stage 2b): the palettes at run time and the theme of a document against the vectors.
+auto_test(model airpalette "" "")
+target_compile_definitions(test_airpalette PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
+  KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
 auto_test(model airnetwork "" "")
 # KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members (its vectors).
 set(KHANDAQ_NEW_MEMBER_HISTORY_VECTORS

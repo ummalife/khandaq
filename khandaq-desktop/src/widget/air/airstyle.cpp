@@ -143,8 +143,39 @@ bool AirStyle::reducedMotion() const
 
 QColor AirStyle::color(AirTokens::Color role) const
 {
-    const int index = static_cast<int>(role);
-    return QColor::fromRgba(dark ? AirTokens::darkColors[index] : AirTokens::lightColors[index]);
+    return paletteColor(theme, dark, blackSide, role);
+}
+
+QColor AirStyle::paletteColor(AirTokens::Theme theme, bool dark, bool black, AirTokens::Color role)
+{
+    using AirTokens::Side;
+    const Side side = !dark ? Side::Light : black ? Side::Black : Side::Dark;
+    return QColor::fromRgba(AirTokens::palettes[static_cast<int>(theme)][static_cast<int>(side)]
+                                               [static_cast<int>(role)]);
+}
+
+void AirStyle::setPalette(AirTokens::Theme theme_, bool black)
+{
+    if (theme_ == theme && black == blackSide) {
+        return;
+    }
+    theme = theme_;
+    blackSide = black;
+    iconCache.clear();
+    if (applied) {
+        applyApplicationPalette();
+    }
+    emit changed();
+}
+
+AirTokens::Theme AirStyle::paletteTheme() const
+{
+    return theme;
+}
+
+bool AirStyle::paletteBlack() const
+{
+    return blackSide;
 }
 
 QColor AirStyle::darkColor(AirTokens::Color role)

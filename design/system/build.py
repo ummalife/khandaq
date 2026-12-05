@@ -981,7 +981,7 @@ def appearance_tables(tokens):
             "Presets: " + ", ".join(f"{name.upper()} {number(factor * 100)} %" for name, factor in scale["presets"].items())
             + f"; default {scale['default'].upper()}. Messages {number(scale['message']['min'] * 100)} to {number(scale['message']['max'] * 100)} %, "
             f"the interface {number(scale['interface']['min'] * 100)} to {number(scale['interface']['max'] * 100)} %, in steps of "
-            f"{number(scale['message']['step'] * 100)} %. Message text is never above {scale['message-max-px']} px; the accessibility "
+            f"{number(scale['message']['step'] * 100)} %. Message text is never above {scale['message-max-px']} px, or above what the system's scale alone makes its role when that is larger; the accessibility "
             f"layout of a conversation starts at {number(scale['accessibility-layout-from'])}. Line spacing: "
             + ", ".join(f"{name} {number(value)}" for name, value in scale["line-spacing"].items()) + ".", ""]
     out += ["### Font cascade", "", "The first face of the chain that has a character draws it. Arabic-first interfaces: "

@@ -53,7 +53,10 @@ double size(double value, Kind kind);
 /** The preset a factor is, or -1 when it is a size of the fine slider only. */
 int presetOf(double factor);
 
-/** Message text in pixels: its role at M times the size times the system's scale, never above the clamp. */
+/**
+ * Message text in pixels: its role at M times the size times the system's scale, never above the clamp, unless the
+ * system's scale alone draws the role larger: then never above that.
+ */
 double messagePx(double basePx, double factor, double systemScale);
 
 /** Whether the accessibility layout of a conversation takes over. */

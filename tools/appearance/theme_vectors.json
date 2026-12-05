@@ -2703,7 +2703,7 @@
     "base": 16,
     "factor": 2.0,
     "system": 3.12,
-    "px": 48,
+    "px": 49.92,
     "accessibility_layout": true
    },
    {
@@ -2732,6 +2732,27 @@
     "factor": 2.0,
     "system": 2.0,
     "px": 48,
+    "accessibility_layout": true
+   },
+   {
+    "base": 16,
+    "factor": 1.0,
+    "system": 3.12,
+    "px": 49.92,
+    "accessibility_layout": true
+   },
+   {
+    "base": 12.5,
+    "factor": 2.0,
+    "system": 3.12,
+    "px": 48,
+    "accessibility_layout": true
+   },
+   {
+    "base": 12.5,
+    "factor": 1.0,
+    "system": 3.12,
+    "px": 39.0,
     "accessibility_layout": true
    }
   ],

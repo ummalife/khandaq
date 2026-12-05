@@ -251,9 +251,12 @@ class TypeScale:
         return best[1]
 
     def message_px(self, base_px, factor, system_scale):
-        """The size of message text: its role at M times the size times the system's text scale, never above the
-        clamp ("message-max-px")."""
-        return round(min(base_px * factor * system_scale, self.spec["message-max-px"]), 4)
+        """The size of a use of the message size: its role at M times the size times the system's text scale, never
+        above the clamp ("message-max-px"), unless the system's scale alone draws the role larger: then never above
+        that, so the message size never makes a role smaller than the system's text size does (iOS's largest
+        accessibility sizes, 05.12.2026)."""
+        ceiling = max(self.spec["message-max-px"], base_px * system_scale)
+        return round(min(base_px * factor * system_scale, ceiling), 4)
 
     def accessibility_layout(self, factor, system_scale):
         """Whether the accessibility layout of a conversation (#102) takes over."""

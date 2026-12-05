@@ -147,9 +147,12 @@ void TestAirTypeScale::theLargestSizeWithTheLargestScaleIsTheClamp()
 {
     const double largest = size(9.0, Kind::Message);
     QCOMPARE(largest, 2.0);
-    // The desktop at 200 % of the interface, and iOS's largest accessibility size, are the clamp itself.
+    // The desktop at 200 % of the interface is the clamp itself; iOS's largest accessibility size draws the body
+    // larger by itself (16 times 3.12), and the message size never makes it smaller.
     QCOMPARE(messagePx(14.5, largest, 2.0), 48.0);
-    QCOMPARE(messagePx(16, largest, 3.12), 48.0);
+    QCOMPARE(messagePx(16, largest, 3.12), 49.92);
+    QCOMPARE(messagePx(16, 1.0, 3.12), 49.92);
+    QCOMPARE(messagePx(12.5, largest, 3.12), 48.0);
     QVERIFY(accessibilityLayout(largest, 1.0));
 }
 

@@ -504,9 +504,9 @@ enum KQTypeUse: CaseIterable {
         case .messageText: return .body
         case .composer: return .body
         case .authorName: return .label
-        case .quoteName: return .caption
+        case .quoteName: return .label
         case .quoteText: return .caption
-        case .forwardLine: return .caption
+        case .forwardLine: return .label
         case .messageMeta: return .caption
         case .serviceLine: return .caption
         case .chatTitle: return .body
@@ -530,7 +530,7 @@ enum KQTypeUse: CaseIterable {
         case .authorName: return 600
         case .quoteName: return 600
         case .quoteText: return 400
-        case .forwardLine: return 400
+        case .forwardLine: return 500
         case .messageMeta: return 400
         case .serviceLine: return 500
         case .chatTitle: return 600

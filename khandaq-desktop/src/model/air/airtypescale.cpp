@@ -90,7 +90,9 @@ int presetOf(double factor)
 
 double messagePx(double basePx, double factor, double systemScale)
 {
-    return rounded(std::min(basePx * factor * systemScale, T::messageMaxPx));
+    // The clamp, unless the system's scale alone draws the role larger (derive.TypeScale.message_px, 05.12.2026).
+    const double ceiling = std::max(T::messageMaxPx, basePx * systemScale);
+    return rounded(std::min(basePx * factor * systemScale, ceiling));
 }
 
 bool accessibilityLayout(double factor, double systemScale)

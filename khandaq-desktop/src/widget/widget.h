@@ -416,6 +416,8 @@ public slots:
     void onCoreChanged(Core& core);
 
 signals:
+    /** KHANDAQ (task 18, D4): the lock opened: what waited for it may go (the links of Nexus). */
+    void lockOpened();
     void friendRequestAccepted(const ToxPk& friendPk);
     void friendRequested(const ToxId& friendAddress, const QString& message);
     void statusSet(Status::Status status);
@@ -885,6 +887,8 @@ private:
     void showStatusMenu(const QPoint& globalPos);
     /** KHANDAQ (task 18, D3): tells the automatic lock whether the window is on the screen. */
     void showLockPlace();
+    /** What the person at the window has seen: the chat in front, the notifications counted, the tray's mark. */
+    void seenAtTheWindow();
     /** KHANDAQ (task 18, D3): where the lock is kept, for its questions. */
     AirLockFlow::Place lockPlace();
     /**

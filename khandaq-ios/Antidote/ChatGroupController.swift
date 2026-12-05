@@ -61,6 +61,8 @@ class ChatGroupController: PortraitChatController {
     /// `messages.count` when the table last read its rows: the first list of the log, when it is the one the table
     /// read as the screen loaded, is not read again (handleMessagesChange), as in a person's chat.
     fileprivate var logReadMessageCount: Int?
+    /// The log was put on its newest message, the gap under it shown, once its table had a size.
+    fileprivate var logOpenedAtItsNewest = false
     // KHANDAQ (#119): id of the newest own-outgoing message we already auto-scrolled to (so status-only
     // updates don't re-scroll the list).
     fileprivate var lastAutoScrolledOutgoingId: String?
@@ -1185,6 +1187,15 @@ class ChatGroupController: PortraitChatController {
         super.viewDidLayoutSubviews()
         let maxHeight = view.bounds.height * 0.4
         chatInputView.maxHeight = maxHeight
+        // KHANDAQ (05.12.2026): the log opens on its newest message with the gap under it that clears the field, as a
+        // person's chat and Android do; it stood at the start of its content, the newest message against the field,
+        // until it was scrolled. Once, at once, and only a log nothing has moved yet: the jumps of the open come after.
+        if !logOpenedAtItsNewest, let tableView = tableView, tableView.bounds.height > 0 {
+            logOpenedAtItsNewest = true
+            if tableView.contentOffset.y == 0 {
+                tableView.contentOffset = CGPoint(x: tableView.contentOffset.x, y: -tableView.adjustedContentInset.top)
+            }
+        }
         updateGroupTitleWidth()
 
         // KHANDAQ (beta 8251): the keyboard follows a drag of the log from the moment the finger leaves the

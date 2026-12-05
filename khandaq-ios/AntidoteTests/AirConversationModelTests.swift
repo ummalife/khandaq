@@ -4921,9 +4921,10 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
     /// The log once the screen heard its list, at its newest message with the gap under it. The first notification
     /// brought the log down there, ours being the newest message, with a scroll of a few points; each frame of it
     /// called scrollViewDidScroll, which loads the rest of the history while the log holds less than two screens, and a
-    /// frame of it after the log was cut to 20 rows loaded all 31 again: the table, told, held 31. The group opens with
-    /// no scroll now (GroupOpenAtOurNewestTests), a few points short of there; UIKit takes a log shorter than the
-    /// screen, as the search leaves it, those points down, through scrollViewDidScroll too. The log is put there first.
+    /// frame of it after the log was cut to 20 rows loaded all 31 again: the table, told, held 31. The group opens
+    /// there now, with no scroll (GroupOpenAtOurNewestTests); a log a few points short of there is taken down by UIKit
+    /// once it is shorter than the screen, as the search leaves it, through scrollViewDidScroll too. It is put there
+    /// all the same.
     private func waitForTheLogAtRest(_ screen: ChatGroupController, _ table: UITableView) {
         waitOnTheState("the list was never heard") { screen.logApplications > 0 }
         table.setContentOffset(CGPoint(x: 0, y: -table.adjustedContentInset.top), animated: false)
@@ -6031,6 +6032,22 @@ final class GroupOpenAtOurNewestTests: XCTestCase, GroupScreenTesting {
         waitForTheListAndTheScrollItMayBegin(screen)
         XCTAssertEqual(table.contentOffset.y, opened, accuracy: 0.5, "the log scrolled as the group opened")
         XCTAssertEqual(screen.visibleMessages, 20, "the log loaded more of the history as the group opened")
+    }
+
+    /// The group opens on its newest message with the gap under it that clears the field, as it lays out, with no
+    /// scroll, and stays there once its list is heard.
+    func testAGroupOpensOnItsNewestMessageWithTheGapUnderIt() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager, lines: 30)
+        let screen = try open(chat, realmManager)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertGreaterThan(table.adjustedContentInset.top, 0)
+        XCTAssertEqual(table.contentOffset.y, -table.adjustedContentInset.top, accuracy: 0.5,
+                       "the newest message stands against the field")
+
+        waitForTheListAndTheScrollItMayBegin(screen)
+        XCTAssertEqual(table.contentOffset.y, -table.adjustedContentInset.top, accuracy: 0.5,
+                       "the log left its newest message once the list was heard")
     }
 
     /// A group opened at a hit of the global search stays at it once its list is heard.

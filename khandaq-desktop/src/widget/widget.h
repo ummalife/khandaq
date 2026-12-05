@@ -48,6 +48,7 @@
 #include "src/model/friendmessagedispatcher.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/notificationgenerator.h"
+#include "src/widget/air/airlockflow.h"
 #include "src/widget/trayicons.h"
 #if DESKTOP_NOTIFICATIONS
 #include "src/platform/desktop_notifications/desktopnotify.h"
@@ -92,6 +93,7 @@ class AirSource;
 class ChatBadgeBook;
 class AirYouPage;
 class AlSink;
+class AutoLock;
 class Camera;
 class ChatForm;
 class CircleWidget;
@@ -250,6 +252,11 @@ public:
      */
     bool lockNow();
     bool isLocked() const;
+    /**
+     * KHANDAQ (task 18, D3): after the lock was set, changed, opened or taken off: Lock is offered while a lock is
+     * set, and the automatic lock watches while the window is open.
+     */
+    void refreshLock();
 
 public slots:
     void reloadTheme();
@@ -876,6 +883,15 @@ private:
     GenericChatForm* formOfEntry(const QString& entryId) const;
     void showAirBackgroundMenu(const QPoint& globalPos);
     void showStatusMenu(const QPoint& globalPos);
+    /** KHANDAQ (task 18, D3): tells the automatic lock whether the window is on the screen. */
+    void showLockPlace();
+    /** KHANDAQ (task 18, D3): where the lock is kept, for its questions. */
+    AirLockFlow::Place lockPlace();
+    /**
+     * KHANDAQ (task 18, D10): Erase everything: its first step now, then Khandaq starts again, and the start finishes
+     * it before a profile is read.
+     */
+    void eraseEverything();
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     void runShotScript(const QString& path);
 #endif
@@ -1209,4 +1225,6 @@ private:
     std::unique_ptr<Air::FileSteps> fileOffers;
     std::unique_ptr<Air::FileSteps> groupFiles;
     LockCover* lockCover = nullptr;
+    AutoLock* autoLock = nullptr;
+    QAction* lockAction = nullptr;
 };

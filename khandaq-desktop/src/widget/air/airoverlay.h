@@ -122,6 +122,11 @@ public:
 
 signals:
     void finished(bool confirmed);
+    /**
+     * KHANDAQ (task 18, D10): the dialog asked once more in a dialog of its own (requireHold, for a press without the
+     * hold): what keeps this dialog, as the lock screen does, keeps that one too.
+     */
+    void followUp(AirDialog* dialog);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/widget/air/airlockflow.h"
+
 #include "src/model/air/airnetwork.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
@@ -142,6 +144,13 @@ signals:
     void soundPreviewRequested(const QString& set);
     /** The page or the section Sounds went off screen: a preview that still plays stops. */
     void soundPreviewStopped();
+    /** KHANDAQ (task 18, D3): the lock of this computer was set, changed or taken off. */
+    void lockChanged();
+    /**
+     * KHANDAQ (task 18, D10): Erase everything was held, or the tenth wrong PIN in a row with erasing on was typed in
+     * a question of the lock: everything of this computer is to go.
+     */
+    void eraseRequested();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -213,6 +222,14 @@ private:
     void buildNotifications();
     void buildSounds();
     void buildPrivacy();
+    /** KHANDAQ (task 18, D3): Settings > Privacy > Lock (DESIGN-spaces.md 13.1, 13.2). */
+    void buildLock(Page& page);
+    void openLockIntervalMenu(QWidget* anchor);
+    void openLockFormatMenu(QWidget* anchor);
+    /** Where the lock is kept, for its questions (AirLockFlow). */
+    AirLockFlow::Place lockPlace();
+    /** The end of a question of the lock: the rows read again, and the window told when it changed. */
+    void lockFlowDone(bool changed);
     void buildChats();
     void buildStorage();
     void buildCalls(QWidget* form);

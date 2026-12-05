@@ -28,6 +28,7 @@
 #include <QString>
 
 #include <functional>
+#include <memory>
 
 /**
  * KHANDAQ (task 18, D2): the attempts of the lock screen on this computer (docs/DESIGN-spaces.md 5.5, 6, 7.3):
@@ -42,6 +43,8 @@ class LockSession final : public QObject
 public:
     static constexpr int minimumAnswerMs = 600;
     static const QString vaultFile;
+    /** The DPAPI-protected pepper of the Windows binding, beside the vault. */
+    static const QString pepperFile;
 
     /** The lock kept in folder (the settings folder). eraseOn: erase after ten wrong tries in a row (13.1). */
     explicit LockSession(const QString& folder, bool eraseOn = false, QObject* parent = nullptr);
@@ -50,6 +53,9 @@ public:
 
     /** Whether there is a vault this version reads. */
     bool available() const;
+    /** KHANDAQ (task 18, D3): whether folder holds a vault this version reads, the lock of this device, and its
+     * format; the store of the wrong tries is not read. */
+    static bool exists(const QString& folder, LockVault::Format* format = nullptr);
     LockVault::Format format() const;
     /** Whether an attempt waits for its answer. */
     bool busy() const;
@@ -66,6 +72,13 @@ public:
 
     /** The store of the wrong tries, for a test that reads what was kept. */
     LockStore& store();
+    /** KHANDAQ (task 18, D10): the folder of the lock, the settings folder. */
+    QString folderOfLock() const;
+    /**
+     * KHANDAQ (task 18, D3): the slot the last right PIN, password or recovery key opened, and what it holds, taken
+     * once: what changes the lock reseals it (LockSetup). False after the profile's password, which opens no slot.
+     */
+    bool takeOpened(LockVault::Opened& opened);
 
 signals:
     /** A right attempt opened the slot (0 the main space, 1 the second); recovery when a recovery key did it. */
@@ -80,8 +93,8 @@ signals:
 private:
     void readVault();
     /** check says the slot that opened, or -1; discard wipes what it holds when it does not run. */
-    void run(std::function<int()> check, bool recovery, std::function<void()> discard);
-    void answer(int slot, bool recovery);
+    void run(std::function<int(LockVault::Opened&)> check, bool recovery, std::function<void()> discard);
+    void answer(int slot, bool recovery, const std::shared_ptr<LockVault::Opened>& found);
 
     QString folder;
     QByteArray vault;
@@ -91,5 +104,8 @@ private:
     LockTries::Lock lock;
     QByteArray pepper;
     bool running = false;
+    /** What the last right attempt opened, until taken. */
+    LockVault::Opened kept;
+    bool keptValid = false;
     QElapsedTimer sinceAsked;
 };

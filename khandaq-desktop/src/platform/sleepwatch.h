@@ -38,6 +38,14 @@ class QWidget;
  * - Linux: logind's PrepareForSleep(false) on the system bus, in a build with Qt5DBus
  *   (sleepwatch_linux.cpp). A build without it, a Flatpak without the talk name of logind and a
  *   system without logind say nothing: the core has WakeWatch alone there.
+ *
+ * KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 13.1): it also says when the screen turns off for the person, which
+ * starts the auto-lock interval, and when it is back:
+ * - Windows: PBT_APMSUSPEND, and WTS_SESSION_LOCK and WTS_SESSION_UNLOCK, which the main window is registered for
+ *   (WTSRegisterSessionNotification, from wtsapi32 when it runs).
+ * - macOS: NSWorkspace's will-sleep, screens-did-sleep and session-did-resign-active and their returns, and
+ *   com.apple.screenIsLocked and screenIsUnlocked on the distributed notification center.
+ * - Linux: PrepareForSleep(true), and the Lock and Unlock signals and LockedHint of this session at logind.
  */
 class SleepWatch final : public QObject
 {
@@ -53,6 +61,10 @@ public:
 signals:
     /** The computer woke. On the GUI thread; one wake may tell it more than once. */
     void woke();
+    /** The screen turned off for the person: the session locked, or the computer going to sleep. */
+    void screenOff();
+    /** The session unlocked, or the screens came back on. A wake says woke(). */
+    void screenOn();
 
 private:
     class Source;

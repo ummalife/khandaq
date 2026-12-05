@@ -19,8 +19,10 @@
 
 #include "airlockscreen.h"
 
+#include "src/persistence/lockerase.h"
 #include "src/persistence/locksession.h"
 #include "src/platform/systemappearance.h"
+#include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
@@ -178,7 +180,10 @@ AirLockScreen::AirLockScreen(QWidget* window, LockSession& session_, PasswordChe
     connect(&session, &LockSession::opened, this, [this](int slot, bool recovery) {
         clearInput();
         setTakesInput(true);
-        emit unlocked(slot, recovery);
+        // KHANDAQ (task 18, D3): opened without the PIN, by a recovery key or the profile's password (11).
+        const bool withoutPin = recovery || byProfilePassword;
+        byProfilePassword = false;
+        emit unlocked(slot, withoutPin);
     });
     connect(&session, &LockSession::wrong, this, &AirLockScreen::showWrong);
     connect(&session, &LockSession::refused, this, [this](qint64 wait) {
@@ -339,6 +344,20 @@ QVector<QWidget*> AirLockScreen::openDialogs() const
     return open;
 }
 
+QString AirLockScreen::wrongWords(bool password, int remaining)
+{
+    QString said = words(password ? Text::LockWrongPassword : Text::LockWrongPin);
+    if (remaining >= 0) {
+        said += QLatin1Char(' ') + AirStrings::appDigits(words(Text::LockRemaining).arg(remaining));
+    }
+    return said;
+}
+
+QString AirLockScreen::waitWords(qint64 seconds)
+{
+    return words(Text::LockWait).arg(minutesAndSeconds(seconds));
+}
+
 void AirLockScreen::keep(QWidget* dialog)
 {
     if (!dialog) {
@@ -350,6 +369,10 @@ void AirLockScreen::keep(QWidget* dialog)
         }
     }
     dialogs.append(dialog);
+    // The question asked once more for a press without its hold is the lock's too (D10).
+    if (auto* const asked = qobject_cast<AirDialog*>(dialog)) {
+        connect(asked, &AirDialog::followUp, this, [this](AirDialog* next) { keep(next); });
+    }
 }
 
 bool AirLockScreen::eventFilter(QObject* watched, QEvent* event)
@@ -450,6 +473,7 @@ void AirLockScreen::submit()
         typed.clear();
     }
     setTakesInput(false);
+    byProfilePassword = false;
     session.attemptPin(std::move(attempt));
 }
 
@@ -481,10 +505,7 @@ void AirLockScreen::showWrong(int remaining, qint64 wait)
 {
     clearInput();
     shake();
-    QString said = words(length == 0 ? Text::LockWrongPassword : Text::LockWrongPin);
-    if (remaining >= 0) {
-        said += QLatin1Char(' ') + AirStrings::appDigits(words(Text::LockRemaining).arg(remaining));
-    }
+    const QString said = wrongWords(length == 0, remaining);
     if (wait > 0) {
         startWait(wait);
         status->setText(said + QLatin1Char(' ') + status->text());
@@ -499,7 +520,7 @@ void AirLockScreen::startWait(qint64 seconds)
     waitEnds = seconds;
     ticks = 0;
     setTakesInput(false);
-    say(words(Text::LockWait).arg(minutesAndSeconds(seconds)), true);
+    say(waitWords(seconds), true);
     waitTimer.start();
 }
 
@@ -517,7 +538,7 @@ void AirLockScreen::tick()
         say(QString(), false);
         return;
     }
-    status->setText(words(Text::LockWait).arg(minutesAndSeconds(waitEnds)));
+    status->setText(waitWords(waitEnds));
 }
 
 void AirLockScreen::shake()
@@ -569,6 +590,20 @@ void AirLockScreen::askForgot()
     if (dialog && profilePassword) {
         dialog->addChoice(words(Text::LockUseProfilePassword), [this] { askProfilePassword(); });
     }
+    // KHANDAQ (task 18, D10; 11): the third way, always offered: everything of this computer goes, once held.
+    if (dialog) {
+        dialog->addChoice(words(Text::LockEraseEverything), [this] { askErase(); });
+    }
+}
+
+void AirLockScreen::askErase()
+{
+    const QPointer<AirLockScreen> self(this);
+    keep(AirLockFlow::askErase(this, LockErase::profiles(session.folderOfLock()), [self] {
+        if (AirLockScreen* const screen = self.data()) {
+            emit screen->eraseDue();
+        }
+    }));
 }
 
 void AirLockScreen::askRecovery()
@@ -620,6 +655,7 @@ void AirLockScreen::askProfilePassword()
             shown->clear();
             const PasswordCheck check = profilePassword;
             setTakesInput(false);
+            byProfilePassword = true;
             session.attemptPassword([check, password]() -> bool {
                 const bool opens = check(*password);
                 password->fill(QChar(0));

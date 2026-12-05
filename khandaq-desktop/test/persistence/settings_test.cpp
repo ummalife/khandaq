@@ -97,6 +97,8 @@ private slots:
     void eachProfileKeepsAThemeOfItsOwn();
     void restoreDefaultAppearanceIsWhatANewProfileHas();
     void theOldScreensTakeThePaletteInForce();
+    void theLockIntervalIsAMinuteAndKeptWithEachProfile();
+    void erasingAfterTenWrongTriesIsForTheComputer();
 
 private:
     QString iniPath() const;
@@ -913,6 +915,53 @@ void TestSettings::blockScreenshotsIsOffAndKeptWithEachProfile()
     QVERIFY(!settings.getBlockScreenshots());
     QVERIFY(openProfile(settings, QStringLiteral("screens"), false));
     QVERIFY(settings.getBlockScreenshots());
+}
+
+/**
+ * KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 13.1): the auto-lock interval is 1 minute until the person picks
+ * another of the list, and each profile keeps its own; a value off the list is not taken.
+ */
+void TestSettings::theLockIntervalIsAMinuteAndKeptWithEachProfile()
+{
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("interval"), true));
+    QCOMPARE(settings.getLockInterval(), 60);
+    QSignalSpy changed(&settings, &Settings::lockIntervalChanged);
+    settings.setLockInterval(45);
+    QCOMPARE(settings.getLockInterval(), 60);
+    settings.setLockInterval(900);
+    settings.setLockInterval(900);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(settings.getLockInterval(), 900);
+    settings.setLockInterval(0);
+    QCOMPARE(settings.getLockInterval(), 0);
+    QVERIFY(saveProfile(settings, QStringLiteral("interval")));
+
+    QVERIFY(openProfile(settings, QStringLiteral("another"), true));
+    QCOMPARE(settings.getLockInterval(), 60);
+    QVERIFY(openProfile(settings, QStringLiteral("interval"), false));
+    QCOMPARE(settings.getLockInterval(), 0);
+}
+
+/** KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 6): erasing after ten wrong tries is off, and one for the computer. */
+void TestSettings::erasingAfterTenWrongTriesIsForTheComputer()
+{
+    {
+        Settings settings(messages);
+        QVERIFY(!settings.getLockErase());
+        QSignalSpy changed(&settings, &Settings::lockEraseChanged);
+        settings.setLockErase(true);
+        settings.setLockErase(true);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(openProfile(settings, QStringLiteral("erasing"), true));
+        settings.saveGlobal();
+    }
+    Settings settings(messages);
+    QVERIFY(settings.getLockErase());
+    QVERIFY(openProfile(settings, QStringLiteral("not-erasing"), true));
+    QVERIFY(settings.getLockErase());
+    settings.setLockErase(false);
+    settings.saveGlobal();
 }
 
 int main(int argc, char* argv[])

@@ -139,6 +139,10 @@ target_compile_definitions(test_lockvault PRIVATE KHANDAQ_SPACES_VECTORS="${KHAN
 # KHANDAQ (task 18, D2): the wrong tries and the running clock of the lock against the same vectors.
 auto_test(persistence locktries "" "")
 target_compile_definitions(test_locktries PRIVATE KHANDAQ_SPACES_VECTORS="${KHANDAQ_SPACES_VECTORS}")
+# KHANDAQ (task 18, D3): setting, changing and taking off the lock.
+auto_test(persistence locksetup "" "")
+# KHANDAQ (task 18, D10): Erase everything, in its two steps.
+auto_test(persistence lockerase "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")
@@ -338,6 +342,10 @@ auto_test(widget captureguard "" "")
 # KHANDAQ (task 18, D2): the lock screen over a window, and the lock over the app.
 auto_test(widget airlockscreen "" "")
 auto_test(widget lockcover "" "")
+# KHANDAQ (task 18, D3): the questions that set, change and take off the lock.
+auto_test(widget airlockflow "" "")
+# KHANDAQ (task 18, D3): when the lock is due.
+auto_test(model autolock "" "")
 auto_test(widget airgroupviews "" "")
 # KHANDAQ (task 19A, 03.12.2026): what one presence event of a group costs, in groups of 128 and
 # 1000 members, within bounds: a read that changed nothing says nothing, a storm of joins is read a

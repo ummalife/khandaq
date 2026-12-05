@@ -27,12 +27,29 @@
 
 #include <windows.h>
 
+// In winuser.h from Windows XP on; defined here for headers that lack them.
+#ifndef WM_WTSSESSION_CHANGE
+#define WM_WTSSESSION_CHANGE 0x02B1
+#endif
+#ifndef WTS_SESSION_LOCK
+#define WTS_SESSION_LOCK 0x7
+#endif
+#ifndef WTS_SESSION_UNLOCK
+#define WTS_SESSION_UNLOCK 0x8
+#endif
+#ifndef PBT_APMSUSPEND
+#define PBT_APMSUSPEND 0x4
+#endif
+
 namespace {
 // KHANDAQ (29.11.2026, C11): user32 has them from Windows 8 on. Resolved when it runs, as
 // interfacescale.cpp resolves shcore: Khandaq still starts on a Windows without them, and its
 // window then has the broadcast that Windows sends every window when the computer wakes from S3.
 using RegisterSuspendResumeFunction = HANDLE(WINAPI*)(HANDLE recipient, DWORD flags);
 using UnregisterSuspendResumeFunction = BOOL(WINAPI*)(HANDLE registration);
+// KHANDAQ (task 18, D3): the session's lock and unlock, from wtsapi32, resolved as these are.
+using RegisterSessionFunction = BOOL(WINAPI*)(HWND window, DWORD flags);
+using UnregisterSessionFunction = BOOL(WINAPI*)(HWND window);
 
 template <typename Function>
 Function resolve(HMODULE module, const char* name)
@@ -61,6 +78,12 @@ public:
             const MSG* const msg = static_cast<const MSG*>(message);
             if (msg->message == WM_POWERBROADCAST && msg->wParam == PBT_APMRESUMEAUTOMATIC) {
                 emit watch.woke();
+            } else if (msg->message == WM_POWERBROADCAST && msg->wParam == PBT_APMSUSPEND) {
+                emit watch.screenOff();
+            } else if (msg->message == WM_WTSSESSION_CHANGE && msg->wParam == WTS_SESSION_LOCK) {
+                emit watch.screenOff();
+            } else if (msg->message == WM_WTSSESSION_CHANGE && msg->wParam == WTS_SESSION_UNLOCK) {
+                emit watch.screenOn();
             }
         }
         // The window answers it as it would.
@@ -70,6 +93,9 @@ public:
     SleepWatch& watch;
     HANDLE registration = nullptr;
     UnregisterSuspendResumeFunction unregister = nullptr;
+    HMODULE wtsapi = nullptr;
+    HWND sessionWindow = nullptr;
+    UnregisterSessionFunction unregisterSession = nullptr;
 };
 
 SleepWatch::SleepWatch(QWidget& window)
@@ -77,6 +103,20 @@ SleepWatch::SleepWatch(QWidget& window)
     , source(new Source(*this))
 {
     QCoreApplication::instance()->installNativeEventFilter(source.get());
+    const HWND handle = reinterpret_cast<HWND>(window.winId());
+    // KHANDAQ (task 18, D3): the session's lock and unlock come only to a window registered for them.
+    source->wtsapi = LoadLibraryW(L"wtsapi32.dll");
+    const RegisterSessionFunction registerSession =
+        resolve<RegisterSessionFunction>(source->wtsapi, "WTSRegisterSessionNotification");
+    const UnregisterSessionFunction unregisterSession =
+        resolve<UnregisterSessionFunction>(source->wtsapi, "WTSUnRegisterSessionNotification");
+    // NOTIFY_FOR_THIS_SESSION
+    if (registerSession != nullptr && unregisterSession != nullptr && registerSession(handle, 0)) {
+        source->sessionWindow = handle;
+        source->unregisterSession = unregisterSession;
+    } else {
+        qWarning() << "WTSRegisterSessionNotification failed: a locked session is not seen";
+    }
     const HMODULE user32 = GetModuleHandleW(L"user32.dll");
     const RegisterSuspendResumeFunction registerFor =
         resolve<RegisterSuspendResumeFunction>(user32, "RegisterSuspendResumeNotification");
@@ -88,7 +128,6 @@ SleepWatch::SleepWatch(QWidget& window)
     }
     // A Modern Standby machine tells of its wake only the windows registered for it. The handle
     // stays the window's while it is hidden.
-    const HWND handle = reinterpret_cast<HWND>(window.winId());
     source->registration = registerFor(handle, DEVICE_NOTIFY_WINDOW_HANDLE);
     if (source->registration == nullptr) {
         qWarning() << "RegisterSuspendResumeNotification failed with" << GetLastError();
@@ -99,6 +138,12 @@ SleepWatch::~SleepWatch()
 {
     if (source->registration != nullptr) {
         source->unregister(source->registration);
+    }
+    if (source->sessionWindow != nullptr) {
+        source->unregisterSession(source->sessionWindow);
+    }
+    if (source->wtsapi != nullptr) {
+        FreeLibrary(source->wtsapi);
     }
     if (QCoreApplication* const application = QCoreApplication::instance()) {
         application->removeNativeEventFilter(source.get());

@@ -71,10 +71,18 @@ public:
     /** The dialogs it opened that are still there, the oldest first. */
     QVector<QWidget*> openDialogs() const;
 
+    /** KHANDAQ (task 18, D3): the words of every wrong try, with what is left from n = 7 when erasing is on. */
+    static QString wrongWords(bool password, int remaining);
+    /** "Too many tries. Try again in m:ss.", in the app's numerals. */
+    static QString waitWords(qint64 seconds);
+
 signals:
-    /** A right PIN, password or recovery key opened slot (0 the main space). */
-    void unlocked(int slot, bool recovery);
-    /** The tenth wrong try in a row with erasing on (section 6). */
+    /**
+     * A right PIN, password or recovery key opened slot (0 the main space). withoutPin: a recovery key or the
+     * profile's password opened it, and a new PIN is to be set (11).
+     */
+    void unlocked(int slot, bool withoutPin);
+    /** The tenth wrong try in a row with erasing on (section 6), or Erase everything held from "Forgot PIN?" (11). */
     void eraseDue();
 
 protected:
@@ -100,6 +108,7 @@ private:
     void askForgot();
     void askRecovery();
     void askProfilePassword();
+    void askErase();
     void keep(QWidget* dialog);
 
     LockSession& session;
@@ -120,4 +129,6 @@ private:
     QWidget* shaken = nullptr;
     QPointer<QVariantAnimation> shaking;
     QVector<QPointer<QWidget>> dialogs;
+    /** The attempt under way is the profile's password. */
+    bool byProfilePassword = false;
 };

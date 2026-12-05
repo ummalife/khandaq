@@ -2419,27 +2419,31 @@ Chats (03.12.2026).
 - **Lines.** A role's line grows with its size and with the line spacing in the proportion of the chosen ratio to
   Normal (the body line on the phones, 22 at 16, is Normal itself); it stays a minimum, so a taller face grows it.
 - **Limits.** Message text is its role at M (16 px on the phones, 14.5 on the desktop) times the message size times
-  the system's text scale, and never above 48 (iOS's largest accessibility size is about 50; Android today reaches
-  96). The largest size with the largest system scale (2.0 times 3.12 on iOS, times 2.0 on Android) is the clamp
-  itself: the vectors hold it, and each client keeps one snapshot of a conversation there, with a quote, a reply,
-  the time and statuses and the composer, none of them cut. From an effective 1.3 the accessibility
+  the system's text scale, and never above 48 (Android today reaches 96), unless the system's scale alone draws the
+  role larger: then never above that, so the message size never makes a use smaller than the system's text size does
+  (05.12.2026). Every use of the message size follows the rule (the composer, names, quotes, times). At the largest
+  system scale of the vectors, 3.12, the body is 49.92 and keeps it; iOS 26 draws the body at 45 at its largest
+  accessibility size (2.81 times), under the clamp, and Android (fontScale at most 2) and the desktop never reach it,
+  so for them the clamp stays 48. The largest size with the largest system scale (2.0 times 3.12 on iOS, times 2.0 on
+  Android) is the clamp itself: the vectors hold it, and each client keeps one snapshot of a conversation there, with
+  a quote, a reply, the time and statuses and the composer, none of them cut. From an effective 1.3 the accessibility
   layout of #102 takes over (the whole column, no tile column). The interface is each role times its size times the
-  system scale, at most twice its default; controls keep their 44 and 48 point targets; glyphs keep their size and
-  the Large Content Viewer of iOS stays. Times, counters and meta never wrap inside themselves and never get cut:
-  they take the next line. Tested at both ends of every range, left to right and right to left.
-- **iOS** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`; message text is
-  the body role at its size and weight times the system's text size, at most 48 (`KQTypeScale.messageFont`). The
-  line at Normal is the face's own, as before; Compact and Relaxed multiply it by their ratio to Normal. The
-  system's Bold Text turns Heavier on by itself and leaves the saved choice as it is. A choice makes the interface
-  again, as a new theme does. The exact size is a stepper of 5 % steps beside the five presets. The app carries
-  Noto Naskh Arabic, Regular and SemiBold, with its OFL beside them (`build.py` copies a font of `cascade.optional`
-  that names iOS and registers it in `UIAppFonts`). "Font per script" sets `type.families`: Latin and Cyrillic Plex
-  or System, Arabic Plex, Naskh or System, each named in full by VoiceOver; message text takes them
-  (`KQFont.chain`, `latin-system` of the cascade), our own words, the quote's name and the times stay Plex. `ui` is
-  the system font of the weight with the faces of the chain in its cascade list. "Chat list", Regular or Compact,
-  sets `density`; a profile made or imported on the phone starts Compact, one without the key reads as Regular.
-  The row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size,
-  108 or 96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines.
+  system scale, at most twice its default; controls keep their 44 and 48 point targets; glyphs keep their size and the
+  Large Content Viewer of iOS stays. Times, counters and meta never wrap inside themselves and never get cut: they
+  take the next line. Tested at both ends of every range, left to right and right to left.
+- **iOS** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`; message text is the
+  body role at its size and weight times the system's text size, at most 48 or the system's own size of it
+  (`KQTypeScale.messageFont`). The line at Normal is the face's own, as before; Compact and Relaxed multiply it by
+  their ratio to Normal. The system's Bold Text turns Heavier on by itself and leaves the saved choice as it is. A
+  choice makes the interface again, as a new theme does. The exact size is a stepper of 5 % steps beside the five
+  presets. The app carries Noto Naskh Arabic, Regular and SemiBold, with its OFL beside them (`build.py` copies a font
+  of `cascade.optional` that names iOS and registers it in `UIAppFonts`). "Font per script" sets `type.families`:
+  Latin and Cyrillic Plex or System, Arabic Plex, Naskh or System, each named in full by VoiceOver; message text takes
+  them (`KQFont.chain`, `latin-system` of the cascade), our own words, the quote's name and the times stay Plex. `ui`
+  is the system font of the weight with the faces of the chain in its cascade list. "Chat list", Regular or Compact,
+  sets `density`; a profile made or imported on the phone starts Compact, one without the key reads as Regular. The
+  row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size, 108 or
+  96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines.
 - **Desktop** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`
   (`AppearanceDocument::Text`, `Settings::getMessageText`); message text is the body at its size, times the
   interface scale counted in the clamp of 48 screen pixels (`AirStyle::messageFont`), one step heavier with
@@ -2764,9 +2768,9 @@ Separation (OKLab distance; `colour` leaves lightness out):
 | `message-text` | `body` 400 | message |
 | `composer` | `body` 400 | message |
 | `author-name` | `label` 600 | message |
-| `quote-name` | `caption` 600 | message |
+| `quote-name` | `label` 600 | message |
 | `quote-text` | `caption` 400 | message |
-| `forward-line` | `caption` 400 | message |
+| `forward-line` | `label` 500 | message |
 | `message-meta` | `caption` 400 | message |
 | `large-emoji` | `emoji-phone`, `emoji-desk` | message |
 | `service-line` | `caption` 500 | interface |
@@ -2784,7 +2788,7 @@ Separation (OKLab distance; `colour` leaves lightness out):
 
 ### Type scale
 
-Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages 80 to 200 %, the interface 85 to 150 %, in steps of 5 %. Message text is never above 48 px; the accessibility layout of a conversation starts at 1.3. Line spacing: compact 1.25, normal 1.375, relaxed 1.5.
+Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages 80 to 200 %, the interface 85 to 150 %, in steps of 5 %. Message text is never above 48 px, or above what the system's scale alone makes its role when that is larger; the accessibility layout of a conversation starts at 1.3. Line spacing: compact 1.25, normal 1.375, relaxed 1.5.
 
 ### Font cascade
 

@@ -83,18 +83,26 @@ final class KQTypeScaleTests: XCTestCase {
         }
     }
 
-    func testTheLargestSizeWithTheLargestScaleIsTheClamp() {
-        // The largest size with iOS's largest accessibility size (about 3.12 times its body) is the clamp itself.
+    func testTheLargestSizeWithTheLargestScaleIsTheClampOrTheSystemsOwnSize() {
+        // The largest size with iOS's largest accessibility size (about 3.12 times its body): the body as the system
+        // draws it by itself, never smaller; a caption there is the clamp itself.
         let largest = KQTypeScale.size(9, .message)
         XCTAssertEqual(largest, 2)
-        XCTAssertEqual(KQTypeScale.messagePoints(base: 16, factor: largest, system: 3.12), 48)
+        XCTAssertEqual(KQTypeScale.messagePoints(base: 16, factor: largest, system: 3.12), 49.92)
+        XCTAssertEqual(KQTypeScale.messagePoints(base: 16, factor: 1, system: 3.12), 49.92)
+        XCTAssertEqual(KQTypeScale.messagePoints(base: 12.5, factor: largest, system: 3.12), 48)
+        XCTAssertEqual(KQTypeScale.messagePoints(base: 16, factor: largest, system: 2), 48)
         XCTAssertTrue(KQTypeScale.accessibilityLayout(factor: largest, system: 1))
     }
 
-    func testMessageTextAtTheLargestSizeAndTheLargestScaleIsTheClamp() {
+    func testMessageTextAtTheLargestSizeAndTheLargestScaleIsNeverBelowTheSystems() {
         let largest = AppearanceText(messageSize: 2, heavier: false, spacing: .normal)
         let largestScale = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
-        XCTAssertEqual(KQTypeScale.messageFont(largest, traits: largestScale).pointSize, 48)
+        let body = KQFont.unscaled(.body).pointSize
+        let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: body, compatibleWith: largestScale)
+        // iOS 26 draws the body at 45 there (about 2.81 times); an iOS that draws it above 48 keeps its own size.
+        XCTAssertEqual(KQTypeScale.messageFont(largest, traits: largestScale).pointSize, max(48, system), accuracy: 0.001,
+                       "the clamp, or the system's own size when that is larger")
         let usual = UITraitCollection(preferredContentSizeCategory: .large)
         XCTAssertEqual(KQTypeScale.messageFont(AppearanceText(), traits: usual).pointSize,
                        KQFont.unscaled(.body).pointSize, "M at the usual size draws the body role as before")

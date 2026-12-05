@@ -58,9 +58,12 @@ enum KQTypeScale {
         return KQTypeScaleTokens.presets.firstIndex { abs($0 - factor) < 1e-6 }
     }
 
-    /// Message text in points: its role at M times the size times the system's scale, never above the clamp.
+    /// Message text in points: its role at M times the size times the system's scale, never above the clamp, unless
+    /// the system's scale alone draws the role larger: then never above that, so the message size never makes a use
+    /// smaller than the system's text size does (the largest accessibility sizes, 05.12.2026).
     static func messagePoints(base: CGFloat, factor: CGFloat, system: CGFloat) -> CGFloat {
-        return rounded(min(base * factor * system, KQTypeScaleTokens.messageMaxPx))
+        let ceiling = max(KQTypeScaleTokens.messageMaxPx, base * system)
+        return rounded(min(base * factor * system, ceiling))
     }
 
     /// Whether the accessibility layout of a conversation takes over.

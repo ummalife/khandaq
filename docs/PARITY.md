@@ -1103,9 +1103,15 @@ release. Nothing is listed as tested without a run.
   desktop, which opened the session after reading that row (#814; Android read the answer so too, fixed apart). Since
   5 December every build serves, Release and TestFlight too: objcTox.podspec switches nothing by configuration any more
   (NewMemberHistoryServeTests, testEveryBuildServesTheHistoryOfNewMembers). It reaches TestFlight testers first, which
-  is the check on a real device. Not checked: a serve relayed by a member who is not the author of a row (K-01, "Author
-  not confirmed"), an iPhone serving in the background or locked, a real device, busy on a low battery, the pace over a
-  TCP relay alone, iOS as the new member of a serve.
+  is the check on a real device. Checked live on 5 December (simulator 24E578AA and desktops on the real network,
+  evidence in the scratchpad of the session, twoclient/evidence-runA, -runB, -runC):
+  - a serve relayed by a member who is not the author of a row (K-01, run A): a desktop served an iOS author's texts,
+    file, preview and voice note to a desktop new member, each "Author not confirmed" (K01U), its own text by name;
+  - iOS as the new member of a serve (run B): served 7 rows by a desktop, got 7, preview and voice note whole, which
+    found the iPhone naming rows nobody proved (fixed, #854);
+  - the pace over a TCP relay alone (run C): UDP off on every client, an iPhone served 6 rows, a voice note of 593,496
+    bytes in 9.3 s, the 64 KiB/s of a relay.
+  Not checked: an iPhone serving in the background or locked, a real device, busy on a low battery.
 - GRP-07 and GRP-18 on iOS, who a relayed row is named for (K-01, 5 December, after the live check of run B: an iPhone
   new member showed under their claimed name the texts and files a desktop relayed for another desktop): a relayed row
   is named for its author only once a signature, the author's own relayed copy or the author's live copy proved it,

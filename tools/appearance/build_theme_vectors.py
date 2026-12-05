@@ -8,7 +8,8 @@ A client's port passes when every colour it derives is within "tolerance" of the
 (the colour math runs in floating point, and a cube root may round differently), every contrast ratio within
 0.01, and its warnings carry the same code, seed, token and against, with a fix within the same tolerance. The tone
 of a key ("tone_index") and the colours of a tile without a photo ("tile") match exactly. In "type" (the font settings)
-a size factor matches exactly and a pixel size within 0.01.
+a size factor matches exactly and a pixel size within 0.01. In "documents" what a client draws for a stored document
+with the system light or dark (the theme, its base, the side and the person's colours of it) matches exactly.
 """
 
 import json
@@ -145,6 +146,34 @@ def type_vectors(model):
     }
 
 
+# Appearance documents a client reads (DESIGN.md "Themes on the clients"), each with the system dark or not.
+DOCUMENTS = [
+    ({}, False),
+    ({}, True),
+    ({"mode": "dark", "black": True}, False),
+    ({"mode": "light", "black": True}, True),
+    ({"mode": "system", "black": True}, True),
+    ({"mode": "dusk", "theme": "sand"}, True),
+    ({"mode": "dark", "theme": "sand"}, False),
+    ({"theme": "emerald", "black": "yes"}, True),
+    ({"theme": "dusk"}, False),
+    ({"theme": "Rose"}, False),
+    ({"theme": "contrast", "black": True}, True),
+    ({"theme": "ink", "custom": {"base": "rose", "accent": "#2a6fdb"}}, False),
+    ({"theme": "custom", "custom": {"base": "rose", "light": {"accent": "#2A6FDB"}, "dark": {"accent": "#e0a030"}}},
+     True),
+    ({"theme": "custom", "custom": {"base": "rose", "light": {"accent": "#2a6fdb"}, "dark": {"accent": "#e0a030"}}},
+     False),
+    ({"theme": "custom", "black": True,
+      "custom": {"base": "sand", "light": {"ground": "#ffffff"}, "dark": {"bubble-other": "#2a2a2a", "ground": "#101010"}}},
+     True),
+    ({"theme": "custom", "custom": {"base": "ink", "accent": "#6a4c93", "bubble-own": "#e8def8"}}, False),
+    ({"theme": "custom", "custom": {"base": "dusk", "accent": "#6a4c93", "bubble-own": None, "ground": "#12345",
+                                    "bubble-other": "white", "glow": "#ffffff"}}, True),
+    ({"theme": "custom"}, False),
+]
+
+
 def build():
     model = derive.Model.load()
     tone_index = [{"key": key, "upper": key.upper(), "index": derive.tone_index(key)} for key in TONE_KEYS]
@@ -182,6 +211,8 @@ def build():
         "gamut": gamut,
         "authored": authored,
         "custom": custom,
+        "documents": [{"document": document, "system_dark": dark, **derive.resolve(model, document, dark)}
+                      for document, dark in DOCUMENTS],
         "type": type_vectors(model),
     }
 

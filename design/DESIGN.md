@@ -2259,12 +2259,99 @@ Air, System, no background and the default type, after a question.
   from the palette through `ios-theme-roles.json`. A theme change already rebuilds the session
   (`AppCoordinator.reloadAppearance`), which reads `.cgColor` again.
 - Android: resources cannot change at run time, so `build.py` writes theme attributes (`?attr/kqBg` and so on) and
-  one `ThemeOverlay.KQ.<theme>.<side>` per authored palette; `@color/kq_*` in XML becomes `?attr/kq*`, code goes
-  through `KqPalette.color(context, KqColor.X)` (mechanical, from generated lists). A person's own colours touch
-  only roles drawn in code (bubble fills, inks, meta, plates, the seen mark, the accent, the ground), read from
-  `KqPalette`. The old `@color` names map to tokens as the iOS roles do, screen by screen, a conversation first.
+  one `ThemeOverlay.KQ.<theme>.<side>` per authored palette; `@color/kq_*` in XML becomes `?attr/kq*`, and code
+  keeps asking `AirUi.color` for a token, which resolves its attribute ("Themes on the clients" below). A person's
+  own colours touch only roles drawn in code (bubble fills, inks, meta, plates, the seen mark, the accent, the
+  ground), read from `KqPalette`. The old `@color` names map to tokens as the iOS roles do, screen by screen, a conversation first.
 - Desktop: the two `constexpr` arrays become generated palettes plus a run-time palette in `AirStyle`; `color()`
   reads the active one and `changed()` repaints, as today; `palette.ini` follows the active palette.
+
+### Themes on the clients (stage 2b, 05.12.2026)
+
+What "Themes on tokens" above asks of each client, in the order it is built. Nothing here changes the wire or what a
+message can do; the colours of the meanings (`live`, `transit`, `danger`, `private`, `focus`, the tones, media and
+calls) stay those of the side in every theme.
+
+**The document.** Read as every stored value: what is not known reads as the default and stays stored.
+
+- `theme`: `air`, `sand`, `emerald`, `ink`, `rose`, `contrast` (the ids of `themes` in tokens.json) or `custom`;
+  anything else, or nothing, reads as Air, what every client drew before (no migration).
+- `black`: only `true` turns it on; it changes the dark side alone, so "as in the system" stays light by day.
+- `custom`: `{"base": <an authored id>, "light": {seeds}, "dark": {seeds}}`, the seeds `accent`, `bubble-own`,
+  `bubble-other` and `ground`, each `#rrggbb` (any case) or left out; seeds at the top of `custom` instead of per side
+  hold for both sides; the black side takes the dark seeds; a base not known reads as Air. It is read only while
+  `theme` is `custom`, and kept when another theme is chosen, so "Your colours" finds them again.
+- **The palette in force** is that of the base theme on the side the mode and the system give (light, or dark, or
+  black when dark and `black`), with the person's seeds of that side derived over it. The reference is
+  `derive.resolve` in `tools/appearance/derive.py`, its vectors `"documents"` in `theme_vectors.json` (the document,
+  the system light or dark, then the theme, the base, the side and the seeds); every client reads its document
+  through them, and its palettes are the vectors `"authored"` (18: six themes, three sides) to the last digit.
+- Before a profile opens the app is Air in the system's mode ("Before a profile is open"); a profile's theme comes in
+  where its mode does, before its first screen.
+
+**The order of the work**, a commit per client for each part, each with its tests first:
+
+1. **Palettes at run time, Air only.** The generated tokens become tables of every colour role per theme and side,
+   and the screens read the palette in force; with Air in force nothing changes on screen (each client checks every
+   role against `authored` air-light, air-dark and air-black, and its snapshots stay).
+2. **The six themes and black.** Settings > Appearance: the theme cards, the black switch under them, the preview with
+   Apply and Cancel, Restore default appearance.
+3. **Your colours** (APP-02): the picker, the derivation on the device (the port of `derive.py`: OKLCH, the gamut,
+   the fit, separation, the warnings and their fixes) against the vectors `oklch`, `gamut`, `contrast`, `auto_ink`
+   and `custom`, the warnings in words under the preview.
+
+**Per client, the hooks.**
+
+- **iOS.** `build.py` writes `KQPalette` into `DesignTokens.swift`: one table of every colour role per authored theme
+  and side, and `KQPalette.current` (the base, the side's overrides, the person's derived roles). `KQColor.x` keeps
+  its name and looks the role up in the palette in force inside its trait provider: the traits give light or dark,
+  the document gives black, so a change of the system's appearance needs no remake. `ThemeAppearance` sets the
+  palette as the profile opens and on Apply, and the session is made again under the cross-fade, as a mode is today
+  (`AppCoordinator.reloadAppearance`). The old yaml roles come from the palette through `ios-theme-roles.json`.
+- **Android.** `build.py` writes an attribute per colour role (`kq_attrs.xml`, `?attr/kqInk` and so on), sets the Air
+  values of each side in the app's themes (`values`, `values-night`), and one `ThemeOverlay.KQ.<Theme>.<Side>` per
+  authored palette and side (`kq_palettes.xml`). `KqActivity` puts the overlay of the palette in force on the
+  activity's theme before its content view (the hook of the interface size), so every screen is made in it;
+  `AirUi.color(context, R.color.kq_*)` resolves the role's attribute from the context's theme, so the code that asks
+  for a token keeps its call; the `@color/kq_*` of layouts and drawables become `?attr/kq*` (a generated list, one
+  commit, checked by `scripts/check-appearance-literals.py`). A person's colours reach the roles drawn in code
+  (`KqPalette`: bubble fills, inks, meta, links, plates, the seen mark, the accent, the ground). The old `@color`
+  names of the screens before Air keep Air's values until those screens move (listed in PARITY APP-01). A choice
+  makes the activity again under the cross-fade, as a mode does.
+- **Desktop.** `gen-design-tokens.py` writes the 18 palettes into `airtokens.h` next to today's two; `AirStyle` holds
+  the palette in force (the base, the side, the person's derived roles), `AirStyle::color()` reads it and `changed()`
+  repaints, as a mode does today, and `palette.ini` of the old screens follows it. The window is not made again.
+
+**Settings > Appearance** (every client, in this order): Mode (as today); **Theme**, a row of six cards that scrolls
+sideways on a phone; under it **Black background in the dark theme**; **Your colours** (part 3); the text settings
+of stage 4; at the bottom **Restore default appearance**.
+
+- **A card** is the theme on the side in force: its `chat-ground` with a bubble of theirs and one of ours with the seen
+  mark, drawn by the real bubble component at a fixed small size (they follow neither the message size nor the
+  interface size, so six fit), and the theme's name under it. Names come from `themes.<id>.names` in tokens.json, in
+  the four languages of the app (en, ru, ar, zh), written into each client by `build.py`. The card in force has a
+  mark and is said "selected"; each is a button named "Theme: <name>" for screen readers; the row keeps the 44 and
+  48 point targets.
+- **Preview.** A tap on another card draws the whole Appearance screen, its cards, its text preview and its controls
+  in that theme, and shows a bar at the bottom: **Apply** (the primary button) and **Cancel**. Apply writes `theme`
+  and remakes the app under the cross-fade; Cancel, Back, leaving the screen or the app going to the background put
+  the theme in force back. Nothing is written until Apply. The mode and the black switch apply at once, as the mode
+  does today, and keep a preview that is open.
+- **Restore default appearance** asks first: "Restore default appearance?", "The theme, your colours, the chat
+  backgrounds and the text settings go back to how Khandaq looks at first.", Restore and Cancel. It writes what a new
+  profile starts with (System, Air, no black, no colours of yours, no background, no background of a chat, their
+  photos deleted, the default type, the Compact chat list); keys a newer version wrote that this one does not know
+  stay.
+
+**Tests per client.** The palettes against `authored`; the document against `documents`; the palette in force
+following the mode, the system and black; the choice written into the profile and two profiles keeping different
+themes (as the mode); the preview writing nothing until Apply and Cancel putting the theme back; Restore; snapshots or
+grabs of Appearance and of a conversation in each theme on each side (iOS `SettingsScreensSnapshotTest`, the desktop
+offscreen grabs, Android native renders), in English and Arabic.
+
+**Performance.** The budget of "Performance" below: a theme switch at most the time of today's mode switch plus 10 %,
+measured before part 1 and after part 2 on each client; the palette in force is a table look-up, never derived per
+draw; a person's colours are derived once per choice and per side.
 
 ### Chat backgrounds
 

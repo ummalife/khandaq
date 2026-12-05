@@ -718,10 +718,14 @@ AUTOLOCK_INTERVALS = (0, 60, 300, 900, 1800, 3600)
 
 
 def autolock_due(interval: int, left_wall: int, left_mono: Optional[int], now_wall: int,
-                 now_mono: Optional[int], screen_off: bool = False, lock_at_screen_off: bool = True) -> bool:
+                 now_mono: Optional[int], screen_off: bool = False, lock_at_screen_off: bool = False) -> bool:
     """Whether a space that went to the background at (left_wall, left_mono) is locked now. Either clock having
     counted the interval locks it: moving the wall clock forward locks sooner, moving it back does not keep it open,
-    since the monotonic clock still counts. A new boot (now_mono None) always finds it locked."""
+    since the monotonic clock still counts. A new boot (now_mono None) always finds it locked.
+
+    The screen turning off starts the interval as leaving the screen does (13.1), as Android and iOS have it today:
+    their interval runs from the app leaving the screen, which the screen turning off is. lock_at_screen_off, off by
+    default, is for a client that would lock at screen off whatever the interval."""
     if interval not in AUTOLOCK_INTERVALS:
         raise ValueError("an interval the settings offer")
     if now_mono is None or left_mono is None:

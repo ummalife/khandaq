@@ -1596,6 +1596,7 @@
 "air_signin_enter_password" = "Enter the password first.";
 "air_signin_no_password" = "This profile opens without a password, on this iPhone only.";
 "air_signin_no_password_short" = "No password";
+"air_signin_screen_title" = "%@. %@";
 "air_signin_profiles" = "Profiles on this device";
 "air_signin_profiles_note" = "Touch and hold a profile to delete it.";
 "air_signin_forgot" = "Forgot the password?";

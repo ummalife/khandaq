@@ -1598,6 +1598,7 @@
 "air_signin_enter_password" = "Сначала введите пароль.";
 "air_signin_no_password" = "Этот профиль открывается без пароля, только на этом iPhone.";
 "air_signin_no_password_short" = "Без пароля";
+"air_signin_screen_title" = "%@. %@";
 "air_signin_profiles" = "Профили на этом устройстве";
 "air_signin_profiles_note" = "Удержите профиль, чтобы удалить его.";
 "air_signin_forgot" = "Забыли пароль?";

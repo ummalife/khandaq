@@ -234,6 +234,31 @@ class AirProfileAccessTests: XCTestCase {
         XCTAssertNil(AirSignInProfile(name: "Samir", needsPassword: true).detail)
     }
 
+    /// KHANDAQ (05.12.2026): VoiceOver hears the name and what the page says of the profile as sign-in comes, as
+    /// TalkBack and the desktop do (design/DESIGN.md, First launch, sign-in and PIN); it heard the name alone.
+    func testSignInSaysTheNameAndWhatThePageSaysOfTheProfile() {
+        XCTAssertEqual(AirSignInProfile(name: "Samir", needsPassword: true).screenTitle,
+                       "\u{2068}Samir\u{2069}. Enter the password first.")
+        XCTAssertEqual(AirSignInProfile(name: "Samir", needsPassword: false).screenTitle,
+                       "\u{2068}Samir\u{2069}. This profile opens without a password, on this iPhone only.")
+        XCTAssertEqual(AirSignInProfile(name: "Samir", needsPassword: false, keyMissing: true).screenTitle,
+                       "\u{2068}Samir\u{2069}. " + String(localized: "air_signin_key_missing"))
+        assertTranslated(["air_signin_screen_title"])
+    }
+
+    func testTheNameOfTheSignInPageCarriesItsWordsForVoiceOver() throws {
+        for profile in [AirSignInProfile(name: "Samir", needsPassword: true),
+                        AirSignInProfile(name: "Samir", needsPassword: false)] {
+            let controller = AirSignInController(profiles: [profile], selected: 0)
+            controller.loadViewIfNeeded()
+            let name = try XCTUnwrap(controller.view.descendants.compactMap { $0 as? UITextField }
+                                         .first { $0.accessibilityIdentifier == "air.signin.name" })
+            XCTAssertEqual(name.text, "Samir")
+            XCTAssertEqual(name.accessibilityLabel, profile.screenTitle)
+            XCTAssertNotEqual(name.accessibilityTraits & UIAccessibilityTraitHeader, 0)
+        }
+    }
+
     // MARK: Helpers
 
     private func failure(_ code: OCTManagerInitError,
@@ -260,5 +285,12 @@ class AirProfileAccessTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
         folders.append(folder)
         return folder
+    }
+}
+
+private extension UIView {
+    /// Every view under this one, depth first.
+    var descendants: [UIView] {
+        return subviews.flatMap { [$0] + $0.descendants }
     }
 }

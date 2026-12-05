@@ -33,6 +33,13 @@ struct AirSignInProfile: Equatable {
         return String(localized: "air_signin_screen_title", NameDisplay.isolate(name), pageWords)
     }
 
+    /// What VoiceOver hears of the name after Log in, while the profile opens: the name, then "Opening the profile",
+    /// the words of the button.
+    var openingTitle: String {
+        return String(localized: "air_signin_screen_title", NameDisplay.isolate(name),
+                      String(localized: "air_signin_opening"))
+    }
+
     /// What the page says of the profile under its name, or why Log in waits.
     var pageWords: String {
         if keyMissing {
@@ -57,6 +64,10 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
     var onCreateProfile: (() -> Void)?
     var onMoveProfile: (() -> Void)?
     var onDeleteProfile: ((AirSignInProfile) -> Void)?
+    /// Says words to VoiceOver; the tests write them down instead.
+    var announce: (String) -> Void = { text in
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
+    }
 
     private var profiles: [AirSignInProfile]
     private var selected: Int
@@ -158,9 +169,18 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nameField)
     }
 
-    /// Opening the profile: the button says so and the form takes no input.
+    /// Opening the profile: the button says so and the form takes no input. The name says it to VoiceOver too, and it
+    /// is said once as Log in starts it (VoiceOver stays on the button, whose new words it does not read); a profile
+    /// that did not open gives the name the page's words back.
     func setBusy(_ busy: Bool) {
+        let starts = busy && !mainButton.isBusy
         mainButton.setBusy(busy ? String(localized: "air_signin_opening") : nil)
+        if let profile = selectedProfile {
+            nameField.accessibilityLabel = busy ? profile.openingTitle : profile.screenTitle
+        }
+        if starts {
+            announce(String(localized: "air_signin_opening"))
+        }
         passwordField.isUserInteractionEnabled = !busy
         for row in rows {
             row.isEnabled = !busy

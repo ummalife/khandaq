@@ -1860,22 +1860,24 @@ void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()
                      || text == AirStrings::Text::SizeGigabytes))
                 // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): hours, then minutes, as English
                 // puts them.
-                || (language != QStringLiteral("ar")
-                    && text == AirStrings::Text::FileEtaHoursMinutes)
+                || (language != QStringLiteral("ar") && text == AirStrings::Text::FileEtaHoursMinutes)
                 || (language == QStringLiteral("ru")
-                    && (text == AirStrings::Text::GroupMemberStatus
-                        || text == AirStrings::Text::GroupAuthorRole
+                    && (text == AirStrings::Text::GroupMemberStatus || text == AirStrings::Text::GroupAuthorRole
                         || text == AirStrings::Text::FileNameAndSize
                         || text == AirStrings::Text::AlbumPhotosVideos
                         || text == AirStrings::Text::AlbumAndSize))
                 // KHANDAQ (task 16, stage 4): the name of a typeface stays as it is, Plex in every
                 // language and Naskh in Chinese, as iOS names them.
                 || text == AirStrings::Text::SettingsFontPlex
-                || (language == QStringLiteral("zh_CN")
-                    && text == AirStrings::Text::SettingsFontNaskh)
+                || (language == QStringLiteral("zh_CN") && text == AirStrings::Text::SettingsFontNaskh)
                 // KHANDAQ (05.12.2026): Russian and Arabic join the profile's name and the words of
                 // the sign-in page with the full stop of English; Chinese with its own.
-                || (language != QStringLiteral("zh_CN") && text == AirStrings::Text::SignInWindowName);
+                || (language != QStringLiteral("zh_CN") && text == AirStrings::Text::SignInWindowName)
+                // KHANDAQ (task 16, stage 2b, part 3): a warning of Your colours is joined by the
+                // colon of English in Russian and Arabic, and the two parts of a side by the comma
+                // of English in Russian (design/DESIGN.md, the words of part 3).
+                || (language != QStringLiteral("zh_CN") && text == AirStrings::Text::ColoursWarning)
+                || (language == QStringLiteral("ru") && text == AirStrings::Text::ColoursWarningSide);
             QVERIFY2(sameByConvention || translated != english, qPrintable(where));
             QCOMPARE(formatArguments(translated), formatArguments(english));
             QVERIFY2(!hasForbiddenGlyph(translated), qPrintable(where));

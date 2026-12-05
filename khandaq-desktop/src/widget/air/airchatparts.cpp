@@ -347,7 +347,8 @@ QSize AirDayPlate::minimumSizeHint() const
 void AirDayPlate::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
-    painter.fillRect(rect(), air().color(Color::Bg));
+    // On the ground of the log: chat-ground (task 16).
+    painter.fillRect(rect(), air().color(Color::ChatGround));
     const QRect plate = plateRect();
     painter.setRenderHint(QPainter::Antialiasing);
     AirPaint::box(painter, plate, qMin<qreal>(Radius::bubble, plate.height() / 2.0),

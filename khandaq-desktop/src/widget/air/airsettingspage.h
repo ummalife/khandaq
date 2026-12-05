@@ -32,6 +32,7 @@
 #include <utility>
 #include <vector>
 
+class AirColoursPage;
 class AirLocal;
 class AirSource;
 class AirSwitch;
@@ -120,6 +121,8 @@ public:
      * the node while it is on screen.
      */
     void setNode(AirSource* source, std::function<void()> reconnect);
+    /** KHANDAQ (task 16, stage 2b, part 3): the page of Your colours, in the stack beside the sections. */
+    AirColoursPage* yourColours() const;
 
     /**
      * KHANDAQ (task 19C, G-20): how Report a problem hands its mail over, true when an app took
@@ -217,6 +220,12 @@ private:
     /** Lays the bar over the bottom of Appearance. */
     void placePreviewBar();
     void askRestoreAppearance();
+    /**
+     * KHANDAQ (task 16, stage 2b, part 3): Your colours, a page in place of Appearance
+     * (design/DESIGN.md, "Your colours"); Back comes back to Appearance and writes nothing.
+     */
+    void openColours();
+    void closeColours();
     /** Language, a row of the list of sections after Appearance that opens its menu. */
     void addLanguageEntry();
     void buildNotifications();
@@ -326,4 +335,6 @@ private:
     QWidget* previewBar = nullptr;
     /** As tall as the bar, under the last row of Appearance while the bar is up: it hides none. */
     QWidget* previewRoom = nullptr;
+    /** Your colours, in the stack beside the sections. */
+    AirColoursPage* coloursPage = nullptr;
 };

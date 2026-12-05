@@ -836,8 +836,14 @@ void Settings::leaveProfileAppearance()
 Settings::AppearanceInForce Settings::appearanceInForce() const
 {
     QMutexLocker locker{&bigLock};
-    return AppearanceInForce{themeMode, appearance.text(), compactLayout,
-                             appearance.theme(false).base, appearance.black()};
+    const bool custom = appearance.themeChoice() == QLatin1String("custom");
+    return AppearanceInForce{themeMode,
+                             appearance.text(),
+                             compactLayout,
+                             appearance.theme(false).base,
+                             appearance.black(),
+                             custom,
+                             custom ? appearance.colours() : AppearanceDocument::Colours()};
 }
 
 void Settings::announceAppearance(const AppearanceInForce& before)
@@ -852,7 +858,8 @@ void Settings::announceAppearance(const AppearanceInForce& before)
     if (now.compact != before.compact) {
         emit compactLayoutChanged(now.compact);
     }
-    if (now.base != before.base || now.black != before.black) {
+    if (now.base != before.base || now.black != before.black || now.custom != before.custom
+        || now.colours != before.colours) {
         emit appearancePaletteChanged();
     }
 }
@@ -1902,6 +1909,22 @@ void Settings::setBlackBackground(bool black)
     {
         QMutexLocker locker(&bigLock);
         appearance.setBlack(black);
+    }
+    announceAppearance(before);
+}
+
+AppearanceDocument::Colours Settings::getAppearanceColours() const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.colours();
+}
+
+void Settings::applyAppearanceColours(const AppearanceDocument::Colours& colours)
+{
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        appearance.setColours(colours);
     }
     announceAppearance(before);
 }

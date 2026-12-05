@@ -138,6 +138,31 @@ public:
     /** Black background in the dark theme: only a stored true turns it on. */
     bool black() const;
     void setBlack(bool black);
+
+    /**
+     * KHANDAQ (task 16, stage 2b, part 3): a person's colours, `custom` of the document
+     * (design/DESIGN.md, "Your colours"): the authored theme they lie on and the seeds of each side
+     * by name (accent, bubble-own, bubble-other, ground), #rrggbb in lower case.
+     */
+    struct Colours
+    {
+        QString base = QStringLiteral("air");
+        QMap<QString, QString> light;
+        QMap<QString, QString> dark;
+        bool operator==(const Colours& other) const;
+        bool operator!=(const Colours& other) const;
+    };
+    /**
+     * The colours as stored, whatever the theme, read as theme() reads them: a base not known is Air, a seed only
+     * as #rrggbb, seeds at the top of `custom` hold for a side that has none of its own.
+     */
+    Colours colours() const;
+    /**
+     * Apply in Your colours: `theme` becomes custom and `custom` {"base", "light", "dark"}, with
+     * only the seeds chosen and both sides always present, no seeds at the top; what else `custom`
+     * and its sides hold that is no seed stays as a newer version wrote it.
+     */
+    void setColours(const Colours& colours);
     /**
      * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document, as
      * a new profile starts with, holding every key at the top of this one that this version does

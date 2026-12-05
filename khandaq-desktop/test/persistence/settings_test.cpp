@@ -31,6 +31,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFont>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
@@ -40,6 +41,10 @@
 #include <QtTest/QtTest>
 
 #include <memory>
+
+#ifndef KHANDAQ_THEME_VECTORS
+#error "KHANDAQ_THEME_VECTORS names tools/appearance/theme_vectors.json (cmake/Testing.cmake)"
+#endif
 
 namespace {
 /** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
@@ -99,6 +104,7 @@ private slots:
     void theOldScreensTakeThePaletteInForce();
     void theLockIntervalIsAMinuteAndKeptWithEachProfile();
     void erasingAfterTenWrongTriesIsForTheComputer();
+    void aPersonsColoursAreInForceWhileTheyAreTheTheme();
 
 private:
     QString iniPath() const;
@@ -898,6 +904,104 @@ void TestSettings::theOldScreensTakeThePaletteInForce()
         QVERIFY(AirStyle::paletteColor(AirTokens::Theme::Rose, false, false, role)
                 != AirStyle::paletteColor(AirTokens::Theme::Air, false, false, role));
     }
+}
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 3): while the theme is "custom", the palette in force is the
+ * person's colours derived over their base on the side in force, the vectors "custom" within their
+ * tolerance; Apply in Your colours writes the document of the contract, kept with the profile;
+ * another theme draws its own and keeps the colours.
+ */
+void TestSettings::aPersonsColoursAreInForceWhileTheyAreTheTheme()
+{
+    QFile file(QString::fromUtf8(KHANDAQ_THEME_VECTORS));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QJsonObject vectors = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonArray cases = vectors.value(QStringLiteral("custom")).toArray();
+    const int tolerance = vectors.value(QStringLiteral("tolerance")).toInt(-1);
+    QCOMPARE(tolerance, 1);
+    QVERIFY(cases.size() >= 12);
+    AppearanceDocument::Colours kept;
+    {
+        // One Settings at a time: they share the thread of the settings.
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("colours"), true));
+        Style style;
+        AirStyle& air = AirStyle::instance();
+        air.follow(settings, style, nullptr);
+        QSignalSpy palette(&settings, &Settings::appearancePaletteChanged);
+        int before = 0;
+        for (const QJsonValue& value : cases) {
+            const QJsonObject item = value.toObject();
+            const QString variant = item.value(QStringLiteral("variant")).toString();
+            settings.setThemeMode(variant == QStringLiteral("light") ? Settings::ThemeMode::Light
+                                                                     : Settings::ThemeMode::Dark);
+            settings.setBlackBackground(variant == QStringLiteral("black"));
+            before = palette.count();
+            AppearanceDocument::Colours colours;
+            colours.base = item.value(QStringLiteral("base")).toString();
+            const QJsonObject seeds = item.value(QStringLiteral("custom")).toObject();
+            for (auto seed = seeds.constBegin(); seed != seeds.constEnd(); ++seed) {
+                colours.light.insert(seed.key(), seed.value().toString());
+                colours.dark.insert(seed.key(), seed.value().toString());
+            }
+            settings.applyAppearanceColours(colours);
+            settings.applyAppearanceColours(colours);
+            const QByteArray what =
+                QJsonDocument(item.value(QStringLiteral("custom")).toObject()).toJson(QJsonDocument::Compact)
+                + ' ' + colours.base.toUtf8() + ' ' + variant.toUtf8();
+            // Told once: the same colours again change nothing.
+            QVERIFY2(palette.count() == before + 1, what.constData());
+            QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("custom"));
+            QVERIFY2(settings.getAppearanceColours() == colours, what.constData());
+            QVERIFY2(air.paletteCustom(), what.constData());
+            QCOMPARE(air.paletteTheme(), AirStyle::themeOf(colours.base));
+            const QJsonObject expected = item.value(QStringLiteral("palette")).toObject();
+            QCOMPARE(expected.size(), AirTokens::colorCount);
+            for (int index = 0; index < AirTokens::colorCount; ++index) {
+                const QString name = QLatin1String(AirTokens::colorNames[index]);
+                const QColor want(expected.value(name).toString().left(7));
+                const QColor got = air.color(static_cast<AirTokens::Color>(index));
+                const bool near = std::abs(got.red() - want.red()) <= tolerance
+                                  && std::abs(got.green() - want.green()) <= tolerance
+                                  && std::abs(got.blue() - want.blue()) <= tolerance;
+                QVERIFY2(near, qPrintable(QString::fromUtf8(what) + QLatin1Char(' ') + name
+                                          + QLatin1Char(' ') + got.name() + QStringLiteral(" not ")
+                                          + want.name()));
+            }
+        }
+        // The document of the contract: both sides, no seed at the top, the base.
+        QVERIFY(saveProfile(settings, QStringLiteral("colours")));
+        const QJsonObject stored = storedAppearance(QStringLiteral("colours"));
+        QCOMPARE(stored.value(QStringLiteral("theme")).toString(), QStringLiteral("custom"));
+        const QJsonObject custom = stored.value(QStringLiteral("custom")).toObject();
+        QCOMPARE(custom.value(QStringLiteral("base")).toString(), QStringLiteral("emerald"));
+        QCOMPARE(custom.value(QStringLiteral("light")).toObject().value(QStringLiteral("accent")).toString(),
+                 QStringLiteral("#6a4c93"));
+        QCOMPARE(custom.value(QStringLiteral("dark")).toObject().value(QStringLiteral("bubble-own")).toString(),
+                 QStringLiteral("#e8def8"));
+        QVERIFY(!custom.contains(QStringLiteral("accent")));
+
+        // Another theme draws its own palette; the colours stay for Your colours.
+        kept = settings.getAppearanceColours();
+        settings.setThemeMode(Settings::ThemeMode::Light);
+        settings.setBlackBackground(false);
+        settings.setAppearanceTheme(QStringLiteral("sand"));
+        QVERIFY(!air.paletteCustom());
+        QCOMPARE(air.paletteTheme(), AirTokens::Theme::Sand);
+        QCOMPARE(air.color(AirTokens::Color::BubbleOwn),
+                 AirStyle::paletteColor(AirTokens::Theme::Sand, false, false,
+                                        AirTokens::Color::BubbleOwn));
+        QVERIFY(settings.getAppearanceColours() == kept);
+        QVERIFY(saveProfile(settings, QStringLiteral("colours")));
+        settings.setThemeMode(Settings::ThemeMode::System);
+    }
+    AirStyle::instance().setPalette(AirTokens::Theme::Air, false);
+    // The next start finds them.
+    Settings again(messages);
+    QVERIFY(openProfile(again, QStringLiteral("colours"), false));
+    QVERIFY(again.getAppearanceColours() == kept);
+    QCOMPARE(again.getAppearanceTheme(), QStringLiteral("sand"));
 }
 
 void TestSettings::blockScreenshotsIsOffAndKeptWithEachProfile()

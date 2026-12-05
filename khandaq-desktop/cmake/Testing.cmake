@@ -145,6 +145,9 @@ auto_test(persistence locksetup "" "")
 auto_test(persistence lockerase "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
+# KHANDAQ (task 16, stage 2b, part 3): a person's colours in force against the vectors "custom".
+target_compile_definitions(test_settings PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")
   auto_test(persistence smileypack "${SMILEY_RESOURCES}" "") # needs emojione
 endif()
@@ -202,6 +205,10 @@ auto_test(model airpalette "" "")
 target_compile_definitions(test_airpalette PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
   KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
+# KHANDAQ (task 16, stage 2b, part 3): the port of derive.py, its warnings, fixes and swatches against the vectors.
+auto_test(model airderive "" "")
+target_compile_definitions(test_airderive PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 auto_test(model airnetwork "" "")
 # KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members (its vectors).
 set(KHANDAQ_NEW_MEMBER_HISTORY_VECTORS

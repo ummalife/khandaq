@@ -208,6 +208,173 @@ def authored_palettes(tokens):
             for theme in model.theme_ids()]
 
 
+# The colours a person sets in Your colours, in the order of derive.Model.CUSTOM.
+SEEDS = ("accent", "bubble-own", "bubble-other", "ground")
+# The codes of the warnings of a person's colours, in the order derive.Model.custom_palette gives them.
+WARNINGS = ("unreadable", "hard-to-read", "blends", "sides", "meaning", "accent-meaning", "marks")
+
+
+def derive_lines(tokens, names):
+    """The derivation of a palette on the device (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): every
+    constant of tokens.json "derive", the contrast and separation rules, the seeds of the authored themes, and the
+    swatches of Your colours as derive.py makes them. The port of derive.py (Air::Derive) reads only these."""
+    d = tokens["derive"]
+    sys.dont_write_bytecode = True
+    if str(APPEARANCE) not in sys.path:
+        sys.path.insert(0, str(APPEARANCE))
+    import derive  # noqa: PLC0415 (the reference lives in tools/appearance, shared by every client)
+
+    model = derive.Model(tokens)
+
+    def color(name):
+        if name not in names:
+            raise TokenError(f"derive names an unknown colour {name}")
+        return f"Color::{pascal(name)}"
+
+    def colours(values):
+        return "{" + ", ".join(color(name) for name in values) + "}"
+
+    def rgb(value):
+        return argb(value) if value else "0"
+
+    sides = list(derive.VARIANTS)
+    if [side for side in tokens["themes"]["air"] if side in sides] != ["light", "dark"]:
+        raise TokenError("a theme has seeds for its light and dark sides")
+    lines = [
+        "// The derivation of a palette on the device (task 16, stage 2b, part 3): the constants of tokens.json \"derive\",",
+        "// the contrast and separation rules and the seeds of the authored themes, which the port of",
+        "// tools/appearance/derive.py (Air::Derive) reads, and the swatches of Your colours.",
+        "namespace Derive {",
+        f"constexpr double step = {number(d['step'])};",
+        f"constexpr int rounds = {number(d['rounds'])};",
+        f"constexpr int fittedCount = {len(d['fitted'])};",
+        f"constexpr Color fitted[fittedCount] = {colours(d['fitted'])};",
+        "",
+        "/** A colour and a number of it: a weight of the neutral tint, a lightness of the black side. */",
+        "struct Amount",
+        "{",
+        "    Color color;",
+        "    double value;",
+        "};",
+    ]
+    for key, name in (("neutral-weight", "neutralWeight"), ("black-lightness", "blackLightness")):
+        items = d[key]
+        lines.append(f"constexpr int {name}Count = {len(items)};")
+        lines.append(f"constexpr Amount {name}[{name}Count] = {{")
+        lines += [f"    {{{color(colour)}, {number(value)}}}," for colour, value in items.items()]
+        lines.append("};")
+    lines += ["", "/** The own bubble a theme's accent makes on a side (light, dark, black): its lightness and chroma.",
+              " * The chroma is the accent's times chroma, within low and high. */",
+              "struct OwnBubble", "{", "    double lightness;", "    double chroma;", "    double low;",
+              "    double high;", "};", "constexpr OwnBubble ownBubble[sideCount] = {"]
+    for side in sides:
+        own = d["own-bubble"][side]
+        factor, low, high = own["chroma"]
+        lines.append(f"    {{{number(own['lightness'])}, {number(factor)}, {number(low)}, {number(high)}}}, // {side}")
+    lines.append("};")
+    seen = d["seen-mark"]
+    meta = d["bubble-meta"]
+    switch = d["switch"]
+    lines += [
+        f"constexpr double seenLightness[2] = {{{number(seen['lightness']['light'])}, {number(seen['lightness']['dark'])}}}; // light, dark",
+        f"constexpr double seenChromaLow = {number(seen['chroma'][0])};",
+        f"constexpr double seenChromaHigh = {number(seen['chroma'][1])};",
+        f"constexpr double plateOnLight = {number(d['plate']['on-light'])};",
+        f"constexpr double plateOnDark = {number(d['plate']['on-dark'])};",
+        f"constexpr double plateChroma = {number(d['plate']['chroma'])};",
+        f"constexpr double selectedOnLight = {number(d['selected-fill']['on-light'])};",
+        f"constexpr double selectedOnDark = {number(d['selected-fill']['on-dark'])};",
+        f"constexpr double selectedChroma = {number(d['selected-fill']['chroma'])};",
+        f"constexpr double bubbleInk = {number(d['bubble-ink'])};",
+        f"constexpr double bubbleLink = {number(d['bubble-link'])};",
+        f"constexpr double metaTarget = {number(meta['target'])};",
+        f"constexpr double metaChroma = {number(meta['chroma'][0])};",
+        f"constexpr double metaChromaLow = {number(meta['chroma'][1])};",
+        f"constexpr double metaChromaHigh = {number(meta['chroma'][2])};",
+        f"constexpr int switchGroundCount = {len(switch['grounds'])};",
+        f"constexpr Color switchGrounds[switchGroundCount] = {colours(switch['grounds'])};",
+        f"constexpr double switchMin = {number(switch['min'])};",
+        f"constexpr Color switchKnob = {color(switch['knob'])};",
+        f"constexpr double switchKnobMin = {number(switch['knob-min'])};",
+        f"constexpr int fixLightnessSteps = {number(d['fix']['lightness-steps'])};",
+        f"constexpr int fixHueSteps = {number(d['fix']['hue-steps'])};",
+        "",
+    ]
+
+    rules = tokens["contrast"] + d["contrast"]
+    widest = max(len(rule["on"]) for rule in rules)
+    lines += ["/** A contrast rule (tokens.json \"contrast\" and derive.contrast): fg at min or more on every ground. */",
+              f"constexpr int ruleGroundMax = {widest};", "struct Rule", "{", "    Color fg;", "    int groundCount;",
+              "    Color grounds[ruleGroundMax];", "    double min;", "};",
+              f"constexpr int ruleCount = {len(rules)};", "constexpr Rule rules[ruleCount] = {"]
+    lines += [f"    {{{color(rule['fg'])}, {len(rule['on'])}, {colours(rule['on'])}, {number(rule['min'])}}},"
+              for rule in rules]
+    lines += ["};", "", "/** The warnings of a person's colours (design/DESIGN.md, \"A person's own colours\"). */",
+              "enum class Warning : int", "{"]
+    lines += [f"    {pascal(code)}," for code in WARNINGS]
+    lines += ["};", f"constexpr int warningCount = {len(WARNINGS)};",
+              "constexpr const char* warningNames[warningCount] = {"]
+    lines += [f'    "{code}",' for code in WARNINGS]
+    lines.append("};")
+    separation = tokens["separation"]
+    measures = {"oklab": "false", "colour": "true"}
+    for rule in separation:
+        if rule["warning"] not in WARNINGS or rule.get("measure", "oklab") not in measures:
+            raise TokenError(f"separation rule of {rule['fill']} has an unknown warning or measure")
+    lines += ["/** A separation rule: fill at least min from each colour, in OKLab or in colour alone (lightness left out). */",
+              f"constexpr int separationFromMax = {max(len(rule['from']) for rule in separation)};",
+              "struct Separation", "{", "    Color fill;", "    int fromCount;", "    Color from[separationFromMax];",
+              "    double min;", "    bool colourOnly;", "    Warning warning;", "};",
+              f"constexpr int separationCount = {len(separation)};",
+              "constexpr Separation separation[separationCount] = {"]
+    lines += [f"    {{{color(rule['fill'])}, {len(rule['from'])}, {colours(rule['from'])}, {number(rule['min'])}, "
+              f"{measures[rule.get('measure', 'oklab')]}, Warning::{pascal(rule['warning'])}}},"
+              for rule in separation]
+    lines += ["};", "", "/** The colours a person sets in Your colours, in the order of derive.Model.CUSTOM. */",
+              "enum class Seed : int", "{"]
+    lines += [f"    {pascal(seed)}," for seed in SEEDS]
+    lines += ["};", f"constexpr int seedCount = {len(SEEDS)};", "constexpr const char* seedNames[seedCount] = {"]
+    lines += [f'    "{seed}",' for seed in SEEDS]
+    lines += ["};", "",
+              "/** The seeds of a side of a theme: the neutral tint when tinted, and the colours, 0 where none is set. */",
+              "struct Seeds", "{", "    bool tinted;", "    double hue;", "    double chroma;", "    QRgb colors[seedCount];",
+              "};", "constexpr Seeds themeSeeds[themeCount][2] = { // light, dark"]
+    for theme in model.theme_ids():
+        cells = []
+        for scheme in ("light", "dark"):
+            seeds = tokens["themes"][theme][scheme]
+            unknown = set(seeds) - set(SEEDS) - {"neutral"}
+            if unknown:
+                raise TokenError(f"theme {theme} {scheme} has seeds the port does not know: {sorted(unknown)}")
+            tint = seeds.get("neutral")
+            tinted = "true" if tint else "false"
+            hue = number(tint["hue"]) if tint else "0"
+            chroma = number(tint["chroma"]) if tint else "0"
+            cells.append(f"{{{tinted}, {hue}, {chroma}, {{{', '.join(rgb(seeds.get(seed)) for seed in SEEDS)}}}}}")
+        lines.append(f"    {{{cells[0]}, {cells[1]}}}, // {theme}")
+    lines += ["};", ""]
+
+    swatches = model.swatches()
+    lines += ["/** The swatches of Your colours (derive.swatches): per seed, OKLCH of each side and the hues; a swatch is",
+              " * its light and dark colour at one hue, as derive.py makes them (vectors \"swatches\"). */",
+              "struct SwatchSpec", "{", "    double lightLightness;", "    double lightChroma;", "    double darkLightness;",
+              "    double darkChroma;", "    int first;", "    int count;", "};", "struct Swatch", "{", "    int hue;",
+              "    QRgb light;", "    QRgb dark;", "};", "constexpr SwatchSpec swatchSpecs[seedCount] = {"]
+    first = 0
+    for seed in SEEDS:
+        spec = d["swatches"][seed]
+        lines.append(f"    {{{number(spec['light']['lightness'])}, {number(spec['light']['chroma'])}, "
+                     f"{number(spec['dark']['lightness'])}, {number(spec['dark']['chroma'])}, {first}, "
+                     f"{len(swatches[seed])}}}, // {seed}")
+        first += len(swatches[seed])
+    lines += ["};", f"constexpr int swatchCount = {first};", "constexpr Swatch swatches[swatchCount] = {"]
+    for seed in SEEDS:
+        lines += [f"    {{{number(item['hue'])}, {argb(item['light'])}, {argb(item['dark'])}}}, // {seed}"
+                  for item in swatches[seed]]
+    lines += ["};", "} // namespace Derive", ""]
+    return lines
+
+
 def header_text(tokens, icons, faces, optional):
     # The colours, and the roles derive.py adds to them (accent, chat-ground), which are an Air colour in Air.
     colors = {**tokens["color"], **tokens["derive"]["roles"]}
@@ -292,6 +459,8 @@ def header_text(tokens, icons, faces, optional):
             raise TokenError(f"legacy palette key {key} names an unknown token {token}")
         lines.append(f'    {{"{key}", Color::{pascal(token)}}},')
     lines += ["};", ""]
+
+    lines += derive_lines(tokens, names)
 
     tones = sorted(name for name in names if name.startswith("tone-"))
     lines.append("// Identity tones for initials on a tile, in index order.")

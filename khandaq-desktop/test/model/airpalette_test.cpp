@@ -98,6 +98,7 @@ private slots:
     void restoreKeepsOnlyWhatThisVersionDoesNotKnow();
     void theNamesAreThoseOfTheTokens();
     void aThemeIdIsAnAuthoredThemeOrAir();
+    void yourColoursAreWrittenAsTheContractSays();
 };
 
 void TestAirPalette::everyTableIsTheAuthoredVectors()
@@ -349,6 +350,74 @@ void TestAirPalette::aThemeIdIsAnAuthoredThemeOrAir()
     QCOMPARE(AirStyle::themeOf(QStringLiteral("custom")), Theme::Air);
     QCOMPARE(AirStyle::themeOf(QString()), Theme::Air);
     QCOMPARE(AirStyle::themeOf(QStringLiteral("Sand")), Theme::Air);
+}
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 3): Apply in Your colours writes `theme` custom and `custom` as
+ * {"base", "light", "dark"}: both sides always, only the seeds chosen, none at the top, what else a newer version
+ * wrote kept; read back as the vectors "documents" read a document (AppearanceDocument::theme, tested above).
+ */
+void TestAirPalette::yourColoursAreWrittenAsTheContractSays()
+{
+    AppearanceDocument document;
+    QVERIFY(document.read(R"({"format":"khandaq-appearance","theme":"ink","black":true,)"
+                          R"("custom":{"base":"rose","accent":"#2A6FDB","glow":"#ffffff",)"
+                          R"("light":{"ground":"#FFFFFF","shade":1}}})"));
+    // As stored, whatever the theme: a side of its own, or the seeds at the top for the other.
+    const AppearanceDocument::Colours stored = document.colours();
+    QCOMPARE(stored.base, QStringLiteral("rose"));
+    QCOMPARE(stored.light,
+             (QMap<QString, QString>{{QStringLiteral("ground"), QStringLiteral("#ffffff")}}));
+    QCOMPARE(stored.dark,
+             (QMap<QString, QString>{{QStringLiteral("accent"), QStringLiteral("#2a6fdb")}}));
+
+    AppearanceDocument::Colours chosen;
+    chosen.base = QStringLiteral("sand");
+    chosen.light.insert(QStringLiteral("accent"), QStringLiteral("#AE4C67"));
+    chosen.light.insert(QStringLiteral("bubble-own"), QStringLiteral("#f8e2ca"));
+    chosen.dark.insert(QStringLiteral("bubble-own"), QStringLiteral("#432e14"));
+    document.setColours(chosen);
+    const QJsonObject written = QJsonDocument::fromJson(document.toJson()).object();
+    QCOMPARE(written.value(QStringLiteral("theme")).toString(), QStringLiteral("custom"));
+    const QJsonObject custom = written.value(QStringLiteral("custom")).toObject();
+    QJsonObject expected;
+    expected.insert(QStringLiteral("base"), QStringLiteral("sand"));
+    expected.insert(QStringLiteral("glow"), QStringLiteral("#ffffff"));
+    expected.insert(QStringLiteral("light"),
+                    QJsonObject{{QStringLiteral("accent"), QStringLiteral("#ae4c67")},
+                                {QStringLiteral("bubble-own"), QStringLiteral("#f8e2ca")},
+                                {QStringLiteral("shade"), 1}});
+    expected.insert(QStringLiteral("dark"),
+                    QJsonObject{{QStringLiteral("bubble-own"), QStringLiteral("#432e14")}});
+    QCOMPARE(custom, expected);
+    QVERIFY(written.value(QStringLiteral("black")).toBool());
+
+    // Read back as every client reads a document: the base, the side and the seeds of that side.
+    AppearanceDocument::Theme light = document.theme(false);
+    QCOMPARE(light.theme, QStringLiteral("custom"));
+    QCOMPARE(light.base, QStringLiteral("sand"));
+    QCOMPARE(light.variant, QStringLiteral("light"));
+    QVERIFY(light.hasCustom);
+    QCOMPARE(light.custom.value(QStringLiteral("accent")), QStringLiteral("#ae4c67"));
+    QCOMPARE(light.custom.size(), 2);
+    const AppearanceDocument::Theme black = document.theme(true);
+    QCOMPARE(black.variant, QStringLiteral("black"));
+    QCOMPARE(black.custom,
+             (QMap<QString, QString>{{QStringLiteral("bubble-own"), QStringLiteral("#432e14")}}));
+    QCOMPARE(document.colours().light.value(QStringLiteral("accent")), QStringLiteral("#ae4c67"));
+
+    // Nothing chosen on a side still writes the side; a base not known is Air.
+    AppearanceDocument::Colours none;
+    none.base = QStringLiteral("dusk");
+    document.setColours(none);
+    const QJsonObject empty =
+        QJsonDocument::fromJson(document.toJson()).object().value(QStringLiteral("custom")).toObject();
+    QCOMPARE(empty.value(QStringLiteral("base")).toString(), QStringLiteral("air"));
+    QCOMPARE(empty.value(QStringLiteral("dark")).toObject(), QJsonObject());
+    QCOMPARE(empty.value(QStringLiteral("light")).toObject(),
+             (QJsonObject{{QStringLiteral("shade"), 1}}));
+    QVERIFY(document.theme(true).custom.isEmpty());
+    QCOMPARE(document.theme(true).base, QStringLiteral("air"));
 }
 
 int main(int argc, char* argv[])

@@ -521,7 +521,7 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     setDragMode(QGraphicsView::NoDrag);
     setViewportUpdateMode(MinimalViewportUpdate);
     setContextMenuPolicy(Qt::CustomContextMenu);
-    setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::Bg));
+    setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::ChatGround));
 
     // The selection rect for multi-line selection
     selGraphItem = scene->addRect(0, 0, 0, 0, selectionRectColor.darker(120), selectionRectColor);
@@ -585,9 +585,10 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     });
 
     connect(&style, &Style::themeReload, this, &ChatWidget::reloadTheme);
-    // KHANDAQ (01.12.2026, #102): the log stands on the ground of the window, without a wallpaper.
+    // KHANDAQ (01.12.2026, #102): the log stands on the ground of a conversation (chat-ground, the
+    // ground a theme or Your colours set; task 16), without a wallpaper.
     connect(&AirStyle::instance(), &AirStyle::changed, this, [this]() {
-        setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::Bg));
+        setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::ChatGround));
         viewport()->update();
     });
 
@@ -1697,7 +1698,7 @@ void ChatWidget::fontChanged(const QFont& font)
 void ChatWidget::reloadTheme()
 {
     setStyleSheet(style.getStylesheet("chatArea/chatArea.css", settings));
-    setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::Bg));
+    setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::ChatGround));
     selectionRectColor = style.getColor(Style::ColorPalette::SelectText);
     selGraphItem->setBrush(QBrush(selectionRectColor));
     selGraphItem->setPen(QPen(selectionRectColor.darker(120)));

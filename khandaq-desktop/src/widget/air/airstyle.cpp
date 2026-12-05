@@ -143,7 +143,47 @@ bool AirStyle::reducedMotion() const
 
 QColor AirStyle::color(AirTokens::Color role) const
 {
+    if (drawing) {
+        return QColor::fromRgba((*drawing)[static_cast<size_t>(role)]);
+    }
+    if (customInForce) {
+        return QColor::fromRgba((*customInForce)[static_cast<size_t>(role)]);
+    }
     return paletteColor(theme, dark, blackSide, role);
+}
+
+AirStyle::Drawing::Drawing(const Air::Derive::Palette* palette)
+    : before{instance().drawing}
+{
+    instance().drawing = palette;
+}
+
+AirStyle::Drawing::~Drawing()
+{
+    instance().drawing = before;
+}
+
+bool AirStyle::paletteCustom() const
+{
+    return customInForce != nullptr;
+}
+
+const Air::Derive::Palette* AirStyle::deriveCustom()
+{
+    if (!custom) {
+        return nullptr;
+    }
+    using AirTokens::Side;
+    const Side side = !dark ? Side::Light : blackSide ? Side::Black : Side::Dark;
+    const Air::Derive::Colours& colours = side == Side::Light ? customLight : customDark;
+    Derived& made = derived[static_cast<int>(side)];
+    if (!made.made || made.base != theme || made.colours != colours) {
+        made.palette = Air::Derive::customColours(theme, colours, side);
+        made.base = theme;
+        made.colours = colours;
+        made.made = true;
+    }
+    return &made.palette;
 }
 
 QColor AirStyle::paletteColor(AirTokens::Theme theme, bool dark, bool black, AirTokens::Color role)
@@ -156,11 +196,14 @@ QColor AirStyle::paletteColor(AirTokens::Theme theme, bool dark, bool black, Air
 
 void AirStyle::setPalette(AirTokens::Theme theme_, bool black)
 {
-    if (theme_ == theme && black == blackSide) {
+    if (theme_ == theme && black == blackSide && !custom) {
         return;
     }
     theme = theme_;
     blackSide = black;
+    // An authored palette: a person's colours are not drawn until the profile's theme says so again.
+    custom = false;
+    customInForce = nullptr;
     iconCache.clear();
     if (applied) {
         applyApplicationPalette();
@@ -479,7 +522,14 @@ void AirStyle::apply(bool animate)
     const AirTokens::Theme nextTheme =
         previewing ? previewed : themeOf(settings->getAppearanceBase());
     const bool nextBlack = settings->getBlackBackground();
-    if (applied && nextDark == dark && nextTheme == theme && nextBlack == blackSide) {
+    // KHANDAQ (task 16, stage 2b, part 3): the person's colours over their base, unless a theme is previewed.
+    const bool nextCustom = !previewing && settings->getAppearanceTheme() == QLatin1String("custom");
+    const AppearanceDocument::Colours stored =
+        nextCustom ? settings->getAppearanceColours() : AppearanceDocument::Colours();
+    const Air::Derive::Colours nextLight = Air::Derive::coloursOf(stored.light);
+    const Air::Derive::Colours nextDarkColours = Air::Derive::coloursOf(stored.dark);
+    if (applied && nextDark == dark && nextTheme == theme && nextBlack == blackSide
+        && nextCustom == custom && nextLight == customLight && nextDarkColours == customDark) {
         return;
     }
 
@@ -491,6 +541,10 @@ void AirStyle::apply(bool animate)
     dark = nextDark;
     theme = nextTheme;
     blackSide = nextBlack;
+    custom = nextCustom;
+    customLight = nextLight;
+    customDark = nextDarkColours;
+    customInForce = deriveCustom();
     applied = true;
     iconCache.clear();
     applyApplicationPalette();

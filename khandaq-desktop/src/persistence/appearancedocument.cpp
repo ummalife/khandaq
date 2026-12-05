@@ -45,6 +45,8 @@ const QLatin1String themeKey{"theme"};
 const QLatin1String blackKey{"black"};
 const QLatin1String customKey{"custom"};
 const QLatin1String baseKey{"base"};
+const QLatin1String lightKey{"light"};
+const QLatin1String darkKey{"dark"};
 /**
  * Every key of the document this version reads: Restore leaves only the others (design/DESIGN.md,
  * "Themes on the clients").
@@ -314,6 +316,61 @@ void AppearanceDocument::setBlack(bool black)
     if (!object.contains(blackKey) || this->black() != black) {
         object.insert(blackKey, black);
     }
+}
+
+bool AppearanceDocument::Colours::operator==(const Colours& other) const
+{
+    return base == other.base && light == other.light && dark == other.dark;
+}
+
+bool AppearanceDocument::Colours::operator!=(const Colours& other) const
+{
+    return !(*this == other);
+}
+
+AppearanceDocument::Colours AppearanceDocument::colours() const
+{
+    const QJsonObject custom = object.value(customKey).toObject();
+    Colours out;
+    out.base = authoredOrAir(custom.value(baseKey));
+    for (const bool light : {true, false}) {
+        const QJsonValue side = custom.value(light ? lightKey : darkKey);
+        const QJsonObject seeds = side.isObject() ? side.toObject() : custom;
+        QMap<QString, QString>& into = light ? out.light : out.dark;
+        for (const char* const seed : customSeeds) {
+            const QJsonValue value = seeds.value(QLatin1String(seed));
+            if (value.isString() && isColour(value.toString())) {
+                into.insert(QLatin1String(seed), value.toString().toLower());
+            }
+        }
+    }
+    return out;
+}
+
+void AppearanceDocument::setColours(const Colours& colours)
+{
+    QJsonObject custom = object.value(customKey).toObject();
+    // The seeds at the top held for both sides; both sides are written now.
+    for (const char* const seed : customSeeds) {
+        custom.remove(QLatin1String(seed));
+    }
+    custom.insert(baseKey, authoredOrAir(QJsonValue(colours.base)));
+    for (const bool light : {true, false}) {
+        const QLatin1String key = light ? lightKey : darkKey;
+        QJsonObject side = custom.value(key).toObject();
+        const QMap<QString, QString>& chosen = light ? colours.light : colours.dark;
+        for (const char* const seed : customSeeds) {
+            const QString value = chosen.value(QLatin1String(seed));
+            if (isColour(value)) {
+                side.insert(QLatin1String(seed), value.toLower());
+            } else {
+                side.remove(QLatin1String(seed));
+            }
+        }
+        custom.insert(key, side);
+    }
+    object.insert(customKey, custom);
+    object.insert(themeKey, QString(customTheme));
 }
 
 AppearanceDocument AppearanceDocument::restored() const

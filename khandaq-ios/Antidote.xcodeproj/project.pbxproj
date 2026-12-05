@@ -213,6 +213,7 @@
 		B2BKTS020412000000000001 /* KQTypeScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BKTS010412000000000001 /* KQTypeScale.swift */; };
 		B2BKTS060412000000000001 /* AirTypeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BKTS050412000000000001 /* AirTypeSettings.swift */; };
 		B2BKTS040412000000000001 /* KQTypeScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BKTS030412000000000001 /* KQTypeScaleTests.swift */; };
+		B2BKPL020512000000000001 /* KQPaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BKPL010512000000000001 /* KQPaletteTests.swift */; };
 		B2BRDN020412000000000001 /* AirRowDensityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BRDN010412000000000001 /* AirRowDensityTests.swift */; };
 		B2BTBS020412000000000001 /* TestBundleStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BTBS010412000000000001 /* TestBundleStart.swift */; };
 		1173F07A1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
@@ -917,6 +918,7 @@
 		B2BKTS010412000000000001 /* KQTypeScale.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQTypeScale.swift; sourceTree = "<group>"; };
 		B2BKTS050412000000000001 /* AirTypeSettings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTypeSettings.swift; sourceTree = "<group>"; };
 		B2BKTS030412000000000001 /* KQTypeScaleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQTypeScaleTests.swift; sourceTree = "<group>"; };
+		B2BKPL010512000000000001 /* KQPaletteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQPaletteTests.swift; sourceTree = "<group>"; };
 		B2BRDN010412000000000001 /* AirRowDensityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirRowDensityTests.swift; sourceTree = "<group>"; };
 		B2BTBS010412000000000001 /* TestBundleStart.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TestBundleStart.swift; sourceTree = "<group>"; };
 		1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "dark-theme.yaml"; sourceTree = "<group>"; };
@@ -1405,6 +1407,7 @@
 				B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */,
 				B2BAPP030312000000000001 /* AppearanceProfileTests.swift */,
 				B2BKTS030412000000000001 /* KQTypeScaleTests.swift */,
+				B2BKPL010512000000000001 /* KQPaletteTests.swift */,
 				B2BRDN010412000000000001 /* AirRowDensityTests.swift */,
 				B2BTBS010412000000000001 /* TestBundleStart.swift */,
 				KQUPD00000000000000F0009 /* UpdateVectorsTests.swift */,
@@ -3044,6 +3047,7 @@
 				B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */,
 				B2BAPP040312000000000001 /* AppearanceProfileTests.swift in Sources */,
 				B2BKTS040412000000000001 /* KQTypeScaleTests.swift in Sources */,
+				B2BKPL020512000000000001 /* KQPaletteTests.swift in Sources */,
 				B2BRDN020412000000000001 /* AirRowDensityTests.swift in Sources */,
 				B2BTBS020412000000000001 /* TestBundleStart.swift in Sources */,
 				KQUPD00000000000000B0009 /* UpdateVectorsTests.swift in Sources */,

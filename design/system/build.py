@@ -530,6 +530,82 @@ def swift_list(values):
     return "[" + ", ".join(swift_string(value) for value in values) + "]"
 
 
+def ios_palette_lines(tokens):
+    """KQColorRole and KQPalette (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): every colour role of
+    every authored theme on each side, derived by tools/appearance/derive.py, and the palette in force."""
+    derive, model = appearance_model(tokens)
+    roles = list(model.base["light"])
+    themes = model.theme_ids()
+    out = [
+        "/// Every colour role of a palette, in the order of its tables: the colours of tokens.json, then the roles",
+        "/// derive.py adds (accent, chat-ground).",
+        "enum KQColorRole: Int, CaseIterable {",
+    ]
+    out += [f"    case {swift_name(name)}" for name in roles]
+    out += [
+        "",
+        "    /// The role's name in tokens.json.",
+        "    var token: String {",
+        "        return KQColorRole.tokens[rawValue]",
+        "    }",
+        "",
+        f"    private static let tokens = {swift_list(roles)}",
+        "}",
+        "",
+        "/// KHANDAQ (task 16, stage 2b): the colours the screens are drawn in, a theme's light side and its dark side,",
+        "/// which is black when the profile asks for it (design/DESIGN.md, \"Themes on the clients\"). KQColor looks every",
+        "/// role up in the palette in force each time a view resolves it: the traits give light or dark, the palette gives",
+        "/// the rest. The tables of the authored themes are derived from tokens.json by tools/appearance/derive.py.",
+        "struct KQPalette: Equatable {",
+        "    /// The authored themes, in the order of tokens.json.",
+        f"    static let themes = {swift_list(themes)}",
+        "    /// The sides of a theme.",
+        f"    static let sides = {swift_list(derive.VARIANTS)}",
+        "",
+        "    /// The palette in force: Air in the mode of the traits until a profile's theme comes in. Set on the main",
+        "    /// thread only, before the screens that draw in it are made.",
+        "    static var current = KQPalette(theme: \"air\", black: false)",
+        "",
+        "    let theme: String",
+        "    let black: Bool",
+        "    let light: [UInt32]",
+        "    let dark: [UInt32]",
+        "",
+        "    /// An authored theme, its dark side black or not; a theme not known here draws as Air.",
+        "    init(theme: String, black: Bool) {",
+        "        let known = KQPalette.themes.contains(theme) ? theme : \"air\"",
+        "        self.theme = known",
+        "        self.black = black",
+        "        light = KQPalette.table(theme: known, side: \"light\") ?? KQPalette.airLight",
+        "        dark = KQPalette.table(theme: known, side: black ? \"black\" : \"dark\") ?? KQPalette.airDark",
+        "    }",
+        "",
+        "    /// A role on the dark side or the light one, as #RRGGBBAA.",
+        "    func value(_ role: KQColorRole, dark isDark: Bool) -> UInt32 {",
+        "        return (isDark ? dark : light)[role.rawValue]",
+        "    }",
+        "",
+        "    /// Every role of an authored theme on a side (light, dark or black), in the order of KQColorRole; nil for a",
+        "    /// theme or a side not known here.",
+        "    static func table(theme: String, side: String) -> [UInt32]? {",
+        "        switch (theme, side) {",
+    ]
+    tables = []
+    for theme_id in themes:
+        for variant in derive.VARIANTS:
+            palette, _, _ = model.theme_palette(theme_id, variant)
+            name = swift_name(f"{theme_id}-{variant}")
+            out.append(f'            case ("{theme_id}", "{variant}"): return {name}')
+            tables.append((name, theme_id, variant, palette))
+    out += ["            default: return nil", "        }", "    }"]
+    for name, theme_id, variant, palette in tables:
+        out += ["", f"    /// {theme_id}, {variant}.", f"    private static let {name}: [UInt32] = ["]
+        out += [f"        {ios_hex(palette[role])}, // {role}" for role in roles]
+        out.append("    ]")
+    out += ["}", ""]
+    return out
+
+
 def ios_swift(tokens, faces):
     colors = tokens["color"]
     cascade = tokens["cascade"]
@@ -546,14 +622,24 @@ def ios_swift(tokens, faces):
         "",
         "enum KQColor {",
     ]
-    for name, spec in colors.items():
+    roles = {**colors, **tokens["derive"]["roles"]}
+    for name, spec in roles.items():
         out.append(f"    /// {spec.get('use', name)}")
-        out.append(f"    static let {swift_name(name)} = dynamic(light: {ios_hex(spec['light'])}, dark: {ios_hex(spec['dark'])})")
+        out.append(f"    static let {swift_name(name)} = dynamic(.{swift_name(name)})")
     out += [
         "",
-        "    static func dynamic(light: UInt32, dark: UInt32) -> UIColor {",
+        "    /// Every colour above by its name in tokens.json, for the tests.",
+        "    static let all: [(token: String, color: UIColor)] = [",
+    ]
+    out += [f"        ({swift_string(name)}, {swift_name(name)})," for name in roles]
+    out += [
+        "    ]",
+        "",
+        "    /// A role of the palette in force (KQPalette.current) on the side the traits ask for, looked up each time a",
+        "    /// view resolves it.",
+        "    static func dynamic(_ role: KQColorRole) -> UIColor {",
         "        return UIColor { traits in",
-        "            return rgba(traits.userInterfaceStyle == .dark ? dark : light)",
+        "            return rgba(KQPalette.current.value(role, dark: traits.userInterfaceStyle == .dark))",
         "        }",
         "    }",
         "",
@@ -565,6 +651,9 @@ def ios_swift(tokens, faces):
         "    }",
         "}",
         "",
+    ]
+    out += ios_palette_lines(tokens)
+    out += [
         "enum KQSpace {",
     ]
     out += [f"    static let x{value}: CGFloat = {value}" for value in tokens["space"]]

@@ -15,7 +15,9 @@ with the system light or dark (the theme, its base, the side and the person's co
 key (exactly); "gradients" the two stops of every authored palette and "inks" the ink of a pattern with its alpha and
 the samples it shows, each colour within "tolerance"; "fit" what the fit of one side draws, what it moved (exactly)
 and its warnings; "fit_both" the same for what Apply writes, the light side and the night side fitted at once. In
-both, "stored" is the entry as the document holds it and "background" what is drawn (and written) after the fit. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
+both, "stored" is the entry as the document holds it and "background" what is drawn (and written) after the fit.
+"carry" (exactly): from what the screen shows (after the fit, or Set back), what it carries and the entry each tile
+then shows. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
 import json
@@ -302,6 +304,28 @@ def background_vectors(model):
         seeds = {"light": dict(model.tokens["themes"][theme]["light"]), night: dict(model.tokens["themes"][theme]["dark"])}
         both.append({"theme": theme, "night": night, "stored": stored, "photo_samples": samples,
                      **derive.fit_both(model, sides, derive.read_background(model, stored), samples, seeds)})
+    carry = []
+    contrast = {"light": palettes["contrast-light"], "dark": palettes["contrast-dark"]}
+    fitted = derive.fit_both(model, contrast, derive.read_background(
+        model, {"kind": "pattern", "pattern": "honeycomb", "intensity": 1, "brightness": 0.2}))["background"]
+    person = derive.read_background(model, {"kind": "pattern", "pattern": "honeycomb", "intensity": 1,
+                                            "brightness": 0.2})
+    starts = [
+        ("the fit moved the brightness", {}, fitted),
+        ("what the sliders show wins over what was carried", {"brightness": 0.1, "intensity": 0.7, "scale": 0.8},
+         fitted),
+        ("Set back", {}, person),
+        ("a gradient before, nothing else", {}, {"kind": "gradient", "gradient": "radial", "brightness": -0.1}),
+        ("none: what was carried stays", {"brightness": -0.06, "intensity": 0.3, "scale": 1.25}, {"kind": "none"}),
+        ("nothing yet", {}, {"kind": "none"}),
+    ]
+    taps = [("none", None, None), ("gradient", "linear", None), ("gradient", "radial", None),
+            ("pattern", None, "khatam"), ("pattern", None, "aurora")]
+    for name, before, shown in starts:
+        carried = derive.carry_settings(before, shown)
+        carry.append({"case": name, "carried_before": before, "shown": shown, "carried": carried,
+                      "tiles": [derive.tile_entry(model, carried, kind, gradient, pattern)
+                                for kind, gradient, pattern in taps]})
     return {
         "documents": [{"document": document, "chat": chat, "background": derive.resolve_background(model, document,
                                                                                                     chat)}
@@ -310,6 +334,7 @@ def background_vectors(model):
         "inks": inks,
         "fit": fits,
         "fit_both": both,
+        "carry": carry,
     }
 
 

@@ -882,6 +882,35 @@ def fit_both(model, palettes, background, photo_samples=None, seeds=None):
     return {"background": drawn, "moved": moved, "warnings": warnings}
 
 
+def carry_settings(carried, shown):
+    """What the screen carries to the next tile (DESIGN.md "Chat backgrounds", Settings): the settings as the sliders
+    show them (fitted, or the person's after Set back), the brightness of a gradient or a pattern, the intensity and
+    the scale of a pattern; what a kind has not is kept from before."""
+    out = dict(carried)
+    kind = shown.get("kind")
+    if kind in ("gradient", "pattern"):
+        out["brightness"] = shown["brightness"]
+    if kind == "pattern":
+        out["intensity"] = shown["intensity"]
+        out["scale"] = shown["scale"]
+    return out
+
+
+def tile_entry(model, carried, kind, gradient=None, pattern=None):
+    """The entry a tile shows and a tap chooses: its kind with the carried settings, the defaults for any not carried
+    yet."""
+    defaults = model.tokens["backgrounds"]["defaults"]
+    if kind == "gradient":
+        return {"kind": "gradient", "gradient": gradient or "linear",
+                "brightness": carried.get("brightness", defaults["brightness"])}
+    if kind == "pattern":
+        return {"kind": "pattern", "pattern": pattern,
+                "intensity": carried.get("intensity", defaults["intensity"]),
+                "scale": carried.get("scale", defaults["scale"]),
+                "brightness": carried.get("brightness", defaults["brightness"])}
+    return {"kind": "none"}
+
+
 def authored(model):
     """{theme-variant: (palette, notes, failures, separation failures)} for every authored theme."""
     out = {}

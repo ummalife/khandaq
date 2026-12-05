@@ -2644,7 +2644,9 @@ on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entr
   the picker; with a photo chosen, its tile shows it and Choose another photo comes under the controls);
 - between tiles the settings carry over: the brightness across the gradients and the patterns, the intensity and
   the scale across the patterns (a person who dimmed one pattern finds the next one dim, and every tile shows them);
-  a tile starts at the defaults only when nothing was set before it;
+  a tile starts at the defaults only when nothing was set before it. Tiles carry and draw the values the sliders
+  show: the fitted ones, or the person's after Set back (`derive.carry_settings` and `derive.tile_entry`, vectors
+  `backgrounds.carry`);
 - the settings of the one chosen: a pattern Intensity, Scale and Brightness; a gradient Brightness; a photo Dim (of
   the side in force) and, before Apply, Blur; a solid colour (for a chat) the ground swatches of Your colours,
   Other colour and Brightness. A slider moves by the steps of `backgrounds.steps`, which are those of the fit

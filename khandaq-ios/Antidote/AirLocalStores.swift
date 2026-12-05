@@ -305,11 +305,18 @@ final class AirLocalStore {
         var chats: [String: ChatMarks]?
         /// The old switches were turned into muted_until (convertOldMutes).
         var mutesConverted: Bool?
+        /// KHANDAQ (task 14, part 2): the BEGINs of v2 that named a notice for old members, hashed, oldest first.
+        var noticeBegins: [String]?
     }
 
     private var contacts: [String: Contact] = [:]
     private var chats: [String: ChatMarks] = [:]
     private var mutesConverted = false
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the BEGINs of v2 that named a notice, by
+    /// LargeFileNotices.key, hashed, the newest noticeBeginLimit: a notice history sync brings after a restart is hidden
+    /// too.
+    static let noticeBeginLimit = 512
+    private var noticeBegins: [String] = []
     private var community = CommunityMarks()
     private var secrets = Secrets()
     private var keyId: String?
@@ -343,6 +350,7 @@ final class AirLocalStore {
         contacts = [:]
         chats = [:]
         mutesConverted = false
+        noticeBegins = []
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -362,6 +370,7 @@ final class AirLocalStore {
         contacts = [:]
         chats = [:]
         mutesConverted = false
+        noticeBegins = []
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -395,6 +404,24 @@ final class AirLocalStore {
     static func hashedKey(_ publicKey: String) -> String {
         // KHANDAQ (push sounds, 30.11.2026): the push extension files the chats of its record by the same hash.
         return PushNotifyRecord.key(of: publicKey)
+    }
+
+    // MARK: The notices for old members (KHANDAQ task 14, part 2)
+
+    func hasNoticeBegin(_ key: String) -> Bool {
+        return noticeBegins.contains(AirLocalStore.hashedKey(key))
+    }
+
+    func markNoticeBegin(_ key: String) {
+        let hashed = AirLocalStore.hashedKey(key)
+        guard !noticeBegins.contains(hashed) else {
+            return
+        }
+        noticeBegins.append(hashed)
+        if noticeBegins.count > AirLocalStore.noticeBeginLimit {
+            noticeBegins.removeFirst(noticeBegins.count - AirLocalStore.noticeBeginLimit)
+        }
+        save()
     }
 
     // MARK: Marks from the dossier
@@ -901,6 +928,7 @@ final class AirLocalStore {
         contacts = file.contacts
         chats = file.chats ?? [:]
         mutesConverted = file.mutesConverted ?? false
+        noticeBegins = Array((file.noticeBegins ?? []).suffix(AirLocalStore.noticeBeginLimit))
         community = file.community ?? CommunityMarks()
         keyId = file.keyId
         guard let sealed = file.sealed else {
@@ -951,7 +979,8 @@ final class AirLocalStore {
         var file = FileContents(version: 2, contacts: contacts, keyId: keyId, sealed: nil,
                                 community: community.isEmpty ? nil : community,
                                 chats: chats.isEmpty ? nil : chats,
-                                mutesConverted: mutesConverted ? true : nil)
+                                mutesConverted: mutesConverted ? true : nil,
+                                noticeBegins: noticeBegins.isEmpty ? nil : noticeBegins)
         let secretsSnapshot = secrets
         let keep = unreadableSealed
         let sealing = self.sealing

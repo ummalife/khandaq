@@ -18,6 +18,15 @@ FOUNDATION_EXPORT const uint8_t kOCTLargeFileVersionV1;
 FOUNDATION_EXPORT const uint8_t kOCTLargeFileVersionV2;
 FOUNDATION_EXPORT const NSUInteger kOCTLargeFileBeginV2Length;
 FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNoticeHashLength;
+/// How long a text that reads like a notice waits for its BEGIN (section 3).
+FOUNDATION_EXPORT const int64_t kOCTLargeFileNoticeHoldMs;
+
+/// What becomes of a member's text that may be the notice for old members of a file of v2 (largeFileNoticeFate).
+typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
+    OCTLargeFileNoticeFateShow = 0,
+    OCTLargeFileNoticeFateHide = 1,
+    OCTLargeFileNoticeFateHold = 2,
+};
 
 /// What a BEGIN of v2 says of its file.
 @interface OCTLargeFileBeginV2 : NSObject
@@ -57,6 +66,12 @@ FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNoticeHashLength;
                   fileSha256:(NSData *)fileSha256
                   noticeHash:(NSData *)noticeHash
                        flags:(uint32_t)flags NS_SWIFT_NAME(beginV2(msgId:name:size:fileSha256:noticeHash:flags:));
+
+/**
+ * KHANDAQ (task 14, part 2): the SHA-256 of the file at `path`, read 4 MiB at a time, never whole in memory; nil when it
+ * cannot be read. Off the main thread.
+ */
++ (nullable NSData *)sha256OfFileAtPath:(NSString *)path NS_SWIFT_NAME(sha256(path:));
 
 /**
  * What a BEGIN of v2 says; nil for any other packet, and for one whose size is 0 or over the cap, or whose chunk size or

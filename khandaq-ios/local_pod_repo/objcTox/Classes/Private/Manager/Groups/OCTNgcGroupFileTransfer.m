@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNgcGroupFileTransfer.h"
+#import "OCTLargeFileRules.h"
 #import "OCTTox+Private.h"
 #import "OCTFileTools.h"
 #import "OCTLogging.h"
@@ -120,6 +121,12 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, assign) int nackRounds;
 // KHANDAQ (0.2.56): the requests for missing chunks this assembly sent. Each one goes to the whole group.
 @property (nonatomic, assign) int nackRequestsSent;
+// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the version of its packets, 2 for a file over 200 MiB; for
+// v2 the SHA-256 of the whole file its BEGIN named (empty while none came, for one a tap fetches); and whether its
+// chunks all came and the whole is read for that hash, off sendQueue: nothing more of it is taken meanwhile.
+@property (nonatomic, assign) uint8_t version;
+@property (nonatomic, copy) NSData *fileSha256;
+@property (nonatomic, assign) BOOL checking;
 @end
 
 @implementation OCTNgcIncomingAssembly
@@ -325,6 +332,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 // ask for again, at the same pace. On sendQueue a paced file held up every packet that came for seconds.
 @property (nonatomic, strong) dispatch_queue_t uploadQueue;
 @property (nonatomic, strong) dispatch_queue_t resendQueue;
+// KHANDAQ (task 14, part 2): the reads of a whole file of v2 for its hash, one at a time, off sendQueue.
+@property (nonatomic, strong) dispatch_queue_t checkQueue;
 // KHANDAQ (0.2.57): the whole files members ask for, each to its member alone, one at a time, at the same pace. Apart
 // from resendQueue, so a big file for one member never holds up the chunks the others ask for.
 @property (nonatomic, strong) dispatch_queue_t wholeFileQueue;
@@ -371,6 +380,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     _sendQueue = dispatch_queue_create("ngc-group-file-send", DISPATCH_QUEUE_SERIAL);
     _uploadQueue = dispatch_queue_create("ngc-group-file-upload", DISPATCH_QUEUE_SERIAL);
     _resendQueue = dispatch_queue_create("ngc-group-file-resend", DISPATCH_QUEUE_SERIAL);
+    _checkQueue = dispatch_queue_create("ngc-group-file-check", DISPATCH_QUEUE_SERIAL);
     _wholeFileQueue = dispatch_queue_create("ngc-group-file-whole", DISPATCH_QUEUE_SERIAL);
     _uploadPace = [[OCTNgcUploadPace alloc] initWithBytesPerSecond:kOCTNgcUploadBytesPerSecond burstMs:kOCTNgcUploadBurstMs];
     _relayPace = [[OCTNgcUploadPace alloc] initWithBytesPerSecond:kOCTNgcRelayedUploadBytesPerSecond
@@ -540,11 +550,26 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
-    if (bytes[6] != 0x01) {
+    const uint8_t pkt = bytes[7];
+
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file over 200 MiB comes as v2, its BEGIN and its
+    // chunks; a REQUEST of v2 asks a sender of v2, which this build is not yet.
+    const BOOL v2 = bytes[6] == kOCTLargeFileVersionV2 && (pkt == kOCTNgcPktFileBegin || pkt == kOCTNgcPktFileChunk);
+    if (bytes[6] != kOCTLargeFileVersionV1 && ! v2) {
         return;
     }
-
-    const uint8_t pkt = bytes[7];
+    // The notice for old members a BEGIN of v2 names is told here, on the main thread, whether its file is taken or
+    // not: the text is hidden where the BEGIN came (docs/LARGE-FILES.md section 3).
+    if (v2 && pkt == kOCTNgcPktFileBegin) {
+        OCTLargeFileBeginV2 *begin = [OCTLargeFileRules parseBeginV2:data];
+        if (! begin || begin.sizeBytes <= kOCTLargeFileV1GroupCapBytes) {
+            return;
+        }
+        void (^named)(uint32_t, NSString *, NSData *) = self.noticeNamedBlock;
+        if (named && peerPublicKeyHex.length > 0) {
+            named(groupNumber, peerPublicKeyHex, begin.noticeHash);
+        }
+    }
 
     // KHANDAQ (0.2.56): the directory block reads the Realm (it looks the group's chat up), and the Realm
     // lives on the main thread, the thread of this callback. It ran on sendQueue with the handlers below
@@ -1090,6 +1115,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
         if (coming) {
             repeated = [NSString stringWithFormat:@"while it comes (%d of %d chunks)", coming.receivedCount, coming.totalChunks];
+            // KHANDAQ (task 14, part 2): a file of v2 a tap fetched takes its hash from the BEGIN its sender leads it
+            // with.
+            if (coming.version == kOCTLargeFileVersionV2 && coming.fileSha256.length == 0) {
+                OCTLargeFileBeginV2 *begin = [OCTLargeFileRules parseBeginV2:data];
+                if (begin && begin.sizeBytes == coming.totalSize) {
+                    coming.fileSha256 = begin.fileSha256;
+                }
+            }
         }
         else if ([self isAssemblyKeyCompletedLately:assemblyKey atMs:self.nowMsBlock()]) {
             repeated = @"complete here already";
@@ -1105,6 +1138,32 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     uint64_t totalSize = [self readU64BEFromData:data offset:299];
     uint32_t chunkPayload = [self readU32BEFromData:data offset:307];
     uint32_t totalChunks = [self readU32BEFromData:data offset:311];
+
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a BEGIN of v2, of a file over 200 MiB up to the cap,
+    // whose chunks match its size (OCTLargeFileRules), with the hash of the whole file.
+    const uint8_t version = ((const uint8_t *)data.bytes)[6];
+    if (version == kOCTLargeFileVersionV2) {
+        OCTLargeFileBeginV2 *begin = [OCTLargeFileRules parseBeginV2:data];
+        if (! begin || begin.sizeBytes <= kOCTLargeFileV1GroupCapBytes) {
+            return;
+        }
+        [self openAssemblyWithGroupNumber:groupNumber
+                                   peerId:peerId
+                         peerPublicKeyHex:peerPublicKeyHex
+                                    msgId:msgId
+                                 msgIdHex:msgIdHex
+                              assemblyKey:assemblyKey
+                                 fileName:fileName
+                                totalSize:begin.sizeBytes
+                             chunkPayload:kOCTLargeFileChunkPayload
+                              totalChunks:begin.chunks
+                                  version:kOCTLargeFileVersionV2
+                               fileSha256:begin.fileSha256
+                                directory:directory
+                               namesInUse:namesInUse
+                                offeredAt:offeredAt];
+        return;
+    }
 
     if (totalSize < 1 || totalSize > kOCTNgcMaxFileTransferBytes || totalChunks < 1 ||
         chunkPayload < 1 || chunkPayload > kOCTNgcChunkPayloadMax) {
@@ -1135,6 +1194,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                             totalSize:totalSize
                          chunkPayload:chunkPayload
                           totalChunks:totalChunks
+                              version:kOCTLargeFileVersionV1
+                           fileSha256:nil
                             directory:directory
                            namesInUse:namesInUse
                             offeredAt:offeredAt];
@@ -1155,6 +1216,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                        totalSize:(uint64_t)totalSize
                                                     chunkPayload:(uint32_t)chunkPayload
                                                      totalChunks:(uint32_t)totalChunks
+                                                         version:(uint8_t)version
+                                                      fileSha256:(nullable NSData *)fileSha256
                                                        directory:(NSString *)directory
                                                       namesInUse:(NSSet<NSString *> *)namesInUse
                                                        offeredAt:(NSTimeInterval)offeredAt
@@ -1207,6 +1270,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     assembly.totalSize = totalSize;
     assembly.totalChunks = (int)totalChunks;
     assembly.chunkPayload = (int)chunkPayload;
+    assembly.version = version;
+    assembly.fileSha256 = fileSha256 ?: [NSData data];
     assembly.msgId = [msgId mutableCopy];
     assembly.groupNumber = groupNumber;
     // KHANDAQ (audit F-5): bind the assembly to the peer that opened it.
@@ -1304,7 +1369,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 {
     NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
 
-    if (msgId.length != 32 || fileSize < 1 || fileSize > kOCTNgcMaxFileTransferBytes
+    // KHANDAQ (task 14, part 2): up to the cap; a file over 200 MiB is one of v2, asked for and taken in v2.
+    if (msgId.length != 32 || fileSize < 1 || ! [OCTLargeFileRules withinCap:fileSize]
         || senderPublicKeyHex.length == 0) {
         OCTLogWarn(@"NGC group file %@: not fetched (size %llu)", OCTNgcShortMsgId(msgIdHex), fileSize);
         return;
@@ -1338,6 +1404,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                              totalSize:fileSize
                                           chunkPayload:chunkPayload
                                            totalChunks:totalChunks
+                                               version:(fileSize > kOCTLargeFileV1GroupCapBytes ? kOCTLargeFileVersionV2
+                                                                                               : kOCTLargeFileVersionV1)
+                                            fileSha256:nil
                                              directory:directory
                                             namesInUse:namesInUse
                                              offeredAt:0];
@@ -1365,7 +1434,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     NSMutableData *packet = [NSMutableData data];
-    [self appendMagicToData:packet];
+    [self appendMagicToData:packet version:assembly.version];
     [packet appendBytes:&(uint8_t){kOCTNgcPktFileRequest} length:1];
     [self appendMsgId:assembly.msgId toData:packet];
     [self appendU32BE:0 toData:packet];
@@ -1501,6 +1570,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (! [self isChunkFromOriginPeerId:peerId peerPublicKeyHex:peerPublicKeyHex assembly:assembly]) {
         return;
     }
+    // KHANDAQ (task 14, part 2): the chunks of a file of v2 are of v2, those of v1 of v1; and nothing more of a file
+    // whose whole is read for its hash.
+    if (((const uint8_t *)data.bytes)[6] != assembly.version || assembly.checking) {
+        return;
+    }
 
     uint32_t chunkIndex = [self readU32BEFromData:data offset:40];
     uint32_t chunkSize = [self readU32BEFromData:data offset:44];
@@ -1548,37 +1622,85 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
     }
 
-    if (assembly.receivedCount >= assembly.totalChunks) {
-        // KHANDAQ (0.2.57): the file takes its name now, and a file it ends under is never a partial one.
-        if (! [self moveCompleteAssemblyToItsName:assembly]) {
-            [self discardIncomingAssembly:assembly forKey:assemblyKey];
-            return;
-        }
-
-        [self stopNackTimerForAssembly:assembly];
-
-        @synchronized (self.assemblies) {
-            [self.assemblies removeObjectForKey:assemblyKey];
-            [self rememberCompletedAssemblyKey:assemblyKey atMs:self.nowMsBlock()];
-        }
-
-        @synchronized (self.orphanChunks) {
-            [self.orphanChunks removeObjectForKey:assemblyKey];
-        }
-
-        NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
-        NSString *displayName = assembly.displayFilename.length > 0 ? assembly.displayFilename : assembly.filename;
-        // KHANDAQ (audit F-5): report the BEGIN opener, not whoever happened to deliver the last chunk
-        // — they are the same peer by the guard above, but the opener is what the row was stamped with.
-        [self reportIncomingFileWithGroupNumber:groupNumber
-                                         peerId:peerId
-                               peerPublicKeyHex:assembly.originPublicKeyHex
-                                       fileName:displayName
-                                       filePath:assembly.outPath
-                                       fileSize:assembly.totalSize
-                                       msgIdHex:msgIdHex
-                                      offeredAt:0];
+    if (assembly.receivedCount >= assembly.totalChunks && assembly.version == kOCTLargeFileVersionV2) {
+        [self checkCompleteAssemblyOfV2:assembly assemblyKey:assemblyKey groupNumber:groupNumber peerId:peerId];
+        return;
     }
+
+    if (assembly.receivedCount >= assembly.totalChunks) {
+        [self finishCompleteAssembly:assembly assemblyKey:assemblyKey groupNumber:groupNumber peerId:peerId];
+    }
+}
+
+/**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the whole of a file of v2 is read for its hash on a queue of
+ * its own, so the packets of other files go on meanwhile; that file, and only it, is finished then. One that is not the
+ * file its BEGIN named, or whose hash never came, is dropped, and Download again asks for it whole. On sendQueue.
+ */
+- (void)checkCompleteAssemblyOfV2:(OCTNgcIncomingAssembly *)assembly
+                      assemblyKey:(NSString *)assemblyKey
+                      groupNumber:(uint32_t)groupNumber
+                           peerId:(uint32_t)peerId
+{
+    assembly.checking = YES;
+    [self stopNackTimerForAssembly:assembly];
+    NSString *partialPath = assembly.partialPath;
+    NSData *expected = assembly.fileSha256;
+    dispatch_async(self.checkQueue, ^{
+        NSData *whole = [OCTLargeFileRules sha256OfFileAtPath:partialPath];
+        const BOOL same = expected.length == 32 && [whole isEqualToData:expected];
+        dispatch_async(self.sendQueue, ^{
+            @synchronized (self.assemblies) {
+                if (self.assemblies[assemblyKey] != assembly) {
+                    return;
+                }
+            }
+            if (! same) {
+                OCTLogWarn(@"NGC group file %@: the whole is not the file its BEGIN named; dropped",
+                           OCTNgcShortMsgId([OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length]));
+                [self discardIncomingAssembly:assembly forKey:assemblyKey];
+                return;
+            }
+            [self finishCompleteAssembly:assembly assemblyKey:assemblyKey groupNumber:groupNumber peerId:peerId];
+        });
+    });
+}
+
+/** The file whose chunks all came takes its name and is told. On sendQueue. */
+- (void)finishCompleteAssembly:(OCTNgcIncomingAssembly *)assembly
+                   assemblyKey:(NSString *)assemblyKey
+                   groupNumber:(uint32_t)groupNumber
+                        peerId:(uint32_t)peerId
+{
+    // KHANDAQ (0.2.57): the file takes its name now, and a file it ends under is never a partial one.
+    if (! [self moveCompleteAssemblyToItsName:assembly]) {
+        [self discardIncomingAssembly:assembly forKey:assemblyKey];
+        return;
+    }
+
+    [self stopNackTimerForAssembly:assembly];
+
+    @synchronized (self.assemblies) {
+        [self.assemblies removeObjectForKey:assemblyKey];
+        [self rememberCompletedAssemblyKey:assemblyKey atMs:self.nowMsBlock()];
+    }
+
+    @synchronized (self.orphanChunks) {
+        [self.orphanChunks removeObjectForKey:assemblyKey];
+    }
+
+    NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
+    NSString *displayName = assembly.displayFilename.length > 0 ? assembly.displayFilename : assembly.filename;
+    // KHANDAQ (audit F-5): report the BEGIN opener, not whoever happened to deliver the last chunk
+    // — they are the same peer by the guard above, but the opener is what the row was stamped with.
+    [self reportIncomingFileWithGroupNumber:groupNumber
+                                     peerId:peerId
+                           peerPublicKeyHex:assembly.originPublicKeyHex
+                                   fileName:displayName
+                                   filePath:assembly.outPath
+                                   fileSize:assembly.totalSize
+                                   msgIdHex:msgIdHex
+                                  offeredAt:0];
 }
 
 /**
@@ -1869,7 +1991,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     NSMutableData *packet = [NSMutableData data];
-    [self appendMagicToData:packet];
+    [self appendMagicToData:packet version:assembly.version];
     [packet appendBytes:&(uint8_t){kOCTNgcPktFileRequest} length:1];
     [self appendMsgId:assembly.msgId toData:packet];
     [self appendU32BE:count toData:packet];
@@ -2612,7 +2734,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 - (void)appendMagicToData:(NSMutableData *)data
 {
-    const uint8_t magic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01};
+    [self appendMagicToData:data version:kOCTLargeFileVersionV1];
+}
+
+/// KHANDAQ (task 14, part 2): the mark, and the version of the file the packet is of (2 for one over 200 MiB).
+- (void)appendMagicToData:(NSMutableData *)data version:(uint8_t)version
+{
+    const uint8_t magic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35, version == 0 ? kOCTLargeFileVersionV1 : version};
     [data appendBytes:magic length:sizeof(magic)];
 }
 

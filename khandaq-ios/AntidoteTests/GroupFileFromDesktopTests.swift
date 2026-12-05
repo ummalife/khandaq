@@ -280,6 +280,137 @@ final class GroupFileFromDesktopTests: XCTestCase {
         return out
     }
 
+    // MARK: - A file of v2 (KHANDAQ task 14, part 2, docs/LARGE-FILES.md section 3)
+
+    /// A file of a member over 200 MiB comes as v2: its BEGIN (02 12) names the hash of the whole file and that of its
+    /// notice for old members, which is told as it comes; its chunks (02 13) are taken for it alone, a chunk of v1 under its
+    /// id not; the whole is read for its hash off the main thread, and arrives when it is that file. The chunks are of
+    /// zeros, and the hash is that of a sparse file of its size.
+    func testAFileOfV2ArrivesCheckedByItsHashAndNamesItsNotice() throws {
+        let size = UInt64(LargeFileRules.v1GroupCapBytes) + 1
+        let sha = try Self.zerosSha256(size: size, in: incoming)
+        var named: [Data] = []
+        var arrivals: [Arrival] = []
+        var dropped = 0
+        // A test never stops the app it runs in: nothing is fulfilled once the wait is over.
+        var waiting = true
+        let arrived = expectation(description: "the file of v2 is complete")
+        let transfer = try Self.v2Transfer(directory: incoming.path, arrived: { arrival in
+            arrivals.append(arrival)
+            if waiting {
+                arrived.fulfill()
+            }
+        }, dropped: { dropped += 1 })
+        transfer.noticeNamedBlock = { _, _, hash in named.append(hash) }
+
+        let notice = OCTLargeFileRules.noticeHash(text: "\u{2068}course.mp4\u{2069} (209.7 MB): update Khandaq to get this file.")
+        let msgId = Data(repeating: 0x5A, count: 32)
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: OCTLargeFileRules.beginV2(msgId: msgId, name: "course.mp4", size: size,
+                                                                      fileSha256: sha, noticeHash: notice, flags: 0))
+        XCTAssertEqual(named, [notice])
+        // A chunk of v1 under its id, of other bytes: not taken.
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: Self.chunk(msgId: msgId, index: 0, size: size, version: 1, fill: 0xFF))
+        Self.feedChunksOfV2(to: transfer, msgId: msgId, size: size)
+        wait(for: [arrived], timeout: 60)
+        waiting = false
+
+        XCTAssertEqual(dropped, 0)
+        XCTAssertEqual(arrivals.map { $0.size }, [size])
+        if let arrival = arrivals.first {
+            XCTAssertEqual(arrival.name, "course.mp4")
+            XCTAssertEqual(OCTLargeFileRules.sha256(path: arrival.path), sha)
+        }
+    }
+
+    /// One whose whole is not the file its BEGIN named is dropped, and nothing of it is under a name.
+    func testAFileOfV2ThatIsNotWhatItsBeginNamedIsDropped() throws {
+        let size = UInt64(LargeFileRules.v1GroupCapBytes) + 1
+        var arrivals: [Arrival] = []
+        var waiting = true
+        let gone = expectation(description: "the file of v2 is dropped")
+        let transfer = try Self.v2Transfer(directory: incoming.path, arrived: { arrivals.append($0) },
+                                           dropped: {
+                                               if waiting {
+                                                   gone.fulfill()
+                                               }
+                                           })
+        let msgId = Data(repeating: 0x5B, count: 32)
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: OCTLargeFileRules.beginV2(msgId: msgId, name: "other.mp4", size: size,
+                                                                      fileSha256: Data(repeating: 1, count: 32),
+                                                                      noticeHash: Data(count: 8), flags: 0))
+        Self.feedChunksOfV2(to: transfer, msgId: msgId, size: size)
+        wait(for: [gone], timeout: 60)
+        waiting = false
+        XCTAssertTrue(arrivals.isEmpty)
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: incoming.path)) ?? []
+        XCTAssertFalse(left.contains { $0.contains("other") }, "\(left)")
+        // A BEGIN of v2 of a file of 200 MiB opens nothing: v2 is of a file over it.
+        var begun = 0
+        let other = try Self.v2Transfer(directory: incoming.path, begun: { begun += 1 }, arrived: { _ in }, dropped: {})
+        other.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: OCTLargeFileRules.beginV2(msgId: Data(repeating: 0x5C, count: 32),
+                                                                      name: "small.mp4",
+                                                                      size: UInt64(LargeFileRules.v1GroupCapBytes),
+                                                                      fileSha256: Data(count: 32),
+                                                                      noticeHash: Data(count: 8), flags: 0))
+        Self.drain(other)
+        XCTAssertEqual(begun, 0)
+    }
+
+    /// The transfer of a member's files into `directory`, telling what arrives and what is dropped.
+    private static func v2Transfer(directory: String, begun: (() -> Void)? = nil,
+                                   arrived: @escaping (Arrival) -> Void,
+                                   dropped: @escaping () -> Void) throws -> OCTNgcGroupFileTransfer {
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, _, _ in true },
+            incomingFilesDirectory: { _ in directory },
+            incomingBegin: { _, _, _, _, _, _, _, _ in begun?() },
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _ in
+                arrived(Arrival(name: fileName, path: filePath, size: fileSize, msgIdHex: msgIdHex, sender: sender))
+            },
+            transferProgressBlock: nil)
+        transfer.sendPrivatePacketBlock = { _, _, _, _ in true }
+        transfer.incomingDroppedBlock = { _, _, _ in dropped() }
+        return transfer
+    }
+
+    /// The SHA-256 of `size` zeros: that of a sparse file of the size.
+    private static func zerosSha256(size: UInt64, in folder: URL) throws -> Data {
+        let path = folder.appendingPathComponent("zeros-\(UUID().uuidString)").path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: nil))
+        let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        try handle.truncate(atOffset: size)
+        try handle.close()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        return try XCTUnwrap(OCTLargeFileRules.sha256(path: path))
+    }
+
+    /// A chunk of the file `msgId` of `size`, its bytes all `fill`, of `version`.
+    private static func chunk(msgId: Data, index: UInt32, size: UInt64, version: UInt8, fill: UInt8) -> Data {
+        let payload = UInt64(LargeFileRules.chunkPayload)
+        let length = UInt32(min(payload, size - UInt64(index) * payload))
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, version, 0x13])
+        packet.append(msgId)
+        packet.append(bigEndian(index))
+        packet.append(bigEndian(length))
+        packet.append(Data(repeating: fill, count: Int(length)))
+        return packet
+    }
+
+    /// Every chunk of v2 of the file, of zeros, as its sender sends them.
+    private static func feedChunksOfV2(to transfer: OCTNgcGroupFileTransfer, msgId: Data, size: UInt64) {
+        let count = UInt32(LargeFileRules.chunks(Int64(size)))
+        for index in 0..<count {
+            autoreleasepool {
+                transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: desktopKey,
+                                              data: chunk(msgId: msgId, index: index, size: size, version: 2, fill: 0))
+            }
+        }
+    }
+
     // MARK: - The caption of a member's photo
 
     /// KHANDAQ (inbox #77): Android (since #281) and the desktop (#323) send a photo with a caption as the photo's offer, its

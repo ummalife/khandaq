@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTChatBadgeRules.h"
+#import "OCTLargeFileRules.h"
 #import "OCTSubmanagerGroupsImpl.h"
 #import "OCTTox.h"
 #import "OCTTox+Private.h"
@@ -259,6 +260,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @synthesize dataSource = _dataSource;
 @synthesize delegate = _delegate;
 @synthesize groupFileComesByItself = _groupFileComesByItself;
+@synthesize largeFileNoticeNamed = _largeFileNoticeNamed;
+@synthesize largeFileNoticeFate = _largeFileNoticeFate;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -3770,6 +3773,23 @@ groupNumber:(OCTToxGroupNumber)groupNumber
      peerId:(uint32_t)peerId
   messageId:(uint32_t)messageId
 {
+    [self tox:tox groupMessage:message type:type groupNumber:groupNumber peerId:peerId messageId:messageId
+         held:NO textAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000)];
+}
+
+/**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's text, held: a text that reads like the notice for
+ * old members of a file whose BEGIN of v2 has not come waits noticeHoldMs for it (largeFileNoticeFate), and comes again
+ * here then with `held`, shown or hidden. Its alert waits with it.
+ */
+- (void)tox:(OCTTox *)tox groupMessage:(NSString *)message
+       type:(OCTToxMessageType)type
+groupNumber:(OCTToxGroupNumber)groupNumber
+     peerId:(uint32_t)peerId
+  messageId:(uint32_t)messageId
+       held:(BOOL)held
+   textAtMs:(int64_t)textAtMs
+{
     // KHANDAQ (QA live, F11): nothing of a group being left, here and in every group callback below.
     if ([self isGroupNumberBeingLeft:groupNumber]) {
         return;
@@ -3798,6 +3818,25 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
+
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice for old members of a member's file of v2 is
+    // hidden where its BEGIN came, and one whose BEGIN has not come yet is held for it.
+    NSInteger (^fate)(OCTChat *, NSString *, NSString *, int64_t, BOOL, BOOL) = self.largeFileNoticeFate;
+    if (fate && chat && senderPubkeyHex.length > 0) {
+        const NSInteger said = fate(chat, senderPubkeyHex, message, textAtMs, NO, held);
+        if (said == OCTLargeFileNoticeFateHide) {
+            return;
+        }
+        if (said == OCTLargeFileNoticeFateHold && ! held) {
+            __weak typeof(self) weakSelf = self;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOCTLargeFileNoticeHoldMs * NSEC_PER_MSEC)),
+                           dispatch_get_main_queue(), ^{
+                [weakSelf tox:tox groupMessage:message type:type groupNumber:groupNumber peerId:peerId
+                    messageId:messageId held:YES textAtMs:textAtMs];
+            });
+            return;
+        }
+    }
 
     if (! chat) {
         NSString *chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
@@ -7476,6 +7515,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }];
         return count > 1 ? (NSUInteger)(count - 1) : 0;
     };
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members
+    // its sender sends with it: the app keeps it, so that text is hidden here. On the main thread.
+    self.fileTransfer.noticeNamedBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSData *noticeHash) {
+        __strong typeof(weakSelf) self = weakSelf;
+        void (^named)(OCTChat *, NSString *, NSData *) = self.largeFileNoticeNamed;
+        OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+        if (named && chat) {
+            named(chat, senderPublicKeyHex.uppercaseString, noticeHash);
+        }
+    };
     // KHANDAQ (0.2.57): whether toxcore reaches a member only through a TCP relay, for the pace of the relays (as the
     // desktop, cbeb1d1f): it says TCP for a member it has no direct path to. toxcore lists this device among the peers
     // too, as TCP while it has no UDP of its own, so it is left out. On the tox queue, as the member count above.
@@ -8528,6 +8577,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // (messageText.groupPeerName below); real peer names keep coming from toxcore's own roster.
             // KHANDAQ (names, docs/NAMES.md §9, finding X-4): and the row is frozen under the name the members list
             // gives the author's key; the packet's name, which anyone may write, only for an author it does not list.
+            // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice of a member's file whose BEGIN came, in
+            // this run or one before, stays hidden when history sync brings it.
+            NSInteger (^fate)(OCTChat *, NSString *, NSString *, int64_t, BOOL, BOOL) = self.largeFileNoticeFate;
+            if (fate && senderPubkeyHex.length > 0
+                && fate(chat, senderPubkeyHex.uppercaseString, text, (int64_t)(dateInterval * 1000), YES, NO)
+                       == OCTLargeFileNoticeFateHide) {
+                return nil;
+            }
             NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
             OCTMessageAbstract *stored = [realmManager addGroupSyncedMessageWithText:text
                                                                                 type:type

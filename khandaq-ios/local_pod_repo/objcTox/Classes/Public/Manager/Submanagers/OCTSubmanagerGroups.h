@@ -296,6 +296,23 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                                                      OCTToxFileSize fileSize);
 
 /**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice for old members of a member's file of v2.
+ * largeFileNoticeNamed hears that a BEGIN of v2 named it, by its hash, on the main thread, whether the file is taken or
+ * not. largeFileNoticeFate answers for a member's text (its sender's key in upper case, when it came): shown, hidden,
+ * or held for its BEGIN, when it is asked again noticeHoldMs later with `released`; `synced` for one history sync
+ * brings. nil shows every text, as before.
+ */
+@property (nonatomic, copy, nullable) void (^largeFileNoticeNamed)(OCTChat *_Nonnull chat,
+                                                                   NSString *_Nonnull senderPublicKeyHex,
+                                                                   NSData *_Nonnull noticeHash);
+@property (nonatomic, copy, nullable) NSInteger (^largeFileNoticeFate)(OCTChat *_Nonnull chat,
+                                                                       NSString *_Nonnull senderPublicKeyHex,
+                                                                       NSString *_Nonnull text,
+                                                                       int64_t textAtMs,
+                                                                       BOOL synced,
+                                                                       BOOL released);
+
+/**
  * KHANDAQ (inbox #106, task 14): Accept on a file of a member that waits for a tap, or Download again on one that
  * stopped, was declined or was cancelled here: the group is asked for it again (the whole file while nothing of it is
  * here), and it comes into its row while its sender keeps it.

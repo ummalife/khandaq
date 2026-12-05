@@ -1,0 +1,88 @@
+// KHANDAQ (05.12.2026): every APK, debug as release, carries the libjni-c-toxcore.so whose digest
+// nativelibs/SHA256SUMS.txt pins, or the build fails.
+//
+// The pinned library is not in the repository: it goes into nativelibs/<abi>/ (release-provenance.yml
+// fetches it from the android-native-so workflow and checks it against SHA256SUMS.txt). Without it the
+// build took the older libjni-c-toxcore.so of the AAR pkgs_ToxAndroidRefImpl:1.0.175 without a word, a
+// library without khandaq_ed25519_keypair/_sign/_verify: a debug build then ran other native code than
+// the release, and tested nothing of it (the emulator pass of 05.12.2026 found it by the
+// UnsatisfiedLinkError in its log). After each APK is packaged, every lib/<abi>/libjni-c-toxcore.so in
+// it is read back and compared with SHA256SUMS.txt; an APK with another library, or with none, is
+// deleted and the build stops.
+
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def nativePinsFile = file('nativelibs/SHA256SUMS.txt')
+
+/** ABI -> the pinned sha256 of its libjni-c-toxcore.so, from SHA256SUMS.txt. */
+def readNativePins = {
+    def pins = [:]
+    nativePinsFile.eachLine { line ->
+        def m = line =~ /^([0-9a-f]{64})\s+\*?([A-Za-z0-9_-]+)\/libjni-c-toxcore\.so\s*$/
+        if (m.matches()) {
+            pins[m.group(2)] = m.group(1)
+        }
+    }
+    if (pins.isEmpty()) {
+        throw new GradleException("native pins: ${nativePinsFile} pins no libjni-c-toxcore.so")
+    }
+    return pins
+}
+
+def sha256Of = { InputStream input ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    byte[] buffer = new byte[65536]
+    int n
+    while ((n = input.read(buffer)) > 0) {
+        digest.update(buffer, 0, n)
+    }
+    return digest.digest().encodeHex().toString()
+}
+
+/** What is wrong with the native library of an APK, nothing when every slice is the pinned one. */
+def nativePinProblems = { File apk, Map pins ->
+    def problems = []
+    int slices = 0
+    new ZipFile(apk).withCloseable { zip ->
+        zip.entries().each { entry ->
+            def m = entry.name =~ /^lib\/([^\/]+)\/libjni-c-toxcore\.so$/
+            if (!m.matches()) {
+                return
+            }
+            slices++
+            def abi = m.group(1)
+            def pinned = pins[abi]
+            def packaged = zip.getInputStream(entry).withCloseable { sha256Of(it) }
+            if (pinned == null) {
+                problems << "${abi}: SHA256SUMS.txt pins no library for this ABI"
+            } else if (packaged != pinned) {
+                problems << "${abi}: packaged ${packaged}, pinned ${pinned}"
+            }
+        }
+    }
+    if (slices == 0) {
+        problems << 'no lib/<abi>/libjni-c-toxcore.so in the APK'
+    }
+    return problems
+}
+
+tasks.matching { it.name ==~ /package(Debug|Release)/ }.configureEach { packageTask ->
+    packageTask.doLast {
+        def pins = readNativePins()
+        packageTask.outputs.files.asFileTree.matching { include '**/*.apk' }.files.each { File apk ->
+            def problems = nativePinProblems(apk, pins)
+            if (!problems.isEmpty()) {
+                apk.delete()
+                throw new GradleException(
+                    "native pins: ${apk.name} does not carry the pinned libjni-c-toxcore.so, and was deleted:\n  " +
+                    problems.join('\n  ') + '\n' +
+                    'Put the library of nativelibs/SHA256SUMS.txt into nativelibs/<abi>/ (the artifact ' +
+                    'libjni-c-toxcore-so-201 of an android-native-so run on master, as release-provenance.yml ' +
+                    'fetches it: gh run download <run> -n libjni-c-toxcore-so-201; its armeabi slice goes to ' +
+                    'armeabi-v7a), check it with (cd nativelibs && shasum -a 256 -c SHA256SUMS.txt), and build again.')
+            }
+            logger.lifecycle("native pins: ${apk.name} carries the libjni-c-toxcore.so of SHA256SUMS.txt")
+        }
+    }
+}

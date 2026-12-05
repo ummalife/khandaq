@@ -2341,6 +2341,21 @@ final class GroupJumpToNewestTests: XCTestCase, GroupScreenTesting {
         assertOnTheNewestMessage(table)
     }
 
+    /// The feed read again on its way down, with its rows at their estimated heights, and still short of the newest
+    /// message when the scroll is to be over, as a slow scroll under load stood (178 points short, 5 December): it is
+    /// put on the newest message and stays there as the rows there take their heights. Set there once, it moved off
+    /// again with the next layout, by as much as they grew.
+    func testAJumpReadAgainOnItsWayEndsAndStaysOnTheNewestMessage() throws {
+        let (screen, table, _, _) = try feedFarUp()
+        screen.scrollDownButtonPressed()
+        _ = follow(table, for: 0.1)
+        table.reloadData()
+        table.setContentOffset(CGPoint(x: 0, y: 178), animated: false)
+        _ = follow(table, for: 1.0)
+
+        assertOnTheNewestMessage(table)
+    }
+
     /// 400 texts of two members, every fourth one long; the feed loaded to the oldest and put on the 360th, then
     /// reloaded, as a change of the group reloads it: the rows on the way to the newest have their estimated height.
     private func feedFarUp() throws -> (ChatGroupController, UITableView, OCTChat, OCTRealmManager) {

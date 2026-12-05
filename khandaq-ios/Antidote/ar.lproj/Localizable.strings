@@ -1585,6 +1585,7 @@
 "air_signin_enter_password" = "أدخل كلمة المرور أولًا.";
 "air_signin_no_password" = "يُفتح هذا الملف الشخصي دون كلمة مرور، على جهاز iPhone هذا فقط.";
 "air_signin_no_password_short" = "دون كلمة مرور";
+"air_signin_screen_title" = "%@. %@";
 "air_signin_profiles" = "الملفات الشخصية على هذا الجهاز";
 "air_signin_profiles_note" = "المس الملف الشخصي مطوّلًا لحذفه.";
 "air_signin_forgot" = "نسيت كلمة المرور؟";

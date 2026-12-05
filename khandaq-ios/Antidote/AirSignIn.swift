@@ -26,6 +26,21 @@ struct AirSignInProfile: Equatable {
         self.keyMissing = keyMissing
     }
 
+    /// KHANDAQ (05.12.2026): what VoiceOver hears as sign-in comes (design/DESIGN.md, First launch, sign-in and PIN):
+    /// the name, then what the page says of the profile, as on Android and the desktop. It heard the name alone.
+    var screenTitle: String {
+        // The name between FSI and PDI, as every name in our words (CNT-09).
+        return String(localized: "air_signin_screen_title", NameDisplay.isolate(name), pageWords)
+    }
+
+    /// What the page says of the profile under its name, or why Log in waits.
+    var pageWords: String {
+        if keyMissing {
+            return String(localized: "air_signin_key_missing")
+        }
+        return String(localized: needsPassword ? "air_signin_enter_password" : "air_signin_no_password")
+    }
+
     /// What the row of the profile says under its name.
     var detail: String? {
         if keyMissing {
@@ -138,6 +153,9 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         if selectedProfile?.needsPassword == true, passwordField.text.isEmpty {
             passwordField.field.becomeFirstResponder()
         }
+        // VoiceOver starts at the name, which says what the page says of the profile (screenTitle); the keyboard stays
+        // in the password field.
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nameField)
     }
 
     /// Opening the profile: the button says so and the form takes no input.
@@ -164,7 +182,8 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
             rows[selected].setDetail(profiles[selected].detail)
         }
         applySelection()
-        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, bodyLabel)
+        // The name says the new words of the page (screenTitle).
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nameField)
     }
 
     /// Why the profile did not open, under the field; a wrong password also shakes it once.
@@ -187,7 +206,7 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
             return
         }
         nameField.text = profile.name
-        nameField.accessibilityLabel = profile.name
+        nameField.accessibilityLabel = profile.screenTitle
         for (index, row) in rows.enumerated() {
             row.isSelected = index == selected
         }

@@ -1585,6 +1585,7 @@
 "air_signin_enter_password" = "请先输入密码。";
 "air_signin_no_password" = "这个档案无需密码即可打开，但只能在这部 iPhone 上。";
 "air_signin_no_password_short" = "无密码";
+"air_signin_screen_title" = "%@。%@";
 "air_signin_profiles" = "这台设备上的档案";
 "air_signin_profiles_note" = "按住档案即可删除。";
 "air_signin_forgot" = "忘记密码？";

@@ -8765,6 +8765,10 @@ public class HelperGroup
             return;
         }
         ngc_file_transfer_failed.put(ngc_file_progress_key(groupId, msgIdHash), true);
+        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): one a tap asked for of which nothing came says its
+        // sender did not send it; read before its progress goes.
+        GroupFileNotSentAgain.givenUp(groupId, msgIdHash, is_ngc_manual_download_requested(groupId, msgIdHash),
+                                      ngc_file_transfer_bytes_done_count(groupId, msgIdHash));
         clear_ngc_file_transfer_progress(groupId, msgIdHash);
         post_group_file_progress_refresh(groupId, msgIdHash);
     }

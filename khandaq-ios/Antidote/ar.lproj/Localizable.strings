@@ -1249,6 +1249,12 @@
 "air_file_retry_incoming" = "التنزيل مجددًا";
 "air_file_retry_outgoing" = "الإرسال مجددًا";
 "air_file_left_format" = "المتبقي %@";
+"air_file_moving_format" = "%1$@ من %2$@، %3$@/ث، المتبقي %4$@";
+"air_eta_less_than_minute" = "أقل من دقيقة";
+"air_eta_minutes_format" = "%d دقيقة";
+"air_eta_hours_format" = "%d ساعة";
+"air_eta_hours_minutes_format" = "%1$@ و%2$@";
+"air_eta_more_than_day" = "أكثر من يوم";
 "air_file_paused" = "متوقف مؤقتًا";
 "air_file_failed_incoming" = "توقف التنزيل";
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */

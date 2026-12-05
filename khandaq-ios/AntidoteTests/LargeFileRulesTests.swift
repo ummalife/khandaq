@@ -153,18 +153,45 @@ final class LargeFileRulesTests: XCTestCase {
     func testTheRequestsForMissingChunks() throws {
         for one in try cases("nack") {
             var window = LargeFileRules.NackWindow()
+            // objcTox's, which the transfer asks (task 14, part 2).
+            let core = OCTLargeFileNackWindow()
             var answers: [Bool] = []
+            var coreAnswers: [Bool] = []
             for event in one["events"] as? [[Any]] ?? [] {
                 let at = (event.first as? NSNumber)?.int64Value ?? -1
                 if (event.last as? String) == "progress" {
                     window.progress(atMs: at)
+                    core.progress(atMs: UInt64(max(0, at)))
                 }
                 else {
                     answers.append(window.request(atMs: at))
+                    coreAnswers.append(core.request(atMs: UInt64(max(0, at))))
                 }
             }
             XCTAssertEqual(answers, one["expect"] as? [Bool], "\(one)")
+            XCTAssertEqual(coreAnswers, one["expect"] as? [Bool], "\(one)")
         }
+        XCTAssertEqual(Int(kOCTLargeFileNackRequests), LargeFileRules.nackRequests)
+        XCTAssertEqual(Int64(kOCTLargeFileNackWindowMs), LargeFileRules.nackWindowMs)
+    }
+
+    /// The window at its edge: 24 requests in 10 minutes go, the 25th does not; one goes again 10 minutes after the
+    /// first, and at once after a new chunk.
+    func testTheWindowOfRequestsAtItsEdge() {
+        let core = OCTLargeFileNackWindow()
+        let start: UInt64 = 1_000_000
+        for index in 0 ..< 24 {
+            XCTAssertTrue(core.request(atMs: start + UInt64(index) * 1000), "request \(index + 1)")
+        }
+        XCTAssertFalse(core.request(atMs: start + 30_000), "the 25th")
+        XCTAssertFalse(core.request(atMs: start + 599_999), "still in the window of the first")
+        XCTAssertTrue(core.request(atMs: start + 600_000), "10 minutes after the first")
+        XCTAssertFalse(core.request(atMs: start + 600_001))
+        core.progress(atMs: start + 600_002)
+        for index in 0 ..< 24 {
+            XCTAssertTrue(core.request(atMs: start + 600_003 + UInt64(index)), "after a new chunk, \(index + 1)")
+        }
+        XCTAssertFalse(core.request(atMs: start + 600_100))
     }
 
     func testTheQuestionBeforeALongSend() throws {

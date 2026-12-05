@@ -67,6 +67,9 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var ownNodeWait: AirNetworkState?
     /// The share already moved, for the bar before the first progress report (a group keeps it).
     var transferProgress: Float = 0
+    /// KHANDAQ (task 14, part 2): the id of the message of the file, whose line of a file under way outlives the cells
+    /// that show it (AirTransferLines); nil for an entry without one.
+    var transferId: String?
 
     var isVoiceMessage = false
     var voiceMessageId: String?

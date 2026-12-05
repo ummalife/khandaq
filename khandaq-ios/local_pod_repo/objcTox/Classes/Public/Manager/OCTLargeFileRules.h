@@ -20,6 +20,9 @@ FOUNDATION_EXPORT const NSUInteger kOCTLargeFileBeginV2Length;
 FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNoticeHashLength;
 /// How long a text that reads like a notice waits for its BEGIN (section 3).
 FOUNDATION_EXPORT const int64_t kOCTLargeFileNoticeHoldMs;
+/// The most REQUESTs one receiver sends for one file in a window, and the window (section 5).
+FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNackRequests;
+FOUNDATION_EXPORT const uint64_t kOCTLargeFileNackWindowMs;
 
 /// What becomes of a member's text that may be the notice for old members of a file of v2 (largeFileNoticeFate).
 typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
@@ -38,6 +41,22 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
 @property (nonatomic, readonly) uint32_t chunks;
 @property (nonatomic, copy, readonly) NSData *fileSha256;
 @property (nonatomic, copy, readonly) NSData *noticeHash;
+
+@end
+
+/**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 5): the REQUESTs one receiver sends for one file: at most 24 in a
+ * window of 10 minutes that starts again at each progress, a missing chunk that came (vectors nack), as the app's
+ * LargeFileRules.NackWindow, Android's and the desktop's. A file that makes progress never runs out of them. Not thread
+ * safe: its owner guards it.
+ */
+@interface OCTLargeFileNackWindow : NSObject
+
+/// A missing chunk came at `atMs`: the window starts again.
+- (void)progressAtMs:(uint64_t)atMs NS_SWIFT_NAME(progress(atMs:));
+
+/// Whether a REQUEST may go at `atMs`; one that may is counted.
+- (BOOL)requestAtMs:(uint64_t)atMs NS_SWIFT_NAME(request(atMs:));
 
 @end
 

@@ -280,6 +280,66 @@ final class GroupFileFromDesktopTests: XCTestCase {
         return out
     }
 
+    // MARK: - The requests for missing chunks (KHANDAQ task 14, part 2, docs/LARGE-FILES.md section 5)
+
+    /// A file that makes progress never runs out of requests: whenever no chunk came for a round it asks its sender for
+    /// those it misses, far more than 24 times in its life while a new chunk comes between (it was 24 in its whole life).
+    /// Its rounds are of 20 ms here; a request goes to the whole group.
+    func testAFileThatMakesProgressNeverRunsOutOfRequests() throws {
+        let data = Self.content(count: 20 * Self.chunkPayload + 11, multiplier: 7, offset: 3, modulus: 241)
+        let packets = Self.packets(name: "long.bin", data: data)
+        XCTAssertEqual(packets.count, 22)
+        let log = TransferLog()
+        defer {
+            log.close()
+        }
+        let directory = incoming.path
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, packet, _ in
+                if packet.count > 7 && packet[7] == 0x14 {
+                    log.addRequest(packet)
+                }
+                return true
+            },
+            incomingFilesDirectory: { _ in directory },
+            incomingBegin: nil,
+            incomingComplete: { _, _, _, _, _, _, _, _ in },
+            transferProgressBlock: nil)
+        // A core without the setting would stop the app the tests run in: such a one fails here instead.
+        guard transfer.responds(to: NSSelectorFromString("setNackIntervalMs:")) else {
+            XCTFail("the transfer has no interval of its rounds to set")
+            return
+        }
+        transfer.nackIntervalMs = 20
+
+        // Its BEGIN, then one chunk at a time, each after two requests for the chunks still missing.
+        for (fed, packet) in packets.prefix(16).enumerated() {
+            let before = log.requests.count
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey, data: packet)
+            let asked = Self.within(seconds: 3) { log.requests.count >= before + 2 }
+            XCTAssertTrue(asked, "after \(fed + 1) packets: \(log.requests.count) requests")
+            if !asked {
+                break
+            }
+        }
+        XCTAssertGreaterThanOrEqual(log.requests.count, 32)
+        // Each asks for the chunks still missing.
+        let indexCount = log.requests.last.map { $0.count >= 44 ? Int($0[43]) : -1 }
+        XCTAssertEqual(indexCount, 6)
+    }
+
+    /// Whether `condition` holds within `seconds`, the main run loop turning meanwhile.
+    private static func within(seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !condition() {
+            if Date() >= deadline {
+                return false
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        return true
+    }
+
     // MARK: - A file of v2 (KHANDAQ task 14, part 2, docs/LARGE-FILES.md section 3)
 
     /// A file of a member over 200 MiB comes as v2: its BEGIN (02 12) names the hash of the whole file and that of its

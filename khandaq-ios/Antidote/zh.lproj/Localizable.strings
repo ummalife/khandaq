@@ -1249,6 +1249,12 @@
 "air_file_retry_incoming" = "重新下载";
 "air_file_retry_outgoing" = "重新发送";
 "air_file_left_format" = "剩余 %@";
+"air_file_moving_format" = "%1$@ / %2$@，%3$@/秒，剩余 %4$@";
+"air_eta_less_than_minute" = "不到一分钟";
+"air_eta_minutes_format" = "%d 分钟";
+"air_eta_hours_format" = "%d 小时";
+"air_eta_hours_minutes_format" = "%1$@ %2$@";
+"air_eta_more_than_day" = "超过一天";
 "air_file_paused" = "已暂停";
 "air_file_failed_incoming" = "下载已中断";
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */

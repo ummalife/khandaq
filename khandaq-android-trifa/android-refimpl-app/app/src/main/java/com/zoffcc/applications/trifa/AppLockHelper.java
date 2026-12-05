@@ -5,6 +5,7 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Base64;
 
@@ -34,6 +35,10 @@ public class AppLockHelper
 
     private static int started_count = 0;
     private static long backgrounded_at_ms = 0L;
+    // KHANDAQ (security, 05.12.2026): when the app left by the clock that counts deep sleep and cannot be set
+    // (SystemClock.elapsedRealtime). The wall clock alone was read: set back an hour while the app was away, it said the
+    // timeout had not passed, and the app opened without the PIN (awayPastTimeout).
+    private static long backgrounded_at_elapsed_ms = 0L;
     private static boolean was_backgrounded = false;
     // KHANDAQ (audit #8): the lock was armed only on a foreground TRANSITION, so a COLD process start
     // (reboot, force-stop, OEM low-memory kill, or a process that so far existed only for the service /
@@ -56,14 +61,34 @@ public class AppLockHelper
     // This suppresses exactly one lock check — the return from that picker. Real backgrounding
     // (no pending internal picker) still locks normally.
     private static volatile boolean suppress_next_lock = false;
-    private static volatile long suppress_next_lock_ts = 0L;   // KHANDAQ (audit #25): scope the suppression in time
+    // KHANDAQ (audit #25): scope the suppression in time. KHANDAQ (security, 05.12.2026): by elapsedRealtime: a wall clock
+    // set back kept a picker's suppression good, and the next real backgrounding was let through.
+    private static volatile long suppress_next_lock_ts = 0L;
     private static final long SUPPRESS_LOCK_WINDOW_MS = 60_000L;
 
     /** Call just before startActivityForResult() for an in-app picker so the return doesn't re-lock. */
     static void suppressNextLock()
     {
         suppress_next_lock = true;
-        suppress_next_lock_ts = System.currentTimeMillis();
+        suppress_next_lock_ts = SystemClock.elapsedRealtime();
+    }
+
+    /**
+     * KHANDAQ (security, 05.12.2026): whether the app was away for timeoutMs or more, by either clock: the one that counts
+     * deep sleep and cannot be set (elapsedRealtime) or the wall clock. Neither a wall clock set back nor a phone that
+     * slept opens the app before its timeout, as on iOS and the desktop.
+     */
+    static boolean awayPastTimeout(final long elapsedNow, final long elapsedThen, final long wallNow, final long wallThen,
+                                   final long timeoutMs)
+    {
+        return (elapsedNow - elapsedThen >= timeoutMs) || (wallNow - wallThen >= timeoutMs);
+    }
+
+    /** KHANDAQ (audit #25): whether the return from our own picker came within its window, by elapsedRealtime. */
+    static boolean withinPickerWindow(final long elapsedNow, final long pickedAt)
+    {
+        final long since = elapsedNow - pickedAt;
+        return since >= 0 && since < SUPPRESS_LOCK_WINDOW_MS;
     }
 
     static boolean isEnabled(final Context c)
@@ -250,7 +275,8 @@ public class AppLockHelper
             return true;
         }
         return was_backgrounded && isEnabled(c) && hasPin(c)
-               && System.currentTimeMillis() - backgrounded_at_ms >= (long) timeoutSec(c) * 1000L;
+               && awayPastTimeout(SystemClock.elapsedRealtime(), backgrounded_at_elapsed_ms, System.currentTimeMillis(),
+                                  backgrounded_at_ms, (long) timeoutSec(c) * 1000L);
     }
 
     static void register(final Application app)
@@ -327,7 +353,7 @@ public class AppLockHelper
                     if (suppress_next_lock)
                     {
                         suppress_next_lock = false;
-                        if (System.currentTimeMillis() - suppress_next_lock_ts < SUPPRESS_LOCK_WINDOW_MS)
+                        if (withinPickerWindow(SystemClock.elapsedRealtime(), suppress_next_lock_ts))
                         {
                             return;
                         }
@@ -344,8 +370,8 @@ public class AppLockHelper
                         {
                             return;
                         }
-                        final long elapsed = System.currentTimeMillis() - backgrounded_at_ms;
-                        if (elapsed >= (long) timeoutSec(a) * 1000L)
+                        if (awayPastTimeout(SystemClock.elapsedRealtime(), backgrounded_at_elapsed_ms,
+                                            System.currentTimeMillis(), backgrounded_at_ms, (long) timeoutSec(a) * 1000L))
                         {
                             final Intent i;
                             if (pin)
@@ -392,6 +418,7 @@ public class AppLockHelper
                     }
                     was_backgrounded = true;
                     backgrounded_at_ms = System.currentTimeMillis();
+                    backgrounded_at_elapsed_ms = SystemClock.elapsedRealtime();
                 }
             }
 

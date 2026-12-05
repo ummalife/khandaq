@@ -247,10 +247,22 @@ extension UITableView {
                   self.numberOfRows(inSection: 0) > 0 else {
                 return
             }
-            let end = -self.adjustedContentInset.top
-            if self.contentOffset.y > end + 0.5 {
-                self.setContentOffset(CGPoint(x: self.contentOffset.x, y: end), animated: false)
+            self.settleOnNewestRow()
+        }
+    }
+
+    /// Puts the log on its newest message and keeps it there while the rows it lays out at that place take their
+    /// measured heights. Set there once, a log reloaded on its way moved off again with its next layout, by as much as
+    /// those rows grew (219 points in a run under load, 5 December, inbox #118): the table keeps the row it last had
+    /// first in sight where it stood as the heights change. Laid out at once and set again until it stays.
+    func settleOnNewestRow() {
+        for _ in 0..<4 {
+            let end = -adjustedContentInset.top
+            guard contentOffset.y > end + 0.5 else {
+                return
             }
+            setContentOffset(CGPoint(x: contentOffset.x, y: end), animated: false)
+            layoutIfNeeded()
         }
     }
 }

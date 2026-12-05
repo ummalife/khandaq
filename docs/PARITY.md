@@ -222,6 +222,9 @@ release. Nothing is listed as tested without a run.
 - MSG-02 on iOS (#118, 4 December): a group whose newest message is ours opens with no scroll and no more of the
   history loaded, stays at a search hit and at a quote tapped as it opens, and goes down to a message sent after,
   in unit tests on a simulator. By hand first: open such a group from a search hit, and tap a quote at once.
+- The button down to the newest message on iOS (#118, 5 December): a log read again on its way, its rows at their
+  estimated heights, ends on the newest message and stays there, in a group and with a person (the same scroll), in
+  a unit test on a simulator. By hand first: the button far up in a busy group while messages come.
 - SYS-02 on iOS (task 15): unit tests on a simulator (iOS 26.5): the shared vectors (a copy in the tests, checked
   against `tools/updates/`), the 25 signature vectors and a throwaway key, the check end to end against a
   URLProtocol stub (the three headers, If-Modified-Since and 304, no redirect, the limits, a file changed on the

@@ -73,6 +73,8 @@
     <dimen name="kq_size_qr_compact">160dp</dimen>
     <dimen name="kq_size_qr_module_min">2dp</dimen>
     <dimen name="kq_size_qr_max">400dp</dimen>
+    <dimen name="kq_size_theme_card">104dp</dimen>
+    <dimen name="kq_size_theme_card_height">80dp</dimen>
     <dimen name="kq_text_display">24sp</dimen>
     <dimen name="kq_line_display">30sp</dimen>
     <dimen name="kq_text_heading">17sp</dimen>

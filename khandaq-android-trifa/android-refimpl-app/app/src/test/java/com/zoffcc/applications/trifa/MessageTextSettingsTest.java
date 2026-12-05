@@ -95,6 +95,25 @@ public class MessageTextSettingsTest
     }
 
     @Test
+    public void the_uses_of_the_message_size_take_its_size_and_heavier()
+    {
+        final Context context = ApplicationProvider.getApplicationContext();
+        // The time at XL: 12.5 is 15.625, its line 16 is 20; a use keeps Normal whatever the spacing.
+        ProfileAppearance.chooseMessageSize(1.25f);
+        ProfileAppearance.chooseSpacing(KqTypeScale.Spacing.RELAXED);
+        final float[] time = AirTranscript.textMetrics(25f, 32f, DENSITY, AirTranscript.textFactor(),
+                                                       KqTypeScale.Spacing.NORMAL);
+        assertEquals(31.25f, time[0], 0.01f);
+        assertEquals(40f, time[1], 0.01f);
+        assertEquals(400, AirTranscript.useWeight(KqType.REGULAR));
+        ProfileAppearance.chooseHeavier(true);
+        assertEquals(500, AirTranscript.useWeight(KqType.REGULAR));
+        assertEquals("the forward line", 600, AirTranscript.useWeight(KqType.MEDIUM));
+        assertEquals("names and the quote's name", 600, AirTranscript.useWeight(KqType.SEMIBOLD));
+        assertEquals(500, KqType.face(context, AirTranscript.useWeight(KqType.REGULAR)).getWeight());
+    }
+
+    @Test
     public void the_old_steps_are_the_table_global_font_size_counted_in()
     {
         assertEquals(TRIFAGlobals.MESSAGE_TEXT_SIZE.length, KqTypeScale.ANDROID_STEPS_SP.length);

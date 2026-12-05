@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -2170,8 +2171,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         composer.setBackgroundResource(R.drawable.air_bg_composer);
         field.setTextColor(AirUi.color(activity, R.color.kq_ink));
         field.setHintTextColor(AirUi.color(activity, R.color.kq_ink_3));
-        field.setLineSpacing(0f, 1f);
-        TextViewCompat.setLineHeight(field, activity.getResources().getDimensionPixelSize(R.dimen.kq_line_body));
+        // KHANDAQ (task 16, stage 4): the composer is a use of the message size, so what you type looks like what
+        // you send; its emoji take the line of its new size.
+        AirTranscript.useFace(field, KqType.REGULAR);
+        AirTranscript.useSize(field, R.dimen.kq_text_body, R.dimen.kq_line_body);
+        if (field instanceof com.vanniktech.emoji.EmojiEditText)
+        {
+            final Paint.FontMetrics metrics = field.getPaint().getFontMetrics();
+            ((com.vanniktech.emoji.EmojiEditText) field).setEmojiSize(Math.round(metrics.descent - metrics.ascent));
+        }
         micSend.setBackgroundResource(R.drawable.air_bg_composer_button);
         final View emoji = activity.findViewById(R.id.insert_emoji);
         if (emoji != null)

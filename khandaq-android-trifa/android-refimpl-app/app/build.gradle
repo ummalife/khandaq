@@ -92,6 +92,10 @@ android {
         //
         doNotStrip "*/armeabi-v7a/*.so"
         doNotStrip "*/arm64-v8a/*.so"
+        // KHANDAQ (05.12.2026): the emulator slices of the pinned library go in as SHA256SUMS.txt pins them
+        // too (native_pins.gradle compares the packaged bytes).
+        doNotStrip "*/x86/libjni-c-toxcore.so"
+        doNotStrip "*/x86_64/libjni-c-toxcore.so"
         //
         pickFirst 'lib/arm64-v8a/libjni-c-toxcore.so'
         //
@@ -547,3 +551,5 @@ dependencies {
 project.extensions.extraProperties['noWitness'] = 'android:sdk:platforms,caches:transforms-4'
 
 apply from: 'gradle_witness_ng.gradle'
+// KHANDAQ (05.12.2026): every APK carries the libjni-c-toxcore.so of nativelibs/SHA256SUMS.txt, or the build fails.
+apply from: 'native_pins.gradle'

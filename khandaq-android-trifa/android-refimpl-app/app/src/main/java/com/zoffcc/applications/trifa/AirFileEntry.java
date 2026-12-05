@@ -552,6 +552,12 @@ final class AirFileEntry
                 {
                     e.state = State.FAILED;
                     sayFailed(context, e);
+                    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a tap asked for it and nothing came.
+                    if (!outgoing && GroupFileNotSentAgain.says(m.group_identifier, m.msg_id_hash))
+                    {
+                        e.note = context.getString(R.string.air_file_not_sent_again_format,
+                                                   AirConversationModel.shortName(m.tox_group_peername));
+                    }
                     e.retry = view -> calls.onRetry();
                 }
                 break;

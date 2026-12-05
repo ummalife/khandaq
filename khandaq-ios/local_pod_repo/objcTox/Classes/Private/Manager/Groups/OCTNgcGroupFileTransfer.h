@@ -75,6 +75,10 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// KHANDAQ (0.2.57): hears every incoming file dropped before it was complete, on the main queue like the
 /// other blocks. Set it before the first packet comes.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingDroppedBlock incomingDroppedBlock;
+/// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a file of a member a tap asked for (Accept, Download again,
+/// a file of Khandaq Community over 200 MiB) was given up with nothing of it here: its sender did not send it, as they
+/// may hold it no more, or be away. On the main queue, before incomingDroppedBlock tells of the same file.
+@property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingDroppedBlock incomingNotSentAgainBlock;
 
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not (OCTFileTools createNewGroupFilePathInDirectory:fileName:namesInUse:). Called on the main thread with the

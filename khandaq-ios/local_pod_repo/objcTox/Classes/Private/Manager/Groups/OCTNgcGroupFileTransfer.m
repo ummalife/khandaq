@@ -131,6 +131,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, assign) uint8_t version;
 @property (nonatomic, copy) NSData *fileSha256;
 @property (nonatomic, assign) BOOL checking;
+// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): opened by a tap (fetchIncomingFileWithGroupNumber:...),
+// not by a BEGIN that came by itself.
+@property (nonatomic, assign) BOOL askedByTap;
 @end
 
 @implementation OCTNgcIncomingAssembly
@@ -1490,6 +1493,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             return;
         }
 
+        @synchronized (coming) {
+            coming.askedByTap = YES;
+        }
         [self sendWholeFileRequestForAssembly:coming];
     });
 }
@@ -1825,6 +1831,24 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // KHANDAQ (0.2.57): its bytes are in the hidden file alone; nothing of it is under its name.
     if (assembly.partialPath.length > 0) {
         [[NSFileManager defaultManager] removeItemAtPath:assembly.partialPath error:nil];
+    }
+
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): one a tap asked for of which nothing came: its sender
+    // did not send it. One that came in part, or was not that file, says so on its entry only.
+    BOOL askedByTap = NO;
+    int receivedCount = 0;
+    @synchronized (assembly) {
+        askedByTap = assembly.askedByTap;
+        receivedCount = assembly.receivedCount;
+    }
+    OCTNgcGroupFileTransferIncomingDroppedBlock notSentAgainBlock = self.incomingNotSentAgainBlock;
+    if (notSentAgainBlock && askedByTap && receivedCount == 0 && assembly.msgId.length > 0) {
+        uint32_t groupNumber = assembly.groupNumber;
+        NSString *senderPublicKeyHex = assembly.originPublicKeyHex;
+        NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            notSentAgainBlock(groupNumber, senderPublicKeyHex, msgIdHex);
+        });
     }
 
     // KHANDAQ (0.2.57): the file's card said it was coming, and nothing ended it until the next start of the

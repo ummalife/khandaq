@@ -486,6 +486,13 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         fetchedGroupFiles.append(message)
     }
 
+    /// KHANDAQ (task 14, part 2): the messages whose files a tap asked for came to nothing, as the tests give them.
+    var notSentAgainMessages = Set<String>()
+
+    func groupFileWasNotSentAgain(_ message: OCTMessageAbstract!) -> Bool {
+        return notSentAgainMessages.contains(message?.uniqueIdentifier ?? "")
+    }
+
     /// KHANDAQ (task 14, part 2): the pace the tests give.
     var groupFilePaceMembers = 1
     var groupFilePaceRelayed = false

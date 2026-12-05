@@ -154,6 +154,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 @property (nonatomic, strong) NSMutableSet<NSString *> *groupJoinRetryRunning;
+// KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
+// (groupFileWasNotSentAgain:). Main thread.
+@property (nonatomic, strong) NSMutableSet<NSString *> *groupFilesNotSentAgain;
 @property (nonatomic, strong) NSMutableSet<NSString *> *groupJoinRetryCancelled;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupJoinAttemptByKey;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *pendingFriendAssistedJoins;
@@ -7490,6 +7493,23 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                  msgIdHex:msgIdHex
                                                 offeredAt:offeredAt];
     };
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a file a tap asked for that came to nothing says its sender
+    // did not send it, on its entry, before the drop below ends the entry.
+    self.fileTransfer.incomingNotSentAgainBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTChat *chat = self ? [self chatForGroupNumber:groupNumber createIfNeeded:NO] : nil;
+        OCTMessageAbstract *row = chat ? [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                           senderPubkey:senderPublicKeyHex
+                                                                                   chat:chat] : nil;
+        if (! row.uniqueIdentifier) {
+            return;
+        }
+        if (! self.groupFilesNotSentAgain) {
+            self.groupFilesNotSentAgain = [NSMutableSet set];
+        }
+        [self.groupFilesNotSentAgain addObject:row.uniqueIdentifier];
+    };
     self.fileTransfer.incomingDroppedBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex) {
         __strong typeof(weakSelf) self = weakSelf;
 
@@ -9193,6 +9213,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     });
 }
 
+- (BOOL)groupFileWasNotSentAgain:(OCTMessageAbstract *)message
+{
+    return message.uniqueIdentifier != nil && [self.groupFilesNotSentAgain containsObject:message.uniqueIdentifier];
+}
+
 - (void)setLargeFileV2Send:(BOOL)largeFileV2Send
 {
     _largeFileV2Send = largeFileV2Send;
@@ -9217,6 +9242,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     }
 
     [self setupFileTransferIfNeeded];
+    // Asked for again: nothing is said of it until it comes to nothing again.
+    if (message.uniqueIdentifier) {
+        [self.groupFilesNotSentAgain removeObject:message.uniqueIdentifier];
+    }
     [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
         f.fileType = OCTMessageFileTypeLoading;
         f.pausedBy = OCTMessageFilePausedByNone;

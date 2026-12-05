@@ -341,6 +341,13 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
 
 /**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): whether the file of a member a tap asked for (Accept,
+ * Download again) was given up in this run with nothing of it here: its sender did not send it. Until it is asked
+ * for again. Main thread.
+ */
+- (BOOL)groupFileWasNotSentAgain:(OCTMessageAbstract *)message;
+
+/**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the pace a file of ours goes at in `chat`, for the question
  * before a long send, as the pace of the group's files counts it: the members a file goes to now (the peers but this
  * device) and whether toxcore reaches one of them only through a TCP relay. Read on the tox queue, never on the main

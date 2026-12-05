@@ -1957,6 +1957,12 @@ private extension ChatGroupController {
         model.previewSize = inlinePreviewSize(for: message)
         model.transferProgress = messageFile.groupTransferProgress
         model.transferId = message.uniqueIdentifier
+        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a file a tap asked for that came to nothing says its
+        // sender did not send it again, by their name, as a person's file does.
+        if !message.isOutgoing(), submanagerGroups?.groupFileWasNotSentAgain(message) == true {
+            model.notSentAgain = true
+            model.personName = peerName(for: message) ?? String(localized: "air_group_author_unknown")
+        }
         // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): a picture this device got as a preview when it
         // joined the group says so to VoiceOver.
         model.previewOnlyNote = submanagerGroups?.isNewMemberHistoryPreview(message) == true ? AirNewMemberHistory.previewOnly : nil

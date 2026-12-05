@@ -236,6 +236,8 @@
 // KHANDAQ (task 14, part 2): a file that came in part and is given up, or is not the file its BEGIN named; and the
 // notice for old members a BEGIN of v2 names.
 @property (atomic, copy, nullable) void (^incomingDroppedBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
+// KHANDAQ (task 14, part 2): a file a tap asked for given up with nothing of it here.
+@property (atomic, copy, nullable) void (^incomingNotSentAgainBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *_Nonnull senderPublicKeyHex, NSData *_Nonnull noticeHash);
 // KHANDAQ (task 14, part 2): the time between two rounds of the NACK timer of a file that comes, 2.5 s in the app.
 @property (atomic, assign) uint64_t nackIntervalMs;

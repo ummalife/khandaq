@@ -149,7 +149,7 @@ Vectors: `autoDownload` (the phone limit and the voice note size are in `constan
 | Client | Today | Changes |
 |---|---|---|
 | Android | the rule, for a person's file and a group file (MED-17) | none |
-| iOS | the rule for a person's file and a group file (inbox #106); under Wi-Fi only no voice note of a person comes off Wi-Fi; Khandaq Community's comes and is held until Show | a voice note of a person comes on any network; Khandaq Community's is fetched on the tap |
+| iOS | the rule for a person's file and a group file (inbox #106); under Wi-Fi only no voice note of a person comes off Wi-Fi; Khandaq Community's comes and is held until Show up to 200 MiB, and one over it is fetched on the tap (part 2) | a voice note of a person comes on any network; Khandaq Community's up to 200 MiB is fetched on the tap, as on Android |
 | Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's comes and is held until Show up to 200 MiB, and one over it is fetched on the tap (part 2) | Khandaq Community's up to 200 MiB is fetched on the tap, as on Android |
 
 ## 3. Groups: the v2 offer

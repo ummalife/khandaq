@@ -62,19 +62,18 @@ class AutomationCoordinator: NSObject {
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): a file of a member of a group follows the rule
         // of a phone too: the choice, Wi-Fi, 200 MiB, a voice note on any network. One it does not take waits in its row
-        // for a tap. A file of Khandaq Community still comes and is held there until Show (KhandaqCommunity).
+        // for a tap. A file of Khandaq Community comes and is held there until Show (KhandaqCommunity) up to 200 MiB, and
+        // one over it waits for a tap (AirAutoDownload.groupFileComes).
         submanagerGroups?.groupFileComesByItself = { [weak self] chat, fileName, fileSize in
             guard let self = self else {
                 return false
             }
-            if KhandaqCommunity.isCommunity(chat) {
-                return true
-            }
-            return AirAutoDownload.phoneTakes(choice: self.userDefaults.autodownloadImages,
-                                              onWiFi: self.usingWiFi(),
-                                              size: fileSize,
-                                              voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
-                                                  fileName: fileName, fileSize: fileSize))
+            return AirAutoDownload.groupFileComes(community: KhandaqCommunity.isCommunity(chat),
+                                                  choice: self.userDefaults.autodownloadImages,
+                                                  onWiFi: self.usingWiFi(),
+                                                  size: fileSize,
+                                                  voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
+                                                      fileName: fileName, fileSize: fileSize))
         }
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a blocked person's ask for a file of ours again
@@ -244,5 +243,19 @@ enum AirAutoDownload {
             case .Always:
                 return size <= phoneLimit
         }
+    }
+
+    /// KHANDAQ (task 14, part 2): whether a file of a member of a group comes by itself. Khandaq Community's comes, to be
+    /// held until Show, up to 200 MiB under every choice, and one over it waits for a tap (KhandaqCommunity
+    /// .heldWhenItComes); any other group's follows the rule of a phone.
+    static func groupFileComes(community: Bool,
+                               choice: UserDefaultsManager.AutodownloadImages,
+                               onWiFi: Bool,
+                               size: OCTToxFileSize,
+                               voiceNote: Bool) -> Bool {
+        if community {
+            return KhandaqCommunity.heldWhenItComes(Int64(size))
+        }
+        return phoneTakes(choice: choice, onWiFi: onWiFi, size: size, voiceNote: voiceNote)
     }
 }

@@ -56,7 +56,8 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
     /// again, Download, a video's) goes above it, so that every item that failed says so on its own cell. No two marks of
     /// a cell overlap: the length gives way where it cannot clear them. The mark is the same size in every cell of a row.
     /// Once the line goes, everything shows again, the mark in the middle of its cell, and a row where no length shows
-    /// has the largest mark.
+    /// has the largest mark; the time over the grid is a plate too (testThePlatesCoverNothingOfACell), and the cells it
+    /// stands over keep clear of it.
     func testTheLineCoversNothingOfACellNorTheTime() throws {
         typealias Item = (state: ChatGenericFileCellModel.State, video: Bool)
         // Any two items next to each other keep the album going, coming or not sent.
@@ -101,6 +102,8 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                         for time in times {
                             XCTAssertFalse(lineFrame.intersects(time.convert(time.bounds, to: cell)), "the line covers the time: \(what)")
                         }
+                        // The time over the grid, the other plate.
+                        let timeFrame = times.first.map { $0.convert($0.bounds, to: cell) } ?? .null
                         var sides: [[CGFloat]: Set<CGFloat>] = [:]
                         for (index, (tile, item)) in zip(grid.tiles, model.tiles).enumerated() where !tile.isHidden {
                             let has = Self.marks(of: item)
@@ -115,11 +118,12 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                                                    "\(names[place]) and \(names[other]) overlap in \(cellName)")
                                 }
                             }
-                            XCTAssertEqual(shown.contains(0), has[0] && !lineFrame.intersects(frames[0]),
+                            XCTAssertEqual(shown.contains(0), has[0] && !lineFrame.intersects(frames[0]) && !timeFrame.intersects(frames[0]),
                                            "\(names[0]) away from the line, hidden: \(cellName)")
                             XCTAssertEqual(shown.contains(1), has[1], "an item without its mark on its own \(cellName)")
                             if has[2] && !shown.contains(2) {
-                                XCTAssertTrue(lineFrame.intersects(frames[2]) || shown.contains { frames[$0].intersects(frames[2]) },
+                                XCTAssertTrue(lineFrame.intersects(frames[2]) || timeFrame.intersects(frames[2])
+                                                  || shown.contains { frames[$0].intersects(frames[2]) },
                                               "\(names[2]) hidden for nothing: \(cellName)")
                             }
                             if has[0] && !shown.contains(0) {
@@ -141,18 +145,25 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                         grid.layoutIfNeeded()
                         XCTAssertTrue(line.isHidden, "the line stays: \(what)")
                         var rows: [[CGFloat]: (widths: Set<CGFloat>, length: Bool)] = [:]
+                        // The rows the time stands over: their marks keep clear of it (testThePlatesCoverNothingOfACell).
+                        var timeRows: Set<[CGFloat]> = []
                         for (index, (tile, item)) in zip(grid.tiles, model.tiles).enumerated() where !tile.isHidden {
                             let has = Self.marks(of: item)
                             let shown = tile.marks.indices.filter { !tile.marks[$0].isHidden }
                             let cellName = "cell \(index), once the line went: \(what)"
                             let row = [tile.frame.minY, tile.frame.height]
+                            let underTheTime = timeFrame.intersects(tile.convert(tile.bounds, to: cell))
+                            if underTheTime {
+                                timeRows.insert(row)
+                            }
                             rows[row, default: ([], false)].length = rows[row, default: ([], false)].length || shown.contains(2)
                             if has[1] {
                                 rows[row, default: ([], false)].widths.insert(tile.marks[1].frame.width)
                             }
-                            XCTAssertEqual(shown.contains(0), has[0], "\(names[0]) of \(cellName)")
+                            XCTAssertEqual(shown.contains(0), has[0] && !timeFrame.intersects(tile.marks[0].convert(tile.marks[0].bounds, to: cell)),
+                                           "\(names[0]) of \(cellName)")
                             XCTAssertEqual(shown.contains(1), has[1], "\(names[1]) of \(cellName)")
-                            if has[1] {
+                            if has[1] && !underTheTime {
                                 XCTAssertEqual(tile.marks[1].frame.midY, tile.bounds.midY, accuracy: 0.5,
                                                "the mark stays below where the line stood: \(cellName)")
                             }
@@ -163,13 +174,14 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                                 }
                             }
                             if has[2] && !shown.contains(2) {
-                                XCTAssertTrue(shown.contains { tile.marks[$0].frame.intersects(tile.marks[2].frame) },
+                                XCTAssertTrue(shown.contains { tile.marks[$0].frame.intersects(tile.marks[2].frame) }
+                                                  || timeFrame.intersects(tile.marks[2].convert(tile.marks[2].bounds, to: cell)),
                                               "\(names[2]) hidden for nothing: \(cellName)")
                             }
                         }
                         for (row, marks) in rows where !marks.widths.isEmpty {
                             XCTAssertEqual(marks.widths.count, 1, "marks of \(marks.widths.sorted()) in the row at \(row), once the line went: \(what)")
-                            if !marks.length {
+                            if !marks.length && !timeRows.contains(row) {
                                 XCTAssertEqual(marks.widths, [KQSize.control], "a row with no length shrank its marks, at \(row): \(what)")
                             }
                         }
@@ -179,6 +191,155 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         }
         XCTAssertGreaterThan(ringsHidden, 0, "the line stood over no ring, so that was not checked")
         XCTAssertGreaterThan(marksMoved, 0, "the line stood over no mark, so that was not checked")
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): for every count of 2 to 20, on a narrow phone and a usual one, from
+    /// the left and from the right, with a caption and without, an album of videos that came whole and albums that go,
+    /// come or were not sent: the line and the time with its marks, where no caption holds it, are plates over the grid.
+    /// Nothing of a cell is drawn under a plate. The mark in the middle of a cell a plate stands over goes above it,
+    /// in the middle of the part of the cell above the plates under it, or is hidden where it does not fit; such a cell
+    /// still says its state to VoiceOver and does what it does on a tap. The mark is one size in a row. A cell no plate
+    /// stands over keeps its marks, the mark in its middle. With a caption the time stands under the grid.
+    func testThePlatesCoverNothingOfACell() throws {
+        typealias Item = (state: ChatGenericFileCellModel.State, video: Bool)
+        let kinds: [(String, Bool, [Item])] = [
+            ("came whole", true, [(.done, true), (.done, false), (.done, true)]),
+            ("sending", false, [(.loading, true), (.done, true), (.loading, false), (.cancelled, false)]),
+            ("coming", true, [(.loading, true), (.done, true), (.loading, false), (.waitingConfirmation, false),
+                              (.waitingConnection, false), (.cancelled, false)]),
+            ("not sent", false, [(.cancelled, true), (.done, true), (.cancelled, false), (.done, false)]),
+        ]
+        let names = ["the ring", "the mark", "the length"]
+        var marksUnderTheTime = 0
+        var marksMoved = 0
+        for count in MediaAlbum.minCount...MediaAlbum.maxCount {
+            for width: CGFloat in [320, 390] {
+                for caption in [nil, "Trip to Alanya"] {
+                    for rightToLeft in [false, true] {
+                        for (kind, incoming, pattern) in kinds {
+                            let what = "\(kind), \(count) items, \(Int(width)) wide" + (caption == nil ? "" : ", a caption")
+                                + (rightToLeft ? ", from the right" : "")
+                            // Turned by the count, so that from one count to the next other items come under the plates.
+                            let items = (0..<count).map { pattern[($0 + count) % pattern.count] }
+                            var acted: [Int] = []
+                            let (cell, model) = albumEntry(states: items.map { $0.state },
+                                                           videos: Set(items.indices.filter { items[$0].video }),
+                                                           incoming: incoming, caption: caption, progress: 0.4,
+                                                           acted: { acted.append($0) })
+                            if rightToLeft {
+                                cell.forceRightToLeft()
+                            }
+                            layoutAsTheLogDoes(cell, width: width)
+                            let grid = cell.gridView
+                            let gridFrame = grid.convert(grid.bounds, to: cell)
+                            let times = views(AirEntryMeta.self, in: cell).filter { !$0.isHidden }
+                            XCTAssertEqual(times.count, 1, "the time: \(what)")
+                            let time = try XCTUnwrap(times.first.map { $0.convert($0.bounds, to: cell) }, what)
+                            if caption == nil {
+                                XCTAssertTrue(time.intersects(gridFrame), "the time stands off the grid without a caption: \(what)")
+                            }
+                            else {
+                                XCTAssertGreaterThanOrEqual(time.minY, gridFrame.maxY, "the time over the grid under a caption: \(what)")
+                            }
+                            var plates = [("the time", time)].filter { $0.1.intersects(gridFrame) }
+                            if let line = progressLine(in: grid), !line.isHidden {
+                                let lineFrame = line.convert(line.bounds, to: cell)
+                                XCTAssertFalse(lineFrame.intersects(time), "the line covers the time: \(what)")
+                                plates.append(("the line", lineFrame))
+                            }
+                            var sides: [[CGFloat]: Set<CGFloat>] = [:]
+                            for (index, (tile, item)) in zip(grid.tiles, model.tiles).enumerated() where !tile.isHidden {
+                                let has = Self.marks(of: item)
+                                let frames = tile.marks.map { $0.convert($0.bounds, to: cell) }
+                                let shown = tile.marks.indices.filter { !tile.marks[$0].isHidden }
+                                let cellName = "cell \(index): \(what)"
+                                for place in shown {
+                                    XCTAssertTrue(has[place], "\(names[place]) of a \(cellName) that has none")
+                                    for (plate, frame) in plates where frame.intersects(frames[place]) {
+                                        XCTFail("\(plate) covers \(names[place]) of \(cellName)")
+                                    }
+                                }
+                                XCTAssertEqual(shown.contains(0), has[0] && !plates.contains { $0.1.intersects(frames[0]) },
+                                               "\(names[0]) away from the plates, hidden: \(cellName)")
+                                let over = plates.map { tile.convert($0.1, from: cell) }.filter { $0.intersects(tile.bounds) }
+                                guard has[1] else {
+                                    continue
+                                }
+                                sides[[tile.frame.minY, tile.frame.height], default: []].insert(tile.marks[1].frame.width)
+                                let mark = tile.marks[1].frame
+                                guard !over.isEmpty else {
+                                    // Only the cells a plate stands over change.
+                                    XCTAssertTrue(shown.contains(1), "\(names[1]) of \(cellName), no plate over it, hidden")
+                                    XCTAssertEqual(mark.midY, tile.bounds.midY, accuracy: 0.5, "the mark off the middle: \(cellName)")
+                                    continue
+                                }
+                                if caption == nil, tile.convert(time, from: cell).intersects(tile.bounds) {
+                                    marksUnderTheTime += 1
+                                }
+                                if shown.contains(1) && mark.midY < tile.bounds.midY - 0.5 {
+                                    marksMoved += 1
+                                    let under = over.filter { $0.minX < mark.maxX && $0.maxX > mark.minX }
+                                    let top = try XCTUnwrap(under.map { $0.minY }.min(), "the mark moved for nothing: \(cellName)")
+                                    XCTAssertEqual(mark.midY, top / 2, accuracy: 0.5, "the mark not in the middle above the plates: \(cellName)")
+                                }
+                                // Shown or hidden, the cell says its state and acts on a tap.
+                                let spoken = [tile.accessibilityLabel, tile.accessibilityValue].compactMap { $0 }.joined(separator: ", ")
+                                if let state = Self.spokenState(of: item) {
+                                    XCTAssertTrue(spoken.contains(state), "VoiceOver does not say \"\(state)\" of \(cellName): \(spoken)")
+                                }
+                                if item.state == .cancelled {
+                                    XCTAssertEqual(tile.accessibilityCustomActions?.count, 1, "no Send again for VoiceOver on \(cellName)")
+                                }
+                                acted.removeAll()
+                                tile.sendActions(for: .touchUpInside)
+                                XCTAssertEqual(acted, [index], "a tap on \(cellName)")
+                            }
+                            for (row, widths) in sides {
+                                XCTAssertEqual(widths.count, 1, "marks of \(widths.sorted()) in the row at \(row): \(what)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(marksUnderTheTime, 0, "the time stood over no mark, so that was not checked")
+        XCTAssertGreaterThan(marksMoved, 0, "no mark went above a plate, so that was not checked")
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the time is a plate over the grid from the first layout of a row on:
+    /// the cell reads it once the bubble has placed it in that same layout, not where an earlier one left it.
+    func testTheTimeIsAPlateFromTheFirstLayoutOfARow() throws {
+        let states = Array(repeating: ChatGenericFileCellModel.State.cancelled, count: 20)
+        // The size the log gives the row, from a twin laid out as the log lays it out.
+        let twin = albumEntry(states: states, videos: [], incoming: false, caption: nil).0
+        layoutAsTheLogDoes(twin, width: 390)
+        let (cell, _) = albumEntry(states: states, videos: [], incoming: false, caption: nil)
+        cell.frame = twin.frame
+        cell.layoutIfNeeded()
+
+        let grid = cell.gridView
+        let time = try XCTUnwrap(grid.timeFrame, "no time over the grid after the first layout of the row")
+        XCTAssertEqual(time, twin.gridView.timeFrame, "the time stands elsewhere after the first layout")
+        let last = try XCTUnwrap(grid.tiles.last)
+        XCTAssertTrue(time.intersects(last.frame), "the time stands over no cell")
+        XCTAssertFalse(last.marks[1].isHidden, "the Send again of the last cell does not show")
+        XCTAssertFalse(time.intersects(last.convert(last.marks[1].frame, to: grid)), "the time covers the Send again")
+    }
+
+    /// What VoiceOver says of the state of a cell of `tile` that has a mark in its middle.
+    private static func spokenState(of tile: MediaAlbumTileModel) -> String? {
+        switch tile.state {
+            case .waitingConfirmation:
+                return String(localized: "air_file_accept")
+            case .cancelled:
+                return String(localized: tile.incoming ? "air_file_failed_incoming" : "air_file_failed_outgoing")
+            case .paused:
+                return String(localized: "air_file_paused")
+            case .done where tile.isVideo:
+                return String(localized: "media_label_video")
+            default:
+                return nil
+        }
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): an album of five laid out by the shapes of its pictures, 4:3, 3:4,
@@ -260,14 +421,16 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         return cell
     }
 
-    /// An album of `states.count` items, nil for an empty cell while it moves; `videos` the places of its videos.
+    /// An album of `states.count` items, nil for an empty cell while it moves; `videos` the places of its videos;
+    /// `acted` hears the place of an item whose cell opens, accepts or sends again.
     private func albumEntry(states: [ChatGenericFileCellModel.State?],
                             videos: Set<Int>,
                             incoming: Bool,
                             caption: String?,
                             progress: Float = 0,
                             drawn: Bool = true,
-                            shapes: [Int]? = nil) -> (ChatAlbumCell, ChatAlbumCellModel) {
+                            shapes: [Int]? = nil,
+                            acted: ((Int) -> Void)? = nil) -> (ChatAlbumCell, ChatAlbumCellModel) {
         let model = fileEntry(ChatAlbumCellModel(), state: .done, name: "IMG_1.jpg", bytes: 2_400_000, uti: "public.jpeg")
         model.incoming = incoming
         model.tiles = states.enumerated().map { index, state in
@@ -281,10 +444,10 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
             tile.isVideo = videos.contains(index)
             tile.progress = progress
             tile.bytes = 2_400_000
-            tile.startLoadingHandle = {}
-            tile.openHandle = {}
+            tile.startLoadingHandle = { acted?(index) }
+            tile.openHandle = { acted?(index) }
             // As a conversation gives it: a cell that failed sends its item again.
-            tile.retryHandle = {}
+            tile.retryHandle = { acted?(index) }
             tile.shape = shapes?[index]
             return tile
         }

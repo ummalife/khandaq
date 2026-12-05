@@ -1877,6 +1877,53 @@ final class MediaAlbumProgressTests: XCTestCase {
         XCTAssertEqual(sentAgain, [17])
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): where the mark in the middle of a cell does not fit above a plate
+    /// (here the time, as tall as at the largest text), it is hidden; the cell still says its state to VoiceOver, offers
+    /// Send again, and does what it does on a tap. The cells the plate does not stand over keep their marks.
+    func testACellWhoseMarkAPlateHidesStillSaysItsStateAndActsOnATap() throws {
+        let grid = MediaAlbumGridView(frame: CGRect(x: 0, y: 0, width: 240, height: 240))
+        grid.semanticContentAttribute = .forceLeftToRight
+        var acted: [Int] = []
+        let tiles = (0..<20).map { index -> MediaAlbumTileModel in
+            var model = tile(index == 19 ? .cancelled : .done)
+            model.isVideo = index >= 15
+            model.openHandle = { acted.append(index) }
+            model.retryHandle = { acted.append(index) }
+            return model
+        }
+        // No line: the time is the one plate.
+        grid.configure(tiles, count: 0, incoming: false)
+        grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
+        grid.layoutIfNeeded()
+        let covered = [grid.tiles[18], grid.tiles[19]]
+        XCTAssertTrue(covered.allSatisfy { !$0.marks[1].isHidden }, "the marks of the bottom cells do not show at first")
+        let bottom = covered[0].frame.union(covered[1].frame)
+        grid.timeFrame = CGRect(x: bottom.minX, y: bottom.minY + KQSpace.x8, width: bottom.width, height: bottom.height - KQSpace.x8)
+        grid.layoutIfNeeded()
+
+        for tile in covered {
+            XCTAssertTrue(tile.marks[1].isHidden, "the mark of \(tile.place) shows under the plate")
+        }
+        XCTAssertEqual(covered[0].accessibilityLabel,
+                       String(localized: "media_label_video") + ", " + String(localized: "media_album_counter_format", 19, 20))
+        XCTAssertEqual(covered[1].accessibilityValue, String(localized: "air_file_failed_outgoing"))
+        XCTAssertEqual(covered[1].accessibilityCustomActions?.map { $0.name },
+                       [AirFileEntryText.title(for: .retry, incoming: false)], "no Send again for VoiceOver")
+        let sendAgain = try XCTUnwrap(covered[1].accessibilityCustomActions?.first)
+        XCTAssertEqual(sendAgain.actionHandler?(sendAgain), true)
+        XCTAssertEqual(acted, [19], "Send again of VoiceOver")
+        acted.removeAll()
+        covered[0].sendActions(for: .touchUpInside)
+        covered[1].sendActions(for: .touchUpInside)
+        XCTAssertEqual(acted, [18, 19], "a tap on the cells under the plate")
+        let others = grid.tiles[15..<18].filter { !$0.frame.intersects(bottom) }
+        XCTAssertFalse(others.isEmpty, "every video stands under the plate")
+        for tile in others {
+            XCTAssertFalse(tile.marks[1].isHidden, "the mark of \(tile.place), no plate over it, is hidden")
+            XCTAssertEqual(tile.marks[1].frame.midY, tile.bounds.midY, accuracy: 0.5, "the mark of \(tile.place) moved")
+        }
+    }
+
     private func tile(_ state: ChatGenericFileCellModel.State, _ progress: Float = 0, incoming: Bool = false) -> MediaAlbumTileModel {
         var tile = MediaAlbumTileModel()
         tile.messageId = UUID().uuidString

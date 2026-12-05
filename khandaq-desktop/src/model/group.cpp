@@ -115,6 +115,7 @@ void Group::regeneratePeerList()
 {
     const QVector<uint32_t> peerIds = groupQuery.getGroupPeerList(toxGroupNum);
     QMap<ToxPk, QString> rawNames;
+    QHash<uint32_t, ToxPk> keys;
 
     for (uint32_t peerId : peerIds) {
         const auto pk = groupQuery.getGroupPeerPk(toxGroupNum, static_cast<int>(peerId));
@@ -123,6 +124,7 @@ void Group::regeneratePeerList()
             // counting it would show a phantom user
             continue;
         }
+        keys.insert(peerId, pk);
         // KHANDAQ (names, 30.11.2026, audit D-3): a member is one key, never one name. Two
         // members of one name were taken for one, and the one listed last stayed: anybody who
         // took the name of a member hid them from the list (NAMES.md §5.5). Both are listed now,
@@ -134,6 +136,41 @@ void Group::regeneratePeerList()
     }
 
     peerRawNames = rawNames;
+    peerKeys = keys;
+    showNames(true);
+}
+
+void Group::peerJoined(uint32_t peerId, const ToxPk& peerPk)
+{
+    if (peerPk.isEmpty()) {
+        regeneratePeerListSoon();
+        return;
+    }
+    peerKeys.insert(peerId, peerPk);
+    // A member listed twice (two peers of one key) is one member: the first name stands, as in a
+    // read of the whole list.
+    if (!peerRawNames.contains(peerPk)) {
+        peerRawNames.insert(peerPk, groupQuery.getGroupPeerName(toxGroupNum, static_cast<int>(peerId)));
+    }
+    showNames(true);
+}
+
+void Group::peerExited(uint32_t peerId)
+{
+    const auto found = peerKeys.constFind(peerId);
+    if (found == peerKeys.constEnd()) {
+        regeneratePeerListSoon();
+        return;
+    }
+    const ToxPk peerPk = found.value();
+    peerKeys.erase(found);
+    bool listedElsewhere = false;
+    for (auto it = peerKeys.cbegin(); it != peerKeys.cend() && !listedElsewhere; ++it) {
+        listedElsewhere = it.value() == peerPk;
+    }
+    if (!listedElsewhere) {
+        peerRawNames.remove(peerPk);
+    }
     showNames(true);
 }
 

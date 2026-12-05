@@ -292,6 +292,20 @@ private:
     /** Asks toxcore again who is in the group and what you may do, and shows it everywhere. */
     void refreshMembers();
     /**
+     * KHANDAQ (task 19A, PWR-02, 05.12.2026): what changed the members has refreshMembers while the
+     * conversation shows. Hidden, it asks toxcore nothing for the members: they are kept on this
+     * device from the group's list as it stands (keepListedMembers), and showEvent reads them
+     * whole. Every group's conversation, shown or not, read every member again at each join and
+     * exit (about 5 questions a member).
+     */
+    void refreshMembersIfShown();
+    /**
+     * The members the group lists now (Group::getPeerList) kept on this device as refreshMembers
+     * keeps them (AirLocal::rememberMembers), each with the role kept for it, a new one a member's,
+     * until the conversation shows and toxcore is asked. Only our own keys are asked of toxcore.
+     */
+    void keepListedMembers();
+    /**
      * KHANDAQ (task 19A, 03.12.2026): the tick: refreshMembers once Core::getGroupPresenceStamp
      * changed, or fullRefreshTicks went by.
      */

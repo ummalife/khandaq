@@ -857,6 +857,14 @@ signals:
     void groupMessageEffect(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     void groupNamelistChanged(int groupnumber, int peernumber, uint8_t change);
     void groupPeerlistChanged(int groupnumber);
+    /**
+     * KHANDAQ (task 19A, PWR-02, 05.12.2026): a peer joined the group, with the key toxcore gives it
+     * now; the members change by that one (Group::peerJoined). groupPeerlistChanged, which reads
+     * the whole list, comes for a join whose key toxcore did not give.
+     */
+    void groupPeerJoined(int groupnumber, uint32_t peerId, const ToxPk& peerPk);
+    /** KHANDAQ (task 19A, PWR-02): a peer left the group; the members change by that one (Group::peerExited). */
+    void groupPeerExited(int groupnumber, uint32_t peerId);
     void groupPeerNameChanged(int groupnumber, const ToxPk& peerPk, const QString& newName);
     /**
      * A new title of a group, and who gave it: their name in the group and (KHANDAQ, 30.11.2026,

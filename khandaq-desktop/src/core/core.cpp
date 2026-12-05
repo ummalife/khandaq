@@ -1391,8 +1391,13 @@ void Core::onGroupPeerJoin(Tox* tox, uint32_t groupId, uint32_t peerId, void* vC
         // KHANDAQ (inbox #137, 04.12.2026): a new member's attempt asks once a member is online
         // (rule 16), and a founder tells a member who joins its setting (rule 6).
         emit core->groupPeerCameOnline(static_cast<int>(groupId), joined);
+        // KHANDAQ (task 19A, PWR-02, 05.12.2026): the members change by the one who came. A join
+        // read the group's whole list of peers (Group::regeneratePeerList, a key and a name per
+        // peer), and every group's conversation read it once more.
+        emit core->groupPeerJoined(static_cast<int>(groupId), peerId, joined);
+    } else {
+        emit core->groupPeerlistChanged(groupId);
     }
-    emit core->groupPeerlistChanged(groupId);
     // first peers bring the synced shared state — refresh the real group name
     // (Group::setTitle ignores identical titles, so re-emitting is cheap)
     // KHANDAQ (inbox #13, 27.11): the title the group goes by: its topic, else that name. The name
@@ -1423,7 +1428,8 @@ void Core::onGroupPeerExit(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Grou
                                                           QDateTime::currentMSecsSinceEpoch());
     qDebug() << QString("Group %1 peer %2 left").arg(groupId).arg(peerId)
              << (announced ? "as it said" : "");
-    emit core->groupPeerlistChanged(groupId);
+    // KHANDAQ (task 19A, PWR-02, 05.12.2026): the members change by the one who went, as for a join.
+    emit core->groupPeerExited(static_cast<int>(groupId), peerId);
 }
 
 void Core::onGroupSelfJoin(Tox* tox, uint32_t groupId, void* vCore)

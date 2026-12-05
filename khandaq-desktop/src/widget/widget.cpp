@@ -1260,6 +1260,12 @@ void Widget::onCoreChanged(Core& core_)
                 &NewMemberHistoryService::onPeerCameOnline);
         connect(core, &Core::groupPeerlistChanged, newMemberHistory,
                 &NewMemberHistoryService::onPeersChanged);
+        // KHANDAQ (task 19A, PWR-02): a join or an exit comes alone now, not as a change of the list.
+        NewMemberHistoryService* const service = newMemberHistory;
+        connect(core, &Core::groupPeerJoined, service,
+                [service](int group, uint32_t, const ToxPk&) { service->onPeersChanged(group); });
+        connect(core, &Core::groupPeerExited, service,
+                [service](int group, uint32_t) { service->onPeersChanged(group); });
         connect(core, &Core::newMemberHistoryPacket, newMemberHistory,
                 &NewMemberHistoryService::onPacket);
         connect(core, &Core::groupHistoryAsked, newMemberHistory,
@@ -1375,6 +1381,8 @@ void Widget::onCoreChanged(Core& core_)
         groupFiles->then([=]() { onGroupFileArrivalFailed(fileId); });
     });
     connect(core, &Core::groupPeerlistChanged, this, &Widget::onGroupPeerlistChanged);
+    connect(core, &Core::groupPeerJoined, this, &Widget::onGroupPeerJoined);
+    connect(core, &Core::groupPeerExited, this, &Widget::onGroupPeerExited);
     connect(core, &Core::groupPeerNameChanged, this, &Widget::onGroupPeerNameChanged);
     connect(core, &Core::groupTitleChanged, this, &Widget::onGroupTitleChanged);
     connect(core, &Core::groupTitleChangeFailed, this, &Widget::onGroupTitleChangeFailed);
@@ -4676,6 +4684,30 @@ void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
     // asks once for each member: the asks of a moment are one read.
     g->regeneratePeerListSoon();
     // KHANDAQ (29.11.2026): a member our offer waits for may be online there now.
+    sendWaitingOffers(*g);
+}
+
+void Widget::onGroupPeerJoined(uint32_t groupnumber, uint32_t peerId, const ToxPk& peerPk)
+{
+    Group* const g = groupList->findGroup(groupList->id2Key(groupnumber));
+    if (!g) {
+        qWarning() << "onGroupPeerJoined: no group for number" << groupnumber;
+        return;
+    }
+    // KHANDAQ (task 19A, PWR-02, 05.12.2026): the member who came, and no one else.
+    g->peerJoined(peerId, peerPk);
+    sendWaitingOffers(*g);
+}
+
+void Widget::onGroupPeerExited(uint32_t groupnumber, uint32_t peerId)
+{
+    Group* const g = groupList->findGroup(groupList->id2Key(groupnumber));
+    if (!g) {
+        qWarning() << "onGroupPeerExited: no group for number" << groupnumber;
+        return;
+    }
+    // KHANDAQ (task 19A, PWR-02, 05.12.2026): the member who went, and no one else.
+    g->peerExited(peerId);
     sendWaitingOffers(*g);
 }
 

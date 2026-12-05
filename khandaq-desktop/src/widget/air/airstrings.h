@@ -840,6 +840,7 @@ enum class Text
     StartAddPerson,
     SignInGo,
     SignInOpening,
+    SignInWindowName,
     SignInEnterPassword,
     SignInNoPassword,
     SignInNoPasswordShort,

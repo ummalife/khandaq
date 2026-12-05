@@ -43,6 +43,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
     private var directory: URL!
     private var appCallCheck: (() -> Bool)!
     private var appReduceMotion: (() -> Bool)!
+    private var appSnapshot: ((UIView) -> UIView?)!
 
     override func setUp() {
         super.setUp()
@@ -53,6 +54,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         InlineVideoPlayer.isCallActive = { false }
         appReduceMotion = MediaGalleryViewController.isReduceMotionEnabled
         MediaGalleryViewController.isReduceMotionEnabled = { false }
+        appSnapshot = MediaGalleryViewController.systemSnapshot
     }
 
     override func tearDown() {
@@ -61,6 +63,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         window = nil
         InlineVideoPlayer.isCallActive = appCallCheck
         MediaGalleryViewController.isReduceMotionEnabled = appReduceMotion
+        MediaGalleryViewController.systemSnapshot = appSnapshot
         try? FileManager.default.removeItem(at: directory)
         super.tearDown()
     }
@@ -163,6 +166,19 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
 
     // MARK: - The gallery
 
+    /// KHANDAQ (05.12.2026, iOS batch 8): where the system gives no picture of the screen the gallery opens over (it gave
+    /// none once in a while in a full run), the screen's layer is drawn under the black instead: the swipe still fades to
+    /// the chat, never to nothing.
+    func testTheScreenIsPicturedWhereTheSystemGivesNoSnapshot() throws {
+        MediaGalleryViewController.systemSnapshot = { _ in nil }
+        let (root, gallery) = try presentGallery([galleryItem(try photoFile())])
+        let backdrop = try XCTUnwrap(gallery.view.swipeTestDescendant(withIdentifier: "media.gallery.backdrop"))
+        XCTAssertEqual(gallery.view.subviews.index(of: backdrop), 1, "nothing of the chat under the black")
+        let picture = try XCTUnwrap(gallery.view.subviews.first as? UIImageView, "the screen is not drawn under the black")
+        XCTAssertEqual(picture.image?.size, root.view.bounds.size, "the picture is not of the screen")
+        XCTAssertTrue(picture.accessibilityElementsHidden, "VoiceOver reads the picture of the screen")
+    }
+
     func testThePageFollowsTheFingerTheBarsHideAndAShortDragGoesBack() throws {
         let (root, gallery) = try presentGallery([galleryItem(try photoFile()), galleryItem(try photoFile())])
         let page = try XCTUnwrap(currentPage(of: gallery))
@@ -226,7 +242,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
             XCTAssertEqual(page.contentView.transform.ty, direction * height, "the page does not leave the way it went")
             XCTAssertEqual(page.contentView.alpha, 0, "the page does not fade as it leaves")
             XCTAssertEqual(backdrop.alpha, 0)
-            runMainLoop(for: 3) { root.presentedViewController == nil }
+            runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
             XCTAssertNil(root.presentedViewController, "the gallery did not close (direction \(direction))")
         }
     }
@@ -239,7 +255,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
             released = gallery
             let far = gallery.view.bounds.height * 0.3
             play(gallery, [(.began, 12, 0), (.changed, far, 0), (.ended, far, 0)])
-            runMainLoop(for: 3) { root.presentedViewController == nil }
+            runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
             XCTAssertNil(root.presentedViewController, "the gallery did not close")
         }
         runMainLoop(for: 3) { released == nil }
@@ -256,7 +272,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
 
         play(gallery, [(.began, -12, -1500), (.changed, -40, -1500), (.ended, -40, -1200)])
         XCTAssertEqual(page.contentView.transform.ty, -gallery.view.bounds.height, "a throw up does not fly up")
-        runMainLoop(for: 3) { root.presentedViewController == nil }
+        runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
         XCTAssertNil(root.presentedViewController, "a throw did not close the gallery")
     }
 
@@ -271,7 +287,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         XCTAssertEqual(page.contentView.transform.ty, far, "the page flies with Reduce Motion")
         XCTAssertEqual(page.contentView.alpha, 0, "the page does not fade")
         XCTAssertEqual(backdrop.alpha, 0)
-        runMainLoop(for: 3) { root.presentedViewController == nil }
+        runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
         XCTAssertNil(root.presentedViewController, "the gallery did not close with Reduce Motion")
     }
 
@@ -374,7 +390,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         let far = gallery.view.bounds.height * 0.3
         play(gallery, [(.began, 12, 400), (.changed, far, 400), (.ended, far, 400)])
         XCTAssertEqual(player.rate, 0, "the video plays on as its page leaves")
-        runMainLoop(for: 3) { root.presentedViewController == nil }
+        runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
         XCTAssertNil(root.presentedViewController, "the gallery did not close")
         XCTAssertNil(player.currentItem, "the player still holds the video after the gallery closed")
         XCTAssertTrue(gallery.childViewControllers.compactMap { $0 as? AVPlayerViewController }.isEmpty)
@@ -387,7 +403,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         XCTAssertGreaterThan(player.rate, 0)
 
         XCTAssertTrue(gallery.accessibilityPerformEscape(), "VoiceOver's escape does nothing")
-        runMainLoop(for: 3) { root.presentedViewController == nil }
+        runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
         XCTAssertNil(root.presentedViewController, "VoiceOver's escape did not close the gallery")
         XCTAssertEqual(player.rate, 0, "the video plays on after the gallery closed")
         XCTAssertNil(player.currentItem)
@@ -396,8 +412,9 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
     /// The player started before that went as the pages were laid out on the screen, and a second one came for it.
     func testTheVideoOfAGalleryThatIsNotOnTheScreenYetWaits() throws {
         let clip = try video(named: "clip")
-        let root = UIViewController()
+        let root = GalleryTestScreen()
         _ = try hostOnScreen(root)
+        waitUntilAppeared(root)
         let gallery = MediaGalleryViewController(items: [galleryItem(clip, isVideo: true)], startIndex: 0)
         gallery.loadViewIfNeeded()
         gallery.view.frame = root.view.bounds
@@ -449,7 +466,7 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
             responder = current.next
         }
         XCTAssertTrue(responder === gallery, "VoiceOver's escape on the position of the video does not reach the gallery")
-        runMainLoop(for: 3) { root.presentedViewController == nil }
+        runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
         XCTAssertNil(root.presentedViewController, "VoiceOver's escape did not close the gallery")
         XCTAssertNil(position.player, "the position still holds the player after the gallery closed")
         XCTAssertNil(position.superview)
@@ -475,14 +492,18 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
     }
 
     /// The gallery presented over a screen of the app, as a chat presents it, with its first page laid out.
-    private func presentGallery(_ items: [GalleryItem]) throws -> (UIViewController, MediaGalleryViewController) {
+    private func presentGallery(_ items: [GalleryItem]) throws -> (GalleryTestScreen, MediaGalleryViewController) {
         window?.rootViewController?.presentedViewController?.dismiss(animated: false, completion: nil)
-        let root = UIViewController()
+        let root = GalleryTestScreen()
         root.view.backgroundColor = .white
         _ = try hostOnScreen(root)
+        waitUntilAppeared(root)
         let gallery = MediaGalleryViewController(items: items, startIndex: 0)
         root.present(gallery, animated: false, completion: nil)
-        runMainLoop(for: 3) { self.currentPage(of: gallery) != nil }
+        // Until the gallery stands on the screen, presented whole, with its first page: what the tests look at is there.
+        runMainLoop(for: 3) {
+            self.currentPage(of: gallery) != nil && !gallery.isBeingPresented && gallery.viewIfLoaded?.window != nil
+        }
         return (root, gallery)
     }
 
@@ -521,6 +542,12 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
     }
 
     /// Lets the main loop run until `done` holds, for `seconds` at most.
+    /// Until `screen` stands on the screen, as a chat does before the gallery opens over it.
+    private func waitUntilAppeared(_ screen: GalleryTestScreen) {
+        runMainLoop(for: 5) { screen.appearances > 0 }
+        XCTAssertGreaterThan(screen.appearances, 0, "the screen under the gallery did not appear")
+    }
+
     private func runMainLoop(for seconds: TimeInterval = 10, until done: () -> Bool) {
         let deadline = Date().addingTimeInterval(seconds)
         while !done() && Date() < deadline {
@@ -607,6 +634,19 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         wait(for: [written], timeout: 20)
         XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
         return url
+    }
+}
+
+/// KHANDAQ (05.12.2026, iOS batches 8 and 10): the screen a test presents the gallery over, which counts its appearances.
+/// A gallery presented while its screen still appeared, or closed and looked at before the screen had appeared again, had
+/// its own appearance out of step under the load of a full run: no picture under its black, a player not let go. The
+/// tests wait for the screen as a chat stands in the app before the gallery opens over it.
+final class GalleryTestScreen: UIViewController {
+    private(set) var appearances = 0
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        appearances += 1
     }
 }
 

@@ -99,6 +99,11 @@ final class MediaGalleryViewController: UIViewController {
     static var isReduceMotionEnabled: () -> Bool = {
         return UIAccessibilityIsReduceMotionEnabled()
     }
+    /// The system's still picture of the screen the gallery opens over, while that screen is in a window; nil when the
+    /// system gives none. A var so that the tests can stand in for a system that gives none.
+    static var systemSnapshot: (UIView) -> UIView? = { screen in
+        return screen.window == nil ? nil : screen.snapshotView(afterScreenUpdates: false)
+    }
 
     init(items: [GalleryItem], startIndex: Int) {
         self.items = items
@@ -149,9 +154,9 @@ final class MediaGalleryViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        if isBeingPresented {
-            installUnderlay()
-        }
+        // The first time the gallery comes up: while it is being presented, or later where the system put its appearance
+        // off until the presentation ended. Once there, the picture stays (installUnderlay).
+        installUnderlay()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -162,9 +167,14 @@ final class MediaGalleryViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         // Only when the gallery goes: the full screen of the player is presented over it too.
-        if isBeingDismissed || isMovingFromParentViewController || presentingViewController?.isBeingDismissed == true {
+        if isGoing {
             stopInlinePlayer()
         }
+    }
+
+    /// The gallery is on its way out: dismissed, taken from its parent, or the screen under it is dismissed.
+    private var isGoing: Bool {
+        return isBeingDismissed || isMovingFromParentViewController || presentingViewController?.isBeingDismissed == true
     }
 
     override func viewDidLayoutSubviews() {
@@ -448,7 +458,11 @@ final class MediaGalleryViewController: UIViewController {
             return
         }
         stopInlinePlayer()
-        guard items.indices.contains(currentIndex), items[currentIndex].isVideo, let videoPage = page,
+        // KHANDAQ (iOS batch 10): a gallery on its way out, or off the screen, starts no player. A call that came late,
+        // the end of an appearance put off until the gallery had begun to go, or a page that settled after it closed,
+        // started one that played on with no gallery left to stop it.
+        guard !isGoing, view.window != nil,
+              items.indices.contains(currentIndex), items[currentIndex].isVideo, let videoPage = page,
               let player = InlineVideoPlayer(url: items[currentIndex].url) else {
             return
         }
@@ -721,12 +735,16 @@ extension MediaGalleryViewController: UIGestureRecognizerDelegate {
 
     /// A still picture of the screen the gallery opens over, under the backdrop. The gallery is shown full screen, which
     /// takes that screen out of the window as the gallery comes up (and keeps its appearance callbacks as they were);
-    /// the picture is what the swipe fades the black to, as Telegram fades to the chat.
+    /// the picture is what the swipe fades the black to, as Telegram fades to the chat. Where the system gives no
+    /// snapshot (the screen out of its window already, or a system short of pictures, as the full run of iOS batch 8
+    /// met once in a while) the screen's layer is drawn instead.
     private func installUnderlay() {
-        guard underlay == nil, let screen = presentingViewController?.view, screen.window != nil,
-              let picture = screen.snapshotView(afterScreenUpdates: false) else {
+        guard underlay == nil, let screen = presentingViewController?.view, !screen.bounds.isEmpty else {
             return
         }
+        let picture = Self.systemSnapshot(screen) ?? UIImageView(image: UIGraphicsImageRenderer(bounds: screen.bounds).image { context in
+            screen.layer.render(in: context.cgContext)
+        })
         picture.frame = CGRect(origin: .zero, size: screen.bounds.size)
         picture.isUserInteractionEnabled = false
         picture.accessibilityElementsHidden = true

@@ -930,6 +930,28 @@ public class HelperGroup
         return null;
     }
 
+    /**
+     * KHANDAQ (task 19A, PWR-02): toxcore's number of the peer of this key in the group, by one call into toxcore
+     * (tox_group_peer_by_public_key), -2 when there is none, as get_group_peernum_from_peer_pubkey answers after a walk
+     * over the whole list. Only a whole key goes to toxcore, which reads it as hex.
+     */
+    static long group_peer_number_by_key(final long group_num, @Nullable final String peer_pubkey)
+    {
+        if (group_num < 0 || !is_valid_group_peer_pubkey(peer_pubkey))
+        {
+            return -2;
+        }
+        try
+        {
+            final long peer_num = MainActivity.tox_group_peer_by_public_key(group_num, peer_pubkey);
+            return peer_num >= 0 ? peer_num : -2;
+        }
+        catch (Exception e)
+        {
+            return -2;
+        }
+    }
+
     /*
    this is a bit costly, asking for pubkeys of all group peers
    */
@@ -1607,6 +1629,20 @@ public class HelperGroup
         {
             return isFullyUnreachable() || isPartiallyDegraded();
         }
+
+        /** This snapshot with one more listed peer, of connection {@code conn} (a TOX_CONNECTION value). */
+        @NonNull
+        GroupMeshSnapshot withPeer(final int conn)
+        {
+            final GroupMeshSnapshot more = new GroupMeshSnapshot();
+            more.groupConn = groupConn;
+            more.listed = listed + 1;
+            more.direct = direct + (conn == ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value ? 1 : 0);
+            more.relay = relay + (conn == ToxVars.TOX_CONNECTION.TOX_CONNECTION_TCP.value ? 1 : 0);
+            more.none = more.listed - more.direct - more.relay;
+            more.fanout = more.direct + more.relay;
+            return more;
+        }
     }
 
     @NonNull
@@ -1676,6 +1712,39 @@ public class HelperGroup
     }
 
     /** Fan-out reachability: how many peerlist entries have direct/relay vs none (NGC sends to connected peers). */
+    /**
+     * KHANDAQ (task 19A, PWR-02): a peer that joined, in the mesh snapshot the maintenance took and in the log: its own
+     * connection only. log_group_peer_mesh_diagnostics walked toxcore's whole list twice for each join; the
+     * maintenance takes the snapshot again on its next pass (maintain_group_mesh_health).
+     */
+    static void note_group_peer_joined_mesh(final long group_num, final String group_identifier, final long peer_id)
+    {
+        if (group_num < 0 || peer_id < 0 || TextUtils.isEmpty(group_identifier))
+        {
+            return;
+        }
+        try
+        {
+            if (peer_id == tox_group_self_get_peer_id(group_num))
+            {
+                return;
+            }
+            final int conn = tox_group_peer_get_connection_status(group_num, peer_id);
+            final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+            final GroupMeshSnapshot before = group_mesh_snapshot_cache.get(key);
+            if (before != null)
+            {
+                group_mesh_snapshot_cache.put(key, before.withPeer(conn));
+            }
+            HelperGeneric.logI(TAG, "group_peer_mesh:peer gn=" + group_num + " pid=" + peer_id
+                    + " conn=" + humanize_tox_connection(conn) + " reason=peer_join");
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "note_group_peer_joined_mesh:EE:" + e.getMessage());
+        }
+    }
+
     static void log_group_peer_mesh_diagnostics(final long group_num, final String group_identifier,
                                                 final String reason)
     {
@@ -4637,10 +4706,15 @@ public class HelperGroup
         GroupPeerKeys.forgetLeaveNotice(group_identifier, group_peer_pubkey);
         GroupPeerKeys.forgetRemoved(group_identifier, group_peer_pubkey);
         clear_group_peer_departed(group_identifier, group_peer_pubkey);
+        // KHANDAQ (task 19A, PWR-02): the member who came, and no one else. A join read toxcore's whole list of peers
+        // into the database again (sync_group_peers_from_tox_to_db) and walked it twice more for the mesh log: with 500
+        // online one member who came cost about 4 600 calls into toxcore and 2 000 queries. The others are as they
+        // were; the maintenance reads the whole list every 30 s (GROUP_PEER_SYNC_INTERVAL_MS), and our own join reads
+        // it at once (add_group_peer_to_db).
+        touch_group_peer_online(group_identifier, group_peer_pubkey);
         ensure_group_peer_recorded(group_identifier, group_number, group_peer_pubkey, null, peer_id);
         update_group_peer_in_db(group_number, group_identifier, peer_id, group_peer_pubkey, peer_role);
-        sync_group_peers_from_tox_to_db(group_number);
-        log_group_peer_mesh_diagnostics(group_number, group_identifier, "peer_join pid=" + peer_id);
+        note_group_peer_joined_mesh(group_number, group_identifier, peer_id);
         clear_group_connect_progress(group_identifier);
 
         // KHANDAQ (audit #2 finding 1, step 3): the arriving peer needs our signing key before it can
@@ -5734,10 +5808,16 @@ public class HelperGroup
         }
     }
 
+    /**
+     * Our own join of the group (group_self_join_cb): our row, then toxcore's whole list, whose members were there
+     * before us and come with no join of their own, and the mesh log of all of them.
+     */
     static void add_group_peer_to_db(final long group_number, final String group_identifier,
                                      final long peerid, final String group_peer_pubkey, int aTox_Group_Role)
     {
         record_group_peer_on_join(group_number, group_identifier, peerid, group_peer_pubkey, aTox_Group_Role);
+        sync_group_peers_from_tox_to_db(group_number);
+        log_group_peer_mesh_diagnostics(group_number, group_identifier, "self_join pid=" + peerid);
     }
 
     static boolean is_group_muted_or_kicked_peer(final long group_number, final long peerid)
@@ -10125,6 +10205,12 @@ public class HelperGroup
     }
     private static final ConcurrentHashMap<String, Long> group_last_peer_sync_ms = new ConcurrentHashMap<>();
     private static final long GROUP_PEER_SYNC_INTERVAL_MS = 30_000L;
+    /**
+     * KHANDAQ (task 19A, PWR-02): a group's recovery after a peer's transport was lost (handle_group_peer_transport_lost)
+     * runs once in this time; the maintenance looks at the mesh on each pass besides (maintain_group_mesh_health).
+     */
+    private static final ConcurrentHashMap<String, Long> group_last_transport_recovery_ms = new ConcurrentHashMap<>();
+    static final long GROUP_TRANSPORT_RECOVERY_MS = 30_000L;
     private static final long GROUP_KICKSTART_MIN_INTERVAL_MS = 20_000L;
     private static final ConcurrentHashMap<String, Long> group_last_kickstart_ms = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Long> group_last_reconnect_ms = new ConcurrentHashMap<>();
@@ -11653,7 +11739,10 @@ public class HelperGroup
                 {
                     continue;
                 }
-                send_ngch_request(group_identifier, peer_pubkey, true);
+                // KHANDAQ (task 19A, PWR-02): the request goes to the peer of this number at once, as
+                // send_ngch_request(..., true) sent it from a thread of its own after two walks over the list to find
+                // the number again (a thread and about 1 000 calls into toxcore per peer with 500 online).
+                send_ngch_keepalive_packet(group_num, peer_id);
                 sync_group_message_history(group_num, peer_id);
             }
         }
@@ -11883,10 +11972,18 @@ public class HelperGroup
                     + " id=" + group_identifier_short(group_identifier, false)
                     + " exit_type=" + exit_type);
             TrifaToxService.wakeup_tox_thread();
-            log_group_peer_mesh_diagnostics(group_number, group_identifier, "peer_exit pid=" + peer_id);
-            ping_unreachable_group_peers(group_number, group_identifier);
+            // KHANDAQ (task 19A, PWR-02): the walks over toxcore's list (the mesh log, a ping to each peer without a
+            // path, history asked of and served to each peer online) once a group in GROUP_TRANSPORT_RECOVERY_MS. Each
+            // phone that went away ran them all, and a network that dropped many at once ran them for each: with 500
+            // online one timeout cost about 390 000 calls into toxcore and 500 packets.
+            if (should_run_group_maintenance(group_identifier, group_last_transport_recovery_ms,
+                                             GROUP_TRANSPORT_RECOVERY_MS))
+            {
+                log_group_peer_mesh_diagnostics(group_number, group_identifier, "peer_exit pid=" + peer_id);
+                ping_unreachable_group_peers(group_number, group_identifier);
+                request_history_sync_from_transport_peers(group_number, group_identifier);
+            }
             schedule_group_message_resync(group_number);
-            request_history_sync_from_transport_peers(group_number, group_identifier);
             group_mesh_degraded_since_ms.putIfAbsent(group_identifier.toLowerCase(Locale.ENGLISH),
                     System.currentTimeMillis());
             update_group_in_friendlist(group_identifier);
@@ -12953,10 +13050,13 @@ public class HelperGroup
 
     static void send_ngch_request(final String group_identifier, final String peer_pubkey, final boolean immediate)
     {
+        // KHANDAQ (task 19A, PWR-02): the peer's number by one call into toxcore (group_peer_number_by_key), here and
+        // as the request goes; each was a walk over toxcore's whole list, two for each member who joined a public group.
         try
         {
-            long res = tox_group_self_get_peer_id(tox_group_by_groupid__wrapper(group_identifier));
-            if (res == get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey))
+            final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            long res = tox_group_self_get_peer_id(group_num);
+            if (res == group_peer_number_by_key(group_num, peer_pubkey))
             {
                 return;
             }
@@ -12977,9 +13077,8 @@ public class HelperGroup
                         final Random rand = new Random();
                         Thread.sleep(1000L * (1 + rand.nextInt(7)));
                     }
-                    send_ngch_keepalive_packet(
-                            tox_group_by_groupid__wrapper(group_identifier),
-                            get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey));
+                    final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+                    send_ngch_keepalive_packet(group_num, group_peer_number_by_key(group_num, peer_pubkey));
                 }
                 catch (Exception e)
                 {
@@ -13245,8 +13344,10 @@ public class HelperGroup
 
         try
         {
+            // KHANDAQ (task 19A, PWR-02): the peer is the one of this number; its number was found again by a walk over
+            // toxcore's whole list of peers for the key the number gave.
             long res = tox_group_self_get_peer_id(tox_group_by_groupid__wrapper(group_identifier));
-            if (res == get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey))
+            if (res == peer_id)
             {
                 // HINT: ignore self
                 HelperGeneric.logI(TAG, "sync_group_message_history:dont send to self");

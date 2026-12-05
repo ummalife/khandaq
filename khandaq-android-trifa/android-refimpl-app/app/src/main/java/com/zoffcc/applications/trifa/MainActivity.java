@@ -9704,7 +9704,9 @@ public class MainActivity extends AppCompatActivity
         {
             send_ngch_request(temp_group_identifier, tox_group_peer_get_public_key__wrapper(group_number, peer_id));
             sync_group_message_history(group_number, peer_id);
-            HelperGroup.sync_group_message_history_to_all_peers(group_number);
+            // KHANDAQ (task 19A, PWR-02): the member who came is served above; the others by the group's resync, 0.5 s
+            // on, one at a time for all the joins that come meanwhile. Each join served every member online at once
+            // as well, a walk over toxcore's whole list for each member who came.
             HelperGroup.schedule_group_message_resync(group_number);
         }
         // KHANDAQ (0.2.56): messages written while nobody else was in the group wait on this device
@@ -9753,7 +9755,9 @@ public class MainActivity extends AppCompatActivity
         // a leave (with its notice) or a kick -> not a member anymore, drop from members DB
         HelperGroup.remove_group_peer_from_db_on_exit(group_number, temp_group_identifier, exit_peer_pubkey,
                                                       a_Tox_Group_Exit_Type, said_it_was_leaving);
-        HelperGroup.sync_group_peers_from_tox_to_db(group_number);
+        // KHANDAQ (task 19A, PWR-02): the member who went is written above, and no one else: the exit read toxcore's
+        // whole list of peers into the database again, about 3 600 calls into toxcore with 500 online. The maintenance
+        // reads the whole list every 30 s.
         HelperGroup.on_group_members_changed(temp_group_identifier);
         update_group_in_friendlist(temp_group_identifier);
         update_group_in_groupmessagelist(temp_group_identifier, true);

@@ -2135,8 +2135,8 @@ backed up, so the clients cannot drift apart.
   as before, and is made once more when the profile's mode draws it the other way, before anything starts. The
   start screen, the sign-in and the first launch keep the system's mode whatever the default of the app is, and the
   launch screen of Android 12 and later is given back to the system (SET-05). The text size (`global_font_size`)
-  moves into the profile with stage 4, as `type.message`. Not yet: the app lock's PIN screen of a running session is
-  drawn in the profile's mode; it follows the system with the lock screen of task 18.
+  moved into the profile with stage 4, as `type.message` (Migration below). Not yet: the app lock's PIN screen of a
+  running session is drawn in the profile's mode; it follows the system with the lock screen of task 18.
 - **Before a profile is open** (the password or PIN, the launch screen of SET-05, the choice of a profile on the
   desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
   (Air), whatever a profile chose: these screens never tell which space was opened last, so no appearance of a
@@ -2479,8 +2479,24 @@ Chats (03.12.2026).
   (`build.py` copies a font of `cascade.optional` that names Android into `res/font`); "System" is the system's
   fallback, the maker's own Arabic face. With the system's Latin the view takes the system's interface face (no custom
   fallback can put it first) and the runs of Arabic script a span of the face chosen for Arabic, on every version.
+  The message size, Heavier and the line spacing (05.12.2026) are `type.message`, `weight` and `spacing` of the
+  profile's document, under Settings > Appearance in the order of iOS: "Message size", XS to XL said in full by
+  TalkBack and an exact size on the fine slider (80 to 200 % in 5 % steps, its value said as a percentage), and
+  "Heavier text"; "Font per script"; "Line spacing", Compact, Normal or Relaxed, with Default, which puts the size,
+  the weight, the spacing and the faces back and leaves the chat list (`AirTextSettings`). Message text is the body at
+  M as the system's text size draws it times the message size, at most 48 dp (`AirTranscript.textMetrics`), its
+  line in proportion to the size and to the spacing over Normal; its emoji grow with the size; Heavier draws it one
+  step heavier (`KqType.messageFace`, `KqTypeScale.heavier`). The system's Bold text (Android 12 and later) makes
+  every face heavier by itself, so nothing more is asked of it; with the system's Latin, Heavier reaches only the runs
+  of Arabic script, as the system's face of a weight is not ours to name. A choice reaches the next bind: the chat
+  list draws itself again when it comes back. The older layouts that size message text by the index of the seven
+  steps take the one nearest to the profile's size (`KqTypeScale.androidStep`). The row of the seven steps is gone
+  from Settings.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
-  200 % (`type-scale.android-steps`). The desktop's message font dialog goes: the pixel size of a chosen font
+  200 % (`type-scale.android-steps`): a profile from before whose document holds no message size takes the step of
+  `global_font_size` (the index of the size, a value that is none of the seven reads as M) as `type.message` when it
+  opens, written into the document unless it is M, and the key is never written again; a profile made or moved in on
+  the phone writes M as it opens, so it never takes the phone's step later. The desktop's message font dialog goes: the pixel size of a chosen font
   becomes the nearest message size (by Sizes, against 14.5 px at M), and its family is dropped by design, whatever
   it was ("Times" at 18 px becomes XL in Plex): the faces of message text are ours, chosen per script under "Font
   per script". The key it was kept in (`Appearance/messageFont` of the profile, `Chat/chatMessageFont` of

@@ -1374,16 +1374,9 @@ public class MainActivity extends AppCompatActivity
 
         HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);
 
-        try
-        {
-            PREF__global_font_size = Integer.parseInt(
-                    settings.getString("global_font_size", "" + PREF_GLOBAL_FONT_SIZE_DEFAULT));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__global_font_size = PREF_GLOBAL_FONT_SIZE_DEFAULT;
-        }
+        // KHANDAQ (task 16, stage 4): the text size belongs to the profile (ProfileAppearance); global_font_size is
+        // read once into it and never again. The older layouts take the old size nearest to the profile's.
+        PREF__global_font_size = KqTypeScale.androidStep(ProfileAppearance.messageSize());
 
         PREF__camera_get_preview_format = settings.getString("camera_get_preview_format", "YV12");
 
@@ -4412,16 +4405,9 @@ public class MainActivity extends AppCompatActivity
             }
         }
 
-        try
-        {
-            PREF__global_font_size = Integer.parseInt(
-                    settings.getString("global_font_size", "" + PREF_GLOBAL_FONT_SIZE_DEFAULT));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__global_font_size = PREF_GLOBAL_FONT_SIZE_DEFAULT;
-        }
+        // KHANDAQ (task 16, stage 4): the text size belongs to the profile (ProfileAppearance); global_font_size is
+        // read once into it and never again. The older layouts take the old size nearest to the profile's.
+        PREF__global_font_size = KqTypeScale.androidStep(ProfileAppearance.messageSize());
 
         PREF__camera_get_preview_format = settings.getString("camera_get_preview_format", "YV12");
 

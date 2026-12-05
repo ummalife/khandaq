@@ -25,8 +25,6 @@
         <item quantity="other">Попросим %1$d контакта в сети впустить вас. Только открытые группы.</item>
     </plurals>
     <!-- Advanced settings rows (stage 3b): titles and summaries in plain words, for the keys of pref_general.xml -->
-    <string name="air_pref_font_size_title">Размер текста в чатах</string>
-    <string name="air_pref_font_size_summary">Размер текста сообщений в чатах. Остальные экраны Khandaq берут размер текста из настроек телефона.</string>
     <string name="air_pref_incognito_title">Клавиатура инкогнито</string>
     <string name="air_pref_incognito_summary">Просит клавиатуру не запоминать то, что вы пишете в сообщениях. Выполнит ли она просьбу, зависит от клавиатуры.</string>
     <string name="air_pref_screenshots_title">Запрет снимков экрана</string>
@@ -98,15 +96,6 @@
     <string name="air_pref_background_work_on">Разрешена: новые сообщения приходят сразу.</string>
     <string name="air_pref_background_work_off">Android может приостанавливать Khandaq, чтобы беречь батарею, и тогда новые сообщения приходят позже.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
-    <string-array name="air_pref_font_size_entries">
-        <item>Самый мелкий</item>
-        <item>Мелкий</item>
-        <item>Обычный</item>
-        <item>Крупный</item>
-        <item>Крупнее</item>
-        <item>Очень крупный</item>
-        <item>Самый крупный</item>
-    </string-array>
     <string-array name="air_pref_call_quality_entries">
         <item>Высокое</item>
         <item>Среднее</item>

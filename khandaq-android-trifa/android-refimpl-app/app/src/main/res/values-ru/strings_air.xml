@@ -241,6 +241,21 @@
     <string name="air_font_plex_spoken">IBM Plex</string>
     <string name="air_font_naskh_spoken">Noto Naskh</string>
     <string name="air_font_system_spoken">Системный шрифт</string>
+    <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_message_size">Размер сообщений</string>
+    <string name="air_settings_message_size_exact">Точный размер</string>
+    <string name="air_size_xs_spoken">Очень мелкий</string>
+    <string name="air_size_s_spoken">Мелкий</string>
+    <string name="air_size_m_spoken">Средний</string>
+    <string name="air_size_l_spoken">Крупный</string>
+    <string name="air_size_xl_spoken">Очень крупный</string>
+    <string name="air_settings_heavier">Насыщеннее</string>
+    <string name="air_settings_heavier_detail">Системный «Жирный шрифт» тоже делает его насыщеннее.</string>
+    <string name="air_settings_line_spacing">Межстрочный интервал</string>
+    <string name="air_line_compact">Плотный</string>
+    <string name="air_line_normal">Обычный</string>
+    <string name="air_line_relaxed">Свободный</string>
+    <string name="air_settings_text_default">По умолчанию</string>
     <string name="air_settings_notifications">Уведомления</string>
     <string name="air_settings_transfer">Перенос профиля</string>
     <string name="air_settings_network">Сеть</string>

@@ -286,8 +286,14 @@ public class SettingsTabFragment extends Fragment
             case APPEARANCE:
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs),
                                                                                      chatListRow(context)));
+                // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
+                final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain);
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_message_size), null,
+                                        text.messagePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_font_per_script), null,
                                         AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context)));
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_line_spacing), null,
+                                        text.spacingPlate());
                 break;
             case NOTIFICATIONS:
                 addNotificationRows(context, prefs);
@@ -339,6 +345,22 @@ public class SettingsTabFragment extends Fragment
         {
             AirBlockList.snapshotAsync(this);
         }
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 4): Appearance drawn again where it stood, after Default put back the text settings and
+     * the faces of their rows.
+     */
+    private void showAppearanceAgain()
+    {
+        if (sectionScreen == null || shownSection != SettingsSection.APPEARANCE)
+        {
+            return;
+        }
+        final int scrolled = sectionScreen.getScrollY();
+        openSection(SettingsSection.APPEARANCE);
+        final android.widget.ScrollView screen = sectionScreen;
+        screen.post(() -> screen.scrollTo(0, scrolled));
     }
 
     /** Back to the list of sections. */
@@ -801,6 +823,21 @@ public class SettingsTabFragment extends Fragment
                            final CharSequence[] spoken, final int selected,
                            final AirScreenKit.SegmentListener listener)
     {
+        final LinearLayout segment = AirScreenKit.segment(context, name, labels, spoken, selected, index -> {
+            if (Callstate.state == 0)
+            {
+                listener.onSegmentPicked(index);
+            }
+        });
+        return titledRow(context, name, segment);
+    }
+
+    /**
+     * A row of Appearance: its title over a control that says its name to TalkBack itself (a segment, a slider), so
+     * the title is not read twice.
+     */
+    static LinearLayout titledRow(final Context context, final CharSequence name, final View control)
+    {
         final Resources res = context.getResources();
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -811,15 +848,9 @@ public class SettingsTabFragment extends Fragment
         title.setText(name);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(title, AirScreenKit.matchWidth());
-        final LinearLayout segment = AirScreenKit.segment(context, name, labels, spoken, selected, index -> {
-            if (Callstate.state == 0)
-            {
-                listener.onSegmentPicked(index);
-            }
-        });
         final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
         params.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        row.addView(segment, params);
+        row.addView(control, params);
         return row;
     }
 

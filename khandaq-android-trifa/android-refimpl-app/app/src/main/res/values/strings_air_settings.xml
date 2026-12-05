@@ -23,8 +23,6 @@
         <item quantity="other">%1$d contacts online will be asked to let you in. Open groups only.</item>
     </plurals>
     <!-- Advanced settings rows (stage 3b): titles and summaries in plain words, for the keys of pref_general.xml -->
-    <string name="air_pref_font_size_title">Text size in conversations</string>
-    <string name="air_pref_font_size_summary">The size of message text in conversations. The rest of Khandaq follows the text size set on the phone.</string>
     <string name="air_pref_incognito_title">Incognito keyboard</string>
     <string name="air_pref_incognito_summary">Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.</string>
     <string name="air_pref_screenshots_title">Block screenshots</string>
@@ -96,15 +94,6 @@
     <string name="air_pref_background_work_on">Allowed: new messages come in at once.</string>
     <string name="air_pref_background_work_off">Android may pause Khandaq to save battery, and new messages then come in later.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
-    <string-array name="air_pref_font_size_entries">
-        <item>Smallest</item>
-        <item>Small</item>
-        <item>Default</item>
-        <item>Large</item>
-        <item>Larger</item>
-        <item>Very large</item>
-        <item>Largest</item>
-    </string-array>
     <string-array name="air_pref_call_quality_entries">
         <item>High</item>
         <item>Medium</item>

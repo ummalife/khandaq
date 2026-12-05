@@ -27,8 +27,6 @@
         <item quantity="other">جهات الاتصال المتصلة التي سنطلب منها إدخالك: %1$d. للمجموعات المفتوحة فقط.</item>
     </plurals>
     <!-- Advanced settings rows (stage 3b): titles and summaries in plain words, for the keys of pref_general.xml -->
-    <string name="air_pref_font_size_title">حجم النص في المحادثات</string>
-    <string name="air_pref_font_size_summary">حجم نص الرسائل في المحادثات. أما بقية Khandaq فتتبع حجم النص المضبوط في الهاتف.</string>
     <string name="air_pref_incognito_title">لوحة المفاتيح المتخفية</string>
     <string name="air_pref_incognito_summary">تطلب من لوحة المفاتيح ألا تتعلم مما تكتبه في الرسائل، والالتزام بذلك يعود إلى لوحة المفاتيح.</string>
     <string name="air_pref_screenshots_title">منع لقطات الشاشة</string>
@@ -100,15 +98,6 @@
     <string name="air_pref_background_work_on">مسموح: تصل الرسائل الجديدة فورًا.</string>
     <string name="air_pref_background_work_off">قد يوقف Android تطبيق Khandaq مؤقتًا لتوفير البطارية، فتصل الرسائل الجديدة متأخرة.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
-    <string-array name="air_pref_font_size_entries">
-        <item>الأصغر</item>
-        <item>صغير</item>
-        <item>افتراضي</item>
-        <item>كبير</item>
-        <item>أكبر</item>
-        <item>كبير جدًا</item>
-        <item>الأكبر</item>
-    </string-array>
     <string-array name="air_pref_call_quality_entries">
         <item>عالية</item>
         <item>متوسطة</item>

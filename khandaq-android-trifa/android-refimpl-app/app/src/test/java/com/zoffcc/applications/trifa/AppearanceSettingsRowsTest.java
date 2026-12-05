@@ -93,6 +93,94 @@ public class AppearanceSettingsRowsTest
     }
 
     @Test
+    public void the_text_settings_are_picked_into_the_profile()
+    {
+        final ProfileAppearanceTest.Row row = new ProfileAppearanceTest.Row(null);
+        ProfileAppearance.open(row, null, true);
+        assertEquals("M", 2, AirTextSettings.presetIndex());
+        assertEquals(1, AirTextSettings.spacingIndex());
+        assertEquals(24, AirTextSettings.sliderSteps());
+        assertEquals("100 % on the slider", 4, AirTextSettings.sliderProgress(1f));
+
+        AirTextSettings.pickPreset(4);
+        assertEquals(1.25f, ProfileAppearance.messageSize(), 0f);
+        assertEquals(4, AirTextSettings.presetIndex());
+        assertEquals(9, AirTextSettings.sliderProgress(1.25f));
+        AirTextSettings.pickPreset(0);
+        assertEquals("XS stands between two steps of the slider", 2, AirTextSettings.sliderProgress(0.875f));
+
+        AirTextSettings.pickExact(10);
+        assertEquals(1.3f, ProfileAppearance.messageSize(), 0f);
+        assertEquals("a size of the slider only", -1, AirTextSettings.presetIndex());
+        AirTextSettings.pickExact(AirTextSettings.sliderSteps());
+        assertEquals(2f, ProfileAppearance.messageSize(), 0f);
+        AirTextSettings.pickExact(0);
+        assertEquals(0.8f, ProfileAppearance.messageSize(), 0f);
+        assertTrue(row.json, row.json.contains("\"message\":0.8"));
+
+        AirTextSettings.pickHeavier(true);
+        assertTrue(ProfileAppearance.heavier());
+        AirTextSettings.pickSpacing(2);
+        assertEquals(KqTypeScale.Spacing.RELAXED, ProfileAppearance.spacing());
+        assertEquals(2, AirTextSettings.spacingIndex());
+        AirTextSettings.pickSpacing(0);
+        assertEquals(KqTypeScale.Spacing.COMPACT, ProfileAppearance.spacing());
+        assertTrue(row.json, row.json.contains("\"weight\":\"heavier\"") && row.json.contains("\"spacing\":\"compact\""));
+
+        SettingsTabFragment.pickArabic(1);
+        AirTextSettings.pickDefault();
+        assertTrue(ProfileAppearance.textIsDefault());
+        assertEquals(2, AirTextSettings.presetIndex());
+        assertEquals(0, SettingsTabFragment.arabicIndex());
+        assertEquals("the chat list stays", 1, SettingsTabFragment.chatListIndex());
+    }
+
+    @Test
+    public void a_size_is_written_as_the_language_of_the_app_writes_a_percentage()
+    {
+        org.robolectric.RuntimeEnvironment.setQualifiers("en");
+        final android.content.Context context = androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        assertEquals("125%", AirTextSettings.percent(context, 1.25f));
+        assertEquals("87.5%", AirTextSettings.percent(context, 0.875f));
+        assertEquals("155%", AirTextSettings.percent(context, 1.55f));
+        org.robolectric.RuntimeEnvironment.setQualifiers("ru");
+        final String russian = AirTextSettings.percent(
+                androidx.test.core.app.ApplicationProvider.getApplicationContext(), 1.25f);
+        assertTrue(russian, russian.startsWith("125") && russian.endsWith("%") && russian.length() == 5);
+    }
+
+    @Test
+    public void the_text_settings_are_sections_of_appearance_in_the_four_languages()
+    {
+        final String tab = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");
+        final int size = tab.indexOf("getString(R.string.air_settings_message_size), null,");
+        final int faces = tab.indexOf("getString(R.string.air_settings_font_per_script), null,");
+        final int spacing = tab.indexOf("getString(R.string.air_settings_line_spacing), null,");
+        assertTrue("the order of iOS", size > 0 && size < faces && faces < spacing);
+        assertTrue(tab.contains("text.messagePlate());") && tab.contains("text.spacingPlate());"));
+        final String text = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirTextSettings.java");
+        assertTrue("TalkBack says the presets in full", text.contains(
+                "AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(), index -> {"));
+        assertTrue("and the slider's value as the percentage",
+                   text.contains("ViewCompat.setStateDescription(exactSlider, text);"));
+        // The old row of seven sizes is gone from Settings; its key is read once into the profile, never written.
+        assertTrue(BubbleTokens.read("src/main/res/xml/pref_general.xml").indexOf("global_font_size") < 0);
+        for (final String folder : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
+        {
+            final String strings = BubbleTokens.read("src/main/res/" + folder + "/strings_air.xml");
+            for (final String name : new String[]{"air_settings_message_size", "air_settings_message_size_exact",
+                                                  "air_size_xs_spoken", "air_size_s_spoken", "air_size_m_spoken",
+                                                  "air_size_l_spoken", "air_size_xl_spoken", "air_settings_heavier",
+                                                  "air_settings_heavier_detail", "air_settings_line_spacing",
+                                                  "air_line_compact", "air_line_normal", "air_line_relaxed",
+                                                  "air_settings_text_default"})
+            {
+                assertTrue(folder + " " + name, strings.contains("<string name=\"" + name + "\">"));
+            }
+        }
+    }
+
+    @Test
     public void the_chat_list_is_a_row_of_appearance_in_the_four_languages()
     {
         final String tab = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");

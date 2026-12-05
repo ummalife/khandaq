@@ -6,6 +6,8 @@ import androidx.annotation.Nullable;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Locale;
+
 /**
  * KHANDAQ (task 16, stage 2): a person's appearance as one versioned object (design/DESIGN.md, "One appearance
  * document"), kept in the profile. Keys and values this version does not know are kept as they are and read as the
@@ -37,6 +39,12 @@ final class AppearanceDocument
     private static final String KEY_FAMILIES = "families";
     private static final String KEY_LATIN = "latin";
     private static final String KEY_ARABIC = "arabic";
+    /** The text settings (task 16, stage 4): the message size, Heavier and the line spacing. */
+    private static final String KEY_MESSAGE = "message";
+    private static final String KEY_WEIGHT = "weight";
+    private static final String KEY_SPACING = "spacing";
+    static final String WEIGHT_REGULAR = "regular";
+    static final String WEIGHT_HEAVIER = "heavier";
 
     private final JSONObject object;
 
@@ -161,6 +169,97 @@ final class AppearanceDocument
         }
         put(type, KEY_FAMILIES, families);
         put(object, KEY_TYPE, type);
+    }
+
+    /** Whether the document holds a message size, which a profile from before takes once from the phone's. */
+    boolean hasMessageSize()
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        return type != null && type.opt(KEY_MESSAGE) instanceof Number;
+    }
+
+    /**
+     * The message size, `type.message`: a factor kept in its range and taken to the nearest of the presets and the
+     * slider's steps on reading (KqTypeScale.size); M when there is none.
+     */
+    float messageSize()
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        final Object message = type != null ? type.opt(KEY_MESSAGE) : null;
+        return message instanceof Number ? KqTypeScale.size(((Number) message).floatValue(), KqTypeScale.Kind.MESSAGE)
+                                         : 1f;
+    }
+
+    void setMessageSize(final float factor)
+    {
+        if (hasMessageSize() && messageSize() == factor)
+        {
+            return;
+        }
+        put(type(), KEY_MESSAGE, KqTypeScale.decimal(factor));
+    }
+
+    /** Heavier, `type.weight` "heavier"; anything else reads as Regular. */
+    boolean heavier()
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        return type != null && WEIGHT_HEAVIER.equals(type.opt(KEY_WEIGHT));
+    }
+
+    void setHeavier(final boolean heavier)
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        if (type != null && type.has(KEY_WEIGHT) && heavier() == heavier)
+        {
+            return;
+        }
+        put(type(), KEY_WEIGHT, heavier ? WEIGHT_HEAVIER : WEIGHT_REGULAR);
+    }
+
+    /** The line spacing, `type.spacing`: compact, normal or relaxed; anything else reads as Normal. */
+    @NonNull
+    KqTypeScale.Spacing spacing()
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        final Object spacing = type != null ? type.opt(KEY_SPACING) : null;
+        for (final KqTypeScale.Spacing known : KqTypeScale.Spacing.values())
+        {
+            if (spacingName(known).equals(spacing))
+            {
+                return known;
+            }
+        }
+        return KqTypeScale.Spacing.NORMAL;
+    }
+
+    void setSpacing(@NonNull final KqTypeScale.Spacing spacing)
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        if (type != null && type.has(KEY_SPACING) && spacing() == spacing)
+        {
+            return;
+        }
+        put(type(), KEY_SPACING, spacingName(spacing));
+    }
+
+    @NonNull
+    static String spacingName(@NonNull final KqTypeScale.Spacing spacing)
+    {
+        return spacing.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** `type`, made and put into the document when it has none; what else a newer version wrote in it stays. */
+    @NonNull
+    private JSONObject type()
+    {
+        final JSONObject kept = object.optJSONObject(KEY_TYPE);
+        if (kept != null)
+        {
+            return kept;
+        }
+        final JSONObject type = new JSONObject();
+        put(object, KEY_TYPE, type);
+        return type;
     }
 
     @NonNull

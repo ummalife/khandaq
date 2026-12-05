@@ -1106,6 +1106,13 @@ release. Nothing is listed as tested without a run.
   is the check on a real device. Not checked: a serve relayed by a member who is not the author of a row (K-01, "Author
   not confirmed"), an iPhone serving in the background or locked, a real device, busy on a low battery, the pace over a
   TCP relay alone, iOS as the new member of a serve.
+- GRP-07 and GRP-18 on iOS, who a relayed row is named for (K-01, 5 December, after the live check of run B: an iPhone
+  new member showed under their claimed name the texts and files a desktop relayed for another desktop): a relayed row
+  is named for its author only once a signature, the author's own relayed copy or the author's live copy proved it,
+  and shows "Author not confirmed" until then, also for an author who never announced a signing key, as on the
+  desktop (OCTSubmanagerGroupsImpl isGroupMessageAttributable; GroupRelayedHistoryTests, red on the code before it).
+  Rows stored before change their label so unless a proof is recorded for them. Android's text path follows in its own
+  commit; its files already did.
 - TF 143033 on iOS, an action on a row of the log takes the message the row was drawn with (4 December; after TF 143032):
   an action started by a touch on a row read the message at the row the table gives the cell. While the table has not
   heard of a write of the profile on the main thread (TF 143032), each row of the source may hold another message

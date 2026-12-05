@@ -176,13 +176,17 @@ them by their version: each one of its version-2 branches names its packet id (`
     the node, not later on the thread of the window; Android on the thread of toxcore's callbacks, not later on the
     loop of the attempt; iOS reads every packet in order on its main queue).
 28. A row of the session is kept **as a row of history sync is kept today**, with all its rules: the duplicate
-    check by group, author and id; the private twin check; who it is named for (K-01 and KQ-03 on the phones: a text
-    of an author whose key this device knows from a live announcement is "Author not confirmed" until the author's
-    own copy; on the desktop every text relayed by another member until then). Most rows of a new member come from
-    authors it never met, so on the phones they keep their names; on the desktop they show "Author not confirmed"
-    until the author's own copy comes (DESIGN-ngc-signed-history-sync.md section 10). A **file** of the session
-    (`01 03`, `02 62`, `02 63`) has no signed form: on every client it is named for its author only when the server
-    of the session is that author, and shows "Author not confirmed" otherwise (05.12.2026, the same section).
+    check by group, author and id; the private twin check; who it is named for. **One rule on every client (K-01,
+    5 December 2026):** a row another member relays is named for its author only once something proves it, a
+    signature by the author's key (the phones verify it), the author's own copy relayed by the author, or the
+    author's live copy with the same id and words; until then it shows "Author not confirmed", whoever the author is,
+    also an author who never announced a signing key (an older client, or the desktop, which signs nothing). Most
+    rows of a new member come from authors it never met, so they show "Author not confirmed" until the author's own
+    copy comes (DESIGN-ngc-signed-history-sync.md section 10). Before, the phones named a text of an author without a
+    signing key for whatever author the relaying member claimed, and iOS a file too (the live check of 5 December, run
+    B); rows stored so before change their label to "Author not confirmed" unless a proof is recorded for them. A
+    **file** of the session (`01 03`, `02 62`, `02 63`) has no signed form: it is named for its author only when the
+    server of the session is that author.
 29. A row of the session is **read**: no notification, no sound, no unread count, no mention badge, no delivery
     receipt (`01 04`) to anyone, no input to the sequence-gap detector. The chat opens at its newest row.
 30. The rows of a session do not count against the budget of a run (5,000 rows and 8 MiB a group): a session is

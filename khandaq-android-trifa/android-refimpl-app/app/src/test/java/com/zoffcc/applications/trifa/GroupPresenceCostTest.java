@@ -32,19 +32,20 @@ import static org.junit.Assert.assertTrue;
  * steps.
  *
  * <p>Steps measured: the read of the header (AirGroupPanel.read, what an event asks for and what a tick reads when it
- * sees a change, GroupHeaderTickCostTest), the model work of one join (HelperGroup.record_group_peer_on_join) and of
- * one exit (sync_group_peers_from_tox_to_db). A join or an exit walked toxcore's whole peer list once per listed peer
- * (ensure_group_peer_recorded looking for the number the walk had), about 46 000 calls at 1000 members with 290
- * online; it is now a few calls per listed peer.
+ * sees a change, GroupHeaderTickCostTest), the model work of one join (HelperGroup.record_group_peer_on_join) and the
+ * read of toxcore's whole list (sync_group_peers_from_tox_to_db), which a join and an exit ran until task 19A's last
+ * part, and which the maintenance runs every 30 s and our own join once. The read walked toxcore's whole peer list once
+ * per listed peer (ensure_group_peer_recorded looking for the number the walk had), about 46 000 calls at 1000 members
+ * with 290 online; it is now a few calls per listed peer. GroupJoinExitCostTest counts a join and an exit whole.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupPresenceCostTest.Tox.class})
 public class GroupPresenceCostTest
 {
     /**
-     * Calls into toxcore a join or an exit may make per member toxcore lists, and once (the slots of toxcore's saved
-     * peers among them). Measured: about 6 per listed member for an exit and 8.4 for a join, 100 once; it was about
-     * 160 per listed member for either, at 1000 members with 290 online.
+     * Calls into toxcore the read of the list may make per member toxcore lists, and once (the slots of toxcore's
+     * saved peers among them), and so a join, which makes 6 now. Measured: about 6 per listed member for the read,
+     * 100 once; it was about 160 per listed member, at 1000 members with 290 online.
      */
     static final long JNI_PER_LISTED = 10L;
     static final long JNI_ONCE = 128L;
@@ -92,7 +93,7 @@ public class GroupPresenceCostTest
                                  }, db, 1);
         report(members, "join model work (record_group_peer_on_join)", join);
         final long[] exit = cost(() -> HelperGroup.sync_group_peers_from_tox_to_db(Tox.group), db, 3);
-        report(members, "exit model work (sync_group_peers_from_tox_to_db)", exit);
+        report(members, "list read (sync_group_peers_from_tox_to_db)", exit);
 
         // 3. One event as the app handles it: the model work, then the header read the event asks for.
         System.out.println(String.format(Locale.ROOT, "T19A android members=%d step=one join event jni=%d db=%d AFTER",

@@ -42,19 +42,29 @@ extension KhandaqCommunity {
     /// The mark Accept puts on the file.
     static let takenAttribute = "org.khandaq.community.taken"
 
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 2): a file of someone else comes by itself, to wait here
+    /// for Show, up to what every member takes, 200 MiB (v1), as on the desktop (Air::Community::heldWhenItComes). One
+    /// over it never comes by itself: it waits for a tap with Accept and its size, and the tap fetches it (v2). Its
+    /// bytes are here only because the person asked for them, so it is theirs as a file of any other group: never held,
+    /// never out of the backup, never deleted to make room.
+    static func heldWhenItComes(_ fileSize: Int64) -> Bool {
+        return fileSize <= LargeFileRules.v1GroupCapBytes
+    }
+
     /// A file of the group's folder that no entry names is let alone this long: toxcore writes a file a moment
     /// before it makes its entry.
     static let orphanGraceSeconds: TimeInterval = 10 * 60
 
     // MARK: The entry
 
-    /// `bytes` is asked only for a file of someone else in the group. Whenever it came: one shown in 0.2.56
-    /// waits too, until Accept.
+    /// `bytes` is asked only for a file of someone else in the group that comes to be held (heldWhenItComes).
+    /// Whenever it came: one shown in 0.2.56 waits too, until Accept.
     static func fileHold(isCommunity: Bool,
                          isOutgoing: Bool,
+                         fileSize: Int64,
                          fileType: OCTMessageFileType,
                          bytes: () -> FileBytes) -> FileHold {
-        guard isCommunity, !isOutgoing else {
+        guard isCommunity, !isOutgoing, heldWhenItComes(fileSize) else {
             return .none
         }
         switch bytes() {
@@ -73,6 +83,7 @@ extension KhandaqCommunity {
         }
         return fileHold(isCommunity: true,
                         isOutgoing: message.isOutgoing(),
+                        fileSize: Int64(file.fileSize),
                         fileType: file.fileType,
                         bytes: { fileBytes(atPath: file.filePath()) })
     }
@@ -193,8 +204,8 @@ extension KhandaqCommunity {
         let excludedFromBackup: Bool
     }
 
-    static func entryKind(isOutgoing: Bool, fileType: OCTMessageFileType) -> EntryFile.Kind {
-        guard !isOutgoing else {
+    static func entryKind(isOutgoing: Bool, fileSize: Int64, fileType: OCTMessageFileType) -> EntryFile.Kind {
+        guard !isOutgoing, heldWhenItComes(fileSize) else {
             return .kept
         }
         switch fileType {
@@ -242,7 +253,8 @@ extension KhandaqCommunity {
                 continue
             }
             let outgoing = message.isOutgoing()
-            let entry = EntryFile(kind: entryKind(isOutgoing: outgoing, fileType: file.fileType), date: message.dateInterval)
+            let entry = EntryFile(kind: entryKind(isOutgoing: outgoing, fileSize: Int64(file.fileSize), fileType: file.fileType),
+                                  date: message.dateInterval)
             if outgoing {
                 ours[name] = entry
             }

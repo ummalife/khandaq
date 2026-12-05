@@ -43,11 +43,68 @@ class KhandaqCommunityFilesTests: XCTestCase {
             asked += 1
             return .waiting
         }
-        _ = KhandaqCommunity.fileHold(isCommunity: false, isOutgoing: false, fileType: .ready, bytes: bytes)
-        _ = KhandaqCommunity.fileHold(isCommunity: true, isOutgoing: true, fileType: .ready, bytes: bytes)
+        _ = KhandaqCommunity.fileHold(isCommunity: false, isOutgoing: false, fileSize: 1, fileType: .ready, bytes: bytes)
+        _ = KhandaqCommunity.fileHold(isCommunity: true, isOutgoing: true, fileSize: 1, fileType: .ready, bytes: bytes)
+        _ = KhandaqCommunity.fileHold(isCommunity: true, isOutgoing: false, fileSize: LargeFileRules.v1GroupCapBytes + 1,
+                                      fileType: .ready, bytes: bytes)
         XCTAssertEqual(asked, 0)
-        _ = KhandaqCommunity.fileHold(isCommunity: true, isOutgoing: false, fileType: .ready, bytes: bytes)
+        _ = KhandaqCommunity.fileHold(isCommunity: true, isOutgoing: false, fileSize: 1, fileType: .ready, bytes: bytes)
         XCTAssertEqual(asked, 1)
+    }
+
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 2): a file of someone else comes to be held up to what every
+    /// member takes, 200 MiB; one over it waits for a tap with Accept and its size, and once the tap fetched it, it is
+    /// the person's as a file of any other group.
+    func testAFileOverWhatEveryMemberTakesWaitsForATapAndIsNeverHeld() {
+        let cap = LargeFileRules.v1GroupCapBytes
+        XCTAssertEqual(cap, 209_715_200)
+        XCTAssertTrue(KhandaqCommunity.heldWhenItComes(cap))
+        XCTAssertFalse(KhandaqCommunity.heldWhenItComes(cap + 1))
+
+        // The rule of the core: under every choice and on any network, held up to the cap, a tap over it.
+        for choice in [UserDefaultsManager.AutodownloadImages.Never, .UsingWiFi, .Always] {
+            for onWiFi in [false, true] {
+                XCTAssertTrue(AirAutoDownload.groupFileComes(community: true, choice: choice, onWiFi: onWiFi,
+                                                             size: OCTToxFileSize(cap), voiceNote: false))
+                XCTAssertFalse(AirAutoDownload.groupFileComes(community: true, choice: choice, onWiFi: onWiFi,
+                                                              size: OCTToxFileSize(cap) + 1, voiceNote: false))
+            }
+        }
+        // Any other group's follows the rule of a phone.
+        XCTAssertFalse(AirAutoDownload.groupFileComes(community: false, choice: .Never, onWiFi: true,
+                                                      size: 1_000_000, voiceNote: false))
+        XCTAssertTrue(AirAutoDownload.groupFileComes(community: false, choice: .Always, onWiFi: false,
+                                                     size: OCTToxFileSize(cap), voiceNote: false))
+
+        // Its entry: Accept and its size while it waits (no bytes yet), then a file like any other, never held.
+        XCTAssertEqual(hold(size: cap + 1, type: .waitingConfirmation, bytes: .missing), .none)
+        XCTAssertEqual(hold(size: cap + 1, type: .loading, bytes: .missing), .none)
+        XCTAssertEqual(hold(size: cap + 1, type: .ready, bytes: .waiting), .none)
+        XCTAssertEqual(hold(size: cap, type: .ready, bytes: .waiting), .held)
+        // In the room: never counted among the files that wait, nor deleted to make room.
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileSize: cap + 1, fileType: .ready), .kept)
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileSize: cap, fileType: .ready), .held)
+    }
+
+    /// A file of 201 MiB a tap fetched and two of 150 MiB that came to be held: the room (256 MiB) takes the oldest held
+    /// one, never the fetched one, which stays in the backup and on the screens that list files.
+    func testAFileATapFetchedStaysOutOfTheRoomOfTheFilesThatWait() throws {
+        let world = try communityWorld()
+        let fetched = try world.incoming("lecture.mp4", mebibytes: 201, date: 1)
+        let older = try world.incoming("older.zip", mebibytes: 150, date: 2)
+        let newer = try world.incoming("newer.zip", mebibytes: 150, date: 3)
+
+        XCTAssertEqual(KhandaqCommunity.fileHold(of: fetched, in: world.chat), .none)
+        XCTAssertEqual(Set(KhandaqCommunity.heldMessageIds(in: world.chat, objects: world.objects)),
+                       [older.uniqueIdentifier, newer.uniqueIdentifier])
+        let entries = KhandaqCommunity.folderEntries(of: world.rows(), folder: world.folder.path)
+        XCTAssertEqual(entries["lecture.mp4"], Entry(kind: .kept, date: 1))
+        XCTAssertEqual(KhandaqCommunity.keepRoom(inFolder: world.folder.path, entries: entries, now: Date().timeIntervalSince1970),
+                       ["older.zip"])
+        XCTAssertEqual(Set(names(in: world.folder)), ["lecture.mp4", "newer.zip"])
+        let lecture = world.folder.appendingPathComponent("lecture.mp4").path
+        XCTAssertEqual(try excludedFromBackup(lecture), false)
+        XCTAssertEqual(try excludedFromBackup(world.folder.appendingPathComponent("newer.zip").path), true)
     }
 
     /// The group's history comes to a new member with its old dates: a file from before the join, or from
@@ -153,11 +210,11 @@ class KhandaqCommunityFilesTests: XCTestCase {
     // MARK: The room
 
     func testWhatAnEntrySaysOfItsFile() {
-        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileType: .ready), .held)
-        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileType: .canceled), .stopped)
-        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileType: .loading), .kept, "under way")
-        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: true, fileType: .canceled), .kept, "ours")
-        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: true, fileType: .ready), .kept, "ours")
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileSize: 1, fileType: .ready), .held)
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileSize: 1, fileType: .canceled), .stopped)
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: false, fileSize: 1, fileType: .loading), .kept, "under way")
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: true, fileSize: 1, fileType: .canceled), .kept, "ours")
+        XCTAssertEqual(KhandaqCommunity.entryKind(isOutgoing: true, fileSize: 1, fileType: .ready), .kept, "ours")
     }
 
     func testTheOldestCompleteWaitingFilesGoUntilTheRestFit() {
@@ -448,9 +505,11 @@ class KhandaqCommunityFilesTests: XCTestCase {
 
     private func hold(community: Bool = true,
                       outgoing: Bool = false,
+                      size: Int64 = 1024 * 1024,
                       type: OCTMessageFileType = .ready,
                       bytes: KhandaqCommunity.FileBytes = .waiting) -> KhandaqCommunity.FileHold {
-        return KhandaqCommunity.fileHold(isCommunity: community, isOutgoing: outgoing, fileType: type, bytes: { bytes })
+        return KhandaqCommunity.fileHold(isCommunity: community, isOutgoing: outgoing, fileSize: size, fileType: type,
+                                         bytes: { bytes })
     }
 
     private func file(_ name: String, _ mebibytes: Int64, modified: TimeInterval = 0, taken: Bool = false) -> KhandaqCommunity.FolderFile {

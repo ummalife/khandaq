@@ -1398,6 +1398,13 @@ void AirSettingsPage::buildTextSettings(Page& page)
                 chosen.messageSize = Air::TypeScale::preset(index);
             });
         });
+    // The group's title says Message size over the preview already: the segment is not titled
+    // again on screen, as on the phones, and a screen reader still hears its name.
+    QLabel* const sizeTitle =
+        sizeRow->findChild<QLabel*>(QString(), Qt::FindDirectChildrenOnly);
+    if (sizeTitle) {
+        sizeTitle->hide();
+    }
     // XS to XL are short on the screen and said in full.
     if (AirSegment* const sizes = sizeRow->findChild<AirSegment*>()) {
         wordings.push_back([sizes] {

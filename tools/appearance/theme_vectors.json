@@ -4535,6 +4535,12 @@
    {
     "theme": "air",
     "side": "light",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 1
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "khatam",
@@ -4542,13 +4548,18 @@
      "scale": 1.0,
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": []
    },
    {
     "theme": "air",
     "side": "dark",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 1
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "dunes",
@@ -4556,13 +4567,19 @@
      "scale": 1.0,
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": []
    },
    {
     "theme": "contrast",
     "side": "light",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "honeycomb",
+     "intensity": 1,
+     "brightness": 0.2
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "honeycomb",
@@ -4570,7 +4587,6 @@
      "scale": 1.0,
      "brightness": 0.04
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "brightness",
@@ -4583,12 +4599,16 @@
    {
     "theme": "air",
     "side": "light",
+    "stored": {
+     "kind": "solid",
+     "colour": "#ffffff"
+    },
+    "photo_samples": null,
     "background": {
      "kind": "solid",
      "colour": "#ffffff",
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": [
      {
@@ -4600,12 +4620,16 @@
    {
     "theme": "sand",
     "side": "dark",
+    "stored": {
+     "kind": "solid",
+     "colour": "#2c392e"
+    },
+    "photo_samples": null,
     "background": {
      "kind": "solid",
      "colour": "#2c392e",
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": [
      {
@@ -4617,18 +4641,31 @@
    {
     "theme": "air",
     "side": "light",
+    "stored": {
+     "kind": "gradient",
+     "brightness": -0.2
+    },
+    "photo_samples": null,
     "background": {
      "kind": "gradient",
      "gradient": "linear",
      "brightness": -0.2
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": []
    },
    {
     "theme": "air",
     "side": "dark",
+    "stored": {
+     "kind": "photo",
+     "photo": "0123456789abcdef",
+     "dim": 0
+    },
+    "photo_samples": [
+     "#1c222a",
+     "#e0e0e0"
+    ],
     "background": {
      "kind": "photo",
      "photo": "0123456789abcdef",
@@ -4638,10 +4675,6 @@
      },
      "blur": 0
     },
-    "photo_samples": [
-     "#1c222a",
-     "#e0e0e0"
-    ],
     "moved": [
      {
       "setting": "dim",
@@ -4654,6 +4687,14 @@
    {
     "theme": "air",
     "side": "light",
+    "stored": {
+     "kind": "photo",
+     "photo": "0123456789abcdef"
+    },
+    "photo_samples": [
+     "#202020",
+     "#ffffff"
+    ],
     "background": {
      "kind": "photo",
      "photo": "0123456789abcdef",
@@ -4663,10 +4704,6 @@
      },
      "blur": 0
     },
-    "photo_samples": [
-     "#202020",
-     "#ffffff"
-    ],
     "moved": [
      {
       "setting": "dim",
@@ -4683,6 +4720,14 @@
    {
     "theme": "rose",
     "side": "black",
+    "stored": {
+     "kind": "photo",
+     "photo": "0123456789abcdef"
+    },
+    "photo_samples": [
+     "#11161e",
+     "#f4e0e8"
+    ],
     "background": {
      "kind": "photo",
      "photo": "0123456789abcdef",
@@ -4692,10 +4737,6 @@
      },
      "blur": 0
     },
-    "photo_samples": [
-     "#11161e",
-     "#f4e0e8"
-    ],
     "moved": [],
     "warnings": []
    }
@@ -4704,6 +4745,13 @@
    {
     "theme": "contrast",
     "night": "dark",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "honeycomb",
+     "intensity": 1,
+     "brightness": 0.2
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "honeycomb",
@@ -4711,7 +4759,6 @@
      "scale": 1.0,
      "brightness": 0.04
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "brightness",
@@ -4727,6 +4774,13 @@
    {
     "theme": "air",
     "night": "black",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 1,
+     "brightness": 0.2
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "dunes",
@@ -4734,7 +4788,6 @@
      "scale": 1.0,
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "brightness",
@@ -4751,6 +4804,12 @@
    {
     "theme": "air",
     "night": "dark",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "brightness": -0.1
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "khatam",
@@ -4758,13 +4817,18 @@
      "scale": 1.0,
      "brightness": -0.1
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": []
    },
    {
     "theme": "contrast",
     "night": "black",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 0.5
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "dunes",
@@ -4772,7 +4836,6 @@
      "scale": 1.0,
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "intensity",
@@ -4788,6 +4851,11 @@
    {
     "theme": "emerald",
     "night": "dark",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "khatam"
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "khatam",
@@ -4795,7 +4863,6 @@
      "scale": 1.0,
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "intensity",
@@ -4811,6 +4878,13 @@
    {
     "theme": "ink",
     "night": "black",
+    "stored": {
+     "kind": "pattern",
+     "pattern": "aurora",
+     "intensity": 1,
+     "brightness": 0.15
+    },
+    "photo_samples": null,
     "background": {
      "kind": "pattern",
      "pattern": "aurora",
@@ -4818,7 +4892,6 @@
      "scale": 1.0,
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "brightness",
@@ -4835,12 +4908,17 @@
    {
     "theme": "sand",
     "night": "dark",
+    "stored": {
+     "kind": "gradient",
+     "gradient": "radial",
+     "brightness": 0.2
+    },
+    "photo_samples": null,
     "background": {
      "kind": "gradient",
      "gradient": "radial",
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [
      {
       "setting": "brightness",
@@ -4856,12 +4934,16 @@
    {
     "theme": "air",
     "night": "dark",
+    "stored": {
+     "kind": "solid",
+     "colour": "#ffffff"
+    },
+    "photo_samples": null,
     "background": {
      "kind": "solid",
      "colour": "#ffffff",
      "brightness": 0.0
     },
-    "photo_samples": null,
     "moved": [],
     "warnings": [
      {
@@ -4878,6 +4960,15 @@
    {
     "theme": "air",
     "night": "dark",
+    "stored": {
+     "kind": "photo",
+     "photo": "0123456789abcdef",
+     "dim": 0
+    },
+    "photo_samples": [
+     "#1c222a",
+     "#ffffff"
+    ],
     "background": {
      "kind": "photo",
      "photo": "0123456789abcdef",
@@ -4887,10 +4978,6 @@
      },
      "blur": 0
     },
-    "photo_samples": [
-     "#1c222a",
-     "#ffffff"
-    ],
     "moved": [
      {
       "setting": "dim",

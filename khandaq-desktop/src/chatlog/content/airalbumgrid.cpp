@@ -51,6 +51,7 @@
 using AirTokens::Color;
 using AirTokens::TextRole;
 namespace Space = AirTokens::Space;
+namespace Size = AirTokens::Size;
 
 namespace {
 const AirStyle& air()
@@ -220,6 +221,20 @@ public:
         return text;
     }
 
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): where its plate stands, in its coordinates:
+     * a plate over the cells (AirAlbumGrid::placeMarks); empty while it says nothing.
+     */
+    QRectF plate() const
+    {
+        if (text.isEmpty()) {
+            return {};
+        }
+        QString shown;
+        qreal across = 0;
+        return plateOf(&shown, &across);
+    }
+
 protected:
     void paintEvent(QPaintEvent* event) override
     {
@@ -228,20 +243,10 @@ protected:
             return;
         }
         const QFont font = air().font(TextRole::Caption);
-        const QFontMetricsF metrics(font);
         const qreal line = air().lineHeight(TextRole::Caption);
-        const qreal bar = share >= 0 ? 2.0 + Space::s2 : 0.0;
-        // At most three fifths of the grid: the time of the album may stand at its other corner.
-        const qreal room = qMax(0.0, width() * 3.0 / 5.0 - 2 * Space::s6);
-        const QString shown = metrics.elidedText(text, Qt::ElideRight, room);
-        const qreal across = qMin<qreal>(room, qCeil(metrics.horizontalAdvance(shown)));
-        QRectF plate(0, 0, across + 2 * Space::s6, line + 2 * Space::s2 + bar);
-        plate.moveBottom(height() - Space::s6);
-        if (layoutDirection() == Qt::RightToLeft) {
-            plate.moveRight(width() - Space::s6);
-        } else {
-            plate.moveLeft(Space::s6);
-        }
+        QString shown;
+        qreal across = 0;
+        const QRectF plate = plateOf(&shown, &across);
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(Qt::NoPen);
@@ -267,6 +272,27 @@ protected:
     }
 
 private:
+    /** The plate, with the words it shows and how wide they are. */
+    QRectF plateOf(QString* shown, qreal* across) const
+    {
+        const QFont font = air().font(TextRole::Caption);
+        const QFontMetricsF metrics(font);
+        const qreal line = air().lineHeight(TextRole::Caption);
+        const qreal bar = share >= 0 ? 2.0 + Space::s2 : 0.0;
+        // At most three fifths of the grid: the time of the album may stand at its other corner.
+        const qreal room = qMax(0.0, width() * 3.0 / 5.0 - 2 * Space::s6);
+        *shown = metrics.elidedText(text, Qt::ElideRight, room);
+        *across = qMin<qreal>(room, qCeil(metrics.horizontalAdvance(*shown)));
+        QRectF plate(0, 0, *across + 2 * Space::s6, line + 2 * Space::s2 + bar);
+        plate.moveBottom(height() - Space::s6);
+        if (layoutDirection() == Qt::RightToLeft) {
+            plate.moveRight(width() - Space::s6);
+        } else {
+            plate.moveLeft(Space::s6);
+        }
+        return plate;
+    }
+
     QString text;
     /** The share of the bar, 0 to 100; -1 for no bar. */
     int share = -1;
@@ -347,6 +373,8 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
             drawCells();
             place();
         });
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): a mark that came or went is placed again.
+        connect(entry, &FileTransferWidget::cellMarksChanged, this, &AirAlbumGrid::placeMarks);
         entry->show();
     }
     words->setWords(caption);
@@ -752,6 +780,7 @@ void AirAlbumGrid::place()
     words->setGeometry(start + Space::s12, cellsHeight + Space::s6, room, words->heightIn(room));
     progress->setGeometry(start, 0, drawn, cellsHeight);
     progress->raise();
+    placeMarks();
     update();
     // KHANDAQ (task 14, 03.12.2026): the width follows the chat, which gives the grid the height
     // of that width (ChatLineContentProxy::setWidth); a change of what it holds asks for another.
@@ -770,6 +799,52 @@ void AirAlbumGrid::cutCells()
         }
     }
     update();
+}
+
+QRectF AirAlbumGrid::linePlate() const
+{
+    const QRectF plate = progress->plate();
+    return plate.isEmpty() ? QRectF() : plate.translated(progress->pos());
+}
+
+QRectF AirAlbumGrid::timePlate() const
+{
+    return metaPlate;
+}
+
+void AirAlbumGrid::setMetaPlate(const QRectF& plate)
+{
+    const QRectF over = plate.intersects(QRectF(rect())) ? plate : QRectF();
+    if (over == metaPlate) {
+        return;
+    }
+    metaPlate = over;
+    placeMarks();
+}
+
+void AirAlbumGrid::placeMarks()
+{
+    QVector<QRect> placed;
+    QVector<Air::Album::CellMarks> marks;
+    QVector<FileTransferWidget*> shown;
+    for (int i = 0; i < entries.size() && i < cells.size(); ++i) {
+        if (FileTransferWidget* const entry = entries.at(i)) {
+            placed.append(cellRect(i));
+            marks.append(entry->cellMarks());
+            shown.append(entry);
+        }
+    }
+    Air::Album::PlateSizes sizes;
+    sizes.control = Size::control;
+    sizes.controlSmall = Size::controlSmall;
+    sizes.badge = Size::badge;
+    sizes.margin = Space::s8;
+    sizes.gap = Space::s2;
+    const QVector<Air::Album::PlacedMarks> at =
+        Air::Album::placeMarks(placed, linePlate(), metaPlate, marks, sizes);
+    for (int i = 0; i < at.size(); ++i) {
+        shown.at(i)->setCellMarks(at.at(i));
+    }
 }
 
 void AirAlbumGrid::restyle()

@@ -156,11 +156,10 @@ void AirPaint::rollingText(QPainter& painter, const QRect& rect, int flags, cons
     painter.restore();
 }
 
-void AirPaint::playMark(QPainter& painter, const QRectF& area)
+namespace {
+/** The mark of a video: a dark disc of radius round centre and the white triangle in it. */
+void drawPlay(QPainter& painter, const QPointF& centre, qreal radius)
 {
-    const qreal side = qMin(area.width(), area.height());
-    const qreal radius = qMin(qMax(side * 0.14, 12.0), side * 0.45);
-    const QPointF centre = area.center();
     painter.setPen(Qt::NoPen);
     painter.setBrush(QColor(0, 0, 0, 0x66));
     painter.drawEllipse(centre, radius, radius);
@@ -174,21 +173,46 @@ void AirPaint::playMark(QPainter& painter, const QRectF& area)
     painter.setBrush(Qt::white);
     painter.drawPath(triangle);
 }
+} // namespace
 
-void AirPaint::mediaLength(QPainter& painter, const QRectF& area, const QString& length,
-                           Qt::LayoutDirection direction)
+void AirPaint::playMark(QPainter& painter, const QRectF& area)
+{
+    const qreal side = qMin(area.width(), area.height());
+    const qreal radius = qMin(qMax(side * 0.14, 12.0), side * 0.45);
+    drawPlay(painter, area.center(), radius);
+}
+
+void AirPaint::playDisc(QPainter& painter, const QRectF& disc)
+{
+    drawPlay(painter, disc.center(), qMin(disc.width(), disc.height()) / 2);
+}
+
+QRectF AirPaint::mediaLengthPlate(const QRectF& area, const QString& length,
+                                  Qt::LayoutDirection direction)
 {
     const QFont caption = air().font(TextRole::Caption);
     const QSizeF words(qCeil(QFontMetricsF(caption).horizontalAdvance(length)),
                        air().lineHeight(TextRole::Caption));
     QRectF plate(area.topLeft() + QPointF(Space::s6, Space::s6),
                  words + QSizeF(2 * Space::s6, 2 * Space::s2));
-    if (plate.right() + Space::s6 > area.right() || plate.bottom() + Space::s6 > area.bottom()) {
-        return;
+    if (length.isEmpty() || plate.right() + Space::s6 > area.right()
+        || plate.bottom() + Space::s6 > area.bottom()) {
+        return {};
     }
     if (direction == Qt::RightToLeft) {
         plate.moveRight(area.right() - Space::s6);
     }
+    return plate;
+}
+
+void AirPaint::mediaLength(QPainter& painter, const QRectF& area, const QString& length,
+                           Qt::LayoutDirection direction)
+{
+    const QRectF plate = mediaLengthPlate(area, length, direction);
+    if (plate.isEmpty()) {
+        return;
+    }
+    const QFont caption = air().font(TextRole::Caption);
     painter.setPen(Qt::NoPen);
     painter.setBrush(air().color(Color::MediaShade));
     painter.drawRoundedRect(plate, plate.height() / 2, plate.height() / 2);

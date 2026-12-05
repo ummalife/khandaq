@@ -48,6 +48,8 @@ public:
     virtual qreal lastBaseline() const = 0;
     /** As ChatLineContent::setBubbleInks. */
     virtual void setBubbleInks(const AirBubble::Inks& inks) = 0;
+    /** As ChatLineContent::setMetaPlate: nothing, for a body that draws nothing under it. */
+    virtual void setMetaPlate(const QRectF& plate);
 };
 
 Q_DECLARE_INTERFACE(AirBubbleBody, "chat.khandaq.AirBubbleBody")

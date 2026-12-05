@@ -76,6 +76,11 @@ public:
     /** The outline of the bubble in the coordinates of the content: it cuts the picture. */
     virtual void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners);
     /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the plate of the meta over the picture, in the
+     * coordinates of the content; empty while the meta stands elsewhere.
+     */
+    virtual void setMetaPlate(const QRectF& plate);
+    /**
      * Under the top of the content, as laid out, the baseline of the last line of the words that
      * end it; negative for one that ends with something else.
      */

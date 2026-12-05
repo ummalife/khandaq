@@ -363,6 +363,7 @@ private slots:
     void aCallStandsOnTheSideOfWhoCalled();
     void aPlaceFillsItsBubbleWithItsMap();
     void anAlbumFillsItsBubbleAndItsMetaStandsOverIt();
+    void theTimeOverAnAlbumIsAPlateItsCellsKeepClearOf();
     void theCaptionOfAnAlbumStandsInItsBubble();
     void aNarrowPictureStandsInTheMiddleOfItsBubble();
     void theGlyphsOfFilesAndCallsStandOnThePlateOfTheirBubble();
@@ -1950,6 +1951,60 @@ void TestAirEntryLayout::anAlbumFillsItsBubbleAndItsMetaStandsOverIt()
         QCOMPARE(shot.pixelColor(0, shot.height() - 1).alpha(), 0);
         QCOMPARE(shot.pixelColor(20, 2).alpha(), 255);
     }
+}
+
+/**
+ * @brief KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the plate of the time over an album without
+ * a caption is told to its grid, where the line stands it, and the marks of the cells keep clear of
+ * it; under a caption the time stands under the grid and is no plate over it.
+ */
+void TestAirEntryLayout::theTimeOverAnAlbumIsAPlateItsCellsKeepClearOf()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    for (const bool rightToLeft : {false, true}) {
+        QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        for (const bool captioned : {false, true}) {
+            const ChatMessage::Ptr entry = album(*core->getCoreFile(), ours(Air::EntryStatus::Seen),
+                                                 captioned ? QStringLiteral("At the sea") : QString());
+            entry->setRunPlace(runOfOne());
+            layOut(*entry, 600);
+            QCoreApplication::processEvents();
+            const ChatLineContent* const body = entry->getContent(1);
+            const auto* const proxy = qobject_cast<const ChatLineContentProxy*>(body);
+            const auto* const grid = proxy ? qobject_cast<const AirAlbumGrid*>(proxy->getWidget()) : nullptr;
+            if (grid == nullptr) {
+                QFAIL("The album has no grid");
+            }
+            if (captioned) {
+                QVERIFY2(grid->timePlate().isEmpty(), "the time under a caption is a plate over the grid");
+                continue;
+            }
+            const AirBubbleItem* const plate = entry->plateItem();
+            if (plate == nullptr) {
+                QFAIL("The album has no plate under its time");
+            }
+            const QRectF time = plate->box().translated(-body->pos());
+            QCOMPARE(grid->timePlate(), time);
+            int under = 0;
+            for (const FileTransferWidget* const cell : grid->findChildren<FileTransferWidget*>()) {
+                const QRectF mine = time.translated(-QPointF(cell->pos()));
+                if (!mine.intersects(QRectF(QPointF(), QSizeF(cell->geometry().size())))) {
+                    continue;
+                }
+                ++under;
+                const Air::Album::PlacedMarks placed = cell->placedCellMarks();
+                QVERIFY2(placed.mark.isEmpty() || !placed.mark.intersects(mine),
+                         "the time covers the mark of a cell");
+            }
+            QVERIFY2(under > 0, "the time stands over no cell");
+        }
+    }
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
 }
 
 /**

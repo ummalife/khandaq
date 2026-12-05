@@ -665,20 +665,20 @@ public:
     void setPicture(const QImage& image)
     {
         picture = image;
-        update();
+        marksChanged();
     }
 
     void setPlayMark(bool shown)
     {
         playMark = shown;
-        update();
+        marksChanged();
     }
 
     /** KHANDAQ (#102): the length of a video, at its top start corner; empty for none. */
     void setLength(const QString& length_)
     {
         length = length_;
-        update();
+        marksChanged();
     }
 
     /**
@@ -713,8 +713,13 @@ public:
     void setProgress(double share)
     {
         if (!qFuzzyCompare(progress + 2.0, share + 2.0)) {
+            const bool barCame = (progress < 0) != (share < 0);
             progress = share;
-            update();
+            if (barCame) {
+                marksChanged();
+            } else {
+                update();
+            }
         }
     }
 
@@ -722,10 +727,51 @@ public:
     void setGlyph(const QPixmap& shown)
     {
         glyph = shown;
+        marksChanged();
+    }
+
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): what a cell has over its picture, in its own
+     * coordinates, for its grid to place (Air::Album::placeMarks).
+     */
+    Air::Album::CellMarks marks() const
+    {
+        Air::Album::CellMarks has;
+        const QRectF area(rect());
+        if (!glyph.isNull()) {
+            const qreal radius = glyphRadius(area);
+            has.state = QSizeF(2 * radius, 2 * radius);
+        } else if (!picture.isNull() && playMark) {
+            has.play = true;
+        }
+        if (!picture.isNull()) {
+            has.length = AirPaint::mediaLengthPlate(area, length, layoutDirection());
+        }
+        if (progress >= 0) {
+            has.bar = barTrack(area);
+        }
+        return has;
+    }
+
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): where the grid placed the marks of the cell:
+     * nothing of it under the line or the time of the album.
+     */
+    void setPlaced(const Air::Album::PlacedMarks& at)
+    {
+        placed = at;
+        hasPlaced = true;
         update();
     }
 
+    const Air::Album::PlacedMarks& placedMarks() const
+    {
+        return placed;
+    }
+
     std::function<void()> onClick;
+    /** KHANDAQ (task 14): what the cell has over its picture changed: its grid places it again. */
+    std::function<void()> onMarks;
 
 protected:
     void paintEvent(QPaintEvent*) override
@@ -746,11 +792,17 @@ protected:
                 painter.drawImage(QRectF(rect()), picture);
             }
             if (playMark && glyph.isNull()) {
-                AirPaint::playMark(painter, QRectF(rect()));
+                if (!placedInCell()) {
+                    AirPaint::playMark(painter, QRectF(rect()));
+                } else if (!placed.markHidden && !placed.mark.isEmpty()) {
+                    // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): at the side and the place the
+                    // plates over the grid leave it.
+                    AirPaint::playDisc(painter, placed.mark);
+                }
             }
             // KHANDAQ (task 14, 03.12.2026): a cell of an album says the length of its video too
-            // (DESIGN-media-albums.md 1.2).
-            if (!length.isEmpty()) {
+            // (DESIGN-media-albums.md 1.2), unless a plate stands over it or it gives way to a mark.
+            if (!length.isEmpty() && (!placedInCell() || placed.lengthShown)) {
                 AirPaint::mediaLength(painter, QRectF(rect()), length, layoutDirection());
             }
         }
@@ -779,19 +831,21 @@ protected:
     void paintCellState(QPainter& painter) const
     {
         const QRectF area(rect());
-        if (!glyph.isNull()) {
-            const qreal radius = qMin(qreal(Size::icon), qMin(area.width(), area.height()) * 0.3);
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): above the plates over the grid, or hidden
+        // under them: the cell still says its state to a screen reader and acts on a click.
+        if (!glyph.isNull() && !(placedInCell() && placed.markHidden)) {
+            const qreal radius = glyphRadius(area);
+            const QPointF middle =
+                placedInCell() && !placed.mark.isEmpty() ? placed.mark.center() : area.center();
             painter.setPen(Qt::NoPen);
             painter.setBrush(QColor(0, 0, 0, 0x88));
-            painter.drawEllipse(area.center(), radius, radius);
+            painter.drawEllipse(middle, radius, radius);
             const QSizeF side = QSizeF(glyph.size()) / glyph.devicePixelRatioF();
-            const QPointF corner = area.center() - QPointF(side.width(), side.height()) / 2;
+            const QPointF corner = middle - QPointF(side.width(), side.height()) / 2;
             painter.drawPixmap(QRectF(corner, side), glyph, QRectF(glyph.rect()));
         }
-        if (progress >= 0) {
-            const qreal inset = Space::s6;
-            const QRectF track(area.left() + inset, area.bottom() - inset - 3,
-                               qMax(0.0, area.width() - 2 * inset), 3);
+        if (progress >= 0 && (!placedInCell() || placed.barShown)) {
+            const QRectF track = barTrack(area);
             painter.setPen(Qt::NoPen);
             painter.setBrush(QColor(0, 0, 0, 0x66));
             painter.drawRoundedRect(track, 1.5, 1.5);
@@ -843,6 +897,32 @@ protected:
     }
 
 private:
+    static qreal glyphRadius(const QRectF& area)
+    {
+        return qMin(qreal(Size::icon), qMin(area.width(), area.height()) * 0.3);
+    }
+
+    static QRectF barTrack(const QRectF& area)
+    {
+        const qreal inset = Space::s6;
+        return QRectF(area.left() + inset, area.bottom() - inset - 3,
+                      qMax(0.0, area.width() - 2 * inset), 3);
+    }
+
+    /** A cell its grid placed the marks of (setPlaced). */
+    bool placedInCell() const
+    {
+        return cell && hasPlaced;
+    }
+
+    void marksChanged()
+    {
+        update();
+        if (cell && onMarks) {
+            onMarks();
+        }
+    }
+
     QImage picture;
     bool pressed = false;
     QPoint pressedAt;
@@ -851,6 +931,8 @@ private:
     double progress = -1;
     QPixmap glyph;
     QString length;
+    Air::Album::PlacedMarks placed;
+    bool hasPlaced = false;
     /** The outline of the bubble; empty for a box with corners of its own. */
     QPainterPath cutPath;
     QRectF cutBox;
@@ -1112,12 +1194,28 @@ void FileTransferWidget::setCellOutline(const QRectF& box, const AirBubble::Corn
     preview->setCut(box, corners, inks.plate);
 }
 
+Air::Album::CellMarks FileTransferWidget::cellMarks() const
+{
+    return preview->marks();
+}
+
+void FileTransferWidget::setCellMarks(const Air::Album::PlacedMarks& placed)
+{
+    preview->setPlaced(placed);
+}
+
+Air::Album::PlacedMarks FileTransferWidget::placedCellMarks() const
+{
+    return preview->placedMarks();
+}
+
 void FileTransferWidget::setCell(const QSize& size_)
 {
     cellSize = size_;
     preview->setCell(true);
     preview->move(0, 0);
     preview->setFixedSize(cellSize);
+    preview->onMarks = [this] { emit cellMarksChanged(); };
     // A tap does what the file waits for, or opens the album on it once it is here.
     preview->onClick = [this] {
         const QVector<Air::FileAction> actions = offeredActions();

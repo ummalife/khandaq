@@ -965,14 +965,19 @@ void ChatLine::layoutEntry()
     }
     setMetaGround(ground);
     placeMeta(meta, metaStart, metaTop);
+    const QRectF placedPlate =
+        plateBox.translated(leftOf(plateBox.left(), plateBox.width()) - plateBox.left(), bbox.top());
     if (plate) {
-        plate->setBox(plateBox.translated(leftOf(plateBox.left(), plateBox.width())
-                                              - plateBox.left(),
-                                          bbox.top()),
+        plate->setBox(placedPlate,
                       AirBubble::sameCorners(ground == MetaGround::MediaPlate ? Radius::round
                                                                               : Radius::bubble));
         plate->setVisible(true);
     }
+    // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the time over a picture is a plate the body
+    // keeps what it draws clear of (an album's cells).
+    body->setMetaPlate(ground == MetaGround::MediaPlate && !plateBox.isEmpty()
+                           ? placedPlate.translated(-body->pos())
+                           : QRectF());
 
     // Whole pixels, whatever the lines of the text come to.
     const qreal foot = std::ceil(toTheFoot || goesOn ? y : y + edge);

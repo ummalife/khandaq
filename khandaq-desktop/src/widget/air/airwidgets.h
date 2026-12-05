@@ -92,6 +92,11 @@ void rollingText(QPainter& painter, const QRect& rect, int flags, const QString&
  * album and the viewer of an album draw it.
  */
 void playMark(QPainter& painter, const QRectF& area);
+/**
+ * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the same mark filling disc, a square: a cell of an
+ * album draws it at the side and the place the plates over its grid leave it.
+ */
+void playDisc(QPainter& painter, const QRectF& disc);
 
 /**
  * KHANDAQ (#102): the length of a video on the plate of the meta over a picture, at the top start
@@ -100,6 +105,8 @@ void playMark(QPainter& painter, const QRectF& area);
  */
 void mediaLength(QPainter& painter, const QRectF& area, const QString& length,
                  Qt::LayoutDirection direction);
+/** KHANDAQ (task 14): where mediaLength draws the plate of length in area; empty for nowhere. */
+QRectF mediaLengthPlate(const QRectF& area, const QString& length, Qt::LayoutDirection direction);
 
 /** The counter text: "99+" above 99. */
 QString countText(int count);

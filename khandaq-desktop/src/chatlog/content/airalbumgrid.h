@@ -134,6 +134,14 @@ public:
     void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners) override;
     qreal lastBaseline() const override;
     void setBubbleInks(const AirBubble::Inks& inks) override;
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the plate of the time over the grid, where no
+     * caption holds it: the cells keep their marks clear of it as of the line.
+     */
+    void setMetaPlate(const QRectF& plate) override;
+    /** KHANDAQ (task 14): the plates over the grid, in its coordinates: the line, the time. */
+    QRectF linePlate() const;
+    QRectF timePlate() const;
 
 signals:
     /** The grid grew or shrank: cells came or went, or the caption changed. */
@@ -171,6 +179,11 @@ private:
     void tellProgress();
     /** Gives every cell what it stands on and what cuts it. */
     void cutCells();
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): places the marks of the cells clear of the
+     * line and the time over the grid, the play mark one size in a row (Air::Album::placeMarks).
+     */
+    void placeMarks();
 
     CoreFile& coreFile;
     Settings& settings;
@@ -192,4 +205,6 @@ private:
     QRectF outlineBox;
     AirBubble::Corners outlineCorners;
     QPainterPath outline;
+    /** KHANDAQ (task 14): the plate of the time over the grid; empty for none. */
+    QRectF metaPlate;
 };

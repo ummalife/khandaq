@@ -361,8 +361,34 @@ final class AirTranscript
     {
         final Resources res = text.getResources();
         // At the system's own text scale, never at the interface size (KqInterfaceSize).
-        final float[] metrics = textMetrics(KqInterfaceSize.systemPx(res, size), KqInterfaceSize.systemPx(res, line),
-                                            res.getDisplayMetrics().density, textFactor(), spacing);
+        metrics(text, textMetrics(KqInterfaceSize.systemPx(res, size), KqInterfaceSize.systemPx(res, line),
+                                  res.getDisplayMetrics().density, textFactor(), spacing));
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): message text at the default text settings, the body's size and line as the
+     * tokens write them, apart from the message size, the interface size and the system's text size: the words of a
+     * theme card (AirThemeCards, design/DESIGN.md "The card, measured").
+     */
+    static void bodyAtDefault(final TextView text)
+    {
+        final Resources res = text.getResources();
+        final float density = res.getDisplayMetrics().density;
+        metrics(text, new float[]{written(res, R.dimen.kq_text_body) * density,
+                                  written(res, R.dimen.kq_line_body) * density});
+    }
+
+    /** The number of a dimension of the tokens as written (16 of "16sp"), apart from any scale. */
+    private static float written(final Resources res, @DimenRes final int dimen)
+    {
+        final TypedValue value = new TypedValue();
+        res.getValue(dimen, value, true);
+        return TypedValue.complexToFloat(value.data);
+    }
+
+    /** The size and the line of {@code metrics}, in pixels, on a text. */
+    private static void metrics(final TextView text, final float[] metrics)
+    {
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, metrics[0]);
         // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
         text.setLineSpacing(0f, 1f);

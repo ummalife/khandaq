@@ -241,6 +241,15 @@
     <string name="air_theme_system">حسب النظام</string>
     <string name="air_theme_light">فاتحة</string>
     <string name="air_theme_dark">داكنة</string>
+    <!-- Task 16, stage 2b, part 2: the themes (design/DESIGN.md "Themes on the clients"); the Arabic and Chinese wait for proof-reading (PARITY APP-01). -->
+    <string name="air_settings_mode">الوضع</string>
+    <string name="air_theme_card_said">السمة: %1$s</string>
+    <string name="air_settings_black">خلفية سوداء في السمة الداكنة</string>
+    <string name="air_theme_apply">تطبيق</string>
+    <string name="air_settings_restore_appearance">استعادة المظهر الافتراضي</string>
+    <string name="air_settings_restore_appearance_question">استعادة المظهر الافتراضي؟</string>
+    <string name="air_settings_restore_appearance_note">ستعود السمة وألوانك وخلفيات المحادثات وإعدادات النص إلى مظهر Khandaq الأول.</string>
+    <string name="air_settings_restore_appearance_verb">استعادة</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">قائمة المحادثات</string>
     <string name="air_chat_list_regular">عادية</string>

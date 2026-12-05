@@ -239,6 +239,15 @@ final class KqPaletteTokens
                     R.style.ThemeOverlay_KQ_Contrast_Black,
             },
     };
+    /** The name of each theme (THEMES), in the language of the interface (kq_theme_names.xml). */
+    static final int[] NAMES = {
+            R.string.kq_theme_air,
+            R.string.kq_theme_sand,
+            R.string.kq_theme_emerald,
+            R.string.kq_theme_ink,
+            R.string.kq_theme_rose,
+            R.string.kq_theme_contrast,
+    };
 
     private KqPaletteTokens()
     {

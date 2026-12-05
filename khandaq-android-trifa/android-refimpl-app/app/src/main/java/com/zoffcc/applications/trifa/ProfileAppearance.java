@@ -51,6 +51,13 @@ final class ProfileAppearance
     @Nullable
     private static Store store = null;
     private static int generation = 0;
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the theme a card of Appearance shows on the whole screen before Apply; null
+     * while none is previewed. Never written: Apply writes it, Cancel, Back, leaving the screen or the app going to the
+     * background drop it (design/DESIGN.md, "Themes on the clients").
+     */
+    @Nullable
+    private static String preview = null;
 
     private ProfileAppearance()
     {
@@ -78,16 +85,17 @@ final class ProfileAppearance
     {
         AppearanceDocument kept = AppearanceDocument.read(profile.read());
         boolean write = false;
-        if (kept == null)
+        if (kept == null && newProfile)
+        {
+            // KHANDAQ (task 16, stage 4): a profile made on the phone starts with the compact chat list and M; one
+            // from before reads as Regular, the row it showed. Restore writes the same document.
+            kept = AppearanceDocument.newProfile();
+            write = true;
+        }
+        else if (kept == null)
         {
             kept = new AppearanceDocument();
-            kept.setMode(modeOf(newProfile || legacyChoice == null ? SYSTEM : legacyChoice));
-            if (newProfile)
-            {
-                // KHANDAQ (task 16, stage 4): a profile made on the phone starts with the compact chat list; one
-                // from before reads as Regular, the row it showed.
-                kept.setDensity(AppearanceDocument.DENSITY_COMPACT);
-            }
+            kept.setMode(modeOf(legacyChoice == null ? SYSTEM : legacyChoice));
             write = true;
         }
         if (!kept.hasMessageSize())
@@ -107,6 +115,7 @@ final class ProfileAppearance
         }
         document = kept;
         store = profile;
+        preview = null;
         generation++;
         showText();
         return choiceOf(kept.mode());
@@ -121,6 +130,7 @@ final class ProfileAppearance
     {
         document = null;
         store = null;
+        preview = null;
         generation++;
         showText();
     }
@@ -229,6 +239,129 @@ final class ProfileAppearance
     static synchronized int generation()
     {
         return generation;
+    }
+
+    // ---- the theme (task 16, stage 2b, part 2; design/DESIGN.md "Themes on the clients") ----
+
+    /** The theme the open profile chose: an authored id of the tokens, or "custom"; Air before a profile opens. */
+    @NonNull
+    static synchronized String theme()
+    {
+        return document == null ? KqPaletteTokens.THEMES[0] : document.theme();
+    }
+
+    /**
+     * The authored theme the screens are drawn in: the one previewed, else the open profile's (for the person's
+     * colours, their base); Air before a profile opens.
+     */
+    @NonNull
+    static synchronized String paletteTheme()
+    {
+        if (preview != null)
+        {
+            return preview;
+        }
+        return document == null ? KqPaletteTokens.THEMES[0] : document.theme(false).base;
+    }
+
+    /** Black background in the dark theme, the open profile's; off before a profile opens. */
+    static synchronized boolean black()
+    {
+        return document != null && document.black();
+    }
+
+    /** The theme previewed on Appearance and not applied, or null. */
+    @Nullable
+    static synchronized String preview()
+    {
+        return preview;
+    }
+
+    /**
+     * A tap on a theme card: the theme is drawn on the whole screen until Apply or Cancel, and nothing is written. The
+     * card of the theme in force ends a preview (Cancel); another card previews that one. True when the preview
+     * changed, so the screen is made again in it.
+     */
+    static synchronized boolean previewTheme(@NonNull final String theme)
+    {
+        if (document == null)
+        {
+            return false;
+        }
+        final String next = theme.equals(document.theme()) ? null : theme;
+        if (next == null ? preview == null : next.equals(preview))
+        {
+            return false;
+        }
+        preview = next;
+        return true;
+    }
+
+    /** Cancel, Back, leaving Appearance or the app going to the background: the theme in force again. */
+    static synchronized boolean cancelPreview()
+    {
+        if (preview == null)
+        {
+            return false;
+        }
+        preview = null;
+        return true;
+    }
+
+    /** Apply: the theme previewed is written into the open profile; the person's colours stay as they were. */
+    static boolean applyPreview()
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (preview == null || document == null || store == null)
+            {
+                return false;
+            }
+            document.setTheme(preview);
+            preview = null;
+            keep();
+            return true;
+        }
+    }
+
+    /**
+     * Black background in the dark theme, written into the open profile at once, as the mode is. It changes the dark
+     * side alone: the caller makes a dark screen again in it.
+     */
+    static boolean chooseBlack(final boolean black)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || document.black() == black)
+            {
+                return false;
+            }
+            document.setBlack(black);
+            keep();
+            return true;
+        }
+    }
+
+    /**
+     * Restore default appearance: the document of a new profile, with the keys this version does not know kept; an
+     * open preview goes. Returns the choice of the mode it leaves (as in the system), for the caller to make the app
+     * again in it.
+     */
+    @NonNull
+    static String restoreDefaults()
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            preview = null;
+            if (document == null || store == null)
+            {
+                return choice();
+            }
+            document = document.restored();
+            keep();
+            showText();
+            return choiceOf(document.mode());
+        }
     }
 
     /** A choice of the chat list, written into the open profile. */

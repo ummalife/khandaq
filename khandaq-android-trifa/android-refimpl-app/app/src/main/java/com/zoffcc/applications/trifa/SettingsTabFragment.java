@@ -14,9 +14,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -60,6 +62,12 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 19C, G-28): where the open section is kept while the activity is rebuilt. */
     private static final String STATE_SECTION = "kq_settings_section";
 
+    /** The fragment's whole screen, where the bar of a theme's preview stands at the bottom. */
+    @Nullable
+    private FrameLayout screenRoot;
+    /** KHANDAQ (task 16, stage 2b, part 2): Apply and Cancel of a theme previewed on Appearance; null without one. */
+    @Nullable
+    private View previewBar;
     /** The list of sections. */
     private View settingsContent;
     /** A section's screen: its rows above its preferences (SettingsActivity), its rows below them. */
@@ -159,6 +167,7 @@ public class SettingsTabFragment extends Fragment
     {
         super.onViewCreated(view, savedInstanceState);
 
+        screenRoot = view instanceof FrameLayout ? (FrameLayout) view : null;
         settingsContent = view.findViewById(R.id.settings_tab_content);
         sectionScreen = view.findViewById(R.id.settings_tab_section);
         sectionTop = view.findViewById(R.id.settings_tab_section_top);
@@ -284,8 +293,11 @@ public class SettingsTabFragment extends Fragment
         switch (section)
         {
             case APPEARANCE:
-                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs),
-                                                                                     chatListRow(context)));
+                // KHANDAQ (task 16, stage 2b, part 2): Mode, then the theme cards with Black under them, the text
+                // settings, the chat list, and Restore at the bottom (design/DESIGN.md "Themes on the clients").
+                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,
+                                        AirScreenKit.plateOf(context, themeCards(context), blackRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
@@ -297,6 +309,9 @@ public class SettingsTabFragment extends Fragment
                                         AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context)));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_line_spacing), null,
                                         text.spacingPlate());
+                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));
+                AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, restoreRow(context)));
+                showPreviewBar(context);
                 break;
             case NOTIFICATIONS:
                 addNotificationRows(context, prefs);
@@ -382,6 +397,13 @@ public class SettingsTabFragment extends Fragment
     /** Back to the list of sections. */
     private void closeSection()
     {
+        // Back, or leaving Appearance for another tab, cancels a theme's preview: the screen is made again in the
+        // theme in force.
+        final Activity activity = getActivity();
+        if (ProfileAppearance.cancelPreview() && activity != null)
+        {
+            ThemeTransitionHelper.recreateWithCrossfade(activity);
+        }
         shownSection = null;
         followConnection(false);
         showSectionPreferences(null);
@@ -409,6 +431,7 @@ public class SettingsTabFragment extends Fragment
         {
             sectionBottom.removeAllViews();
         }
+        dropPreviewBar();
         blockedRow = null;
         connectionRow = null;
         shownConnectionTitle = 0;
@@ -455,7 +478,7 @@ public class SettingsTabFragment extends Fragment
         }
     }
 
-    /** The Appearance row shows the theme in use (design/DESIGN.md). */
+    /** The Appearance row shows the name of the theme in use (design/DESIGN.md, "Themes on the clients"). */
     private void showAppearanceValue()
     {
         final Context context = getContext();
@@ -463,7 +486,7 @@ public class SettingsTabFragment extends Fragment
         {
             return;
         }
-        appearanceRow.setValue(getString(themeWord(ProfileAppearance.choice())));
+        appearanceRow.setValue(AirThemeCards.name(context, ProfileAppearance.paletteTheme()));
     }
 
     /** The words of a dark_mode_pref value, as the theme segment says them. */
@@ -620,6 +643,21 @@ public class SettingsTabFragment extends Fragment
         super.onPause();
     }
 
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the app going to the background puts the theme in force back; the activity
+     * is made again in it when it comes in front (KqActivity). Not while the activity is made again on purpose.
+     */
+    @Override
+    public void onStop()
+    {
+        final Activity activity = getActivity();
+        if (activity != null && !activity.isChangingConfigurations())
+        {
+            ProfileAppearance.cancelPreview();
+        }
+        super.onStop();
+    }
+
     /** The tabs are shown and hidden, not resumed, as the bottom bar switches between them. */
     @Override
     public void onHiddenChanged(final boolean hidden)
@@ -715,8 +753,9 @@ public class SettingsTabFragment extends Fragment
     }
 
     /**
-     * The theme: as in system, light or dark, as in system unless chosen otherwise (E18). The window
-     * cross-fades into the new theme without a restart.
+     * The mode: as in system, light or dark, as in system unless chosen otherwise (E18). The window
+     * cross-fades into the new mode without a restart. KHANDAQ (task 16, stage 2b, part 2): named Mode, as Theme names
+     * the cards; it keeps a preview that is open.
      */
     private View themeRow(final Context context, final SharedPreferences prefs)
     {
@@ -731,13 +770,148 @@ public class SettingsTabFragment extends Fragment
         }
         final CharSequence[] labels = {getString(R.string.air_theme_system), getString(R.string.air_theme_light),
                                        getString(R.string.air_theme_dark)};
-        return segmentRow(context, getString(R.string.air_settings_theme), labels, selected, index -> {
+        return segmentRow(context, getString(R.string.air_settings_mode), labels, selected, index -> {
             final Activity activity = getActivity();
             if (activity != null)
             {
                 ThemeTransitionHelper.applyThemeChoice(activity, THEME_VALUES[index]);
             }
         });
+    }
+
+    // ---- the themes (task 16, stage 2b, part 2; design/DESIGN.md "Themes on the clients") ----
+
+    /** Whether this screen is drawn by night. */
+    private boolean screenIsNight(final Context context)
+    {
+        return KqPalette.isNight(context.getResources().getConfiguration());
+    }
+
+    /** The six cards on the side in force, the theme previewed (or the one in force) ringed. */
+    private View themeCards(final Context context)
+    {
+        final String preview = ProfileAppearance.preview();
+        return AirThemeCards.row(context, preview != null ? preview : ProfileAppearance.theme(),
+                                 AirThemeCards.sideOf(screenIsNight(context), ProfileAppearance.black()),
+                                 this::themeTapped);
+    }
+
+    /** A card: the screen is made again in its theme (or, for the theme in force, back in it), nothing written. */
+    private void themeTapped(@NonNull final String theme)
+    {
+        final Activity activity = getActivity();
+        if (activity == null || Callstate.state != 0)
+        {
+            return; // the interface is not made again during a call, as a mode is not
+        }
+        if (ProfileAppearance.previewTheme(theme))
+        {
+            ThemeTransitionHelper.recreateWithCrossfade(activity);
+        }
+    }
+
+    /**
+     * Black background in the dark theme: written at once; a screen drawn by night is made again in it, after a call
+     * when one is on (KqActivity makes it again when it comes back).
+     */
+    private View blackRow(final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_settings_black), false);
+        row.withSwitch(ProfileAppearance.black(), (button, checked) -> {
+            final Activity activity = getActivity();
+            if (ProfileAppearance.chooseBlack(checked) && activity != null && screenIsNight(activity)
+                && Callstate.state == 0)
+            {
+                ThemeTransitionHelper.recreateWithCrossfade(activity);
+            }
+        });
+        return row;
+    }
+
+    /**
+     * The bar of a preview at the bottom of the screen: Cancel (plain) at the start, Apply (ink) at the end, on the
+     * raised ground; the scroll keeps its height under the last row, so it covers nothing.
+     */
+    private void showPreviewBar(final Context context)
+    {
+        dropPreviewBar();
+        if (screenRoot == null || ProfileAppearance.preview() == null)
+        {
+            return;
+        }
+        final Resources res = context.getResources();
+        final TextView cancel = AirScreenKit.button(context, getString(R.string.cancel), false);
+        cancel.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (ProfileAppearance.cancelPreview() && activity != null)
+            {
+                ThemeTransitionHelper.recreateWithCrossfade(activity);
+            }
+        });
+        final TextView apply = AirScreenKit.button(context, getString(R.string.air_theme_apply), true);
+        apply.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (ProfileAppearance.applyPreview() && activity != null)
+            {
+                ThemeTransitionHelper.recreateWithCrossfade(activity);
+            }
+        });
+        final LinearLayout bar = AirScreenKit.buttonRow(context, cancel, apply);
+        bar.setBackgroundColor(AirUi.color(context, R.color.kq_raised));
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int top = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        bar.setPadding(side, top, side, top);
+        bar.setClickable(true);
+        screenRoot.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        previewBar = bar;
+        bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (sectionScreen != null && sectionScreen.getPaddingBottom() != b - t)
+            {
+                sectionScreen.setClipToPadding(false);
+                sectionScreen.setPadding(0, 0, 0, b - t);
+            }
+        });
+    }
+
+    private void dropPreviewBar()
+    {
+        if (previewBar != null && screenRoot != null)
+        {
+            screenRoot.removeView(previewBar);
+        }
+        previewBar = null;
+        if (sectionScreen != null)
+        {
+            sectionScreen.setPadding(0, 0, 0, 0);
+        }
+    }
+
+    /** Restore default appearance, in the danger style, as Restore default network settings. */
+    private View restoreRow(final Context context)
+    {
+        final AirSettingRow restore = new AirSettingRow(context, getString(R.string.air_settings_restore_appearance),
+                                                        false).danger();
+        restore.setOnClickListener(v -> askRestoreAppearance(context));
+        return restore;
+    }
+
+    /**
+     * Asks first; Restore writes what a new profile starts with (the keys a newer version wrote stay) and makes the
+     * app again under the cross-fade, back on Appearance.
+     */
+    private void askRestoreAppearance(final Context context)
+    {
+        AirQuestion.ask(context, getString(R.string.air_settings_restore_appearance_question),
+                        getString(R.string.air_settings_restore_appearance_note),
+                        getString(R.string.air_settings_restore_appearance_verb), true, () -> {
+                            final Activity activity = getActivity();
+                            if (!isAdded() || activity == null || Callstate.state != 0)
+                            {
+                                return;
+                            }
+                            ThemeTransitionHelper.remakeInChoice(activity, ProfileAppearance.restoreDefaults());
+                        });
     }
 
     /**

@@ -628,11 +628,17 @@ final class GroupKnownMembersTests: XCTestCase {
                              connected: true)
     }
 
-    /// toxcore drops the peer, then reports its exit.
+    /// toxcore drops the peer, then reports its exit; the read of the peers it asks for comes at the end of its quarter
+    /// of a second (task 19A, PWR-02: the exits are read as the joins are).
     private func drop(peerId: UInt32, exitType: OCTToxGroupExitType) {
         let name = tox?.peers.first { $0.peerId == peerId }?.name ?? ""
         tox?.peers.removeAll { $0.peerId == peerId }
         impl?.tox(tox, groupPeerExitWithGroupNumber: groupNumber, peerId: peerId, exitType: exitType, name: name, partMessage: nil)
+        let read = expectation(description: "the read of the peers the exit asked for")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            read.fulfill()
+        }
+        wait(for: [read], timeout: 30)
     }
 
     /// toxcore reports the join of a peer it lists.
@@ -803,6 +809,8 @@ final class MembersTox: NSObject {
     }
 
     var peers: [Peer]
+    /// The calls the groups submanager made into toxcore (task 19A, PWR-02), the ones forwarded to the real Tox too.
+    var calls = 0
     private let real: OCTTox
     private let selfKey: String
 
@@ -814,6 +822,7 @@ final class MembersTox: NSObject {
     }
 
     override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        calls += 1
         return real
     }
 
@@ -827,12 +836,14 @@ final class MembersTox: NSObject {
 
     @objc(groupSelfPeerIdForGroupNumber:error:)
     func groupSelfPeerId(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
+        calls += 1
         return 0
     }
 
     /// As OCTTox lists them: a peer without a name is "Peer" and its number.
     @objc(groupPeersForGroupNumber:error:)
     func groupPeers(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> [NSDictionary] {
+        calls += 1
         return listed.map {
             ["peerId": NSNumber(value: $0.peerId),
              "name": $0.name.isEmpty ? "Peer \($0.peerId)" : $0.name,
@@ -842,21 +853,25 @@ final class MembersTox: NSObject {
 
     @objc(groupPeerCountForGroupNumber:error:)
     func groupPeerCount(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
+        calls += 1
         return UInt32(listed.count)
     }
 
     @objc(groupPeerPublicKeyHexForGroupNumber:peerId:error:)
     func groupPeerPublicKeyHex(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> String? {
+        calls += 1
         return listed.first { $0.peerId == peerId }?.key
     }
 
     @objc(groupPeerConnectionStatusForGroupNumber:peerId:error:)
     func groupPeerConnectionStatus(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> OCTToxConnectionStatus {
+        calls += 1
         return listed.first { $0.peerId == peerId }?.online == true ? .UDP : OCTToxConnectionStatus.none
     }
 
     @objc(groupPeerRoleForGroupNumber:peerId:error:)
     func groupPeerRole(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> OCTToxGroupRole {
+        calls += 1
         return listed.first { $0.peerId == peerId }?.role ?? .user
     }
 
@@ -866,6 +881,7 @@ final class MembersTox: NSObject {
 
     @objc(groupKickPeerWithId:groupNumber:error:)
     func groupKickPeer(withId peerId: UInt32, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Bool {
+        calls += 1
         kicked.append(peerId)
         return peers.contains { $0.peerId == peerId }
     }
@@ -876,6 +892,7 @@ final class MembersTox: NSObject {
 
     @objc(groupSavedPeerPublicKeyHexesForGroupNumber:error:)
     func groupSavedPeerPublicKeyHexes(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> [String] {
+        calls += 1
         return saved.filter { savedKey in !listed.contains { $0.key.caseInsensitiveCompare(savedKey) == .orderedSame } }
             .map { $0.uppercased() }
     }
@@ -1031,6 +1048,148 @@ final class GroupPresenceCostTests: XCTestCase {
             XCTAssertLessThanOrEqual(writes.count, 2 * (online - 1), "the joins of a storm wrote the whole group each time")
             let listed = AirGroupMembers.counts(chat: chat, submanagerGroups: groups).members.filter { $0.isListed && !$0.isSelf }.count
             XCTAssertEqual(listed, online - 1, "the last state of the storm was lost")
+        }
+    }
+
+    // MARK: Task 19A's last part (PWR-02): exits, and the history a join serves
+
+    func testTheExitsOfMembersWhoGoTogetherAreReadAsOneWith10Online() throws {
+        try measureExits(online: 10)
+    }
+
+    func testTheExitsOfMembersWhoGoTogetherAreReadAsOneWith100Online() throws {
+        try measureExits(online: 100)
+    }
+
+    func testTheExitsOfMembersWhoGoTogetherAreReadAsOneWith500Online() throws {
+        try measureExits(online: 500)
+    }
+
+    /**
+     One exit after a quiet moment, then 20 members who go together (8 of 10), as toxcore tells their exits (a timeout:
+     their phones went away), with `online` members online. An exit read the group's whole list of peers at once, each exit
+     again (about 5 calls into toxcore per member online): 20 exits were 20 reads and 20 posts. They are read as the joins
+     are, once a quarter of a second.
+     */
+    private func measureExits(online: Int) throws {
+        func peer(_ number: Int) -> MembersTox.Peer {
+            return MembersTox.Peer(peerId: UInt32(number), key: String(format: "%064lX", 0x1000 + number),
+                                   name: "Member \(number)", role: .user, online: true)
+        }
+        let groups = try start(listing: [])
+        let chat = try XCTUnwrap(bed?.chat)
+        let group = try XCTUnwrap(bed?.group)
+        let tox = try XCTUnwrap(self.tox)
+        var posts = 0
+        let center = try XCTUnwrap(dataSource?.center)
+        let token = center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: nil) { _ in posts += 1 }
+        defer {
+            center.removeObserver(token)
+        }
+        tox.peers = (1...online).map(peer)
+        groups.refreshPeers(for: chat)
+        settle(0.4)
+
+        func leave(_ number: Int) {
+            tox.peers.removeAll { $0.peerId == UInt32(number) }
+            impl?.tox(tox, groupPeerExitWithGroupNumber: group, peerId: UInt32(number), exitType: .timeout,
+                      name: "Member \(number)", partMessage: nil)
+        }
+
+        // One exit alone: a read of the list, now or at the end of its quarter of a second.
+        tox.calls = 0
+        posts = 0
+        leave(online)
+        settle(0.4)
+        let alone = tox.calls
+        let alonePosts = posts
+
+        // Twenty members who go together (8 of a group of 10).
+        let together = min(20, online - 2)
+        tox.calls = 0
+        posts = 0
+        let started = CACurrentMediaTime()
+        for number in (online - together)..<online {
+            leave(number)
+        }
+        let exits = CACurrentMediaTime() - started
+        settle(0.5)
+        report(online, "one exit", 0, "calls=\(alone) posts=\(alonePosts)")
+        report(online, "\(together) exits together", exits, "calls=\(tox.calls) posts=\(posts)")
+        XCTAssertEqual(alonePosts, 1, "an exit is told once")
+        XCTAssertLessThanOrEqual(posts, 3, "the exits of members who went together were read and told one by one")
+        XCTAssertLessThanOrEqual(tox.calls, 3 * alone + 16 * together,
+                                 "the exits of members who went together read the whole list each")
+        let listed = AirGroupMembers.counts(chat: chat, submanagerGroups: groups).members.filter { $0.isListed && !$0.isSelf }
+        XCTAssertEqual(listed.count, online - 1 - together, "the last state of the exits was lost")
+    }
+
+    /**
+     A join serves our history to the member who came, at each join, and to the group's other members once for the joins
+     of 30 s, as Android's resync does; with 10, 100 and 500 online, five members who come. Each join served every member
+     online, 1 to 7 s on: a list of the history built for each (historySyncPacketsForGroupBlock) and sent to each. The
+     lists here are empty, so nothing is sent but the requests.
+     */
+    func testAJoinServesTheMemberWhoCameAndTheOthersOnceWith10_100And500Online() throws {
+        let sizes: [UInt32: Int] = [1: 10, 2: 100, 3: 500]
+        let joins = 5
+        let lock = NSLock()
+        var built: [UInt32: Int] = [:]
+        var asked: [UInt32: Set<UInt32>] = [:]
+        let sync = try XCTUnwrap(GroupTestBed.appClass("OCTNgcGroupHistSync", as: OCTNgcGroupHistSync.Type.self).init(
+            sendPrivatePacketBlock: { group, peer, _, _ in
+                lock.lock()
+                asked[group, default: []].insert(peer)
+                lock.unlock()
+                return true
+            },
+            peerPublicKeyBlock: { _, peer in String(format: "%064lX", 0x1000 + Int(peer)) },
+            peerNameForPeerIdBlock: { _, peer in "Member \(peer)" },
+            defaultPeerNameBlock: { "Member" },
+            selfPublicKeyBlock: { _ in String(repeating: "5E", count: 32) },
+            peerIdForPublicKeyBlock: { _, _ in UInt32.max },
+            isPublicGroupBlock: { _ in true },
+            selfPeerIdBlock: { _ in 0 },
+            peerIdsBlock: { group in
+                // The members online and the ones who came, toxcore listing them all.
+                (1...UInt32((sizes[group] ?? 0) + joins)).map { NSNumber(value: $0) }
+            },
+            chatForGroupBlock: { _, _ in nil },
+            messagesToSyncBlock: { _ in [] },
+            messageExistsBlock: { _, _, _, _, _, _, _ in false },
+            fileExistsBlock: { _, _ in false },
+            insertSyncedMessageBlock: { _, _, _, _, _, _, _, _ in nil },
+            insertSyncedFileBlock: { _, _, _, _, _, _, _, _, _, _ in nil },
+            incomingFilesDirectoryBlock: { _ in NSTemporaryDirectory() },
+            fileUTIBlock: { _ in "public.data" },
+            isBlockedPeerBlock: { _, _ in false },
+            deliveryReceiptBlock: { _, _, _ in },
+            fileSyncConfirmationBlock: { _, _, _ in }))
+        sync.historySyncPacketsForGroupBlock = { group in
+            lock.lock()
+            built[group, default: 0] += 1
+            lock.unlock()
+            return []
+        }
+        for (group, online) in sizes {
+            for join in 1...joins {
+                sync.handlePeerJoined(withGroupNumber: group, peerId: UInt32(online + join))
+            }
+        }
+        // A join is answered 1 to 7 s on.
+        settle(8.5)
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        for (group, online) in sizes.sorted(by: { $0.value < $1.value }) {
+            let lists = built[group, default: 0]
+            report(online, "\(joins) joins: lists of history built", 0, "lists=\(lists)")
+            let joiners = Set((1...joins).map { UInt32(online + $0) })
+            XCTAssertTrue(joiners.isSubset(of: asked[group, default: []]), "a member who came was not asked for history")
+            XCTAssertGreaterThanOrEqual(lists, joins, "a member who came was not served our history")
+            // Each member who came, and the others once: not every member online for each join.
+            XCTAssertLessThanOrEqual(lists, 2 * joins + online, "each join served every member online")
         }
     }
 

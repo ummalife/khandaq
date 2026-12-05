@@ -75,7 +75,14 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
 @property (nonatomic, copy) OCTNgcGroupHistSyncFileSyncConfirmationBlock fileSyncConfirmationBlock;
 @property (nonatomic, strong) dispatch_queue_t syncQueue;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *lastServedRequestTimes;
+/// KHANDAQ (task 19A, PWR-02): when a join last served the group's other members, by group number (systemUptime); on
+/// the sync queue only.
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *lastJoinServeAllTimes;
 @end
+
+/// KHANDAQ (task 19A, PWR-02): the members a join does not bring are served by the joins of a group at most once in this
+/// time; the member who comes is served at each join.
+static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
 
 @implementation OCTNgcGroupHistSync
 
@@ -278,9 +285,32 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delaySeconds * NSEC_PER_SEC)), self.syncQueue, ^{
             [self sendHistoryRequestToPeerWithGroupNumber:groupNumber peerId:peerId];
             [self syncHistoryToPeerWithGroupNumber:groupNumber peerId:peerId];
-            [self syncHistoryToAllPeersWithGroupNumber:groupNumber excludingPeerId:peerId];
+            // KHANDAQ (task 19A, PWR-02): the member who came is served at each join, as before; the others once for
+            // all the joins of the group in kOCTNgcJoinServeAllInterval, as Android's resync serves them. Each join served
+            // every member online: a list built and sent for each of them, for each member who came.
+            if ([self takeJoinServeAllForGroupNumber:groupNumber]) {
+                [self syncHistoryToAllPeersWithGroupNumber:groupNumber excludingPeerId:peerId];
+            }
         });
     });
+}
+
+/// Whether a join may serve the group's other members now: the first in kOCTNgcJoinServeAllInterval. On the sync queue.
+- (BOOL)takeJoinServeAllForGroupNumber:(uint32_t)groupNumber
+{
+    if (! self.lastJoinServeAllTimes) {
+        self.lastJoinServeAllTimes = [NSMutableDictionary dictionary];
+    }
+
+    const NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+    NSNumber *last = self.lastJoinServeAllTimes[@(groupNumber)];
+
+    if (last != nil && now - last.doubleValue < kOCTNgcJoinServeAllInterval) {
+        return NO;
+    }
+
+    self.lastJoinServeAllTimes[@(groupNumber)] = @(now);
+    return YES;
 }
 
 - (void)handleGroupConnectedWithGroupNumber:(uint32_t)groupNumber

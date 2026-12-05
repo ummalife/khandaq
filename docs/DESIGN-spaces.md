@@ -500,6 +500,12 @@ exist only inside it.
   opening the main one.
 - The main space, when it is the live space: as today, with its level for the name. A call over the lock screen shows
   the call screen and nothing of the chats behind it.
+- Desktop: a call that comes while the window is locked rings, and its system notification says who calls at the
+  profile's level; until D4b the call itself shows only once the lock opens, so a call can end unanswered while the
+  person types the PIN, where a phone answers it over its lock (the caller's app offers Wait and call, CALL-02). D4b
+  puts the call band on the lock screen, as the phones' call screen: the caller's name at the level, Answer and
+  Decline, then the microphone, the sound and End; nothing of the chats shows behind it, and the lock stays until its
+  PIN, password or Windows Hello.
 
 ### 9.5 Links
 
@@ -765,7 +771,7 @@ desktop at least, with the second space present and absent:
    locked, after it).
 4. The app switcher and a screenshot of the recents screen.
 5. A call to the main space while the second is open; a call to the second while it is open in the background, at
-   each level.
+   each level; on the desktop, a call while the window is locked.
 6. The clock moved forward and back during a wait and during an interval; the time zone changed; the device asleep
    for longer than the interval.
 7. A new fingerprint or face enrolled; biometrics after the binding key is gone; the target moved to the second space

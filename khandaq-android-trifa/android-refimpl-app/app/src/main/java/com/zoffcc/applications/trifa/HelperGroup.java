@@ -14189,10 +14189,11 @@ public class HelperGroup
                 // not granted. Attribution needs a signature over this row, or the peer that relayed
                 // it being the author, which the transport already authenticated. KHANDAQ (inbox #65): the
                 // same holds for a row nobody proved (REJECT_DOWNGRADE, the gate above).
+                // KHANDAQ (05.12.2026, K-01, rule 28): and for an author who never announced a signing key
+                // (ACCEPT_LEGACY) too: nothing proves the name another member put on the row
+                // (GroupTextAttribution), as on the desktop and iOS.
                 final int sync_type_for_row =
-                        NgcHistoryDowngradePolicy.rendersAsClaimedAuthor(downgrade_decision, syncer_is_author)
-                        ? TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value
-                        : TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+                        GroupTextAttribution.syncTypeOfRelayedText(downgrade_decision, syncer_is_author);
                 if (sync_type_for_row
                         == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
                 {

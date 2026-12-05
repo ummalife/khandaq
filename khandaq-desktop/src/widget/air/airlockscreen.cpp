@@ -1,0 +1,594 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "airlockscreen.h"
+
+#include "src/persistence/locksession.h"
+#include "src/platform/systemappearance.h"
+#include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airstartparts.h"
+#include "src/widget/air/airstrings.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtokens.h"
+#include "src/widget/air/airwidgets.h"
+
+#include <QAbstractButton>
+#include <QAccessible>
+#include <QBoxLayout>
+#include <QEvent>
+#include <QGridLayout>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPainter>
+#include <QVariantAnimation>
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+
+using AirStrings::Text;
+using AirTokens::Color;
+using AirTokens::TextRole;
+
+namespace {
+const AirStyle& air()
+{
+    return AirStyle::instance();
+}
+
+QString words(Text id)
+{
+    return AirStrings::text(id);
+}
+
+/** The lock's colours: the lock ground and light words on it, by the system's light or dark (7.1). */
+QColor lockColor(Color role)
+{
+    const QRgb* const palette = SystemAppearance::prefersDark() ? AirTokens::darkColors : AirTokens::lightColors;
+    return QColor::fromRgba(palette[static_cast<int>(role)]);
+}
+
+/** On the lock ground, dark in both, the words and the keys are those of the dark palette. */
+QColor onLock(Color role)
+{
+    return QColor::fromRgba(AirTokens::darkColors[static_cast<int>(role)]);
+}
+
+/** The cells of a PIN: one ring per digit, filled for each one typed. */
+class Cells final : public QWidget
+{
+public:
+    Cells(int count_, QWidget* parent)
+        : QWidget(parent)
+        , count(count_)
+    {
+        setFocusPolicy(Qt::NoFocus);
+    }
+
+    void setFilled(int filled_)
+    {
+        filled = filled_;
+        update();
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(count * 28, 28);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QColor ink = onLock(Color::Ink);
+        const int step = width() / std::max(count, 1);
+        for (int i = 0; i < count; ++i) {
+            const QRectF ring(i * step + step / 2 - 7, height() / 2 - 7, 14, 14);
+            painter.setPen(QPen(ink, 1.5));
+            painter.setBrush(i < filled ? ink : Qt::transparent);
+            painter.drawEllipse(ring);
+        }
+    }
+
+private:
+    int count;
+    int filled = 0;
+};
+
+/** A key of the keypad: a round plate with its digit, or the key that deletes one. */
+class PadKey final : public QAbstractButton
+{
+public:
+    PadKey(const QString& label, const QString& spoken, QWidget* parent)
+        : QAbstractButton(parent)
+    {
+        setText(label);
+        setAccessibleName(spoken);
+        setFocusPolicy(Qt::NoFocus);
+        setCursor(Qt::PointingHandCursor);
+        setFont(air().font(TextRole::Display));
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(64, 64);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QRectF plate = QRectF(rect()).adjusted(4, 4, -4, -4);
+        QColor fill = onLock(Color::MediaControl);
+        if (isDown()) {
+            fill.setAlphaF(std::min(1.0, fill.alphaF() * 2));
+        }
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(isEnabled() ? fill : Qt::transparent);
+        painter.drawEllipse(plate);
+        painter.setPen(onLock(isEnabled() ? Color::Ink : Color::Ink3));
+        painter.drawText(rect(), Qt::AlignCenter, text());
+    }
+};
+
+QString minutesAndSeconds(qint64 seconds)
+{
+    const qint64 minutes = seconds / 60;
+    const qint64 rest = seconds % 60;
+    return AirStrings::appDigits(QStringLiteral("%1:%2").arg(minutes).arg(rest, 2, 10, QLatin1Char('0')));
+}
+} // namespace
+
+AirLockScreen::AirLockScreen(QWidget* window, LockSession& session_, PasswordCheck profilePassword_)
+    : QWidget(window)
+    , session(session_)
+    , profilePassword(std::move(profilePassword_))
+{
+    const LockVault::Format format = session.format();
+    length = format == LockVault::Format::Password ? 0 : static_cast<int>(format);
+    setFocusPolicy(Qt::StrongFocus);
+    setAttribute(Qt::WA_OpaquePaintEvent);
+    build();
+    retranslate();
+    if (window) {
+        window->installEventFilter(this);
+        setGeometry(window->rect());
+    }
+    waitTimer.setInterval(1000);
+    connect(&waitTimer, &QTimer::timeout, this, &AirLockScreen::tick);
+    connect(&session, &LockSession::opened, this, [this](int slot, bool recovery) {
+        clearInput();
+        setTakesInput(true);
+        emit unlocked(slot, recovery);
+    });
+    connect(&session, &LockSession::wrong, this, &AirLockScreen::showWrong);
+    connect(&session, &LockSession::refused, this, [this](qint64 wait) {
+        clearInput();
+        startWait(wait);
+    });
+    connect(&session, &LockSession::eraseDue, this, &AirLockScreen::eraseDue);
+}
+
+AirLockScreen::~AirLockScreen()
+{
+    typed.fill(QChar(0));
+}
+
+void AirLockScreen::build()
+{
+    auto* const column = new QVBoxLayout(this);
+    column->setAlignment(Qt::AlignCenter);
+    column->setSpacing(16);
+
+    wordmark = new QLabel(QStringLiteral("Khandaq"), this);
+    wordmark->setFont(air().font(TextRole::Display));
+    prompt = new QLabel(this);
+    prompt->setFont(air().font(TextRole::Body));
+    status = new QLabel(this);
+    status->setFont(air().font(TextRole::Caption));
+    status->setWordWrap(true);
+    status->setAlignment(Qt::AlignCenter);
+    status->setMinimumWidth(280);
+    for (QLabel* const label : {wordmark, prompt, status}) {
+        label->setAlignment(Qt::AlignCenter);
+        QPalette palette = label->palette();
+        palette.setColor(QPalette::WindowText, onLock(Color::Ink));
+        label->setPalette(palette);
+    }
+    column->addWidget(wordmark, 0, Qt::AlignHCenter);
+    column->addWidget(prompt, 0, Qt::AlignHCenter);
+
+    if (length > 0) {
+        cells = new Cells(length, this);
+        cells->setAccessibleName(QString());
+        column->addWidget(cells, 0, Qt::AlignHCenter);
+        shaken = cells;
+    } else {
+        field = new AirSecretField(this);
+        field->setMinimumWidth(280);
+        // No suggestions and no learning: the system's input methods take a password field as one.
+        field->edit()->setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoPredictiveText | Qt::ImhNoAutoUppercase);
+        connect(field, &AirSecretField::submitted, this, &AirLockScreen::submit);
+        column->addWidget(field, 0, Qt::AlignHCenter);
+        shaken = field;
+    }
+    column->addWidget(status, 0, Qt::AlignHCenter);
+
+    if (length > 0) {
+        keypad = new QWidget(this);
+        // The keypad keeps its order in a language written from right to left, as on the phones.
+        keypad->setLayoutDirection(Qt::LeftToRight);
+        auto* const grid = new QGridLayout(keypad);
+        grid->setSpacing(8);
+        for (int digit = 1; digit <= 10; ++digit) {
+            const int value = digit % 10;
+            const QString label = AirStrings::appDigits(QString::number(value));
+            auto* const key = new PadKey(label, QString::number(value), keypad);
+            key->setObjectName(QStringLiteral("lockKey%1").arg(value));
+            const char ascii = static_cast<char>('0' + value);
+            connect(key, &QAbstractButton::clicked, this, [this, ascii] { typeDigit(ascii); });
+            if (value == 0) {
+                grid->addWidget(key, 3, 1);
+            } else {
+                grid->addWidget(key, (value - 1) / 3, (value - 1) % 3);
+            }
+        }
+        auto* const erase = new PadKey(QString(QChar(0x232B)), words(Text::LockErase), keypad);
+        erase->setObjectName(QStringLiteral("lockKeyErase"));
+        connect(erase, &QAbstractButton::clicked, this, &AirLockScreen::eraseDigit);
+        grid->addWidget(erase, 3, 2);
+        column->addWidget(keypad, 0, Qt::AlignHCenter);
+    }
+
+    forgot = new AirButton(AirButton::Kind::OnInk, this);
+    forgot->setObjectName(QStringLiteral("lockForgot"));
+    connect(forgot, &AirButton::clicked, this, &AirLockScreen::askForgot);
+    column->addWidget(forgot, 0, Qt::AlignHCenter);
+}
+
+void AirLockScreen::retranslate()
+{
+    const bool password = length == 0;
+    prompt->setText(words(password ? Text::LockEnterPassword : Text::LockEnterPin));
+    forgot->setText(words(password ? Text::LockForgotPassword : Text::LockForgotPin));
+    if (field) {
+        field->setPlaceholder(prompt->text());
+        field->edit()->setAccessibleName(prompt->text());
+    }
+    refreshCells();
+}
+
+void AirLockScreen::open()
+{
+    if (QWidget* const window = parentWidget()) {
+        setGeometry(window->rect());
+    }
+    raise();
+    show();
+    setFocus(Qt::OtherFocusReason);
+    if (field) {
+        field->edit()->setFocus(Qt::OtherFocusReason);
+    }
+    const qint64 left = session.waitLeft();
+    if (left > 0) {
+        startWait(left);
+    } else {
+        setTakesInput(true);
+        say(QString(), false);
+    }
+}
+
+bool AirLockScreen::takesInput() const
+{
+    return input;
+}
+
+int AirLockScreen::typedCount() const
+{
+    return typed.size();
+}
+
+QString AirLockScreen::statusText() const
+{
+    return status->text();
+}
+
+bool AirLockScreen::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == parentWidget() && event->type() == QEvent::Resize) {
+        setGeometry(parentWidget()->rect());
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void AirLockScreen::keyPressEvent(QKeyEvent* event)
+{
+    if (event->key() == Qt::Key_Escape) {
+        clearInput();
+        event->accept();
+        return;
+    }
+    if (length == 0 || !input) {
+        // A password goes to its field; a wait takes no keys.
+        QWidget::keyPressEvent(event);
+        return;
+    }
+    if (event->key() == Qt::Key_Backspace) {
+        eraseDigit();
+        event->accept();
+        return;
+    }
+    for (const QChar ch : event->text()) {
+        const char digit = LockVault::digitOf(ch.unicode());
+        if (digit != 0) {
+            typeDigit(digit);
+        }
+    }
+    event->accept();
+}
+
+void AirLockScreen::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.fillRect(rect(), lockColor(Color::LockTop));
+}
+
+void AirLockScreen::changeEvent(QEvent* event)
+{
+    if (event->type() == QEvent::LanguageChange) {
+        retranslate();
+    }
+    QWidget::changeEvent(event);
+}
+
+void AirLockScreen::typeDigit(char digit)
+{
+    if (!input || length == 0 || typed.size() >= length) {
+        return;
+    }
+    typed.append(QLatin1Char(digit));
+    refreshCells();
+    if (typed.size() == length) {
+        submit();
+    }
+}
+
+void AirLockScreen::eraseDigit()
+{
+    if (!input || typed.isEmpty()) {
+        return;
+    }
+    typed[typed.size() - 1] = QChar(0);
+    typed.chop(1);
+    refreshCells();
+}
+
+void AirLockScreen::clearInput()
+{
+    typed.fill(QChar(0));
+    typed.clear();
+    if (field) {
+        field->clear();
+    }
+    refreshCells();
+}
+
+void AirLockScreen::submit()
+{
+    if (!input || session.busy()) {
+        return;
+    }
+    QString attempt;
+    if (field) {
+        attempt = field->text();
+        if (attempt.isEmpty()) {
+            return;
+        }
+        field->clear();
+    } else {
+        attempt = typed;
+        typed.fill(QChar(0));
+        typed.clear();
+    }
+    setTakesInput(false);
+    session.attemptPin(std::move(attempt));
+}
+
+void AirLockScreen::refreshCells()
+{
+    if (auto* const shown = static_cast<Cells*>(cells)) {
+        shown->setFilled(typed.size());
+        shown->setAccessibleName(prompt->text());
+        shown->setAccessibleDescription(AirStrings::appDigits(
+            words(Text::LockEntered).arg(typed.size()).arg(length)));
+    }
+}
+
+void AirLockScreen::setTakesInput(bool takes)
+{
+    input = takes;
+    if (keypad) {
+        keypad->setEnabled(takes);
+    }
+    if (field) {
+        field->setEnabled(takes);
+        if (takes) {
+            field->edit()->setFocus(Qt::OtherFocusReason);
+        }
+    }
+}
+
+void AirLockScreen::showWrong(int remaining, qint64 wait)
+{
+    clearInput();
+    shake();
+    QString said = words(length == 0 ? Text::LockWrongPassword : Text::LockWrongPin);
+    if (remaining >= 0) {
+        said += QLatin1Char(' ') + AirStrings::appDigits(words(Text::LockRemaining).arg(remaining));
+    }
+    if (wait > 0) {
+        startWait(wait);
+        status->setText(said + QLatin1Char(' ') + status->text());
+    } else {
+        setTakesInput(true);
+        say(said, true);
+    }
+}
+
+void AirLockScreen::startWait(qint64 seconds)
+{
+    waitEnds = seconds;
+    ticks = 0;
+    setTakesInput(false);
+    say(words(Text::LockWait).arg(minutesAndSeconds(seconds)), true);
+    waitTimer.start();
+}
+
+void AirLockScreen::tick()
+{
+    ++ticks;
+    --waitEnds;
+    if (ticks % 60 == 0) {
+        // About once a minute the running clock is written and the wait read from it again (section 6).
+        waitEnds = session.waitLeft();
+    }
+    if (waitEnds <= 0) {
+        waitTimer.stop();
+        setTakesInput(true);
+        say(QString(), false);
+        return;
+    }
+    status->setText(words(Text::LockWait).arg(minutesAndSeconds(waitEnds)));
+}
+
+void AirLockScreen::shake()
+{
+    if (!shaken || air().reducedMotion()) {
+        return;
+    }
+    if (field) {
+        field->shake();
+        return;
+    }
+    if (shaking) {
+        shaking->stop();
+    }
+    const QPoint rest = shaken->pos();
+    auto* const animation = new QVariantAnimation(this);
+    animation->setDuration(360);
+    animation->setStartValue(0.0);
+    animation->setEndValue(1.0);
+    connect(animation, &QVariantAnimation::valueChanged, this, [this, rest](const QVariant& value) {
+        const double at = value.toDouble();
+        const int offset = static_cast<int>(10 * (1.0 - at) * std::sin(at * 6 * 3.14159265));
+        shaken->move(rest.x() + offset, rest.y());
+    });
+    connect(animation, &QVariantAnimation::finished, this, [this, rest] { shaken->move(rest); });
+    shaking = animation;
+    animation->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
+void AirLockScreen::say(const QString& said, bool problem)
+{
+    status->setText(said);
+    QPalette palette = status->palette();
+    palette.setColor(QPalette::WindowText, problem ? onLock(Color::Danger) : onLock(Color::Ink));
+    status->setPalette(palette);
+    status->setAccessibleName(said);
+    if (!said.isEmpty()) {
+        QAccessibleEvent event(status, QAccessible::NameChanged);
+        QAccessible::updateAccessibility(&event);
+    }
+}
+
+void AirLockScreen::askForgot()
+{
+    AirDialog* const dialog =
+        AirDialog::confirm(this, words(Text::LockForgotTitle), words(Text::LockForgotMessage),
+                           words(Text::LockUseRecovery), AirDialog::Verb::Ink, [this] { askRecovery(); });
+    if (dialog && profilePassword) {
+        dialog->addChoice(words(Text::LockUseProfilePassword), [this] { askProfilePassword(); });
+    }
+}
+
+void AirLockScreen::askRecovery()
+{
+    auto* const edit = new QLineEdit;
+    edit->setObjectName(QStringLiteral("lockRecoveryField"));
+    edit->setPlaceholderText(words(Text::LockRecoveryPlaceholder));
+    edit->setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoPredictiveText);
+    const QPointer<QLineEdit> typedKey(edit);
+    AirDialog* const dialog = AirDialog::confirm(this, words(Text::LockUseRecovery), QString(), words(Text::LockOpen),
+                                                 AirDialog::Verb::Ink, [this, typedKey] {
+                                                     QLineEdit* const shown = typedKey.data();
+                                                     if (!shown) {
+                                                         return;
+                                                     }
+                                                     const QString key = shown->text();
+                                                     shown->clear();
+                                                     if (!session.attemptRecovery(key)) {
+                                                         AirDialog::notice(this, words(Text::LockUseRecovery),
+                                                                           words(Text::LockNotRecovery));
+                                                         return;
+                                                     }
+                                                     setTakesInput(false);
+                                                 });
+    if (!dialog) {
+        delete edit;
+        return;
+    }
+    dialog->setContent(edit);
+    connect(edit, &QLineEdit::returnPressed, dialog, [dialog] { dialog->accept(); });
+    edit->setFocus(Qt::OtherFocusReason);
+}
+
+void AirLockScreen::askProfilePassword()
+{
+    auto* const secret = new AirSecretField;
+    secret->setObjectName(QStringLiteral("lockProfilePasswordField"));
+    secret->setPlaceholder(words(Text::StartPasswordPlaceholder));
+    const QPointer<AirSecretField> typedPassword(secret);
+    AirDialog* const dialog = AirDialog::confirm(
+        this, words(Text::LockUseProfilePassword), QString(), words(Text::LockOpen), AirDialog::Verb::Ink,
+        [this, typedPassword] {
+            AirSecretField* const shown = typedPassword.data();
+            if (!shown || !profilePassword) {
+                return;
+            }
+            const std::shared_ptr<QString> password = std::make_shared<QString>(shown->text());
+            shown->clear();
+            const PasswordCheck check = profilePassword;
+            setTakesInput(false);
+            session.attemptPassword([check, password]() -> bool {
+                const bool opens = check(*password);
+                password->fill(QChar(0));
+                return opens;
+            });
+        });
+    if (!dialog) {
+        delete secret;
+        return;
+    }
+    dialog->setContent(secret);
+    connect(secret, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
+    secret->edit()->setFocus(Qt::OtherFocusReason);
+}

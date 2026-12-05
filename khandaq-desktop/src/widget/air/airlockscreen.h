@@ -1,0 +1,113 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include <QPointer>
+#include <QString>
+#include <QTimer>
+#include <QWidget>
+
+#include <functional>
+
+class AirButton;
+class AirSecretField;
+class LockSession;
+class QGridLayout;
+class QLabel;
+class QVariantAnimation;
+
+/**
+ * KHANDAQ (task 18, D2; docs/DESIGN-spaces.md 7): the lock screen over a window. The wordmark, the cells of a PIN
+ * of 4 or 6 digits or the field of a password, the keypad, "Forgot PIN?" and the wait when there is one; no name,
+ * avatar, count or space, as it cannot know whose it will be. It is drawn in the default palette on the lock ground,
+ * by the system's light or dark and never by the open profile's theme.
+ *
+ * Keys: the digits of the number row and the numeric keypad and the digits of 5.2, Backspace, Enter for a
+ * password, Escape clears. Every wrong try gets the same words and the same shake (none with reduced motion), and
+ * none comes earlier than LockSession::minimumAnswerMs. The keypad keeps its order from right to left. A screen
+ * reader hears the prompt, "n of 6 entered", the refusal and the wait, never a space.
+ */
+class AirLockScreen final : public QWidget
+{
+    Q_OBJECT
+public:
+    /** Checks the profile's password; empty when the profile has none. */
+    using PasswordCheck = std::function<bool(const QString&)>;
+
+    AirLockScreen(QWidget* window, LockSession& session, PasswordCheck profilePassword);
+    ~AirLockScreen() override;
+
+    /** Over the whole window, in front of everything in it, the focus in its field. */
+    void open();
+    /** Whether the keys take input: not during a wait or while an attempt waits for its answer. */
+    bool takesInput() const;
+    /** What the cells show, for a test: how many digits are typed. */
+    int typedCount() const;
+    /** The words under the field: the refusal or the wait. */
+    QString statusText() const;
+
+signals:
+    /** A right PIN, password or recovery key opened slot (0 the main space). */
+    void unlocked(int slot, bool recovery);
+    /** The tenth wrong try in a row with erasing on (section 6). */
+    void eraseDue();
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
+    void changeEvent(QEvent* event) override;
+
+private:
+    void build();
+    void retranslate();
+    void typeDigit(char digit);
+    void eraseDigit();
+    void clearInput();
+    void submit();
+    void refreshCells();
+    void setTakesInput(bool takes);
+    void showWrong(int remaining, qint64 wait);
+    void startWait(qint64 seconds);
+    void tick();
+    void shake();
+    void say(const QString& words, bool problem);
+    void askForgot();
+    void askRecovery();
+    void askProfilePassword();
+
+    LockSession& session;
+    PasswordCheck profilePassword;
+    int length = 0;
+    QString typed;
+    bool input = true;
+    qint64 waitEnds = 0;
+    int ticks = 0;
+    QTimer waitTimer;
+    QLabel* wordmark = nullptr;
+    QLabel* prompt = nullptr;
+    QWidget* cells = nullptr;
+    AirSecretField* field = nullptr;
+    QLabel* status = nullptr;
+    QWidget* keypad = nullptr;
+    AirButton* forgot = nullptr;
+    QWidget* shaken = nullptr;
+    QPointer<QVariantAnimation> shaking;
+};

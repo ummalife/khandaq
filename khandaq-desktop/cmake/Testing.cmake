@@ -330,6 +330,8 @@ auto_test(widget profiledelete "" "")
 auto_test(widget signinname "" "")
 # KHANDAQ (task 18, D11): Block screenshots on every window of the app while the profile is open.
 auto_test(widget captureguard "" "")
+# KHANDAQ (task 18, D2): the lock screen over a window.
+auto_test(widget airlockscreen "" "")
 auto_test(widget airgroupviews "" "")
 # KHANDAQ (task 19A, 03.12.2026): what one presence event of a group costs, in groups of 128 and
 # 1000 members, within bounds: a read that changed nothing says nothing, a storm of joins is read a

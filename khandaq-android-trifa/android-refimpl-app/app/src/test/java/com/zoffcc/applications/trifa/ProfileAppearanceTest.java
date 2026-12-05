@@ -343,7 +343,7 @@ public class ProfileAppearanceTest
         assertTrue(ProfileAppearance.heavier());
         assertEquals(KqTypeScale.Spacing.RELAXED, ProfileAppearance.spacing());
         ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_COMPACT);
-        ProfileAppearance.chooseDefaultText();
+        assertFalse("the interface size unchanged", ProfileAppearance.chooseDefaultText());
         assertTrue(ProfileAppearance.textIsDefault());
         type = new JSONObject(row.json).getJSONObject("type");
         assertEquals(1.0, type.getDouble("message"), 0d);
@@ -352,6 +352,28 @@ public class ProfileAppearanceTest
         assertEquals("plex", type.getJSONObject("families").getString("arabic"));
         assertEquals("Default leaves the chat list", "compact", new JSONObject(row.json).getString("density"));
         assertEquals(MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT, MainActivity.PREF__global_font_size);
+    }
+
+    @Test
+    public void the_interface_size_goes_into_the_profile_in_its_range() throws Exception
+    {
+        assertEquals("before a profile opens", 1f, ProfileAppearance.interfaceSize(), 0f);
+        assertFalse("nothing to keep it in", ProfileAppearance.chooseInterfaceSize(1.25f));
+        final String newer = "{\"format\":\"khandaq-appearance\",\"version\":1,\"type\":{\"interface\":0.7}}";
+        final Row row = new Row(newer);
+        ProfileAppearance.open(row, null, null, false);
+        assertEquals("kept in its range on reading", 0.85f, ProfileAppearance.interfaceSize(), 0f);
+        assertFalse(ProfileAppearance.textIsDefault());
+        assertTrue(ProfileAppearance.chooseInterfaceSize(1.27f));
+        assertEquals("the nearest step", 1.25f, ProfileAppearance.interfaceSize(), 0f);
+        assertEquals(1.25, new JSONObject(row.json).getJSONObject("type").getDouble("interface"), 0d);
+        assertFalse(ProfileAppearance.chooseInterfaceSize(1.25f));
+        assertEquals("the message size is another setting", 1f, ProfileAppearance.messageSize(), 0f);
+        assertTrue("Default changes the interface size: the activity is made again",
+                   ProfileAppearance.chooseDefaultText());
+        assertEquals(1.0, new JSONObject(row.json).getJSONObject("type").getDouble("interface"), 0d);
+        ProfileAppearance.close();
+        assertEquals(1f, ProfileAppearance.interfaceSize(), 0f);
     }
 
     @Test

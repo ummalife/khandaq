@@ -71,7 +71,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import info.guardianproject.netcipher.client.StrongBuilder;
 import info.guardianproject.netcipher.client.StrongOkHttpClientBuilder2;
@@ -118,7 +117,7 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 import static com.zoffcc.applications.trifa.ToxProfileImportHelper.ImportMode;
 import static com.zoffcc.applications.trifa.TrifaToxService.vfs;
 
-public class MaintenanceActivity extends AppCompatActivity implements StrongBuilder.Callback<OkHttpClient>
+public class MaintenanceActivity extends KqActivity implements StrongBuilder.Callback<OkHttpClient>
 {
     private static final String TAG = "trifa.MaintActy";
 

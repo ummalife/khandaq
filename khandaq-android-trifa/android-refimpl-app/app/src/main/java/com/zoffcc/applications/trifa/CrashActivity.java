@@ -30,7 +30,6 @@ import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
-import androidx.appcompat.app.AppCompatActivity;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -48,7 +47,7 @@ import java.util.Locale;
 import static com.zoffcc.applications.trifa.HelperGeneric.reset_audio_mode;
 
 
-public class CrashActivity extends AppCompatActivity implements Logging.AsyncResponse
+public class CrashActivity extends KqActivity implements Logging.AsyncResponse
 {
     static final String TAG = "trifa.CrashActy";
 

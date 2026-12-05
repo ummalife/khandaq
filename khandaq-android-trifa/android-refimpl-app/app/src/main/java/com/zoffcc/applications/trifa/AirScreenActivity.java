@@ -10,7 +10,6 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.WindowCompat;
@@ -24,7 +23,7 @@ import org.khandaq.messenger.R;
  * scrolling column with AirScreenKit sections. The system bars take the page colour, so the screen
  * reads as one surface from edge to edge in both themes.
  */
-abstract class AirScreenActivity extends AppCompatActivity
+abstract class AirScreenActivity extends KqActivity
 {
     /** The column the screen fills; 16dp from the sides, centred at the text measure on a wide window. */
     protected LinearLayout column;

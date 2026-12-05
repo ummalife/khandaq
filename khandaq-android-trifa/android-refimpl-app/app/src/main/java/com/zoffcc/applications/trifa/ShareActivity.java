@@ -33,7 +33,6 @@ import java.util.Collections;
 import java.util.List;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import static com.zoffcc.applications.trifa.GroupMessageListActivity.add_attachment_ngc;
@@ -46,7 +45,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_ADDRESS_SIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_GROUP_CHAT_ID_SIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_PUBLIC_KEY_SIZE;
 
-public class ShareActivity extends AppCompatActivity
+public class ShareActivity extends KqActivity
 {
     private static final String TAG = "trifa.ShareActivity";
 

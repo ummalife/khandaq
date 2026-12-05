@@ -16,7 +16,6 @@ import com.bumptech.glide.request.RequestOptions;
 import com.github.chrisbanes.photoview.PhotoView;
 
 import androidx.annotation.OptIn;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -29,7 +28,7 @@ import androidx.media3.ui.TimeBar;
 
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 
-public class MediaViewerActivity extends AppCompatActivity
+public class MediaViewerActivity extends KqActivity
 {
     private static final String TAG = "trifa.MediaViewerActy";
 

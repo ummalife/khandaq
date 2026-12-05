@@ -11,14 +11,13 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.khandaq.messenger.R;
 
 // KHANDAQ "Создание профиля" (Figma 2031:9523) — onboarding display-name step inserted between the
 // intro slides and SetPassword. Saves the entered name; it is applied as the Tox display name on
 // first profile creation (see TrifaToxService). The "profile name" label is stored for future use.
-public class CreateProfileActivity extends AppCompatActivity
+public class CreateProfileActivity extends KqActivity
 {
     public static final String PREF_ONBOARDING_DISPLAY_NAME = "khandaq_onboarding_display_name";
     public static final String PREF_ONBOARDING_PROFILE_LABEL = "khandaq_onboarding_profile_label";

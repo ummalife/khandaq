@@ -34,7 +34,6 @@ import java.util.List;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.IntentCompat;
 import androidx.core.os.BundleCompat;
@@ -44,7 +43,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
-public class MediaSendPreviewActivity extends AppCompatActivity
+public class MediaSendPreviewActivity extends KqActivity
 {
     private static final String TAG = "trifa.MediaSendPrev";
     /** KHANDAQ (Khandaq Testers 8265): the chat's media picker, opened by the tile that adds more. */

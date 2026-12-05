@@ -18,7 +18,6 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -49,7 +48,7 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  * results ("Chats and groups" + "Messages"). Tapping a result opens that conversation. Read-only: it
  * never touches the list filter pipeline, so it cannot regress the main chat list.
  */
-public class GlobalSearchActivity extends AppCompatActivity
+public class GlobalSearchActivity extends KqActivity
 {
     private static final String TAG = "trifa.GlobalSearch";
     private static final int RESULT_CAP = 40;

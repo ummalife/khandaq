@@ -10,10 +10,9 @@ import org.khandaq.messenger.R;
 import android.os.Bundle;
 import android.view.WindowManager;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-public class ProfileActivity extends AppCompatActivity
+public class ProfileActivity extends KqActivity
 {
     @Override
     protected void onCreate(Bundle savedInstanceState)

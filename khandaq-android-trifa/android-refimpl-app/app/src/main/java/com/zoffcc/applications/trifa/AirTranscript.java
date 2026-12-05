@@ -360,7 +360,8 @@ final class AirTranscript
                               final KqTypeScale.Spacing spacing)
     {
         final Resources res = text.getResources();
-        final float[] metrics = textMetrics(res.getDimension(size), res.getDimension(line),
+        // At the system's own text scale, never at the interface size (KqInterfaceSize).
+        final float[] metrics = textMetrics(KqInterfaceSize.systemPx(res, size), KqInterfaceSize.systemPx(res, line),
                                             res.getDisplayMetrics().density, textFactor(), spacing);
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, metrics[0]);
         // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
@@ -1368,7 +1369,7 @@ final class AirTranscript
         author.setText(KqType.scripted(author.getContext(), name, KqType.SEMIBOLD));
         author.setTextColor(color);
         // Two lines at most, whole at the accessibility sizes.
-        author.setMaxLines(author.getResources().getConfiguration().fontScale >= TILE_COLUMN_FONT_SCALE
+        author.setMaxLines(KqInterfaceSize.systemScale(author.getResources()) >= TILE_COLUMN_FONT_SCALE
                            ? Integer.MAX_VALUE : AUTHOR_MAX_LINES);
         if (TextUtils.isEmpty(name))
         {
@@ -1395,7 +1396,8 @@ final class AirTranscript
         final Object tag = tile.getTag(R.id.air_entry_tile_model);
         final AuthorTile model = (tag instanceof AuthorTile && ((AuthorTile) tag).messageId == m.id) ? (AuthorTile) tag
                                                                                                        : null;
-        final TileSlot slot = tileSlot(model != null, endsRun, tile.getResources().getConfiguration().fontScale);
+        // The conversation's own layout at the system's text scale, whatever the interface size (KqInterfaceSize).
+        final TileSlot slot = tileSlot(model != null, endsRun, KqInterfaceSize.systemScale(tile.getResources()));
         tile.setVisibility(slot == TileSlot.SHOWN ? View.VISIBLE : slot == TileSlot.EMPTY ? View.INVISIBLE : View.GONE);
     }
 

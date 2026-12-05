@@ -37,7 +37,6 @@ import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.FriendList;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.widget.TextViewCompat;
 
@@ -63,7 +62,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_CAPABILITY_DECODE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_CAPABILITY_DECODE_TO_STRING;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
-public class FriendInfoActivity extends AppCompatActivity
+public class FriendInfoActivity extends KqActivity
 {
     static final String TAG = "trifa.FriendInfoActy";
     de.hdodenhof.circleimageview.CircleImageView profile_icon = null;

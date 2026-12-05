@@ -26,7 +26,6 @@ import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import static com.zoffcc.applications.trifa.HelperConference.tox_conference_by_confid__wrapper;
@@ -36,7 +35,7 @@ import static com.zoffcc.applications.trifa.MainActivity.tox_conference_set_titl
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
-public class ConferenceInfoActivity extends AppCompatActivity
+public class ConferenceInfoActivity extends KqActivity
 {
     static final String TAG = "trifa.ConfInfoActy";
     TextView this_conf_id = null;

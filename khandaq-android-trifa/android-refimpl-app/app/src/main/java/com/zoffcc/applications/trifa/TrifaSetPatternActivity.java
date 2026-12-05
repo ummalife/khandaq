@@ -19,6 +19,7 @@
 
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Base64;
@@ -34,6 +35,13 @@ import me.zhanghai.android.patternlock.SetPatternActivity;
 
 public class TrifaSetPatternActivity extends SetPatternActivity
 {
+    /** KHANDAQ (task 16, stage 4): made in the interface size of the open profile (KqInterfaceSize). */
+    @Override
+    protected void attachBaseContext(final Context newBase)
+    {
+        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+    }
+
     private static final String TAG = "trifa.TrifaSetPattrnAcy";
 
     @Override

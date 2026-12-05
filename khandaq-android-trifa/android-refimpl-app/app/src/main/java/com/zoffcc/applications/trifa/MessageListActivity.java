@@ -76,7 +76,6 @@ import java.util.List;
 
 import androidx.annotation.Px;
 import androidx.annotation.RequiresApi;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
@@ -160,7 +159,7 @@ import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 // import com.vanniktech.emoji.listeners.OnEmojiClickedListener;
 
 /** @noinspection ConstantValue*/
-public class MessageListActivity extends AppCompatActivity
+public class MessageListActivity extends KqActivity
 {
     private static final String TAG = "trifa.MsgListActivity";
     /** Survives onPause while gallery/preview picker is open (onActivityResult runs before onResume). */

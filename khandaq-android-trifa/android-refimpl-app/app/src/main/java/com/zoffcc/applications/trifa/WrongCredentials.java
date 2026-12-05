@@ -23,10 +23,9 @@ import org.khandaq.messenger.R;
 
 import android.os.Bundle;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-public class WrongCredentials extends AppCompatActivity
+public class WrongCredentials extends KqActivity
 {
 
     @Override

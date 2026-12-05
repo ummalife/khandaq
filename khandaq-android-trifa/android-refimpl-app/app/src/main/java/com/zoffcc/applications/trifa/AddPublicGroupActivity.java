@@ -32,12 +32,11 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import static com.zoffcc.applications.trifa.HelperGroup.sanitize_group_title;
 
-public class AddPublicGroupActivity extends AppCompatActivity
+public class AddPublicGroupActivity extends KqActivity
 {
     private static final String TAG = "trifa.AddPubGrpActy";
     TextInputEditText groupname_text = null;

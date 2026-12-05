@@ -19,6 +19,7 @@
 
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.preference.PreferenceActivity;
@@ -37,6 +38,13 @@ import android.view.ViewGroup;
  */
 public abstract class AppCompatPreferenceActivity extends PreferenceActivity
 {
+    /** KHANDAQ (task 16, stage 4): made in the interface size of the open profile (KqInterfaceSize). */
+    @Override
+    protected void attachBaseContext(final Context newBase)
+    {
+        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+    }
+
 
     private AppCompatDelegate mDelegate;
 

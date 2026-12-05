@@ -48,6 +48,16 @@ final class ThemeTransitionHelper
     }
 
     /**
+     * KHANDAQ (task 16, stage 4): the activity made again in what was chosen that no recreate of AppCompat follows
+     * (the interface size, KqInterfaceSize), under the same cross-fade as a new theme.
+     */
+    static void recreateWithCrossfade(@NonNull final Activity activity)
+    {
+        captureSnapshot(activity);
+        activity.recreate();
+    }
+
+    /**
      * KHANDAQ (redesign, E18): the theme segment in settings. A choice that leaves the window as it is
      * (light chosen while the system is light, say) is only stored: no recreate follows it, so a snapshot
      * taken for it would cross-fade over some later, unrelated recreate.

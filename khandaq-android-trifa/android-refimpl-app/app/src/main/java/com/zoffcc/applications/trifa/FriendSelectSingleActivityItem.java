@@ -23,10 +23,9 @@ import org.khandaq.messenger.R;
 
 import android.content.Intent;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
 import android.widget.TextView;
 
-public class FriendSelectSingleActivityItem extends AppCompatActivity
+public class FriendSelectSingleActivityItem extends KqActivity
 {
     private static final String TAG = "trifa.FrndSelSglItmActy";
 

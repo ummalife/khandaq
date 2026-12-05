@@ -19,10 +19,11 @@ import java.text.NumberFormat;
 
 /**
  * KHANDAQ (task 16, stage 4, design/DESIGN.md "Font settings"): the text settings of Settings > Appearance on
- * Android, as AirTypeSettings on iOS: the message size (the five presets and an exact size on a slider of 5 % steps),
- * Heavier, the line spacing and Default. A choice goes into the open profile (ProfileAppearance) and message text takes
- * it at its next bind; the controls show what the profile holds. The static picks are what the controls do, so the
- * unit tests, which run without the app's resources, take the same path.
+ * Android, as AirTypeSettings on iOS: the message size and the interface size (each the five presets and an exact
+ * size on a slider of 5 % steps), Heavier, the line spacing and Default. A choice goes into the open profile
+ * (ProfileAppearance); message text takes it at its next bind, the interface when the activity is made again in it
+ * (KqInterfaceSize). The controls show what the profile holds. The static picks are what the controls do, so the unit
+ * tests, which run without the app's resources, take the same path.
  */
 final class AirTextSettings
 {
@@ -30,35 +31,30 @@ final class AirTextSettings
     static final String[] PRESET_LABELS = {"XS", "S", "M", "L", "XL"};
     private static final KqTypeScale.Spacing[] SPACINGS = {KqTypeScale.Spacing.COMPACT, KqTypeScale.Spacing.NORMAL,
                                                            KqTypeScale.Spacing.RELAXED};
+    private static final KqTypeScale.Kind[] KINDS = {KqTypeScale.Kind.MESSAGE, KqTypeScale.Kind.INTERFACE};
 
     private final Context context;
     /** Default changed the faces too: the section is drawn again. */
     private final Runnable restored;
-    private View sizeSegment;
-    private TextView exactValue;
-    private SeekBar exactSlider;
+    /** The interface size changed: the activity is made again in it. */
+    private final Runnable resized;
+    /** The controls of each size, by KINDS: the presets, the value, the slider, and whether it is being dragged. */
+    private final View[] segments = new View[KINDS.length];
+    private final TextView[] values = new TextView[KINDS.length];
+    private final SeekBar[] sliders = new SeekBar[KINDS.length];
+    private final boolean[] dragging = new boolean[KINDS.length];
     private AirSettingRow defaultRow;
-    private boolean dragging = false;
 
-    AirTextSettings(@NonNull final Context context, @NonNull final Runnable restored)
+    AirTextSettings(@NonNull final Context context, @NonNull final Runnable restored, @NonNull final Runnable resized)
     {
         this.context = context;
         this.restored = restored;
+        this.resized = resized;
     }
 
     /** The plate of the message size: the presets, the exact size and Heavier. */
     View messagePlate()
     {
-        final String name = context.getString(R.string.air_settings_message_size);
-        final CharSequence[] spoken = {context.getString(R.string.air_size_xs_spoken),
-                                       context.getString(R.string.air_size_s_spoken),
-                                       context.getString(R.string.air_size_m_spoken),
-                                       context.getString(R.string.air_size_l_spoken),
-                                       context.getString(R.string.air_size_xl_spoken)};
-        sizeSegment = AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(), index -> {
-            pickPreset(index);
-            showSize();
-        });
         final AirSettingRow heavierRow = new AirSettingRow(context, context.getString(R.string.air_settings_heavier),
                                                            false)
                 .detail(context.getString(R.string.air_settings_heavier_detail));
@@ -66,8 +62,15 @@ final class AirTextSettings
             pickHeavier(checked);
             showDefault();
         });
-        return AirScreenKit.plateOf(context, SettingsTabFragment.titledRow(context, name, sizeSegment), exactRow(),
+        return AirScreenKit.plateOf(context, presetRow(KqTypeScale.Kind.MESSAGE), exactRow(KqTypeScale.Kind.MESSAGE),
                                     heavierRow);
+    }
+
+    /** The plate of the interface size: the presets and the exact size, 85 to 150 %. */
+    View interfacePlate()
+    {
+        return AirScreenKit.plateOf(context, presetRow(KqTypeScale.Kind.INTERFACE),
+                                    exactRow(KqTypeScale.Kind.INTERFACE));
     }
 
     /** The plate of the line spacing, with Default under it. */
@@ -84,22 +87,44 @@ final class AirTextSettings
                 }));
         defaultRow = new AirSettingRow(context, context.getString(R.string.air_settings_text_default), false);
         defaultRow.setOnClickListener(v -> {
-            pickDefault();
-            restored.run();
+            if (Callstate.state != 0 && ProfileAppearance.interfaceSize() != 1f)
+            {
+                return; // the interface is not made again during a call, as a theme is not
+            }
+            (pickDefault() ? resized : restored).run();
         });
         showDefault();
         return AirScreenKit.plateOf(context, spacing, defaultRow);
     }
 
+    /** The five presets of a size, said in full by TalkBack. */
+    private View presetRow(final KqTypeScale.Kind kind)
+    {
+        final String name = context.getString(kind == KqTypeScale.Kind.MESSAGE ? R.string.air_settings_message_size
+                                                                               : R.string.air_settings_interface_size);
+        final CharSequence[] spoken = {context.getString(R.string.air_size_xs_spoken),
+                                       context.getString(R.string.air_size_s_spoken),
+                                       context.getString(R.string.air_size_m_spoken),
+                                       context.getString(R.string.air_size_l_spoken),
+                                       context.getString(R.string.air_size_xl_spoken)};
+        final int at = kind.ordinal();
+        segments[at] = AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind),
+                                            index -> chosen(kind, KqTypeScale.preset(index)));
+        return SettingsTabFragment.titledRow(context, name, segments[at]);
+    }
+
     /**
-     * The exact size: its title and value over the fine slider of tokens.json type-scale.message, 80 to 200 % in
-     * steps of 5 %. TalkBack hears the slider as "Exact size" and its value as the percentage. A drag is chosen when
-     * it ends; a step by the keyboard or TalkBack at once.
+     * The exact size: its title and value over the fine slider of its range in steps of 5 %. TalkBack hears the
+     * slider by the title and its value as the percentage. A drag is chosen when it ends; a step by the keyboard or
+     * TalkBack at once.
      */
-    private View exactRow()
+    private View exactRow(final KqTypeScale.Kind kind)
     {
         final Resources res = context.getResources();
-        final String name = context.getString(R.string.air_settings_message_size_exact);
+        final int at = kind.ordinal();
+        final String name = context.getString(kind == KqTypeScale.Kind.MESSAGE
+                                              ? R.string.air_settings_message_size_exact
+                                              : R.string.air_settings_interface_size_exact);
         final LinearLayout line = new LinearLayout(context);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
@@ -107,20 +132,21 @@ final class AirTextSettings
         title.setText(name);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         line.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        exactValue = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
-        exactValue.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        values[at] = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
+        values[at].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         valueParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
-        line.addView(exactValue, valueParams);
+        line.addView(values[at], valueParams);
 
-        exactSlider = new SeekBar(context);
-        exactSlider.setMax(sliderSteps());
-        exactSlider.setProgressTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_switch_on)));
-        exactSlider.setProgressBackgroundTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_line_strong)));
-        exactSlider.setThumbTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
-        exactSlider.setContentDescription(name);
-        exactSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+        final SeekBar slider = new SeekBar(context);
+        sliders[at] = slider;
+        slider.setMax(sliderSteps(kind));
+        slider.setProgressTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_switch_on)));
+        slider.setProgressBackgroundTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_line_strong)));
+        slider.setThumbTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
+        slider.setContentDescription(name);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
         {
             @Override
             public void onProgressChanged(final SeekBar seekBar, final int progress, final boolean fromUser)
@@ -129,29 +155,27 @@ final class AirTextSettings
                 {
                     return;
                 }
-                if (dragging)
+                if (dragging[at])
                 {
-                    showExact(sliderFactor(progress));
+                    showExact(kind, sliderFactor(kind, progress));
                 }
                 else
                 {
-                    pickExact(progress);
-                    showSize();
+                    chosen(kind, sliderFactor(kind, progress));
                 }
             }
 
             @Override
             public void onStartTrackingTouch(final SeekBar seekBar)
             {
-                dragging = true;
+                dragging[at] = true;
             }
 
             @Override
             public void onStopTrackingTouch(final SeekBar seekBar)
             {
-                dragging = false;
-                pickExact(seekBar.getProgress());
-                showSize();
+                dragging[at] = false;
+                chosen(kind, sliderFactor(kind, seekBar.getProgress()));
             }
         });
 
@@ -161,35 +185,57 @@ final class AirTextSettings
         row.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
                                res.getDimensionPixelSize(R.dimen.kq_space_4));
         row.addView(line, AirScreenKit.matchWidth());
-        final LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_size_target_android));
-        row.addView(exactSlider, sliderParams);
-        showSize();
+        row.addView(slider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_size_target_android)));
+        showSize(kind);
         return row;
     }
 
-    /** The controls of the size as the profile holds it: the preset (or none), the slider, the value, Default. */
-    private void showSize()
+    /**
+     * A size chosen by a preset or the slider. The interface size makes the activity again in it, never during a call
+     * (as a theme); then the controls go back to what the profile holds.
+     */
+    private void chosen(final KqTypeScale.Kind kind, final float factor)
     {
-        final float size = ProfileAppearance.messageSize();
-        AirScreenKit.showSegment(sizeSegment, presetIndex());
-        if (exactSlider != null)
+        if (kind == KqTypeScale.Kind.INTERFACE)
         {
-            exactSlider.setProgress(sliderProgress(size));
+            if (Callstate.state == 0 && pickSize(kind, factor))
+            {
+                resized.run();
+                return;
+            }
         }
-        showExact(size);
+        else
+        {
+            pickSize(kind, factor);
+        }
+        showSize(kind);
+    }
+
+    /** The controls of a size as the profile holds it: the preset (or none), the slider, the value, Default. */
+    private void showSize(final KqTypeScale.Kind kind)
+    {
+        final int at = kind.ordinal();
+        final float size = sizeOf(kind);
+        AirScreenKit.showSegment(segments[at], presetIndex(kind));
+        if (sliders[at] != null)
+        {
+            sliders[at].setProgress(sliderProgress(kind, size));
+        }
+        showExact(kind, size);
         showDefault();
     }
 
-    private void showExact(final float factor)
+    private void showExact(final KqTypeScale.Kind kind, final float factor)
     {
-        if (exactValue == null || exactSlider == null)
+        final int at = kind.ordinal();
+        if (values[at] == null || sliders[at] == null)
         {
             return;
         }
         final String text = percent(context, factor);
-        exactValue.setText(text);
-        ViewCompat.setStateDescription(exactSlider, text);
+        values[at].setText(text);
+        ViewCompat.setStateDescription(sliders[at], text);
     }
 
     private void showDefault()
@@ -200,45 +246,90 @@ final class AirTextSettings
         }
     }
 
-    /** The segment of the open profile's message size: 0 (XS) to 4 (XL), -1 for a size of the slider only. */
+    /** The open profile's size of a kind. */
+    static float sizeOf(final KqTypeScale.Kind kind)
+    {
+        return kind == KqTypeScale.Kind.MESSAGE ? ProfileAppearance.messageSize() : ProfileAppearance.interfaceSize();
+    }
+
+    /** A size chosen into the open profile; true when it changed. */
+    static boolean pickSize(final KqTypeScale.Kind kind, final float factor)
+    {
+        if (kind == KqTypeScale.Kind.INTERFACE)
+        {
+            return ProfileAppearance.chooseInterfaceSize(factor);
+        }
+        final float before = ProfileAppearance.messageSize();
+        ProfileAppearance.chooseMessageSize(factor);
+        return ProfileAppearance.messageSize() != before;
+    }
+
+    /** The segment of a size of the open profile: 0 (XS) to 4 (XL), -1 for a size of the slider only. */
+    static int presetIndex(final KqTypeScale.Kind kind)
+    {
+        return KqTypeScale.presetIndex(sizeOf(kind));
+    }
+
     static int presetIndex()
     {
-        return KqTypeScale.presetIndex(ProfileAppearance.messageSize());
+        return presetIndex(KqTypeScale.Kind.MESSAGE);
     }
 
     static void pickPreset(final int index)
     {
-        ProfileAppearance.chooseMessageSize(KqTypeScale.preset(index));
+        pickSize(KqTypeScale.Kind.MESSAGE, KqTypeScale.preset(index));
     }
 
-    /** How many steps the slider has: 80 to 200 % in 5 % steps is 24. */
+    private static float low(final KqTypeScale.Kind kind)
+    {
+        return kind == KqTypeScale.Kind.MESSAGE ? KqTypeScale.MESSAGE_MIN : KqTypeScale.INTERFACE_MIN;
+    }
+
+    private static float step(final KqTypeScale.Kind kind)
+    {
+        return kind == KqTypeScale.Kind.MESSAGE ? KqTypeScale.MESSAGE_STEP : KqTypeScale.INTERFACE_STEP;
+    }
+
+    /** How many steps a slider has: 80 to 200 % in 5 % steps is 24, 85 to 150 % is 13. */
+    static int sliderSteps(final KqTypeScale.Kind kind)
+    {
+        final float high = kind == KqTypeScale.Kind.MESSAGE ? KqTypeScale.MESSAGE_MAX : KqTypeScale.INTERFACE_MAX;
+        return (int) Math.round((KqTypeScale.decimal(high) - KqTypeScale.decimal(low(kind)))
+                                / KqTypeScale.decimal(step(kind)));
+    }
+
     static int sliderSteps()
     {
-        return Math.round((KqTypeScale.MESSAGE_MAX - KqTypeScale.MESSAGE_MIN) / KqTypeScale.MESSAGE_STEP);
+        return sliderSteps(KqTypeScale.Kind.MESSAGE);
     }
 
-    /** The size of a position of the slider. */
-    static float sliderFactor(final int progress)
+    /** The size of a position of a slider. */
+    static float sliderFactor(final KqTypeScale.Kind kind, final int progress)
     {
-        return KqTypeScale.size(KqTypeScale.MESSAGE_MIN + progress * KqTypeScale.MESSAGE_STEP,
-                                KqTypeScale.Kind.MESSAGE);
+        return KqTypeScale.size((float) (KqTypeScale.decimal(low(kind)) + progress * KqTypeScale.decimal(step(kind))),
+                                kind);
     }
 
     /**
-     * The position of the slider nearest to a size; XS (87.5 %) stands between two of its steps and takes the larger,
+     * The position of a slider nearest to a size; XS (87.5 %) stands between two of its steps and takes the larger,
      * S (93.75 %) the nearer.
      */
+    static int sliderProgress(final KqTypeScale.Kind kind, final float factor)
+    {
+        final double steps = (KqTypeScale.decimal(factor) - KqTypeScale.decimal(low(kind)))
+                             / KqTypeScale.decimal(step(kind));
+        final int progress = (int) Math.floor(steps + 0.5 + 1e-9);
+        return Math.max(0, Math.min(sliderSteps(kind), progress));
+    }
+
     static int sliderProgress(final float factor)
     {
-        final double steps = (KqTypeScale.decimal(factor) - KqTypeScale.decimal(KqTypeScale.MESSAGE_MIN))
-                             / KqTypeScale.decimal(KqTypeScale.MESSAGE_STEP);
-        final int progress = (int) Math.floor(steps + 0.5 + 1e-9);
-        return Math.max(0, Math.min(sliderSteps(), progress));
+        return sliderProgress(KqTypeScale.Kind.MESSAGE, factor);
     }
 
     static void pickExact(final int progress)
     {
-        ProfileAppearance.chooseMessageSize(sliderFactor(progress));
+        pickSize(KqTypeScale.Kind.MESSAGE, sliderFactor(KqTypeScale.Kind.MESSAGE, progress));
     }
 
     static void pickHeavier(final boolean heavier)
@@ -265,9 +356,10 @@ final class AirTextSettings
         ProfileAppearance.chooseSpacing(SPACINGS[Math.max(0, Math.min(index, SPACINGS.length - 1))]);
     }
 
-    static void pickDefault()
+    /** Default of the text settings; true when the interface size changed with it. */
+    static boolean pickDefault()
     {
-        ProfileAppearance.chooseDefaultText();
+        return ProfileAppearance.chooseDefaultText();
     }
 
     /**

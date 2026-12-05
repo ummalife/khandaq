@@ -9,7 +9,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.khandaq.messenger.R;
 
@@ -18,7 +17,7 @@ import org.khandaq.messenger.R;
  * on the last slide the primary button becomes "Создать аккаунт" and a secondary "Импорт профиля"
  * appears. Both terminal actions route into SetPasswordActivity (import auto-starts the picker there).
  */
-public class OnboardingActivity extends AppCompatActivity
+public class OnboardingActivity extends KqActivity
 {
     private static final int[] ILLUSTRATIONS = {
             R.drawable.welcome_illu_nophone,

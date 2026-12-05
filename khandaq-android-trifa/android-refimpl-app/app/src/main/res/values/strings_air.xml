@@ -231,6 +231,8 @@
     <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
     <string name="air_settings_message_size">Message size</string>
     <string name="air_settings_message_size_exact">Exact size</string>
+    <string name="air_settings_interface_size">Interface size</string>
+    <string name="air_settings_interface_size_exact">Exact interface size</string>
     <string name="air_size_xs_spoken">Extra small</string>
     <string name="air_size_s_spoken">Small</string>
     <string name="air_size_m_spoken">Medium</string>

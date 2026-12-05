@@ -78,7 +78,6 @@ import java.nio.ByteBuffer;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -142,7 +141,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRA
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_LOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_MED;
 
-public class CallingActivity extends AppCompatActivity implements CameraWrapper.CamOpenOverCallback, SensorEventListener
+public class CallingActivity extends KqActivity implements CameraWrapper.CamOpenOverCallback, SensorEventListener
 {
     // private static final boolean AUTO_HIDE = true;
     // private static final int AUTO_HIDE_DELAY_MILLIS = 1000;

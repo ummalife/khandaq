@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.khandaq.messenger.R;
 
@@ -15,7 +14,7 @@ import org.khandaq.messenger.R;
  * The primary button launches the existing first-launch import (SetPasswordActivity auto-opens the
  * .tox file picker), so the working import logic is reused — this screen is purely presentational.
  */
-public class ImportProfileInfoActivity extends AppCompatActivity
+public class ImportProfileInfoActivity extends KqActivity
 {
     @Override
     protected void onCreate(Bundle savedInstanceState)

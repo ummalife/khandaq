@@ -22,7 +22,6 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 
 import android.app.ProgressDialog;
 import android.content.Context;
@@ -51,7 +50,7 @@ import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FULL_FILES_EXPO
 import static com.zoffcc.applications.trifa.MainActivity.export_savedata_file_unsecure;
 import static com.zoffcc.applications.trifa.MainActivity.manually_log_out;
 
-public class ExportActivity extends AppCompatActivity
+public class ExportActivity extends KqActivity
 {
     /**
      * KHANDAQ (audit2 #6): destination picker for the ENCRYPTED backup, so this screen can offer it as

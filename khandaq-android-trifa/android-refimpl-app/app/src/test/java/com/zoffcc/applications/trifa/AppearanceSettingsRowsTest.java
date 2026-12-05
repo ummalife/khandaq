@@ -10,6 +10,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -136,6 +137,28 @@ public class AppearanceSettingsRowsTest
     }
 
     @Test
+    public void the_interface_size_is_picked_into_the_profile()
+    {
+        final ProfileAppearanceTest.Row row = new ProfileAppearanceTest.Row(null);
+        ProfileAppearance.open(row, null, true);
+        final KqTypeScale.Kind face = KqTypeScale.Kind.INTERFACE;
+        assertEquals(2, AirTextSettings.presetIndex(face));
+        assertEquals("85 to 150 % in 5 % steps", 13, AirTextSettings.sliderSteps(face));
+        assertEquals(3, AirTextSettings.sliderProgress(face, 1f));
+        assertTrue(AirTextSettings.pickSize(face, KqTypeScale.preset(4)));
+        assertEquals(1.25f, ProfileAppearance.interfaceSize(), 0f);
+        assertEquals("the message size stays", 1f, ProfileAppearance.messageSize(), 0f);
+        assertEquals(4, AirTextSettings.presetIndex(face));
+        assertTrue("the slider's last step", AirTextSettings.pickSize(face, AirTextSettings.sliderFactor(face, 13)));
+        assertEquals(1.5f, ProfileAppearance.interfaceSize(), 0f);
+        assertTrue(row.json, row.json.contains("\"interface\":1.5"));
+        assertFalse("the same size: nothing to make again", AirTextSettings.pickSize(face, 1.5f));
+        assertEquals("its first step", 0.85f, AirTextSettings.sliderFactor(face, 0), 0f);
+        assertTrue("Default puts it back, and the activity is made again", AirTextSettings.pickDefault());
+        assertEquals(1f, ProfileAppearance.interfaceSize(), 0f);
+    }
+
+    @Test
     public void a_size_is_written_as_the_language_of_the_app_writes_a_percentage()
     {
         org.robolectric.RuntimeEnvironment.setQualifiers("en");
@@ -154,15 +177,20 @@ public class AppearanceSettingsRowsTest
     {
         final String tab = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");
         final int size = tab.indexOf("getString(R.string.air_settings_message_size), null,");
+        final int face = tab.indexOf("getString(R.string.air_settings_interface_size), null,");
         final int faces = tab.indexOf("getString(R.string.air_settings_font_per_script), null,");
         final int spacing = tab.indexOf("getString(R.string.air_settings_line_spacing), null,");
-        assertTrue("the order of iOS", size > 0 && size < faces && faces < spacing);
-        assertTrue(tab.contains("text.messagePlate());") && tab.contains("text.spacingPlate());"));
+        assertTrue("the order of iOS", size > 0 && size < face && face < faces && faces < spacing);
+        assertTrue(tab.contains("text.messagePlate());") && tab.contains("text.interfacePlate());")
+                   && tab.contains("text.spacingPlate());"));
         final String text = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirTextSettings.java");
         assertTrue("TalkBack says the presets in full", text.contains(
-                "AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(), index -> {"));
+                "AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind),"));
         assertTrue("and the slider's value as the percentage",
-                   text.contains("ViewCompat.setStateDescription(exactSlider, text);"));
+                   text.contains("ViewCompat.setStateDescription(sliders[at], text);"));
+        assertTrue("a new interface size makes the activity again, never during a call",
+                   text.contains("if (Callstate.state == 0 && pickSize(kind, factor))")
+                   && tab.contains("ThemeTransitionHelper.recreateWithCrossfade(activity);"));
         // The old row of seven sizes is gone from Settings; its key is read once into the profile, never written.
         assertTrue(BubbleTokens.read("src/main/res/xml/pref_general.xml").indexOf("global_font_size") < 0);
         for (final String folder : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
@@ -173,7 +201,8 @@ public class AppearanceSettingsRowsTest
                                                   "air_size_l_spoken", "air_size_xl_spoken", "air_settings_heavier",
                                                   "air_settings_heavier_detail", "air_settings_line_spacing",
                                                   "air_line_compact", "air_line_normal", "air_line_relaxed",
-                                                  "air_settings_text_default"})
+                                                  "air_settings_text_default", "air_settings_interface_size",
+                                                  "air_settings_interface_size_exact"})
             {
                 assertTrue(folder + " " + name, strings.contains("<string name=\"" + name + "\">"));
             }

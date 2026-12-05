@@ -1872,7 +1872,10 @@ void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()
                 // language and Naskh in Chinese, as iOS names them.
                 || text == AirStrings::Text::SettingsFontPlex
                 || (language == QStringLiteral("zh_CN")
-                    && text == AirStrings::Text::SettingsFontNaskh);
+                    && text == AirStrings::Text::SettingsFontNaskh)
+                // KHANDAQ (05.12.2026): Russian and Arabic join the profile's name and the words of
+                // the sign-in page with the full stop of English; Chinese with its own.
+                || (language != QStringLiteral("zh_CN") && text == AirStrings::Text::SignInWindowName);
             QVERIFY2(sameByConvention || translated != english, qPrintable(where));
             QCOMPARE(formatArguments(translated), formatArguments(english));
             QVERIFY2(!hasForbiddenGlyph(translated), qPrintable(where));

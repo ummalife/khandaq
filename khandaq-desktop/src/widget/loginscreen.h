@@ -144,6 +144,8 @@ private:
     void arrived(QWidget* page);
     /** The main button of page, and why it waits when it does. */
     void refreshMain(Page* page);
+    /** KHANDAQ (05.12.2026): the accessible name of the window, as the page shown says it (design/DESIGN.md). */
+    void nameWindow();
     void setBusy(Page* page, bool busy);
     /** Enter in a field, or the main button: the page goes on when it can. */
     void submit(Page* page);

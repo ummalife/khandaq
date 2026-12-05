@@ -5549,6 +5549,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>正在打开档案</translation>
     </message>
     <message>
+        <source>%1. %2</source>
+        <comment>sign-in: what a screen reader hears as the page comes; %1 the profile&apos;s name, %2 what the page says of it</comment>
+        <translation>%1。%2</translation>
+    </message>
+    <message>
         <source>Enter the password first.</source>
         <comment>sign-in: why Log in waits</comment>
         <translation>请先输入密码。</translation>

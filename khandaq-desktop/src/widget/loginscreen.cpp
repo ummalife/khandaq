@@ -44,6 +44,7 @@
 #include "src/widget/style.h"
 #include "src/widget/translator.h"
 
+#include <QAccessible>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QClipboard>
@@ -825,6 +826,30 @@ void LoginScreen::refreshMain(Page* page)
     page->reason->setVisible(!why.isEmpty());
     page->back->setVisible(canGoBack(page));
     page->progress->setVisible(page->step > 0);
+    nameWindow();
+}
+
+void LoginScreen::nameWindow()
+{
+    // KHANDAQ (05.12.2026): what a screen reader hears as sign-in comes is the profile's name, then what the page says
+    // of it, as on Android and iOS (design/DESIGN.md, First launch, sign-in and PIN); it heard the name of the app,
+    // the window's title, whichever page was shown. The title bar keeps the name of the app: another page names the
+    // window by its title again.
+    Page* const shown = history.isEmpty() ? nullptr : history.last();
+    QString name;
+    if (shown == signInPage && !chosenProfile.isEmpty()) {
+        const Text state = signInPage->busy ? Text::SignInOpening
+                           : chosenEncrypted ? Text::SignInEnterPassword
+                                             : Text::SignInNoPassword;
+        // The name between FSI and PDI, as every name in our words (CNT-09).
+        name = words(Text::SignInWindowName).arg(Names::isolate(chosenProfile), words(state));
+    }
+    if (accessibleName() == name) {
+        return;
+    }
+    setAccessibleName(name);
+    QAccessibleEvent event(this, QAccessible::NameChanged);
+    QAccessible::updateAccessibility(&event);
 }
 
 void LoginScreen::setBusy(Page* page, bool busy)

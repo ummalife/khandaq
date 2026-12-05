@@ -864,6 +864,7 @@ const Source sources[] = {
     {Text::StartAddPerson, QT_TRANSLATE_NOOP3("Air", "Add the first person", "first launch, step 3: the main button, opens New contact")},
     {Text::SignInGo, QT_TRANSLATE_NOOP3("Air", "Log in", "sign-in: the main button")},
     {Text::SignInOpening, QT_TRANSLATE_NOOP3("Air", "Opening the profile", "sign-in: the main button while the profile opens")},
+    {Text::SignInWindowName, QT_TRANSLATE_NOOP3("Air", "%1. %2", "sign-in: what a screen reader hears as the page comes; %1 the profile's name, %2 what the page says of it")},
     {Text::SignInEnterPassword, QT_TRANSLATE_NOOP3("Air", "Enter the password first.", "sign-in: why Log in waits")},
     {Text::SignInNoPassword, QT_TRANSLATE_NOOP3("Air", "This profile has no password: it opens without one, and its files on this device are not encrypted.", "sign-in: under the name of a profile without a password")},
     {Text::SignInNoPasswordShort, QT_TRANSLATE_NOOP3("Air", "No password", "sign-in: in the list of profiles, under a profile without a password")},

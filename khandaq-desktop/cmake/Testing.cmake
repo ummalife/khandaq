@@ -326,6 +326,8 @@ target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHAN
 auto_test(widget startinvite "" "")
 # KHANDAQ (task 18, X4): a profile with a password is deleted with it, or erased through Forgot once Delete is held.
 auto_test(widget profiledelete "" "")
+# KHANDAQ (05.12.2026): sign-in tells a screen reader the profile's name and what its page says of it.
+auto_test(widget signinname "" "")
 # KHANDAQ (task 18, D11): Block screenshots on every window of the app while the profile is open.
 auto_test(widget captureguard "" "")
 auto_test(widget airgroupviews "" "")

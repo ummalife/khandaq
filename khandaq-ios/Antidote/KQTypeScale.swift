@@ -115,6 +115,22 @@ enum KQTypeScale {
         return body.withSize(messagePoints(base: body.pointSize, factor: text.messageSize, system: system))
     }
 
+    /// A use of the type (tokens.json "use-role"): its role at its weight in our faces (Plex), at the size of its
+    /// setting. A use of the message size is drawn as message text is, its role times the message size times the
+    /// system's scale of its text style, never above the clamp, one step heavier with Heavier; a use of the interface
+    /// size is a role of the interface (rolePoints). Message text itself is messageFont, in the person's faces.
+    static func font(_ use: KQTypeUse, text: AppearanceText = ThemeAppearance.text, interfaceSize: CGFloat = 1,
+                     traits: UITraitCollection? = nil) -> UIFont {
+        let heavy = use.scalesWithMessage && (text.heavier || boldText())
+        let role = KQFont.unscaled(use.role, weight: heavy ? heavier(use.weight) : use.weight)
+        let system = UIFontMetrics(forTextStyle: KQFont.textStyle(use.role))
+            .scaledValue(for: role.pointSize, compatibleWith: traits) / role.pointSize
+        let points = use.scalesWithMessage
+            ? messagePoints(base: role.pointSize, factor: text.messageSize, system: system)
+            : rolePoints(default: role.pointSize, factor: interfaceSize, system: system)
+        return role.withSize(points)
+    }
+
     /// The line spacing as a multiple of the line a face draws by itself at its size, which is Normal: the line of
     /// any role grows in proportion to the chosen ratio over Normal (design/DESIGN.md, "Lines").
     static func lineMultiple(_ spacing: Spacing) -> CGFloat {

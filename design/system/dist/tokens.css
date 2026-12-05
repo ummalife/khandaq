@@ -133,6 +133,8 @@
   --kq-size-qr-compact: 160px;
   --kq-size-qr-module-min: 2px;
   --kq-size-qr-max: 400px;
+  --kq-size-theme-card: 104px;
+  --kq-size-theme-card-height: 80px;
   --kq-elevation-lift: 0px 8px 24px var(--kq-shadow);
   --kq-elevation-toast: 0px 10px 30px var(--kq-shadow);
   --kq-elevation-dialog: 0px 24px 60px var(--kq-shadow);

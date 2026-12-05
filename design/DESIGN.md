@@ -1010,8 +1010,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Language** is a row of the list itself, right after Appearance, with the language in use as its
   value, and stands in no section (04.12.2026, as Telegram has it): Match system first, then each
   language named in itself. A new language rebuilds the interface and comes back to the list.
-- **Appearance:** the theme as a segment, Match system, Light and Dark, in this order and under these
-  names on every client (Android said "As in system" until 04.12.2026), the system by default; then
+- **Appearance:** the mode as a segment, Match system, Light and Dark, in this order and under these
+  names on every client (Android said "As in system" until 04.12.2026; the segment was named Theme until the
+  themes came, "Themes on the clients"), the system by default; then
   the rows of task 16 above a live preview of a conversation: the message size, on the desktop the
   interface size and the message font, the chat list Regular or Compact ("Font settings" below); later
   the themes and the background. A new theme rebuilds the interface under a cross-fade of the whole
@@ -2322,9 +2323,11 @@ calls) stay those of the side in every theme.
   the palette in force (the base, the side, the person's derived roles), `AirStyle::color()` reads it and `changed()`
   repaints, as a mode does today, and `palette.ini` of the old screens follows it. The window is not made again.
 
-**Settings > Appearance** (every client, in this order): Mode (as today); **Theme**, a row of six cards that scrolls
-sideways on a phone; under it **Black background in the dark theme**; **Your colours** (part 3); the text settings
-of stage 4; at the bottom **Restore default appearance**.
+**Settings > Appearance** (every client, in this order): **Mode**, the segment of today (Match system, Light, Dark);
+**Theme**, a row of six cards that scrolls sideways on a phone; under it **Black background in the dark theme**;
+**Your colours** (part 3); the text settings of stage 4; at the bottom **Restore default appearance**. From part 2
+the segment is named Mode, since Theme names the cards (a screen reader says "Mode: Light"), and the Appearance row
+of Settings on the phones shows the name of the theme in use (Air, Sand).
 
 - **A card** is the theme on the side in force: its `chat-ground` with a bubble of theirs and one of ours with the seen
   mark, drawn by the real bubble component at a fixed small size (they follow neither the message size nor the
@@ -2332,16 +2335,60 @@ of stage 4; at the bottom **Restore default appearance**.
   the four languages of the app (en, ru, ar, zh), written into each client by `build.py`. The card in force has a
   mark and is said "selected"; each is a button named "Theme: <name>" for screen readers; the row keeps the 44 and
   48 point targets.
+- **The card, measured** (pt, dp and px alike): the conversation is `theme-card` (104) wide and `theme-card-height`
+  (80) high, its ground clipped to the `card` radius. In it, 8 from its edges, a bubble of theirs at the top, at the
+  start of the reading direction, and one of ours 4 under it at the end, each holding "Aa" (a sample of type, not
+  translated); ours with the seen mark and no time. Both are the real bubble at the default text settings (M, not
+  Heavier, Normal spacing, the interface at M, the system's text size left out), drawn at 0.75 of their size and
+  cut by the conversation's edge. The name is 4 under it, `label` in `ink-2` (in `ink` at 600 for the marked card),
+  centred, on one line, cut with an ellipsis at the end. The mark is a ring of 2 (`stroke.focus`) in the screen's
+  `ink`, 2 outside the conversation and round with it; during a preview it is on the card previewed. The cards
+  stand in the order of tokens.json, 8 apart; on a phone the row starts at the screen's side inset and scrolls, on
+  the desktop the cards wrap to the width of the page, 8 apart both ways. The card and its name together are the
+  button.
 - **Preview.** A tap on another card draws the whole Appearance screen, its cards, its text preview and its controls
   in that theme, and shows a bar at the bottom: **Apply** (the primary button) and **Cancel**. Apply writes `theme`
   and remakes the app under the cross-fade; Cancel, Back, leaving the screen or the app going to the background put
   the theme in force back. Nothing is written until Apply. The mode and the black switch apply at once, as the mode
   does today, and keep a preview that is open.
+- **The preview, in detail.** The bar is pinned to the bottom of the Appearance screen over the safe area, on
+  `raised`, Cancel (a plain button) at the start and Apply (the primary ink button) at the end; the screen's scroll
+  gets the bar's height under its last row, so the bar covers nothing. A phone may make the app again in the
+  previewed palette under the cross-fade, as a mode is today, and come back to Appearance with the bar; Cancel then
+  makes it again in the theme in force. The desktop repaints the window, as a mode does. A tap on the card in force
+  during a preview is Cancel; a tap on a third card previews that one. Back is the screen's own back (the back
+  button and the swipe on iOS, Back on Android); on the desktop leaving the Appearance page, closing the settings,
+  or hiding or minimising the window is Cancel, losing focus is not. Apply writes the authored id into `theme`;
+  `custom` stays as it was, so "Your colours" finds it again.
+- **Black background in the dark theme** is a switch: on writes `black` true, off writes false. On the light side
+  nothing on screen changes, the cards included, since they show the side in force.
 - **Restore default appearance** asks first: "Restore default appearance?", "The theme, your colours, the chat
   backgrounds and the text settings go back to how Khandaq looks at first.", Restore and Cancel. It writes what a new
   profile starts with (System, Air, no black, no colours of yours, no background, no background of a chat, their
   photos deleted, the default type, the Compact chat list); keys a newer version wrote that this one does not know
   stay.
+- **Restore, in detail.** The row is in the danger style, as Restore default network settings is; the question is
+  the platform's own, with Restore as its destructive answer and Cancel. The document becomes the one a new profile
+  of that client starts with, plus every key at its top that this version does not know, as it was: `mode`, `theme`,
+  `black`, `custom`, `background`, `chats`, `density` and `type`, with whatever `type` held, are the new profile's or
+  gone. On the desktop the interface size stays (a setting of the computer) and the message font chosen in the
+  system's dialog (`Appearance/messageFont`) goes. An open preview is cancelled first; the app is then made again
+  under the cross-fade where what it draws changed, and comes back to Appearance.
+
+The words of part 2 (the Arabic and Chinese ones wait for proof-reading with the theme names, PARITY APP-01; "Theme",
+"Cancel" and the Restore words of each client stay where a client already has them):
+
+| | en | ru | ar | zh |
+| --- | --- | --- | --- | --- |
+| The segment | Mode | Режим | الوضع | 模式 |
+| The cards | Theme | Тема | السمة | 主题 |
+| A card, said | Theme: %1 | Тема: %1 | السمة: %1 | 主题：%1 |
+| The switch | Black background in the dark theme | Чёрный фон в тёмной теме | خلفية سوداء في السمة الداكنة | 深色主题使用纯黑背景 |
+| The bar | Apply | Применить | تطبيق | 应用 |
+| The row | Restore default appearance | Сбросить оформление | استعادة المظهر الافتراضي | 恢复默认外观 |
+| The question | Restore default appearance? | Сбросить оформление? | استعادة المظهر الافتراضي؟ | 恢复默认外观？ |
+| Its text | The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first. | Тема, ваши цвета, фоны чатов и настройки текста станут такими, как в самом начале. | ستعود السمة وألوانك وخلفيات المحادثات وإعدادات النص إلى مظهر Khandaq الأول. | 主题、你的颜色、聊天背景和文字设置将恢复为 Khandaq 最初的样子。 |
+| Its answer | Restore | Сбросить | استعادة | 恢复 |
 
 **Tests per client.** The palettes against `authored`; the document against `documents`; the palette in force
 following the mode, the system and black; the choice written into the profile and two profiles keeping different
@@ -2350,8 +2397,9 @@ grabs of Appearance and of a conversation in each theme on each side (iOS `Setti
 offscreen grabs, Android native renders), in English and Arabic.
 
 **Performance.** The budget of "Performance" below: a theme switch at most the time of today's mode switch plus 10 %,
-measured before part 1 and after part 2 on each client; the palette in force is a table look-up, never derived per
-draw; a person's colours are derived once per choice and per side.
+measured on each client on one build, a mode switch against a theme switch (part 1 was not measured before it, and
+both take the same path); the palette in force is a table look-up, never derived per draw; a person's colours are
+derived once per choice and per side.
 
 ### Chat backgrounds
 
@@ -3027,6 +3075,8 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `qr-compact` | 160 |
 | `qr-module-min` | 2 |
 | `qr-max` | 400 |
+| `theme-card` | 104 |
+| `theme-card-height` | 80 |
 
 | Breakpoint | max-width px |
 | --- | --- |

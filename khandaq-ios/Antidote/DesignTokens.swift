@@ -1597,6 +1597,8 @@ enum KQSize {
     static let qrCompact: CGFloat = 160
     static let qrModuleMin: CGFloat = 2
     static let qrMax: CGFloat = 400
+    static let themeCard: CGFloat = 104
+    static let themeCardHeight: CGFloat = 80
 }
 
 /// Shadows for overlays only, drawn in KQColor.shadow; resting elements have none.

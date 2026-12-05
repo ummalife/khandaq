@@ -865,7 +865,9 @@ window.KQ_TOKENS = {
     "avatar-large": 96,
     "qr-compact": 160,
     "qr-module-min": 2,
-    "qr-max": 400
+    "qr-max": 400,
+    "theme-card": 104,
+    "theme-card-height": 80
   },
   "font": {
     "family": {

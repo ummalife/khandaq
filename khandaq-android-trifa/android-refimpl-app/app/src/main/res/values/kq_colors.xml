@@ -60,4 +60,6 @@
     <color name="kq_media_transit">#F0AA40</color>
     <color name="kq_media_danger">#FF8B7E</color>
     <color name="kq_shadow">#470F1218</color>
+    <color name="kq_accent">#0F1218</color>
+    <color name="kq_chat_ground">#F3F4F6</color>
 </resources>

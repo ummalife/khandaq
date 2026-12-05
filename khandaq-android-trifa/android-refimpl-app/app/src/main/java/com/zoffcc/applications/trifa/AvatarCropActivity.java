@@ -39,6 +39,8 @@ public class AvatarCropActivity extends UCropActivity
     @Override
     public void onCreate(Bundle savedInstanceState)
     {
+        // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
+        KqPalette.apply(this);
         super.onCreate(savedInstanceState);
 
         final View root = findViewById(com.yalantis.ucrop.R.id.ucrop_photobox);

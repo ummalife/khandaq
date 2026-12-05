@@ -21,6 +21,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -36,6 +37,14 @@ public class TrifaCheckPatternActivity extends ConfirmPatternActivity
     protected void attachBaseContext(final Context newBase)
     {
         super.attachBaseContext(KqInterfaceSize.attach(newBase));
+    }
+
+    @Override
+    protected void onCreate(final Bundle savedInstanceState)
+    {
+        // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
+        KqPalette.apply(this);
+        super.onCreate(savedInstanceState);
     }
 
     private static final String TAG = "trifa.TrifaChkPattrnAcy";

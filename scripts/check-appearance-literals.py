@@ -33,6 +33,8 @@ DESKTOP = ROOT / "khandaq-desktop"
 GENERATED = {
     ANDROID / "res/values/kq_colors.xml", ANDROID / "res/values-night/kq_colors.xml",
     ANDROID / "res/values/kq_dimens.xml", ANDROID / "res/values/kq_type.xml", ANDROID / "res/values-ar/kq_type.xml",
+    ANDROID / "res/values/kq_attrs.xml", ANDROID / "res/values/kq_palettes.xml",
+    ANDROID / "java/com/zoffcc/applications/trifa/KqPaletteTokens.java",
     IOS / "Antidote/DesignTokens.swift", IOS / "Antidote/default-theme.yaml", IOS / "Antidote/dark-theme.yaml",
     DESKTOP / "src/widget/air/airtokens.h",
 }

@@ -51,6 +51,8 @@ public abstract class AppCompatPreferenceActivity extends PreferenceActivity
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
+        KqPalette.apply(this);
         getDelegate().installViewFactory();
         getDelegate().onCreate(savedInstanceState);
         super.onCreate(savedInstanceState);

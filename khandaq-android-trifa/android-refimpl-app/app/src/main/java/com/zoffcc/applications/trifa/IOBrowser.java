@@ -111,6 +111,8 @@ public class IOBrowser extends ListActivity
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
+        KqPalette.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_iobrowser);
         ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.

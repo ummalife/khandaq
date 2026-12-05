@@ -91,7 +91,8 @@ final class AppearanceProfileTests: XCTestCase {
         let newer = #"{"format":"khandaq-appearance","version":3,"type":{"message":1.12,"weight":"black","#
             + #""spacing":"airy","families":{"latin":"plex"},"interface":1.1}}"#
         var document = try XCTUnwrap(AppearanceDocument(json: newer))
-        XCTAssertEqual(document.text, AppearanceText(messageSize: 1.125, heavier: false, spacing: .normal))
+        // The interface size is read since this version has one (task 16, 05.12.2026).
+        XCTAssertEqual(document.text, AppearanceText(messageSize: 1.125, interfaceSize: 1.1, heavier: false, spacing: .normal))
         var text = document.text
         text.heavier = true
         document.text = text

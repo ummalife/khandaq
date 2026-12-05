@@ -333,6 +333,45 @@ final class KQTypeScaleTests: XCTestCase {
         XCTAssertSameFace(KQTypeScale.font(.composer), KQFont.font(.body))
     }
 
+    /// The interface size scales every role of the interface (KQFont) and the rows of the list, not the uses of the
+    /// message size; it belongs to the profile (`type.interface`) and is put back with it.
+    func testTheInterfaceSizeScalesTheInterfaceAndNotTheMessages() throws {
+        var saved: String?
+        ThemeAppearance.openProfile(stored: nil, before: .light) { saved = $0 }
+        defer { ThemeAppearance.closeProfile() }
+        XCTAssertEqual(KQFont.interfaceSize, 1)
+        let composerAtM = KQTypeScale.font(.composer)
+        var text = AppearanceText()
+        text.interfaceSize = 1.25
+        ThemeAppearance.chooseText(text, announce: false)
+        XCTAssertEqual(KQFont.interfaceSize, 1.25)
+        let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: 16) / 16
+        XCTAssertEqual(KQFont.font(.body).pointSize, KQTypeScale.rolePoints(default: 16, factor: 1.25, system: system),
+                       accuracy: 0.01)
+        XCTAssertEqual(KQFont.font(.label, weight: 600).pointSize,
+                       KQTypeScale.rolePoints(default: 14, factor: 1.25,
+                                              system: UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: 14) / 14),
+                       accuracy: 0.01)
+        XCTAssertEqual(KQFont.lineHeight(.body), 22 * KQFont.font(.body).pointSize / 16, accuracy: 0.01)
+        XCTAssertEqual(KQTypeScale.font(.settingsTitle).pointSize, KQFont.font(.body).pointSize, accuracy: 0.01)
+        XCTAssertSameFace(KQTypeScale.font(.composer), composerAtM)
+        XCTAssertTrue(KQTypeScale.sizesAreFixed())
+        let usual = UITraitCollection(preferredContentSizeCategory: .large)
+        XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: usual), 66, accuracy: 0.01)
+
+        let json = try XCTUnwrap(saved)
+        XCTAssertEqual((try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])["type"]
+                        as? [String: Any])?["interface"] as? Double, 1.25)
+        ThemeAppearance.closeProfile()
+        XCTAssertEqual(KQFont.interfaceSize, 1, "the sign-in is at M")
+        ThemeAppearance.openProfile(stored: json, before: .light) { _ in }
+        XCTAssertEqual(KQFont.interfaceSize, 1.25)
+        // Out of its range a size is kept in it on reading.
+        let read = try XCTUnwrap(AppearanceDocument(json: "{\"format\":\"khandaq-appearance\",\"version\":1,"
+                                                    + "\"type\":{\"interface\":3.0}}"))
+        XCTAssertEqual(read.text.interfaceSize, KQTypeScaleTokens.interfaceMax)
+    }
+
     private static func view(in root: UIView, where match: (UIView) -> Bool) -> UIView? {
         if match(root) {
             return root

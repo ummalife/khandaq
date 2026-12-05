@@ -861,6 +861,8 @@
 /* KHANDAQ (task 16, stage 4): the text settings in Settings > Appearance. */
 "settings_message_size" = "Размер сообщений";
 "settings_message_size_exact" = "Точный размер";
+"settings_interface_size" = "Размер интерфейса";
+"settings_interface_size_exact" = "Точный размер интерфейса";
 "settings_size_xs" = "Очень мелкий";
 "settings_size_s" = "Мелкий";
 "settings_size_m" = "Средний";

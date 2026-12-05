@@ -27,6 +27,16 @@ final class AirTypeSettings {
     let exactRow = AirSettingRow(title: String(localized: "settings_message_size_exact"),
                                  detail: AirTypeSettings.percent(ThemeAppearance.text.messageSize), opens: false)
     let exactStepper = UIStepper()
+    /// The size of the interface (task 16): the same presets, an exact size of 85 to 150 % in 5 % steps.
+    private(set) lazy var interfaceControl = AirSegmentedControl(
+        label: String(localized: "settings_interface_size"),
+        titles: AirTypeSettings.presetTitles,
+        identifiers: AirTypeSettings.presetTitles.map { "settings.interface-size.\($0.lowercased())" },
+        selectedIndex: KQTypeScale.presetIndex(ThemeAppearance.text.interfaceSize) ?? -1,
+        spokenTitles: AirTypeSettings.spokenPresetTitles)
+    let interfaceExactRow = AirSettingRow(title: String(localized: "settings_message_size_exact"),
+                                          detail: AirTypeSettings.percent(ThemeAppearance.text.interfaceSize), opens: false)
+    let interfaceStepper = UIStepper()
     private(set) lazy var heavierRow = AirSettingRow.toggle(
         title: String(localized: "settings_heavier"), detail: String(localized: "settings_heavier_detail"),
         isOn: ThemeAppearance.text.heavier, identifier: "settings.heavier") { on in
@@ -72,6 +82,7 @@ final class AirTypeSettings {
     /// The sections of the settings, each its heading and its views in their order.
     var sections: [(title: String, views: [UIView])] {
         return [(String(localized: "settings_message_size"), [preview, sizeControl, exactRow, heavierRow]),
+                (String(localized: "settings_interface_size"), [interfaceControl, interfaceExactRow]),
                 (String(localized: "settings_font_per_script"), [latinCaption, latinControl, arabicCaption, arabicControl]),
                 (String(localized: "settings_line_spacing"), [spacingControl, defaultRow]),
                 (String(localized: "settings_chat_list"), [densityControl])]
@@ -105,6 +116,18 @@ final class AirTypeSettings {
         exactStepper.addTarget(target, action: #selector(Target.exactChosen), for: .valueChanged)
         exactRow.setAccessory(exactStepper)
         exactRow.accessibilityIdentifier = "settings.message-size.exact-row"
+        interfaceControl.accessibilityIdentifier = "settings.interface-size"
+        interfaceControl.addTarget(target, action: #selector(Target.interfaceChosen), for: .valueChanged)
+        interfaceStepper.minimumValue = Double(KQTypeScaleTokens.interfaceMin * 100)
+        interfaceStepper.maximumValue = Double(KQTypeScaleTokens.interfaceMax * 100)
+        interfaceStepper.stepValue = Double(KQTypeScaleTokens.interfaceStep * 100)
+        interfaceStepper.value = Double(ThemeAppearance.text.interfaceSize * 100)
+        interfaceStepper.accessibilityIdentifier = "settings.interface-size.exact"
+        interfaceStepper.accessibilityLabel = String(localized: "settings_interface_size_exact")
+        interfaceStepper.accessibilityValue = AirTypeSettings.percent(ThemeAppearance.text.interfaceSize)
+        interfaceStepper.addTarget(target, action: #selector(Target.interfaceExactChosen), for: .valueChanged)
+        interfaceExactRow.setAccessory(interfaceStepper)
+        interfaceExactRow.accessibilityIdentifier = "settings.interface-size.exact-row"
         latinControl.accessibilityIdentifier = "settings.font-latin"
         latinControl.addTarget(target, action: #selector(Target.latinChosen), for: .valueChanged)
         arabicControl.accessibilityIdentifier = "settings.font-arabic"
@@ -151,6 +174,21 @@ final class AirTypeSettings {
             }
             let factor = KQTypeScale.size(CGFloat(owner.exactStepper.value) / 100, .message)
             owner.choose { $0.messageSize = factor }
+        }
+
+        @objc func interfaceChosen() {
+            guard let owner = owner, owner.interfaceControl.selectedIndex >= 0 else {
+                return
+            }
+            owner.choose { $0.interfaceSize = KQTypeScale.preset(owner.interfaceControl.selectedIndex) }
+        }
+
+        @objc func interfaceExactChosen() {
+            guard let owner = owner else {
+                return
+            }
+            let factor = KQTypeScale.size(CGFloat(owner.interfaceStepper.value) / 100, .interface)
+            owner.choose { $0.interfaceSize = factor }
         }
 
         @objc func spacingChosen() {

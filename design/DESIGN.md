@@ -2454,7 +2454,11 @@ Chats (03.12.2026).
   build.py writes from `use-role`); at M a use is its role as the system scales it, as before, and follows the
   system's text size by itself; another size is exact (the system's own scaling rounds to whole points and would lose
   the 5 % steps), and a new text size of the system makes the session again (`AppCoordinator`). The interface keeps
-  its roles.
+  its roles. "Interface size" (05.12.2026), XS to XL and an exact size of 85 to 150 % in 5 % steps under the message
+  size, sets `type.interface`: every role of `KQFont` (build.py writes it) is its default times the size times the
+  system's scale, at most twice its default unless the system draws it larger (`KQTypeScale.rolePoints`), the rows of
+  the list grow with it (`AirRowCell.minimumHeight`), and the uses of the message size keep theirs. The sign-in,
+  before a profile opens, is at M; the roles of fixed bars (`KQFont.unscaled`) keep their size as their glyphs do.
 - **Desktop** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`
   (`AppearanceDocument::Text`, `Settings::getMessageText`); message text is the body at its size, times the
   interface scale counted in the clamp of 48 screen pixels (`AirStyle::messageFont`), one step heavier with

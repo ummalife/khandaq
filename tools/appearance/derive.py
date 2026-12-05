@@ -609,6 +609,203 @@ def resolve(model, document, system_dark):
     return {"theme": "custom", "base": base, "variant": variant, "custom": colours}
 
 
+# ---- chat wallpapers (task 16, stage 3) ---------------------------------------------------------------
+
+BACKGROUND_KINDS = ("none", "solid", "gradient", "pattern", "photo")
+PHOTO_ID = re.compile(r"[0-9a-f]{16}")
+
+
+def _number(value, low, high, default):
+    """A number of the document clamped to its range; anything that is not a number reads as the default."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        return default
+    return clamp(float(value), float(low), float(high))
+
+
+def read_background(model, entry):
+    """A wallpaper as a client draws it (DESIGN.md "Chat backgrounds"), read as every stored value: a kind not
+    known, a solid without its colour, a pattern not in the set or a photo without a well formed id read as
+    "none" (the theme's chat-ground); numbers are clamped to their ranges, the rest takes the defaults. Only the
+    fields of the kind are returned."""
+    spec = model.tokens["backgrounds"]
+    ranges, defaults = spec["ranges"], spec["defaults"]
+    entry = entry if isinstance(entry, dict) else {}
+    kind = entry.get("kind") if entry.get("kind") in BACKGROUND_KINDS else "none"
+    out = {"kind": kind}
+    brightness = round(_number(entry.get("brightness"), *ranges["brightness"], defaults["brightness"]), 4)
+    if kind == "solid":
+        colour = entry.get("colour")
+        if not (isinstance(colour, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", colour)):
+            return {"kind": "none"}
+        out.update({"colour": colour.lower(), "brightness": brightness})
+    elif kind == "gradient":
+        out.update({"gradient": entry.get("gradient") if entry.get("gradient") in ("linear", "radial") else "linear",
+                    "brightness": brightness})
+    elif kind == "pattern":
+        if entry.get("pattern") not in spec["order"]:
+            return {"kind": "none"}
+        out.update({"pattern": entry["pattern"],
+                    "intensity": round(_number(entry.get("intensity"), *ranges["intensity"], defaults["intensity"]), 4),
+                    "scale": round(_number(entry.get("scale"), *ranges["scale"], defaults["scale"]), 4),
+                    "brightness": brightness})
+    elif kind == "photo":
+        photo = entry.get("photo")
+        if not (isinstance(photo, str) and PHOTO_ID.fullmatch(photo)):
+            return {"kind": "none"}
+        dim = entry.get("dim")
+        sides = dim if isinstance(dim, dict) else {"light": dim, "dark": dim}
+        out.update({"photo": photo,
+                    "dim": {side: round(_number(sides.get(side), *ranges["dim"], defaults["dim"][side]), 4)
+                            for side in SCHEMES},
+                    "blur": int(round(_number(entry.get("blur"), *ranges["blur"], defaults["blur"])))})
+    return out
+
+
+def resolve_background(model, document, chat_key):
+    """The wallpaper under a conversation: the chat's own entry in "chats" (its key is the person's public key or
+    the group's chat id, upper case hex as docs/NAMES.md keys them; a stored key matches in any case), else
+    "background", the wallpaper of every chat, else none. {"scope": "chat" or "all", **read_background(...)}."""
+    doc = document if isinstance(document, dict) else {}
+    chats = doc.get("chats") if isinstance(doc.get("chats"), dict) else {}
+    key = chat_key.upper() if isinstance(chat_key, str) else None
+    for stored, entry in chats.items():
+        if key and isinstance(stored, str) and stored.upper() == key and isinstance(entry, dict):
+            return {"scope": "chat", **read_background(model, entry)}
+    return {"scope": "all", **read_background(model, doc.get("background"))}
+
+
+def pattern_alpha(model, intensity):
+    alpha = model.tokens["backgrounds"]["ink-alpha"]
+    return alpha["base"] + alpha["per-intensity"] * intensity
+
+
+def with_alpha(value, alpha):
+    return value[:7] + f"{max(0, min(255, round(alpha * 255))):02x}"
+
+
+def ground_of(palette, brightness):
+    """The ground a wallpaper stands on: chat-ground, its OKLCH lightness moved by the brightness."""
+    if not brightness:
+        return palette["chat-ground"]
+    L, C, H = to_oklch(palette["chat-ground"])
+    return from_oklch(L + brightness, C, H)
+
+
+def mix_oklab(a, b, t):
+    la, aa, ba = to_oklab(a)
+    lb, ab, bb = to_oklab(b)
+    L, A, B = la + (lb - la) * t, aa + (ab - aa) * t, ba + (bb - ba) * t
+    return from_oklch(L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360)
+
+
+def _apart(model, palette, colours):
+    """Whether both bubbles stand at least the separation of "blends" from every colour of the wallpaper."""
+    least = next(r["min"] for r in model.separation if r["warning"] == "blends")
+    return all(distance(palette[f"bubble-{side}"], colour) >= least - 1e-9
+               for side in ("own", "other") for colour in colours)
+
+
+def gradient_stops(model, palette, brightness=0.0):
+    """The two stops of a gradient wallpaper: the ground, and the ground in the hue of our bubble (of the accent
+    when our bubble has next to no colour) at its own lightness, with the chroma gradient-chroma less
+    gradient-chroma-step at a time until both bubbles stand apart from it. The bubbles stand apart from the ground
+    by the palette's own rules, so a stop of the ground's lightness keeps them readable."""
+    fit = model.tokens["backgrounds"]["fit"]
+    ground = ground_of(palette, brightness)
+    L, _, _ = to_oklch(ground)
+    _, own_c, own_h = to_oklch(palette["bubble-own"])
+    hue = own_h if own_c >= 0.01 else to_oklch(palette["accent"])[2]
+    chroma = fit["gradient-chroma"]
+    while chroma > 1e-9:
+        stop = from_oklch(L, chroma, hue)
+        if _apart(model, palette, [stop]):
+            return [ground, stop]
+        chroma = round(chroma - fit["gradient-chroma-step"], 4)
+    return [ground, ground]
+
+
+def background_samples(model, palette, background, side, photo_samples=None):
+    """The colours a wallpaper shows under the log, which the bubbles must stand apart from: a pattern's ground and
+    its ink laid over it (the colours of the blobs; the bands where all of them stack); a photo's two samples
+    (the mean colours of its darkest and lightest 5 %, taken once by the client from the scaled, blurred picture)
+    under chat-ground at the dim of the side."""
+    kind = background["kind"]
+    if kind == "none":
+        return [palette["chat-ground"]]
+    if kind == "solid":
+        return [ground_of({"chat-ground": background["colour"]}, background["brightness"])]
+    if kind == "gradient":
+        return gradient_stops(model, palette, background["brightness"])
+    if kind == "pattern":
+        ground = ground_of(palette, background["brightness"])
+        geometry = PATTERNS_CACHE.setdefault("all", _load_patterns())[background["pattern"]]
+        alpha = pattern_alpha(model, background["intensity"])
+        if geometry["kind"] == "bands":
+            soft = alpha * model.tokens["backgrounds"]["ink-alpha"]["soft"]
+            alpha = 1 - (1 - soft) ** len(geometry["bands"])
+        inks = ["bubble-own", "mark-seen"] if geometry["kind"] == "blobs" else ["ink-3"]
+        return [ground] + [composite(with_alpha(palette[ink], alpha), ground) for ink in inks]
+    dim = background["dim"]["light" if side == "light" else "dark"]
+    veil = with_alpha(palette["chat-ground"], dim)
+    return [composite(veil, sample) for sample in (photo_samples or [])]
+
+
+PATTERNS_CACHE = {}
+
+
+def _load_patterns():
+    return json.loads((Path(__file__).resolve().parent / "patterns.json").read_text(encoding="utf-8"))
+
+
+def fit_background(model, palette, background, side, photo_samples=None, seeds=None):
+    """Keeps both bubbles apart from a wallpaper (DESIGN.md "Chat backgrounds", "Readable on any background"):
+    when they blend, a ground's brightness goes back towards 0 first (brightness-step at a time), then a pattern
+    loses intensity (intensity-step) or a photo gains dim on the side drawn (dim-step, up to the top of its range).
+    side is light, dark or black. Returns {"background": the wallpaper drawn, "moved": [{"setting", "from", "to"}]
+    in that order, "warnings": [{"code": "blends"}] when nothing more can move}. A solid colour that blends keeps
+    its colour: its warning carries the fix of the ground seed (Model.fix over seeds, the seeds of the side the
+    palette was derived from; Air's by default)."""
+    fit = model.tokens["backgrounds"]["fit"]
+    top_dim = model.tokens["backgrounds"]["ranges"]["dim"][1]
+    drawn = json.loads(json.dumps(background))
+    moved = []
+
+    def apart():
+        return _apart(model, palette, background_samples(model, palette, drawn, side, photo_samples))
+
+    def move(setting, value, step, until):
+        start = value
+        while not apart() and value != until:
+            value = round(value + step if until > value else value - step, 4)
+            value = min(value, until) if until > start else max(value, until)
+            yield value
+        if value != start:
+            moved.append({"setting": setting, "from": start, "to": value})
+
+    kind = drawn["kind"]
+    # The brightness first: a ground moved from chat-ground is what most often brings it to a bubble.
+    if kind in ("solid", "gradient", "pattern") and drawn.get("brightness"):
+        for value in move("brightness", drawn["brightness"], fit["brightness-step"], 0.0):
+            drawn["brightness"] = value
+    if kind == "pattern":
+        for value in move("intensity", drawn["intensity"], fit["intensity-step"], 0.0):
+            drawn["intensity"] = value
+    elif kind == "photo":
+        key = "light" if side == "light" else "dark"
+        for value in move("dim", drawn["dim"][key], fit["dim-step"], top_dim):
+            drawn["dim"][key] = value
+    warnings = []
+    if not apart():
+        warning = {"code": "blends"}
+        if kind == "solid":
+            trial = dict(seeds if seeds is not None else model.tokens["themes"]["air"][
+                "light" if side == "light" else "dark"])
+            trial["ground"] = drawn["colour"]
+            warning["fix"] = model.fix(trial, side, "ground")
+        warnings.append(warning)
+    return {"background": drawn, "moved": moved, "warnings": warnings}
+
+
 def authored(model):
     """{theme-variant: (palette, notes, failures, separation failures)} for every authored theme."""
     out = {}

@@ -10,7 +10,11 @@ A client's port passes when every colour it derives is within "tolerance" of the
 of a key ("tone_index") and the colours of a tile without a photo ("tile") match exactly. In "type" (the font settings)
 a size factor matches exactly and a pixel size within 0.01. In "documents" what a client draws for a stored document
 with the system light or dark (the theme, its base, the side and the person's colours of it) matches exactly. The
-"swatches" of Your colours (derive.swatches: per seed, each hue's light and dark colour) match exactly.
+"swatches" of Your colours (derive.swatches: per seed, each hue's light and dark colour) match exactly. In
+"backgrounds" (the chat wallpapers, stage 3): "documents" what a conversation draws for a stored document and a chat
+key (exactly); "gradients" the two stops of every authored palette and "inks" the ink of a pattern with its alpha and
+the samples it shows, each colour within "tolerance"; "fit" what the fit draws, what it moved (exactly) and its
+warnings. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
 import json
@@ -216,6 +220,74 @@ def build():
                       for document, dark in DOCUMENTS],
         "type": type_vectors(model),
         "swatches": swatch_vectors(model),
+        "backgrounds": background_vectors(model),
+    }
+
+
+KEY = "A1B2C3D4" * 8
+# Stored wallpapers a client reads (DESIGN.md "Chat backgrounds"), each with the key of the chat drawn.
+BACKGROUND_DOCUMENTS = [
+    ({}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "khatam"}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "khatam", "intensity": 2, "scale": 0.1, "brightness": "x"}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "hexagram"}}, KEY),
+    ({"background": {"kind": "gradient"}}, KEY),
+    ({"background": {"kind": "gradient", "gradient": "radial", "brightness": -0.5}}, KEY),
+    ({"background": {"kind": "solid"}}, KEY),
+    ({"background": {"kind": "solid", "colour": "#2A6FDB", "brightness": 0.1}}, KEY),
+    ({"background": {"kind": "photo", "photo": "0123456789abcdef"}}, KEY),
+    ({"background": {"kind": "photo", "photo": "0123456789abcdef", "dim": 0.2, "blur": 30.4}}, KEY),
+    ({"background": {"kind": "photo", "photo": "0123456789abcdef", "dim": {"dark": 0.9}}}, KEY),
+    ({"background": {"kind": "photo", "photo": "../../etc/passwd"}}, KEY),
+    ({"background": {"kind": "video"}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "dots"},
+      "chats": {KEY.lower(): {"kind": "pattern", "pattern": "zellij", "intensity": 0.8}}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: {"kind": "none"}}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: "zellij"}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {"B" * 64: {"kind": "gradient"}}}, KEY),
+]
+# What the fit keeps apart: (theme, side, the stored wallpaper, a photo's two samples).
+BACKGROUND_FITS = [
+    ("air", "light", {"kind": "pattern", "pattern": "khatam", "intensity": 1}, None),
+    ("air", "dark", {"kind": "pattern", "pattern": "dunes", "intensity": 1}, None),
+    ("contrast", "light", {"kind": "pattern", "pattern": "honeycomb", "intensity": 1, "brightness": 0.2}, None),
+    ("air", "light", {"kind": "solid", "colour": "#ffffff"}, None),
+    ("sand", "dark", {"kind": "solid", "colour": "#2c392e"}, None),
+    ("air", "light", {"kind": "gradient", "brightness": -0.2}, None),
+    ("air", "dark", {"kind": "photo", "photo": "0123456789abcdef", "dim": 0}, ["#1c222a", "#e0e0e0"]),
+    ("air", "light", {"kind": "photo", "photo": "0123456789abcdef"}, ["#202020", "#ffffff"]),
+    ("rose", "black", {"kind": "photo", "photo": "0123456789abcdef"}, ["#11161e", "#f4e0e8"]),
+]
+
+
+def background_vectors(model):
+    """The chat wallpapers (DESIGN.md "Chat backgrounds"): the reading of a document, the gradients, the inks and
+    samples of the patterns, and the fit that keeps the bubbles apart."""
+    palettes = {f"{t}-{v}": model.theme_palette(t, v)[0] for t in model.theme_ids() for v in derive.VARIANTS}
+    inks = []
+    for key in ("air-light", "air-dark", "air-black", "sand-light", "contrast-dark"):
+        for intensity in (0, 0.5, 1):
+            for pattern in ("khatam", "aurora", "dunes"):
+                background = derive.read_background(model, {"kind": "pattern", "pattern": pattern,
+                                                             "intensity": intensity})
+                side = key.split("-")[1]
+                inks.append({"palette": key, "pattern": pattern, "intensity": intensity,
+                             "ink": derive.with_alpha(palettes[key]["ink-3"], derive.pattern_alpha(model, intensity)),
+                             "samples": derive.background_samples(model, palettes[key], background, side)})
+    fits = []
+    for theme, side, stored, samples in BACKGROUND_FITS:
+        background = derive.read_background(model, stored)
+        fits.append({"theme": theme, "side": side, "background": stored, "photo_samples": samples,
+                     **derive.fit_background(model, palettes[f"{theme}-{side}"], background, side, samples,
+                                             dict(model.tokens["themes"][theme]["light" if side == "light" else
+                                                                                  "dark"]))})
+    return {
+        "documents": [{"document": document, "chat": chat, "background": derive.resolve_background(model, document,
+                                                                                                    chat)}
+                      for document, chat in BACKGROUND_DOCUMENTS],
+        "gradients": {key: derive.gradient_stops(model, palette) for key, palette in palettes.items()},
+        "inks": inks,
+        "fit": fits,
     }
 
 

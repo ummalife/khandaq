@@ -89,6 +89,12 @@ public class CheckPasswordActivity extends AirScreenActivity
     private boolean busy = false;
     private boolean opening = false;
     private boolean destroyed = false;
+    /** The profile's name on the page (keyRead), for the title of the window as the profile opens. */
+    @Nullable
+    private String profileName;
+    /** The title of the page as it asks (keyRead): a Log in that does not open the profile gives it back. */
+    @Nullable
+    private CharSequence pageTitle;
     /** KHANDAQ (04.12.2026): the spinner of the bare page while the key is read (showReading), if it came. */
     @Nullable
     private android.widget.ProgressBar spinner;
@@ -255,8 +261,10 @@ public class CheckPasswordActivity extends AirScreenActivity
         final String name = DbSecretKeyStorage.loadProfileName(this);
         final boolean named = !TextUtils.isEmpty(name);
         final CharSequence title = named ? name : getString(R.string.air_signin_profile_fallback);
-        titleWindow(windowTitle(this, name, needsPassword ? R.string.air_signin_enter_password
-                                                          : R.string.air_signin_no_password));
+        profileName = name;
+        pageTitle = windowTitle(this, name, needsPassword ? R.string.air_signin_enter_password
+                                                          : R.string.air_signin_no_password);
+        titleWindow(pageTitle);
         // The name is the username half of the password form; a profile whose name is not known yet (one
         // logged out before this version wrote it down) is not offered to password managers under a stand-in.
         final TextView nameView = named && needsPassword
@@ -489,6 +497,12 @@ public class CheckPasswordActivity extends AirScreenActivity
         {
             bar.setBusy(on ? getString(R.string.air_signin_opening) : null);
         }
+        // The window says what the page says: that the profile opens while the password is tried, then what it asks
+        // again if the profile did not open.
+        if (on || pageTitle != null)
+        {
+            titleWindow(on ? windowTitle(this, profileName, R.string.air_signin_opening) : pageTitle);
+        }
         if (passwordField != null)
         {
             passwordField.edit.setEnabled(!on);
@@ -691,10 +705,13 @@ public class CheckPasswordActivity extends AirScreenActivity
         }
         opening = true;
         busy = true;
+        // After the password's Log in the bar says it already and is not said again (MainBar.setBusy); the Log in of
+        // a profile without a password comes here at once.
         if (bar != null)
         {
             bar.setBusy(getString(R.string.air_signin_opening));
         }
+        titleWindow(windowTitle(this, profileName, R.string.air_signin_opening));
         AirStepKit.hideKeyboard(this, column);
         PREF__DB_secrect_key__user_hash = key;
         // KHANDAQ (session persistence): unlock succeeded; mark the session logged in (re-arms after an

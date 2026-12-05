@@ -87,18 +87,42 @@ public class SignInWindowTitleTest
         assertTrue(body(signIn, "privatevoidshowReading()").startsWith(
                 "titleWindow(getString(R.string.air_signin_opening));"));
         assertTrue(body(signIn, "privatevoidkeyRead(@NullablefinalKeyReadread)").contains(
-                "titleWindow(windowTitle(this,name,needsPassword?R.string.air_signin_enter_password"
-                + ":R.string.air_signin_no_password));"));
+                "profileName=name;pageTitle=windowTitle(this,name,needsPassword?R.string.air_signin_enter_password"
+                + ":R.string.air_signin_no_password);titleWindow(pageTitle);"));
         assertTrue(body(signIn, "privatevoidshowOpening()").contains(
                 "titleWindow(windowTitle(this,name,R.string.air_signin_opening));"));
-        // No title of its own is left: the window says what the page says (three calls and the method).
-        assertEquals(4, count(signIn, "titleWindow("));
+        // No title of its own is left: the window says what the page says (five calls and the method).
+        assertEquals(6, count(signIn, "titleWindow("));
         assertEquals(1, count(signIn, "setTitle(title);"));
         // The window comes with the words of the bare page, before onCreate names it.
         final String manifest = bare(read(MAIN + "AndroidManifest.xml"));
         assertTrue(manifest.contains("android:name=\"com.zoffcc.applications.trifa.CheckPasswordActivity\""
                                      + "android:configChanges=\"screenSize|locale|touchscreen|navigation|orientation|keyboard"
                                      + "|keyboardHidden\"android:label=\"@string/air_signin_opening\""));
+    }
+
+    /**
+     * Log in says that the profile opens, in the window's title as on the page's bar: with a password while it is
+     * tried, then as it opens; a password that does not open the profile gives the page's title back. "Opening the
+     * profile" is said once, the bar not saying its words again (AirMainBarBusyTest).
+     */
+    @Test
+    public void log_in_titles_the_window_with_the_profile_opening() throws IOException
+    {
+        assertEquals("\u2068QApass\u2069. Opening the profile", title("values", "QApass", "air_signin_opening"));
+        final String signIn = bare(read(JAVA + "CheckPasswordActivity.java"));
+        final String logIn = body(signIn, "privatevoidsignIn()");
+        assertTrue(logIn, logIn.contains("setBusy(true);"));
+        final String busy = body(signIn, "privatevoidsetBusy(finalbooleanon)");
+        assertTrue(busy, busy.contains("bar.setBusy(on?getString(R.string.air_signin_opening):null);"));
+        assertTrue(busy, busy.contains("if(on||pageTitle!=null){titleWindow(on?windowTitle(this,profileName,"
+                                       + "R.string.air_signin_opening):pageTitle);}"));
+        final String failed = body(signIn, "privatevoidunlockDone(");
+        assertTrue(failed, failed.contains("if(TextUtils.isEmpty(hash)){setBusy(false);"));
+        final String open = body(signIn, "privatevoidopenProfile(finalStringkey)");
+        assertTrue(open, open.contains("bar.setBusy(getString(R.string.air_signin_opening));}"
+                                       + "titleWindow(windowTitle(this,profileName,R.string.air_signin_opening));"));
+        assertTrue(body(signIn, "privatevoidlogInWithoutPassword(").contains("openProfile(key);"));
     }
 
     private static String string(final String language, final String name)

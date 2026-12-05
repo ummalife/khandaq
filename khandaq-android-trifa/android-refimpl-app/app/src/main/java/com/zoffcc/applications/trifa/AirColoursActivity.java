@@ -1,0 +1,704 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.Resources;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import androidx.annotation.ColorInt;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.widget.ImageViewCompat;
+import androidx.core.widget.TextViewCompat;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.khandaq.messenger.R;
+
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): the screen of a person's colours, pushed from
+ * Appearance. Top to bottom: the preview (the conversation of the text settings, AirTextPreview, in the palette the
+ * colours being chosen make, on the side being edited) with the warnings of both sides under it in words, each with
+ * Fix and Keep; Light and Dark, the side edited; Accent, Your messages, Their messages and Chat background, each
+ * "Theme's", its swatches and "Other colour"; Reset colours; and from the first change on the bar of Cancel and Apply.
+ * Nothing is written until Apply (AirColours); Back, and the app going to the background, write nothing.
+ */
+public final class AirColoursActivity extends AirScreenActivity
+{
+    private static final String TAG = "trifa.AirColours";
+    private static final String STATE_LIGHT = "kq_colours_light";
+    private static final String STATE_DARK = "kq_colours_dark";
+    private static final String STATE_SIDE = "kq_colours_dark_edited";
+    /** The chroma of "Other colour" goes from none to 0.37, past the most sRGB holds at any hue (thousandths). */
+    static final int CHROMA_MAX = 370;
+
+    private AirColours model;
+    /** The fixes are worked out here, one change at a time, apart from the screen. */
+    private final ExecutorService fixes = Executors.newSingleThreadExecutor();
+    @Nullable
+    private LinearLayout warnings;
+    private LinearLayout bar;
+    private TextView applyButton;
+    private TextView waits;
+
+    @Override
+    protected int screenTitle()
+    {
+        return R.string.air_colours_title;
+    }
+
+    @Override
+    protected void onCreate(@Nullable final Bundle savedInstanceState)
+    {
+        super.onCreate(savedInstanceState);
+        model = AirColours.open(KqPalette.isNight(getResources().getConfiguration()));
+        if (savedInstanceState != null && savedInstanceState.containsKey(STATE_LIGHT))
+        {
+            model.restore(seeds(savedInstanceState.getString(STATE_LIGHT)),
+                          seeds(savedInstanceState.getString(STATE_DARK)),
+                          savedInstanceState.getBoolean(STATE_SIDE, model.editingDark()));
+        }
+        buildBar();
+        build();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull final Bundle outState)
+    {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_LIGHT, new JSONObject(model.light()).toString());
+        outState.putString(STATE_DARK, new JSONObject(model.dark()).toString());
+        outState.putBoolean(STATE_SIDE, model.editingDark());
+    }
+
+    @NonNull
+    private static Map<String, String> seeds(@Nullable final String json)
+    {
+        final Map<String, String> out = new LinkedHashMap<>();
+        if (json == null)
+        {
+            return out;
+        }
+        try
+        {
+            final JSONObject object = new JSONObject(json);
+            final Iterator<String> keys = object.keys();
+            while (keys.hasNext())
+            {
+                final String key = keys.next();
+                out.put(key, object.optString(key));
+            }
+        }
+        catch (JSONException e)
+        {
+            Log.i(TAG, "seeds:EE:" + e.getMessage());
+        }
+        return out;
+    }
+
+    /** The app going to the background is Cancel: the changes go, the screen stays. */
+    @Override
+    protected void onStop()
+    {
+        if (!isChangingConfigurations() && model.changed())
+        {
+            model.cancel();
+            build();
+        }
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        fixes.shutdownNow();
+        super.onDestroy();
+    }
+
+    // ---- the screen ----
+
+    /** The whole column drawn again in the colours now chosen, where it was scrolled. */
+    private void build()
+    {
+        final ScrollView scroll = findViewById(R.id.air_screen_scroll);
+        final int scrolled = scroll != null ? scroll.getScrollY() : 0;
+        column.removeAllViews();
+        warnings = new LinearLayout(this);
+        warnings.setOrientation(LinearLayout.VERTICAL);
+        AirScreenKit.addSection(column, null, null, preview(), warnings);
+        final CharSequence[] sides = {getString(R.string.air_theme_light), getString(R.string.air_theme_dark)};
+        AirScreenKit.addSection(column, null, null, AirScreenKit.segment(
+                this, getString(R.string.air_colours_title), sides, model.editingDark() ? 1 : 0, index -> {
+                    model.editDark(index == 1);
+                    build();
+                }));
+        for (final String seed : AirColours.SEEDS)
+        {
+            AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, group(seed));
+        }
+        final TextView reset = AirScreenKit.button(this, getString(R.string.air_colours_reset), false);
+        reset.setEnabled(model.anyColour());
+        reset.setOnClickListener(v -> changed(model::reset));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.leading(reset));
+        showWarnings();
+        if (scroll != null)
+        {
+            scroll.post(() -> scroll.scrollTo(0, scrolled));
+        }
+        askFixes();
+    }
+
+    /** A choice made: the model changes, the screen is drawn again in it. */
+    private void changed(@NonNull final Runnable choice)
+    {
+        choice.run();
+        build();
+    }
+
+    /**
+     * The preview: the conversation of the text settings made in the base's overlay on the side edited, with the
+     * person's colours over the roles drawn in code, on the ground of that palette.
+     */
+    @NonNull
+    private View preview()
+    {
+        final Resources res = getResources();
+        final int[] palette = model.editedPalette();
+        final Context themed = new KqPalette.Themed(this, KqPalette.overlay(model.base, model.editedVariant()),
+                                                    model.editingDark(), palette);
+        final FrameLayout ground = new FrameLayout(themed);
+        final GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));
+        fill.setColor(palette[KqDerive.index("chat-ground")]);
+        ground.setBackground(fill);
+        ground.setClipToOutline(true);
+        final int edge = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        ground.setPadding(0, edge, 0, edge);
+        ground.addView(new AirTextPreview(themed), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return ground;
+    }
+
+    /** The warnings under the preview, and the bar that follows them. */
+    private void showWarnings()
+    {
+        if (warnings != null)
+        {
+            warnings.removeAllViews();
+            for (final AirColours.Line line : model.lines())
+            {
+                warnings.addView(warningRow(line), AirScreenKit.matchWidth());
+            }
+        }
+        showBar();
+    }
+
+    /** The words of a line: the colour first, and the side when only one has it. */
+    @NonNull
+    static String lineText(@NonNull final Context context, @NonNull final AirColours.Line line)
+    {
+        final KqDerive.Warning warning = line.first();
+        final String group = context.getString(AirColours.groupName(warning.seed));
+        final String words = context.getString(AirColours.words(warning));
+        if (line.both())
+        {
+            return context.getString(R.string.air_colours_warning, group, words);
+        }
+        final String side = context.getString(line.light != null ? R.string.air_colours_side_light
+                                                                 : R.string.air_colours_side_dark);
+        return context.getString(R.string.air_colours_warning_side, group, side, words);
+    }
+
+    @NonNull
+    private View warningRow(@NonNull final AirColours.Line line)
+    {
+        final Resources res = getResources();
+        final LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
+        final TextView words = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
+        words.setText(lineText(this, line));
+        row.addView(words, AirScreenKit.matchWidth());
+        final LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        if (line.canFix())
+        {
+            final TextView fix = AirScreenKit.button(this, getString(R.string.air_colours_fix), false);
+            fix.setOnClickListener(v -> changed(() -> model.fix(line)));
+            buttons.addView(fix, wrap(0));
+        }
+        if (line.canKeep())
+        {
+            final TextView keep = AirScreenKit.button(this, getString(R.string.air_colours_keep), false);
+            keep.setOnClickListener(v -> {
+                model.keep(line);
+                showWarnings();
+            });
+            buttons.addView(keep, wrap(buttons.getChildCount() == 0 ? 0 : res.getDimensionPixelSize(
+                    R.dimen.kq_space_8)));
+        }
+        if (buttons.getChildCount() > 0)
+        {
+            final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+            params.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
+            row.addView(buttons, params);
+        }
+        return row;
+    }
+
+    @NonNull
+    private static LinearLayout.LayoutParams wrap(final int marginStart)
+    {
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                               ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(marginStart);
+        return params;
+    }
+
+    /** The fixes of the colours now chosen, worked out apart; the warnings take them when they come. */
+    private void askFixes()
+    {
+        final AirColours.Job job = model.job();
+        if (job == null)
+        {
+            return;
+        }
+        try
+        {
+            fixes.execute(() -> {
+                try
+                {
+                    job.run();
+                }
+                catch (RuntimeException e)
+                {
+                    Log.i(TAG, "fixes:EE:" + e.getMessage());
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && model.take(job))
+                    {
+                        showWarnings();
+                    }
+                });
+            });
+        }
+        catch (java.util.concurrent.RejectedExecutionException e)
+        {
+            Log.i(TAG, "askFixes:EE:" + e.getMessage());
+        }
+    }
+
+    // ---- the bar of Apply and Cancel ----
+
+    /** The bar of part 2 at the bottom, on the raised ground: Cancel at the start, Apply at the end. */
+    private void buildBar()
+    {
+        bar = findViewById(R.id.air_screen_bottom);
+        bar.removeAllViews();
+        bar.setBackgroundColor(AirUi.color(this, R.color.kq_raised));
+        waits = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        waits.setText(R.string.air_colours_fix_first);
+        // Before Apply, at the end of the bar (AirScreenKit.text aligns to the start).
+        waits.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
+        waits.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final TextView cancel = AirScreenKit.button(this, getString(R.string.cancel), false);
+        cancel.setOnClickListener(v -> changed(model::cancel));
+        applyButton = AirScreenKit.button(this, getString(R.string.air_theme_apply), true);
+        applyButton.setOnClickListener(v -> {
+            if (model.apply())
+            {
+                // The screen stays, now in the palette in force, made again under the cross-fade.
+                ThemeTransitionHelper.recreateWithCrossfade(this);
+            }
+        });
+        bar.addView(waits, AirScreenKit.matchWidth());
+        final LinearLayout.LayoutParams row = AirScreenKit.matchWidth();
+        row.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_4);
+        bar.addView(AirScreenKit.buttonRow(this, cancel, applyButton), row);
+    }
+
+    /** The bar from the first change on; Apply waits while a colour cannot be read, and says why. */
+    private void showBar()
+    {
+        if (bar == null)
+        {
+            return;
+        }
+        final boolean waiting = model.applyWaits();
+        bar.setVisibility(model.changed() ? View.VISIBLE : View.GONE);
+        applyButton.setEnabled(!waiting);
+        waits.setVisibility(waiting ? View.VISIBLE : View.GONE);
+        ViewCompat.setStateDescription(applyButton, waiting ? getString(R.string.air_colours_fix_first) : null);
+    }
+
+    // ---- the groups ----
+
+    /** A group: "Theme's", its swatches on the side edited, "Other colour"; the ring on the one chosen. */
+    @NonNull
+    private View group(@NonNull final String seed)
+    {
+        final Flow flow = new Flow(this);
+        final int chosen = model.chosen(seed);
+        flow.addView(pill(getString(R.string.air_colours_themes), model.themes(seed), chosen == AirColours.CHOSEN_THEMES,
+                          () -> changed(() -> model.pickThemes(seed))));
+        final int[][] swatches = KqDerive.swatches(seed);
+        for (int i = 0; i < swatches.length; i++)
+        {
+            final int index = i;
+            final int colour = swatches[i][model.editingDark() ? 1 : 0];
+            flow.addView(swatch(colour, chosen == i, () -> changed(() -> model.pickSwatch(seed, index))));
+        }
+        final String other = model.seedOnEdited(seed);
+        flow.addView(pill(getString(R.string.air_colours_other_colour),
+                          chosen == AirColours.CHOSEN_OTHER && other != null ? KqDerive.parse(other) : null,
+                          chosen == AirColours.CHOSEN_OTHER, () -> otherColour(seed)));
+        return flow;
+    }
+
+    /** The room of the ring of the cards around a chip: its gap and its stroke. */
+    private int ringRoom()
+    {
+        final Resources res = getResources();
+        return res.getDimensionPixelSize(R.dimen.kq_space_2) + res.getDimensionPixelSize(R.dimen.kq_stroke_focus);
+    }
+
+    /**
+     * A chip in the ring of the cards when it is the one chosen, in a frame of the Android target's height; the chips
+     * touch, so the room of their rings keeps them apart.
+     */
+    @NonNull
+    private View chip(@NonNull final View content, final int width, final boolean ringed, final boolean round,
+                      @NonNull final CharSequence said, @NonNull final Runnable onTap)
+    {
+        final Resources res = getResources();
+        final int chipSize = res.getDimensionPixelSize(R.dimen.kq_size_chip);
+        final int ring = ringRoom();
+        final FrameLayout holder = new FrameLayout(this);
+        holder.setPadding(ring, ring, ring, ring);
+        if (ringed)
+        {
+            final GradientDrawable outline = new GradientDrawable();
+            final int stroke = res.getDimensionPixelSize(R.dimen.kq_stroke_focus);
+            if (round)
+            {
+                outline.setShape(GradientDrawable.OVAL);
+            }
+            else
+            {
+                outline.setCornerRadius(res.getDimension(R.dimen.kq_radius_round));
+            }
+            outline.setStroke(stroke, AirUi.color(this, R.color.kq_ink));
+            holder.setBackground(outline);
+        }
+        holder.addView(content, new FrameLayout.LayoutParams(width, chipSize));
+        final FrameLayout target = new FrameLayout(this);
+        final int extra = Math.max(0, (res.getDimensionPixelSize(R.dimen.kq_size_target_android) - chipSize) / 2 - ring);
+        target.setPadding(extra, extra, extra, extra);
+        target.addView(holder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                            ViewGroup.LayoutParams.WRAP_CONTENT));
+        target.setContentDescription(said);
+        target.setSelected(ringed);
+        target.setFocusable(true);
+        target.setClickable(true);
+        AirUi.markAsButton(target);
+        target.setOnClickListener(v -> onTap.run());
+        return target;
+    }
+
+    /** A swatch: a circle of the chip's size in its colour on the side edited, said by its #rrggbb. */
+    @NonNull
+    private View swatch(@ColorInt final int colour, final boolean ringed, @NonNull final Runnable onTap)
+    {
+        final View circle = new View(this);
+        circle.setBackground(dot(colour));
+        circle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return chip(circle, getResources().getDimensionPixelSize(R.dimen.kq_size_chip), ringed, true,
+                    KqDerive.hex(colour), onTap);
+    }
+
+    /** A circle of a colour with a hairline, so a colour near the page still shows its edge. */
+    @NonNull
+    private GradientDrawable dot(@ColorInt final int colour)
+    {
+        final GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(colour);
+        circle.setStroke(getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline),
+                         AirUi.color(this, R.color.kq_line_strong));
+        return circle;
+    }
+
+    /** "Theme's" or "Other colour": a pill as high as a chip with a dot of its colour, or a plus while it holds none. */
+    @NonNull
+    private View pill(@NonNull final CharSequence label, @Nullable final Integer colour, final boolean ringed,
+                      @NonNull final Runnable onTap)
+    {
+        final Resources res = getResources();
+        final LinearLayout pill = new LinearLayout(this);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        pill.setPaddingRelative(res.getDimensionPixelSize(R.dimen.kq_space_8), 0, side, 0);
+        final GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(res.getDimension(R.dimen.kq_radius_round));
+        fill.setColor(AirUi.color(this, R.color.kq_sunken));
+        pill.setBackground(fill);
+        final int mark = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        if (colour != null)
+        {
+            final View dot = new View(this);
+            dot.setBackground(dot(colour));
+            pill.addView(dot, new LinearLayout.LayoutParams(mark, mark));
+        }
+        else
+        {
+            final ImageView plus = new ImageView(this);
+            plus.setImageResource(R.drawable.kq_ic_plus);
+            ImageViewCompat.setImageTintList(plus, ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink)));
+            pill.addView(plus, new LinearLayout.LayoutParams(mark, mark));
+        }
+        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
+        text.setText(label);
+        text.setSingleLine(true);
+        final LinearLayout.LayoutParams textParams = wrap(res.getDimensionPixelSize(R.dimen.kq_space_6));
+        pill.addView(text, textParams);
+        pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return chip(pill, ViewGroup.LayoutParams.WRAP_CONTENT, ringed, false, label, onTap);
+    }
+
+    // ---- Other colour ----
+
+    /**
+     * A sheet of its own with hue, colour and lightness in OKLCH and a #rrggbb field; Apply writes the side edited
+     * only. It starts at the group's colour on that side.
+     */
+    private void otherColour(@NonNull final String seed)
+    {
+        final AirSheet sheet = AirSheet.create(this, getString(R.string.air_colours_other_colour), null);
+        if (sheet == null)
+        {
+            return;
+        }
+        final Context context = sheet.context;
+        final Resources res = context.getResources();
+        final String now = model.seedOnEdited(seed);
+        final int[] colour = {now != null ? KqDerive.parse(now) : model.themes(seed)};
+        final double[] lch = KqDerive.oklch(colour[0]);
+
+        final View sample = new View(context);
+        final GradientDrawable sampleFill = new GradientDrawable();
+        sampleFill.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));
+        sampleFill.setColor(colour[0]);
+        sampleFill.setStroke(res.getDimensionPixelSize(R.dimen.kq_stroke_hairline),
+                             AirUi.color(context, R.color.kq_line_strong));
+        sample.setBackground(sampleFill);
+        sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final LinearLayout.LayoutParams sampleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        sampleParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        sheet.add(sample, R.dimen.kq_space_12).setLayoutParams(sampleParams);
+
+        final EditText field = new EditText(context);
+        final boolean[] quiet = {false};
+        final SeekBar hue = slider(sheet, getString(R.string.air_colours_hue), 360, (int) Math.round(lch[2]) % 360);
+        final SeekBar chroma = slider(sheet, getString(R.string.air_colours_chroma), CHROMA_MAX,
+                                      (int) Math.min(CHROMA_MAX, Math.round(lch[1] * 1000)));
+        final SeekBar lightness = slider(sheet, getString(R.string.air_colours_lightness), 1000,
+                                         (int) Math.round(lch[0] * 1000));
+        final Runnable fromSliders = () -> {
+            colour[0] = KqDerive.fromOklch(lightness.getProgress() / 1000.0, chroma.getProgress() / 1000.0,
+                                           hue.getProgress());
+            sampleFill.setColor(colour[0]);
+            quiet[0] = true;
+            field.setText(KqDerive.hex(colour[0]));
+            quiet[0] = false;
+        };
+        for (final SeekBar slider : new SeekBar[]{hue, chroma, lightness})
+        {
+            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+            {
+                @Override
+                public void onProgressChanged(final SeekBar seekBar, final int progress, final boolean fromUser)
+                {
+                    if (fromUser)
+                    {
+                        fromSliders.run();
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(final SeekBar seekBar)
+                {
+                }
+
+                @Override
+                public void onStopTrackingTouch(final SeekBar seekBar)
+                {
+                }
+            });
+        }
+
+        TextViewCompat.setTextAppearance(field, R.style.TextAppearance_KQ_Mono);
+        field.setTextColor(AirUi.color(context, R.color.kq_ink));
+        field.setHintTextColor(AirUi.color(context, R.color.kq_ink_3));
+        field.setHint(R.string.air_colours_hex_hint);
+        field.setBackgroundResource(R.drawable.air_bg_field);
+        final int fieldSide = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        final int fieldTop = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        field.setPaddingRelative(fieldSide, fieldTop, fieldSide, fieldTop);
+        field.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_field));
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setTextDirection(View.TEXT_DIRECTION_LTR);
+        field.setText(KqDerive.hex(colour[0]));
+        field.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable typed)
+            {
+                if (quiet[0])
+                {
+                    return;
+                }
+                final String text = typed.toString().trim();
+                final String hex = text.startsWith("#") ? text : "#" + text;
+                if (!hex.matches("#[0-9a-fA-F]{6}"))
+                {
+                    return;
+                }
+                colour[0] = KqDerive.parse(hex);
+                sampleFill.setColor(colour[0]);
+                final double[] typedLch = KqDerive.oklch(colour[0]);
+                hue.setProgress((int) Math.round(typedLch[2]) % 360);
+                chroma.setProgress((int) Math.min(CHROMA_MAX, Math.round(typedLch[1] * 1000)));
+                lightness.setProgress((int) Math.round(typedLch[0] * 1000));
+            }
+        });
+        sheet.add(field, R.dimen.kq_space_12);
+        sheet.verb(getString(R.string.air_theme_apply), false, v -> {
+            sheet.dismiss();
+            changed(() -> model.pickOther(seed, colour[0]));
+        });
+        sheet.cancel(null);
+        sheet.withKeyboard().show();
+    }
+
+    /** A slider of the sheet under its name, from 0 to max. */
+    @NonNull
+    private static SeekBar slider(@NonNull final AirSheet sheet, @NonNull final CharSequence name, final int max,
+                                  final int value)
+    {
+        final Context context = sheet.context;
+        final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Label, R.color.kq_ink_2);
+        title.setText(name);
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        sheet.add(title, R.dimen.kq_space_12);
+        final SeekBar slider = new SeekBar(context);
+        slider.setMax(max);
+        slider.setProgress(Math.max(0, Math.min(max, value)));
+        slider.setProgressTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_switch_on)));
+        slider.setProgressBackgroundTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_line_strong)));
+        slider.setThumbTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
+        slider.setContentDescription(name);
+        sheet.add(slider, R.dimen.kq_space_4).setMinimumHeight(
+                context.getResources().getDimensionPixelSize(R.dimen.kq_size_target_android));
+        return slider;
+    }
+
+    // ---- a row that wraps ----
+
+    /** Chips side by side in the reading direction, onto the next line when the width is full. */
+    static final class Flow extends ViewGroup
+    {
+        Flow(@NonNull final Context context)
+        {
+            super(context);
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            final int width = MeasureSpec.getSize(widthMeasureSpec);
+            int x = 0;
+            int y = 0;
+            int line = 0;
+            int widest = 0;
+            for (int i = 0; i < getChildCount(); i++)
+            {
+                final View child = getChildAt(i);
+                child.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
+                              MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                if (x > 0 && x + child.getMeasuredWidth() > width)
+                {
+                    y += line;
+                    x = 0;
+                    line = 0;
+                }
+                x += child.getMeasuredWidth();
+                widest = Math.max(widest, x);
+                line = Math.max(line, child.getMeasuredHeight());
+            }
+            final int measuredWidth = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED ? widest : width;
+            setMeasuredDimension(measuredWidth, resolveSize(y + line, heightMeasureSpec));
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int left, final int top, final int right,
+                                final int bottom)
+        {
+            final int width = right - left;
+            final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            int x = 0;
+            int y = 0;
+            int line = 0;
+            for (int i = 0; i < getChildCount(); i++)
+            {
+                final View child = getChildAt(i);
+                final int w = child.getMeasuredWidth();
+                if (x > 0 && x + w > width)
+                {
+                    y += line;
+                    x = 0;
+                    line = 0;
+                }
+                final int start = rtl ? width - x - w : x;
+                child.layout(start, y, start + w, y + child.getMeasuredHeight());
+                x += w;
+                line = Math.max(line, child.getMeasuredHeight());
+            }
+        }
+    }
+}

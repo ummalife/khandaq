@@ -337,6 +337,19 @@ final class AppearanceDocument
             return new Theme(base, base, variant, null);
         }
         final JSONObject stored = object.optJSONObject(KEY_CUSTOM);
+        return new Theme(THEME_CUSTOM, authored(stored != null ? stored.opt(KEY_BASE) : null), variant,
+                         customSeeds(variant));
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 2b, part 3): the person's colours of a side (light; dark and black take the dark ones)
+     * as derive.resolve reads them, whatever `theme` is: the side's seeds, or the seeds at the top of `custom` when
+     * the side is not there; each a #rrggbb, in lower case.
+     */
+    @NonNull
+    Map<String, String> customSeeds(@NonNull final String variant)
+    {
+        final JSONObject stored = object.optJSONObject(KEY_CUSTOM);
         final JSONObject custom = stored != null ? stored : new JSONObject();
         final JSONObject side = custom.optJSONObject(VARIANT_LIGHT.equals(variant) ? VARIANT_LIGHT : VARIANT_DARK);
         final JSONObject seeds = side != null ? side : custom;
@@ -349,7 +362,53 @@ final class AppearanceDocument
                 colours.put(seed, ((String) value).toLowerCase(Locale.ROOT));
             }
         }
-        return new Theme(THEME_CUSTOM, authored(custom.opt(KEY_BASE)), variant, colours);
+        return colours;
+    }
+
+    /** The base of the person's colours: an authored id, Air for one not known; null while `custom` is no object. */
+    @Nullable
+    String customBase()
+    {
+        final JSONObject stored = object.optJSONObject(KEY_CUSTOM);
+        return stored == null ? null : authored(stored.opt(KEY_BASE));
+    }
+
+    /**
+     * Apply of "Your colours" (design/DESIGN.md "Your colours"): `theme` becomes custom and `custom` is {base, light,
+     * dark}, both sides always present with only the seeds chosen. The keys of `custom` and of its sides that are not
+     * seeds stay as a newer version wrote them; the seeds at the top of `custom` and those not chosen go.
+     */
+    void setCustom(@NonNull final String base, @NonNull final Map<String, String> light,
+                   @NonNull final Map<String, String> dark)
+    {
+        final JSONObject stored = object.optJSONObject(KEY_CUSTOM);
+        final JSONObject custom = stored != null ? stored : new JSONObject();
+        for (final String seed : CUSTOM_SEEDS)
+        {
+            custom.remove(seed);
+        }
+        put(custom, KEY_BASE, base);
+        put(custom, VARIANT_LIGHT, sideOf(custom.optJSONObject(VARIANT_LIGHT), light));
+        put(custom, VARIANT_DARK, sideOf(custom.optJSONObject(VARIANT_DARK), dark));
+        put(object, KEY_CUSTOM, custom);
+        put(object, KEY_THEME, THEME_CUSTOM);
+    }
+
+    /** A side of `custom`: what it held that is not a seed, and the seeds chosen, each a #rrggbb in lower case. */
+    @NonNull
+    private static JSONObject sideOf(@Nullable final JSONObject stored, @NonNull final Map<String, String> chosen)
+    {
+        final JSONObject side = stored != null ? stored : new JSONObject();
+        for (final String seed : CUSTOM_SEEDS)
+        {
+            side.remove(seed);
+            final String value = chosen.get(seed);
+            if (value != null && COLOUR.matcher(value).matches())
+            {
+                put(side, seed, value.toLowerCase(Locale.ROOT));
+            }
+        }
+        return side;
     }
 
     /**

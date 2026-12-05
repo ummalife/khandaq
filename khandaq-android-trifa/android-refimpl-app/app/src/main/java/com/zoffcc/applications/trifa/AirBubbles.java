@@ -325,6 +325,27 @@ final class AirBubbles
 
     private static final View.OnLongClickListener BESIDE = v -> false;
 
+    /**
+     * KHANDAQ (task 16, part 3): a message drawn outside a log (the preview of the text settings and of Your colours, a
+     * theme card) stands as one with no run around it: every corner round (AirBubbleRun). Without it no corner was
+     * set and the bubble stood square.
+     */
+    static void placeAlone(final View itemView)
+    {
+        placeAlone(itemView, sizes(itemView.getContext()).round);
+    }
+
+    /** {@link #placeAlone(View)} with the radius of a bubble in pixels. */
+    static void placeAlone(final View itemView, final int round)
+    {
+        final AirBubbleRow row = AirBubbleRow.of(itemView);
+        final AirBubbleLayout bubble = row == null ? null : row.bubble();
+        if (bubble != null)
+        {
+            bubble.setCorners(round, round, round, round);
+        }
+    }
+
     // ---- the choice ----
 
     /** Whether the messages of the conversation {@code context} is in are being chosen: its selection bar is up. */

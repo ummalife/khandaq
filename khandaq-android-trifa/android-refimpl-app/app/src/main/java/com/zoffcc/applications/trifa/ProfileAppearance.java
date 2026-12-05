@@ -8,6 +8,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * KHANDAQ (task 16, stage 2): the theme belongs to the profile (design/DESIGN.md, "One appearance document"). Its
  * document is the row {@link #PROFILE_KEY} of TRIFADatabaseGlobalsNew, in the encrypted database of the profile. The
@@ -337,6 +341,111 @@ final class ProfileAppearance
                 return false;
             }
             document.setBlack(black);
+            keep();
+            return true;
+        }
+    }
+
+    // ---- the person's colours (task 16, stage 2b, part 3; design/DESIGN.md "Your colours") ----
+
+    /** The palettes of the person's colours derived so far, by base, side and seeds: derived once per choice and side. */
+    private static final Map<String, int[]> derived = new HashMap<>();
+
+    /**
+     * The roles of the person's colours on a screen drawn by night or by day (KqPalette.color reads the bubble fills,
+     * inks, meta, links, plates, the seen mark, the accent and the ground of it), in the order of KqPaletteTokens.ROLES:
+     * the base's palette with the person's seeds of that side derived over it. Null while the theme is not "custom", a
+     * theme is previewed, or no profile is open.
+     */
+    @Nullable
+    static synchronized int[] customInForce(final boolean night)
+    {
+        if (document == null || preview != null || !AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
+        {
+            return null;
+        }
+        final String variant = !night ? AppearanceDocument.VARIANT_LIGHT
+                                      : document.black() ? AppearanceDocument.VARIANT_BLACK
+                                                         : AppearanceDocument.VARIANT_DARK;
+        return customPalette(document.theme(false).base, document.customSeeds(variant), variant);
+    }
+
+    /** The palette of a person's seeds over a base on a side, derived once and kept while the process lives. */
+    @NonNull
+    static synchronized int[] customPalette(@NonNull final String base, @NonNull final Map<String, String> seeds,
+                                            @NonNull final String variant)
+    {
+        final String key = base + "/" + variant + "/" + seeds;
+        int[] made = derived.get(key);
+        if (made == null)
+        {
+            if (derived.size() >= 16)
+            {
+                derived.clear();
+            }
+            made = KqDerive.derivePalette(KqDerive.Seeds.of(base, variant).with(KqDerive.colours(seeds)), variant)
+                           .colors;
+            derived.put(key, made);
+        }
+        return made;
+    }
+
+    /**
+     * What "Your colours" opens with: the base, the theme in force (its authored theme, or the base of the person's
+     * colours while they are the theme), and the colours stored, when their base is that theme, of the light side then
+     * the dark one; none before a profile opens.
+     */
+    @NonNull
+    static synchronized Opening openColours()
+    {
+        if (document == null)
+        {
+            return new Opening(KqPaletteTokens.THEMES[0], new LinkedHashMap<>(), new LinkedHashMap<>(), false);
+        }
+        final String base = document.theme(false).base;
+        final boolean ours = base.equals(document.customBase());
+        return new Opening(base, ours ? document.customSeeds(AppearanceDocument.VARIANT_LIGHT) : new LinkedHashMap<>(),
+                           ours ? document.customSeeds(AppearanceDocument.VARIANT_DARK) : new LinkedHashMap<>(),
+                           document.black());
+    }
+
+    /** What "Your colours" opens with (openColours). */
+    static final class Opening
+    {
+        @NonNull
+        final String base;
+        @NonNull
+        final Map<String, String> light;
+        @NonNull
+        final Map<String, String> dark;
+        /** Whether the dark side is drawn black. */
+        final boolean black;
+
+        Opening(@NonNull final String base, @NonNull final Map<String, String> light,
+                @NonNull final Map<String, String> dark, final boolean black)
+        {
+            this.base = base;
+            this.light = light;
+            this.dark = dark;
+            this.black = black;
+        }
+    }
+
+    /**
+     * Apply of "Your colours": `theme` custom and the colours of both sides over the base written into the open
+     * profile; an open preview of a theme goes. False before a profile opens.
+     */
+    static boolean applyColours(@NonNull final String base, @NonNull final Map<String, String> light,
+                                @NonNull final Map<String, String> dark)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null)
+            {
+                return false;
+            }
+            document.setCustom(base, light, dark);
+            preview = null;
             keep();
             return true;
         }

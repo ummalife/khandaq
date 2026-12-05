@@ -1274,6 +1274,156 @@ def android_palette_java(roles, palettes):
     return "\n".join(out)
 
 
+def java_double(value):
+    """A Java double literal that parses to the same double as the JSON number."""
+    return repr(float(value))
+
+
+def java_string(value):
+    return "null" if value is None else f'"{value}"'
+
+
+def java_strings(values):
+    return "{" + ", ".join(java_string(value) for value in values) + "}"
+
+
+def java_doubles(values):
+    return "{" + ", ".join(java_double(value) for value in values) + "}"
+
+
+def java_field(declaration, items):
+    """`declaration = {items};` on one line when it fits in 120 columns, else one item a line."""
+    line = f"    {declaration} = {{{', '.join(items)}}};"
+    if len(line) <= 120:
+        return [line]
+    return [f"    {declaration} = {{", *(f"            {item}," for item in items), "    };"]
+
+
+def java_argb(value):
+    """#rrggbb or #rrggbbaa as an ARGB int literal."""
+    digits = value[1:].lower()
+    alpha = digits[6:8] if len(digits) == 8 else "ff"
+    return f"0x{alpha}{digits[:6]}"
+
+
+def android_derive_java(tokens):
+    """KqDeriveTokens.java (task 16, part 3, design/DESIGN.md "Your colours"): what the port of derive.py on the device
+    needs: the Air palette of each side by role, the seeds of every authored theme, the constants of derive, the
+    contrast and separation rules, and the swatches. A client never reads tokens.json at run time."""
+    derive_module, model = appearance_model(tokens)
+    roles = list(model.base["light"])
+    spec = tokens["derive"]
+    seed_names = list(model.CUSTOM)
+
+    def table(values):
+        return [f"            {value}," for value in values]
+
+    out = [
+        f"// {NOTICE}",
+        "package com.zoffcc.applications.trifa;",
+        "",
+        "/**",
+        " * The derivation of a palette from a few seeds (task 16, design/DESIGN.md \"Themes on tokens\", \"Your colours\"), as",
+        " * tools/appearance/derive.py reads it from tokens.json: the Air palette of each side by role (KqPaletteTokens.ROLES),",
+        " * the seeds of every authored theme, the constants of derive, the contrast and separation rules, and the swatches",
+        " * of Your colours. KqDerive, the port of derive.py, reads them.",
+        " */",
+        "final class KqDeriveTokens",
+        "{",
+        "    /** The Air palette of the light side, in the order of KqPaletteTokens.ROLES (ARGB). */",
+        "    static final int[] BASE_LIGHT = {",
+    ]
+    out += table(java_argb(model.base["light"][name]) for name in roles)
+    out += ["    };", "    /** The Air palette of the dark side. */", "    static final int[] BASE_DARK = {"]
+    out += table(java_argb(model.base["dark"][name]) for name in roles)
+    out += ["    };",
+            "    /** The seeds a person may set, in the order of derive.Model.CUSTOM. */",
+            f"    static final String[] SEEDS = {java_strings(seed_names)};",
+            "    /** The colour seeds of each authored theme (KqPaletteTokens.THEMES) on its light and dark side, by SEEDS. */",
+            "    static final String[][][] THEME_SEEDS = {"]
+    themes = model.theme_ids()
+    for theme_id in themes:
+        sides = [java_strings(tokens["themes"][theme_id][side].get(seed) for seed in seed_names) for side in SCHEMES]
+        out.append(f"            {{{', '.join(sides)}}},")
+    out += ["    };", "    /** The neutral tint (hue, chroma) of each authored theme on each side; null without one. */",
+            "    static final double[][][] THEME_NEUTRAL = {"]
+    for theme_id in themes:
+        sides = []
+        for side in SCHEMES:
+            tint = tokens["themes"][theme_id][side].get("neutral")
+            sides.append("null" if not tint else java_doubles((tint["hue"], tint["chroma"])))
+        out.append(f"            {{{', '.join(sides)}}},")
+    own = spec["own-bubble"]
+    seen = spec["seen-mark"]
+    meta = spec["bubble-meta"]
+    switch = spec["switch"]
+    out += [
+        "    };",
+        f"    static final double STEP = {java_double(spec['step'])};",
+        f"    static final int ROUNDS = {int(spec['rounds'])};",
+        "    /** The colours that move in lightness until their rules hold, in the order they are fitted. */",
+        *java_field("static final String[] FITTED", [java_string(name) for name in spec["fitted"]]),
+        *java_field("static final String[] NEUTRAL_ROLES", [java_string(name) for name in spec["neutral-weight"]]),
+        *java_field("static final double[] NEUTRAL_WEIGHTS", [java_double(v) for v in spec["neutral-weight"].values()]),
+        *java_field("static final String[] BLACK_ROLES", [java_string(name) for name in spec["black-lightness"]]),
+        *java_field("static final double[] BLACK_LIGHTNESS", [java_double(v) for v in spec["black-lightness"].values()]),
+        "    /** The own bubble of an accent on the light, dark and black side: lightness, chroma factor, low, high. */",
+        "    static final double[][] OWN_BUBBLE = {",
+        *table(java_doubles([own[variant]["lightness"], *own[variant]["chroma"]]) for variant in derive_module.VARIANTS),
+        "    };",
+        "    /** The seen mark: its lightness on the light and the dark side, its chroma's low and high. */",
+        f"    static final double[] SEEN_LIGHTNESS = {java_doubles(seen['lightness'][side] for side in SCHEMES)};",
+        f"    static final double[] SEEN_CHROMA = {java_doubles(seen['chroma'])};",
+        "    /** A plate and a selected fill: the step on a light fill, on a dark one, the chroma factor. */",
+        *java_field("static final double[] PLATE",
+                    [java_double(spec["plate"][key]) for key in ("on-light", "on-dark", "chroma")]),
+        *java_field("static final double[] SELECTED_FILL",
+                    [java_double(spec["selected-fill"][key]) for key in ("on-light", "on-dark", "chroma")]),
+        f"    static final double BUBBLE_INK = {java_double(spec['bubble-ink'])};",
+        f"    static final double BUBBLE_LINK = {java_double(spec['bubble-link'])};",
+        f"    static final double META_TARGET = {java_double(meta['target'])};",
+        f"    static final double[] META_CHROMA = {java_doubles(meta['chroma'])};",
+        f"    static final String[] SWITCH_GROUNDS = {java_strings(switch['grounds'])};",
+        f"    static final double SWITCH_MIN = {java_double(switch['min'])};",
+        f"    static final String SWITCH_KNOB = {java_string(switch['knob'])};",
+        f"    static final double SWITCH_KNOB_MIN = {java_double(switch['knob-min'])};",
+        f"    static final int FIX_LIGHTNESS_STEPS = {int(spec['fix']['lightness-steps'])};",
+        f"    static final int FIX_HUE_STEPS = {int(spec['fix']['hue-steps'])};",
+        "    /** The contrast rules, tokens.json contrast then derive.contrast: the ink, its grounds, the least ratio. */",
+        *java_field("static final String[] RULE_FG", [java_string(rule["fg"]) for rule in model.rules]),
+        "    static final String[][] RULE_ON = {",
+        *table(java_strings(rule["on"]) for rule in model.rules),
+        "    };",
+        *java_field("static final double[] RULE_MIN", [java_double(rule["min"]) for rule in model.rules]),
+        "    /** The separation rules: the fill, what it stands apart from, how far, measured how, the warning's code. */",
+        *java_field("static final String[] SEPARATION_FILL", [java_string(rule["fill"]) for rule in model.separation]),
+        "    static final String[][] SEPARATION_FROM = {",
+        *table(java_strings(rule["from"]) for rule in model.separation),
+        "    };",
+        *java_field("static final double[] SEPARATION_MIN", [java_double(rule["min"]) for rule in model.separation]),
+        *java_field("static final String[] SEPARATION_MEASURE",
+                    [java_string(rule.get("measure", "oklab")) for rule in model.separation]),
+        *java_field("static final String[] SEPARATION_WARNING",
+                    [java_string(rule["warning"]) for rule in model.separation]),
+        "    /** The swatches of Your colours by SEEDS: lightness and chroma on the light and the dark side, then the hues. */",
+        "    static final double[][] SWATCH_SIDES = {",
+        *table(java_doubles((spec["swatches"][seed]["light"]["lightness"], spec["swatches"][seed]["light"]["chroma"],
+                             spec["swatches"][seed]["dark"]["lightness"], spec["swatches"][seed]["dark"]["chroma"]))
+               for seed in seed_names),
+        "    };",
+        "    static final double[][] SWATCH_HUES = {",
+        *table(java_doubles(spec["swatches"][seed]["hues"]) for seed in seed_names),
+        "    };",
+        "",
+        "    private KqDeriveTokens()",
+        "    {",
+        "    }",
+        "}",
+        "",
+    ]
+    return "\n".join(out)
+
+
 # The resource folder of each language of the theme names (tokens.json themes.<id>.names): the app's Chinese is
 # values-zh-rCN; values-zh-rTW, like most of the app there, falls back to English.
 ANDROID_NAME_FOLDERS = {"en": "values", "ru": "values-ru", "ar": "values-ar", "zh": "values-zh-rCN"}
@@ -1426,6 +1576,7 @@ def android_files(tokens, faces):
         ANDROID_RES / "values" / "kq_attrs.xml": android_attrs(roles),
         ANDROID_RES / "values" / "kq_palettes.xml": android_overlays(roles, palettes),
         ANDROID_JAVA / "KqPaletteTokens.java": android_palette_java(roles, palettes),
+        ANDROID_JAVA / "KqDeriveTokens.java": android_derive_java(tokens),
         **android_theme_names(tokens),
         ANDROID_RES / "values" / "kq_dimens.xml": android_dimens(tokens),
         ANDROID_RES / "values" / "kq_type.xml": android_type(tokens, "latin"),

@@ -1,0 +1,1020 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.view.ContextThemeWrapper;
+import androidx.test.core.app.ApplicationProvider;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): a person's colours on Android. Apply writes
+ * `theme` custom and `custom` as the contract says, read back as the vectors "documents" read a document; a swatch
+ * writes both sides and Other colour the side edited; Fix, Keep and Apply waiting on an unreadable colour; Cancel and
+ * Back write nothing; the palette in force of the person's colours is the vectors' "custom" palette, and reaches the
+ * roles drawn in code of a context that holds it, never a theme card. The app's resources are not loaded in the unit
+ * tests: the screen's wiring is checked in its source, its words in the string files, and the screen is drawn from its
+ * model in the fonts of the app (KHANDAQ_SHOTS, when set, is the folder the pictures go to); the emulator shows it.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class)
+public class YourColoursTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+
+    @Before
+    public void setUp()
+    {
+        ProfileAppearance.close();
+    }
+
+    @After
+    public void tearDown()
+    {
+        ProfileAppearance.close();
+    }
+
+    private static ProfileAppearanceTest.Row open(final String json)
+    {
+        final ProfileAppearanceTest.Row row = new ProfileAppearanceTest.Row(json);
+        ProfileAppearance.open(row, null, false);
+        return row;
+    }
+
+    private static Map<String, String> seeds(final String... pairs)
+    {
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2)
+        {
+            out.put(pairs[i], pairs[i + 1]);
+        }
+        return out;
+    }
+
+    private static AppearanceDocument.Theme resolved(final String json, final boolean systemDark)
+    {
+        final AppearanceDocument document = AppearanceDocument.read(json);
+        assertNotNull(json, document);
+        return document.theme(systemDark);
+    }
+
+    // ---- Apply writes the document of the contract ----
+
+    @Test
+    public void apply_writes_theme_custom_and_both_sides_read_back_as_the_vectors_read_a_document() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"mode\":\"dark\",\"theme\":\"rose\",\"black\":true}");
+        final AirColours colours = AirColours.open(true);
+        assertEquals("the base is the theme in force", "rose", colours.base);
+        assertEquals("black edits the dark seeds on the black side", AppearanceDocument.VARIANT_BLACK,
+                     colours.darkVariant);
+        assertTrue("the side in force is edited first", colours.editingDark());
+        assertFalse(colours.changed());
+        final int writes = row.writes;
+        colours.pickSwatch(KqDerive.SEED_OWN, 3);
+        colours.pickOther(KqDerive.SEED_GROUND, KqDerive.parse("#101418"));
+        assertTrue(colours.changed());
+        assertEquals("nothing is written until Apply", writes, row.writes);
+        assertTrue(colours.apply());
+        assertEquals(writes + 1, row.writes);
+        assertFalse("the bar goes", colours.changed());
+
+        final JSONObject written = new JSONObject(row.json);
+        assertEquals("custom", written.getString("theme"));
+        final JSONObject custom = written.getJSONObject("custom");
+        assertEquals("rose", custom.getString("base"));
+        final int[] swatch = KqDerive.swatches(KqDerive.SEED_OWN)[3];
+        assertEquals(KqDerive.hex(swatch[0]), custom.getJSONObject("light").getString("bubble-own"));
+        assertEquals(1, custom.getJSONObject("light").length());
+        assertEquals(KqDerive.hex(swatch[1]), custom.getJSONObject("dark").getString("bubble-own"));
+        assertEquals("#101418", custom.getJSONObject("dark").getString("ground"));
+        assertEquals(2, custom.getJSONObject("dark").length());
+        for (final String seed : AppearanceDocument.CUSTOM_SEEDS)
+        {
+            assertFalse("no seeds at the top", custom.has(seed));
+        }
+
+        // Read back as derive.resolve reads it (the vectors "documents"): the base, the side, the seeds of that side.
+        assertEquals(new AppearanceDocument.Theme("custom", "rose", "black",
+                                                  seeds("bubble-own", KqDerive.hex(swatch[1]), "ground", "#101418")),
+                     resolved(row.json, false));
+        final JSONObject light = new JSONObject(row.json).put("mode", "light");
+        assertEquals(new AppearanceDocument.Theme("custom", "rose", "light",
+                                                  seeds("bubble-own", KqDerive.hex(swatch[0]))),
+                     resolved(light.toString(), true));
+        assertEquals("custom", ProfileAppearance.theme());
+        assertEquals("rose", ProfileAppearance.paletteTheme());
+
+        // Both sides are always written, empty ones too.
+        final AirColours again = AirColours.open(true);
+        again.reset();
+        assertTrue(again.apply());
+        final JSONObject reset = new JSONObject(row.json).getJSONObject("custom");
+        assertEquals(0, reset.getJSONObject("light").length());
+        assertEquals(0, reset.getJSONObject("dark").length());
+        assertEquals("rose", reset.getString("base"));
+    }
+
+    @Test
+    public void apply_keeps_what_a_newer_version_wrote_and_drops_the_seeds_at_the_top() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"theme\":\"custom\",\"custom\":{\"base\":\"ink\",\"accent\":"
+                + "\"#123456\",\"x-newer\":{\"a\":1},\"light\":{\"ground\":\"#FAFAFA\",\"x-side\":2},\"dark\":7}}");
+        final AirColours colours = AirColours.open(false);
+        assertEquals("ink", colours.base);
+        assertEquals("the screen starts with the colours stored", seeds("ground", "#fafafa"), colours.light());
+        assertEquals("a side that is no object reads the seeds at the top", seeds("accent", "#123456"),
+                     colours.dark());
+        colours.pickThemes(KqDerive.SEED_GROUND);
+        assertTrue(colours.apply());
+        final JSONObject custom = new JSONObject(row.json).getJSONObject("custom");
+        assertEquals("ink", custom.getString("base"));
+        assertFalse(custom.has("accent"));
+        assertEquals(1, custom.getJSONObject("x-newer").getInt("a"));
+        assertEquals(2, custom.getJSONObject("light").getInt("x-side"));
+        assertFalse(custom.getJSONObject("light").has("ground"));
+        assertEquals("#123456", custom.getJSONObject("dark").getString("accent"));
+    }
+
+    @Test
+    public void the_screen_starts_with_the_colours_stored_only_over_their_base()
+    {
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"sand\",\"custom\":{\"base\":\"ink\",\"light\":"
+             + "{\"accent\":\"#2a6fdb\"},\"dark\":{}}}");
+        final AirColours other = AirColours.open(false);
+        assertEquals("sand", other.base);
+        assertTrue(other.light().isEmpty());
+        assertTrue(other.dark().isEmpty());
+        ProfileAppearance.close();
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"ink\",\"custom\":{\"base\":\"ink\",\"light\":"
+             + "{\"accent\":\"#2a6fdb\"},\"dark\":{}}}");
+        final AirColours same = AirColours.open(false);
+        assertEquals(seeds("accent", "#2a6fdb"), same.light());
+        assertFalse("not yet the theme: no change until one is made", same.changed());
+    }
+
+    // ---- what a choice writes ----
+
+    @Test
+    public void a_swatch_writes_both_sides_other_colour_the_side_edited_and_themes_takes_both_out()
+    {
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"emerald\"}");
+        final AirColours colours = AirColours.open(false);
+        assertEquals(AirColours.CHOSEN_THEMES, colours.chosen(KqDerive.SEED_OTHER));
+        colours.pickSwatch(KqDerive.SEED_OTHER, 5);
+        final int[] swatch = KqDerive.swatches(KqDerive.SEED_OTHER)[5];
+        assertEquals(KqDerive.hex(swatch[0]), colours.light().get(KqDerive.SEED_OTHER));
+        assertEquals(KqDerive.hex(swatch[1]), colours.dark().get(KqDerive.SEED_OTHER));
+        assertEquals(5, colours.chosen(KqDerive.SEED_OTHER));
+        colours.editDark(true);
+        assertEquals("the ring on the swatch whose colour on that side is the seed", 5,
+                     colours.chosen(KqDerive.SEED_OTHER));
+        // The accent is one colour on both sides.
+        colours.pickSwatch(KqDerive.SEED_ACCENT, 0);
+        assertEquals(colours.light().get(KqDerive.SEED_ACCENT), colours.dark().get(KqDerive.SEED_ACCENT));
+
+        colours.pickOther(KqDerive.SEED_OTHER, KqDerive.parse("#2b2b30"));
+        assertEquals("#2b2b30", colours.dark().get(KqDerive.SEED_OTHER));
+        assertEquals("the light side keeps its swatch", KqDerive.hex(swatch[0]), colours.light().get(KqDerive.SEED_OTHER));
+        assertEquals(AirColours.CHOSEN_OTHER, colours.chosen(KqDerive.SEED_OTHER));
+        colours.editDark(false);
+        assertEquals(5, colours.chosen(KqDerive.SEED_OTHER));
+
+        colours.pickThemes(KqDerive.SEED_OTHER);
+        assertNull(colours.light().get(KqDerive.SEED_OTHER));
+        assertNull(colours.dark().get(KqDerive.SEED_OTHER));
+        assertEquals(AirColours.CHOSEN_THEMES, colours.chosen(KqDerive.SEED_OTHER));
+        assertTrue(colours.anyColour());
+        colours.reset();
+        assertFalse("Reset colours: every group back to Theme's", colours.anyColour());
+        assertEquals("Theme's is the base's own", KqDerive.themePalette("emerald", "light").get("chat-ground"),
+                     colours.themes(KqDerive.SEED_GROUND));
+    }
+
+    // ---- the warnings, Fix, Keep and Apply waiting ----
+
+    @Test
+    public void an_unreadable_colour_has_fix_only_and_apply_waits_for_it() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        final int writes = row.writes;
+        final AirColours colours = AirColours.open(false);
+        colours.pickOther(KqDerive.SEED_OWN, KqDerive.parse("#777777"));
+        assertTrue(colours.applyWaits());
+        List<AirColours.Line> lines = colours.lines();
+        assertEquals(1, lines.size());
+        final AirColours.Line line = lines.get(0);
+        assertEquals(KqDerive.UNREADABLE, line.first().code);
+        assertFalse("only the light side has it", line.both());
+        assertNull(line.dark);
+        assertFalse("unreadable has no Keep", line.canKeep());
+        assertFalse("its fix is not known yet", line.canFix());
+        colours.keep(line);
+        assertEquals("Keep cannot hide it", 1, colours.lines().size());
+        assertFalse("Apply waits", colours.apply());
+        assertEquals(writes, row.writes);
+
+        // The fixes, worked out apart, come back to the colours they were asked for.
+        final AirColours.Job job = colours.job();
+        assertNotNull(job);
+        job.run();
+        assertTrue(colours.take(job));
+        assertTrue(colours.fixesKnown());
+        assertNull("nothing more to work out", colours.job());
+        final AirColours.Line fixable = colours.lines().get(0);
+        assertTrue(fixable.canFix());
+        assertEquals("#a6a6a6", KqDerive.hex(fixable.light.fix));
+        colours.fix(fixable);
+        assertEquals("#a6a6a6", colours.light().get(KqDerive.SEED_OWN));
+        assertFalse(colours.applyWaits());
+        assertTrue(colours.lines().isEmpty());
+        assertTrue(colours.apply());
+        assertEquals(writes + 1, row.writes);
+    }
+
+    @Test
+    public void a_warning_on_both_sides_is_one_line_fixed_per_side_and_kept_until_its_colour_changes()
+    {
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        final AirColours colours = AirColours.open(false);
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        colours.editDark(true);
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        final AirColours.Job job = colours.job();
+        assertNotNull(job);
+        job.run();
+        // A job of colours changed since is not taken.
+        colours.pickOther(KqDerive.SEED_GROUND, KqDerive.parse("#0c0f13"));
+        assertFalse(colours.take(job));
+        colours.pickThemes(KqDerive.SEED_GROUND);
+        final AirColours.Job again = colours.job();
+        assertNotNull(again);
+        again.run();
+        assertTrue(colours.take(again));
+
+        final List<AirColours.Line> lines = colours.lines();
+        assertEquals(1, lines.size());
+        final AirColours.Line line = lines.get(0);
+        assertTrue(line.both());
+        assertEquals("accent-meaning", line.first().code);
+        assertEquals("focus", line.light.against);
+        assertTrue(line.canKeep());
+        assertEquals(R.string.air_colours_accent_focus, AirColours.words(line.first()));
+        assertFalse(colours.applyWaits());
+
+        // Keep holds for both sides until that colour changes.
+        colours.keep(line);
+        assertTrue(colours.lines().isEmpty());
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a70dc"));
+        final List<AirColours.Line> back = colours.lines();
+        assertFalse("the dark side's colour changed: its warning is back", back.isEmpty());
+        assertNull("the light side's stays kept", back.get(0).light);
+
+        // Fix gives each side its own fix.
+        colours.editDark(false);
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        colours.editDark(true);
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        final AirColours.Job third = colours.job();
+        assertNotNull(third);
+        third.run();
+        assertTrue(colours.take(third));
+        colours.cancel();
+        assertTrue("Cancel puts back what the screen opened with", colours.light().isEmpty());
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        colours.editDark(false);
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        final AirColours.Job fourth = colours.job();
+        assertNotNull(fourth);
+        fourth.run();
+        assertTrue(colours.take(fourth));
+        final AirColours.Line both = colours.lines().get(0);
+        assertTrue(both.both());
+        colours.fix(both);
+        assertEquals("#1072da", colours.light().get(KqDerive.SEED_ACCENT));
+        assertEquals("#0078c8", colours.dark().get(KqDerive.SEED_ACCENT));
+    }
+
+    @Test
+    public void cancel_and_back_write_nothing() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"theme\":\"custom\",\"custom\":{\"base\":\"sand\","
+                + "\"light\":{\"accent\":\"#008474\"},\"dark\":{\"accent\":\"#008474\"}}}");
+        final String stored = row.json;
+        final int writes = row.writes;
+        final AirColours colours = AirColours.open(false);
+        colours.pickSwatch(KqDerive.SEED_GROUND, 2);
+        colours.reset();
+        assertTrue(colours.changed());
+        colours.cancel();
+        assertFalse(colours.changed());
+        assertEquals(seeds("accent", "#008474"), colours.light());
+        assertEquals(stored, row.json);
+        assertEquals(writes, row.writes);
+
+        // Back finishes the screen with nothing written; the app going to the background is Cancel, the screen stays.
+        final String screen = BubbleTokens.read(JAVA + "AirColoursActivity.java");
+        assertTrue(screen.contains("if (!isChangingConfigurations() && model.changed())"));
+        assertTrue(screen.contains("model.cancel();"));
+        assertFalse("Back is the screen's own: nothing overrides it", screen.contains("onBackPressed"));
+    }
+
+    // ---- the palette in force ----
+
+    /** The person's colours of a vector as the document of a profile, on the side of the vector. */
+    private static String documentOf(final JsonObject vector)
+    {
+        final String variant = vector.get("variant").getAsString();
+        final String side = "light".equals(variant) ? "light" : "dark";
+        return "{\"format\":\"khandaq-appearance\",\"theme\":\"custom\",\"mode\":\"" + side + "\",\"black\":"
+               + "black".equals(variant) + ",\"custom\":{\"base\":\"" + vector.get("base").getAsString() + "\",\""
+               + side + "\":" + vector.getAsJsonObject("custom") + "}}";
+    }
+
+    @Test
+    public void the_palette_in_force_of_a_persons_colours_is_the_vectors() throws Exception
+    {
+        final JsonObject vectors = KqContrastTest.vectors();
+        final int tolerance = vectors.get("tolerance").getAsInt();
+        int checked = 0;
+        for (final JsonElement element : vectors.getAsJsonArray("custom"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            ProfileAppearance.close();
+            open(documentOf(vector));
+            final boolean night = !"light".equals(vector.get("variant").getAsString());
+            final int[] palette = ProfileAppearance.customInForce(night);
+            assertNotNull(vector.toString(), palette);
+            assertSame("derived once per choice and side", palette, ProfileAppearance.customInForce(night));
+            for (final Map.Entry<String, JsonElement> role : vector.getAsJsonObject("palette").entrySet())
+            {
+                final int expected = KqDerive.parse(role.getValue().getAsString());
+                final int made = palette[KqDerive.index(role.getKey())];
+                final String what = vector.get("base") + " " + vector.get("variant") + " " + role.getKey();
+                assertEquals(what, expected >>> 24, made >>> 24);
+                for (final int shift : new int[]{16, 8, 0})
+                {
+                    assertTrue(what, Math.abs(((expected >> shift) & 0xff) - ((made >> shift) & 0xff)) <= tolerance);
+                }
+            }
+            assertEquals("the base's overlay for the screens", vector.get("base").getAsString(),
+                         ProfileAppearance.paletteTheme());
+            checked++;
+        }
+        assertEquals(12, checked);
+
+        // A theme previewed, an authored theme, and no profile: no colours of a person.
+        ProfileAppearance.close();
+        assertNull(ProfileAppearance.customInForce(false));
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"theme\":\"custom\",\"custom\":{\"base\":\"sand\",\"light\":"
+                + "{\"accent\":\"#008474\"},\"dark\":{}}}");
+        assertNotNull(ProfileAppearance.customInForce(false));
+        assertTrue(ProfileAppearance.previewTheme("sand"));
+        assertNull("the base's card previews it without the person's colours", ProfileAppearance.customInForce(false));
+        assertTrue(ProfileAppearance.cancelPreview());
+        assertTrue(ProfileAppearance.previewTheme("ink"));
+        assertTrue(ProfileAppearance.applyPreview());
+        assertNull(ProfileAppearance.customInForce(false));
+        final AppearanceDocument kept = AppearanceDocument.read(row.json);
+        assertNotNull(kept);
+        assertEquals("ink", kept.theme());
+        assertEquals("custom stays when a theme is applied", "sand", kept.customBase());
+    }
+
+    /** A context that holds a person's colours, as a KqActivity does. */
+    private static final class Holding extends ContextWrapper implements KqPalette.Holder
+    {
+        private final int[] palette;
+
+        Holding(final Context base, final int[] palette)
+        {
+            super(base);
+            this.palette = palette;
+        }
+
+        @Nullable
+        @Override
+        public int[] customPalette()
+        {
+            return palette;
+        }
+    }
+
+    @Test
+    public void the_roles_drawn_in_code_take_the_persons_colours_of_the_context_that_holds_them()
+    {
+        final Context app = ApplicationProvider.getApplicationContext();
+        final int[] palette = KqDerive.customPalette("air", KqDerive.colours(seeds("accent", "#2a6fdb",
+                                                                                   "ground", "#e9eef8")),
+                                                     "light", false).palette.colors;
+        final Holding holding = new Holding(app, palette);
+        assertSame(palette, KqPalette.customOf(holding));
+        assertEquals(KqDerive.parse("#e9eef8"), KqPalette.color(holding, R.color.kq_chat_ground));
+        assertEquals(palette[KqDerive.index("accent")], KqPalette.color(holding, R.color.kq_accent));
+        assertEquals(palette[KqDerive.index("bubble-own")], KqPalette.color(holding, R.color.kq_bubble_own));
+        assertEquals(palette[KqDerive.index("mark-seen")], KqPalette.color(holding, R.color.kq_mark_seen));
+        // A view's context under it holds them too; a theme card's wrapper does not.
+        assertSame(palette, KqPalette.customOf(new ContextWrapper(holding)));
+        assertNull(KqPalette.customOf(new ContextThemeWrapper(holding, 0)));
+        assertNull(KqPalette.customOf(new android.view.ContextThemeWrapper(holding, 0)));
+        assertNull(KqPalette.customOf(app));
+        assertEquals(15, KqPalette.CUSTOM_ROLES.length);
+        for (final String role : KqPalette.CUSTOM_ROLES)
+        {
+            KqDerive.index(role);
+        }
+    }
+
+    // ---- the bubbles of a preview ----
+
+    /**
+     * A message drawn outside a log (the preview of the text settings and of Your colours, a theme card) stands as one
+     * with no run around it: every corner round. Nothing set them before, and the bubbles stood square on a device.
+     */
+    @Test
+    public void a_message_outside_a_log_stands_with_every_corner_round()
+    {
+        final Context app = ApplicationProvider.getApplicationContext();
+        final FrameLayout entry = new FrameLayout(app);
+        final AirBubbleRow row = new AirBubbleRow(app);
+        row.setId(R.id.layout_message_container);
+        final LinearLayout body = new LinearLayout(app);
+        final AirBubbleLayout bubble = new AirBubbleLayout(app);
+        body.addView(bubble);
+        row.addView(body);
+        entry.addView(row);
+        assertEquals("square until placed", 0f, bubble.corners()[0], 0f);
+        AirBubbles.placeAlone(entry, 32);
+        for (final float corner : bubble.corners())
+        {
+            assertEquals(32f, corner, 0f);
+        }
+        // An entry without a bubble row is left as it is.
+        AirBubbles.placeAlone(new FrameLayout(app), 32);
+
+        for (final String source : new String[]{"AirTextPreview.java", "AirThemeCards.java"})
+        {
+            final String code = BubbleTokens.read(JAVA + source);
+            final int bind = code.indexOf("AirTranscript.bindText(entry, m, parsed, false);");
+            assertTrue(source, bind > 0);
+            assertTrue(source + ": placed after its bind", code.indexOf("AirBubbles.placeAlone(entry);", bind) > bind);
+        }
+        // The tips of the corners over a picture take the ground the log stands on.
+        assertTrue(BubbleTokens.read(JAVA + "AirBubbleLayout.java").contains(
+                "AirUi.color(context, R.color.kq_chat_ground), AirUi.color(context, R.color.kq_scrim));"));
+    }
+
+    // ---- the screen, in its source ----
+
+    @Test
+    public void appearance_has_the_row_and_the_screen_is_wired_as_the_contract_says()
+    {
+        final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
+        assertTrue("under the black switch", tab.contains(
+                "AirScreenKit.plateOf(context, themeCards(context), blackRow(context),\n"
+                + "                                                             coloursRow(context)));"));
+        assertTrue("On while the colours are the theme", tab.contains(
+                "if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))"));
+        assertTrue(tab.contains("row.setValue(getString(R.string.air_colours_on));"));
+        // While the colours are the theme the Appearance row says "Your colours", never the base's name (iOS a1f25aed).
+        assertTrue(tab.contains("&& AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))\n"
+                                + "        {\n"
+                                + "            return context.getString(R.string.air_colours_title);"));
+        assertTrue(tab.contains("activity.startActivity(new Intent(activity, AirColoursActivity.class));"));
+        // No card has the ring while the colours are the theme: the cards are marked with the theme chosen.
+        assertTrue(tab.contains("return AirThemeCards.row(context, preview != null ? preview : ProfileAppearance.theme(),"));
+        assertEquals(-1, AirThemeCards.indexOf(AppearanceDocument.THEME_CUSTOM));
+        assertTrue(BubbleTokens.read("src/main/AndroidManifest.xml").contains(
+                "android:name=\"com.zoffcc.applications.trifa.AirColoursActivity\""));
+
+        final String screen = BubbleTokens.read(JAVA + "AirColoursActivity.java");
+        assertTrue("the preview in the colours chosen, on the side edited", screen.contains(
+                "new KqPalette.Themed(this, KqPalette.overlay(model.base, model.editedVariant()),"));
+        assertTrue(screen.contains("ground.addView(new AirTextPreview(themed),"));
+        assertTrue("Light and Dark say the Mode's words", screen.contains(
+                "{getString(R.string.air_theme_light), getString(R.string.air_theme_dark)}"));
+        assertTrue(screen.contains("for (final String seed : AirColours.SEEDS)"));
+        assertTrue(screen.contains("getString(R.string.air_colours_themes)"));
+        assertTrue(screen.contains("getString(R.string.air_colours_other_colour)"));
+        assertTrue("a swatch is said by its #rrggbb", screen.contains("KqDerive.hex(colour), onTap);"));
+        assertTrue("the chosen chip is said selected", screen.contains("target.setSelected(ringed);"));
+        assertTrue(screen.contains("bar.setVisibility(model.changed() ? View.VISIBLE : View.GONE);"));
+        assertTrue(screen.contains("applyButton.setEnabled(!waiting);"));
+        assertTrue("Fix the warning first stands before Apply, at the end of the bar",
+                   screen.contains("waits.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);"));
+        assertTrue("its description for a screen reader", screen.contains(
+                "ViewCompat.setStateDescription(applyButton, waiting ? getString(R.string.air_colours_fix_first) : null);"));
+        assertTrue("Apply remakes the screen under the cross-fade", screen.contains(
+                "ThemeTransitionHelper.recreateWithCrossfade(this);"));
+        assertTrue("Other colour writes the side edited", screen.contains("changed(() -> model.pickOther(seed, colour[0]));"));
+        assertEquals(370, AirColoursActivity.CHROMA_MAX);
+        assertTrue("the fixes are worked out apart", screen.contains("fixes.execute("));
+
+        // Every activity holds the colours it was made in, and is made again when they change under it.
+        final String activity = BubbleTokens.read(JAVA + "KqActivity.java");
+        assertTrue(activity.contains(
+                "custom = ProfileAppearance.customInForce(KqPalette.isNight(getResources().getConfiguration()));"));
+        assertTrue(activity.contains("|| !Arrays.equals(custom, ProfileAppearance.customInForce(night)))"));
+        // The log of a conversation stands on chat-ground, the person's Chat background.
+        for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
+        {
+            assertTrue(fragment, BubbleTokens.read(JAVA + fragment).contains(
+                    "view.setBackgroundColor(AirUi.color(view.getContext(), R.color.kq_chat_ground));"));
+        }
+        for (final String layout : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
+        {
+            final String xml = BubbleTokens.read("src/main/res/layout/" + layout);
+            assertTrue(layout, xml.contains("android:background=\"?attr/kqChatGround\">"));
+            assertFalse(layout, xml.contains("android:background=\"?attr/kqBg\">"));
+        }
+    }
+
+    // ---- the words ----
+
+    private static final Pattern STRING = Pattern.compile("<string name=\"([^\"]+)\">([^<]*)</string>");
+
+    static Map<String, String> strings(final String folder)
+    {
+        final Map<String, String> found = new HashMap<>();
+        final Matcher matcher = STRING.matcher(BubbleTokens.read("src/main/res/" + folder + "/strings_air.xml"));
+        while (matcher.find())
+        {
+            found.put(matcher.group(1), matcher.group(2).replace("\\'", "'"));
+        }
+        return found;
+    }
+
+    private static final String[] WORDS = {
+            "air_colours_title", "air_colours_on", "air_colours_side_light", "air_colours_side_dark",
+            "air_colours_accent", "air_colours_own", "air_colours_other", "air_colours_ground", "air_colours_themes",
+            "air_colours_other_colour", "air_colours_reset", "air_colours_warning", "air_colours_warning_side",
+            "air_colours_fix", "air_colours_keep", "air_colours_fix_first", "air_colours_unreadable",
+            "air_colours_hard_to_read", "air_colours_blends", "air_colours_sides", "air_colours_meaning_private",
+            "air_colours_meaning_transit", "air_colours_meaning_danger", "air_colours_accent_live",
+            "air_colours_accent_transit", "air_colours_accent_danger", "air_colours_accent_private",
+            "air_colours_accent_focus", "air_colours_marks", "air_colours_hue", "air_colours_chroma",
+            "air_colours_lightness", "air_colours_hex_hint"};
+
+    @Test
+    public void the_words_of_part_3_are_in_the_four_languages_as_the_contract_writes_them()
+    {
+        for (final String folder : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
+        {
+            final Map<String, String> strings = strings(folder);
+            for (final String name : WORDS)
+            {
+                assertTrue(folder + " " + name, strings.containsKey(name));
+                assertNotNull(BubbleTokens.name(R.string.class, stringId(name)));
+            }
+            assertTrue(folder, strings.get("air_colours_warning").contains("%1$s")
+                               && strings.get("air_colours_warning").contains("%2$s"));
+            assertTrue(folder, strings.get("air_colours_warning_side").contains("%3$s"));
+        }
+        final Map<String, String> en = strings("values");
+        assertEquals("Your colours", en.get("air_colours_title"));
+        assertEquals("Theme's", en.get("air_colours_themes"));
+        assertEquals("Text on this colour can't be read", en.get("air_colours_unreadable"));
+        assertEquals("Looks like the colour of the keyboard focus", en.get("air_colours_accent_focus"));
+        assertEquals("Fix the warning first", en.get("air_colours_fix_first"));
+        final Map<String, String> ru = strings("values-ru");
+        assertEquals("Ваши сообщения", ru.get("air_colours_own"));
+        assertEquals("тёмная", ru.get("air_colours_side_dark"));
+        assertEquals("%1$s، %2$s: %3$s", strings("values-ar").get("air_colours_warning_side"));
+        assertEquals("%1$s：%2$s", strings("values-zh-rCN").get("air_colours_warning"));
+        // The words of a meaning follow the token the warning stands against.
+        assertEquals(R.string.air_colours_meaning_transit, AirColours.words(
+                new KqDerive.Warning("meaning", "bubble-own", "bubble-own", "transit-tray", 0, 0, null)));
+        assertEquals(R.string.air_colours_meaning_danger, AirColours.words(
+                new KqDerive.Warning("meaning", "bubble-own", "bubble-own", "danger-soft", 0, 0, null)));
+        assertEquals(R.string.air_colours_accent_private, AirColours.words(
+                new KqDerive.Warning("accent-meaning", "accent", "mark-seen", "private", 0, 0, null)));
+        assertEquals(R.string.air_colours_accent_live, AirColours.words(
+                new KqDerive.Warning("accent-meaning", "accent", "accent", "live", 0, 0, null)));
+    }
+
+    private static int stringId(final String name)
+    {
+        try
+        {
+            return R.string.class.getField(name).getInt(null);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(name, e);
+        }
+    }
+
+    // ---- the screen drawn from its model ----
+
+    private static File fonts()
+    {
+        final File here = new File("src/main/res/font");
+        return here.isDirectory() ? here : new File("app/src/main/res/font");
+    }
+
+    /** The screen of Your colours as it stands, drawn from its model in its words: a picture of the layout. */
+    private static final class Drawing
+    {
+        static final float DP = 2f;
+        static final int WIDTH = (int) (360 * DP);
+        final Canvas canvas;
+        final Bitmap bitmap;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final boolean rtl;
+        final int[] page;
+        final Typeface face;
+        final Typeface latin;
+        float y = 16 * DP;
+
+        Drawing(final boolean rtl, final int[] page, final int height)
+        {
+            this.rtl = rtl;
+            this.page = page;
+            bitmap = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888);
+            canvas = new Canvas(bitmap);
+            canvas.drawColor(page[KqDerive.index("bg")]);
+            latin = Typeface.createFromFile(new File(fonts(), "ibm_plex_sans_regular.ttf"));
+            face = rtl ? Typeface.createFromFile(new File(fonts(), "ibm_plex_sans_arabic_regular.ttf")) : latin;
+        }
+
+        /** x of a box of width w that starts at start from the side of the reading direction. */
+        float x(final float start, final float w)
+        {
+            return rtl ? WIDTH - start - w : start;
+        }
+
+        void text(final String words, final float start, final float baseline, final float size, final int colour,
+                  final Typeface typeface)
+        {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(typeface);
+            paint.setTextSize(size * DP);
+            paint.setColor(colour);
+            final float w = paint.measureText(words);
+            canvas.drawText(words, x(start, w), baseline, paint);
+        }
+
+        float width(final String words, final float size, final Typeface typeface)
+        {
+            paint.setTypeface(typeface);
+            paint.setTextSize(size * DP);
+            return paint.measureText(words);
+        }
+
+        void box(final float start, final float top, final float w, final float h, final float radius,
+                 final int colour)
+        {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(colour);
+            final float left = x(start, w);
+            canvas.drawRoundRect(new RectF(left, top, left + w, top + h), radius, radius, paint);
+        }
+
+        /** The hairline round a swatch, so a colour near the page still shows its edge. */
+        void edge(final float start, final float top, final float w, final float h, final float radius,
+                  final int colour)
+        {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(DP);
+            paint.setColor(colour);
+            final float left = x(start, w);
+            canvas.drawRoundRect(new RectF(left, top, left + w, top + h), radius, radius, paint);
+        }
+
+        void ring(final float start, final float top, final float w, final float h, final float radius)
+        {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2 * DP);
+            paint.setColor(page[KqDerive.index("ink")]);
+            final float left = x(start, w);
+            final float out = 3 * DP;
+            canvas.drawRoundRect(new RectF(left - out, top - out, left + w + out, top + h + out), radius + out,
+                                 radius + out, paint);
+        }
+    }
+
+    /** Draws the screen of a model in a language (its strings), on the side of the screen, into KHANDAQ_SHOTS. */
+    private static Bitmap drawScreen(final AirColours colours, final String folder, final boolean screenNight,
+                                     final String name) throws Exception
+    {
+        final Map<String, String> words = strings(folder);
+        final boolean rtl = folder.equals("values-ar");
+        final int[] page = KqDerive.themePalette(colours.base, screenNight ? colours.darkVariant : "light").colors;
+        final Drawing d = new Drawing(rtl, page, (int) (1420 * Drawing.DP));
+        final float dp = Drawing.DP;
+        final int ink = page[KqDerive.index("ink")];
+        final int ink2 = page[KqDerive.index("ink-2")];
+        final int ink3 = page[KqDerive.index("ink-3")];
+
+        // The header.
+        d.text(words.get("air_colours_title"), 56 * dp, d.y + 20 * dp, 20, ink, d.face);
+        d.y += 44 * dp;
+
+        // The preview: the conversation on the ground of the palette chosen, on the side edited; each message wraps
+        // in its bubble as the entries of the preview do (at most 260 wide).
+        final int[] p = colours.editedPalette();
+        final float previewTop = d.y;
+        final List<StaticLayout> layouts = new ArrayList<>();
+        float height = 12 * dp;
+        for (final AirTextPreview.Line line : AirTextPreview.LINES)
+        {
+            final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            paint.setTypeface(line.words.matches(".*[\\u0600-\\u06FF].*")
+                              ? Typeface.createFromFile(new File(fonts(), "ibm_plex_sans_arabic_regular.ttf")) : d.latin);
+            paint.setTextSize(13 * dp);
+            paint.setColor(p[KqDerive.index((line.ours ? "bubble-own" : "bubble-other") + "-ink")]);
+            final int width = (int) Math.min(236 * dp, Math.ceil(paint.measureText(line.words)));
+            final StaticLayout layout = StaticLayout.Builder.obtain(line.words, 0, line.words.length(), paint, width)
+                                                            .build();
+            layouts.add(layout);
+            height += layout.getHeight() + 30 * dp + 10 * dp;
+        }
+        d.box(16 * dp, previewTop, 328 * dp, height, 10 * dp, p[KqDerive.index("chat-ground")]);
+        float by = previewTop + 12 * dp;
+        for (int i = 0; i < AirTextPreview.LINES.length; i++)
+        {
+            final AirTextPreview.Line line = AirTextPreview.LINES[i];
+            final StaticLayout layout = layouts.get(i);
+            final String fill = line.ours ? "bubble-own" : "bubble-other";
+            final float w = layout.getWidth() + 24 * dp;
+            final float h = layout.getHeight() + 30 * dp;
+            final float start = line.ours ? 344 * dp - 8 * dp - w : 24 * dp;
+            d.box(start, by, w, h, 16 * dp, p[KqDerive.index(fill)]);
+            d.canvas.save();
+            d.canvas.translate(d.x(start + 12 * dp, layout.getWidth()), by + 8 * dp);
+            layout.draw(d.canvas);
+            d.canvas.restore();
+            final float metaLine = by + layout.getHeight() + 24 * dp;
+            d.text(String.format(Locale.ROOT, "%02d:%02d", line.hour, line.minute), start + 12 * dp, metaLine, 11,
+                   p[KqDerive.index(fill + "-meta")], d.latin);
+            if (line.ours)
+            {
+                d.text("\u2713\u2713", start + w - 30 * dp, metaLine, 11, p[KqDerive.index("mark-seen")], d.latin);
+            }
+            by += h + 10 * dp;
+        }
+        d.y = previewTop + height + 8 * dp;
+
+        // The warnings in words, each with Fix and Keep.
+        for (final AirColours.Line line : colours.lines())
+        {
+            final KqDerive.Warning warning = line.first();
+            final String group = words.get(groupKey(warning.seed));
+            final String said = words.get(wordKey(warning));
+            final String text = line.both() ? words.get("air_colours_warning").replace("%1$s", group).replace("%2$s", said)
+                                            : words.get("air_colours_warning_side").replace("%1$s", group)
+                                                   .replace("%2$s", words.get(line.light != null
+                                                                              ? "air_colours_side_light"
+                                                                              : "air_colours_side_dark"))
+                                                   .replace("%3$s", said);
+            d.text(text, 16 * dp, d.y + 14 * dp, 13, ink, d.face);
+            d.y += 22 * dp;
+            float start = 16 * dp;
+            final List<String> buttons = new ArrayList<>();
+            if (line.canFix())
+            {
+                buttons.add(words.get("air_colours_fix"));
+            }
+            if (line.canKeep())
+            {
+                buttons.add(words.get("air_colours_keep"));
+            }
+            for (final String button : buttons)
+            {
+                final float w = d.width(button, 13, d.face) + 24 * dp;
+                d.box(start, d.y, w, 32 * dp, 7 * dp, page[KqDerive.index("sunken")]);
+                d.text(button, start + 12 * dp, d.y + 21 * dp, 13, ink, d.face);
+                start += w + 8 * dp;
+            }
+            d.y += buttons.isEmpty() ? 8 * dp : 40 * dp;
+        }
+
+        // Light and Dark: the side edited raised.
+        d.y += 16 * dp;
+        d.box(16 * dp, d.y, 328 * dp, 36 * dp, 7 * dp, page[KqDerive.index("sunken")]);
+        d.box((colours.editingDark() ? 182 : 18) * dp, d.y + 2 * dp, 160 * dp, 32 * dp, 6 * dp,
+              page[KqDerive.index("raised")]);
+        d.text(words.get("air_theme_light"), 80 * dp, d.y + 23 * dp, 13, ink, d.face);
+        d.text(words.get("air_theme_dark"), 244 * dp, d.y + 23 * dp, 13, ink, d.face);
+        d.y += 52 * dp;
+
+        // The groups: Theme's, the swatches, Other colour; the ring on the one chosen.
+        for (final String seed : AirColours.SEEDS)
+        {
+            d.text(words.get(groupKey(seed)), 16 * dp, d.y + 12 * dp, 12, ink3, d.face);
+            d.y += 20 * dp;
+            final int chosen = colours.chosen(seed);
+            float start = 16 * dp;
+            final float row = 48 * dp;
+            start = pill(d, words.get("air_colours_themes"), colours.themes(seed), chosen == AirColours.CHOSEN_THEMES,
+                         start, page);
+            final int[][] swatches = KqDerive.swatches(seed);
+            for (int i = 0; i < swatches.length; i++)
+            {
+                if (start + 48 * dp > 344 * dp)
+                {
+                    start = 16 * dp;
+                    d.y += row;
+                }
+                final float top = d.y + 8 * dp;
+                d.box(start + 8 * dp, top, 32 * dp, 32 * dp, 16 * dp, swatches[i][colours.editingDark() ? 1 : 0]);
+                d.edge(start + 8 * dp, top, 32 * dp, 32 * dp, 16 * dp, page[KqDerive.index("line-strong")]);
+                if (chosen == i)
+                {
+                    d.ring(start + 8 * dp, top, 32 * dp, 32 * dp, 16 * dp);
+                }
+                start += 48 * dp;
+            }
+            final String other = colours.seedOnEdited(seed);
+            final String otherWords = words.get("air_colours_other_colour");
+            if (start + d.width(otherWords, 13, d.face) + 52 * dp > 344 * dp)
+            {
+                start = 16 * dp;
+                d.y += row;
+            }
+            pill(d, otherWords, chosen == AirColours.CHOSEN_OTHER && other != null ? KqDerive.parse(other) : null,
+                 chosen == AirColours.CHOSEN_OTHER, start, page);
+            d.y += row + 16 * dp;
+        }
+        d.text(words.get("air_colours_reset"), 28 * dp, d.y + 20 * dp, 14, colours.anyColour() ? ink : ink3, d.face);
+        d.y += 48 * dp;
+
+        // The bar from the first change on: why Apply waits, Cancel and Apply.
+        if (colours.changed())
+        {
+            final float top = d.bitmap.getHeight() - 96 * dp;
+            d.box(0, top, Drawing.WIDTH, 96 * dp, 0, page[KqDerive.index("raised")]);
+            if (colours.applyWaits())
+            {
+                d.text(words.get("air_colours_fix_first"), 344 * dp - d.width(words.get("air_colours_fix_first"), 12,
+                                                                               d.face), top + 20 * dp, 12, ink2,
+                       d.face);
+            }
+            d.box(16 * dp, top + 36 * dp, 156 * dp, 44 * dp, 7 * dp, page[KqDerive.index("sunken")]);
+            d.text(cancelWord(folder), 60 * dp, top + 64 * dp, 14, ink, d.face);
+            d.box(188 * dp, top + 36 * dp, 156 * dp, 44 * dp, 7 * dp,
+                  colours.applyWaits() ? page[KqDerive.index("line-strong")] : ink);
+            d.text(words.get("air_theme_apply"), 240 * dp, top + 64 * dp, 14, page[KqDerive.index("on-ink")], d.face);
+        }
+        final String shots = System.getenv("KHANDAQ_SHOTS");
+        if (shots != null && !shots.isEmpty())
+        {
+            final File file = new File(shots, "your-colours-" + name + ".png");
+            assertTrue(file.getParentFile().isDirectory() || file.getParentFile().mkdirs());
+            try (FileOutputStream out = new FileOutputStream(file))
+            {
+                assertTrue(d.bitmap.compress(Bitmap.CompressFormat.PNG, 100, out));
+            }
+        }
+        return d.bitmap;
+    }
+
+    private static String cancelWord(final String folder)
+    {
+        final Matcher matcher = STRING.matcher(BubbleTokens.read("src/main/res/" + folder + "/strings.xml"));
+        while (matcher.find())
+        {
+            if (matcher.group(1).equals("cancel"))
+            {
+                return matcher.group(2);
+            }
+        }
+        throw new AssertionError("cancel in " + folder);
+    }
+
+    private static float pill(final Drawing d, final String label, @Nullable final Integer colour, final boolean ringed,
+                              final float start, final int[] page)
+    {
+        final float dp = Drawing.DP;
+        final float w = d.width(label, 13, d.face) + 42 * dp;
+        final float top = d.y + 8 * dp;
+        d.box(start + 4 * dp, top, w, 32 * dp, 16 * dp, page[KqDerive.index("sunken")]);
+        if (colour != null)
+        {
+            d.box(start + 12 * dp, top + 8 * dp, 16 * dp, 16 * dp, 8 * dp, colour);
+        }
+        else
+        {
+            d.text("+", start + 14 * dp, top + 22 * dp, 16, page[KqDerive.index("ink")], d.latin);
+        }
+        d.text(label, start + 34 * dp, top + 21 * dp, 13, page[KqDerive.index("ink")], d.face);
+        if (ringed)
+        {
+            d.ring(start + 4 * dp, top, w, 32 * dp, 16 * dp);
+        }
+        return start + w + 16 * dp;
+    }
+
+    private static String groupKey(final String seed)
+    {
+        switch (seed)
+        {
+            case KqDerive.SEED_ACCENT:
+                return "air_colours_accent";
+            case KqDerive.SEED_OWN:
+                return "air_colours_own";
+            case KqDerive.SEED_OTHER:
+                return "air_colours_other";
+            default:
+                return "air_colours_ground";
+        }
+    }
+
+    private static String wordKey(final KqDerive.Warning warning)
+    {
+        final String resource = BubbleTokens.name(R.string.class, AirColours.words(warning));
+        assertNotNull(resource);
+        return resource;
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void the_screen_in_english_and_arabic_light_and_dark_at_a_warning() throws Exception
+    {
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"sand\"}");
+        int drawn = 0;
+        for (final boolean night : new boolean[]{false, true})
+        {
+            final AirColours colours = AirColours.open(night);
+            // An accent near the focus on both sides (one line), an own bubble unreadable on the light side (a line
+            // that names its side); the ground a swatch of both sides.
+            colours.editDark(false);
+            colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+            colours.pickOther(KqDerive.SEED_OWN, KqDerive.parse("#777777"));
+            colours.editDark(true);
+            colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+            colours.editDark(night);
+            colours.pickSwatch(KqDerive.SEED_GROUND, 7);
+            final AirColours.Job job = colours.job();
+            assertNotNull(job);
+            job.run();
+            assertTrue(colours.take(job));
+            assertTrue("Apply waits", colours.applyWaits());
+            final List<AirColours.Line> lines = colours.lines();
+            assertTrue(lines.toString(), lines.size() >= 2);
+            boolean both = false;
+            for (final AirColours.Line line : lines)
+            {
+                both |= line.both();
+            }
+            assertTrue("the accent's warning is one line for both sides: " + lines, both);
+            for (final String folder : new String[]{"values", "values-ar"})
+            {
+                final Bitmap picture = drawScreen(colours, folder, night,
+                                                  (folder.equals("values") ? "en" : "ar") + "-"
+                                                  + (night ? "dark" : "light"));
+                // The preview stands on the ground chosen, the swatch 7 of Chat background on the side edited.
+                final int ground = KqDerive.swatches(KqDerive.SEED_GROUND)[7][night ? 1 : 0];
+                assertEquals(folder + night, ground, picture.getPixel((int) (20 * Drawing.DP),
+                                                                     (int) (60 * Drawing.DP + 6 * Drawing.DP)));
+                drawn++;
+            }
+        }
+        assertEquals(4, drawn);
+    }
+}

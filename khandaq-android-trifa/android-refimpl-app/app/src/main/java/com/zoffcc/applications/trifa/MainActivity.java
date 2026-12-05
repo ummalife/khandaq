@@ -4807,6 +4807,40 @@ public class MainActivity extends KqActivity
     public static native int khandaq_ed25519_sign(byte[] message, int messageLength, byte[] secretKey,
                                                   byte[] signatureOut);
 
+    /**
+     * KHANDAQ (task 18, A1): Argon2id v1.3 of libsodium, for the lock vault ({@link LockCrypto} wraps it).
+     *
+     * @param password       the normalized PIN or password; copied into native memory that is wiped once used
+     * @param passwordLength how many of its bytes are significant; must not exceed the array
+     * @param salt           16 bytes
+     * @param passes         Argon2id t, at least 1
+     * @param memoryKib      Argon2id m in KiB, 8 to 1048576
+     * @param out            16 to 64 bytes, filled on success and zeroed on failure
+     * @return 0 on success, -1 on a malformed argument or when the memory cannot be had
+     */
+    public static native int khandaq_argon2id(byte[] password, int passwordLength, byte[] salt, int passes, int memoryKib,
+                                              byte[] out);
+
+    /**
+     * KHANDAQ (task 18, A1): XChaCha20-Poly1305 (IETF) of libsodium, sealing.
+     *
+     * @param key        32 bytes
+     * @param nonce      24 bytes
+     * @param sealedOut  plainLength + 16 bytes: the ciphertext and its tag; zeroed on failure
+     * @return 0 on success, -1 on a malformed argument
+     */
+    public static native int khandaq_xchacha_seal(byte[] key, byte[] nonce, byte[] plain, int plainLength,
+                                                  byte[] associated, int associatedLength, byte[] sealedOut);
+
+    /**
+     * KHANDAQ (task 18, A1): XChaCha20-Poly1305 (IETF) of libsodium, opening.
+     *
+     * @param plainOut sealedLength - 16 bytes; zeroed when the tag does not hold
+     * @return 0 when the tag holds, -1 when it does not or an argument is malformed
+     */
+    public static native int khandaq_xchacha_open(byte[] key, byte[] nonce, byte[] sealed, int sealedLength,
+                                                  byte[] associated, int associatedLength, byte[] plainOut);
+
     public static native String get_my_toxid();
 
     public static native String tox_get_all_tcp_relays();

@@ -4829,6 +4829,240 @@ Java_com_zoffcc_applications_trifa_MainActivity_khandaq_1ed25519_1sign(JNIEnv *e
     return (jint)((res == 0) ? 0 : -1);
 }
 
+/*
+ * KHANDAQ (task 18, A1; docs/DESIGN-spaces.md 5.2, 5.4, F4): the two primitives of the lock vault, from the
+ * libsodium 1.0.18 already linked into this library (deps.sh pins it), reachable from Java and nothing more: no
+ * vault, no key handling, no storage. The vault is built in Java and checked against the shared vectors
+ * (tools/spaces/spaces_vectors.json), as the desktop's is.
+ *
+ * Every bridge fails CLOSED: a malformed argument gives -1 and an output buffer of zeros, never part of a result.
+ */
+
+/** The largest Argon2id memory a caller may ask for, in KiB: 1 GiB, so that KiB * 1024 fits a 32-bit size_t. */
+#define KHANDAQ_ARGON2ID_MAX_KIB (1024 * 1024)
+
+/*
+ * libsodium is usable only after sodium_init: sodium_malloc aborts the process without it (its page size is not
+ * known yet). toxcore calls it only once a Tox starts, and the lock comes before that, so each bridge calls it first.
+ * It is safe to call again, and from any thread; it fails only when the system gives no randomness.
+ */
+static int khandaq_sodium_ready(void)
+{
+    return sodium_init() >= 0;
+}
+
+/*
+ * X = Argon2id v1.3 (password, salt, t passes, m KiB, p = 1), out.length bytes. The password is copied into memory
+ * of libsodium's own, wiped and freed once used, so no copy of it outlives the call here; the caller wipes its array.
+ * It takes as long as the parameters say (about half a second at 64 MiB and 3 passes): never on the main thread.
+ *
+ * @return 0 on success; -1 on a malformed argument, a salt that is not 16 bytes, out of 16 to 64 bytes, passes
+ *         below 1, memory below 8 KiB or above KHANDAQ_ARGON2ID_MAX_KIB, or when libsodium cannot allocate it.
+ */
+JNIEXPORT jint JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_khandaq_1argon2id(JNIEnv *env, jobject thiz,
+        jbyteArray password, jint password_length, jbyteArray salt, jint passes, jint memory_kib, jbyteArray out)
+{
+    TRACE_LOGGER();
+
+    if(!khandaq_sodium_ready())
+    {
+        return (jint) - 1;
+    }
+
+    if((password == NULL) || (salt == NULL) || (out == NULL) || (password_length < 0) || (passes < 1)
+            || (memory_kib < 8) || (memory_kib > KHANDAQ_ARGON2ID_MAX_KIB))
+    {
+        return (jint) - 1;
+    }
+
+    const jsize password_capacity = (*env)->GetArrayLength(env, password);
+    const jsize salt_length = (*env)->GetArrayLength(env, salt);
+    const jsize out_length = (*env)->GetArrayLength(env, out);
+
+    if((password_capacity < password_length) || (salt_length != (jsize)crypto_pwhash_argon2id_SALTBYTES)
+            || (out_length < 16) || (out_length > 64))
+    {
+        return (jint) - 1;
+    }
+
+    /* One byte more than the password, so that an empty password still gets a buffer of its own. */
+    unsigned char *typed = (unsigned char *)sodium_malloc((size_t)password_length + 1);
+    jbyte *salt2 = (*env)->GetByteArrayElements(env, salt, 0);
+    jbyte *out2 = (*env)->GetByteArrayElements(env, out, 0);
+    int res = -1;
+
+    if((typed != NULL) && (salt2 != NULL) && (out2 != NULL))
+    {
+        (*env)->GetByteArrayRegion(env, password, 0, password_length, (jbyte *)typed);
+        res = crypto_pwhash((unsigned char *)out2, (unsigned long long)out_length, (const char *)typed,
+                            (unsigned long long)password_length, (const unsigned char *)salt2,
+                            (unsigned long long)passes, (size_t)memory_kib * 1024u, crypto_pwhash_ALG_ARGON2ID13);
+    }
+
+    if((res != 0) && (out2 != NULL))
+    {
+        sodium_memzero(out2, (size_t)out_length);
+    }
+
+    /* sodium_free wipes the copy of the password before it gives the memory back. */
+    if(typed != NULL) { sodium_free(typed); }
+
+    if(out2 != NULL) { (*env)->ReleaseByteArrayElements(env, out, out2, 0); }
+
+    if(salt2 != NULL) { (*env)->ReleaseByteArrayElements(env, salt, salt2, JNI_ABORT); }
+
+    return (jint)((res == 0) ? 0 : -1);
+}
+
+/*
+ * XChaCha20-Poly1305 (IETF): plain, with associated data bound to it, sealed under a 32-byte key and a 24-byte nonce;
+ * sealed_out takes the ciphertext and its 16-byte tag, plain_length + 16 bytes.
+ *
+ * @return 0 on success, -1 on any malformed argument.
+ */
+JNIEXPORT jint JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_khandaq_1xchacha_1seal(JNIEnv *env, jobject thiz,
+        jbyteArray key, jbyteArray nonce, jbyteArray plain, jint plain_length, jbyteArray associated,
+        jint associated_length, jbyteArray sealed_out)
+{
+    TRACE_LOGGER();
+
+    if(!khandaq_sodium_ready())
+    {
+        return (jint) - 1;
+    }
+
+    if((key == NULL) || (nonce == NULL) || (plain == NULL) || (associated == NULL) || (sealed_out == NULL)
+            || (plain_length < 0) || (associated_length < 0))
+    {
+        return (jint) - 1;
+    }
+
+    const jsize key_length = (*env)->GetArrayLength(env, key);
+    const jsize nonce_length = (*env)->GetArrayLength(env, nonce);
+    const jsize plain_capacity = (*env)->GetArrayLength(env, plain);
+    const jsize associated_capacity = (*env)->GetArrayLength(env, associated);
+    const jsize sealed_length = (*env)->GetArrayLength(env, sealed_out);
+
+    if((key_length != (jsize)crypto_aead_xchacha20poly1305_ietf_KEYBYTES)
+            || (nonce_length != (jsize)crypto_aead_xchacha20poly1305_ietf_NPUBBYTES) || (plain_capacity < plain_length)
+            || (associated_capacity < associated_length)
+            || ((long long)sealed_length != (long long)plain_length + crypto_aead_xchacha20poly1305_ietf_ABYTES))
+    {
+        return (jint) - 1;
+    }
+
+    jbyte *key2 = (*env)->GetByteArrayElements(env, key, 0);
+    jbyte *nonce2 = (*env)->GetByteArrayElements(env, nonce, 0);
+    jbyte *plain2 = (*env)->GetByteArrayElements(env, plain, 0);
+    jbyte *associated2 = (*env)->GetByteArrayElements(env, associated, 0);
+    jbyte *sealed2 = (*env)->GetByteArrayElements(env, sealed_out, 0);
+    int res = -1;
+    unsigned long long produced_length = 0;
+
+    if((key2 != NULL) && (nonce2 != NULL) && (plain2 != NULL) && (associated2 != NULL) && (sealed2 != NULL))
+    {
+        res = crypto_aead_xchacha20poly1305_ietf_encrypt((unsigned char *)sealed2, &produced_length,
+                (const unsigned char *)plain2, (unsigned long long)plain_length,
+                (const unsigned char *)associated2, (unsigned long long)associated_length, NULL,
+                (const unsigned char *)nonce2, (const unsigned char *)key2);
+    }
+
+    if(((res != 0) || (produced_length != (unsigned long long)sealed_length)) && (sealed2 != NULL))
+    {
+        res = -1;
+        sodium_memzero(sealed2, (size_t)sealed_length);
+    }
+
+    /* sealed: copy back. key, nonce, plain, associated: inputs, nothing to write back. */
+    if(sealed2 != NULL) { (*env)->ReleaseByteArrayElements(env, sealed_out, sealed2, 0); }
+
+    if(associated2 != NULL) { (*env)->ReleaseByteArrayElements(env, associated, associated2, JNI_ABORT); }
+
+    if(plain2 != NULL) { (*env)->ReleaseByteArrayElements(env, plain, plain2, JNI_ABORT); }
+
+    if(nonce2 != NULL) { (*env)->ReleaseByteArrayElements(env, nonce, nonce2, JNI_ABORT); }
+
+    if(key2 != NULL) { (*env)->ReleaseByteArrayElements(env, key, key2, JNI_ABORT); }
+
+    return (jint)((res == 0) ? 0 : -1);
+}
+
+/*
+ * The reverse: sealed (ciphertext and tag) opened under the key, the nonce and the associated data; plain_out takes
+ * sealed_length - 16 bytes. A tag that does not hold leaves plain_out zero.
+ *
+ * @return 0 when the tag holds, -1 when it does not or an argument is malformed.
+ */
+JNIEXPORT jint JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_khandaq_1xchacha_1open(JNIEnv *env, jobject thiz,
+        jbyteArray key, jbyteArray nonce, jbyteArray sealed, jint sealed_length, jbyteArray associated,
+        jint associated_length, jbyteArray plain_out)
+{
+    TRACE_LOGGER();
+
+    if(!khandaq_sodium_ready())
+    {
+        return (jint) - 1;
+    }
+
+    if((key == NULL) || (nonce == NULL) || (sealed == NULL) || (associated == NULL) || (plain_out == NULL)
+            || (sealed_length < (jint)crypto_aead_xchacha20poly1305_ietf_ABYTES) || (associated_length < 0))
+    {
+        return (jint) - 1;
+    }
+
+    const jsize key_length = (*env)->GetArrayLength(env, key);
+    const jsize nonce_length = (*env)->GetArrayLength(env, nonce);
+    const jsize sealed_capacity = (*env)->GetArrayLength(env, sealed);
+    const jsize associated_capacity = (*env)->GetArrayLength(env, associated);
+    const jsize plain_length = (*env)->GetArrayLength(env, plain_out);
+
+    if((key_length != (jsize)crypto_aead_xchacha20poly1305_ietf_KEYBYTES)
+            || (nonce_length != (jsize)crypto_aead_xchacha20poly1305_ietf_NPUBBYTES) || (sealed_capacity < sealed_length)
+            || (associated_capacity < associated_length)
+            || ((long long)plain_length != (long long)sealed_length - crypto_aead_xchacha20poly1305_ietf_ABYTES))
+    {
+        return (jint) - 1;
+    }
+
+    jbyte *key2 = (*env)->GetByteArrayElements(env, key, 0);
+    jbyte *nonce2 = (*env)->GetByteArrayElements(env, nonce, 0);
+    jbyte *sealed2 = (*env)->GetByteArrayElements(env, sealed, 0);
+    jbyte *associated2 = (*env)->GetByteArrayElements(env, associated, 0);
+    jbyte *plain2 = (*env)->GetByteArrayElements(env, plain_out, 0);
+    int res = -1;
+    unsigned long long opened_length = 0;
+
+    if((key2 != NULL) && (nonce2 != NULL) && (sealed2 != NULL) && (associated2 != NULL) && (plain2 != NULL))
+    {
+        res = crypto_aead_xchacha20poly1305_ietf_decrypt((unsigned char *)plain2, &opened_length, NULL,
+                (const unsigned char *)sealed2, (unsigned long long)sealed_length,
+                (const unsigned char *)associated2, (unsigned long long)associated_length,
+                (const unsigned char *)nonce2, (const unsigned char *)key2);
+    }
+
+    if(((res != 0) || (opened_length != (unsigned long long)plain_length)) && (plain2 != NULL))
+    {
+        res = -1;
+        sodium_memzero(plain2, (size_t)plain_length);
+    }
+
+    /* plain: copy back (zeros when the tag did not hold). The rest: inputs. */
+    if(plain2 != NULL) { (*env)->ReleaseByteArrayElements(env, plain_out, plain2, 0); }
+
+    if(associated2 != NULL) { (*env)->ReleaseByteArrayElements(env, associated, associated2, JNI_ABORT); }
+
+    if(sealed2 != NULL) { (*env)->ReleaseByteArrayElements(env, sealed, sealed2, JNI_ABORT); }
+
+    if(nonce2 != NULL) { (*env)->ReleaseByteArrayElements(env, nonce, nonce2, JNI_ABORT); }
+
+    if(key2 != NULL) { (*env)->ReleaseByteArrayElements(env, key, key2, JNI_ABORT); }
+
+    return (jint)((res == 0) ? 0 : -1);
+}
+
 JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1add(JNIEnv *env, jobject thiz, jobject toxid_str,
         jobject message)

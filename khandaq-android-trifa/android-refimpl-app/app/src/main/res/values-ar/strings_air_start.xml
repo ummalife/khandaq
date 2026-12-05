@@ -36,6 +36,7 @@
     <string name="air_signin_enter_password">أدخل كلمة المرور أولًا.</string>
     <string name="air_signin_no_password">يُفتح هذا الملف الشخصي دون كلمة مرور، على هذا الهاتف فقط.</string>
     <string name="air_signin_profile_fallback">الملف الشخصي على هذا الجهاز</string>
+    <string name="air_signin_window_title" formatted="true">%1$s. %2$s</string>
     <string name="air_signin_forgot">نسيت كلمة المرور؟</string>
     <string name="air_signin_forgot_title">لا يمكن استعادة كلمة المرور</string>
     <string name="air_signin_forgot_message">لا توجد خوادم، ولا يعرف كلمة المرور سواك. يحصل الملف الشخصي الجديد على معرّف جديد ويحلّ محلّ هذا الملف: يُحذف هذا الملف الشخصي وجهات اتصاله وسجلّه من الهاتف.</string>

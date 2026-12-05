@@ -858,7 +858,8 @@ Settings::AppearanceInForce Settings::appearanceInForce() const
                              appearance.theme(false).base,
                              appearance.black(),
                              custom,
-                             custom ? appearance.colours() : AppearanceDocument::Colours()};
+                             custom ? appearance.colours() : AppearanceDocument::Colours(),
+                             appearance.background()};
 }
 
 void Settings::announceAppearance(const AppearanceInForce& before)
@@ -876,6 +877,9 @@ void Settings::announceAppearance(const AppearanceInForce& before)
     if (now.base != before.base || now.black != before.black || now.custom != before.custom
         || now.colours != before.colours) {
         emit appearancePaletteChanged();
+    }
+    if (now.wallpaper != before.wallpaper) {
+        emit chatWallpaperChanged();
     }
 }
 
@@ -1962,6 +1966,28 @@ void Settings::applyAppearanceColours(const AppearanceDocument::Colours& colours
         appearance.setColours(colours);
     }
     announceAppearance(before);
+}
+
+Air::Wallpaper::Entry Settings::getChatWallpaper() const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.background();
+}
+
+void Settings::setChatWallpaper(const Air::Wallpaper::Entry& wallpaper)
+{
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        appearance.setBackground(wallpaper);
+    }
+    announceAppearance(before);
+}
+
+QByteArray Settings::getAppearanceDocument() const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.toJson();
 }
 
 void Settings::restoreDefaultAppearance()

@@ -4980,6 +4980,76 @@
         <translation>Отметки на этом цвете плохо видны</translation>
     </message>
     <message>
+        <source>Chat wallpaper</source>
+        <comment>Settings, Appearance: the row under Your colours, and the title of its page</comment>
+        <translation>Обои чата</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient down the view</comment>
+        <translation>Градиент</translation>
+    </message>
+    <message>
+        <source>Radial</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient from the top middle</comment>
+        <translation>Радиальный</translation>
+    </message>
+    <message>
+        <source>Solid colour</source>
+        <comment>Settings, Chat wallpaper: the value of the row for a colour of its own</comment>
+        <translation>Сплошной цвет</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>Насыщенность</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>Масштаб</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern and a gradient</comment>
+        <translation>Яркость</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out</source>
+        <comment>Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value</comment>
+        <translation>%1: %2, чтобы сообщения не сливались с фоном</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the light theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
+        <translation>%1: %2, чтобы сообщения не сливались с фоном в светлой теме</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the dark theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
+        <translation>%1: %2, чтобы сообщения не сливались с фоном в тёмной теме</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the light theme</source>
+        <comment>Settings, Chat wallpaper: warning of the light side</comment>
+        <translation>Сообщения сливаются с фоном в светлой теме</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the dark theme</source>
+        <comment>Settings, Chat wallpaper: warning of the dark side</comment>
+        <translation>Сообщения сливаются с фоном в тёмной теме</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>Settings, Chat wallpaper: button of what the fit moved, the person&apos;s values back</comment>
+        <translation>Вернуть</translation>
+    </message>
+    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>Открывать Khandaq при входе в систему</translation>

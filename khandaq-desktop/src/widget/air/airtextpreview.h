@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/model/air/airderive.h"
+#include "src/widget/air/airwallpaperlayer.h"
 #include "src/widget/style.h"
 
 #include <QGraphicsView>
@@ -59,11 +60,20 @@ public:
      * colours of Your colours; none for the palette in force. The palette must live while it is drawn.
      */
     void drawIn(const Air::Derive::Palette* drawn);
+    /**
+     * KHANDAQ (task 16, stage 3): the conversation over a wallpaper, the one being chosen in Chat
+     * wallpaper; none for chat-ground. Drawn in the coordinates of the view, never mirrored.
+     */
+    void drawOver(const AirWallpaper::Look& look);
+    void drawOverNothing();
+    /** The wallpaper drawn under the conversation, when there is one. */
+    const AirWallpaper::Look* wallpaper() const;
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void showEvent(QShowEvent* event) override;
+    void drawBackground(QPainter* painter, const QRectF& rect) override;
 
 private:
     void layOut();
@@ -79,4 +89,6 @@ private:
     const Air::Derive::Palette* colours = nullptr;
     /** The entries are of settings or colours that changed while the view was not shown. */
     bool stale = false;
+    bool overWallpaper = false;
+    AirWallpaper::Look under;
 };

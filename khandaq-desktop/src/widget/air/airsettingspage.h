@@ -33,6 +33,7 @@
 #include <vector>
 
 class AirColoursPage;
+class AirWallpaperPage;
 class AirLocal;
 class AirSource;
 class AirSwitch;
@@ -123,6 +124,8 @@ public:
     void setNode(AirSource* source, std::function<void()> reconnect);
     /** KHANDAQ (task 16, stage 2b, part 3): the page of Your colours, in the stack beside the sections. */
     AirColoursPage* yourColours() const;
+    /** KHANDAQ (task 16, stage 3): the page of Chat wallpaper, in the stack beside the sections. */
+    AirWallpaperPage* chatWallpaper() const;
 
     /**
      * KHANDAQ (task 19C, G-20): how Report a problem hands its mail over, true when an app took
@@ -226,6 +229,12 @@ private:
      */
     void openColours();
     void closeColours();
+    /**
+     * KHANDAQ (task 16, stage 3): Chat wallpaper, a page in place of Appearance (design/DESIGN.md,
+     * "Chat backgrounds"); Back comes back to Appearance and writes nothing.
+     */
+    void openWallpaper();
+    void closeWallpaper();
     /** Language, a row of the list of sections after Appearance that opens its menu. */
     void addLanguageEntry();
     void buildNotifications();
@@ -339,4 +348,6 @@ private:
     QWidget* previewRoom = nullptr;
     /** Your colours, in the stack beside the sections. */
     AirColoursPage* coloursPage = nullptr;
+    /** Chat wallpaper, in the stack beside the sections. */
+    AirWallpaperPage* wallpaperPage = nullptr;
 };

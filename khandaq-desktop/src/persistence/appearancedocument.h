@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/model/air/airtypescale.h"
+#include "src/model/air/airwallpaper.h"
 
 #include <QByteArray>
 #include <QJsonObject>
@@ -163,6 +164,21 @@ public:
      * and its sides hold that is no seed stays as a newer version wrote it.
      */
     void setColours(const Colours& colours);
+    /**
+     * KHANDAQ (task 16, stage 3): the wallpaper of every chat, `background` of the document, read
+     * as derive.read_background reads it (design/DESIGN.md, "Chat backgrounds").
+     */
+    Air::Wallpaper::Entry background() const;
+    /**
+     * Apply in Chat wallpaper: `background` with the fields of its kind only, when it reads differently; the known
+     * fields of another kind go, the keys of the entry this version does not know stay.
+     */
+    void setBackground(const Air::Wallpaper::Entry& background);
+    /**
+     * The wallpaper under a chat (derive.resolve_background): its own entry in `chats` (its key in any case), else
+     * `background`. Part 1 of stage 3 draws `background` alone; a chat's own is part 2's.
+     */
+    Air::Wallpaper::Resolved resolveBackground(const QString& chatKey) const;
     /**
      * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document, as
      * a new profile starts with, holding every key at the top of this one that this version does

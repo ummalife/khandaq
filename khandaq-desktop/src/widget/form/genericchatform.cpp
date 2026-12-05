@@ -72,6 +72,7 @@
 #include <QFutureWatcher>
 #include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QPainter>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QStringBuilder>
@@ -234,6 +235,11 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
                                 messageBoxManager, this, chatWidgetKind(chat));
     searchForm->hide();
     dateInfo->setVisible(false);
+    // KHANDAQ (task 16, stage 3): the plate of the day stands on the wallpaper of the log under it.
+    chatWidget->setWallpaperPlate(dateInfo);
+    dateInfo->setGround([this](QPainter& painter, const QRect& rect) {
+        chatWidget->paintWallpaper(painter, dateInfo, rect);
+    });
 
     // settings
     connect(&settings, &Settings::emojiFontPointSizeChanged, chatWidget, &ChatWidget::forceRelayout);

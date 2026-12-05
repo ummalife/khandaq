@@ -33,6 +33,7 @@
 
 #include <QDateTime>
 #include <QGraphicsScene>
+#include <QPainter>
 #include <QResizeEvent>
 #include <QtMath>
 
@@ -105,6 +106,39 @@ void AirTextPreview::drawIn(const Air::Derive::Palette* drawn)
     colours = drawn;
     refill();
     viewport()->update();
+}
+
+void AirTextPreview::drawOver(const AirWallpaper::Look& look)
+{
+    overWallpaper = true;
+    under = look;
+    viewport()->update();
+}
+
+void AirTextPreview::drawOverNothing()
+{
+    overWallpaper = false;
+    viewport()->update();
+}
+
+const AirWallpaper::Look* AirTextPreview::wallpaper() const
+{
+    return overWallpaper ? &under : nullptr;
+}
+
+void AirTextPreview::drawBackground(QPainter* painter, const QRectF& rect)
+{
+    if (!overWallpaper) {
+        QGraphicsView::drawBackground(painter, rect);
+        return;
+    }
+    // The view is the wallpaper's area: its top left corner is where the first tile starts.
+    const QRect exposed =
+        mapFromScene(rect).boundingRect().adjusted(-1, -1, 1, 1) & viewport()->rect();
+    painter->save();
+    painter->resetTransform();
+    AirWallpaper::paint(*painter, exposed, viewport()->rect(), under, viewport()->devicePixelRatioF());
+    painter->restore();
 }
 
 void AirTextPreview::paintEvent(QPaintEvent* event)

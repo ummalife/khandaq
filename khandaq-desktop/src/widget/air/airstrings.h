@@ -1191,6 +1191,21 @@ enum class Text
     ColoursLikePrivateColour,
     ColoursLikeFocus,
     ColoursMarks,
+    /** KHANDAQ (task 16, stage 3): Chat wallpaper (design/DESIGN.md, "Chat backgrounds"). */
+    SettingsChatWallpaper,
+    WallpaperNone,
+    WallpaperGradient,
+    WallpaperRadial,
+    WallpaperSolid,
+    WallpaperIntensity,
+    WallpaperScale,
+    WallpaperBrightness,
+    WallpaperMoved,
+    WallpaperMovedLight,
+    WallpaperMovedDark,
+    WallpaperBlendsLight,
+    WallpaperBlendsDark,
+    WallpaperSetBack,
     SettingsAutorun,
     SettingsTray,
     SettingsTrayIcon,
@@ -1393,6 +1408,12 @@ QString text(Text id);
  */
 QString themeName(AirTokens::Theme theme);
 QString themeName(AirTokens::Theme theme, const QLocale& locale);
+/**
+ * KHANDAQ (task 16, stage 3): the name of a pattern of the chat wallpapers in the language of locale, or of the
+ * app (tokens.json `backgrounds.names`, written into airtokens.h); in English for a language without names.
+ */
+QString patternName(AirTokens::Backgrounds::Pattern pattern);
+QString patternName(AirTokens::Backgrounds::Pattern pattern, const QLocale& locale);
 /**
  * A text with a number in it (%n), in the plural form the language gives that number, and the
  * number in the digits of the app's language.

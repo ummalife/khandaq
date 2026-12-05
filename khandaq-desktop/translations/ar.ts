@@ -5044,6 +5044,76 @@
         <translation>يصعب رؤية العلامات على هذا اللون</translation>
     </message>
     <message>
+        <source>Chat wallpaper</source>
+        <comment>Settings, Appearance: the row under Your colours, and the title of its page</comment>
+        <translation>خلفية الدردشة</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
+        <translation>بلا</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient down the view</comment>
+        <translation>تدرّج</translation>
+    </message>
+    <message>
+        <source>Radial</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient from the top middle</comment>
+        <translation>شعاعي</translation>
+    </message>
+    <message>
+        <source>Solid colour</source>
+        <comment>Settings, Chat wallpaper: the value of the row for a colour of its own</comment>
+        <translation>لون واحد</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>الكثافة</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>الحجم</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern and a gradient</comment>
+        <translation>السطوع</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out</source>
+        <comment>Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value</comment>
+        <translation>تغيّر %1 إلى %2 لتبقى الرسائل واضحة</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the light theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
+        <translation>تغيّر %1 إلى %2 لتبقى الرسائل واضحة في السمة الفاتحة</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the dark theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
+        <translation>تغيّر %1 إلى %2 لتبقى الرسائل واضحة في السمة الداكنة</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the light theme</source>
+        <comment>Settings, Chat wallpaper: warning of the light side</comment>
+        <translation>تختلط الرسائل بالخلفية في السمة الفاتحة</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the dark theme</source>
+        <comment>Settings, Chat wallpaper: warning of the dark side</comment>
+        <translation>تختلط الرسائل بالخلفية في السمة الداكنة</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>Settings, Chat wallpaper: button of what the fit moved, the person&apos;s values back</comment>
+        <translation>إرجاع</translation>
+    </message>
+    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>فتح Khandaq عند تسجيل الدخول إلى الحاسوب</translation>

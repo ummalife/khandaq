@@ -43,6 +43,7 @@
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airresume.h"
 #include "src/model/ichatlog.h"
+#include "src/widget/air/airwallpaperlayer.h"
 
 class AirAlbumGrid;
 class ChatBadgeBook;
@@ -431,6 +432,15 @@ public:
      * (memberNameClicked); false when that name opens none.
      */
     bool openSystemName(const ChatLine::Ptr& line, int index);
+    /**
+     * KHANDAQ (task 16, stage 3): the plate of the day that stands over the log shares its wallpaper: one area from
+     * the plate's top to the log's foot, so nothing moves when the plate shows or goes.
+     */
+    void setWallpaperPlate(QWidget* plate);
+    /** Paints the part rect of widget (the viewport, or the plate of the day) of the wallpaper under the log. */
+    void paintWallpaper(QPainter& painter, const QWidget* widget, const QRect& rect) const;
+    /** What the log stands on: the wallpaper of every chat over the palette in force. */
+    const AirWallpaper::Look& wallpaper() const;
 
 signals:
     void selectionChanged();
@@ -528,6 +538,8 @@ protected:
     void wheelEvent(QWheelEvent *event) final;
     /** The focus ring round the messages while Tab has brought the focus here. */
     void drawForeground(QPainter* painter, const QRectF& rect) final;
+    /** KHANDAQ (task 16, stage 3): the wallpaper, in the coordinates of the viewport, never of the lines. */
+    void drawBackground(QPainter* painter, const QRectF& rect) final;
 
     void updateMultiSelectionRect();
     void updateTypingNotification();
@@ -849,6 +861,11 @@ private:
     void markAbsence(qint64 nowMs);
 
 private:
+    /** The wallpaper of every chat over the palette in force, found again as either changes. */
+    void followWallpaper();
+    /** The area the wallpaper stands on, in global coordinates: the log, and over it the plate while it shows. */
+    QRect wallpaperArea() const;
+
     enum class SelectionMode
     {
         None,
@@ -863,6 +880,8 @@ private:
         Down,
     };
 
+    AirWallpaper::Look wallpaperLook;
+    QPointer<QWidget> wallpaperPlate;
     QAction* copyAction = nullptr;
     QAction* selectAllAction = nullptr;
     QGraphicsScene* scene = nullptr;

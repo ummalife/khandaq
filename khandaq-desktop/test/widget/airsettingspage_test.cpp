@@ -23,8 +23,8 @@
 
 #include "src/widget/air/airsettingspage.h"
 
-#include "src/core/toxid.h"
 #include "src/chatlog/chatlinecontent.h"
+#include "src/core/toxid.h"
 #include "src/model/air/airderive.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airtypescale.h"
@@ -39,6 +39,7 @@
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtextpreview.h"
 #include "src/widget/air/airthemecards.h"
+#include "src/widget/air/airwallpaperpage.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -53,11 +54,14 @@
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLayout>
 #include <QLocale>
 #include <QMenu>
 #include <QPointer>
+#include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QSysInfo>
@@ -220,10 +224,18 @@ private slots:
     void yourColoursShots();
     void aSwitchToYourColoursTakesWhatAModeSwitchDoes();
     void aHiddenPreviewIsMadeAgainWhenItShows();
+    void chatWallpaperIsARowUnderYourColoursAndAPageOfItsOwn();
+    void aTilePreviewsAndOnlyApplyWritesIt();
+    void theSettingsCarryAcrossTheTiles();
+    void cancelBackLeavingAndHidingWriteNoWallpaper();
+    void theFitSaysWhatMovedAndSetBackKeepsThePersonsValue();
+    void wallpaperShots();
 
 private:
     /** Your colours opened from its row in Appearance, once it stands in place. */
     AirColoursPage* openColours();
+    /** Chat wallpaper opened from its row in Appearance, once it stands in place. */
+    AirWallpaperPage* openWallpaper();
     /** Waits for the slide of a pane coming in to end. */
     void settle(QWidget* pane) const;
     QStringList shownSections() const;
@@ -1132,6 +1144,12 @@ void TestAirSettingsPage::restoreAsksAndPutsTheDefaultsBack()
     AppearanceDocument::Text heavier;
     heavier.heavier = true;
     settings->setMessageText(heavier);
+    // KHANDAQ (task 16, stage 3): and a wallpaper of every chat.
+    Air::Wallpaper::Entry dots;
+    dots.kind = Air::Wallpaper::Kind::Pattern;
+    dots.pattern = Air::Wallpaper::Pattern::Dots;
+    settings->setChatWallpaper(dots);
+    QVERIFY(settings->getAppearanceDocument().contains("background"));
     cardOf(appearance, AirTokens::Theme::Sand)->click();
     QVERIFY(air.isPreviewing());
 
@@ -1163,6 +1181,8 @@ void TestAirSettingsPage::restoreAsksAndPutsTheDefaultsBack()
     QCOMPARE(settings->getThemeMode(), Settings::ThemeMode::System);
     QVERIFY(settings->getCompactLayout());
     QVERIFY(settings->getMessageText() == AppearanceDocument::Text());
+    QCOMPARE(settings->getChatWallpaper().kind, Air::Wallpaper::Kind::None);
+    QVERIFY(!settings->getAppearanceDocument().contains("background"));
     QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
     QVERIFY(!air.paletteBlack());
     QVERIFY(cardOf(appearance, AirTokens::Theme::Air)->isMarked());
@@ -1878,6 +1898,454 @@ void TestAirSettingsPage::aHiddenPreviewIsMadeAgainWhenItShows()
     QVERIFY(colours->editsDark());
     QCOMPARE(preview->backgroundBrush().color().rgba(),
              colours->previewPalette()[static_cast<size_t>(AirTokens::Color::ChatGround)]);
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+// ---- Chat wallpaper (task 16, stage 3) ----
+
+namespace {
+namespace Wallpaper = Air::Wallpaper;
+
+QSlider* sliderOf(QWidget* holder, const char* name)
+{
+    return holder->findChild<QSlider*>(QLatin1String(name));
+}
+
+QString valueOf(QWidget* holder, const char* name)
+{
+    const QLabel* const label =
+        holder->findChild<QLabel*>(QLatin1String(name) + QStringLiteral("Value"));
+    return label ? label->text() : QString();
+}
+
+/** `background` of the document as stored. */
+QJsonObject storedBackground(const Settings& settings)
+{
+    return QJsonDocument::fromJson(settings.getAppearanceDocument())
+        .object()
+        .value(QStringLiteral("background"))
+        .toObject();
+}
+
+Wallpaper::Entry patternOf(Wallpaper::Pattern pattern, double intensity)
+{
+    Wallpaper::Entry entry;
+    entry.kind = Wallpaper::Kind::Pattern;
+    entry.pattern = pattern;
+    entry.intensity = intensity;
+    return entry;
+}
+
+const AirWallpaper::Look* previewedOf(QWidget* holder)
+{
+    const auto* const preview =
+        holder->findChild<AirTextPreview*>(QStringLiteral("wallpaperPreview"));
+    return preview ? preview->wallpaper() : nullptr;
+}
+} // namespace
+
+AirWallpaperPage* TestAirSettingsPage::openWallpaper()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    auto* const row =
+        appearance
+            ? appearance->findChild<QAbstractButton*>(QStringLiteral("settingsChatWallpaper"))
+            : nullptr;
+    if (!row) {
+        return nullptr;
+    }
+    row->click();
+    QCoreApplication::processEvents();
+    settle(page->chatWallpaper());
+    return page->chatWallpaper();
+}
+
+/**
+ * Chat wallpaper is a row of Appearance under Your colours, its value the wallpaper of every chat; it opens a page
+ * in place of Appearance: Back, the preview, the tiles in their order, None chosen, no bar.
+ */
+void TestAirSettingsPage::chatWallpaperIsARowUnderYourColoursAndAPageOfItsOwn()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    auto* const row =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsChatWallpaper"));
+    QVERIFY(row);
+    QCOMPARE(row->text(), QStringLiteral("Chat wallpaper"));
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("None"));
+    const auto* const colours =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsYourColours"));
+    const auto* const preview =
+        appearance->findChild<QWidget*>(QStringLiteral("settingsTextPreview"));
+    QVERIFY(colours && preview);
+    const int rowAt = row->mapTo(appearance, QPoint()).y();
+    QVERIFY(rowAt > colours->mapTo(appearance, QPoint()).y());
+    QVERIFY(rowAt < preview->mapTo(appearance, QPoint()).y());
+
+    // Its value: the wallpaper of every chat; a solid colour a newer version wrote, and a photo drawn as none.
+    const std::pair<Wallpaper::Entry, QString> values[] = {
+        {patternOf(Wallpaper::Pattern::Khatam, 0.5), QStringLiteral("Khatam")},
+        {patternOf(Wallpaper::Pattern::Brand, 0.5), QStringLiteral("Khandaq")},
+        {Wallpaper::read(QJsonDocument::fromJson(R"({"kind":"gradient"})").object()),
+         QStringLiteral("Gradient")},
+        {Wallpaper::read(QJsonDocument::fromJson(R"({"kind":"gradient","gradient":"radial"})").object()),
+         QStringLiteral("Radial")},
+        {Wallpaper::read(QJsonDocument::fromJson(R"({"kind":"solid","colour":"#2a6fdb"})").object()),
+         QStringLiteral("Solid colour")},
+        {Wallpaper::read(
+             QJsonDocument::fromJson(R"({"kind":"photo","photo":"0123456789abcdef"})").object()),
+         QStringLiteral("None")},
+    };
+    for (const auto& value : values) {
+        settings->setChatWallpaper(value.first);
+        page->refresh();
+        QCOMPARE(row->accessibleDescription(), value.second);
+    }
+    settings->setChatWallpaper(Wallpaper::Entry());
+
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    QVERIFY(wallpaper->isVisible());
+    QVERIFY(!appearance->isVisible());
+    QCOMPARE(page->currentSection(), AirSettingsPage::Section::Appearance);
+    const QStringList ids = {QStringLiteral("none"),      QStringLiteral("gradient"),
+                             QStringLiteral("radial"),    QStringLiteral("khatam"),
+                             QStringLiteral("honeycomb"), QStringLiteral("zellij"),
+                             QStringLiteral("dots"),      QStringLiteral("lines"),
+                             QStringLiteral("arcs"),      QStringLiteral("aurora"),
+                             QStringLiteral("dunes"),     QStringLiteral("brand")};
+    const QStringList names = {QStringLiteral("None"),      QStringLiteral("Gradient"),
+                               QStringLiteral("Radial"),    QStringLiteral("Khatam"),
+                               QStringLiteral("Honeycomb"), QStringLiteral("Zellij"),
+                               QStringLiteral("Dots"),      QStringLiteral("Lines"),
+                               QStringLiteral("Arcs"),      QStringLiteral("Aurora"),
+                               QStringLiteral("Dunes"),     QStringLiteral("Khandaq")};
+    QPoint before(-1, -1);
+    for (int index = 0; index < ids.size(); ++index) {
+        AirWallpaperTile* const tile = wallpaper->tile(ids.at(index));
+        QVERIFY2(tile, qPrintable(ids.at(index)));
+        QCOMPARE(tile->text(), names.at(index));
+        QCOMPARE(tile->isMarked(), index == 0);
+        // In the reading order: along a row, then the next row.
+        const QPoint at = tile->mapTo(wallpaper, QPoint());
+        QVERIFY(at.y() > before.y() || (at.y() == before.y() && at.x() > before.x()));
+        before = at;
+    }
+    QVERIFY(wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperPreview"))
+                ->mapTo(wallpaper, QPoint())
+                .y()
+            < wallpaper->tile(QStringLiteral("none"))->mapTo(wallpaper, QPoint()).y());
+    QVERIFY(!wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(!wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperSettings"))->isVisible());
+    QVERIFY(wallpaper->noticeLines().isEmpty());
+
+    barButton(wallpaper, "wallpaperBack")->click();
+    QVERIFY(appearance->isVisible());
+    QVERIFY(!wallpaper->isVisible());
+    // Arabic.
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(row->text(), QStringLiteral("خلفية الدردشة"));
+    QCOMPARE(wallpaper->tile(QStringLiteral("none"))->text(), QStringLiteral("بلا"));
+    QCOMPARE(wallpaper->tile(QStringLiteral("khatam"))->text(), QStringLiteral("خاتم"));
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("بلا"));
+}
+
+/** A tile previews the wallpaper and writes nothing; Apply writes `background` with the fields of its kind only. */
+void TestAirSettingsPage::aTilePreviewsAndOnlyApplyWritesIt()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    QSignalSpy written(settings.get(), &Settings::chatWallpaperChanged);
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    wallpaper->tile(QStringLiteral("khatam"))->click();
+    QCOMPARE(wallpaper->shown().kind, Wallpaper::Kind::Pattern);
+    QVERIFY(wallpaper->tile(QStringLiteral("khatam"))->isMarked());
+    QVERIFY(!wallpaper->tile(QStringLiteral("none"))->isMarked());
+    const AirWallpaper::Look* const previewed = previewedOf(wallpaper);
+    QVERIFY(previewed);
+    QVERIFY(previewed->entry == wallpaper->shown());
+    QCOMPARE(settings->getChatWallpaper().kind, Wallpaper::Kind::None);
+    QVERIFY(storedBackground(*settings).isEmpty());
+    QCOMPARE(written.count(), 0);
+    QVERIFY(wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    // The settings of a pattern at the defaults, as whole percents.
+    QVERIFY(wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperSettings"))->isVisible());
+    QCOMPARE(valueOf(wallpaper, "wallpaperIntensity"), QStringLiteral("50%"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperScale"), QStringLiteral("100%"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperBrightness"), QStringLiteral("0%"));
+
+    barButton(wallpaper, "wallpaperApply")->click();
+    QCOMPARE(written.count(), 1);
+    QCOMPARE(QString::fromUtf8(QJsonDocument(storedBackground(*settings)).toJson(QJsonDocument::Compact)),
+             QStringLiteral(
+                 R"({"brightness":0,"intensity":0.5,"kind":"pattern","pattern":"khatam","scale":1})"));
+    QVERIFY(!wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(wallpaper->isVisible());
+
+    // Radial: the pattern's fields go.
+    wallpaper->tile(QStringLiteral("radial"))->click();
+    QVERIFY(wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperSettings"))->isVisible());
+    QVERIFY(!sliderOf(wallpaper, "wallpaperIntensity")->isVisible());
+    QVERIFY(sliderOf(wallpaper, "wallpaperBrightness")->isVisible());
+    barButton(wallpaper, "wallpaperApply")->click();
+    QCOMPARE(QString::fromUtf8(QJsonDocument(storedBackground(*settings)).toJson(QJsonDocument::Compact)),
+             QStringLiteral(R"({"brightness":0,"gradient":"radial","kind":"gradient"})"));
+    barButton(wallpaper, "wallpaperBack")->click();
+    QCOMPARE(pane(QStringLiteral("appearance"))
+                 ->findChild<QAbstractButton*>(QStringLiteral("settingsChatWallpaper"))
+                 ->accessibleDescription(),
+             QStringLiteral("Radial"));
+    settings->setChatWallpaper(Wallpaper::Entry());
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * Between tiles the settings carry over: the brightness across the gradients and the patterns, the
+ * intensity and the scale across the patterns; every tile shows them.
+ */
+void TestAirSettingsPage::theSettingsCarryAcrossTheTiles()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    wallpaper->tile(QStringLiteral("zellij"))->click();
+    sliderOf(wallpaper, "wallpaperIntensity")->setValue(6);
+    sliderOf(wallpaper, "wallpaperScale")->setValue(25);
+    sliderOf(wallpaper, "wallpaperBrightness")->setValue(-3);
+    Wallpaper::Entry set = wallpaper->shown();
+    QCOMPARE(set.intensity, 0.3);
+    QCOMPARE(set.scale, 1.25);
+    QCOMPARE(set.brightness, -0.06);
+    QCOMPARE(valueOf(wallpaper, "wallpaperIntensity"), QStringLiteral("30%"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperScale"), QStringLiteral("125%"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperBrightness"), QStringLiteral("-6%"));
+    // Every tile shows them.
+    QCOMPARE(wallpaper->tile(QStringLiteral("honeycomb"))->look().entry.intensity, 0.3);
+    QCOMPARE(wallpaper->tile(QStringLiteral("gradient"))->look().entry.brightness, -0.06);
+
+    wallpaper->tile(QStringLiteral("honeycomb"))->click();
+    QCOMPARE(wallpaper->shown().pattern, Wallpaper::Pattern::Honeycomb);
+    QCOMPARE(wallpaper->shown().intensity, 0.3);
+    QCOMPARE(wallpaper->shown().scale, 1.25);
+    QCOMPARE(wallpaper->shown().brightness, -0.06);
+    wallpaper->tile(QStringLiteral("gradient"))->click();
+    QCOMPARE(wallpaper->shown().kind, Wallpaper::Kind::Gradient);
+    QCOMPARE(wallpaper->shown().brightness, -0.06);
+    sliderOf(wallpaper, "wallpaperBrightness")->setValue(-5);
+    wallpaper->tile(QStringLiteral("none"))->click();
+    wallpaper->tile(QStringLiteral("dots"))->click();
+    QCOMPARE(wallpaper->shown().intensity, 0.3);
+    QCOMPARE(wallpaper->shown().scale, 1.25);
+    QCOMPARE(wallpaper->shown().brightness, -0.1);
+    // What the page opens with is where it starts.
+    Wallpaper::Entry stored = patternOf(Wallpaper::Pattern::Arcs, 0.8);
+    stored.scale = 0.75;
+    settings->setChatWallpaper(stored);
+    barButton(wallpaper, "wallpaperBack")->click();
+    AirWallpaperPage* const again = openWallpaper();
+    QVERIFY(again->shown() == stored);
+    again->tile(QStringLiteral("khatam"))->click();
+    QCOMPARE(again->shown().intensity, 0.8);
+    QCOMPARE(again->shown().scale, 0.75);
+    settings->setChatWallpaper(Wallpaper::Entry());
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/** Cancel, Back, another section and the window hidden write nothing; the page starts from what is stored. */
+void TestAirSettingsPage::cancelBackLeavingAndHidingWriteNoWallpaper()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    QSignalSpy written(settings.get(), &Settings::chatWallpaperChanged);
+    AirWallpaperPage* wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    const auto pick = [&wallpaper] { wallpaper->tile(QStringLiteral("dots"))->click(); };
+
+    pick();
+    QVERIFY(wallpaper->hasChanges());
+    barButton(wallpaper, "wallpaperCancel")->click();
+    QVERIFY(!wallpaper->hasChanges());
+    QCOMPARE(wallpaper->shown().kind, Wallpaper::Kind::None);
+    QVERIFY(wallpaper->tile(QStringLiteral("none"))->isMarked());
+    QVERIFY(!wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(wallpaper->isVisible());
+
+    pick();
+    page->hide();
+    QVERIFY(!wallpaper->hasChanges());
+    page->show();
+    QVERIFY(wallpaper->isVisible());
+
+    pick();
+    barButton(wallpaper, "wallpaperBack")->click();
+    QVERIFY(pane(QStringLiteral("appearance"))->isVisible());
+    wallpaper = openWallpaper();
+    QVERIFY(!wallpaper->hasChanges());
+
+    pick();
+    page->showSection(AirSettingsPage::Section::Notifications);
+    QVERIFY(!wallpaper->isVisible());
+    page->showSection(AirSettingsPage::Section::Appearance);
+    QVERIFY(pane(QStringLiteral("appearance"))->isVisible());
+    wallpaper = openWallpaper();
+    QVERIFY(!wallpaper->hasChanges());
+    QCOMPARE(written.count(), 0);
+    QVERIFY(storedBackground(*settings).isEmpty());
+}
+
+/**
+ * Contrast, light: Honeycomb at intensity 1 and brightness +20% blends; the fit moves the
+ * brightness to +4% on both sides at once and says so on the light side, with Set back; Set back
+ * keeps the person's value with the warning, and Apply writes what is shown. Opening fits nothing.
+ * Set back stands at the end of its line, Apply at the end of the bar, in either direction.
+ */
+void TestAirSettingsPage::theFitSaysWhatMovedAndSetBackKeepsThePersonsValue()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setAppearanceTheme(QStringLiteral("contrast"));
+    AirWallpaperPage* wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    wallpaper->tile(QStringLiteral("honeycomb"))->click();
+    sliderOf(wallpaper, "wallpaperIntensity")->setValue(20);
+    QVERIFY(wallpaper->noticeLines().isEmpty());
+    sliderOf(wallpaper, "wallpaperBrightness")->setValue(10);
+    QCOMPARE(wallpaper->chosen().brightness, 0.2);
+    QCOMPARE(wallpaper->shown().brightness, 0.04);
+    QCOMPARE(wallpaper->shown().intensity, 1.0);
+    QCOMPARE(sliderOf(wallpaper, "wallpaperBrightness")->value(), 2);
+    QCOMPARE(valueOf(wallpaper, "wallpaperBrightness"), QStringLiteral("+4%"));
+    QCOMPARE(wallpaper->noticeLines(),
+             QStringList{QStringLiteral(
+                 "Brightness moved to +4% so messages stand out in the light theme")});
+    QVERIFY(previewedOf(wallpaper)->entry == wallpaper->shown());
+    QWidget* const line = wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperNotice0"));
+    QVERIFY(line);
+    QAbstractButton* const setBack =
+        line->findChild<QAbstractButton*>(QStringLiteral("wallpaperSetBack"));
+    QVERIFY(setBack);
+    QCOMPARE(setBack->text(), QStringLiteral("Set back"));
+    // Set back at the end of its line, Cancel at the start of the bar and Apply at its end, in both directions.
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        page->setLayoutDirection(direction);
+        QCoreApplication::processEvents();
+        const bool rtl = direction == Qt::RightToLeft;
+        const QLabel* const words = line->findChild<QLabel*>();
+        QVERIFY(words);
+        QCOMPARE(setBack->geometry().center().x() > words->geometry().center().x(), !rtl);
+        const QWidget* const cancel = barButton(wallpaper, "wallpaperCancel");
+        const QWidget* const apply = barButton(wallpaper, "wallpaperApply");
+        QCOMPARE(apply->geometry().center().x() > cancel->geometry().center().x(), !rtl);
+    }
+    page->setLayoutDirection(Qt::LeftToRight);
+
+    setBack->click();
+    QCoreApplication::processEvents();
+    QCOMPARE(wallpaper->shown().brightness, 0.2);
+    QCOMPARE(valueOf(wallpaper, "wallpaperBrightness"), QStringLiteral("+20%"));
+    QCOMPARE(wallpaper->noticeLines(),
+             QStringList{QStringLiteral("Messages blend into the background in the light theme")});
+    QVERIFY(!wallpaper->findChild<QAbstractButton*>(QStringLiteral("wallpaperSetBack")));
+    // A warning, never a block.
+    QVERIFY(barButton(wallpaper, "wallpaperApply")->isEnabled());
+    barButton(wallpaper, "wallpaperApply")->click();
+    QCOMPARE(storedBackground(*settings).value(QStringLiteral("brightness")).toDouble(), 0.2);
+    QCOMPARE(storedBackground(*settings).value(QStringLiteral("intensity")).toDouble(), 1.0);
+
+    // Opening fits nothing: the entry as written, its warning by side.
+    barButton(wallpaper, "wallpaperBack")->click();
+    wallpaper = openWallpaper();
+    QCOMPARE(wallpaper->shown().brightness, 0.2);
+    QVERIFY(!wallpaper->hasChanges());
+    QCOMPARE(wallpaper->noticeLines(),
+             QStringList{QStringLiteral("Messages blend into the background in the light theme")});
+    // Moved, then applied: the moved value is written.
+    sliderOf(wallpaper, "wallpaperBrightness")->setValue(9);
+    QCOMPARE(wallpaper->shown().brightness, 0.04);
+    barButton(wallpaper, "wallpaperApply")->click();
+    QCOMPARE(storedBackground(*settings).value(QStringLiteral("brightness")).toDouble(), 0.04);
+    QVERIFY(wallpaper->noticeLines().isEmpty());
+    // Russian and Arabic say the percent their way.
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperBrightness"),
+             QStringLiteral("+4") + QChar(0x00a0) + QStringLiteral("%"));
+    Translator::translate(QStringLiteral("ar"));
+    QVERIFY(valueOf(wallpaper, "wallpaperIntensity").contains(QStringLiteral("١٠٠")));
+    QCOMPARE(valueOf(wallpaper, "wallpaperIntensity").right(1), QString(QChar(0x066a)));
+    Translator::translate(QStringLiteral("en"));
+    settings->setChatWallpaper(Wallpaper::Entry());
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * Chat wallpaper drawn offscreen into the folder KHANDAQ_THEME_SHOTS names: English and Arabic,
+ * light and dark, with the line of the fit (Contrast, Honeycomb, intensity 1, brightness +20% moved
+ * to +4%) and the bar up, then after Set back; and Appearance with its new row.
+ */
+void TestAirSettingsPage::wallpaperShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings->setUseEmoticons(false);
+    AirStyle::installFonts();
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    page->resize(1100, 1500);
+    const QDir into(folder);
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        page->setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                : Qt::LeftToRight);
+        for (const bool dark : {false, true}) {
+            const QString name =
+                QStringLiteral("%1-%2").arg(QLatin1String(language),
+                                            dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+            settings->setAppearanceTheme(QStringLiteral("air"));
+            page->showSection(AirSettingsPage::Section::Appearance);
+            settle(pane(QStringLiteral("appearance")));
+            page->refresh();
+            QCoreApplication::processEvents();
+            QVERIFY(page->grab().save(
+                into.filePath(QStringLiteral("appearance-after-%1.png").arg(name))));
+            settings->setAppearanceTheme(QStringLiteral("contrast"));
+            AirWallpaperPage* const wallpaper = openWallpaper();
+            QVERIFY(wallpaper);
+            wallpaper->tile(QStringLiteral("honeycomb"))->click();
+            sliderOf(wallpaper, "wallpaperIntensity")->setValue(20);
+            sliderOf(wallpaper, "wallpaperBrightness")->setValue(10);
+            QCoreApplication::processEvents();
+            QCOMPARE(wallpaper->shown().brightness, 0.04);
+            QVERIFY(page->grab().save(into.filePath(QStringLiteral("wallpaper-fit-%1.png").arg(name))));
+            wallpaper->findChild<QAbstractButton*>(QStringLiteral("wallpaperSetBack"))->click();
+            QCoreApplication::processEvents();
+            QVERIFY(page->grab().save(
+                into.filePath(QStringLiteral("wallpaper-setback-%1.png").arg(name))));
+            // The other tiles over Air: each drawn as it will be.
+            barButton(wallpaper, "wallpaperCancel")->click();
+            settings->setAppearanceTheme(QStringLiteral("air"));
+            wallpaper->tile(QStringLiteral("aurora"))->click();
+            QCoreApplication::processEvents();
+            QVERIFY(page->grab().save(
+                into.filePath(QStringLiteral("wallpaper-aurora-%1.png").arg(name))));
+            barButton(wallpaper, "wallpaperBack")->click();
+            settle(pane(QStringLiteral("appearance")));
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+    page->setLayoutDirection(Qt::LeftToRight);
     settings->setAppearanceTheme(QStringLiteral("air"));
     settings->setThemeMode(Settings::ThemeMode::System);
 }

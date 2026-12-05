@@ -47,6 +47,7 @@ const QLatin1String customKey{"custom"};
 const QLatin1String baseKey{"base"};
 const QLatin1String lightKey{"light"};
 const QLatin1String darkKey{"dark"};
+const QLatin1String backgroundKey{"background"};
 /**
  * Every key of the document this version reads: Restore leaves only the others (design/DESIGN.md,
  * "Themes on the clients").
@@ -371,6 +372,25 @@ void AppearanceDocument::setColours(const Colours& colours)
     }
     object.insert(customKey, custom);
     object.insert(themeKey, QString(customTheme));
+}
+
+Air::Wallpaper::Entry AppearanceDocument::background() const
+{
+    return Air::Wallpaper::read(object.value(backgroundKey));
+}
+
+void AppearanceDocument::setBackground(const Air::Wallpaper::Entry& background)
+{
+    if (object.contains(backgroundKey) && this->background() == background) {
+        return;
+    }
+    object.insert(backgroundKey,
+                  Air::Wallpaper::write(background, object.value(backgroundKey).toObject()));
+}
+
+Air::Wallpaper::Resolved AppearanceDocument::resolveBackground(const QString& chatKey) const
+{
+    return Air::Wallpaper::resolve(object, chatKey);
 }
 
 AppearanceDocument AppearanceDocument::restored() const

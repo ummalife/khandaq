@@ -34,6 +34,8 @@
 #include <QVariantAnimation>
 #include <QtMath>
 
+#include <utility>
+
 using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
@@ -344,11 +346,21 @@ QSize AirDayPlate::minimumSizeHint() const
     return QSize(0, sizeHint().height());
 }
 
+void AirDayPlate::setGround(std::function<void(QPainter&, const QRect&)> paintGround)
+{
+    ground = std::move(paintGround);
+    update();
+}
+
 void AirDayPlate::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
-    // On the ground of the log: chat-ground (task 16).
-    painter.fillRect(rect(), air().color(Color::ChatGround));
+    // On the ground of the log: chat-ground (task 16), and from stage 3 the wallpaper under it.
+    if (ground) {
+        ground(painter, rect());
+    } else {
+        painter.fillRect(rect(), air().color(Color::ChatGround));
+    }
     const QRect plate = plateRect();
     painter.setRenderHint(QPainter::Antialiasing);
     AirPaint::box(painter, plate, qMin<qreal>(Radius::bubble, plate.height() / 2.0),

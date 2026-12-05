@@ -4324,6 +4324,256 @@
         <translation>هذا المفتاح لا يفتح شيئًا هنا.</translation>
     </message>
     <message>
+        <source>Lock</source>
+        <comment>Menu, tray and shortcut: lock the app now</comment>
+        <translation>قفل</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the switch of the app lock</comment>
+        <translation>القفل</translation>
+    </message>
+    <message>
+        <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
+        <comment>Settings, Privacy, Lock: what the switch does</comment>
+        <translation>يطلب Khandaq رمز PIN أو كلمة مرور عند فتحه وعند قفله وبعد المدة المحددة أدناه.</translation>
+    </message>
+    <message>
+        <source>Lock after</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>القفل بعد</translation>
+    </message>
+    <message>
+        <source>Immediately</source>
+        <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
+        <translation>فورًا</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
+        <translation>%1 دقيقة</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
+        <translation>%1 دقائق</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
+        <translation>%1 دقيقة</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
+        <translation>%1 ساعة</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <comment>Settings, Privacy, Lock: the input format of the lock</comment>
+        <translation>رمز PIN أو كلمة المرور</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 6 digits; %1 is 6</comment>
+        <translation>%1 أرقام</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4</comment>
+        <translation>%1 أرقام</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>Settings, Privacy, Lock: the lock takes a password</comment>
+        <translation>كلمة مرور</translation>
+    </message>
+    <message>
+        <source>Change the PIN</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>تغيير رمز PIN</translation>
+    </message>
+    <message>
+        <source>Change the lock password</source>
+        <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
+        <translation>تغيير كلمة مرور القفل</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
+        <translation>تغيير</translation>
+    </message>
+    <message>
+        <source>New recovery key</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>مفتاح استرداد جديد</translation>
+    </message>
+    <message>
+        <source>The key you have now will open nothing.</source>
+        <comment>Settings, Privacy, Lock: under New recovery key</comment>
+        <translation>لن يفتح مفتاحك الحالي أي شيء بعد ذلك.</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <comment>Settings, Privacy, Lock: the button and verb that make a new recovery key</comment>
+        <translation>إنشاء</translation>
+    </message>
+    <message>
+        <source>Erase after %1 wrong tries</source>
+        <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
+        <translation>المسح بعد %1 محاولات خاطئة</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>بعد عشر محاولات خاطئة متتالية تُمسح كل الملفات الشخصية على هذا الحاسوب.</translation>
+    </message>
+    <message>
+        <source>Turn on the lock</source>
+        <comment>Lock: the question that sets a lock</comment>
+        <translation>تشغيل القفل</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
+        <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
+        <translation>اختر رمز PIN من %1 أرقام. يمكنك لاحقًا جعله %2 أرقام أو كلمة مرور.</translation>
+    </message>
+    <message>
+        <source>New PIN</source>
+        <comment>Lock: the field of a new PIN</comment>
+        <translation>رمز PIN الجديد</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <comment>Lock: the field of a new password of the lock</comment>
+        <translation>كلمة المرور الجديدة</translation>
+    </message>
+    <message>
+        <source>The same again</source>
+        <comment>Lock: the field that repeats a new PIN or password</comment>
+        <translation>أعد إدخاله</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <comment>Lock: the verb that sets a lock</comment>
+        <translation>تشغيل</translation>
+    </message>
+    <message>
+        <source>This PIN cannot be used. Choose another.</source>
+        <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
+        <translation>لا يمكن استخدام رمز PIN هذا. اختر رمزًا آخر.</translation>
+    </message>
+    <message>
+        <source>This password cannot be used. Choose another.</source>
+        <comment>Lock: a new password of the lock refused</comment>
+        <translation>لا يمكن استخدام كلمة المرور هذه. اختر كلمة أخرى.</translation>
+    </message>
+    <message>
+        <source>The two do not match.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>الإدخالان غير متطابقين.</translation>
+    </message>
+    <message>
+        <source>The lock was not changed</source>
+        <comment>Lock: a notice when a change did not happen</comment>
+        <translation>لم يتغير القفل</translation>
+    </message>
+    <message>
+        <source>Nothing was written. Try again.</source>
+        <comment>Lock: under its title, when the vault could not be written</comment>
+        <translation>لم يُكتب شيء. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>رمز PIN الحالي</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>كلمة المرور الحالية</translation>
+    </message>
+    <message>
+        <source>Turn off the lock?</source>
+        <comment>Lock: question</comment>
+        <translation>إيقاف القفل؟</translation>
+    </message>
+    <message>
+        <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
+        <comment>Lock: what turning it off means</comment>
+        <translation>سيُفتح Khandaq دون رمز PIN، ولن يفتح مفتاح الاسترداد أي شيء.</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <comment>Lock: the verb that takes the lock off</comment>
+        <translation>إيقاف</translation>
+    </message>
+    <message>
+        <source>Change to: %1</source>
+        <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
+        <translation>التغيير إلى: %1</translation>
+    </message>
+    <message>
+        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <comment>Lock: what another format means</comment>
+        <translation>ستحصل على مفتاح استرداد جديد، ولن يفتح مفتاحك الحالي أي شيء.</translation>
+    </message>
+    <message>
+        <source>Your recovery key</source>
+        <comment>Lock: the dialog that shows a new recovery key once</comment>
+        <translation>مفتاح الاسترداد الخاص بك</translation>
+    </message>
+    <message>
+        <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
+        <comment>Lock: under the recovery key</comment>
+        <translation>اكتبه واحفظه بعيدًا عن هذا الحاسوب. إذا نسيت رمز PIN فسيفتح Khandaq. لن يظهر إلا الآن.</translation>
+    </message>
+    <message>
+        <source>I wrote it down</source>
+        <comment>Lock: the verb under a recovery key shown once</comment>
+        <translation>كتبته</translation>
+    </message>
+    <message>
+        <source>No recovery key</source>
+        <comment>Lock: a notice when the person did not keep the recovery key</comment>
+        <translation>بلا مفتاح استرداد</translation>
+    </message>
+    <message>
+        <source>Without the key, a forgotten PIN is passed only with the profile's password, where it has one, or by erasing everything.</source>
+        <comment>Lock: the one sentence said when the recovery key is not kept</comment>
+        <translation>من دون المفتاح لا يمكن تجاوز رمز PIN المنسي إلا بكلمة مرور الملف الشخصي إن وُجدت، أو بمسح كل شيء.</translation>
+    </message>
+    <message>
+        <source>Set a new PIN</source>
+        <comment>Lock: after it opened without the PIN</comment>
+        <translation>عيّن رمز PIN جديدًا</translation>
+    </message>
+    <message>
+        <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
+        <comment>Lock: under its title, after a recovery key or the profile's password opened it</comment>
+        <translation>فتحت Khandaq دون رمز PIN. اختر رمزًا جديدًا، وستحصل أيضًا على مفتاح استرداد جديد.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>Lock: the verb that sets a new PIN after it opened without one</comment>
+        <translation>حفظ</translation>
+    </message>
+    <message>
+        <source>The lock is on.</source>
+        <comment>Lock: said once it was set</comment>
+        <translation>القفل مُفعّل.</translation>
+    </message>
+    <message>
+        <source>The lock is off.</source>
+        <comment>Lock: said once it was taken off</comment>
+        <translation>القفل متوقف.</translation>
+    </message>
+    <message>
+        <source>The lock was changed.</source>
+        <comment>Lock: said after a new PIN, format or recovery key</comment>
+        <translation>تم تغيير القفل.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>مسح السجل المحفوظ حتى الآن؟</translation>

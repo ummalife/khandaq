@@ -63,8 +63,8 @@ public:
     AirLockScreen* screen() const;
 
 signals:
-    /** The lock opened: the slot (0 the main space) and whether a recovery key did it. */
-    void unlocked(int slot, bool recovery);
+    /** The lock opened: the slot (0 the main space), and whether a recovery key or the profile's password did it. */
+    void unlocked(int slot, bool withoutPin);
     /** The tenth wrong try in a row with erasing on (section 6). */
     void eraseDue();
 
@@ -87,7 +87,7 @@ private:
         bool enabled = true;
     };
 
-    void unlock(int slot, bool recovery);
+    void unlock(int slot, bool withoutPin);
     void closeMenusAndQuestions();
     void hideWindows();
     void keepOffScreen(QWidget* top, bool shown);

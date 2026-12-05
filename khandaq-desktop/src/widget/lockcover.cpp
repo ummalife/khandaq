@@ -219,7 +219,7 @@ bool LockCover::eventFilter(QObject* watched, QEvent* event)
     return QObject::eventFilter(watched, event);
 }
 
-void LockCover::unlock(int slot, bool recovery)
+void LockCover::unlock(int slot, bool withoutPin)
 {
     if (!lockScreen) {
         return;
@@ -248,7 +248,7 @@ void LockCover::unlock(int slot, bool recovery)
     focusBefore.clear();
     lockFocus.clear();
     screenFocus.clear();
-    emit unlocked(slot, recovery);
+    emit unlocked(slot, withoutPin);
 }
 
 void LockCover::closeMenusAndQuestions()

@@ -33,9 +33,10 @@
 #include <utility>
 
 const QString LockSession::vaultFile = QStringLiteral("lock.vault");
+const QString LockSession::pepperFile = QStringLiteral("lock.pepper");
 
 namespace {
-const QString pepperFile = QStringLiteral("lock.pepper");
+
 
 /** Overwrites the characters of a QString this code holds the only copy of. */
 void wipe(QString& typed)
@@ -75,6 +76,22 @@ bool LockSession::available() const
     return headerRead;
 }
 
+bool LockSession::exists(const QString& folder, LockVault::Format* format)
+{
+    QFile file(QDir(folder).filePath(vaultFile));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    LockVault::Header header;
+    if (!LockVault::readHeader(file.readAll(), header)) {
+        return false;
+    }
+    if (format) {
+        *format = header.format;
+    }
+    return true;
+}
+
 LockVault::Format LockSession::format() const
 {
     return header.format;
@@ -88,6 +105,17 @@ bool LockSession::busy() const
 LockStore& LockSession::store()
 {
     return lockStore;
+}
+
+bool LockSession::takeOpened(LockVault::Opened& opened)
+{
+    if (!keptValid) {
+        return false;
+    }
+    opened = std::move(kept);
+    kept = LockVault::Opened();
+    keptValid = false;
+    return true;
 }
 
 qint64 LockSession::waitLeft()
@@ -110,8 +138,7 @@ void LockSession::attemptPin(QString typed)
     // vault has read it, and no copy of the text is left behind.
     const std::shared_ptr<QString> secret = std::make_shared<QString>(std::move(typed));
     run(
-        [vaultBytes, pepperBytes, secret]() -> int {
-            LockVault::Opened opened;
+        [vaultBytes, pepperBytes, secret](LockVault::Opened& opened) -> int {
             const bool open = LockVault::unlock(vaultBytes, *secret, opened, pepperBytes);
             wipe(*secret);
             return open ? opened.slot : -1;
@@ -128,8 +155,7 @@ bool LockSession::attemptRecovery(const QString& typed)
     const QByteArray vaultBytes = vault;
     const std::shared_ptr<QByteArray> secret = std::make_shared<QByteArray>(std::move(key));
     run(
-        [vaultBytes, secret]() -> int {
-            LockVault::Opened opened;
+        [vaultBytes, secret](LockVault::Opened& opened) -> int {
             const bool open = LockVault::unlockWithRecovery(vaultBytes, *secret, opened);
             secret->fill('\0');
             return open ? opened.slot : -1;
@@ -140,10 +166,11 @@ bool LockSession::attemptRecovery(const QString& typed)
 
 void LockSession::attemptPassword(std::function<bool()> check)
 {
-    run([check]() -> int { return check() ? 0 : -1; }, false, [] {});
+    // The profile's password opens the profile, not a slot: nothing is kept for it.
+    run([check](LockVault::Opened&) -> int { return check() ? 0 : -1; }, false, [] {});
 }
 
-void LockSession::run(std::function<int()> check, bool recovery, std::function<void()> discard)
+void LockSession::run(std::function<int(LockVault::Opened&)> check, bool recovery, std::function<void()> discard)
 {
     if (running) {
         discard();
@@ -159,20 +186,25 @@ void LockSession::run(std::function<int()> check, bool recovery, std::function<v
         return;
     }
     running = true;
+    // Written by the check off the GUI thread, read here once it finished.
+    const std::shared_ptr<LockVault::Opened> found = std::make_shared<LockVault::Opened>();
     auto* const watcher = new QFutureWatcher<int>(this);
-    connect(watcher, &QFutureWatcher<int>::finished, this, [this, watcher, recovery] {
+    connect(watcher, &QFutureWatcher<int>::finished, this, [this, watcher, recovery, found] {
         const int slot = watcher->result();
         watcher->deleteLater();
-        answer(slot, recovery);
+        answer(slot, recovery, found);
     });
-    watcher->setFuture(QtConcurrent::run(check));
+    watcher->setFuture(QtConcurrent::run([check, found]() -> int { return check(*found); }));
 }
 
-void LockSession::answer(int slot, bool recovery)
+void LockSession::answer(int slot, bool recovery, const std::shared_ptr<LockVault::Opened>& found)
 {
     const LockTries::Attempt counted = lock.attempt(BootClock::bootId(), BootClock::monotonicSeconds(),
                                                     QDateTime::currentSecsSinceEpoch(), slot >= 0);
     lockStore.save(lock);
+    // The SK of a slot that opened, kept for what changes the lock; any other answer keeps nothing.
+    keptValid = counted.accepted && slot >= 0 && !found->contents.spaceId.isEmpty();
+    kept = keptValid ? std::move(*found) : LockVault::Opened();
     const int delay = std::max<qint64>(0, minimumAnswerMs - sinceAsked.elapsed());
     QTimer::singleShot(delay, this, [this, counted, slot, recovery] {
         running = false;

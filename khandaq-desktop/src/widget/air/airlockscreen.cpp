@@ -178,7 +178,10 @@ AirLockScreen::AirLockScreen(QWidget* window, LockSession& session_, PasswordChe
     connect(&session, &LockSession::opened, this, [this](int slot, bool recovery) {
         clearInput();
         setTakesInput(true);
-        emit unlocked(slot, recovery);
+        // KHANDAQ (task 18, D3): opened without the PIN, by a recovery key or the profile's password (11).
+        const bool withoutPin = recovery || byProfilePassword;
+        byProfilePassword = false;
+        emit unlocked(slot, withoutPin);
     });
     connect(&session, &LockSession::wrong, this, &AirLockScreen::showWrong);
     connect(&session, &LockSession::refused, this, [this](qint64 wait) {
@@ -339,6 +342,20 @@ QVector<QWidget*> AirLockScreen::openDialogs() const
     return open;
 }
 
+QString AirLockScreen::wrongWords(bool password, int remaining)
+{
+    QString said = words(password ? Text::LockWrongPassword : Text::LockWrongPin);
+    if (remaining >= 0) {
+        said += QLatin1Char(' ') + AirStrings::appDigits(words(Text::LockRemaining).arg(remaining));
+    }
+    return said;
+}
+
+QString AirLockScreen::waitWords(qint64 seconds)
+{
+    return words(Text::LockWait).arg(minutesAndSeconds(seconds));
+}
+
 void AirLockScreen::keep(QWidget* dialog)
 {
     if (!dialog) {
@@ -450,6 +467,7 @@ void AirLockScreen::submit()
         typed.clear();
     }
     setTakesInput(false);
+    byProfilePassword = false;
     session.attemptPin(std::move(attempt));
 }
 
@@ -481,10 +499,7 @@ void AirLockScreen::showWrong(int remaining, qint64 wait)
 {
     clearInput();
     shake();
-    QString said = words(length == 0 ? Text::LockWrongPassword : Text::LockWrongPin);
-    if (remaining >= 0) {
-        said += QLatin1Char(' ') + AirStrings::appDigits(words(Text::LockRemaining).arg(remaining));
-    }
+    const QString said = wrongWords(length == 0, remaining);
     if (wait > 0) {
         startWait(wait);
         status->setText(said + QLatin1Char(' ') + status->text());
@@ -499,7 +514,7 @@ void AirLockScreen::startWait(qint64 seconds)
     waitEnds = seconds;
     ticks = 0;
     setTakesInput(false);
-    say(words(Text::LockWait).arg(minutesAndSeconds(seconds)), true);
+    say(waitWords(seconds), true);
     waitTimer.start();
 }
 
@@ -517,7 +532,7 @@ void AirLockScreen::tick()
         say(QString(), false);
         return;
     }
-    status->setText(words(Text::LockWait).arg(minutesAndSeconds(waitEnds)));
+    status->setText(waitWords(waitEnds));
 }
 
 void AirLockScreen::shake()
@@ -620,6 +635,7 @@ void AirLockScreen::askProfilePassword()
             shown->clear();
             const PasswordCheck check = profilePassword;
             setTakesInput(false);
+            byProfilePassword = true;
             session.attemptPassword([check, password]() -> bool {
                 const bool opens = check(*password);
                 password->fill(QChar(0));

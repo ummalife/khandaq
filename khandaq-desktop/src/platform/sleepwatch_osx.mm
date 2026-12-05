@@ -28,6 +28,9 @@ class SleepWatch::Source
 public:
     /** What NSWorkspace's notification center returned for the observer, retained. */
     id observer = nil;
+    /** KHANDAQ (task 18, D3): the observers of the screen going off and coming back, retained. */
+    NSMutableArray* workspaceObservers = nil;
+    NSMutableArray* distributedObservers = nil;
 };
 
 SleepWatch::SleepWatch(QWidget& window)
@@ -46,6 +49,44 @@ SleepWatch::SleepWatch(QWidget& window)
                     usingBlock:^(NSNotification*) {
                       emit watch->woke();
                     }] retain];
+
+        // KHANDAQ (task 18, D3): the screen off for the person and back, which the auto-lock counts from.
+        NSNotificationCenter* const workspace = [[NSWorkspace sharedWorkspace] notificationCenter];
+        source->workspaceObservers = [[NSMutableArray alloc] init];
+        for (NSNotificationName name in @[NSWorkspaceWillSleepNotification, NSWorkspaceScreensDidSleepNotification,
+                                          NSWorkspaceSessionDidResignActiveNotification]) {
+            [source->workspaceObservers addObject:[workspace addObserverForName:name
+                                                                         object:nil
+                                                                          queue:nil
+                                                                     usingBlock:^(NSNotification*) {
+                                                                       emit watch->screenOff();
+                                                                     }]];
+        }
+        for (NSNotificationName name in @[NSWorkspaceScreensDidWakeNotification,
+                                          NSWorkspaceSessionDidBecomeActiveNotification]) {
+            [source->workspaceObservers addObject:[workspace addObserverForName:name
+                                                                         object:nil
+                                                                          queue:nil
+                                                                     usingBlock:^(NSNotification*) {
+                                                                       emit watch->screenOn();
+                                                                     }]];
+        }
+        // The screen locked by the person, by its lock screen or its screensaver's password: on the distributed
+        // center, delivered on the main queue.
+        NSDistributedNotificationCenter* const distributed = [NSDistributedNotificationCenter defaultCenter];
+        source->distributedObservers = [[NSMutableArray alloc] init];
+        [source->distributedObservers addObject:[distributed addObserverForName:@"com.apple.screenIsLocked"
+                                                                         object:nil
+                                                                          queue:[NSOperationQueue mainQueue]
+                                                                     usingBlock:^(NSNotification*) {
+                                                                       emit watch->screenOff();
+                                                                     }]];
+        [source->distributedObservers addObject:[distributed addObserverForName:@"com.apple.screenIsUnlocked"
+                                                                         object:nil
+                                                                          queue:[NSOperationQueue mainQueue]
+                                                                     usingBlock:^(NSNotification*) {
+                                                                       emit watch->screenOn();
+                                                                     }]];
     }
 }
 
@@ -54,5 +95,13 @@ SleepWatch::~SleepWatch()
     @autoreleasepool {
         [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:source->observer];
         [source->observer release];
+        for (id observer in source->workspaceObservers) {
+            [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:observer];
+        }
+        [source->workspaceObservers release];
+        for (id observer in source->distributedObservers) {
+            [[NSDistributedNotificationCenter defaultCenter] removeObserver:observer];
+        }
+        [source->distributedObservers release];
     }
 }

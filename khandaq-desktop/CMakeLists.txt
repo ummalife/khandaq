@@ -549,6 +549,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/ismileysettings.h
   src/persistence/locksession.cpp
   src/persistence/locksession.h
+  src/persistence/locksetup.cpp
+  src/persistence/locksetup.h
   src/persistence/lockstore.cpp
   src/persistence/lockstore.h
   src/persistence/locktries.cpp
@@ -657,6 +659,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airnewcontact.h
   src/widget/air/airnewgroup.cpp
   src/widget/air/airnewgroup.h
+  src/widget/air/airlockflow.cpp
+  src/widget/air/airlockflow.h
   src/widget/air/airlockscreen.cpp
   src/widget/air/airlockscreen.h
   src/widget/air/airoverlay.cpp
@@ -923,8 +927,10 @@ set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
   src/platform/bootclock.cpp
   src/platform/bootclock.h)
 
-# KHANDAQ (task 18, D2): the lock over the main window and the app's other windows.
+# KHANDAQ (task 18, D2 and D3): the lock over the main window and the app's other windows, and when it comes.
 set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/model/autolock.cpp
+  src/model/autolock.h
   src/widget/lockcover.cpp
   src/widget/lockcover.h)
 

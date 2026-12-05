@@ -4260,6 +4260,256 @@
         <translation>Этот ключ ничего здесь не открывает.</translation>
     </message>
     <message>
+        <source>Lock</source>
+        <comment>Menu, tray and shortcut: lock the app now</comment>
+        <translation>Заблокировать</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the switch of the app lock</comment>
+        <translation>Блокировка</translation>
+    </message>
+    <message>
+        <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
+        <comment>Settings, Privacy, Lock: what the switch does</comment>
+        <translation>Khandaq спрашивает PIN-код или пароль при запуске, когда вы его блокируете, и по прошествии времени, указанного ниже.</translation>
+    </message>
+    <message>
+        <source>Lock after</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Блокировать через</translation>
+    </message>
+    <message>
+        <source>Immediately</source>
+        <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
+        <translation>Сразу</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
+        <translation>%1 минуту</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
+        <translation>%1 минут</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
+        <translation>%1 минут</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
+        <translation>%1 час</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <comment>Settings, Privacy, Lock: the input format of the lock</comment>
+        <translation>PIN-код или пароль</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 6 digits; %1 is 6</comment>
+        <translation>%1 цифр</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4</comment>
+        <translation>%1 цифры</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>Settings, Privacy, Lock: the lock takes a password</comment>
+        <translation>Пароль</translation>
+    </message>
+    <message>
+        <source>Change the PIN</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>Сменить PIN-код</translation>
+    </message>
+    <message>
+        <source>Change the lock password</source>
+        <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
+        <translation>Сменить пароль блокировки</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
+        <translation>Сменить</translation>
+    </message>
+    <message>
+        <source>New recovery key</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>Новый ключ восстановления</translation>
+    </message>
+    <message>
+        <source>The key you have now will open nothing.</source>
+        <comment>Settings, Privacy, Lock: under New recovery key</comment>
+        <translation>Нынешний ключ перестанет что-либо открывать.</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <comment>Settings, Privacy, Lock: the button and verb that make a new recovery key</comment>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>Erase after %1 wrong tries</source>
+        <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
+        <translation>Стирать после %1 неверных попыток</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>После десяти неверных попыток подряд стираются все профили на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>Turn on the lock</source>
+        <comment>Lock: the question that sets a lock</comment>
+        <translation>Включить блокировку</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
+        <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
+        <translation>Придумайте PIN-код из %1 цифр. Потом его можно сменить на %2 цифры или пароль.</translation>
+    </message>
+    <message>
+        <source>New PIN</source>
+        <comment>Lock: the field of a new PIN</comment>
+        <translation>Новый PIN-код</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <comment>Lock: the field of a new password of the lock</comment>
+        <translation>Новый пароль</translation>
+    </message>
+    <message>
+        <source>The same again</source>
+        <comment>Lock: the field that repeats a new PIN or password</comment>
+        <translation>Повторите</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <comment>Lock: the verb that sets a lock</comment>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <source>This PIN cannot be used. Choose another.</source>
+        <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
+        <translation>Этот PIN-код нельзя использовать. Выберите другой.</translation>
+    </message>
+    <message>
+        <source>This password cannot be used. Choose another.</source>
+        <comment>Lock: a new password of the lock refused</comment>
+        <translation>Этот пароль нельзя использовать. Выберите другой.</translation>
+    </message>
+    <message>
+        <source>The two do not match.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>Введённые значения не совпадают.</translation>
+    </message>
+    <message>
+        <source>The lock was not changed</source>
+        <comment>Lock: a notice when a change did not happen</comment>
+        <translation>Блокировка не изменена</translation>
+    </message>
+    <message>
+        <source>Nothing was written. Try again.</source>
+        <comment>Lock: under its title, when the vault could not be written</comment>
+        <translation>Ничего не записано. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Текущий PIN-код</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Текущий пароль</translation>
+    </message>
+    <message>
+        <source>Turn off the lock?</source>
+        <comment>Lock: question</comment>
+        <translation>Выключить блокировку?</translation>
+    </message>
+    <message>
+        <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
+        <comment>Lock: what turning it off means</comment>
+        <translation>Khandaq будет открываться без PIN-кода, а ключ восстановления перестанет что-либо открывать.</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <comment>Lock: the verb that takes the lock off</comment>
+        <translation>Выключить</translation>
+    </message>
+    <message>
+        <source>Change to: %1</source>
+        <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
+        <translation>Сменить на: %1</translation>
+    </message>
+    <message>
+        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <comment>Lock: what another format means</comment>
+        <translation>Вы получите новый ключ восстановления, а нынешний перестанет что-либо открывать.</translation>
+    </message>
+    <message>
+        <source>Your recovery key</source>
+        <comment>Lock: the dialog that shows a new recovery key once</comment>
+        <translation>Ваш ключ восстановления</translation>
+    </message>
+    <message>
+        <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
+        <comment>Lock: under the recovery key</comment>
+        <translation>Запишите его и храните отдельно от этого компьютера. Если вы забудете PIN-код, он откроет Khandaq. Ключ показывается только сейчас.</translation>
+    </message>
+    <message>
+        <source>I wrote it down</source>
+        <comment>Lock: the verb under a recovery key shown once</comment>
+        <translation>Ключ записан</translation>
+    </message>
+    <message>
+        <source>No recovery key</source>
+        <comment>Lock: a notice when the person did not keep the recovery key</comment>
+        <translation>Без ключа восстановления</translation>
+    </message>
+    <message>
+        <source>Without the key, a forgotten PIN is passed only with the profile's password, where it has one, or by erasing everything.</source>
+        <comment>Lock: the one sentence said when the recovery key is not kept</comment>
+        <translation>Без ключа забытый PIN-код можно обойти только паролем профиля, если он есть, или стерев всё.</translation>
+    </message>
+    <message>
+        <source>Set a new PIN</source>
+        <comment>Lock: after it opened without the PIN</comment>
+        <translation>Задайте новый PIN-код</translation>
+    </message>
+    <message>
+        <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
+        <comment>Lock: under its title, after a recovery key or the profile's password opened it</comment>
+        <translation>Вы открыли Khandaq без PIN-кода. Придумайте новый; вы также получите новый ключ восстановления.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>Lock: the verb that sets a new PIN after it opened without one</comment>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>The lock is on.</source>
+        <comment>Lock: said once it was set</comment>
+        <translation>Блокировка включена.</translation>
+    </message>
+    <message>
+        <source>The lock is off.</source>
+        <comment>Lock: said once it was taken off</comment>
+        <translation>Блокировка выключена.</translation>
+    </message>
+    <message>
+        <source>The lock was changed.</source>
+        <comment>Lock: said after a new PIN, format or recovery key</comment>
+        <translation>Блокировка изменена.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Стереть уже сохранённую историю?</translation>

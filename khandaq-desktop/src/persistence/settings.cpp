@@ -26,6 +26,7 @@
 #include "src/model/air/airsounds.h"
 #include "src/model/air/airtypescale.h"
 #include "src/nexus.h"
+#include "src/persistence/locktries.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/profilelocker.h"
 #include "src/persistence/settingsserializer.h"
@@ -222,6 +223,7 @@ void Settings::loadGlobal()
         showSystemTray = s.value("showSystemTray", true).toBool();
         autostartInTray = s.value("autostartInTray", false).toBool();
         closeToTray = s.value("closeToTray", false).toBool();
+        lockErase = s.value("lockErase", false).toBool();
         if (currentProfile.isEmpty()) {
             currentProfile = s.value("currentProfile", "").toString();
             currentProfileId = makeProfileId(currentProfile);
@@ -648,6 +650,8 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         typingNotification = ps.value("typingNotification", true).toBool();
         sendReadReceipts = ps.value("sendReadReceipts", true).toBool();
         blockScreenshots = ps.value("blockScreenshots", false).toBool();
+        const int interval = ps.value("lockInterval", 60).toInt();
+        lockInterval = LockTries::autolockIntervals().contains(interval) ? interval : 60;
         enableLogging = ps.value("enableLogging", true).toBool();
         blackList = ps.value("blackList").toString().split('\n');
     }
@@ -888,6 +892,7 @@ void Settings::saveGlobal()
         s.setValue("showSystemTray", showSystemTray);
         s.setValue("autostartInTray", autostartInTray);
         s.setValue("closeToTray", closeToTray);
+        s.setValue("lockErase", lockErase);
         s.setValue("currentProfile", currentProfile);
         s.setValue("autoAwayTime", autoAwayTime);
         s.setValue("checkUpdates", checkUpdates);
@@ -1156,6 +1161,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
         ps.setValue("typingNotification", typingNotification);
         ps.setValue("sendReadReceipts", sendReadReceipts);
         ps.setValue("blockScreenshots", blockScreenshots);
+        ps.setValue("lockInterval", lockInterval);
         ps.setValue("enableLogging", enableLogging);
         ps.setValue("blackList", blackList.join('\n'));
     }
@@ -2237,6 +2243,35 @@ void Settings::setBlockScreenshots(bool enabled)
 {
     if (setVal(blockScreenshots, enabled)) {
         emit blockScreenshotsChanged(enabled);
+    }
+}
+
+int Settings::getLockInterval() const
+{
+    QMutexLocker locker{&bigLock};
+    return lockInterval;
+}
+
+void Settings::setLockInterval(int seconds)
+{
+    if (!LockTries::autolockIntervals().contains(seconds)) {
+        return;
+    }
+    if (setVal(lockInterval, seconds)) {
+        emit lockIntervalChanged(seconds);
+    }
+}
+
+bool Settings::getLockErase() const
+{
+    QMutexLocker locker{&bigLock};
+    return lockErase;
+}
+
+void Settings::setLockErase(bool enabled)
+{
+    if (setVal(lockErase, enabled)) {
+        emit lockEraseChanged(enabled);
     }
 }
 

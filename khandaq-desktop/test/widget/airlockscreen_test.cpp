@@ -327,6 +327,8 @@ void TestAirLockScreen::theProfilePasswordOpensFromForgotPinAndAWrongOneCounts()
     usePassword(profilePasswordText);
     QVERIFY(waitFor(unlocked));
     QCOMPARE(unlocked.first().at(0).toInt(), 0);
+    // Opened without the PIN: a new one is to be set (11).
+    QVERIFY(unlocked.first().at(1).toBool());
 }
 
 void TestAirLockScreen::aPasswordIsTypedInItsFieldAndSentWithEnter()

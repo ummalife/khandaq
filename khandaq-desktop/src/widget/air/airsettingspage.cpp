@@ -29,6 +29,8 @@
 #include "src/net/updatecheck.h"
 #endif
 #include "src/persistence/history.h"
+#include "src/persistence/locksession.h"
+#include "src/persistence/locktries.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/profilefile.h"
 #include "src/persistence/settings.h"
@@ -1823,6 +1825,7 @@ void AirSettingsPage::openSoundSetMenu(QWidget* anchor)
 void AirSettingsPage::buildPrivacy()
 {
     Page& page = addPage(Section::Privacy, Text::SettingsPrivacy);
+    buildLock(page);
     QVBoxLayout* const first = group(page, nullptr, QStringLiteral("privacy"));
     // KHANDAQ (beta ideas 2026-11-20): read receipts in conversations between two people. Saved at
     // once: a choice about privacy is not left to the next save. First, then Show that I'm typing,
@@ -1867,6 +1870,158 @@ void AirSettingsPage::buildPrivacy()
     QVBoxLayout* const hidden = group(page, nullptr, QStringLiteral("hidden"));
     hidden->addWidget(new AirHiddenMembers(settings, page.content));
     page.column->addStretch(1);
+}
+
+void AirSettingsPage::buildLock(Page& page)
+{
+    QVBoxLayout* const rows = group(page, nullptr, QStringLiteral("lock"));
+    const QString folder = settings.getPaths().getSettingsDirPath();
+    const std::function<bool()> lockSet = [folder] { return LockSession::exists(folder); };
+    const std::function<bool()> takesPassword = [folder] {
+        LockVault::Format format = LockVault::Format::Six;
+        return LockSession::exists(folder, &format) && format == LockVault::Format::Password;
+    };
+    // On, the questions of a new lock; off, its PIN first. The switch says what is, once the question ends.
+    AirSwitch* const toggle = switchRow(rows, words(Text::LockSetting), words(Text::LockSettingDetail), lockSet,
+                                        [this](bool on) {
+                                            const QPointer<AirSettingsPage> self(this);
+                                            const AirLockFlow::Done done = [self](bool changed) {
+                                                if (self) {
+                                                    self->lockFlowDone(changed);
+                                                }
+                                            };
+                                            if (on) {
+                                                AirLockFlow::turnOn(this, lockPlace(), done);
+                                            } else {
+                                                AirLockFlow::turnOff(this, lockPlace(), done);
+                                            }
+                                        });
+    toggle->setObjectName(QStringLiteral("settingsLock"));
+
+    QWidget* const after = menuRow(
+        rows, words(Text::LockAfter), [this] { return AirLockFlow::intervalName(settings.getLockInterval()); },
+        [this](QWidget* anchor) { openLockIntervalMenu(anchor); });
+    after->setObjectName(QStringLiteral("settingsLockAfter"));
+    QWidget* const format = menuRow(
+        rows, words(Text::LockFormat),
+        [folder] {
+            LockVault::Format kept = LockVault::Format::Six;
+            return LockSession::exists(folder, &kept) ? AirLockFlow::formatName(kept) : QString();
+        },
+        [this](QWidget* anchor) { openLockFormatMenu(anchor); });
+    format->setObjectName(QStringLiteral("settingsLockFormat"));
+
+    // Change the PIN, or the password when the lock takes one; a new recovery key.
+    const auto changeRow = [this, rows](Text title, const QString& name) {
+        auto* const button = new AirButton(AirButton::Kind::Plain, this);
+        button->setObjectName(name);
+        wordings.push_back([button] { button->setText(AirStrings::text(Text::LockChange)); });
+        connect(button, &AirButton::clicked, this, [this] {
+            const QPointer<AirSettingsPage> self(this);
+            AirLockFlow::changePin(this, lockPlace(), [self](bool changed) {
+                if (self) {
+                    self->lockFlowDone(changed);
+                }
+            });
+        });
+        return row(rows, words(title), nullptr, button);
+    };
+    QWidget* const changePin = changeRow(Text::LockChangePin, QStringLiteral("settingsLockChangePin"));
+    QWidget* const changePassword = changeRow(Text::LockChangePassword, QStringLiteral("settingsLockChangePassword"));
+    auto* const renew = new AirButton(AirButton::Kind::Plain, this);
+    renew->setObjectName(QStringLiteral("settingsLockNewRecovery"));
+    wordings.push_back([renew] { renew->setText(AirStrings::text(Text::LockMake)); });
+    connect(renew, &AirButton::clicked, this, [this] {
+        const QPointer<AirSettingsPage> self(this);
+        AirLockFlow::newRecoveryKey(this, lockPlace(), [self](bool changed) {
+            if (self) {
+                self->lockFlowDone(changed);
+            }
+        });
+    });
+    QWidget* const renewRow =
+        row(rows, words(Text::LockNewRecovery), words(Text::LockNewRecoveryDetail), renew);
+
+    // The rows of a lock that is set, and the change of the kind it takes.
+    enablers.push_back([after, format, changePin, changePassword, renewRow, lockSet, takesPassword] {
+        const bool set = lockSet();
+        const bool password = set && takesPassword();
+        after->setVisible(set);
+        format->setVisible(set);
+        changePin->setVisible(set && !password);
+        changePassword->setVisible(password);
+        renewRow->setVisible(set);
+    });
+}
+
+void AirSettingsPage::openLockIntervalMenu(QWidget* anchor)
+{
+    QMenu menu(anchor);
+    QActionGroup* const choices = choiceGroup(menu);
+    for (const int seconds : LockTries::autolockIntervals()) {
+        QAction* const action = choices->addAction(AirLockFlow::intervalName(seconds));
+        action->setCheckable(true);
+        action->setChecked(seconds == settings.getLockInterval());
+        action->setData(seconds);
+    }
+    menu.addActions(choices->actions());
+    const QPointer<AirSettingsPage> self(this);
+    QAction* const chosen = menu.exec(menuPoint(anchor));
+    if (!self || !chosen) {
+        return;
+    }
+    // Per profile, kept at once (13.1).
+    settings.setLockInterval(chosen->data().toInt());
+    settings.savePersonal();
+    refresh();
+}
+
+void AirSettingsPage::openLockFormatMenu(QWidget* anchor)
+{
+    LockVault::Format current = LockVault::Format::Six;
+    if (!LockSession::exists(lockPlace().folder, &current)) {
+        return;
+    }
+    QMenu menu(anchor);
+    QActionGroup* const choices = choiceGroup(menu);
+    for (const LockVault::Format format :
+         {LockVault::Format::Six, LockVault::Format::Four, LockVault::Format::Password}) {
+        QAction* const action = choices->addAction(AirLockFlow::formatName(format));
+        action->setCheckable(true);
+        action->setChecked(format == current);
+        action->setData(static_cast<int>(format));
+    }
+    menu.addActions(choices->actions());
+    const QPointer<AirSettingsPage> self(this);
+    QAction* const chosen = menu.exec(menuPoint(anchor));
+    if (!self || !chosen) {
+        return;
+    }
+    const auto format = static_cast<LockVault::Format>(chosen->data().toInt());
+    if (format == current) {
+        return;
+    }
+    AirLockFlow::changeFormat(this, lockPlace(), format, [self](bool changed) {
+        if (self) {
+            self->lockFlowDone(changed);
+        }
+    });
+}
+
+AirLockFlow::Place AirSettingsPage::lockPlace() const
+{
+    AirLockFlow::Place place;
+    place.folder = settings.getPaths().getSettingsDirPath();
+    place.eraseOn = settings.getLockErase();
+    return place;
+}
+
+void AirSettingsPage::lockFlowDone(bool changed)
+{
+    refresh();
+    if (changed) {
+        emit lockChanged();
+    }
 }
 
 void AirSettingsPage::askHistoryErase()

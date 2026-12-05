@@ -27,6 +27,7 @@
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
+#include "src/persistence/locksetup.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
@@ -189,6 +190,7 @@ private slots:
     void eachSectionHoldsItsOwnRows();
     void statusChangesAreNoSettingAnyMore();
     void privacyListsReadReceiptsFirst();
+    void theLockLeadsPrivacyAndShowsItsRowsOnceSet();
     void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
     void helpOpensTheQuestionsAndTheReport();
@@ -423,6 +425,42 @@ void TestAirSettingsPage::privacyListsReadReceiptsFirst()
     QVERIFY(receipts >= 0);
     QVERIFY(typing >= 0);
     QVERIFY(receipts < typing);
+}
+
+/**
+ * KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 13.2): Settings > Privacy > Lock comes first in Privacy. Without a lock
+ * only its switch shows; with one, its interval, its format, Change the PIN and New recovery key.
+ */
+void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
+{
+    const QStringList privacy = wordsIn(QStringLiteral("privacy"));
+    const int lock = privacy.indexOf(QStringLiteral("Lock"));
+    QVERIFY(lock >= 0);
+    QVERIFY(lock < privacy.indexOf(QStringLiteral("Send read receipts")));
+
+    const QString folder = Paths().getSettingsDirPath();
+    auto* const toggle = page->findChild<QAbstractButton*>(QStringLiteral("settingsLock"));
+    QWidget* const after = page->findChild<QWidget*>(QStringLiteral("settingsLockAfter"));
+    QWidget* const format = page->findChild<QWidget*>(QStringLiteral("settingsLockFormat"));
+    auto* const changePin = page->findChild<QWidget*>(QStringLiteral("settingsLockChangePin"));
+    auto* const changePassword = page->findChild<QWidget*>(QStringLiteral("settingsLockChangePassword"));
+    QVERIFY(toggle && after && format && changePin && changePassword);
+    page->refresh();
+    QVERIFY(!toggle->isChecked());
+    QVERIFY(after->isHidden());
+    QVERIFY(format->isHidden());
+    QVERIFY(changePin->parentWidget()->isHidden());
+
+    QVERIFY(LockSetup::make(folder, QStringLiteral("482915"), LockVault::Format::Six).written);
+    page->refresh();
+    QVERIFY(toggle->isChecked());
+    QVERIFY(!after->isHidden());
+    QVERIFY(!format->isHidden());
+    QVERIFY(!changePin->parentWidget()->isHidden());
+    QVERIFY(changePassword->parentWidget()->isHidden());
+    QVERIFY(LockSetup::remove(folder));
+    page->refresh();
+    QVERIFY(!toggle->isChecked());
 }
 
 QAbstractButton* TestAirSettingsPage::languageRow() const

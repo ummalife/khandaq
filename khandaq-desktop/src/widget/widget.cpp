@@ -91,6 +91,7 @@
 #include "src/core/corefile.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/autolock.h"
 #include "src/model/chatbadgebook.h"
 #include "src/model/chathistory.h"
 #include "src/model/newmemberhistoryservice.h"
@@ -134,6 +135,7 @@
 #include "src/widget/lockcover.h"
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
+#include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airchatpicker.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircontroller.h"
@@ -764,6 +766,25 @@ void Widget::init()
         lockCover->guard(action);
     }
 
+    // KHANDAQ (task 18, D3; DESIGN-spaces.md 13.1): Lock in the menu, the tray and Ctrl+L (Command-L on macOS), shown
+    // while a lock is set; and the lock that comes by itself, after the interval of this profile.
+    lockAction = new QAction(this);
+    lockAction->setShortcut(QKeySequence(Qt::CTRL + Qt::Key_L));
+    lockAction->setVisible(false);
+    connect(lockAction, &QAction::triggered, this, [this] { lockNow(); });
+    addAction(lockAction);
+    autoLock = new AutoLock(this);
+    autoLock->setInterval(settings.getLockInterval());
+    connect(&settings, &Settings::lockIntervalChanged, autoLock, &AutoLock::setInterval);
+    connect(autoLock, &AutoLock::due, this, [this] { lockNow(); });
+    connect(lockCover, &LockCover::unlocked, this, [this](int, bool withoutPin) {
+        refreshLock();
+        if (withoutPin) {
+            // DESIGN-spaces.md 11: opened by a recovery key or the profile's password, a new PIN is set now.
+            AirLockFlow::setAfterForgot(this, lockPlace(), [this](bool) { refreshLock(); });
+        }
+    });
+
     // keyboard shortcuts
     auto* const quitShortcut = new QShortcut(Qt::CTRL + Qt::Key_Q, this);
     connect(quitShortcut, &QShortcut::activated, qApp, &QApplication::quit);
@@ -783,6 +804,7 @@ void Widget::init()
 
     editProfileAction = fileMenu->menu()->addAction(QString());
     connect(editProfileAction, &QAction::triggered, this, &Widget::showProfile);
+    fileMenu->menu()->addAction(lockAction);
 
     changeStatusMenu = fileMenu->menu()->addMenu(QString());
     fileMenu->menu()->addAction(changeStatusMenu->menuAction());
@@ -904,6 +926,13 @@ void Widget::init()
     retranslateUi();
     Translator::registerHandler(std::bind(&Widget::retranslateUi, this), this);
 
+    // KHANDAQ (task 18, D3; DESIGN-spaces.md 13.1): with a lock set on this computer, the window opens at the lock
+    // screen, before anything of the profile is on the screen.
+    if (LockSession::exists(settings.getPaths().getSettingsDirPath())) {
+        lockNow();
+    }
+    refreshLock();
+
     // Behind the start window the window waits for it to give way (showFromStart).
     if (!settings.getShowSystemTray() && !heldByStart) {
         show();
@@ -914,6 +943,10 @@ void Widget::init()
     // The watch lives as long as the window, shown, in the tray or behind the start window.
     const SleepWatch* const sleepWatch = new SleepWatch(*this);
     connect(sleepWatch, &SleepWatch::woke, core, &Core::systemWoke, Qt::QueuedConnection);
+    // KHANDAQ (task 18, D3): the screen off for the person starts the interval; a wake looks whether it ran out.
+    connect(sleepWatch, &SleepWatch::screenOff, autoLock, [this] { autoLock->setScreenOn(false); });
+    connect(sleepWatch, &SleepWatch::screenOn, autoLock, [this] { autoLock->setScreenOn(true); });
+    connect(sleepWatch, &SleepWatch::woke, autoLock, [this] { autoLock->setScreenOn(true); });
 
     // KHANDAQ (task 18, D11): Block screenshots on every window of the app while this profile is open.
     if (Capture::canExclude()) {
@@ -931,7 +964,7 @@ bool Widget::lockNow()
         return true;
     }
     Paths& paths = settings.getPaths();
-    std::unique_ptr<LockSession> session(new LockSession(paths.getSettingsDirPath()));
+    std::unique_ptr<LockSession> session(new LockSession(paths.getSettingsDirPath(), settings.getLockErase()));
     AirLockScreen::PasswordCheck profilePassword;
     if (profile.isEncrypted()) {
         const QString name = profile.getName();
@@ -940,12 +973,43 @@ bool Widget::lockNow()
             return Profile::passwordOpens(name, password, paths);
         };
     }
-    return lockCover->lock(std::move(session), std::move(profilePassword));
+    const bool locked = lockCover->lock(std::move(session), std::move(profilePassword));
+    refreshLock();
+    return locked;
 }
 
 bool Widget::isLocked() const
 {
     return lockCover->locked();
+}
+
+void Widget::refreshLock()
+{
+    const bool lockSet = LockSession::exists(settings.getPaths().getSettingsDirPath());
+    lockAction->setVisible(lockSet);
+    showLockPlace();
+    if (lockSet && !lockCover->locked()) {
+        if (!autoLock->watching()) {
+            autoLock->start();
+        }
+    } else {
+        autoLock->stop();
+    }
+}
+
+AirLockFlow::Place Widget::lockPlace() const
+{
+    AirLockFlow::Place place;
+    place.folder = settings.getPaths().getSettingsDirPath();
+    place.eraseOn = settings.getLockErase();
+    return place;
+}
+
+void Widget::showLockPlace()
+{
+    if (autoLock) {
+        autoLock->setWindowShown(isVisible() && !isMinimized());
+    }
 }
 
 bool Widget::eventFilter(QObject* obj, QEvent* event)
@@ -1150,6 +1214,8 @@ void Widget::changeEvent(QEvent* event)
         if (isMinimized() && settings.getShowSystemTray() && settings.getMinimizeToTray()) {
             hide();
         }
+        // KHANDAQ (task 18, D3): minimized, the window left the screen.
+        showLockPlace();
     }
 #if UPDATE_CHECK_ENABLED
     // KHANDAQ (task 15): back in front, a check that is due runs, and the window of a new version
@@ -1779,6 +1845,7 @@ AirSettingsPage& Widget::settingsScreen()
                 &Widget::restartApplication);
         connect(settingsPage, &AirSettingsPage::soundPreviewRequested, this, &Widget::previewSoundSet);
         connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
+        connect(settingsPage, &AirSettingsPage::lockChanged, this, &Widget::refreshLock);
 #if UPDATE_CHECK_ENABLED
         // KHANDAQ (task 15): what Check now finds opens the window; Update goes as in the band.
         connect(settingsPage, &AirSettingsPage::updateCheckRequested, updateFlow,
@@ -6133,6 +6200,13 @@ void Widget::resetIcon()
 bool Widget::event(QEvent* e)
 {
     switch (e->type()) {
+    case QEvent::Show:
+    case QEvent::Hide:
+        // KHANDAQ (task 18, D3): hidden to the tray, or by the system with the app (Command-H): it left the screen.
+        if (autoLock) {
+            autoLock->setWindowShown(e->type() == QEvent::Show && !isMinimized());
+        }
+        break;
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick:
         focusChatInput();
@@ -6226,6 +6300,7 @@ void Widget::onTryCreateTrayIcon()
 
             // adding activate to the top, avoids accidentally clicking quit
             trayMenu->addAction(actionShow);
+            trayMenu->addAction(lockAction);
             trayMenu->addSeparator();
             trayMenu->addAction(statusOnline);
             trayMenu->addAction(statusAway);
@@ -6648,6 +6723,7 @@ void Widget::retranslateUi()
     actionLogout->setText(AirStrings::text(AirStrings::Text::YouLogout));
     actionQuit->setText(tr("Exit", "Tray action menu to exit Tox"));
     actionShow->setText(tr("Show", "Tray action menu to show Khandaq window"));
+    lockAction->setText(AirStrings::text(AirStrings::Text::LockNow));
 
     if (!settings.getSeparateWindow() && settingsPage && settingsPage->isVisible()) {
         setWindowTitle(fromDialogType(DialogType::SettingDialog));
@@ -7854,6 +7930,11 @@ void Widget::showStatusMenu(const QPoint& globalPos)
     menu.addAction(statusOnline);
     menu.addAction(statusAway);
     menu.addAction(statusBusy);
+    // KHANDAQ (task 18, D3): the window's own menu, on every system, has Lock while a lock is set.
+    if (lockAction->isVisible()) {
+        menu.addSeparator();
+        menu.addAction(lockAction);
+    }
     menu.exec(globalPos);
 }
 

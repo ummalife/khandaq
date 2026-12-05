@@ -259,6 +259,10 @@ signals:
     void sendReadReceiptsChanged(bool enabled);
     /** KHANDAQ (task 18, D11): Block screenshots was turned on or off. */
     void blockScreenshotsChanged(bool enabled);
+    /** KHANDAQ (task 18, D3): the auto-lock interval of the profile changed. */
+    void lockIntervalChanged(int seconds);
+    /** KHANDAQ (task 18, D3): erasing after ten wrong tries was turned on or off. */
+    void lockEraseChanged(bool enabled);
     void dbSyncTypeChanged(Db::syncType type);
 
 public:
@@ -636,6 +640,19 @@ public:
     bool getBlockScreenshots() const;
     void setBlockScreenshots(bool enabled);
 
+    /**
+     * KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 13.1): the auto-lock interval of this profile in seconds, one of
+     * LockTries::autolockIntervals(); 1 minute until the person picks another. Another value is not taken.
+     */
+    int getLockInterval() const;
+    void setLockInterval(int seconds);
+    /**
+     * KHANDAQ (task 18, D3; docs/DESIGN-spaces.md 6, 13.1): erase everything after ten wrong tries in a row. One
+     * setting for the computer, kept in khandaq.ini; off unless the person turns it on.
+     */
+    bool getLockErase() const;
+    void setLockErase(bool enabled);
+
     QStringList getBlackList() const override;
     void setBlackList(const QStringList& blist) override;
     SIGNAL_IMPL(Settings, blackListChanged, QStringList const& blist)
@@ -862,6 +879,8 @@ private:
     bool typingNotification;
     bool sendReadReceipts = true;
     bool blockScreenshots = false;
+    int lockInterval = 60;
+    bool lockErase = false;
     Db::syncType dbSyncType;
     QStringList blackList;
 

@@ -1301,3 +1301,22 @@ release. Nothing is listed as tested without a run.
   strict Windows build. Not used by hand: nothing locks the window yet (Lock in the menu, the tray and a shortcut, and
   the automatic lock, come with D3); the menu bar and the dock of macOS, the tray of Windows and Linux, a native file
   dialog open at the lock, Alt-Tab and Mission Control were not seen.
+- Task 18, D3 on the desktop (the lock set, changed and coming by itself; it merges with D10, Erase everything):
+  with a lock set the window opens at the lock screen; Lock in the menu (the File menu of macOS, the status menu of
+  the window), the tray and Ctrl+L (Command-L); the lock comes by itself after the interval of the profile, counted
+  from the window leaving the screen (minimized, hidden to the tray, Command-H) or the screen turning off (the session
+  locked, the computer going to sleep), by the monotonic clock that counts sleep or the wall clock, whichever is first,
+  and after the person was idle for it, where the system says so (SleepWatch: WTS_SESSION_LOCK and PBT_APMSUSPEND on
+  Windows, the workspace and com.apple.screenIsLocked on macOS, logind's Lock, LockedHint and PrepareForSleep on
+  Linux). Settings > Privacy > Lock: the switch, Lock after (immediately, 1, 5, 15, 30 minutes, 1 hour; 1 minute at
+  first), PIN or password (6 digits, 4 digits, a password), Change the PIN and New recovery key; what changes a lock
+  asks first for the PIN in force, on the one counter of wrong tries; a new PIN is typed twice and refused when weak;
+  a new recovery key is shown once, and one not kept is said in one sentence; another format gives a new key. Opened
+  by a recovery key or the profile's password, the lock asks for a new PIN at once and gives a new key.
+  test_autolock (the interval from leaving and from the screen off, back in time, the clocks moved both ways, a sleep
+  longer than the interval, idling, "immediately", the timer), test_locksetup (a new lock read back through the vault,
+  a weak PIN, a new PIN that keeps the key and SK, another format, a new key, the empty slots drawn anew, taken off),
+  test_airlockflow (the questions driven as a person would), test_settings (the interval per profile, erasing per
+  computer) and test_airsettingspage (the rows of a lock that is set); mutants of each, each killed; the logind code
+  built for Linux. Not used by hand: the automatic lock on a real session lock and sleep on Windows, macOS and Linux;
+  Linux under Wayland, where no idle time reaches an app, idling does not lock (leaving the screen still does).

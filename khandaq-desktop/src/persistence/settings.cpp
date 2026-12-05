@@ -821,7 +821,8 @@ void Settings::leaveProfileAppearance()
 Settings::AppearanceInForce Settings::appearanceInForce() const
 {
     QMutexLocker locker{&bigLock};
-    return AppearanceInForce{themeMode, appearance.text(), compactLayout};
+    return AppearanceInForce{themeMode, appearance.text(), compactLayout,
+                             appearance.theme(false).base, appearance.black()};
 }
 
 void Settings::announceAppearance(const AppearanceInForce& before)
@@ -835,6 +836,9 @@ void Settings::announceAppearance(const AppearanceInForce& before)
     }
     if (now.compact != before.compact) {
         emit compactLayoutChanged(now.compact);
+    }
+    if (now.base != before.base || now.black != before.black) {
+        emit appearancePaletteChanged();
     }
 }
 
@@ -1845,6 +1849,57 @@ void Settings::setMessageText(const AppearanceDocument::Text& text)
         appearance.setText(text);
     }
     emit messageTextChanged();
+}
+
+QString Settings::getAppearanceTheme() const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.themeChoice();
+}
+
+void Settings::setAppearanceTheme(const QString& theme)
+{
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        appearance.setTheme(theme);
+    }
+    announceAppearance(before);
+}
+
+QString Settings::getAppearanceBase() const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.theme(false).base;
+}
+
+bool Settings::getBlackBackground() const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.black();
+}
+
+void Settings::setBlackBackground(bool black)
+{
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        appearance.setBlack(black);
+    }
+    announceAppearance(before);
+}
+
+void Settings::restoreDefaultAppearance()
+{
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        // What a new profile starts with (loadPersonal): the system's mode, the compact list.
+        appearance = appearance.restored();
+        themeMode = ThemeMode::System;
+        compactLayout = true;
+    }
+    announceAppearance(before);
 }
 
 /**

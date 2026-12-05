@@ -46,6 +46,7 @@
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtextpreview.h"
+#include "src/widget/air/airthemecards.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/air/airyou.h"
 #include "src/widget/contentlayout.h"
@@ -413,6 +414,27 @@ private:
     Kind kind;
     int across;
     int down;
+};
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 2): the bar of a theme previewed, on the raised ground, over the
+ * bottom of Appearance.
+ */
+class PreviewBar : public QWidget
+{
+public:
+    explicit PreviewBar(QWidget* parent)
+        : QWidget(parent)
+    {
+        AirPaint::followTheme(this);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), air().color(Color::Raised));
+    }
 };
 
 /** A section in the column on the start side: the chosen one stands on the selected ground. */
@@ -969,6 +991,9 @@ AirSettingsPage::AirSettingsPage(Settings& settings_, Profile* profile_, IProfil
 AirSettingsPage::~AirSettingsPage()
 {
     Translator::unregister(this);
+    // A theme previewed never outlives the page: the next profile opens in its own. No cross-fade:
+    // the page that showed it is going.
+    AirStyle::instance().endPreview(false);
 }
 
 AirSettingsPage::Page& AirSettingsPage::addPage(Section section, Text title)
@@ -1185,17 +1210,23 @@ QWidget* AirSettingsPage::numberRow(QVBoxLayout* rows, const Words& title, const
 void AirSettingsPage::buildAppearance()
 {
     Page& page = addPage(Section::Appearance, Text::SettingsAppearance);
+    appearanceScroller = page.scroller;
     QVBoxLayout* const look = group(page, nullptr, QStringLiteral("look"));
+    // KHANDAQ (task 16, stage 2b, part 2): Match system, Light and Dark are the Mode; Theme names
+    // the cards under it (design/DESIGN.md, "Themes on the clients").
     segmentRow(
-        look, words(Text::SettingsTheme),
+        look, words(Text::SettingsMode),
         {words(Text::ThemeSystem), words(Text::ThemeLight), words(Text::ThemeDark)},
         [this] { return static_cast<int>(settings.getThemeMode()); },
         [this](int index) {
-            // AirStyle follows the setting: the window cross-fades into the new theme.
+            // AirStyle follows the setting: the window cross-fades into the new mode, and a theme
+            // previewed stays previewed.
             settings.setThemeMode(static_cast<Settings::ThemeMode>(index));
         });
+    buildThemes(page);
+    QVBoxLayout* const sizes = group(page, nullptr, QStringLiteral("sizes"));
     menuRow(
-        look, words(Text::SettingsInterfaceSize),
+        sizes, words(Text::SettingsInterfaceSize),
         [this] { return interfaceSizeName(settings.getInterfaceScale()); },
         [this](QWidget* anchor) { openInterfaceSizeMenu(anchor); },
         [this] {
@@ -1205,12 +1236,140 @@ void AirSettingsPage::buildAppearance()
                        : AirStrings::text(Text::SettingsInterfaceSizeLater);
         });
     segmentRow(
-        look, words(Text::SettingsList),
+        sizes, words(Text::SettingsList),
         {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
         [this] { return settings.getCompactLayout() ? 1 : 0; },
         [this](int index) { settings.setCompactLayout(index == 1); });
     buildTextSettings(page);
+
+    // KHANDAQ (task 16, stage 2b, part 2): Restore default appearance, at the bottom, in the
+    // danger style as Restore default network settings.
+    QVBoxLayout* const restore = group(page, nullptr, QStringLiteral("restoreAppearance"));
+    auto* const restoreButton = new AirButton(AirButton::Kind::Danger, page.content);
+    restoreButton->setObjectName(QStringLiteral("settingsRestoreAppearance"));
+    restore->addWidget(restoreButton, 0, Qt::AlignLeading);
+    wordings.push_back([restoreButton] {
+        restoreButton->setText(AirStrings::text(Text::SettingsRestoreAppearance));
+    });
+    connect(restoreButton, &AirButton::clicked, this, &AirSettingsPage::askRestoreAppearance);
+    previewRoom = new QWidget(page.content);
+    previewRoom->setObjectName(QStringLiteral("settingsThemePreviewRoom"));
+    previewRoom->hide();
+    page.column->addWidget(previewRoom);
     page.column->addStretch(1);
+    showThemeState();
+}
+
+void AirSettingsPage::buildThemes(Page& page)
+{
+    QVBoxLayout* const themes = group(page, words(Text::SettingsTheme), QStringLiteral("theme"));
+    themeCards = new AirThemeCards(themes->parentWidget());
+    themes->addWidget(themeCards);
+    wordings.push_back([this] { themeCards->retranslate(); });
+    connect(themeCards, &AirThemeCards::picked, this, &AirSettingsPage::pickTheme);
+    // Only the dark side changes: Match system stays light by day.
+    switchRow(
+        themes, words(Text::SettingsBlackBackground), nullptr,
+        [this] { return settings.getBlackBackground(); },
+        [this](bool on) { settings.setBlackBackground(on); });
+
+    // The bar of a theme previewed, over the bottom of Appearance: Cancel at the start, Apply,
+    // the primary button, at the end.
+    previewBar = new PreviewBar(page.scroller);
+    previewBar->setObjectName(QStringLiteral("settingsThemePreviewBar"));
+    auto* const bar = new QHBoxLayout(previewBar);
+    bar->setContentsMargins(Space::s16, Space::s12, Space::s16, Space::s12);
+    bar->setSpacing(Space::s8);
+    auto* const cancel = new AirButton(AirButton::Kind::Plain, previewBar);
+    cancel->setObjectName(QStringLiteral("settingsThemeCancel"));
+    auto* const apply = new AirButton(AirButton::Kind::Ink, previewBar);
+    apply->setObjectName(QStringLiteral("settingsThemeApply"));
+    bar->addWidget(cancel);
+    bar->addStretch(1);
+    bar->addWidget(apply);
+    wordings.push_back([cancel, apply] {
+        cancel->setText(AirStrings::text(Text::Cancel));
+        apply->setText(AirStrings::text(Text::SettingsApply));
+    });
+    connect(cancel, &AirButton::clicked, this, &AirSettingsPage::cancelTheme);
+    connect(apply, &AirButton::clicked, this, &AirSettingsPage::applyTheme);
+    previewBar->hide();
+    page.scroller->installEventFilter(this);
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirSettingsPage::showThemeState);
+}
+
+void AirSettingsPage::pickTheme(AirTokens::Theme theme)
+{
+    // The card of the profile's theme puts it back: Cancel during a preview, nothing otherwise.
+    if (theme == AirStyle::themeOf(settings.getAppearanceBase())) {
+        cancelTheme();
+        return;
+    }
+    AirStyle::instance().preview(theme);
+    showThemeState();
+}
+
+void AirSettingsPage::applyTheme()
+{
+    AirStyle& style = AirStyle::instance();
+    if (!style.isPreviewing()) {
+        return;
+    }
+    // Written first, so the end of the preview finds the theme in force and draws nothing again.
+    settings.setAppearanceTheme(
+        QLatin1String(AirTokens::themeIds[static_cast<int>(style.paletteTheme())]));
+    style.endPreview();
+    showThemeState();
+}
+
+void AirSettingsPage::cancelTheme()
+{
+    AirStyle::instance().endPreview();
+    showThemeState();
+}
+
+void AirSettingsPage::showThemeState()
+{
+    if (!themeCards || !previewBar || !previewRoom) {
+        return;
+    }
+    const AirStyle& style = AirStyle::instance();
+    themeCards->mark(style.paletteTheme());
+    const bool previewing = style.isPreviewing();
+    previewRoom->setFixedHeight(previewBar->sizeHint().height());
+    previewRoom->setVisible(previewing);
+    previewBar->setVisible(previewing);
+    placePreviewBar();
+}
+
+void AirSettingsPage::placePreviewBar()
+{
+    if (!previewBar || !appearanceScroller) {
+        return;
+    }
+    const int height = previewBar->sizeHint().height();
+    const QRect area = appearanceScroller->rect();
+    previewBar->setGeometry(area.left(), area.bottom() + 1 - height, area.width(), height);
+    previewBar->raise();
+}
+
+void AirSettingsPage::askRestoreAppearance()
+{
+    const QPointer<AirSettingsPage> self(this);
+    AirDialog::confirm(this, AirStrings::text(Text::SettingsRestoreAppearanceTitle),
+                       AirStrings::text(Text::SettingsRestoreAppearanceMessage),
+                       AirStrings::text(Text::SettingsRestoreAppearanceAction),
+                       AirDialog::Verb::Danger, [self] {
+                           AirSettingsPage* const page = self.data();
+                           if (!page) {
+                               return;
+                           }
+                           // A preview first goes; then what a new profile starts with, under the
+                           // cross-fade where the window changes.
+                           page->cancelTheme();
+                           page->settings.restoreDefaultAppearance();
+                           page->refresh();
+                       });
 }
 
 /**
@@ -2559,6 +2718,8 @@ void AirSettingsPage::showSection(Section section)
     const QWidget* const before = stack->currentWidget();
     if (section != currentSection()) {
         emit soundPreviewStopped();
+        // KHANDAQ (task 16, stage 2b, part 2): leaving Appearance cancels a theme previewed.
+        cancelTheme();
     }
     int from = -1;
     int to = -1;
@@ -2790,11 +2951,17 @@ void AirSettingsPage::hideEvent(QHideEvent* event)
 {
     // KHANDAQ (sounds v2, 30.11.2026): leaving the screen stops a preview of a set (rule 9).
     emit soundPreviewStopped();
+    // KHANDAQ (task 16, stage 2b, part 2): and a theme previewed goes back: the settings close, the
+    // window is hidden or minimised.
+    cancelTheme();
     QWidget::hideEvent(event);
 }
 
 bool AirSettingsPage::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == appearanceScroller && event->type() == QEvent::Resize) {
+        placePreviewBar();
+    }
     // Up and Down go through the sections, as through the rows of a list.
     auto* const widget = qobject_cast<QWidget*>(watched);
     if (event->type() == QEvent::KeyPress && widget && navigation->isAncestorOf(widget)) {

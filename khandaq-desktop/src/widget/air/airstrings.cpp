@@ -918,7 +918,11 @@ const Source sources[] = {
     {Text::SettingsHelp, QT_TRANSLATE_NOOP3("Air", "Help", "Settings: section of the questions and answers and of reporting a problem")},
     {Text::SettingsFaq, QT_TRANSLATE_NOOP3("Air", "FAQ", "Settings, Help: opens the questions and answers on the website")},
     {Text::SettingsAbout, QT_TRANSLATE_NOOP3("Air", "About", "Settings: section of the versions and the license")},
-    {Text::SettingsTheme, QT_TRANSLATE_NOOP3("Air", "Theme", "Settings, Appearance: row of Match system, Light and Dark")},
+    {Text::SettingsTheme, QT_TRANSLATE_NOOP3("Air", "Theme", "Settings, Appearance: the heading of the theme cards")},
+    {Text::SettingsMode, QT_TRANSLATE_NOOP3("Air", "Mode", "Settings, Appearance: row of Match system, Light and Dark")},
+    {Text::SettingsThemeCard, QT_TRANSLATE_NOOP3("Air", "Theme: %1", "Settings, Appearance: a theme card for a screen reader; %1 is the name of the theme")},
+    {Text::SettingsBlackBackground, QT_TRANSLATE_NOOP3("Air", "Black background in the dark theme", "Settings, Appearance: switch under the theme cards")},
+    {Text::SettingsApply, QT_TRANSLATE_NOOP3("Air", "Apply", "Settings, Appearance: the bar of a theme previewed, puts it on")},
     {Text::SettingsLanguage, QT_TRANSLATE_NOOP3("Air", "Language", "Settings: the row of the language of the interface, in the list of sections after Appearance")},
     {Text::SettingsLanguageSystem, QT_TRANSLATE_NOOP3("Air", "Match system", "Settings, Appearance: language choice, the language of the system")},
     {Text::SettingsList, QT_TRANSLATE_NOOP3("Air", "Chat list", "Settings, Appearance: how close the rows of the chat list stand")},
@@ -1102,6 +1106,10 @@ const Source sources[] = {
     {Text::SettingsRestoreMessage, QT_TRANSLATE_NOOP3("Air", "UDP, IPv6, the local network and the proxy go back to the values of a new profile. They take effect the next time you log in.", "Settings, Network: consequence of restoring")},
     {Text::SettingsRestoreAction, QT_TRANSLATE_NOOP3("Air", "Restore", "Settings, Network: the verb of the restore question")},
     {Text::SettingsRestored, QT_TRANSLATE_NOOP3("Air", "Network settings restored", "Settings, Network: toast")},
+    {Text::SettingsRestoreAppearance, QT_TRANSLATE_NOOP3("Air", "Restore default appearance", "Settings, Appearance: button in the danger style")},
+    {Text::SettingsRestoreAppearanceTitle, QT_TRANSLATE_NOOP3("Air", "Restore default appearance?", "Settings, Appearance: question")},
+    {Text::SettingsRestoreAppearanceMessage, QT_TRANSLATE_NOOP3("Air", "The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.", "Settings, Appearance: consequence of restoring")},
+    {Text::SettingsRestoreAppearanceAction, QT_TRANSLATE_NOOP3("Air", "Restore", "Settings, Appearance: the verb of the restore question")},
     {Text::SettingsAutorun, QT_TRANSLATE_NOOP3("Air", "Open Khandaq when you log in to the computer", "Settings, Startup and window: switch")},
     {Text::SettingsTray, QT_TRANSLATE_NOOP3("Air", "Khandaq icon", "Settings, Startup and window: group of the icon in the menu bar or the tray")},
 #ifdef Q_OS_MACOS
@@ -1417,6 +1425,27 @@ QString text(Text id)
 {
     const Message& message = find(id).message;
     return QCoreApplication::translate(context, message.source, message.comment);
+}
+
+QString themeName(AirTokens::Theme theme)
+{
+    return themeName(theme, Translator::locale());
+}
+
+QString themeName(AirTokens::Theme theme, const QLocale& locale)
+{
+    const int index = static_cast<int>(theme);
+    if (index < 0 || index >= AirTokens::themeCount) {
+        return QString();
+    }
+    const QString language = locale.name().section(QLatin1Char('_'), 0, 0);
+    int column = 0;
+    for (int at = 0; at < AirTokens::themeNameLanguageCount; ++at) {
+        if (language == QLatin1String(AirTokens::themeNameLanguages[at])) {
+            column = at;
+        }
+    }
+    return QString::fromUtf8(AirTokens::themeNames[index][column]);
 }
 
 QString text(Text id, int count)

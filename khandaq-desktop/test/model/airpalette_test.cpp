@@ -18,6 +18,7 @@
 */
 
 #include "src/persistence/appearancedocument.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 
@@ -93,6 +94,10 @@ private slots:
     void colorsFollowThePaletteInForce();
     void documentsReadAsTheVectors();
     void blackIsOnlyTrue();
+    void theThemeAndBlackAreWrittenOnlyWhenTheyReadOtherwise();
+    void restoreKeepsOnlyWhatThisVersionDoesNotKnow();
+    void theNamesAreThoseOfTheTokens();
+    void aThemeIdIsAnAuthoredThemeOrAir();
 };
 
 void TestAirPalette::everyTableIsTheAuthoredVectors()
@@ -225,6 +230,125 @@ void TestAirPalette::blackIsOnlyTrue()
         QVERIFY(document.read(json));
         QCOMPARE(document.theme(false).variant, item.second);
     }
+}
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 2): Apply writes `theme`, the switch writes `black`; a value
+ * this version reads as another stays stored until the person picks something that reads
+ * otherwise, and the person's colours stay when another theme is chosen.
+ */
+void TestAirPalette::theThemeAndBlackAreWrittenOnlyWhenTheyReadOtherwise()
+{
+    AppearanceDocument document;
+    QVERIFY(document.read(R"({"format":"khandaq-appearance","theme":"aurora","black":"yes",)"
+                          R"("custom":{"base":"ink","accent":"#123456"}})"));
+    QCOMPARE(document.themeChoice(), QStringLiteral("air"));
+    QVERIFY(!document.black());
+    const auto stored = [&document](const char* key) {
+        return QJsonDocument::fromJson(document.toJson()).object().value(QLatin1String(key));
+    };
+    // What reads the same stays as a newer version wrote it.
+    document.setTheme(QStringLiteral("air"));
+    QCOMPARE(stored("theme").toString(), QStringLiteral("aurora"));
+    document.setBlack(false);
+    QCOMPARE(stored("black").toString(), QStringLiteral("yes"));
+    // A choice that reads otherwise is written; the colours of the person stay.
+    document.setTheme(QStringLiteral("sand"));
+    QCOMPARE(stored("theme").toString(), QStringLiteral("sand"));
+    QCOMPARE(document.themeChoice(), QStringLiteral("sand"));
+    QCOMPARE(document.theme(false).base, QStringLiteral("sand"));
+    document.setBlack(true);
+    QCOMPARE(stored("black"), QJsonValue(true));
+    QVERIFY(document.black());
+    QCOMPARE(document.theme(true).variant, QStringLiteral("black"));
+    QCOMPARE(document.theme(false).variant, QStringLiteral("light"));
+    document.setBlack(false);
+    QCOMPARE(stored("black"), QJsonValue(false));
+    QCOMPARE(stored("custom").toObject().value(QStringLiteral("accent")).toString(),
+             QStringLiteral("#123456"));
+    document.setTheme(QStringLiteral("custom"));
+    QCOMPARE(document.themeChoice(), QStringLiteral("custom"));
+    QCOMPARE(document.theme(false).base, QStringLiteral("ink"));
+    // A name no theme has is Air.
+    document.setTheme(QStringLiteral("nope"));
+    QCOMPARE(stored("theme").toString(), QStringLiteral("air"));
+    // A new document is written when it has no theme yet, even Air.
+    AppearanceDocument fresh;
+    fresh.setTheme(QStringLiteral("air"));
+    fresh.setBlack(false);
+    QCOMPARE(QJsonDocument::fromJson(fresh.toJson()).object().value(QStringLiteral("theme")),
+             QJsonValue(QStringLiteral("air")));
+    QCOMPARE(QJsonDocument::fromJson(fresh.toJson()).object().value(QStringLiteral("black")),
+             QJsonValue(false));
+}
+
+/**
+ * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document holding
+ * only what this version does not know, as it was.
+ */
+void TestAirPalette::restoreKeepsOnlyWhatThisVersionDoesNotKnow()
+{
+    AppearanceDocument document;
+    QVERIFY(document.read(
+        R"({"format":"khandaq-appearance","version":1,"mode":"dark","theme":"rose","black":true,)"
+        R"("custom":{"base":"ink","accent":"#123456"},"background":{"kind":"pattern"},)"
+        R"("chats":{"AB12":{"kind":"solid"}},"density":"regular",)"
+        R"("type":{"message":1.5,"weight":"heavier","later":7},)"
+        R"("sound":{"set":"drops"},"shape":"round"})"));
+    const QJsonObject restored = QJsonDocument::fromJson(document.restored().toJson()).object();
+    QJsonObject expected;
+    expected.insert(QStringLiteral("format"), QStringLiteral("khandaq-appearance"));
+    expected.insert(QStringLiteral("version"), 1);
+    expected.insert(QStringLiteral("sound"),
+                    QJsonObject{{QStringLiteral("set"), QStringLiteral("drops")}});
+    expected.insert(QStringLiteral("shape"), QStringLiteral("round"));
+    QCOMPARE(restored, expected);
+    const AppearanceDocument again = document.restored();
+    QCOMPARE(again.mode(), AppearanceDocument::Mode::System);
+    QCOMPARE(again.themeChoice(), QStringLiteral("air"));
+    QVERIFY(!again.black());
+    QVERIFY(again.text() == AppearanceDocument::Text());
+    QCOMPARE(again.theme(true).variant, QStringLiteral("dark"));
+    QVERIFY(!again.theme(true).hasCustom);
+}
+
+/**
+ * The names under the cards are tokens.json `themes.<id>.names`, in the language of the app, and in
+ * English for a language that has none.
+ */
+void TestAirPalette::theNamesAreThoseOfTheTokens()
+{
+    const QJsonObject themes =
+        readJson(KHANDAQ_DESIGN_TOKENS).value(QStringLiteral("themes")).toObject();
+    QCOMPARE(AirTokens::themeCount, 6);
+    for (int index = 0; index < AirTokens::themeCount; ++index) {
+        const Theme theme = static_cast<Theme>(index);
+        const QJsonObject names = themes.value(QLatin1String(AirTokens::themeIds[index]))
+                                      .toObject()
+                                      .value(QStringLiteral("names"))
+                                      .toObject();
+        QCOMPARE(names.size(), 4);
+        for (const char* const language : {"en", "ru", "ar", "zh"}) {
+            const QString name = names.value(QLatin1String(language)).toString();
+            QVERIFY2(!name.isEmpty(), language);
+            QCOMPARE(AirStrings::themeName(theme, QLocale(QLatin1String(language))), name);
+        }
+        QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("zh_CN"))),
+                 names.value(QStringLiteral("zh")).toString());
+        QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("fr"))),
+                 names.value(QStringLiteral("en")).toString());
+    }
+}
+
+void TestAirPalette::aThemeIdIsAnAuthoredThemeOrAir()
+{
+    for (int index = 0; index < AirTokens::themeCount; ++index) {
+        QCOMPARE(AirStyle::themeOf(QLatin1String(AirTokens::themeIds[index])),
+                 static_cast<Theme>(index));
+    }
+    QCOMPARE(AirStyle::themeOf(QStringLiteral("custom")), Theme::Air);
+    QCOMPARE(AirStyle::themeOf(QString()), Theme::Air);
+    QCOMPARE(AirStyle::themeOf(QStringLiteral("Sand")), Theme::Air);
 }
 
 int main(int argc, char* argv[])

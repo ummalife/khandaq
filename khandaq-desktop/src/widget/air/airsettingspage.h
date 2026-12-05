@@ -33,6 +33,7 @@
 class AirLocal;
 class AirSource;
 class AirSwitch;
+class AirThemeCards;
 class ContentLayout;
 class IProfileInfo;
 class Profile;
@@ -190,7 +191,23 @@ private:
                        const std::function<void(int)>& write, const Words& special = nullptr);
 
     void buildAppearance();
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the theme cards, Black background in the dark theme,
+     * and the bar of a theme previewed (design/DESIGN.md, "Themes on the clients").
+     */
+    void buildThemes(Page& page);
     void buildTextSettings(Page& page);
+    /** A tap on a card: the window in its theme, and the bar; the card in force cancels. */
+    void pickTheme(AirTokens::Theme theme);
+    /** Apply: the theme previewed is written into the profile. */
+    void applyTheme();
+    /** Cancel, or leaving Appearance, the settings or the window: the theme in force is back. */
+    void cancelTheme();
+    /** The bar and the cards as the palette in force says. */
+    void showThemeState();
+    /** Lays the bar over the bottom of Appearance. */
+    void placePreviewBar();
+    void askRestoreAppearance();
     /** Language, a row of the list of sections after Appearance that opens its menu. */
     void addLanguageEntry();
     void buildNotifications();
@@ -285,4 +302,11 @@ private:
     bool nodeShown = false;
     /** The cross-fade of a new state, while it runs. */
     QPointer<QVariantAnimation> nodeFade;
+
+    /** KHANDAQ (task 16, stage 2b, part 2): the theme cards, and the bar of a theme previewed. */
+    AirThemeCards* themeCards = nullptr;
+    QScrollArea* appearanceScroller = nullptr;
+    QWidget* previewBar = nullptr;
+    /** As tall as the bar, under the last row of Appearance while the bar is up: it hides none. */
+    QWidget* previewRoom = nullptr;
 };

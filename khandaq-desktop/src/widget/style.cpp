@@ -20,6 +20,8 @@
 #include "style.h"
 #include "src/persistence/settings.h"
 #include "src/platform/systemappearance.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtokens.h"
 
 #include <QDebug>
 #include <QDir>
@@ -394,19 +396,25 @@ QPixmap Style::scaleSvgImage(const QString& path, uint32_t width, uint32_t heigh
 
 void Style::initPalette(Settings& settings)
 {
+    // KHANDAQ (task 16, stage 2b, part 2): a colour that names a token takes it from the palette in
+    // force (AirStyle), so the older screens follow the theme of the profile; palette.ini of the
+    // theme folder only for a name no token stands for.
     QSettings colourSettings(getThemePath(settings) % "palette.ini", QSettings::IniFormat);
-
-    auto keys = aliasColors.keys();
-
     colourSettings.beginGroup("colors");
-    QMap<ColorPalette, QString> c;
-    for (auto k : keys) {
-        c[k] = colourSettings.value(aliasColors[k], "#000").toString();
-        palette[k] = QColor(colourSettings.value(aliasColors[k], "#000").toString());
+    for (auto alias = aliasColors.constBegin(); alias != aliasColors.constEnd(); ++alias) {
+        bool tokened = false;
+        for (const AirTokens::LegacyColor& legacy : AirTokens::legacyColors) {
+            if (alias.value() == QLatin1String(legacy.name)) {
+                palette[alias.key()] = AirStyle::instance().color(legacy.color);
+                tokened = true;
+                break;
+            }
+        }
+        if (!tokened) {
+            palette[alias.key()] = QColor(colourSettings.value(alias.value(), "#000").toString());
+        }
     }
-    auto p = palette;
     colourSettings.endGroup();
-
 }
 
 void Style::initDictColor()

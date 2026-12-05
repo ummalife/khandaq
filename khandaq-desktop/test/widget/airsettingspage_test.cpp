@@ -32,15 +32,19 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airtextpreview.h"
+#include "src/widget/air/airthemecards.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/style.h"
 #include "src/widget/translator.h"
 
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QGraphicsView>
 #include <QImage>
 #include <QLabel>
@@ -192,6 +196,13 @@ private slots:
     void theTextSettingsAreChosenOverTheirPreview();
     void theFacePerScriptIsChosenUnderAppearance();
     void textPreviewShots();
+    void theThemesStandUnderTheMode();
+    void aCardPreviewsAndOnlyApplyWritesIt();
+    void leavingAppearanceCancelsAPreview();
+    void theModeAndBlackKeepAPreview();
+    void restoreAsksAndPutsTheDefaultsBack();
+    void themeShots();
+    void aThemeSwitchTakesWhatAModeSwitchDoes();
 
 private:
     QStringList shownSections() const;
@@ -235,6 +246,9 @@ void TestAirSettingsPage::init()
 void TestAirSettingsPage::cleanup()
 {
     page.reset();
+    // A test that follows its settings leaves the palette as it found it: Air, light.
+    AirStyle::instance().endPreview(false);
+    AirStyle::instance().setPalette(AirTokens::Theme::Air, false);
     local.reset();
     settings.reset();
     Translator::translate(QStringLiteral("en"));
@@ -746,6 +760,412 @@ void TestAirSettingsPage::textPreviewShots()
         QVERIFY2(preview.grab().save(path), qPrintable(path));
     }
     settings->setMessageText(AppearanceDocument::Text());
+}
+
+namespace {
+AirThemeCard* cardOf(QWidget* holder, AirTokens::Theme theme)
+{
+    const QLatin1String id(AirTokens::themeIds[static_cast<int>(theme)]);
+    return holder->findChild<AirThemeCard*>(QStringLiteral("settingsThemeCard_") + id);
+}
+
+/** The question open over widget's window, if any. */
+AirDialog* openDialog(QWidget* widget)
+{
+    for (AirDialog* const dialog : widget->window()->findChildren<AirDialog*>()) {
+        if (dialog->isVisible()) {
+            return dialog;
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 2): Appearance is the Mode, then Theme, six cards in the order
+ * of tokens.json with their names, Black background in the dark theme under them, and Restore
+ * default appearance at the bottom (design/DESIGN.md, "Themes on the clients").
+ */
+void TestAirSettingsPage::theThemesStandUnderTheMode()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    // Wide enough for the six on one line.
+    page->resize(1280, 720);
+    QVERIFY(QTest::qWaitForWindowExposed(page.get()));
+    QCoreApplication::processEvents();
+    const QStringList shown = wordsIn(QStringLiteral("appearance"));
+    for (const QString& title :
+         {QStringLiteral("Mode"), QStringLiteral("Theme"),
+          QStringLiteral("Black background in the dark theme"),
+          QStringLiteral("Restore default appearance"), QStringLiteral("Air"),
+          QStringLiteral("Sand"), QStringLiteral("Emerald"), QStringLiteral("Ink"),
+          QStringLiteral("Rose"), QStringLiteral("High contrast")}) {
+        QVERIFY2(shown.contains(title), qPrintable(title));
+    }
+    bool mode = false;
+    for (const AirSegment* const segment : appearance->findChildren<AirSegment*>()) {
+        mode = mode || segment->accessibleName() == QStringLiteral("Mode");
+        QVERIFY(segment->accessibleName() != QStringLiteral("Theme"));
+    }
+    QVERIFY(mode);
+    auto* const cards = appearance->findChild<AirThemeCards*>(QStringLiteral("settingsThemeCards"));
+    QVERIFY(cards);
+    const QList<AirThemeCard*> all = cards->findChildren<AirThemeCard*>();
+    QCOMPARE(all.size(), AirTokens::themeCount);
+    for (int index = 0; index < AirTokens::themeCount; ++index) {
+        const auto theme = static_cast<AirTokens::Theme>(index);
+        AirThemeCard* const card = cardOf(appearance, theme);
+        QVERIFY(card);
+        const QString name = AirStrings::themeName(theme, QLocale(QStringLiteral("en")));
+        QCOMPARE(card->accessibleName(), QStringLiteral("Theme: ") + name);
+        // The card in force is marked, and a screen reader hears it checked.
+        QCOMPARE(card->isMarked(), theme == AirTokens::Theme::Air);
+        QCOMPARE(card->isChecked(), theme == AirTokens::Theme::Air);
+        QVERIFY(card->width() >= AirTokens::Size::themeCard);
+        QVERIFY(card->height() >= AirTokens::Size::themeCardHeight);
+    }
+    // In their order on one line, the page being wide enough.
+    for (int index = 1; index < AirTokens::themeCount; ++index) {
+        const auto theme = static_cast<AirTokens::Theme>(index);
+        const QRect before =
+            cardOf(appearance, static_cast<AirTokens::Theme>(index - 1))->geometry();
+        const QRect after = cardOf(appearance, theme)->geometry();
+        QCOMPARE(after.top(), before.top());
+        QCOMPARE(after.left(), before.right() + 1);
+    }
+    // Narrower, they wrap in even rows: three and three, then two by two.
+    const int card = cards->sizeHint().width() / AirTokens::themeCount;
+    cards->resize(5 * card + card / 2, cards->heightForWidth(5 * card + card / 2));
+    QCOMPARE(cardOf(appearance, AirTokens::Theme::Ink)->geometry().top(),
+             cardOf(appearance, AirTokens::Theme::Contrast)->geometry().top());
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Ink)->geometry().top()
+            > cardOf(appearance, AirTokens::Theme::Emerald)->geometry().top());
+    QCOMPARE(cards->heightForWidth(5 * card), 2 * cardOf(appearance, AirTokens::Theme::Air)->height()
+                                                  + AirTokens::Space::s8);
+    QCOMPARE(cards->heightForWidth(2 * card), 3 * cardOf(appearance, AirTokens::Theme::Air)->height()
+                                                  + 2 * AirTokens::Space::s8);
+    cards->resize(cards->sizeHint());
+    // Arabic: the names in Arabic, the first card at the right.
+    Translator::translate(QStringLiteral("ar"));
+    QCoreApplication::processEvents();
+    QCOMPARE(cardOf(appearance, AirTokens::Theme::Sand)->text(),
+             AirStrings::themeName(AirTokens::Theme::Sand, QLocale(QStringLiteral("ar"))));
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Air)->geometry().left()
+            > cardOf(appearance, AirTokens::Theme::Sand)->geometry().left());
+    // Restore stands last, after the text settings.
+    auto* const restore =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsRestoreAppearance"));
+    auto* const preview = appearance->findChild<QWidget*>(QStringLiteral("settingsTextPreview"));
+    QVERIFY(restore && preview);
+    QVERIFY(restore->mapTo(appearance, QPoint()).y() > preview->mapTo(appearance, QPoint()).y());
+}
+
+/**
+ * A tap on a card draws the window in its theme and shows the bar; nothing is written until Apply.
+ * Cancel and a tap on the card in force put the theme of the profile back.
+ */
+void TestAirSettingsPage::aCardPreviewsAndOnlyApplyWritesIt()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    auto* const bar = appearance->findChild<QWidget*>(QStringLiteral("settingsThemePreviewBar"));
+    auto* const cancel =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsThemeCancel"));
+    auto* const apply =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsThemeApply"));
+    QVERIFY(bar && cancel && apply);
+    QVERIFY(!bar->isVisible());
+    QCOMPARE(cancel->text(), QStringLiteral("Cancel"));
+    QCOMPARE(apply->text(), QStringLiteral("Apply"));
+    QSignalSpy written(settings.get(), &Settings::appearancePaletteChanged);
+
+    cardOf(appearance, AirTokens::Theme::Sand)->click();
+    QVERIFY(air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Sand);
+    // On the side of the system: the computer may be dark.
+    QCOMPARE(air.color(AirTokens::Color::Bg),
+             AirStyle::paletteColor(AirTokens::Theme::Sand, air.isDark(), false,
+                                    AirTokens::Color::Bg));
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+    QCOMPARE(written.count(), 0);
+    QVERIFY(bar->isVisible());
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Sand)->isMarked());
+    QVERIFY(!cardOf(appearance, AirTokens::Theme::Air)->isMarked());
+    // The bar covers nothing: Appearance has its height under the last row.
+    auto* const room = appearance->findChild<QWidget*>(QStringLiteral("settingsThemePreviewRoom"));
+    QVERIFY(room && room->isVisible());
+    QCOMPARE(room->height(), bar->height());
+    QCOMPARE(bar->geometry().bottom(), appearance->rect().bottom());
+
+    // A third card previews that one.
+    cardOf(appearance, AirTokens::Theme::Ink)->click();
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Ink);
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+    cancel->click();
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+    QVERIFY(!bar->isVisible());
+    QVERIFY(!room->isVisible());
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Air)->isMarked());
+    QCOMPARE(written.count(), 0);
+
+    // The card in force during a preview is Cancel.
+    cardOf(appearance, AirTokens::Theme::Rose)->click();
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Rose);
+    cardOf(appearance, AirTokens::Theme::Air)->click();
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+    QCOMPARE(written.count(), 0);
+
+    // Apply writes the theme previewed.
+    cardOf(appearance, AirTokens::Theme::Emerald)->click();
+    apply->click();
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("emerald"));
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Emerald);
+    QCOMPARE(written.count(), 1);
+    QVERIFY(!bar->isVisible());
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Emerald)->isMarked());
+    // Its card is the one in force now: a tap on it does nothing.
+    cardOf(appearance, AirTokens::Theme::Emerald)->click();
+    QVERIFY(!air.isPreviewing());
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+}
+
+/** Leaving Appearance, closing the settings or hiding the window cancels a preview. */
+void TestAirSettingsPage::leavingAppearanceCancelsAPreview()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    page->showSection(AirSettingsPage::Section::Appearance);
+
+    cardOf(appearance, AirTokens::Theme::Sand)->click();
+    QVERIFY(air.isPreviewing());
+    page->showSection(AirSettingsPage::Section::Notifications);
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+
+    page->showSection(AirSettingsPage::Section::Appearance);
+    cardOf(appearance, AirTokens::Theme::Sand)->click();
+    QVERIFY(air.isPreviewing());
+    page->hide();
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+    page->show();
+
+    // The page going away takes the preview with it.
+    cardOf(appearance, AirTokens::Theme::Rose)->click();
+    QVERIFY(air.isPreviewing());
+    page.reset();
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+}
+
+/** The mode and the black switch apply at once and keep a preview that is open. */
+void TestAirSettingsPage::theModeAndBlackKeepAPreview()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    AirSwitch* black = nullptr;
+    for (AirSwitch* const toggle : appearance->findChildren<AirSwitch*>()) {
+        if (toggle->accessibleName() == QStringLiteral("Black background in the dark theme")) {
+            black = toggle;
+        }
+    }
+    QVERIFY(black);
+    QVERIFY(!black->isChecked());
+
+    cardOf(appearance, AirTokens::Theme::Ink)->click();
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    QVERIFY(air.isDark());
+    QVERIFY(air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Ink);
+    QVERIFY(!air.paletteBlack());
+    black->click();
+    QVERIFY(settings->getBlackBackground());
+    QVERIFY(air.paletteBlack());
+    QVERIFY(air.isPreviewing());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Ink);
+    QCOMPARE(air.color(AirTokens::Color::Bg),
+             AirStyle::paletteColor(AirTokens::Theme::Ink, true, true, AirTokens::Color::Bg));
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+    // Light by day: black changes nothing on the light side.
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    QVERIFY(!air.isDark());
+    QCOMPARE(air.color(AirTokens::Color::Bg),
+             AirStyle::paletteColor(AirTokens::Theme::Ink, false, false, AirTokens::Color::Bg));
+    black->click();
+    QVERIFY(!settings->getBlackBackground());
+    QVERIFY(air.isPreviewing());
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * Restore default appearance asks first; Cancel keeps everything, Restore puts back what a new
+ * profile has and cancels a preview.
+ */
+void TestAirSettingsPage::restoreAsksAndPutsTheDefaultsBack()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    settings->setAppearanceTheme(QStringLiteral("rose"));
+    settings->setBlackBackground(true);
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    settings->setCompactLayout(false);
+    AppearanceDocument::Text heavier;
+    heavier.heavier = true;
+    settings->setMessageText(heavier);
+    cardOf(appearance, AirTokens::Theme::Sand)->click();
+    QVERIFY(air.isPreviewing());
+
+    auto* const restore =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsRestoreAppearance"));
+    QVERIFY(restore);
+    restore->click();
+    AirDialog* dialog = openDialog(page.get());
+    QVERIFY(dialog);
+    bool says = false;
+    for (const QLabel* const label : dialog->findChildren<QLabel*>()) {
+        says = says || label->text() == QStringLiteral("Restore default appearance?");
+    }
+    QVERIFY(says);
+    dialog->findChild<QAbstractButton*>(QStringLiteral("dialogCancel"))->click();
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("rose"));
+    QVERIFY(settings->getBlackBackground());
+
+    restore->click();
+    dialog = openDialog(page.get());
+    QVERIFY(dialog);
+    auto* const confirm = dialog->findChild<QAbstractButton*>(QStringLiteral("dialogConfirm"));
+    QVERIFY(confirm);
+    QCOMPARE(confirm->text(), QStringLiteral("Restore"));
+    confirm->click();
+    QVERIFY(!air.isPreviewing());
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+    QVERIFY(!settings->getBlackBackground());
+    QCOMPARE(settings->getThemeMode(), Settings::ThemeMode::System);
+    QVERIFY(settings->getCompactLayout());
+    QVERIFY(settings->getMessageText() == AppearanceDocument::Text());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Air);
+    QVERIFY(!air.paletteBlack());
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Air)->isMarked());
+}
+
+/**
+ * Appearance in each theme on each side, in English and in Arabic, and the cards and the
+ * conversation of the preview alone, drawn offscreen into the folder KHANDAQ_THEME_SHOTS names.
+ */
+void TestAirSettingsPage::themeShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings->setUseEmoticons(false);
+    AirStyle::installFonts();
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    page->resize(1100, 1500);
+    page->showSection(AirSettingsPage::Section::Appearance);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    const std::pair<const char*, std::pair<Settings::ThemeMode, bool>> sides[] = {
+        {"light", {Settings::ThemeMode::Light, false}},
+        {"dark", {Settings::ThemeMode::Dark, false}},
+        {"black", {Settings::ThemeMode::Dark, true}}};
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        page->setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                 : Qt::LeftToRight);
+        for (const auto& side : sides) {
+            settings->setThemeMode(side.second.first);
+            settings->setBlackBackground(side.second.second);
+            for (int index = 0; index < AirTokens::themeCount; ++index) {
+                const QString theme = QLatin1String(AirTokens::themeIds[index]);
+                settings->setAppearanceTheme(theme);
+                QCoreApplication::processEvents();
+                const QString name =
+                    QStringLiteral("%1-%2-%3").arg(QLatin1String(language), theme,
+                                                    QLatin1String(side.first));
+                const QDir into(folder);
+                QVERIFY(page->grab().save(
+                    into.filePath(QStringLiteral("appearance-%1.png").arg(name))));
+                auto* const preview =
+                    appearance->findChild<QWidget*>(QStringLiteral("settingsTextPreview"));
+                QVERIFY(preview);
+                QVERIFY(preview->grab().save(
+                    QDir(folder).filePath(QStringLiteral("conversation-%1.png").arg(name))));
+            }
+        }
+    }
+    // A preview: the bar over the bottom.
+    Translator::translate(QStringLiteral("en"));
+    page->setLayoutDirection(Qt::LeftToRight);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setBlackBackground(false);
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    cardOf(appearance, AirTokens::Theme::Rose)->click();
+    QCoreApplication::processEvents();
+    QVERIFY(page->grab().save(
+        QDir(folder).filePath(QStringLiteral("appearance-preview-rose.png"))));
+    page->findChild<QAbstractButton*>(QStringLiteral("settingsThemeCancel"))->click();
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * design/DESIGN.md, "Performance": a theme switch at most a mode switch plus 10 %; both take one
+ * path (AirStyle::apply, the window grabbed for the cross-fade). Measured here on one build, the
+ * page on screen; the bound asserted is loose (twice, and 20 ms), the numbers are logged.
+ */
+void TestAirSettingsPage::aThemeSwitchTakesWhatAModeSwitchDoes()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, page.get());
+    QVERIFY(QTest::qWaitForWindowExposed(page.get()));
+    // From Light and Air, so that every switch below changes what the window draws.
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    QCoreApplication::processEvents();
+    constexpr int rounds = 10;
+    QElapsedTimer clock;
+    qint64 mode = 0;
+    qint64 theme = 0;
+    for (int round = 0; round < rounds; ++round) {
+        clock.start();
+        settings->setThemeMode(round % 2 ? Settings::ThemeMode::Light : Settings::ThemeMode::Dark);
+        QCoreApplication::processEvents();
+        mode += clock.nsecsElapsed();
+        clock.start();
+        settings->setAppearanceTheme(round % 2 ? QStringLiteral("air") : QStringLiteral("sand"));
+        QCoreApplication::processEvents();
+        theme += clock.nsecsElapsed();
+    }
+    const double modeMs = mode / 1e6 / rounds;
+    const double themeMs = theme / 1e6 / rounds;
+    qInfo().noquote() << QStringLiteral("switch: mode %1 ms, theme %2 ms (mean of %3)")
+                             .arg(modeMs, 0, 'f', 2)
+                             .arg(themeMs, 0, 'f', 2)
+                             .arg(rounds);
+    QVERIFY2(themeMs <= 2 * modeMs + 20, qPrintable(QString::number(themeMs)));
+    settings->setThemeMode(Settings::ThemeMode::System);
 }
 
 int main(int argc, char* argv[])

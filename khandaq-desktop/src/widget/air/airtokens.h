@@ -295,6 +295,23 @@ constexpr const char* themeIds[themeCount] = {
     "contrast",
 };
 
+constexpr int themeNameLanguageCount = 4;
+constexpr const char* themeNameLanguages[themeNameLanguageCount] = {
+    "en",
+    "ru",
+    "ar",
+    "zh",
+};
+
+constexpr const char* themeNames[themeCount][themeNameLanguageCount] = {
+    {"Air", "Воздух", "هواء", "空气"}, // air
+    {"Sand", "Песок", "رمل", "沙"}, // sand
+    {"Emerald", "Изумруд", "زمرد", "祖母绿"}, // emerald
+    {"Ink", "Чернила", "حبر", "墨"}, // ink
+    {"Rose", "Роза", "وردي", "玫瑰"}, // rose
+    {"High contrast", "Контрастная", "تباين عالٍ", "高对比度"}, // contrast
+};
+
 enum class Side : int
 {
     Light,
@@ -1456,6 +1473,35 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff150e05, // transit-tray
         },
     },
+};
+
+struct LegacyColor
+{
+    const char* name;
+    Color color;
+};
+
+constexpr int legacyColorCount = 19;
+constexpr LegacyColor legacyColors[legacyColorCount] = {
+    {"transferGood", Color::Live},
+    {"transferWait", Color::Transit},
+    {"transferBad", Color::Danger},
+    {"transferMiddle", Color::LineStrong},
+    {"mainText", Color::Ink},
+    {"nameActive", Color::Ink},
+    {"statusActive", Color::Live},
+    {"groundExtra", Color::Ink3},
+    {"groundBase", Color::Surface},
+    {"orange", Color::Transit},
+    {"yellow", Color::TransitSoft},
+    {"themeDark", Color::Raised},
+    {"themeMediumDark", Color::Sunken},
+    {"themeMedium", Color::Sunken},
+    {"themeLight", Color::Selected},
+    {"action", Color::Ink},
+    {"link", Color::Ink},
+    {"searchHighlighted", Color::Transit},
+    {"selectText", Color::Selected},
 };
 
 // Identity tones for initials on a tile, in index order.

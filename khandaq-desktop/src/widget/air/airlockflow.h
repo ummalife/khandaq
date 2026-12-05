@@ -23,9 +23,11 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 
+class AirDialog;
 class LockSession;
 class QObject;
 class QWidget;
@@ -74,6 +76,16 @@ void newRecoveryKey(QWidget* anchor, const Place& place, Done done);
 void setAfterForgot(QWidget* anchor, const Place& place, Done done);
 /** A recovery key shown once, as its 28 characters; done when the person closes it. */
 void showRecoveryKey(QWidget* anchor, const QByteArray& key, std::function<void()> done);
+
+/**
+ * KHANDAQ (task 18, D10; docs/DESIGN-spaces.md 11, 13.3): the question before Erase everything, over the window of
+ * anchor. It names the profiles of this computer that go, says it cannot be undone, and acts only once its verb is
+ * held for 3 seconds (a press without the hold, as a screen reader's, is asked once more): then confirmed runs.
+ * Returned, so that the lock screen keeps it as its own; null when it could not be shown.
+ */
+AirDialog* askErase(QWidget* anchor, const QStringList& profiles, std::function<void()> confirmed);
+/** What the question of Erase everything says goes: one profile, several, or only the lock. */
+QString eraseWords(const QStringList& profiles);
 
 /** "6 digits", "4 digits" or "Password", in the app's numerals. */
 QString formatName(LockVault::Format format);

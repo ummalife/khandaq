@@ -30,6 +30,7 @@
 #include <QFontDatabase>
 #include <QFutureWatcher>
 #include <QLabel>
+#include <QLocale>
 #include <QLineEdit>
 #include <QPointer>
 #include <QVBoxLayout>
@@ -446,6 +447,35 @@ void showRecoveryKey(QWidget* anchor, const QByteArray& key, std::function<void(
         }
         done();
     });
+}
+
+AirDialog* askErase(QWidget* anchor, const QStringList& profiles, std::function<void()> confirmed)
+{
+    // As long as the profile is held down in the sign-in (X4).
+    constexpr int holdSeconds = 3;
+    const QString body = eraseWords(profiles);
+    const QString hold = AirStrings::appDigits(words(Text::LockEraseHold).arg(holdSeconds));
+    AirDialog* const dialog =
+        AirDialog::confirm(anchor, words(Text::LockEraseTitle), body + QLatin1Char(' ') + hold,
+                           words(Text::LockEraseEverything), AirDialog::Verb::Danger, std::move(confirmed));
+    if (dialog) {
+        dialog->setObjectName(QStringLiteral("lockEraseQuestion"));
+        dialog->requireHold(holdSeconds * 1000, words(Text::LockEraseTitle), body);
+    }
+    return dialog;
+}
+
+QString eraseWords(const QStringList& profiles)
+{
+    if (profiles.isEmpty()) {
+        return words(Text::LockEraseNone);
+    }
+    if (profiles.size() == 1) {
+        return words(Text::LockEraseOne).arg(profiles.first());
+    }
+    // The names as the language lists them ("A, B and C").
+    return words(Text::LockEraseMany)
+        .arg(AirStrings::appDigits(QString::number(profiles.size())), QLocale().createSeparatedList(profiles));
 }
 
 QString formatName(LockVault::Format format)

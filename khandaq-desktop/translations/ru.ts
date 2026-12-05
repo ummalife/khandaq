@@ -4510,6 +4510,51 @@
         <translation>Блокировка изменена.</translation>
     </message>
     <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>Стереть всё</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>Стираются все профили на этом компьютере с чатами, контактами, файлами и настройками, а также блокировка.</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>Стереть всё на этом компьютере?</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>Будет стёрт профиль %1 на этом компьютере со всем содержимым и блокировкой. Это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>Будут стёрты все профили на этом компьютере (%1): %2, со всем содержимым и блокировкой. Это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>Будут стёрты блокировка и всё, что Khandaq хранит на этом компьютере. Это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>Чтобы стереть, удерживайте «Стереть всё» %1 секунды.</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>Ничего не стёрто</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>Khandaq не смог начать стирание. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Стереть уже сохранённую историю?</translation>

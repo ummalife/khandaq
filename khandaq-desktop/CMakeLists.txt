@@ -549,6 +549,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/ismileysettings.h
   src/persistence/locksession.cpp
   src/persistence/locksession.h
+  src/persistence/lockerase.cpp
+  src/persistence/lockerase.h
   src/persistence/locksetup.cpp
   src/persistence/locksetup.h
   src/persistence/lockstore.cpp

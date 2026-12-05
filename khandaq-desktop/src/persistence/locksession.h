@@ -72,6 +72,8 @@ public:
 
     /** The store of the wrong tries, for a test that reads what was kept. */
     LockStore& store();
+    /** KHANDAQ (task 18, D10): the folder of the lock, the settings folder. */
+    QString folderOfLock() const;
     /**
      * KHANDAQ (task 18, D3): the slot the last right PIN, password or recovery key opened, and what it holds, taken
      * once: what changes the lock reseals it (LockSetup). False after the profile's password, which opens no slot.

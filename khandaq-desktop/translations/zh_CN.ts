@@ -4459,6 +4459,51 @@
         <translation>应用锁已更改。</translation>
     </message>
     <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>清除全部</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>这台电脑上的所有个人资料都将被清除，包括聊天、联系人、文件和设置，以及应用锁。</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>清除这台电脑上的全部数据？</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>这将清除这台电脑上的个人资料 %1 及其全部内容，以及应用锁。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>这将清除这台电脑上的 %1 个个人资料：%2，以及其中的全部内容和应用锁。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>这将清除应用锁以及 Khandaq 在这台电脑上保存的全部内容。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>要清除，请按住“清除全部” %1 秒。</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>未清除任何内容</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>Khandaq 无法开始清除，请重试。</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>抹除目前已保存的聊天记录？</translation>

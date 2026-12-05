@@ -886,7 +886,12 @@ private:
     /** KHANDAQ (task 18, D3): tells the automatic lock whether the window is on the screen. */
     void showLockPlace();
     /** KHANDAQ (task 18, D3): where the lock is kept, for its questions. */
-    AirLockFlow::Place lockPlace() const;
+    AirLockFlow::Place lockPlace();
+    /**
+     * KHANDAQ (task 18, D10): Erase everything: its first step now, then Khandaq starts again, and the start finishes
+     * it before a profile is read.
+     */
+    void eraseEverything();
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     void runShotScript(const QString& path);
 #endif

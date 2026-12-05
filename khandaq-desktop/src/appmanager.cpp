@@ -25,6 +25,7 @@
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/profile.h"
 #include "src/ipc.h"
+#include "src/persistence/lockerase.h"
 #include "src/model/links/linkrouter.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
@@ -202,6 +203,17 @@ int AppManager::run()
     qapp->setDesktopFileName("org.khandaq.messenger");
 #endif
     qapp->setApplicationVersion("\nGit commit: " + QString(GIT_VERSION));
+
+    // KHANDAQ (task 18, D10; DESIGN-spaces.md 11): an erase under way ends before anything of a profile is read, the
+    // log among them, whatever stopped the run that began it; the app then starts as at its first start.
+    if (LockErase::pending(settings->getPaths().getSettingsDirPath())) {
+        const QStringList left = LockErase::finish(LockErase::foldersOf(settings->getPaths()));
+        settings->reloadGlobal();
+        ipc->setProfileId(settings->getCurrentProfileId());
+        if (!left.isEmpty()) {
+            qWarning() << "Erase everything:" << left.size() << "entries could not be removed; the next start tries again";
+        }
+    }
 
     // Install Unicode 6.1 supporting font
     // Keep this as close to the beginning of `main()` as possible, otherwise

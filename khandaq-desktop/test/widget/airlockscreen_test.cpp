@@ -23,6 +23,7 @@
 #include "src/widget/air/airlockscreen.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 #include "test/widget/lockvaultkit.h"
 
@@ -33,6 +34,7 @@
 #include <QFile>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -84,6 +86,7 @@ private slots:
     void aRecoveryKeyOpensFromForgotPin();
     void theProfilePasswordOpensFromForgotPinAndAWrongOneCounts();
     void aPasswordIsTypedInItsFieldAndSentWithEnter();
+    void eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld();
 
 private:
     LockSession* makeSession(Format format = Format::Six, const QString& pin = mainPin);
@@ -270,8 +273,11 @@ void TestAirLockScreen::aRecoveryKeyOpensFromForgotPin()
     screen.findChild<AirButton*>(QStringLiteral("lockForgot"))->click();
     AirDialog* const forgot = topDialog(window.get());
     QVERIFY(forgot);
-    // Without a profile password only the recovery key is offered.
-    QVERIFY(!forgot->findChild<AirButton*>(QStringLiteral("dialogChoice0")));
+    // Without a profile password: the recovery key, and Erase everything, which is always offered (11).
+    auto* const onlyChoice = forgot->findChild<AirButton*>(QStringLiteral("dialogChoice0"));
+    QVERIFY(onlyChoice);
+    QCOMPARE(onlyChoice->text(), AirStrings::text(AirStrings::Text::LockEraseEverything));
+    QVERIFY(!forgot->findChild<AirButton*>(QStringLiteral("dialogChoice1")));
     forgot->findChild<AirButton*>(QStringLiteral("dialogConfirm"))->click();
     AirDialog* const asked = topDialog(window.get());
     QVERIFY(asked);
@@ -345,6 +351,60 @@ void TestAirLockScreen::aPasswordIsTypedInItsFieldAndSentWithEnter()
     QTest::keyClick(field->edit(), Qt::Key_Return);
     QVERIFY(waitFor(unlocked));
     QVERIFY(field->text().isEmpty());
+}
+
+/**
+ * KHANDAQ (task 18, D10; docs/DESIGN-spaces.md 11): Erase everything from Forgot PIN names the profiles of the
+ * computer and says it cannot be undone; a short press and a press without the hold erase nothing; the question
+ * asked once more for such a press is the lock's own; held for 3 seconds, the erase is due.
+ */
+void TestAirLockScreen::eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld()
+{
+    LockSession* const lockSession = makeSession();
+    QFile profile(QDir(folder->path()).filePath(QStringLiteral("Amina.tox")));
+    QVERIFY(profile.open(QIODevice::WriteOnly));
+    profile.close();
+    AirLockScreen screen(window.get(), *lockSession, AirLockScreen::PasswordCheck());
+    screen.open();
+    QSignalSpy erase(&screen, &AirLockScreen::eraseDue);
+    screen.findChild<AirButton*>(QStringLiteral("lockForgot"))->click();
+    AirDialog* const forgot = topDialog(window.get());
+    QVERIFY(forgot);
+    auto* const choice = forgot->findChild<AirButton*>(QStringLiteral("dialogChoice0"));
+    QVERIFY(choice);
+    choice->click();
+    const QPointer<AirDialog> question(topDialog(window.get()));
+    QVERIFY(question);
+    QCOMPARE(question->objectName(), QStringLiteral("lockEraseQuestion"));
+    QVERIFY(question->accessibleDescription().startsWith(
+        AirStrings::text(AirStrings::Text::LockEraseOne).arg(QStringLiteral("Amina"))));
+    QVERIFY(screen.holds(question.data()));
+    auto* const verb = question->findChild<AirButton*>(QStringLiteral("dialogConfirm"));
+    QVERIFY(verb);
+
+    // A press let go after a second: nothing.
+    QTest::mousePress(verb, Qt::LeftButton);
+    QTest::qWait(1000);
+    QTest::mouseRelease(verb, Qt::LeftButton);
+    QCOMPARE(erase.count(), 0);
+    // A press without the hold, as a screen reader's: asked once more, in a dialog the lock keeps; No erases nothing.
+    verb->click();
+    AirDialog* const again = topDialog(window.get());
+    QVERIFY(again && again != question.data());
+    QCOMPARE(again->objectName(), QStringLiteral("dialogAgain"));
+    QVERIFY(screen.holds(again));
+    auto* const no = again->findChild<AirButton*>(QStringLiteral("dialogCancel"));
+    QVERIFY(no);
+    no->click();
+    QCOMPARE(erase.count(), 0);
+    QVERIFY(question);
+
+    // Held to the end: due, once, and the question is gone (with its button: nothing is let go on it).
+    QTest::mousePress(verb, Qt::LeftButton);
+    QTRY_COMPARE_WITH_TIMEOUT(erase.count(), 1, 8000);
+    QTRY_VERIFY(!question || !question->isVisible());
+    QTest::qWait(100);
+    QCOMPARE(erase.count(), 1);
 }
 
 int main(int argc, char* argv[])

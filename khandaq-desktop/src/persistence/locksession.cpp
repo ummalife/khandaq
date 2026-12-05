@@ -107,6 +107,11 @@ LockStore& LockSession::store()
     return lockStore;
 }
 
+QString LockSession::folderOfLock() const
+{
+    return folder;
+}
+
 bool LockSession::takeOpened(LockVault::Opened& opened)
 {
     if (!keptValid) {

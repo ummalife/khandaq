@@ -82,7 +82,7 @@ signals:
      * profile's password opened it, and a new PIN is to be set (11).
      */
     void unlocked(int slot, bool withoutPin);
-    /** The tenth wrong try in a row with erasing on (section 6). */
+    /** The tenth wrong try in a row with erasing on (section 6), or Erase everything held from "Forgot PIN?" (11). */
     void eraseDue();
 
 protected:
@@ -108,6 +108,7 @@ private:
     void askForgot();
     void askRecovery();
     void askProfilePassword();
+    void askErase();
     void keep(QWidget* dialog);
 
     LockSession& session;

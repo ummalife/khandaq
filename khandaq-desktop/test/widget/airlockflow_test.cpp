@@ -411,6 +411,14 @@ void TestAirLockFlow::theWordsOfFormatsAndIntervals()
     QCOMPARE(AirLockFlow::intervalName(3600), AirStrings::appDigits(AirStrings::text(Text::LockAfterHour).arg(1)));
     QCOMPARE(AirLockFlow::formatName(Format::Password), AirStrings::text(Text::LockFormatPassword));
     QCOMPARE(AirLockFlow::formatName(Format::Four), AirStrings::appDigits(AirStrings::text(Text::LockFormatFour).arg(4)));
+    // KHANDAQ (task 18, D10): what Erase everything says goes.
+    QCOMPARE(AirLockFlow::eraseWords({}), AirStrings::text(Text::LockEraseNone));
+    QCOMPARE(AirLockFlow::eraseWords({QStringLiteral("Amina")}),
+             AirStrings::text(Text::LockEraseOne).arg(QStringLiteral("Amina")));
+    const QString many = AirLockFlow::eraseWords({QStringLiteral("Amina"), QStringLiteral("work")});
+    QVERIFY(many.contains(QStringLiteral("Amina")));
+    QVERIFY(many.contains(QStringLiteral("work")));
+    QVERIFY(many.contains(AirStrings::appDigits(QStringLiteral("2"))));
 }
 
 QTEST_MAIN(TestAirLockFlow)

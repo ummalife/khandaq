@@ -444,12 +444,17 @@ void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
     QWidget* const format = page->findChild<QWidget*>(QStringLiteral("settingsLockFormat"));
     auto* const changePin = page->findChild<QWidget*>(QStringLiteral("settingsLockChangePin"));
     auto* const changePassword = page->findChild<QWidget*>(QStringLiteral("settingsLockChangePassword"));
-    QVERIFY(toggle && after && format && changePin && changePassword);
+    auto* const eraseAfterTen = page->findChild<QWidget*>(QStringLiteral("settingsLockErase"));
+    auto* const eraseAll = page->findChild<QWidget*>(QStringLiteral("settingsLockEraseEverything"));
+    QVERIFY(toggle && after && format && changePin && changePassword && eraseAfterTen && eraseAll);
     page->refresh();
     QVERIFY(!toggle->isChecked());
     QVERIFY(after->isHidden());
     QVERIFY(format->isHidden());
     QVERIFY(changePin->parentWidget()->isHidden());
+    // KHANDAQ (task 18, D10): erasing after ten tries belongs to a lock; Erase everything needs none.
+    QVERIFY(eraseAfterTen->parentWidget()->isHidden());
+    QVERIFY(!eraseAll->parentWidget()->isHidden());
 
     QVERIFY(LockSetup::make(folder, QStringLiteral("482915"), LockVault::Format::Six).written);
     page->refresh();
@@ -458,6 +463,7 @@ void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
     QVERIFY(!format->isHidden());
     QVERIFY(!changePin->parentWidget()->isHidden());
     QVERIFY(changePassword->parentWidget()->isHidden());
+    QVERIFY(!eraseAfterTen->parentWidget()->isHidden());
     QVERIFY(LockSetup::remove(folder));
     page->refresh();
     QVERIFY(!toggle->isChecked());

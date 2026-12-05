@@ -165,6 +165,17 @@ Settings::~Settings()
     delete settingsThread;
 }
 
+void Settings::reloadGlobal()
+{
+    {
+        QMutexLocker locker{&bigLock};
+        loaded = false;
+        currentProfile.clear();
+        currentProfileId = 0;
+    }
+    loadGlobal();
+}
+
 void Settings::loadGlobal()
 {
     QMutexLocker locker{&bigLock};

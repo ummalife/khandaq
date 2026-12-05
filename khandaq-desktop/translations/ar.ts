@@ -4574,6 +4574,51 @@
         <translation>تم تغيير القفل.</translation>
     </message>
     <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>مسح كل شيء</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>تُمسح كل الملفات الشخصية على هذا الحاسوب بمحادثاتها وجهات اتصالها وملفاتها وإعداداتها، مع القفل.</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>مسح كل شيء على هذا الحاسوب؟</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>سيُمسح الملف الشخصي %1 على هذا الحاسوب بكل ما فيه، مع القفل. لا يمكن التراجع عن ذلك.</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>ستُمسح كل الملفات الشخصية على هذا الحاسوب (%1): %2، بكل ما فيها، مع القفل. لا يمكن التراجع عن ذلك.</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>سيُمسح القفل وكل ما يحفظه Khandaq على هذا الحاسوب. لا يمكن التراجع عن ذلك.</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>للمسح، اضغط مطولًا على «مسح كل شيء» لمدة %1 ثوانٍ.</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>لم يُمسح شيء</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>تعذّر على Khandaq بدء المسح. حاول مرة أخرى.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>مسح السجل المحفوظ حتى الآن؟</translation>

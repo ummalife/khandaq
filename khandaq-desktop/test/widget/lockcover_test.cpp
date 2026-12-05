@@ -88,6 +88,7 @@ private slots:
     void guardedActionsWaitForTheLockToOpen();
     void openingGivesBackTheContentAndTheFocus();
     void goingWhileLockedTakesTheScreenAndLetsWindowsBack();
+    void theEraseQuestionAskedOnceMoreTakesInputUnderTheCover();
 
 private:
     std::unique_ptr<LockSession> makeSession(bool withVault = true);
@@ -440,6 +441,40 @@ void TestLockCover::goingWhileLockedTakesTheScreenAndLetsWindowsBack()
     QVERIFY(!chatWindow.testAttribute(Qt::WA_DontShowOnScreen));
     chatWindow.show();
     QVERIFY(onScreen(chatWindow));
+}
+
+/**
+ * KHANDAQ (task 18, D10): Erase everything asks once more for a press without its hold, in a dialog of its own: under
+ * the cover that one shows and takes the person's answer too, and nothing is erased by it.
+ */
+void TestLockCover::theEraseQuestionAskedOnceMoreTakesInputUnderTheCover()
+{
+    LockCover cover(*window);
+    QVERIFY(cover.lock(makeSession(), AirLockScreen::PasswordCheck()));
+    AirLockScreen* const screen = cover.screen();
+    QSignalSpy erase(&cover, &LockCover::eraseDue);
+    screen->findChild<QAbstractButton*>(QStringLiteral("lockForgot"))->click();
+    QWidget* const forgot = screen->openDialogs().last();
+    auto* const choice = forgot->findChild<QAbstractButton*>(QStringLiteral("dialogChoice0"));
+    QVERIFY(choice);
+    choice->click();
+    const QPointer<QWidget> question(screen->openDialogs().last());
+    QCOMPARE(question->objectName(), QStringLiteral("lockEraseQuestion"));
+    question->findChild<QAbstractButton*>(QStringLiteral("dialogConfirm"))->click();
+    QTest::qWait(50);
+    const QPointer<QWidget> again(screen->openDialogs().last());
+    QVERIFY(again);
+    QCOMPARE(again->objectName(), QStringLiteral("dialogAgain"));
+    QVERIFY(again->isVisible());
+    QVERIFY(screen->holds(atMiddle(window.get())));
+    auto* const no = again->findChild<QAbstractButton*>(QStringLiteral("dialogCancel"));
+    QVERIFY(no);
+    QTest::mouseClick(no, Qt::LeftButton);
+    QTRY_VERIFY(!again || !again->isVisible());
+    QCOMPARE(erase.count(), 0);
+    QTest::keyClick(question.data(), Qt::Key_Escape);
+    QTRY_VERIFY(!question || !question->isVisible());
+    open(cover);
 }
 
 QTEST_MAIN(TestLockCover)

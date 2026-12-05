@@ -123,6 +123,7 @@
 #include "src/net/updatecheck.h"
 #include "src/net/updateinstaller.h"
 #include "src/nexus.h"
+#include "src/persistence/lockerase.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/offlinemsgengine.h"
 #include "src/persistence/profile.h"
@@ -777,6 +778,8 @@ void Widget::init()
     autoLock->setInterval(settings.getLockInterval());
     connect(&settings, &Settings::lockIntervalChanged, autoLock, &AutoLock::setInterval);
     connect(autoLock, &AutoLock::due, this, [this] { lockNow(); });
+    // KHANDAQ (task 18, D10): the tenth wrong try in a row with erasing on, or Erase everything held at the lock.
+    connect(lockCover, &LockCover::eraseDue, this, &Widget::eraseEverything);
     connect(lockCover, &LockCover::unlocked, this, [this](int, bool withoutPin) {
         refreshLock();
         if (withoutPin) {
@@ -997,12 +1000,26 @@ void Widget::refreshLock()
     }
 }
 
-AirLockFlow::Place Widget::lockPlace() const
+AirLockFlow::Place Widget::lockPlace()
 {
     AirLockFlow::Place place;
     place.folder = settings.getPaths().getSettingsDirPath();
     place.eraseOn = settings.getLockErase();
+    place.eraseDue = [this] { eraseEverything(); };
     return place;
+}
+
+void Widget::eraseEverything()
+{
+    // DESIGN-spaces.md 11, D10: the marker and the lock now, so that nothing opens a profile from here on; the rest at
+    // the next start, before anything of a profile is read, which this one is.
+    if (!LockErase::begin(LockErase::foldersOf(settings.getPaths()))) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::LockEraseFailedTitle),
+                          AirStrings::text(AirStrings::Text::LockEraseFailedMessage));
+        return;
+    }
+    // Started again without a profile: the start window of a first start.
+    AppRestart::request({});
 }
 
 void Widget::showLockPlace()
@@ -1846,6 +1863,7 @@ AirSettingsPage& Widget::settingsScreen()
         connect(settingsPage, &AirSettingsPage::soundPreviewRequested, this, &Widget::previewSoundSet);
         connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
         connect(settingsPage, &AirSettingsPage::lockChanged, this, &Widget::refreshLock);
+        connect(settingsPage, &AirSettingsPage::eraseRequested, this, &Widget::eraseEverything);
 #if UPDATE_CHECK_ENABLED
         // KHANDAQ (task 15): what Check now finds opens the window; Update goes as in the band.
         connect(settingsPage, &AirSettingsPage::updateCheckRequested, updateFlow,

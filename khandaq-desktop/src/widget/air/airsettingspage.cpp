@@ -29,6 +29,7 @@
 #include "src/net/updatecheck.h"
 #endif
 #include "src/persistence/history.h"
+#include "src/persistence/lockerase.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/locktries.h"
 #include "src/persistence/profile.h"
@@ -1942,8 +1943,32 @@ void AirSettingsPage::buildLock(Page& page)
     QWidget* const renewRow =
         row(rows, words(Text::LockNewRecovery), words(Text::LockNewRecoveryDetail), renew);
 
+    // KHANDAQ (task 18, D10; DESIGN-spaces.md 6, 13.1, 13.3): erasing after ten wrong tries, one for the computer, and
+    // Erase everything, which needs no lock.
+    AirSwitch* const eraseAfterTen = switchRow(
+        rows, [] { return AirStrings::appDigits(AirStrings::text(Text::LockEraseAfterTen).arg(10)); },
+        words(Text::LockEraseAfterTenDetail), [this] { return settings.getLockErase(); },
+        [this](bool on) {
+            settings.setLockErase(on);
+            settings.saveGlobal();
+        });
+    eraseAfterTen->setObjectName(QStringLiteral("settingsLockErase"));
+    QWidget* const eraseAfterTenRow = eraseAfterTen->parentWidget();
+    auto* const eraseAll = new AirButton(AirButton::Kind::Danger, this);
+    eraseAll->setObjectName(QStringLiteral("settingsLockEraseEverything"));
+    wordings.push_back([eraseAll] { eraseAll->setText(AirStrings::text(Text::LockEraseEverything)); });
+    connect(eraseAll, &AirButton::clicked, this, [this] {
+        const QPointer<AirSettingsPage> self(this);
+        AirLockFlow::askErase(this, LockErase::profiles(lockPlace().folder), [self] {
+            if (self) {
+                emit self->eraseRequested();
+            }
+        });
+    });
+    row(rows, words(Text::LockEraseEverything), words(Text::LockEraseEverythingDetail), eraseAll);
+
     // The rows of a lock that is set, and the change of the kind it takes.
-    enablers.push_back([after, format, changePin, changePassword, renewRow, lockSet, takesPassword] {
+    enablers.push_back([after, format, changePin, changePassword, renewRow, eraseAfterTenRow, lockSet, takesPassword] {
         const bool set = lockSet();
         const bool password = set && takesPassword();
         after->setVisible(set);
@@ -1951,6 +1976,7 @@ void AirSettingsPage::buildLock(Page& page)
         changePin->setVisible(set && !password);
         changePassword->setVisible(password);
         renewRow->setVisible(set);
+        eraseAfterTenRow->setVisible(set);
     });
 }
 
@@ -2008,11 +2034,18 @@ void AirSettingsPage::openLockFormatMenu(QWidget* anchor)
     });
 }
 
-AirLockFlow::Place AirSettingsPage::lockPlace() const
+AirLockFlow::Place AirSettingsPage::lockPlace()
 {
     AirLockFlow::Place place;
     place.folder = settings.getPaths().getSettingsDirPath();
     place.eraseOn = settings.getLockErase();
+    // The tenth wrong PIN in force in a row, with erasing on: as at the lock screen, without a question.
+    const QPointer<AirSettingsPage> self(this);
+    place.eraseDue = [self] {
+        if (self) {
+            emit self->eraseRequested();
+        }
+    };
     return place;
 }
 

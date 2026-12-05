@@ -454,6 +454,7 @@ void AirDialog::askAgain()
     });
     if (again) {
         again->setObjectName(QStringLiteral("dialogAgain"));
+        emit followUp(again);
     }
 }
 

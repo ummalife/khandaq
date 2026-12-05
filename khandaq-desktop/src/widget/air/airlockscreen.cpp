@@ -19,8 +19,10 @@
 
 #include "airlockscreen.h"
 
+#include "src/persistence/lockerase.h"
 #include "src/persistence/locksession.h"
 #include "src/platform/systemappearance.h"
+#include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
@@ -367,6 +369,10 @@ void AirLockScreen::keep(QWidget* dialog)
         }
     }
     dialogs.append(dialog);
+    // The question asked once more for a press without its hold is the lock's too (D10).
+    if (auto* const asked = qobject_cast<AirDialog*>(dialog)) {
+        connect(asked, &AirDialog::followUp, this, [this](AirDialog* next) { keep(next); });
+    }
 }
 
 bool AirLockScreen::eventFilter(QObject* watched, QEvent* event)
@@ -584,6 +590,20 @@ void AirLockScreen::askForgot()
     if (dialog && profilePassword) {
         dialog->addChoice(words(Text::LockUseProfilePassword), [this] { askProfilePassword(); });
     }
+    // KHANDAQ (task 18, D10; 11): the third way, always offered: everything of this computer goes, once held.
+    if (dialog) {
+        dialog->addChoice(words(Text::LockEraseEverything), [this] { askErase(); });
+    }
+}
+
+void AirLockScreen::askErase()
+{
+    const QPointer<AirLockScreen> self(this);
+    keep(AirLockFlow::askErase(this, LockErase::profiles(session.folderOfLock()), [self] {
+        if (AirLockScreen* const screen = self.data()) {
+            emit screen->eraseDue();
+        }
+    }));
 }
 
 void AirLockScreen::askRecovery()

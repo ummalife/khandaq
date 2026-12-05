@@ -170,6 +170,11 @@ public:
     void savePersonal();
 
     void loadGlobal();
+    /**
+     * KHANDAQ (task 18, D10): the global settings read again, as at a first start when their file is gone (an erase
+     * finished): the profile in force too.
+     */
+    void reloadGlobal();
     void loadPersonal(const Profile& profile, bool newProfile);
     void unloadPersonal(const Profile& profile);
 

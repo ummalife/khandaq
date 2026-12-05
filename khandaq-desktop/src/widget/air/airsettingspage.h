@@ -146,6 +146,11 @@ signals:
     void soundPreviewStopped();
     /** KHANDAQ (task 18, D3): the lock of this computer was set, changed or taken off. */
     void lockChanged();
+    /**
+     * KHANDAQ (task 18, D10): Erase everything was held, or the tenth wrong PIN in a row with erasing on was typed in
+     * a question of the lock: everything of this computer is to go.
+     */
+    void eraseRequested();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -222,7 +227,7 @@ private:
     void openLockIntervalMenu(QWidget* anchor);
     void openLockFormatMenu(QWidget* anchor);
     /** Where the lock is kept, for its questions (AirLockFlow). */
-    AirLockFlow::Place lockPlace() const;
+    AirLockFlow::Place lockPlace();
     /** The end of a question of the lock: the rows read again, and the window told when it changed. */
     void lockFlowDone(bool changed);
     void buildChats();

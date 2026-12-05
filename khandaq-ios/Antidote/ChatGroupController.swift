@@ -56,6 +56,11 @@ class ChatGroupController: PortraitChatController {
     fileprivate var logChangesTookADeletion = false
     /// How many times the log was put on the screen (applyLogChanges): once a frame at most.
     private(set) var logApplications = 0
+    /// How many times the log was read again as its changes went on the screen (applyLogChanges).
+    private(set) var logReadings = 0
+    /// `messages.count` when the table last read its rows: the first list of the log, when it is the one the table
+    /// read as the screen loaded, is not read again (handleMessagesChange), as in a person's chat.
+    fileprivate var logReadMessageCount: Int?
     // KHANDAQ (#119): id of the newest own-outgoing message we already auto-scrolled to (so status-only
     // updates don't re-scroll the list).
     fileprivate var lastAutoScrolledOutgoingId: String?
@@ -374,11 +379,13 @@ class ChatGroupController: PortraitChatController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // KHANDAQ (ideas 1): the band, before viewWillAppear's updateLastReadDate marks the group read. When
-        // the newest message is ours it counts as scrolled to already: the first notification of the list
-        // would otherwise take the log from the band back down to it (scrollToNewestIfOwnOutgoing).
+        // KHANDAQ (ideas 1): the band, before viewWillAppear's updateLastReadDate marks the group read.
         unreadBand = AirUnreadBand(messages: messages, lastRead: chat.lastReadDateInterval)
-        if unreadBand.jumpIndex != nil, let newest = messages.object(at: 0), newest.isOutgoing() {
+        // When the newest message is ours it counts as scrolled to already, band or not: only a message sent once the
+        // group is open brings the log down to it (scrollToNewestIfOwnOutgoing). The first notification of the list
+        // ran an animated scroll at every open, took the log from the band, a search hit or a quote back down to the
+        // newest message, and on a short log loaded the rest of the history (KHANDAQ, inbox #118, 04.12.2026).
+        if let newest = messages.object(at: 0), newest.isOutgoing() {
             lastAutoScrolledOutgoingId = newest.uniqueIdentifier
         }
 
@@ -1255,6 +1262,7 @@ extension ChatGroupController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         // KHANDAQ (inbox #53, 29.11.2026): the counter of an open search follows the rows the log shows.
         searchStepper.setNeedsRefresh()
+        logReadMessageCount = messages.count
         return displayableRowCount()
     }
 
@@ -1456,7 +1464,10 @@ extension ChatGroupController: UITableViewDelegate {
         // (the band of what was not read, a search) stands on it. So does a message of ours that just came into it:
         // a send answers at once, the log brought down to it.
         if case .initial = change {
-            applyLogChanges()
+            // The table read this list as the screen loaded, unless a message came or went since: it is read again only
+            // then. A reload as the list came undid a jump made meanwhile, to a quoted message or a search hit: its
+            // scroll ended short, the rows on its way back at their estimated heights (KHANDAQ, inbox #118).
+            applyLogChanges(readAgain: logReadMessageCount != messages.count)
             return
         }
         if case .update(_, _, let insertions, _) = change, insertions.contains(0), hasOwnMessageToBringDown {
@@ -1473,7 +1484,7 @@ extension ChatGroupController: UITableViewDelegate {
 
     /// The changes of the log noted since it was last put on the screen, on it at once: the log read again and moved
     /// once, your own message brought up, the band of what was missed. KHANDAQ (inbox #118).
-    func applyLogChanges() {
+    func applyLogChanges(readAgain: Bool = true) {
         logFrame?.invalidate()
         logFrame = nil
         // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
@@ -1483,7 +1494,10 @@ extension ChatGroupController: UITableViewDelegate {
             refreshPinnedBanner()
         }
         refreshAlbumLog()
-        tableView?.reloadData()
+        if readAgain {
+            tableView?.reloadData()
+            logReadings += 1
+        }
         logApplications += 1
         scrollToNewestIfOwnOutgoing()
         arrivals.moveLog(tableView, flipped: true) { [weak self] row in

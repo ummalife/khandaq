@@ -1770,6 +1770,36 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertNil(descendant(of: screen.view, identifier: "air.toast"), "the hint came though the message is there")
     }
 
+    /// The tap on a quote right after the group opened, before its list was first heard, stays at the quoted message
+    /// when the newest message is ours: the first notification of the list took that one for a message just sent and
+    /// brought the log back down to it (inbox #118, 04.12.2026).
+    func testAQuoteTappedAsTheGroupOpensStaysAtItsMessageWhenTheNewestIsOurs() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...60 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+            try store("Thanks, see you there", at: lastRead - 5, in: chat, realmManager, messageId: 42)
+        }
+        let target = try XCTUnwrap(ours)
+        let screen = try open(chat, realmManager)
+        let table = try XCTUnwrap(screen.tableView)
+        try tapQuote(over: "I do", in: screen)
+
+        waitOnTheState("the list was never heard") { screen.logApplications > 0 }
+        settle(for: 1.0)
+        // Newest first: ours at row 0, the reply at row 1, the lines at rows 2 to 61, your question at row 62.
+        let row = IndexPath(row: 62, section: 0)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: row.row).message.uniqueIdentifier, target.uniqueIdentifier)
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(row) ?? false,
+                      "the log left the quoted message for our newest one")
+    }
+
     func testTheQuoteOfAMessageTheGroupDoesNotHoldSaysSoAboveTheField() throws {
         let (chat, realmManager) = try group()
         try store(question, at: lastRead - 7_200, in: chat, realmManager, messageId: 41)
@@ -4873,15 +4903,16 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         return table.numberOfRows(inSection: 0)
     }
 
-    /// The log once the screen heard its list and the scroll that came of it is over. The first notification brings
-    /// the log down to the newest message, ours here, with a scroll of a few points (scrollToNewestIfOwnOutgoing); each
-    /// frame of it calls scrollViewDidScroll, which loads the rest of the history while the log holds less than two
-    /// screens. A frame of it after the log was cut to 20 rows loaded all 31 again: the table, told, held 31.
+    /// The log once the screen heard its list, at its newest message with the gap under it. The first notification
+    /// brought the log down there, ours being the newest message, with a scroll of a few points; each frame of it
+    /// called scrollViewDidScroll, which loads the rest of the history while the log holds less than two screens, and a
+    /// frame of it after the log was cut to 20 rows loaded all 31 again: the table, told, held 31. The group opens with
+    /// no scroll now (GroupOpenAtOurNewestTests), a few points short of there; UIKit takes a log shorter than the
+    /// screen, as the search leaves it, those points down, through scrollViewDidScroll too. The log is put there first.
     private func waitForTheLogAtRest(_ screen: ChatGroupController, _ table: UITableView) {
         waitOnTheState("the list was never heard") { screen.logApplications > 0 }
-        waitOnTheState("the log did not come to rest at its newest message") {
-            abs(table.contentOffset.y + table.adjustedContentInset.top) < 0.5
-        }
+        table.setContentOffset(CGPoint(x: 0, y: -table.adjustedContentInset.top), animated: false)
+        table.layoutIfNeeded()
     }
 
     /// Thirty texts of ours a minute apart and a newer one, which is returned: more than the screen shows at once. Row
@@ -5925,6 +5956,138 @@ final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
         count.start()
         frames = count
         return count
+    }
+}
+
+/**
+ KHANDAQ (inbox #118, 04.12.2026): a group whose newest message is ours opened with an animated scroll down to it: the
+ first notification of its list took that message for one just sent (scrollToNewestIfOwnOutgoing). The log moved a few
+ points at every open; on a short log each frame of the scroll loaded the rest of the history; and a search hit or a
+ quote the log had been brought to was left for the newest message. The newest message of ours counts as scrolled to
+ once the group opens: only one sent after that brings the log down to it.
+ */
+final class GroupOpenAtOurNewestTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var frames: FrameCount?
+
+    override func tearDown() {
+        frames?.stop()
+        frames = nil
+        GlobalSearchScrollTarget.pending = nil
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    /// The log stands where it opened, with the rows it holds: no scroll, and no more of the history loaded.
+    func testAGroupWhoseNewestMessageIsOursOpensWithNoScroll() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager, lines: 30)
+        let screen = try open(chat, realmManager)
+        let table = try XCTUnwrap(screen.tableView)
+        // Less than two screens of rows before the list is first heard: a frame of a scroll loads the rest.
+        screen.visibleMessages = 20
+        table.reloadData()
+        table.layoutIfNeeded()
+        let opened = table.contentOffset.y
+
+        waitForTheListAndTheScrollItMayBegin(screen)
+        XCTAssertEqual(table.contentOffset.y, opened, accuracy: 0.5, "the log scrolled as the group opened")
+        XCTAssertEqual(screen.visibleMessages, 20, "the log loaded more of the history as the group opened")
+    }
+
+    /// A group opened at a hit of the global search stays at it once its list is heard.
+    func testAGroupOpenedAtASearchHitStaysAtIt() throws {
+        let (chat, realmManager) = try group()
+        let lines = try fill(chat, realmManager, lines: 80)
+        // Newest first: ours at row 0, line 80 at row 1, line 20 at row 61.
+        let hit = try XCTUnwrap(lines[19].uniqueIdentifier)
+        GlobalSearchScrollTarget.pending = (chatId: chat.uniqueIdentifier, messageId: hit)
+        let screen = try open(chat, realmManager)
+        screen.viewDidAppear(false)
+
+        waitForTheListAndTheScrollItMayBegin(screen)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 61).message.uniqueIdentifier, hit)
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(IndexPath(row: 61, section: 0)) == true,
+                      "the log left the search hit for our newest message")
+    }
+
+    /// The first list, the one the table read as the group opened, leaves the log as it is: it is not read again, so a
+    /// jump made before it came, to a quoted message or a search hit, is not ended short.
+    func testTheFirstListTheTableReadIsNotReadAgain() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager, lines: 30)
+        let screen = try open(chat, realmManager)
+        let readings = screen.logReadings
+        waitOnTheState("the list was never heard") { screen.logApplications > 0 }
+        XCTAssertEqual(screen.logReadings, readings, "the first list read the log again")
+    }
+
+    /// A message that came between the opening of the group and its first list is on the log all the same.
+    func testAMessageComingBeforeTheFirstListIsOnTheLog() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager, lines: 30)
+        let screen = try open(chat, realmManager)
+        let table = try XCTUnwrap(screen.tableView)
+        try inOneWrite(realmManager) {
+            try store("Came between", at: lastRead - 30, in: chat, realmManager, peer: 7)
+        }
+        waitOnTheState("the message that came between is not on the log") {
+            table.numberOfRows(inSection: 0) == screen.displayableRowCount()
+                && screen.messageEntry(atDisplayIndex: 0).message.messageText?.text == "Came between"
+        }
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 32)
+    }
+
+    /// A message we send once the group is open brings the log down to it, from further up.
+    func testAMessageWeSendAfterOpeningBringsTheLogDownToIt() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager, lines: 40)
+        let screen = try open(chat, realmManager)
+        waitForTheListAndTheScrollItMayBegin(screen)
+        let table = try XCTUnwrap(screen.tableView)
+        // Up the log, away from the newest message (the log is upside down: older is further down its content).
+        table.setContentOffset(CGPoint(x: 0, y: table.contentSize.height / 2), animated: false)
+        table.layoutIfNeeded()
+        XCTAssertFalse(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+
+        try storeNewestAndTell(screen, "Sent now", at: lastRead - 1, in: chat, realmManager, messageId: 99)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.messageText?.text, "Sent now")
+        waitOnTheState("the log did not come down to the message we sent") {
+            table.layoutIfNeeded()
+            return table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false
+        }
+    }
+
+    // MARK: - The group
+
+    /// `lines` lines of a member a minute apart, read, and a newer message of ours; the lines, oldest first.
+    @discardableResult
+    private func fill(_ chat: OCTChat, _ realmManager: OCTRealmManager, lines: Int) throws -> [OCTMessageAbstract] {
+        var stored: [OCTMessageAbstract] = []
+        try inOneWrite(realmManager) {
+            for line in 1...lines {
+                stored.append(try store("Line \(line)", at: lastRead - 7_200 + TimeInterval(line * 60), in: chat,
+                                        realmManager, peer: 7))
+            }
+            try store("See you there", at: lastRead - 60, in: chat, realmManager, messageId: 77)
+        }
+        return stored
+    }
+
+    /// The list once the screen heard it; then the frames a scroll it began would take, and the screen's look after
+    /// such a scroll, 0.45 s on (UITableView.scrollToNewestRow).
+    private func waitForTheListAndTheScrollItMayBegin(_ screen: ChatGroupController) {
+        waitOnTheState("the list was never heard") { screen.logApplications > 0 }
+        let counted = FrameCount()
+        counted.start()
+        frames = counted
+        waitOnTheState("the frames did not come") { counted.frames >= 30 }
+        settle(for: 0.5)
     }
 }
 

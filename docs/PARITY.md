@@ -33,7 +33,7 @@ and `?`.
 | Id | Feature | Android | iOS | macOS | Windows | Linux | Next step or reason |
 |---|---|---|---|---|---|---|---|
 | MSG-01 | Translate a message | yes | yes | no | no | no | Wave 1. The phones hand the text to the translator of the system. The desktop gets one of its own that works on the computer: the text of a message does not leave it, and only the language model is downloaded, by the person's own choice. |
-| MSG-02 | Reply, quote, go to the quoted message | yes | yes | yes | yes | yes | Inbox #141: a tap on a quote whose message is not on this device (it never reached it) says "This message is not on this device", in the same words on every client; it said "The quoted message is not in this chat". |
+| MSG-02 | Reply, quote, go to the quoted message | yes | yes | yes | yes | yes | Inbox #141: a tap on a quote whose message is not on this device (it never reached it) says "This message is not on this device", in the same words on every client; it said "The quoted message is not in this chat". Inbox #118 (4 December): a group on iOS whose newest message was ours scrolled down to it when its list was first heard, and left the quoted message or the search hit it had been opened at; only a message sent once it is open moves it now. A person's chat on iOS, Android and the desktop move only for a message sent or come. |
 | MSG-03 | Edit a sent message | yes | yes | yes | yes | yes | |
 | MSG-04 | Delete for me, delete for everyone | yes | yes | yes | yes | yes | |
 | MSG-05 | Forward, Saved Messages | yes | yes | yes | yes | yes | Corrected by inbox #122 ([DESIGN-forward-multi.md](DESIGN-forward-multi.md) section 0). Android forwards a file, a photo, a voice note and an album to a person and a group too, each message chosen as a message of its own (G1, G2, #122). iOS offers Forward in the Select bar of a group (G3), and a forward that fails says so, with one sound only when something went (G4, #122). The desktop sends an album as one album (G5, #122); its Saved Messages keep files, voice notes and albums as copies too (G6, task 14 part 2): chosen with the paperclip, pasted, dropped, recorded or forwarded, copied one at a time off the window's thread into a folder of the profile (`<profile>.saved`, which goes and is renamed with it), each a note once whole, with "Saving to Saved Messages" after 1 s and "Could not save %1 of %2 files to Saved Messages", as Android says them. |
@@ -218,6 +218,9 @@ release. Nothing is listed as tested without a run.
   the conversation, in a unit test on a simulator (where the hit of a point is asked of the window); the sheet itself
   on a phone, and how long SwiftUI takes there to tell that it went, not seen. By hand first: Translate on a
   message, the sheet closed by its cross and by a swipe, and the log scrolled at once; on an iPad too.
+- MSG-02 on iOS (#118, 4 December): a group whose newest message is ours opens with no scroll and no more of the
+  history loaded, stays at a search hit and at a quote tapped as it opens, and goes down to a message sent after,
+  in unit tests on a simulator. By hand first: open such a group from a search hit, and tap a quote at once.
 - SYS-02 on iOS (task 15): unit tests on a simulator (iOS 26.5): the shared vectors (a copy in the tests, checked
   against `tools/updates/`), the 25 signature vectors and a throwaway key, the check end to end against a
   URLProtocol stub (the three headers, If-Modified-Since and 304, no redirect, the limits, a file changed on the

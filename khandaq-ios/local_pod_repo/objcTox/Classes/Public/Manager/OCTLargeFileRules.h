@@ -1,0 +1,62 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/**
+ * KHANDAQ (task 14, docs/LARGE-FILES.md sections 2 and 3): the one cap of a file, the cap of a group file every member
+ * takes (v1), and the v2 offer of a group file over it, byte for byte as Android (LargeFileRules) and the desktop
+ * (Air::LargeFiles) write and read them. AntidoteTests runs them against tools/large-files/large_file_vectors.json.
+ */
+FOUNDATION_EXPORT const uint64_t kOCTLargeFileCapBytes;
+FOUNDATION_EXPORT const uint64_t kOCTLargeFileV1GroupCapBytes;
+FOUNDATION_EXPORT const uint32_t kOCTLargeFileChunkPayload;
+FOUNDATION_EXPORT const uint8_t kOCTLargeFileVersionV1;
+FOUNDATION_EXPORT const uint8_t kOCTLargeFileVersionV2;
+FOUNDATION_EXPORT const NSUInteger kOCTLargeFileBeginV2Length;
+FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNoticeHashLength;
+
+/// What a BEGIN of v2 says of its file.
+@interface OCTLargeFileBeginV2 : NSObject
+
+@property (nonatomic, copy, readonly) NSData *msgId;
+@property (nonatomic, readonly) uint32_t flags;
+@property (nonatomic, copy, readonly) NSString *name;
+@property (nonatomic, readonly) uint64_t sizeBytes;
+@property (nonatomic, readonly) uint32_t chunks;
+@property (nonatomic, copy, readonly) NSData *fileSha256;
+@property (nonatomic, copy, readonly) NSData *noticeHash;
+
+@end
+
+@interface OCTLargeFileRules : NSObject
+
+/// The chunks of a group file of `sizeBytes`: 58,116 for 2 GiB.
++ (uint64_t)chunksForSize:(uint64_t)sizeBytes NS_SWIFT_NAME(chunks(size:));
+
+/// The first 8 bytes of SHA-256 over the UTF-8 bytes of the notice for old members, exactly as it is sent.
++ (NSData *)noticeHashOfText:(NSString *)noticeText NS_SWIFT_NAME(noticeHash(text:));
+
+/**
+ * A BEGIN of v2 (02 12, 355 bytes): the layout of v1, then the SHA-256 of the whole file and the hash of the notice.
+ * The message id, the name (UTF-8) and the hashes are cut or zero padded to their fields.
+ */
++ (NSData *)beginV2WithMsgId:(NSData *)msgId
+                        name:(NSString *)name
+                        size:(uint64_t)sizeBytes
+                  fileSha256:(NSData *)fileSha256
+                  noticeHash:(NSData *)noticeHash
+                       flags:(uint32_t)flags NS_SWIFT_NAME(beginV2(msgId:name:size:fileSha256:noticeHash:flags:));
+
+/**
+ * What a BEGIN of v2 says; nil for any other packet, and for one whose size is 0 or over the cap, or whose chunk size or
+ * number of chunks does not match its size.
+ */
++ (nullable OCTLargeFileBeginV2 *)parseBeginV2:(NSData *)data NS_SWIFT_NAME(parseBeginV2(_:));
+
+@end
+
+NS_ASSUME_NONNULL_END

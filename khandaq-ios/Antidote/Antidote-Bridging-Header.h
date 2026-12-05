@@ -4,6 +4,7 @@
 
 #import <objcTox/OCTCall.h>
 #import <objcTox/OCTChat.h>
+#import <objcTox/OCTLargeFileRules.h>
 #import <objcTox/OCTGroupPeer.h>
 #import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTChatBadge.h>

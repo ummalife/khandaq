@@ -1,0 +1,220 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (task 14, docs/LARGE-FILES.md): the rules of files up to 2 GB on iOS (LargeFileRules, OCTLargeFileRules)
+/// against the vectors every client runs, tools/large-files/large_file_vectors.json.
+final class LargeFileRulesTests: XCTestCase {
+    private func vectors() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/large-files/large_file_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private func cases(_ name: String) throws -> [[String: Any]] {
+        let all = try XCTUnwrap(try vectors()[name] as? [[String: Any]], name)
+        XCTAssertFalse(all.isEmpty, name)
+        return all
+    }
+
+    private func number(_ object: [String: Any], _ key: String) -> Int64 {
+        return (object[key] as? NSNumber)?.int64Value ?? -1
+    }
+
+    /// The bytes of `hex`; empty when it is not hex (a test never traps).
+    private func bytes(_ hex: String) -> Data {
+        var out = Data()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            guard let next = hex.index(index, offsetBy: 2, limitedBy: hex.endIndex),
+                  let byte = UInt8(hex[index..<next], radix: 16) else {
+                return Data()
+            }
+            out.append(byte)
+            index = next
+        }
+        return out
+    }
+
+    private func hex(_ data: Data) -> String {
+        return data.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func verdictName(_ verdict: LargeFileRules.Verdict) -> String {
+        switch verdict {
+        case .empty: return "empty"
+        case .tooLarge: return "tooLarge"
+        case .send: return "send"
+        case .v1: return "v1"
+        case .v2: return "v2"
+        }
+    }
+
+    private func wordsOf(_ words: LargeFileRules.EtaWords) -> [String] {
+        switch words.kind {
+        case .lessThanMinute: return ["lessThanMinute"]
+        case .minutes: return ["minutes", String(words.minutes)]
+        case .hoursMinutes: return ["hoursMinutes", String(words.hours), String(words.minutes)]
+        case .moreThanDay: return ["moreThanDay"]
+        }
+    }
+
+    private func expectedWords(_ any: Any?) -> [String] {
+        return (any as? [Any] ?? []).map { "\($0)" }
+    }
+
+    func testTheConstantsAreThoseOfTheVectors() throws {
+        let constants = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
+        XCTAssertEqual(number(constants, "capBytes"), LargeFileRules.capBytes)
+        XCTAssertEqual(number(constants, "v1GroupCapBytes"), LargeFileRules.v1GroupCapBytes)
+        XCTAssertEqual(number(constants, "chunkPayload"), LargeFileRules.chunkPayload)
+        XCTAssertEqual(number(constants, "noticeHoldMs"), LargeFileRules.noticeHoldMs)
+        XCTAssertEqual(number(constants, "nackRequests"), Int64(LargeFileRules.nackRequests))
+        XCTAssertEqual(number(constants, "nackWindowMs"), LargeFileRules.nackWindowMs)
+        XCTAssertEqual(number(constants, "nackIndices"), Int64(LargeFileRules.nackIndices))
+        XCTAssertEqual((constants["rateAlpha"] as? NSNumber)?.doubleValue, LargeFileRules.rateAlpha)
+        XCTAssertEqual(number(constants, "etaAfterSeconds"), LargeFileRules.etaAfterSeconds)
+        XCTAssertEqual(number(constants, "spaceMarginMinBytes"), LargeFileRules.spaceMarginMinBytes)
+        XCTAssertEqual(number(constants, "longSendAskBytes"), LargeFileRules.longSendAskBytes)
+        XCTAssertEqual(number(constants, "paceBytesPerSecond"), LargeFileRules.paceBytesPerSecond)
+        XCTAssertEqual(number(constants, "relayPaceBytesPerSecond"), LargeFileRules.relayPaceBytesPerSecond)
+        XCTAssertEqual(Int(kOCTLargeFileBeginV2Length), 355)
+    }
+
+    func testWhatASizeMayDo() throws {
+        for one in try cases("verdicts") {
+            let size = number(one, "size")
+            let expect = one["expect"] as? [String: String] ?? [:]
+            XCTAssertEqual(verdictName(LargeFileRules.personVerdict(size)), expect["person"], "\(one)")
+            XCTAssertEqual(verdictName(LargeFileRules.groupVerdict(size)), expect["group"], "\(one)")
+        }
+        for one in try cases("chunks") {
+            XCTAssertEqual(LargeFileRules.chunks(number(one, "size")), number(one, "expect"), "\(one)")
+            XCTAssertEqual(Int64(OCTLargeFileRules.chunks(size: UInt64(max(0, number(one, "size"))))),
+                           number(one, "expect"), "\(one)")
+        }
+        for one in try cases("freeSpace") {
+            XCTAssertEqual(LargeFileRules.freeSpaceNeeded(number(one, "size")), number(one, "expect"), "\(one)")
+        }
+        for one in try cases("shownBytes") {
+            XCTAssertEqual(AirFileLimits.shownBytes(number(one, "cap")), number(one, "expect"), "\(one)")
+        }
+        XCTAssertTrue(LargeFileRules.hasRoom(1_000_000, freeBytes: nil))
+        XCTAssertTrue(LargeFileRules.hasRoom(1_000_000, freeBytes: 101_000_000))
+        XCTAssertFalse(LargeFileRules.hasRoom(1_000_000, freeBytes: 100_999_999))
+    }
+
+    func testProgressSpeedAndTimeLeft() throws {
+        for one in try cases("percent") {
+            XCTAssertEqual(Int64(LargeFileRules.percent(done: number(one, "done"), of: number(one, "size"))),
+                           number(one, "expect"), "\(one)")
+        }
+        for one in try cases("rates") {
+            var meter = LargeFileRules.RateMeter()
+            let samples = (one["samples"] as? [NSNumber] ?? []).map { $0.int64Value }
+            let rates = samples.map { meter.sample($0) }
+            let expect = (one["expect"] as? [NSNumber] ?? []).map { $0.doubleValue }
+            XCTAssertEqual(rates.count, expect.count, "\(one)")
+            for (got, wanted) in zip(rates, expect) {
+                XCTAssertEqual(got, wanted, accuracy: 0.001, "\(one)")
+            }
+        }
+        for one in try cases("eta") {
+            let got = LargeFileRules.etaSeconds(size: number(one, "size"), done: number(one, "done"),
+                                                bytesPerSecond: (one["rate"] as? NSNumber)?.doubleValue ?? 0,
+                                                elapsedSeconds: number(one, "elapsedSeconds"))
+            XCTAssertEqual(got, (one["expect"] as? NSNumber)?.int64Value, "\(one)")
+        }
+        for one in try cases("etaWords") {
+            XCTAssertEqual(wordsOf(LargeFileRules.etaWords(number(one, "seconds"))), expectedWords(one["expect"]),
+                           "\(one)")
+        }
+    }
+
+    func testTheNoticeForOldMembers() throws {
+        for one in try cases("notice") {
+            let shown = LargeFileRules.noticeShownAt(textAtMs: number(one, "textAtMs"),
+                                                     beginAtMs: (one["beginAtMs"] as? NSNumber)?.int64Value)
+            let expect = one["expect"] as? [String: Any] ?? [:]
+            XCTAssertEqual(shown != nil, expect["shown"] as? Bool, "\(one)")
+            if let at = (expect["atMs"] as? NSNumber)?.int64Value {
+                XCTAssertEqual(shown, at, "\(one)")
+            }
+        }
+    }
+
+    func testTheRequestsForMissingChunks() throws {
+        for one in try cases("nack") {
+            var window = LargeFileRules.NackWindow()
+            var answers: [Bool] = []
+            for event in one["events"] as? [[Any]] ?? [] {
+                let at = (event.first as? NSNumber)?.int64Value ?? -1
+                if (event.last as? String) == "progress" {
+                    window.progress(atMs: at)
+                }
+                else {
+                    answers.append(window.request(atMs: at))
+                }
+            }
+            XCTAssertEqual(answers, one["expect"] as? [Bool], "\(one)")
+        }
+    }
+
+    func testTheQuestionBeforeALongSend() throws {
+        for one in try cases("longSend") {
+            let expect = one["expect"] as? [String: Any] ?? [:]
+            XCTAssertEqual(LargeFileRules.longSendAsks(largestBytes: number(one, "largest")), expect["ask"] as? Bool,
+                           "\(one)")
+            let seconds = LargeFileRules.longSendSeconds(size: number(one, "size"),
+                                                         members: Int(number(one, "members")),
+                                                         relayed: one["relayed"] as? Bool ?? false)
+            XCTAssertEqual(seconds, (expect["seconds"] as? NSNumber)?.int64Value, "\(one)")
+            XCTAssertEqual(wordsOf(LargeFileRules.etaWords(seconds)), expectedWords(expect["words"]), "\(one)")
+        }
+    }
+
+    func testTheBeginOfV2ByteForByte() throws {
+        let c = try XCTUnwrap(try vectors()["beginV2"] as? [String: Any])
+        let msgId = bytes(c["msgIdHex"] as? String ?? "")
+        let sha = bytes(c["sha256Hex"] as? String ?? "")
+        let notice = c["noticeText"] as? String ?? ""
+        let hash = OCTLargeFileRules.noticeHash(text: notice)
+        XCTAssertEqual(hex(hash), c["expectNoticeHashHex"] as? String)
+        let size = number(c, "size")
+        let packet = OCTLargeFileRules.beginV2(msgId: msgId, name: c["name"] as? String ?? "", size: UInt64(size),
+                                               fileSha256: sha, noticeHash: hash, flags: 0)
+        XCTAssertEqual(Int64(packet.count), number(c, "expectLength"))
+        XCTAssertEqual(hex(packet), c["expectHex"] as? String)
+
+        let begin = try XCTUnwrap(OCTLargeFileRules.parseBeginV2(packet))
+        XCTAssertEqual(begin.msgId, msgId)
+        XCTAssertEqual(begin.name, c["name"] as? String)
+        XCTAssertEqual(Int64(begin.sizeBytes), size)
+        XCTAssertEqual(Int64(begin.chunks), LargeFileRules.chunks(size))
+        XCTAssertEqual(begin.fileSha256, sha)
+        XCTAssertEqual(begin.noticeHash, hash)
+
+        // Not a BEGIN of v2, cut short, over the cap, or of chunks that do not match its size: nothing. Its bytes are
+        // changed only when it has all of them (a test never traps).
+        guard packet.count == 355 else {
+            return
+        }
+        var v1 = packet
+        v1[6] = 0x01
+        XCTAssertNil(OCTLargeFileRules.parseBeginV2(v1))
+        XCTAssertNil(OCTLargeFileRules.parseBeginV2(packet.prefix(354)))
+        let over = OCTLargeFileRules.beginV2(msgId: msgId, name: "big", size: UInt64(LargeFileRules.capBytes) + 1,
+                                             fileSha256: sha, noticeHash: hash, flags: 0)
+        XCTAssertNil(OCTLargeFileRules.parseBeginV2(over))
+        var wrongChunks = packet
+        wrongChunks[314] = wrongChunks[314] &+ 1
+        XCTAssertNil(OCTLargeFileRules.parseBeginV2(wrongChunks))
+    }
+}

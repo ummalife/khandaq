@@ -12,7 +12,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_surface"
+    android:background="?attr/kqSurface"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
     tools:context="com.zoffcc.applications.trifa.GroupMessageListActivity">
@@ -21,7 +21,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/kq_surface"
+        android:background="?attr/kqSurface"
         android:minHeight="?attr/actionBarSize"
         app:contentInsetStartWithNavigation="0dp"
         app:popupTheme="@style/KhandaqPopupOverlay"
@@ -77,7 +77,7 @@
                             android:text="@string/layout___name"
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Heading"
-                            android:textColor="@color/kq_ink" />
+                            android:textColor="?attr/kqInk" />
 
                         <ImageView
                             android:id="@+id/air_group_chevron"
@@ -88,7 +88,7 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
                             android:src="@drawable/kq_ic_chevron_down"
-                            app:tint="@color/kq_ink_3" />
+                            app:tint="?attr/kqInk3" />
                     </LinearLayout>
 
                     <!-- KHANDAQ (task 19A, GRP-14): "128 members, 37 online", the line under the name; the
@@ -103,7 +103,7 @@
                         android:maxLines="1"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_ink_3" />
+                        android:textColor="?attr/kqInk3" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -152,7 +152,7 @@
         android:id="@+id/air_group_rule"
         android:layout_width="match_parent"
         android:layout_height="@dimen/kq_stroke_hairline"
-        android:background="@color/kq_line" />
+        android:background="?attr/kqLine" />
 
     <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the conversation down. -->
     <include layout="@layout/air_no_network_band" />
@@ -381,7 +381,7 @@
                     android:layout_weight="1"
                     android:singleLine="true"
                     android:text=""
-                    android:textColor="@color/kq_ink_2" />
+                    android:textColor="?attr/kqInk2" />
             </LinearLayout>
 
             <include layout="@layout/chat_reply_preview_bar" />
@@ -453,8 +453,8 @@
                             android:text=""
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Body"
-                            android:textColor="@color/kq_ink"
-                            android:textColorHint="@color/kq_ink_3" />
+                            android:textColor="?attr/kqInk"
+                            android:textColorHint="?attr/kqInk3" />
                     </FrameLayout>
 
                     <ImageButton
@@ -475,7 +475,7 @@
                         android:contentDescription="@string/air_compose_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
-                        app:tint="@color/kq_ink_2" />
+                        app:tint="?attr/kqInk2" />
                 </LinearLayout>
 
                 <include layout="@layout/chat_voice_recording_bar" />
@@ -486,7 +486,7 @@
                 android:id="@+id/air_compose_hint_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/kq_surface"
+                android:background="?attr/kqSurface"
                 android:gravity="center_vertical"
                 android:minHeight="@dimen/kq_size_control_small"
                 android:orientation="horizontal"
@@ -512,7 +512,7 @@
                     android:maxLines="2"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_ink_2" />
+                    android:textColor="?attr/kqInk2" />
 
                 <TextView
                     android:id="@+id/air_compose_counter"
@@ -523,7 +523,7 @@
                     android:maxLines="2"
                     android:textAlignment="viewEnd"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_ink_3"
+                    android:textColor="?attr/kqInk3"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -532,14 +532,14 @@
                 android:id="@+id/air_group_read_only"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/kq_surface"
+                android:background="?attr/kqSurface"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/kq_stroke_hairline"
-                    android:background="@color/kq_line" />
+                    android:background="?attr/kqLine" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -555,7 +555,7 @@
                         android:contentDescription="@null"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_eye"
-                        app:tint="@color/kq_ink_3" />
+                        app:tint="?attr/kqInk3" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -571,7 +571,7 @@
                             android:accessibilityLiveRegion="polite"
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
-                            android:textColor="@color/kq_ink_2" />
+                            android:textColor="?attr/kqInk2" />
 
                         <!-- An observer's bar, in place of the button below: toxcore takes no private
                              message from an observer either (AirGroupModel.ComposeRight.asks). -->
@@ -583,7 +583,7 @@
                             android:layout_marginBottom="@dimen/kq_space_12"
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Caption"
-                            android:textColor="@color/kq_ink_2"
+                            android:textColor="?attr/kqInk2"
                             android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>

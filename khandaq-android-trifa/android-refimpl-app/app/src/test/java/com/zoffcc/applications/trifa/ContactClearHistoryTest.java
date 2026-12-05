@@ -28,7 +28,7 @@ public class ContactClearHistoryTest
         assertTrue(clear > 0 && clear < danger);
         final String row = layout.substring(clear, danger);
         assertTrue(row, row.contains("android:text=\"@string/air_dossier_clear_history\""));
-        assertTrue(row, row.contains("android:textColor=\"@color/kq_danger\""));
+        assertTrue(row, row.contains("android:textColor=\"?attr/kqDanger\""));
         assertTrue(java("AirDossier.java").contains("activity.findViewById(R.id.air_dossier_clear)"
                                                     + ".setOnClickListener(v -> listener.onDossierClearHistory());"));
     }

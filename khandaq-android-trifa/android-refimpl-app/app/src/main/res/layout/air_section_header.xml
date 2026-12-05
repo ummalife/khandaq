@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:accessibilityHeading="true"
-    android:background="@color/kq_surface"
+    android:background="?attr/kqSurface"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
@@ -22,7 +22,7 @@
         android:maxLines="1"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Label"
-        android:textColor="@color/kq_ink_3" />
+        android:textColor="?attr/kqInk3" />
 
     <com.zoffcc.applications.trifa.AirRollingLabel
         android:id="@+id/air_header_count"

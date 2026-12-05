@@ -497,8 +497,8 @@ public class PlayerVisualizerSeekbarTest
         {
             final Element player = player(xml(RES + "layout/" + layout + ".xml"));
             assertNotNull(layout, player);
-            assertEquals(layout, "@color/kq_bubble_other_ink", player.getAttribute("app:visualizationPlayedColor"));
-            assertEquals(layout, "@color/kq_bubble_other_meta",
+            assertEquals(layout, "?attr/kqBubbleOtherInk", player.getAttribute("app:visualizationPlayedColor"));
+            assertEquals(layout, "?attr/kqBubbleOtherMeta",
                          player.getAttribute("app:visualizationNotPlayedColor"));
             assertEquals(layout, "true", player.getAttribute("app:enableVisualizer"));
         }

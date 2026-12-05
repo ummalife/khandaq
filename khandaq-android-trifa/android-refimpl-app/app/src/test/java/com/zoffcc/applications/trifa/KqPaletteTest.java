@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -90,6 +91,20 @@ public class KqPaletteTest
     {
         final long hex = Long.parseLong(value.substring(1), 16);
         return (int) (value.length() == 7 ? 0xFF000000L | hex : (hex >>> 8) | ((hex & 0xFF) << 24));
+    }
+
+    /** src/main/res: Gradle runs unit tests from the module directory, an IDE may use the project root. */
+    private static File resRoot()
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File folder = new File(root + "src/main/res");
+            if (folder.isDirectory())
+            {
+                return folder;
+            }
+        }
+        throw new AssertionError("src/main/res not found from " + new File("").getAbsolutePath());
     }
 
     private static String overlayName(final int theme, final int side)
@@ -167,6 +182,135 @@ public class KqPaletteTest
         // A derived role is the Air colour it names: the accent is the ink, the ground of a conversation bg.
         assertEquals(BubbleTokens.color("kq_ink", false), BubbleTokens.color("kq_accent", false));
         assertEquals(BubbleTokens.color("kq_bg", true), BubbleTokens.color("kq_chat_ground", true));
+    }
+
+    @Test
+    public void the_apps_themes_stand_on_the_tokens_and_the_screens_name_their_attributes() throws Exception
+    {
+        // Base.Theme.KQ gives every role its colour resource, which follows the context's own configuration; the app's
+        // themes stand on it by day and by night, so a context without an overlay reads Air on its own side.
+        final Matcher base = Pattern.compile("<style name=\"Base[.]Theme[.]KQ\" parent=\"[^\"]+\">(.*?)</style>",
+                                             Pattern.DOTALL)
+                                    .matcher(BubbleTokens.read("src/main/res/values/kq_palettes.xml"));
+        assertTrue(base.find());
+        final Map<String, String> items = new HashMap<>();
+        final Matcher item = ITEM.matcher(base.group(1));
+        while (item.find())
+        {
+            items.put(item.group(1), item.group(2).trim());
+        }
+        assertEquals(KqPaletteTokens.ROLES.length, items.size());
+        for (int role = 0; role < KqPaletteTokens.ROLES.length; role++)
+        {
+            assertEquals("@color/" + BubbleTokens.colorName(KqPaletteTokens.COLORS[role]), items.get(attributeName(role)));
+        }
+        for (final String values : new String[]{"values", "values-night"})
+        {
+            assertTrue(values, BubbleTokens.read("src/main/res/" + values + "/styles.xml")
+                                          .contains("<style name=\"AppTheme\" parent=\"Base.Theme.KQ\">"));
+        }
+
+        // A layout, a drawable, a colour list or a style names a token by its attribute, which the palette in force
+        // sets; only a <color> alias, which Android cannot point at an attribute, keeps the resource.
+        final Set<String> declared = new HashSet<>();
+        final Matcher attr = ATTR.matcher(BubbleTokens.read("src/main/res/values/kq_attrs.xml"));
+        while (attr.find())
+        {
+            declared.add(attr.group(1));
+        }
+        final Pattern resource = Pattern.compile("@color/kq_\\w+");
+        final Pattern attribute = Pattern.compile("\\?attr/(kq\\w+)");
+        final Pattern comment = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
+        final File[] folders = resRoot().listFiles(File::isDirectory);
+        assertNotNull(folders);
+        int named = 0;
+        for (final File folder : folders)
+        {
+            final File[] files = folder.listFiles((dir, name) -> name.endsWith(".xml"));
+            for (final File file : files == null ? new File[0] : files)
+            {
+                final String where = folder.getName() + "/" + file.getName();
+                if (where.endsWith("/kq_colors.xml") || where.equals("values/kq_palettes.xml"))
+                {
+                    continue;
+                }
+                final String xml = comment.matcher(new String(Files.readAllBytes(file.toPath()),
+                                                              StandardCharsets.UTF_8)).replaceAll("");
+                final Matcher token = resource.matcher(xml);
+                while (token.find())
+                {
+                    assertTrue(where + " names " + token.group(), where.equals("values/tg_chat_bubbles.xml"));
+                }
+                final Matcher used = attribute.matcher(xml);
+                while (used.find())
+                {
+                    assertTrue(where + " names an attribute not declared: " + used.group(1),
+                               declared.contains(used.group(1)));
+                    named++;
+                }
+            }
+        }
+        assertTrue("named " + named, named >= 400);
+    }
+
+    @Test
+    public void what_another_process_draws_names_no_attribute() throws Exception
+    {
+        // A RemoteViews layout (the custom notification of a call or a group's audio) and an icon handed to a
+        // notification are inflated by the system in its own process, under its own theme: ?attr/kq* would not
+        // resolve there. They, and every resource they name, keep plain resources.
+        final StringBuilder code = new StringBuilder();
+        final File[] sources = new File(JAVA).listFiles((dir, name) -> name.endsWith(".java"));
+        assertTrue(sources != null && sources.length > 100);
+        for (final File file : sources)
+        {
+            code.append(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)).append('\n');
+        }
+        final java.util.Deque<String> todo = new java.util.ArrayDeque<>();
+        final Matcher remote = Pattern.compile("new RemoteViews\\([^;]*?R\\.layout\\.(\\w+)").matcher(code);
+        int layouts = 0;
+        while (remote.find())
+        {
+            todo.add("layout/" + remote.group(1));
+            layouts++;
+        }
+        assertTrue("found " + layouts + " RemoteViews", layouts >= 2);
+        final Matcher icon = Pattern.compile(
+                "(?:setSmallIcon|setLargeIcon|addAction|Action\\.Builder|setImageViewResource|createWithResource)"
+                + "\\([^;]*?R\\.drawable\\.(\\w+)").matcher(code);
+        while (icon.find())
+        {
+            todo.add("drawable/" + icon.group(1));
+        }
+        final Set<String> seen = new HashSet<>();
+        final Pattern named = Pattern.compile("@(layout|drawable|color)/(\\w+)");
+        while (!todo.isEmpty())
+        {
+            final String resource = todo.poll();
+            if (!seen.add(resource))
+            {
+                continue;
+            }
+            final String kind = resource.substring(0, resource.indexOf('/'));
+            final File[] folders = resRoot().listFiles((dir, name) -> name.equals(kind) || name.startsWith(kind + "-"));
+            for (final File folder : folders == null ? new File[0] : folders)
+            {
+                final File file = new File(folder, resource.substring(kind.length() + 1) + ".xml");
+                if (!file.isFile())
+                {
+                    continue;
+                }
+                final String xml = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+                assertFalse(folder.getName() + "/" + file.getName() + " is drawn by another process and names an "
+                            + "attribute", xml.contains("?attr/"));
+                final Matcher next = named.matcher(xml);
+                while (next.find())
+                {
+                    todo.add(next.group(1) + "/" + next.group(2));
+                }
+            }
+        }
+        assertTrue(seen.contains("layout/gas_status_bar") && seen.contains("layout/gas_status_bar_expanded"));
     }
 
     @Test

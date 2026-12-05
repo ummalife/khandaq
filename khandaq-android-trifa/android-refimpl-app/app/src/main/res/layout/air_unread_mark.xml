@@ -15,4 +15,4 @@
     android:paddingBottom="@dimen/kq_space_4"
     android:text="@string/air_unread_mark"
     android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-    android:textColor="@color/kq_ink" />
+    android:textColor="?attr/kqInk" />

@@ -13,7 +13,7 @@
         <item name="android:paddingStart">@dimen/kq_space_16</item>
         <item name="android:paddingEnd">@dimen/kq_space_16</item>
         <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
-        <item name="android:textColor">@color/kq_ink</item>
+        <item name="android:textColor">?attr/kqInk</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
         <item name="android:clickable">true</item>
@@ -43,7 +43,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">@dimen/kq_space_6</item>
         <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
-        <item name="android:textColor">@color/kq_ink</item>
+        <item name="android:textColor">?attr/kqInk</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
     </style>
@@ -64,7 +64,7 @@
         <item name="android:accessibilityHeading">true</item>
         <item name="android:textAlignment">viewStart</item>
         <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
-        <item name="android:textColor">@color/kq_ink_3</item>
+        <item name="android:textColor">?attr/kqInk3</item>
     </style>
 
     <style name="Widget.KQ.Air.DossierBody" parent="">
@@ -73,7 +73,7 @@
         <item name="android:layout_marginTop">@dimen/kq_space_8</item>
         <item name="android:textAlignment">viewStart</item>
         <item name="android:textAppearance">@style/TextAppearance.KQ.Air.LabelRegular</item>
-        <item name="android:textColor">@color/kq_ink_2</item>
+        <item name="android:textColor">?attr/kqInk2</item>
     </style>
 
     <style name="Widget.KQ.Air.DossierNote" parent="">
@@ -82,7 +82,7 @@
         <item name="android:layout_marginTop">@dimen/kq_space_8</item>
         <item name="android:textAlignment">viewStart</item>
         <item name="android:textAppearance">@style/TextAppearance.KQ.Caption</item>
-        <item name="android:textColor">@color/kq_ink_3</item>
+        <item name="android:textColor">?attr/kqInk3</item>
     </style>
 
     <!-- The conversation's jump-to-latest button: the control radius, not a circle. -->
@@ -107,7 +107,7 @@
     <style name="ThemeOverlay.KQ.Air.ChatBar" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
         <item name="toolbarNavigationButtonStyle">@style/Widget.KQ.Air.ChatBarBack</item>
         <!-- KHANDAQ (0.2.60): the selection bar takes the chat bar's theme: its icons and its close arrow in ink. -->
-        <item name="colorControlNormal">@color/kq_ink</item>
+        <item name="colorControlNormal">?attr/kqInk</item>
     </style>
 
     <style name="Widget.KQ.Air.ChatBarBack" parent="Widget.AppCompat.Toolbar.Button.Navigation">

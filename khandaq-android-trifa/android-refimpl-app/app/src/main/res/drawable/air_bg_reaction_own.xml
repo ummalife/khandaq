@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (01.12.2026, #102): a reaction that holds our own: a pill on the colour of our bubbles. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/kq_bubble_own" />
+    <solid android:color="?attr/kqBubbleOwn" />
     <corners android:radius="@dimen/kq_radius_round" />
 </shape>

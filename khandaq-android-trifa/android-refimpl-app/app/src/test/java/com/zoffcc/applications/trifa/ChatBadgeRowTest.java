@@ -105,11 +105,11 @@ public class ChatBadgeRowTest
 
         final String ground = read(RES + "drawable/air_bg_reaction_flag.xml");
         assertTrue(ground.contains("android:shape=\"oval\""));
-        assertTrue("the tint that says ours, no red", ground.contains("<solid android:color=\"@color/kq_bubble_own\" />"));
+        assertTrue("the tint that says ours, no red", ground.contains("<solid android:color=\"?attr/kqBubbleOwn\" />"));
         final String ring = read(RES + "drawable/air_bg_at_flag.xml");
         assertTrue(ring.contains("android:shape=\"oval\""));
         assertTrue(ring.contains("android:width=\"@dimen/kq_stroke_strong\""));
-        assertTrue(ring.contains("android:color=\"@color/kq_ink\""));
+        assertTrue(ring.contains("android:color=\"?attr/kqInk\""));
         assertTrue("no fill", !ring.contains("<solid"));
     }
 
@@ -180,11 +180,11 @@ public class ChatBadgeRowTest
         assertEquals("each count drawn as the unread count", 2,
                      buttons.split("android:background=\"@drawable/air_bg_badge\"", -1).length - 1);
         final String ground = read(RES + "drawable/air_bg_jump_button.xml");
-        assertTrue(ground.contains("<solid android:color=\"@color/kq_raised\" />"));
+        assertTrue(ground.contains("<solid android:color=\"?attr/kqRaised\" />"));
         assertTrue(ground.contains("<corners android:radius=\"@dimen/kq_radius_control\" />"));
         final String log = read(RES + "layout/message_list_layout.xml");
         assertTrue("the down button: kq_raised, the radius of a control, 40dp",
-                   log.contains("app:backgroundTint=\"@color/kq_raised\"")
+                   log.contains("app:backgroundTint=\"?attr/kqRaised\"")
                    && log.contains("app:shapeAppearanceOverlay=\"@style/ShapeAppearanceOverlay.KQ.Air.Control\"")
                    && log.contains("app:fabSize=\"mini\""));
     }

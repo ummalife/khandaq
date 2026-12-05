@@ -4,8 +4,8 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_raised" />
-            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_ink" />
+            <solid android:color="?attr/kqRaised" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqInk" />
             <corners android:radius="@dimen/kq_radius_field" />
         </shape>
     </item>

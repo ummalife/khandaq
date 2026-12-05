@@ -4,29 +4,29 @@
     android:exitFadeDuration="@integer/kq_dur_tap">
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_sunken" />
-            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_line" />
+            <solid android:color="?attr/kqSunken" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqLine" />
             <corners android:radius="@dimen/kq_radius_control" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_ink_pressed" />
-            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_ink_pressed" />
+            <solid android:color="?attr/kqInkPressed" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqInkPressed" />
             <corners android:radius="@dimen/kq_radius_control" />
         </shape>
     </item>
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_ink" />
-            <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_focus" />
+            <solid android:color="?attr/kqInk" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
             <corners android:radius="@dimen/kq_radius_control" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_ink" />
-            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_ink" />
+            <solid android:color="?attr/kqInk" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqInk" />
             <corners android:radius="@dimen/kq_radius_control" />
         </shape>
     </item>

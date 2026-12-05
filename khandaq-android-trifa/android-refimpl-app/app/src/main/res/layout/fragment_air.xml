@@ -8,7 +8,7 @@
     android:id="@+id/air_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_surface"
+    android:background="?attr/kqSurface"
     android:orientation="vertical">
 
     <LinearLayout
@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:animateLayoutChanges="false"
-        android:background="@color/kq_surface"
+        android:background="?attr/kqSurface"
         android:orientation="vertical">
 
         <FrameLayout
@@ -60,7 +60,7 @@
                         android:maxLines="1"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-                        android:textColor="@color/kq_ink" />
+                        android:textColor="?attr/kqInk" />
 
                     <!-- The state of our node in words, a target of its own: a tap opens the Network screen (E4);
                          the tile and the name open You. TalkBack reaches it as an action of the "you" block.
@@ -91,7 +91,7 @@
                             android:layout_marginStart="@dimen/kq_space_6"
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.KQ.Caption"
-                            android:textColor="@color/kq_ink_2" />
+                            android:textColor="?attr/kqInk2" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -145,7 +145,7 @@
                     android:layout_height="@dimen/kq_size_icon"
                     android:importantForAccessibility="no"
                     android:src="@drawable/kq_ic_search"
-                    android:tint="@color/kq_ink_3" />
+                    android:tint="?attr/kqInk3" />
 
                 <EditText
                     android:id="@+id/air_command"
@@ -163,8 +163,8 @@
                     android:paddingEnd="@dimen/kq_space_8"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="@color/kq_ink"
-                    android:textColorHint="@color/kq_ink_3"
+                    android:textColor="?attr/kqInk"
+                    android:textColorHint="?attr/kqInk3"
                     android:textCursorDrawable="@null" />
 
                 <ImageButton
@@ -191,7 +191,7 @@
                 android:paddingEnd="@dimen/kq_space_8"
                 android:text="@string/cancel"
                 android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="@color/kq_ink"
+                android:textColor="?attr/kqInk"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -218,7 +218,7 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/kq_stroke_hairline"
             android:layout_marginTop="@dimen/kq_space_6"
-            android:background="@color/kq_line" />
+            android:background="?attr/kqLine" />
     </LinearLayout>
 
     <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the list down. -->

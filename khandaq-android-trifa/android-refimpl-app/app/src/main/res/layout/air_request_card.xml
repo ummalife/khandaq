@@ -32,7 +32,7 @@
                 android:accessibilityHeading="true"
                 android:text="@string/air_request_tag"
                 android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-                android:textColor="@color/kq_ink" />
+                android:textColor="?attr/kqInk" />
 
             <TextView
                 android:id="@+id/air_request_time"
@@ -42,7 +42,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_3" />
+                android:textColor="?attr/kqInk3" />
         </LinearLayout>
 
         <TextView
@@ -52,7 +52,7 @@
             android:layout_marginTop="@dimen/kq_space_8"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Body"
-            android:textColor="@color/kq_ink" />
+            android:textColor="?attr/kqInk" />
 
         <TextView
             android:id="@+id/air_request_key"
@@ -61,7 +61,7 @@
             android:layout_marginTop="@dimen/kq_space_8"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_ink_3" />
+            android:textColor="?attr/kqInk3" />
 
         <LinearLayout
             android:layout_width="match_parent"

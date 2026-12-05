@@ -9,7 +9,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/kq_sunken"
+    android:background="?attr/kqSunken"
     android:visibility="gone"
     tools:ignore="Overdraw">
 
@@ -45,7 +45,7 @@
                 android:text="@string/air_network_title_offline"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="@color/kq_ink" />
+                android:textColor="?attr/kqInk" />
 
             <TextView
                 android:id="@+id/air_no_network_note"
@@ -54,7 +54,7 @@
                 android:text="@string/air_no_network_note"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_2" />
+                android:textColor="?attr/kqInk2" />
         </LinearLayout>
     </LinearLayout>
 </com.zoffcc.applications.trifa.AirNoNetworkBand>

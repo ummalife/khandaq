@@ -89,6 +89,9 @@ def kinds():
             ("legacy colour resource in code", android_code, r"R\.color\.(?!kq_)\w+"),
             ("hex colour in layout or drawable", android_layout + android_drawable, HEX, xml_attribute_values),
             ("legacy @color in XML", android_xml, r"@color/(?!kq_)\w+", xml_without_comments),
+            # Task 16, stage 2b: a token in a layout, a drawable or a style is its theme attribute (?attr/kqInk), which
+            # the palette in force sets; @color/kq_* stays only where Android takes no attribute (a <color> alias).
+            ("token @color in XML", android_xml, r"@color/kq_\w+", xml_without_comments),
             ("@android:color in XML", android_xml, r"@android:color/(?:white|black|darker_gray|holo_\w+)",
              xml_without_comments),
             ("text size in sp in XML", android_layout + android_values,

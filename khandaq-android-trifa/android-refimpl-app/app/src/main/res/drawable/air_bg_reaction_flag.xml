@@ -2,5 +2,5 @@
 <!-- KHANDAQ (task 19 B): the disc of a new reaction on a row of the chat list, on the tint that says "ours"
      (docs/DESIGN-chatlist-badges.md §3). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="@color/kq_bubble_own" />
+    <solid android:color="?attr/kqBubbleOwn" />
 </shape>

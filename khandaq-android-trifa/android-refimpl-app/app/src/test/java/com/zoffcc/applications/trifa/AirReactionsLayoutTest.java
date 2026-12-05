@@ -260,9 +260,9 @@ public class AirReactionsLayoutTest
     public void a_chip_is_a_pill_on_the_colour_of_a_bubble_without_a_line()
     {
         final String theirs = BubbleTokens.read("src/main/res/drawable/air_bg_reaction.xml");
-        assertTrue(theirs.contains("<solid android:color=\"@color/kq_bubble_other\" />"));
+        assertTrue(theirs.contains("<solid android:color=\"?attr/kqBubbleOther\" />"));
         final String ours = BubbleTokens.read("src/main/res/drawable/air_bg_reaction_own.xml");
-        assertTrue(ours.contains("<solid android:color=\"@color/kq_bubble_own\" />"));
+        assertTrue(ours.contains("<solid android:color=\"?attr/kqBubbleOwn\" />"));
         for (final String chip : new String[]{theirs, ours})
         {
             assertTrue(chip.contains("<corners android:radius=\"@dimen/kq_radius_round\" />"));
@@ -289,8 +289,8 @@ public class AirReactionsLayoutTest
         assertFalse(chips.contains("isEntry"));
         assertTrue(code("AirReactionBar.java").contains("R.drawable.air_bg_reaction_bar_own"));
         final String bar = BubbleTokens.read("src/main/res/drawable/air_bg_reaction_bar_own.xml");
-        assertTrue(bar.contains("<solid android:color=\"@color/kq_selected\" />"));
-        assertTrue(bar.contains("android:color=\"@color/kq_line_strong\""));
+        assertTrue(bar.contains("<solid android:color=\"?attr/kqSelected\" />"));
+        assertTrue(bar.contains("android:color=\"?attr/kqLineStrong\""));
     }
 
     private static String code(final String name)

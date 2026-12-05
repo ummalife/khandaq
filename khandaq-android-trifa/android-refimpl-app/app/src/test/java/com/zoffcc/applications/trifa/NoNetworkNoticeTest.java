@@ -159,7 +159,7 @@ public class NoNetworkNoticeTest
     {
         final String layout = read(RES + "layout/air_no_network_band.xml");
         assertTrue(layout.contains("<com.zoffcc.applications.trifa.AirNoNetworkBand"));
-        assertTrue(layout.contains("android:background=\"@color/kq_sunken\""));
+        assertTrue(layout.contains("android:background=\"?attr/kqSunken\""));
         assertTrue(layout.contains("android:src=\"@drawable/kq_ic_wifi_off\""));
         assertTrue("it starts gone", layout.contains("android:visibility=\"gone\""));
         assertFalse("no colour of its own", layout.matches("(?s).*\"#[0-9A-Fa-f]{3,8}\".*"));

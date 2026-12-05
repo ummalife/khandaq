@@ -5,13 +5,13 @@
     android:exitFadeDuration="@integer/kq_dur_tap">
     <item android:state_focused="true">
         <shape android:shape="oval">
-            <solid android:color="@color/kq_danger_fill" />
-            <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_fixed_white" />
+            <solid android:color="?attr/kqDangerFill" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFixedWhite" />
         </shape>
     </item>
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/kq_danger_fill" />
+            <solid android:color="?attr/kqDangerFill" />
         </shape>
     </item>
 </selector>

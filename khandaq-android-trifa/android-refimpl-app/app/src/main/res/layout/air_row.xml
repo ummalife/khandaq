@@ -50,7 +50,7 @@
                 android:maxLines="1"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
-                android:textColor="@color/kq_ink" />
+                android:textColor="?attr/kqInk" />
 
             <LinearLayout
                 android:id="@+id/air_row_reach"
@@ -90,7 +90,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_3" />
+                android:textColor="?attr/kqInk3" />
 
             <ImageView
                 android:id="@+id/air_row_delivery"
@@ -109,7 +109,7 @@
                 android:maxLines="1"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
-                android:textColor="@color/kq_ink_2" />
+                android:textColor="?attr/kqInk2" />
 
             <LinearLayout
                 android:id="@+id/air_row_transit"
@@ -129,7 +129,7 @@
                     android:layout_height="@dimen/kq_size_icon_small"
                     android:importantForAccessibility="no"
                     android:src="@drawable/kq_ic_clock"
-                    android:tint="@color/kq_transit" />
+                    android:tint="?attr/kqTransit" />
 
                 <TextView
                     android:id="@+id/air_row_transit_text"
@@ -139,7 +139,7 @@
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-                    android:textColor="@color/kq_transit" />
+                    android:textColor="?attr/kqTransit" />
             </LinearLayout>
 
             <!-- KHANDAQ (task 19 B): a new reaction to our message, the emoji of the newest on a disc
@@ -155,7 +155,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-                android:textColor="@color/kq_ink"
+                android:textColor="?attr/kqInk"
                 android:visibility="gone" />
 
             <!-- KHANDAQ (task 19 B): an unread mention of us, next to the unread count, before it. -->
@@ -171,7 +171,7 @@
                 android:maxLines="1"
                 android:text="@string/mention_glyph"
                 android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-                android:textColor="@color/kq_ink"
+                android:textColor="?attr/kqInk"
                 android:visibility="gone" />
 
             <TextView
@@ -187,7 +187,7 @@
                 android:paddingStart="@dimen/kq_space_6"
                 android:paddingEnd="@dimen/kq_space_6"
                 android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-                android:textColor="@color/kq_on_ink" />
+                android:textColor="?attr/kqOnInk" />
 
             <!-- KHANDAQ (wave 1, 30.11.2026): a row the person pinned, where the unread count would stand. -->
             <ImageView
@@ -197,7 +197,7 @@
                 android:layout_marginStart="@dimen/kq_space_6"
                 android:importantForAccessibility="no"
                 android:src="@drawable/kq_ic_pin"
-                android:tint="@color/kq_ink_3"
+                android:tint="?attr/kqInk3"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

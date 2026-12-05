@@ -8,8 +8,8 @@
     <item android:state_focused="true" android:state_selected="true">
         <inset android:insetTop="@dimen/kq_space_8" android:insetBottom="@dimen/kq_space_8">
             <shape android:shape="rectangle">
-                <solid android:color="@color/kq_raised" />
-                <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_focus" />
+                <solid android:color="?attr/kqRaised" />
+                <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
                 <corners android:radius="@dimen/air_segment_option_radius" />
             </shape>
         </inset>
@@ -17,8 +17,8 @@
     <item android:state_selected="true">
         <inset android:insetTop="@dimen/kq_space_8" android:insetBottom="@dimen/kq_space_8">
             <shape android:shape="rectangle">
-                <solid android:color="@color/kq_raised" />
-                <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_line_strong" />
+                <solid android:color="?attr/kqRaised" />
+                <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqLineStrong" />
                 <corners android:radius="@dimen/air_segment_option_radius" />
             </shape>
         </inset>
@@ -27,7 +27,7 @@
         <inset android:insetTop="@dimen/kq_space_8" android:insetBottom="@dimen/kq_space_8">
             <shape android:shape="rectangle">
                 <solid android:color="@android:color/transparent" />
-                <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_focus" />
+                <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
                 <corners android:radius="@dimen/air_segment_option_radius" />
             </shape>
         </inset>
@@ -35,7 +35,7 @@
     <item android:state_pressed="true">
         <inset android:insetTop="@dimen/kq_space_8" android:insetBottom="@dimen/kq_space_8">
             <shape android:shape="rectangle">
-                <solid android:color="@color/kq_selected" />
+                <solid android:color="?attr/kqSelected" />
                 <corners android:radius="@dimen/air_segment_option_radius" />
             </shape>
         </inset>

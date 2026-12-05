@@ -62,7 +62,7 @@
                         android:maxLines="2"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Heading"
-                        android:textColor="@color/kq_ink" />
+                        android:textColor="?attr/kqInk" />
 
                     <!-- KHANDAQ (inbox #62): their own words whole, however many lines: no other screen shows
                          a contact's status in full. It was cut at two lines beside "Rename"; the dossier
@@ -74,7 +74,7 @@
                         android:layout_marginTop="@dimen/kq_space_2"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_ink_2"
+                        android:textColor="?attr/kqInk2"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -93,7 +93,7 @@
                     android:paddingEnd="@dimen/kq_space_8"
                     android:text="@string/air_dossier_rename"
                     android:textAppearance="@style/TextAppearance.KQ.Label"
-                    android:textColor="@color/kq_ink" />
+                    android:textColor="?attr/kqInk" />
             </LinearLayout>
 
             <!-- The link: the path picture and the same thought in words. -->
@@ -142,7 +142,7 @@
                     android:text="@string/air_dossier_notifications_title"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="@color/kq_ink" />
+                    android:textColor="?attr/kqInk" />
 
                 <TextView
                     android:id="@+id/air_dossier_mute"
@@ -152,7 +152,7 @@
                     android:importantForAccessibility="no"
                     android:textAlignment="viewEnd"
                     android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="@color/kq_ink_2" />
+                    android:textColor="?attr/kqInk2" />
             </LinearLayout>
 
             <!-- The key check: when it was checked, or the button to check it. -->
@@ -175,7 +175,7 @@
                     android:layout_height="@dimen/kq_size_icon"
                     android:importantForAccessibility="no"
                     android:src="@drawable/kq_ic_eye"
-                    app:tint="@color/kq_ink" />
+                    app:tint="?attr/kqInk" />
 
                 <TextView
                     style="@style/Widget.KQ.Air.ButtonRowText"
@@ -197,7 +197,7 @@
                 android:paddingEnd="@dimen/kq_space_8"
                 android:text="@string/air_dossier_unverify"
                 android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="@color/kq_ink_2"
+                android:textColor="?attr/kqInk2"
                 android:visibility="gone" />
 
             <!-- The key itself, in groups of four, to read out; copy it or show it as a QR code. -->
@@ -212,7 +212,7 @@
                 android:layout_marginTop="@dimen/kq_space_8"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Mono"
-                android:textColor="@color/kq_ink"
+                android:textColor="?attr/kqInk"
                 android:textDirection="ltr" />
 
             <LinearLayout
@@ -233,7 +233,7 @@
                         android:layout_height="@dimen/kq_size_icon"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_copy"
-                        app:tint="@color/kq_ink" />
+                        app:tint="?attr/kqInk" />
 
                     <!-- "Copy ID" once their whole ID is known, "Copy key" until then (DESIGN-contact-ids.md §2). -->
                     <TextView
@@ -254,7 +254,7 @@
                         android:layout_height="@dimen/kq_size_icon"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_scan"
-                        app:tint="@color/kq_ink" />
+                        app:tint="?attr/kqInk" />
 
                     <TextView
                         style="@style/Widget.KQ.Air.ButtonRowText"
@@ -285,7 +285,7 @@
                     android:layout_height="@dimen/kq_size_icon"
                     android:importantForAccessibility="no"
                     android:src="@drawable/kq_ic_paperclip"
-                    app:tint="@color/kq_ink" />
+                    app:tint="?attr/kqInk" />
 
                 <TextView
                     style="@style/Widget.KQ.Air.ButtonRowText"
@@ -303,7 +303,7 @@
                     style="@style/Widget.KQ.Air.ButtonRowText"
                     android:layout_marginStart="0dp"
                     android:text="@string/air_dossier_clear_history"
-                    android:textColor="@color/kq_danger" />
+                    android:textColor="?attr/kqDanger" />
             </LinearLayout>
 
             <!-- At the end: block and remove, each asks first. -->
@@ -324,7 +324,7 @@
                         style="@style/Widget.KQ.Air.ButtonRowText"
                         android:layout_marginStart="0dp"
                         android:text="@string/air_dossier_block"
-                        android:textColor="@color/kq_danger" />
+                        android:textColor="?attr/kqDanger" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -339,12 +339,12 @@
                         android:layout_height="@dimen/kq_size_icon"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_trash"
-                        app:tint="@color/kq_danger" />
+                        app:tint="?attr/kqDanger" />
 
                     <TextView
                         style="@style/Widget.KQ.Air.ButtonRowText"
                         android:text="@string/air_dossier_remove"
-                        android:textColor="@color/kq_danger" />
+                        android:textColor="?attr/kqDanger" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

@@ -10,10 +10,10 @@
     android:viewportWidth="36"
     android:viewportHeight="36">
     <path
-        android:fillColor="@color/kq_on_ink"
+        android:fillColor="?attr/kqOnInk"
         android:pathData="M14,11.5L25,18L14,24.5Z"
         android:strokeWidth="2"
-        android:strokeColor="@color/kq_on_ink"
+        android:strokeColor="?attr/kqOnInk"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

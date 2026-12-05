@@ -1196,8 +1196,17 @@ def android_attrs(roles):
     return android_resources(lines)
 
 
+# The theme the app's own themes stand on (AppTheme in values and values-night): every colour role as its colour
+# resource, which follows the configuration of the context, so a context without an overlay (the application, a
+# service, a screen made dark on purpose) reads Air on its own side, as the resources drew it.
+ANDROID_BASE_THEME = ("Base.Theme.KQ", "Theme.MaterialComponents.DayNight.NoActionBar.Bridge")
+
+
 def android_overlays(roles, palettes):
-    lines = []
+    name, parent = ANDROID_BASE_THEME
+    lines = [f'    <style name="{name}" parent="{parent}">']
+    lines += [f'        <item name="{android_attr(role)}">@color/{android_name(role)}</item>' for role in roles]
+    lines.append("    </style>")
     for theme_id, side, palette in palettes:
         lines.append(f'    <style name="{android_overlay(theme_id, side)}" parent="">')
         lines.append(f'        <item name="{ANDROID_SIDE_ATTR}">{"false" if side == "light" else "true"}</item>')

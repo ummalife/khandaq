@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (01.12.2026, #102): a reaction under a bubble: a pill on the colour of their bubbles. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/kq_bubble_other" />
+    <solid android:color="?attr/kqBubbleOther" />
     <corners android:radius="@dimen/kq_radius_round" />
 </shape>

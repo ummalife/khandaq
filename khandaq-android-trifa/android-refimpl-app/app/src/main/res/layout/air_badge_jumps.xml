@@ -34,7 +34,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
-            android:textColor="@color/kq_ink" />
+            android:textColor="?attr/kqInk" />
 
         <TextView
             android:id="@+id/air_badge_jump_reaction_count"
@@ -51,7 +51,7 @@
             android:paddingStart="@dimen/kq_space_6"
             android:paddingEnd="@dimen/kq_space_6"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-            android:textColor="@color/kq_on_ink" />
+            android:textColor="?attr/kqOnInk" />
     </FrameLayout>
 
     <FrameLayout
@@ -77,7 +77,7 @@
             android:maxLines="1"
             android:text="@string/mention_glyph"
             android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
-            android:textColor="@color/kq_ink_2" />
+            android:textColor="?attr/kqInk2" />
 
         <TextView
             android:id="@+id/air_badge_jump_mention_count"
@@ -94,6 +94,6 @@
             android:paddingStart="@dimen/kq_space_6"
             android:paddingEnd="@dimen/kq_space_6"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-            android:textColor="@color/kq_on_ink" />
+            android:textColor="?attr/kqOnInk" />
     </FrameLayout>
 </LinearLayout>

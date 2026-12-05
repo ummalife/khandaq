@@ -203,7 +203,7 @@ public class AirForwardTest
         assertTrue(line < entry.indexOf("@layout/chat_message_reply_quote"));
         final String view = entry.substring(line, entry.indexOf("/>", line));
         assertTrue(view.contains("android:textAppearance=\"@style/TextAppearance.KQ.Label\""));
-        assertTrue(view.contains("android:textColor=\"@color/kq_bubble_other_meta\""));
+        assertTrue(view.contains("android:textColor=\"?attr/kqBubbleOtherMeta\""));
         assertTrue(view.contains("android:importantForAccessibility=\"no\""));
         final String english = BubbleTokens.read("src/main/res/values/strings.xml");
         assertTrue(english.contains("<string name=\"chat_forwarded_from_format\">Forwarded from %1$s</string>"));

@@ -28,9 +28,9 @@ public class ConferenceBubbleTest
     @Test
     public void each_ground_has_its_fill_its_selected_fill_and_the_radius_of_a_bubble()
     {
-        ground("conference_bubble_own", "kq_bubble_own", "kq_bubble_own_selected");
-        ground("conference_bubble_other", "kq_bubble_other", "kq_bubble_other_selected");
-        ground("conference_service_line", "kq_service_plate", "kq_bubble_other_selected");
+        ground("conference_bubble_own", "kqBubbleOwn", "kqBubbleOwnSelected");
+        ground("conference_bubble_other", "kqBubbleOther", "kqBubbleOtherSelected");
+        ground("conference_service_line", "kqServicePlate", "kqBubbleOtherSelected");
     }
 
     private static void ground(final String name, final String fill, final String selected)
@@ -39,8 +39,8 @@ public class ConferenceBubbleTest
         final int chosen = xml.indexOf("<item android:state_activated=\"true\">");
         final int atRest = xml.indexOf("<item>");
         assertTrue(name, chosen > 0 && chosen < atRest);
-        assertTrue(name, xml.substring(chosen, atRest).contains("\"@color/" + selected + "\""));
-        assertTrue(name, xml.substring(atRest).contains("\"@color/" + fill + "\""));
+        assertTrue(name, xml.substring(chosen, atRest).contains("\"?attr/" + selected + "\""));
+        assertTrue(name, xml.substring(atRest).contains("\"?attr/" + fill + "\""));
         assertEquals(name, 3, xml.split("<corners android:radius=\"@dimen/kq_radius_bubble\" />", -1).length);
     }
 

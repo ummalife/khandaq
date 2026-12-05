@@ -29,6 +29,6 @@
         android:layout_height="wrap_content"
         android:text="@string/app_name"
         android:textAppearance="@style/TextAppearance.KQ.Heading"
-        android:textColor="@color/kq_ink" />
+        android:textColor="?attr/kqInk" />
 
 </LinearLayout>

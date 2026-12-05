@@ -4,15 +4,15 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_surface" />
-            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_ink" />
+            <solid android:color="?attr/kqSurface" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqInk" />
             <corners android:radius="@dimen/kq_radius_field" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_surface" />
-            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_line_strong" />
+            <solid android:color="?attr/kqSurface" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="?attr/kqLineStrong" />
             <corners android:radius="@dimen/kq_radius_field" />
         </shape>
     </item>

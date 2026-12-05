@@ -23,7 +23,7 @@
         android:maxLines="1"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_ink_3" />
+        android:textColor="?attr/kqInk3" />
 
     <TextView
         android:id="@+id/air_tray_item_text"
@@ -39,7 +39,7 @@
         android:maxLines="2"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Body"
-        android:textColor="@color/kq_ink" />
+        android:textColor="?attr/kqInk" />
 
     <ImageView
         android:id="@+id/air_tray_item_mark"

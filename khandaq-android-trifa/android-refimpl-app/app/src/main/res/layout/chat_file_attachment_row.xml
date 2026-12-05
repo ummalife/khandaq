@@ -33,7 +33,7 @@
             android:padding="@dimen/kq_space_8"
             android:scaleType="fitCenter"
             android:src="@drawable/kq_ic_file"
-            android:tint="@color/kq_bubble_other_ink" />
+            android:tint="?attr/kqBubbleOtherInk" />
 
         <TextView
             android:id="@+id/ft_file_name"
@@ -46,7 +46,7 @@
             android:singleLine="true"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-            android:textColor="@color/kq_bubble_other_ink" />
+            android:textColor="?attr/kqBubbleOtherInk" />
 
         <TextView
             android:id="@+id/ft_file_size"
@@ -57,7 +57,7 @@
             android:importantForAccessibility="no"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_bubble_other_meta" />
+            android:textColor="?attr/kqBubbleOtherMeta" />
     </LinearLayout>
 
     <ProgressBar
@@ -81,7 +81,7 @@
         android:importantForAccessibility="no"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_bubble_other_meta"
+        android:textColor="?attr/kqBubbleOtherMeta"
         android:visibility="gone" />
 
     <TextView
@@ -92,7 +92,7 @@
         android:importantForAccessibility="no"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_danger"
+        android:textColor="?attr/kqDanger"
         android:visibility="gone" />
 
     <LinearLayout

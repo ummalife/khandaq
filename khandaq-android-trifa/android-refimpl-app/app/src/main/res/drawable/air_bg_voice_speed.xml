@@ -8,7 +8,7 @@
         android:bottom="@dimen/kq_space_10"
         android:top="@dimen/kq_space_10">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_bubble_other_plate" />
+            <solid android:color="?attr/kqBubbleOtherPlate" />
             <corners android:radius="@dimen/kq_radius_round" />
         </shape>
     </item>
@@ -18,7 +18,7 @@
         <selector>
             <item android:state_focused="true">
                 <shape android:shape="rectangle">
-                    <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_focus" />
+                    <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
                     <corners android:radius="@dimen/kq_radius_round" />
                 </shape>
             </item>

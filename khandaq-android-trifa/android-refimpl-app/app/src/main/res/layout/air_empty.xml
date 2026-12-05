@@ -17,7 +17,7 @@
         android:accessibilityHeading="true"
         android:gravity="center"
         android:textAppearance="@style/TextAppearance.KQ.Heading"
-        android:textColor="@color/kq_ink" />
+        android:textColor="?attr/kqInk" />
 
     <TextView
         android:id="@+id/air_empty_body"
@@ -27,7 +27,7 @@
         android:gravity="center"
         android:maxWidth="@dimen/kq_size_dialog"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_ink_2" />
+        android:textColor="?attr/kqInk2" />
 
     <TextView
         android:id="@+id/air_empty_action"

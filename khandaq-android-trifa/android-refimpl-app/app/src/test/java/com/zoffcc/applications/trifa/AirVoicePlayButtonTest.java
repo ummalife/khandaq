@@ -70,7 +70,7 @@ public class AirVoicePlayButtonTest
         assertEquals("@dimen/kq_size_target_android", item(style, "android:layout_height"));
         assertEquals("@drawable/air_voice_bg_play", item(style, "android:background"));
         assertEquals("center", item(style, "android:scaleType"));
-        assertEquals("@color/kq_bubble_other_ink", item(style, "android:tint"));
+        assertEquals("?attr/kqBubbleOtherInk", item(style, "android:tint"));
 
         final double target = dp(item(style, "android:layout_width"));
         assertTrue(target >= 48.0);
@@ -108,20 +108,20 @@ public class AirVoicePlayButtonTest
         final List<Element> layers = children(xml(RES + "drawable/air_voice_bg_play.xml").getDocumentElement(), "item");
         // The disc alone takes the colours of the bubble, found by its id.
         assertEquals("@id/air_voice_disc", layers.get(0).getAttribute("android:id"));
-        assertEquals("@color/kq_bubble_other_plate",
+        assertEquals("?attr/kqBubbleOtherPlate",
                      onlyChild(onlyChild(layers.get(0), "shape"), "solid").getAttribute("android:color"));
         // The focus ring under a keyboard, as on the ink buttons, in its own layer, so it keeps its colour.
         final Element focused = onlyChild(onlyChild(layers.get(1), "selector"), "item");
         assertEquals("true", focused.getAttribute("android:state_focused"));
         final Element ring = onlyChild(onlyChild(focused, "shape"), "stroke");
-        assertEquals("@color/kq_focus", ring.getAttribute("android:color"));
+        assertEquals("?attr/kqFocus", ring.getAttribute("android:color"));
         assertEquals("@dimen/kq_stroke_focus", ring.getAttribute("android:width"));
 
         // The speed is words on such a plate.
         final List<Element> speed = children(xml(RES + "drawable/air_bg_voice_speed.xml").getDocumentElement(), "item");
         assertEquals(2, speed.size());
         assertEquals("@id/air_voice_disc", speed.get(0).getAttribute("android:id"));
-        assertEquals("@color/kq_focus",
+        assertEquals("?attr/kqFocus",
                      onlyChild(onlyChild(onlyChild(onlyChild(speed.get(1), "selector"), "item"), "shape"), "stroke")
                              .getAttribute("android:color"));
         for (final Element layer : speed)
@@ -200,8 +200,8 @@ public class AirVoicePlayButtonTest
         assertEquals(2, back);
 
         // Filled and stroked in the same colour, so the stroke rounds its corners.
-        assertEquals("@color/kq_on_ink", path.getAttribute("android:fillColor"));
-        assertEquals("@color/kq_on_ink", path.getAttribute("android:strokeColor"));
+        assertEquals("?attr/kqOnInk", path.getAttribute("android:fillColor"));
+        assertEquals("?attr/kqOnInk", path.getAttribute("android:strokeColor"));
         assertEquals(2.0, Double.parseDouble(path.getAttribute("android:strokeWidth")), EPSILON);
         assertEquals("round", path.getAttribute("android:strokeLineJoin"));
     }
@@ -215,7 +215,7 @@ public class AirVoicePlayButtonTest
         // Each bar is a vertical line stroked with round caps: a round end of half its width at both ends.
         assertEquals("round", path.getAttribute("android:strokeLineCap"));
         assertEquals("#00000000", path.getAttribute("android:fillColor"));
-        assertEquals("@color/kq_on_ink", path.getAttribute("android:strokeColor"));
+        assertEquals("?attr/kqOnInk", path.getAttribute("android:strokeColor"));
 
         final List<List<double[]>> bars = subpaths(path.getAttribute("android:pathData"));
         assertEquals(2, bars.size());

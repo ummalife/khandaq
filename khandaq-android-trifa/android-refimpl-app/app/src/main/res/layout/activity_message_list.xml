@@ -13,7 +13,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_surface"
+    android:background="?attr/kqSurface"
     android:orientation="vertical"
     tools:context="com.zoffcc.applications.trifa.MessageListActivity">
 
@@ -21,7 +21,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/kq_surface"
+        android:background="?attr/kqSurface"
         android:minHeight="?attr/actionBarSize"
         app:contentInsetStartWithNavigation="0dp"
         app:popupTheme="@style/KhandaqPopupOverlay"
@@ -97,7 +97,7 @@
                             android:text="@string/layout___name"
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Heading"
-                            android:textColor="@color/kq_ink" />
+                            android:textColor="?attr/kqInk" />
 
                         <ImageView
                             android:id="@+id/air_chat_chevron"
@@ -107,7 +107,7 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
                             android:src="@drawable/kq_ic_chevron_down"
-                            app:tint="@color/kq_ink_3" />
+                            app:tint="?attr/kqInk3" />
                     </LinearLayout>
 
                     <!-- KHANDAQ (task 19A, MSG-22): the person's presence, the one place it is said
@@ -123,7 +123,7 @@
                         android:text=""
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_ink_3"
+                        android:textColor="?attr/kqInk3"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
@@ -193,7 +193,7 @@
         android:id="@+id/air_chat_rule"
         android:layout_width="match_parent"
         android:layout_height="@dimen/kq_stroke_hairline"
-        android:background="@color/kq_line" />
+        android:background="?attr/kqLine" />
 
     <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the conversation down. -->
     <include layout="@layout/air_no_network_band" />
@@ -236,7 +236,7 @@
                     android:layout_weight="1"
                     android:singleLine="true"
                     android:text=""
-                    android:textColor="@color/kq_ink_2" />
+                    android:textColor="?attr/kqInk2" />
             </LinearLayout>
 
             <include layout="@layout/chat_reply_preview_bar" />
@@ -276,7 +276,7 @@
                         android:contentDescription="@null"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_clock"
-                        app:tint="@color/kq_transit" />
+                        app:tint="?attr/kqTransit" />
 
                     <TextView
                         android:id="@+id/air_tray_title"
@@ -289,7 +289,7 @@
                         android:maxLines="1"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Label"
-                        android:textColor="@color/kq_transit" />
+                        android:textColor="?attr/kqTransit" />
 
                     <ImageView
                         android:id="@+id/air_tray_chevron"
@@ -298,7 +298,7 @@
                         android:contentDescription="@null"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_chevron_down"
-                        app:tint="@color/kq_ink_3" />
+                        app:tint="?attr/kqInk3" />
                 </LinearLayout>
 
                 <TextView
@@ -308,7 +308,7 @@
                     android:layout_marginBottom="@dimen/kq_space_4"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_ink_2"
+                    android:textColor="?attr/kqInk2"
                     android:visibility="gone" />
 
                 <com.zoffcc.applications.trifa.AirCappedScrollView
@@ -393,8 +393,8 @@
                             android:text=""
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Body"
-                            android:textColor="@color/kq_ink"
-                            android:textColorHint="@color/kq_ink_3" />
+                            android:textColor="?attr/kqInk"
+                            android:textColorHint="?attr/kqInk3" />
                     </FrameLayout>
 
                     <ImageButton
@@ -415,7 +415,7 @@
                         android:contentDescription="@string/air_compose_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
-                        app:tint="@color/kq_ink_2" />
+                        app:tint="?attr/kqInk2" />
                 </LinearLayout>
 
                 <include layout="@layout/chat_voice_recording_bar" />
@@ -426,7 +426,7 @@
                 android:id="@+id/air_compose_hint_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/kq_surface"
+                android:background="?attr/kqSurface"
                 android:gravity="center_vertical"
                 android:minHeight="@dimen/kq_size_control_small"
                 android:orientation="horizontal"
@@ -452,7 +452,7 @@
                     android:maxLines="1"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_ink_2" />
+                    android:textColor="?attr/kqInk2" />
 
                 <TextView
                     android:id="@+id/air_compose_counter"
@@ -463,7 +463,7 @@
                     android:maxLines="2"
                     android:textAlignment="viewEnd"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_ink_3"
+                    android:textColor="?attr/kqInk3"
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
@@ -472,7 +472,7 @@
             android:id="@+id/air_dossier_scrim"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/kq_scrim"
+            android:background="?attr/kqScrim"
             android:clickable="true"
             android:contentDescription="@string/air_dossier_close_hint"
             android:focusable="false"

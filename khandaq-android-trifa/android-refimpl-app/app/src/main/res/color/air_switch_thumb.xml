@@ -3,5 +3,5 @@
      (switch-on is the track under a white knob). A surface-coloured knob vanishes on the dark theme's
      surfaces when the switch is off. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/kq_fixed_white" />
+    <item android:color="?attr/kqFixedWhite" />
 </selector>

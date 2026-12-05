@@ -326,10 +326,9 @@ extension ChatInputViewManager: ChatInputViewDelegate {
             let replyHeader = self.fileReplyHeaderTaker?()
             if self.chat.isSavedMessages {
                 VoiceDebugHUD.shared.log("→ Saved: storing copy")
-                if self.storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: replyHeader) {
-                    AlertAudioPlayer.shared.playMessageSent()
-                }
-                try? FileManager.default.removeItem(at: url)
+                // KHANDAQ (task 14, part 2): the recording is ours to give away: moved, off the main thread.
+                self.keepInSaved([(.path(url.path, move: true), url.lastPathComponent)], replyHeader: replyHeader,
+                                 playsSound: true)
                 return
             }
             VoiceDebugHUD.shared.log("→ sendFile to friend…")
@@ -480,8 +479,13 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
 
         // KHANDAQ (#135): send the picked audio file. Saved Messages stores it locally.
         if chat.isSavedMessages {
-            if storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: fileReplyHeaderTaker?()) {
-                AlertAudioPlayer.shared.playMessageSent()
+            // KHANDAQ (task 14, part 2): copied off the main thread; the file stays reachable until its copy ends.
+            let held = url.startAccessingSecurityScopedResource()
+            keepInSaved([(.path(url.path, move: false), url.lastPathComponent)], replyHeader: fileReplyHeaderTaker?(),
+                        playsSound: true) {
+                if held {
+                    url.stopAccessingSecurityScopedResource()
+                }
             }
             return
         }
@@ -699,22 +703,14 @@ fileprivate extension ChatInputViewManager {
 
         // KHANDAQ (#204-A): Saved Messages is a LOCAL self-chat with no Tox size limit, so a video does
         // NOT need the AVAssetExportSession transcode pipeline. That async pipeline was the silent-failure
-        // point: a failed export (or a failed copy in @discardableResult storeSavedFileByCopying) left NO
+        // point: a failed export (or a failed copy, said nowhere then) left NO
         // message and NO error. Store the picked video directly, exactly like photos/documents do.
+        // KHANDAQ (task 14, part 2): copied off the main thread, one at a time, the caption after them; a copy that
+        // fails is said (keepInSaved).
         if chat.isSavedMessages {
-            for (index, video) in videos.enumerated() {
-                // #204-B: prefer the original picked name over the UUID staging name.
-                let name = video.fileName ?? video.url.lastPathComponent
-                if !storeSavedFileByCopying(atPath: video.url.path, fileName: name, replyHeader: index == 0 ? replyHeader : nil) {
-                    showMediaPickFailed()
-                }
-                if index == videos.count - 1 {
-                    let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !trimmed.isEmpty, let message = submanagerObjects.addSavedTextMessage(trimmed, to: chat) {
-                        submanagerObjects.markMessage(asCaption: message)
-                    }
-                }
-            }
+            // #204-B: prefer the original picked name over the UUID staging name.
+            keepInSaved(videos.map { (.path($0.url.path, move: false), $0.fileName ?? $0.url.lastPathComponent) },
+                        replyHeader: replyHeader, caption: caption)
             return
         }
 
@@ -751,10 +747,8 @@ fileprivate extension ChatInputViewManager {
             DispatchQueue.main.async {
                 let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
                 if self.chat.isSavedMessages {
-                    self.storeSavedFileByCopying(atPath: path, fileName: url.lastPathComponent, replyHeader: replyHeader)
-                    if !trimmed.isEmpty, let message = self.submanagerObjects.addSavedTextMessage(trimmed, to: self.chat) {
-                        self.submanagerObjects.markMessage(asCaption: message)
-                    }
+                    self.keepInSaved([(.path(path, move: false), url.lastPathComponent)], replyHeader: replyHeader,
+                                     caption: trimmed)
                     return
                 }
                 // sendFile creates the file message synchronously, so the caption sent right after pairs.
@@ -819,10 +813,7 @@ fileprivate extension ChatInputViewManager {
 
     func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil, fileIdHex: String? = nil) {
         if chat.isSavedMessages {
-            guard let dir = Self.savedFilesDirectory() else { return }
-            let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(fileName)")
-            guard (try? data.write(to: dest)) != nil else { return }
-            storeSavedFile(atPath: dest.path, fileName: fileName, replyHeader: replyHeader)
+            keepInSaved([(.data(data), fileName)], replyHeader: replyHeader)
             return
         }
 
@@ -902,18 +893,50 @@ fileprivate extension ChatInputViewManager {
         })
     }
 
-    /// Copy `path` into the persistent saved dir and record a local file message. Returns true if stored.
-    @discardableResult
-    func storeSavedFileByCopying(atPath path: String, fileName: String, replyHeader: String? = nil) -> Bool {
-        guard let dir = Self.savedFilesDirectory() else { return false }
-        let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(fileName)")
-        guard (try? FileManager.default.copyItem(atPath: path, toPath: dest.path)) != nil else { return false }
-        storeSavedFile(atPath: dest.path, fileName: fileName, replyHeader: replyHeader)
-        return true
-    }
-
-    private func storeSavedFile(atPath path: String, fileName: String, replyHeader: String? = nil) {
-        Self.recordSavedFile(atPath: path, fileName: fileName, to: chat, objects: submanagerObjects, replyHeader: replyHeader)
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): files kept in Saved Messages, copied off the main
+    /// thread one at a time after those of every send before (SavedMessagesQueue), the first with `replyHeader`, then
+    /// `caption` as their caption. "Saving to Saved Messages" while they still copy after 1 s, and how many failed
+    /// once they all ended; the sound of a send, when `playsSound`, once any of them is kept. `whenDone` then.
+    func keepInSaved(_ files: [(source: SavedMessagesQueue.Step.Source, fileName: String)], replyHeader: String?,
+                     caption: String = "", playsSound: Bool = false, whenDone: (() -> Void)? = nil) {
+        guard let chat = self.chat, let objects = submanagerObjects else {
+            whenDone?()
+            return
+        }
+        var steps = files.enumerated().map { index, file -> SavedMessagesQueue.Step in
+            let reply = index == 0 ? replyHeader : nil
+            return .file(file.source, named: file.fileName) { path in
+                guard let path = path, !chat.isInvalidated else {
+                    return
+                }
+                Self.recordSavedFile(atPath: path, fileName: file.fileName, to: chat, objects: objects, replyHeader: reply)
+            }
+        }
+        let words = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !words.isEmpty {
+            steps.append(.text {
+                guard !chat.isInvalidated, let message = objects.addSavedTextMessage(words, to: chat) else {
+                    return
+                }
+                objects.markMessage(asCaption: message)
+            })
+        }
+        let place = { [weak self] () -> UIView? in
+            return self?.presentingViewController?.view
+        }
+        SavedMessagesQueue.shared.run(steps, slow: {
+            if let view = place() {
+                _ = AirToast.show(String(localized: "air_saved_saving"), in: view)
+            }
+        }, done: { count, failed in
+            if playsSound && count > failed {
+                AlertAudioPlayer.shared.playMessageSent()
+            }
+            if failed > 0, let view = place() {
+                _ = AirToast.show(SavedMessagesQueue.failedText(failed: failed, of: count), in: view)
+            }
+            whenDone?()
+        })
     }
 
     func sendImageFromPHAsset(_ asset: PHAsset, fallbackFileName: String?) {
@@ -1237,11 +1260,10 @@ fileprivate extension ChatInputViewManager {
     func sendCaptionMessage(_ text: String) {
         let outgoing = text
 
-        // Saved Messages: friend-less local chat — store + flag locally, no Tox send.
+        // Saved Messages: friend-less local chat — store + flag locally, no Tox send. KHANDAQ (task 14, part 2): in its
+        // turn after the files it is the caption of, which are copied off the main thread (keepInSaved).
         if chat.isSavedMessages {
-            if let message = submanagerObjects.addSavedTextMessage(outgoing, to: chat) {
-                submanagerObjects.markMessage(asCaption: message)
-            }
+            keepInSaved([], replyHeader: nil, caption: outgoing)
             return
         }
 

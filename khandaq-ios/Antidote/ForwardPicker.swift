@@ -661,6 +661,14 @@ extension MessageForwarder {
                 continue
             }
             let title = target.chat.title
+            // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): Saved Messages keeps the forward as one send,
+            // in its order, its files copied off the main thread.
+            if chat.isSavedMessages {
+                let kept = savedSteps(one.sends, picked: picked, to: chat, manager: manager)
+                keepInSaved(kept.steps)
+                outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: kept.handed, refusal: kept.refusal))
+                continue
+            }
             let failed: (String) -> Void = { reason in late(title, reason) }
             var handed = false
             var refusal = ""
@@ -694,6 +702,62 @@ extension MessageForwarder {
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: handed, refusal: refusal))
         }
         return ForwardTargets.result(outcomes, deleted: plan.deleted)
+    }
+
+    /// KHANDAQ (task 14, part 2): the steps that keep the sends of a forward in Saved Messages, in their order, whether
+    /// any went, and the words of a file or an album that could not.
+    static func savedSteps(_ sends: [ForwardTargets.Send], picked: [Picked], to chat: OCTChat,
+                           manager: OCTManager) -> (steps: [SavedMessagesQueue.Step], handed: Bool, refusal: String) {
+        var steps: [SavedMessagesQueue.Step] = []
+        var handed = false
+        var refusal = ""
+        for send in sends {
+            let entry = picked.indices.contains(send.message) ? picked[send.message] : nil
+            switch send.kind {
+                case .comment:
+                    let words = send.words
+                    steps.append(.text {
+                        if !chat.isInvalidated {
+                            manager.objects.addSavedTextMessage(words, to: chat)
+                        }
+                    })
+                    handed = true
+                case .text, .file:
+                    guard case .message(let message)? = entry else {
+                        continue
+                    }
+                    // A file of Khandaq Community that waits for Accept stays where it is (forward).
+                    if message.messageFile != nil,
+                       let source = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier,
+                                                           for: .chat) as? OCTChat,
+                       KhandaqCommunity.fileHold(of: message, in: source) != .none {
+                        if send.kind == .file {
+                            refusal = String(localized: "group_file_send_failed")
+                        }
+                        continue
+                    }
+                    if let more = savedSteps(of: message, to: chat, manager: manager) {
+                        steps += more
+                        handed = true
+                    }
+                    else if send.kind == .file {
+                        refusal = String(localized: "group_file_send_failed")
+                    }
+                case .album:
+                    guard case .album(let album)? = entry else {
+                        continue
+                    }
+                    let more = savedSteps(of: album, to: chat, manager: manager)
+                    if more.isEmpty {
+                        refusal = String(localized: "group_file_send_failed")
+                    }
+                    else {
+                        steps += more
+                        handed = true
+                    }
+            }
+        }
+        return (steps, handed, refusal)
     }
 
     /// The comment of a forward, as a text of the composer of `chat`: in parts as the composer cuts a long one; kept in

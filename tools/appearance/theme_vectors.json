@@ -5005,6 +5005,270 @@
      }
     ]
    }
+  ],
+  "carry": [
+   {
+    "case": "the fit moved the brightness",
+    "carried_before": {},
+    "shown": {
+     "kind": "pattern",
+     "pattern": "honeycomb",
+     "intensity": 1.0,
+     "scale": 1.0,
+     "brightness": 0.04
+    },
+    "carried": {
+     "brightness": 0.04,
+     "intensity": 1.0,
+     "scale": 1.0
+    },
+    "tiles": [
+     {
+      "kind": "none"
+     },
+     {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": 0.04
+     },
+     {
+      "kind": "gradient",
+      "gradient": "radial",
+      "brightness": 0.04
+     },
+     {
+      "kind": "pattern",
+      "pattern": "khatam",
+      "intensity": 1.0,
+      "scale": 1.0,
+      "brightness": 0.04
+     },
+     {
+      "kind": "pattern",
+      "pattern": "aurora",
+      "intensity": 1.0,
+      "scale": 1.0,
+      "brightness": 0.04
+     }
+    ]
+   },
+   {
+    "case": "what the sliders show wins over what was carried",
+    "carried_before": {
+     "brightness": 0.1,
+     "intensity": 0.7,
+     "scale": 0.8
+    },
+    "shown": {
+     "kind": "pattern",
+     "pattern": "honeycomb",
+     "intensity": 1.0,
+     "scale": 1.0,
+     "brightness": 0.04
+    },
+    "carried": {
+     "brightness": 0.04,
+     "intensity": 1.0,
+     "scale": 1.0
+    },
+    "tiles": [
+     {
+      "kind": "none"
+     },
+     {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": 0.04
+     },
+     {
+      "kind": "gradient",
+      "gradient": "radial",
+      "brightness": 0.04
+     },
+     {
+      "kind": "pattern",
+      "pattern": "khatam",
+      "intensity": 1.0,
+      "scale": 1.0,
+      "brightness": 0.04
+     },
+     {
+      "kind": "pattern",
+      "pattern": "aurora",
+      "intensity": 1.0,
+      "scale": 1.0,
+      "brightness": 0.04
+     }
+    ]
+   },
+   {
+    "case": "Set back",
+    "carried_before": {},
+    "shown": {
+     "kind": "pattern",
+     "pattern": "honeycomb",
+     "intensity": 1.0,
+     "scale": 1.0,
+     "brightness": 0.2
+    },
+    "carried": {
+     "brightness": 0.2,
+     "intensity": 1.0,
+     "scale": 1.0
+    },
+    "tiles": [
+     {
+      "kind": "none"
+     },
+     {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": 0.2
+     },
+     {
+      "kind": "gradient",
+      "gradient": "radial",
+      "brightness": 0.2
+     },
+     {
+      "kind": "pattern",
+      "pattern": "khatam",
+      "intensity": 1.0,
+      "scale": 1.0,
+      "brightness": 0.2
+     },
+     {
+      "kind": "pattern",
+      "pattern": "aurora",
+      "intensity": 1.0,
+      "scale": 1.0,
+      "brightness": 0.2
+     }
+    ]
+   },
+   {
+    "case": "a gradient before, nothing else",
+    "carried_before": {},
+    "shown": {
+     "kind": "gradient",
+     "gradient": "radial",
+     "brightness": -0.1
+    },
+    "carried": {
+     "brightness": -0.1
+    },
+    "tiles": [
+     {
+      "kind": "none"
+     },
+     {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.1
+     },
+     {
+      "kind": "gradient",
+      "gradient": "radial",
+      "brightness": -0.1
+     },
+     {
+      "kind": "pattern",
+      "pattern": "khatam",
+      "intensity": 0.5,
+      "scale": 1.0,
+      "brightness": -0.1
+     },
+     {
+      "kind": "pattern",
+      "pattern": "aurora",
+      "intensity": 0.5,
+      "scale": 1.0,
+      "brightness": -0.1
+     }
+    ]
+   },
+   {
+    "case": "none: what was carried stays",
+    "carried_before": {
+     "brightness": -0.06,
+     "intensity": 0.3,
+     "scale": 1.25
+    },
+    "shown": {
+     "kind": "none"
+    },
+    "carried": {
+     "brightness": -0.06,
+     "intensity": 0.3,
+     "scale": 1.25
+    },
+    "tiles": [
+     {
+      "kind": "none"
+     },
+     {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.06
+     },
+     {
+      "kind": "gradient",
+      "gradient": "radial",
+      "brightness": -0.06
+     },
+     {
+      "kind": "pattern",
+      "pattern": "khatam",
+      "intensity": 0.3,
+      "scale": 1.25,
+      "brightness": -0.06
+     },
+     {
+      "kind": "pattern",
+      "pattern": "aurora",
+      "intensity": 0.3,
+      "scale": 1.25,
+      "brightness": -0.06
+     }
+    ]
+   },
+   {
+    "case": "nothing yet",
+    "carried_before": {},
+    "shown": {
+     "kind": "none"
+    },
+    "carried": {},
+    "tiles": [
+     {
+      "kind": "none"
+     },
+     {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": 0.0
+     },
+     {
+      "kind": "gradient",
+      "gradient": "radial",
+      "brightness": 0.0
+     },
+     {
+      "kind": "pattern",
+      "pattern": "khatam",
+      "intensity": 0.5,
+      "scale": 1.0,
+      "brightness": 0.0
+     },
+     {
+      "kind": "pattern",
+      "pattern": "aurora",
+      "intensity": 0.5,
+      "scale": 1.0,
+      "brightness": 0.0
+     }
+    ]
+   }
   ]
  }
 }

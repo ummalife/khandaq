@@ -37,6 +37,7 @@
 
         <ImageButton
             android:id="@+id/status_bar_play"
+            android:tint="@color/kq_ink"
             android:layout_width="0.0dip"
             android:layout_height="@dimen/play_controls_notification"
             android:layout_weight="1.0"
@@ -57,6 +58,7 @@
 
         <ImageButton
             android:id="@+id/status_bar_stop"
+            android:tint="@color/kq_ink"
             android:layout_width="0.0dip"
             android:layout_height="@dimen/play_controls_notification"
             android:layout_weight="1.0"
@@ -108,12 +110,14 @@
 
         <Chronometer
             android:id="@+id/status_bar_chrono2"
+            android:textColor="@color/kq_ink_2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="@dimen/text_size_small" />
 
         <TextView
             android:id="@+id/status_bar_track_name"
+            android:textColor="@color/kq_ink"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="left"
@@ -127,6 +131,7 @@
 
         <TextView
             android:id="@+id/status_bar_artist_name"
+            android:textColor="@color/kq_ink_2"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="left"

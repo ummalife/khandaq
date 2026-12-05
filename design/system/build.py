@@ -383,6 +383,9 @@ def theme_failures(tokens):
         drift = [name for name, value in model.base[scheme].items() if palette[name].lower() != value.lower()]
         if drift:
             out.append(f"theme air-{scheme} is not tokens.json: {', '.join(drift)}")
+    # Task 16, part 3: a swatch of Your colours never warns over an authored theme on its side.
+    out += [f"swatch {seed} {hue}: warns over {theme_id}-{variant}"
+            for seed, hue, theme_id, variant in model.swatch_failures()]
     return out
 
 
@@ -1073,6 +1076,18 @@ def appearance_tables(tokens):
             rows.append((f"{names['en']} ({names['ru']})" if variant == "light" else "", variant,
                          *(f"`{palette[name]}`" for name in ("chat-ground", "bubble-own", "bubble-own-ink", "bubble-other", "accent", "switch-on", "mark-seen"))))
     out += table(["Theme", "Side", "Ground", "Own bubble", "Own ink", "Other bubble", "Accent", "Switch", "Seen"], rows)
+    out += ["", "Swatches of Your colours (`derive.swatches`): each derives with no warning over every theme above on its "
+            "side; a swatch is the pair of its light and dark colours at one hue, the accent the same on both.", ""]
+    rows = []
+    for seed, swatches in model.swatches().items():
+        for side in SCHEMES:
+            if seed == "accent" and side == "dark":
+                continue
+            spec = tokens["derive"]["swatches"][seed][side]
+            rows.append((f"`{seed}`", "both" if seed == "accent" else side,
+                         f"{number(spec['lightness'])}, {number(spec['chroma'])}",
+                         " ".join(f"`{swatch[side]}`" for swatch in swatches)))
+    out += table(["Seed", "Side", "Lightness, chroma", "Swatches, by hue"], rows)
     out += ["", "Separation (OKLab distance; `colour` leaves lightness out):", ""]
     out += table(["Colour", "From", "At least", "Measure", "Warning"],
                  [(f"`{rule['fill']}`", ", ".join(f"`{name}`" for name in rule["from"]), rule["min"], rule.get("measure", "oklab"), rule["warning"])

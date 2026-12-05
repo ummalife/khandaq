@@ -550,6 +550,34 @@ class Model:
                                  self.derive["fix"]["lightness-steps"])
 
 
+    # -- the swatches of Your colours --
+
+    def swatches(self):
+        """{seed: [{"hue", "light", "dark"}]}: the swatches of Your colours (derive.swatches), each the pair of
+        its two sides at one hue, #rrggbb; the accent is the same colour on both sides."""
+        out = {}
+        for seed in self.CUSTOM:
+            spec = self.derive["swatches"][seed]
+            out[seed] = [{"hue": hue, **{side: from_oklch(spec[side]["lightness"], spec[side]["chroma"], hue)
+                                         for side in SCHEMES}}
+                         for hue in spec["hues"]]
+        return out
+
+    def swatch_failures(self):
+        """[(seed, hue, theme, variant)] of every swatch that leaves a warning of its own over an authored theme
+        on its side (the light swatch on light, the dark one on dark and black). build.py fails on any."""
+        failures = []
+        for seed, swatches in self.swatches().items():
+            for swatch in swatches:
+                for theme_id in self.theme_ids():
+                    for variant in VARIANTS:
+                        side = "light" if variant == "light" else "dark"
+                        seeds = dict(self.tokens["themes"][theme_id][side])
+                        if not self.clean(seeds, variant, seed, swatch[side]):
+                            failures.append((seed, swatch["hue"], theme_id, variant))
+        return failures
+
+
 # ---- what a client draws for a document ------------------------------------------------------------
 
 

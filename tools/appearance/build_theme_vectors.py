@@ -9,7 +9,8 @@ A client's port passes when every colour it derives is within "tolerance" of the
 0.01, and its warnings carry the same code, seed, token and against, with a fix within the same tolerance. The tone
 of a key ("tone_index") and the colours of a tile without a photo ("tile") match exactly. In "type" (the font settings)
 a size factor matches exactly and a pixel size within 0.01. In "documents" what a client draws for a stored document
-with the system light or dark (the theme, its base, the side and the person's colours of it) matches exactly.
+with the system light or dark (the theme, its base, the side and the person's colours of it) matches exactly. The
+"swatches" of Your colours (derive.swatches: per seed, each hue's light and dark colour) match exactly.
 """
 
 import json
@@ -214,7 +215,16 @@ def build():
         "documents": [{"document": document, "system_dark": dark, **derive.resolve(model, document, dark)}
                       for document, dark in DOCUMENTS],
         "type": type_vectors(model),
+        "swatches": swatch_vectors(model),
     }
+
+
+def swatch_vectors(model):
+    """The swatches of Your colours, each one checked: none warns over an authored theme on its side."""
+    failures = model.swatch_failures()
+    if failures:
+        raise SystemExit(f"swatches warn: {failures[:4]}; derive.py tells why")
+    return model.swatches()
 
 
 def main():

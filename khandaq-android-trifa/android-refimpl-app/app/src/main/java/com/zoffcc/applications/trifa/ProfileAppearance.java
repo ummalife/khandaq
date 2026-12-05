@@ -451,6 +451,71 @@ final class ProfileAppearance
         }
     }
 
+    // ---- the chat wallpapers (task 16, stage 3, part 1; design/DESIGN.md "Chat backgrounds") ----
+
+    /** The authored palettes derived for the fit of a wallpaper, by theme and side: derived once per process. */
+    private static final Map<String, int[]> authoredPalettes = new HashMap<>();
+
+    /** The wallpaper of every chat of the open profile, as it is read; none before a profile opens. */
+    @NonNull
+    static synchronized KqBackground.Background background()
+    {
+        return document == null ? KqBackground.Background.none() : document.background();
+    }
+
+    /**
+     * Apply of Chat wallpaper: the wallpaper of every chat written into the open profile; the conversations draw it
+     * when they come back. False before a profile opens or when it is the one stored.
+     */
+    static boolean applyBackground(@NonNull final KqBackground.Background background)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null)
+            {
+                return false;
+            }
+            final AppearanceDocument before = AppearanceDocument.read(document.toJson());
+            document.setBackground(background);
+            if (before != null && before.toJson().equals(document.toJson()))
+            {
+                return false;
+            }
+            keep();
+            return true;
+        }
+    }
+
+    /** The side the dark screens of the open profile draw: black while it asks for it, else dark. */
+    @NonNull
+    static synchronized String darkVariant()
+    {
+        return black() ? AppearanceDocument.VARIANT_BLACK : AppearanceDocument.VARIANT_DARK;
+    }
+
+    /**
+     * The palette in force on a side (light, dark or black) by KqPaletteTokens.ROLES, the preview of a theme left
+     * aside: the person's colours over their base while they are the theme, else the authored theme's palette (the
+     * vectors "authored", to the last digit of its overlay). For the fit of a wallpaper on each side; derived once.
+     */
+    @NonNull
+    static synchronized int[] palette(@NonNull final String variant)
+    {
+        if (document != null && AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
+        {
+            return customPalette(document.theme(false).base, document.customSeeds(variant), variant);
+        }
+        final String theme = document == null ? KqPaletteTokens.THEMES[0] : document.theme();
+        final String key = theme + "/" + variant;
+        int[] made = authoredPalettes.get(key);
+        if (made == null)
+        {
+            made = KqDerive.themePalette(theme, variant).colors;
+            authoredPalettes.put(key, made);
+        }
+        return made;
+    }
+
     /**
      * Restore default appearance: the document of a new profile, with the keys this version does not know kept; an
      * open preview goes. Returns the choice of the mode it leaves (as in the system), for the caller to make the app

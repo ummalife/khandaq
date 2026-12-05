@@ -277,6 +277,12 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (task 16, stage 3, part 1): Settings > Appearance > Chat wallpaper (design/DESIGN.md "Chat backgrounds"). -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirWallpaperActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <!-- KHANDAQ (inbox #26, 27.11): the whole text of a long message, from Read more under its entry. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AirLongTextActivity"

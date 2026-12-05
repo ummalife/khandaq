@@ -270,6 +270,23 @@
     <string name="air_colours_chroma">Насыщенность</string>
     <string name="air_colours_lightness">Яркость</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <!-- Task 16, stage 3, part 1: Chat wallpaper (design/DESIGN.md "Chat backgrounds"); the names of the
+         patterns are kq_pattern_names.xml. "Messages blend into the background" is air_colours_blends; the lines and warnings
+         of one side name it (#886). -->
+    <string name="air_wallpaper_title">Обои чата</string>
+    <string name="air_wallpaper_none">Нет</string>
+    <string name="air_wallpaper_gradient">Градиент</string>
+    <string name="air_wallpaper_radial">Радиальный</string>
+    <string name="air_wallpaper_intensity">Насыщенность</string>
+    <string name="air_wallpaper_scale">Масштаб</string>
+    <string name="air_wallpaper_brightness">Яркость</string>
+    <string name="air_wallpaper_moved">%1$s: %2$s, чтобы сообщения не сливались с фоном</string>
+    <string name="air_wallpaper_set_back">Вернуть</string>
+    <string name="air_wallpaper_solid">Сплошной цвет</string>
+    <string name="air_wallpaper_moved_light">%1$s: %2$s, чтобы сообщения не сливались с фоном в светлой теме</string>
+    <string name="air_wallpaper_moved_dark">%1$s: %2$s, чтобы сообщения не сливались с фоном в тёмной теме</string>
+    <string name="air_wallpaper_blends_light">Сообщения сливаются с фоном в светлой теме</string>
+    <string name="air_wallpaper_blends_dark">Сообщения сливаются с фоном в тёмной теме</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Список чатов</string>
     <string name="air_chat_list_regular">Обычный</string>

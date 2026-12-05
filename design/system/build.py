@@ -1656,6 +1656,170 @@ def android_theme_names(tokens):
     return files
 
 
+# The patterns of the chat wallpapers (task 16, stage 3): tools/appearance/patterns.json, written by patterns.py.
+PATTERNS = APPEARANCE_DIR / "patterns.json"
+
+
+def android_pattern_name(pattern_id):
+    """The string of a pattern's name: kq_pattern_khatam, kq_pattern_brand."""
+    return android_name("pattern", pattern_id)
+
+
+def android_pattern_names(tokens):
+    """kq_pattern_names.xml of every language of the app: the name of each pattern of the chat wallpapers
+    (tokens.json backgrounds.names), as the theme names are written."""
+    spec = tokens["backgrounds"]
+    files = {}
+    for language, folder in ANDROID_NAME_FOLDERS.items():
+        lines = [f'    <string name="{android_pattern_name(pattern)}">'
+                 f'{android_xml_text(spec["names"][pattern][language])}</string>' for pattern in spec["order"]]
+        files[ANDROID_RES / folder / "kq_pattern_names.xml"] = android_resources(lines)
+    return files
+
+
+def java_number_rows(values, indent):
+    """A Java array of doubles over as many lines as keep each within 120 columns, every line at indent."""
+    items = [java_double(value) for value in values]
+    rows, row = [], ""
+    for item in items:
+        candidate = f"{row}, {item}" if row else item
+        if len(indent) + 8 + len(candidate) + 1 > 120 and row:
+            rows.append(row + ",")
+            row = item
+        else:
+            row = candidate
+    rows.append(row)
+    if len(rows) == 1 and len(indent) + len(rows[0]) + 3 <= 120:
+        return [f"{indent}{{{rows[0]}}},"]
+    return [f"{indent}{{"] + [f"{indent}        {line}" for line in rows] + [f"{indent}}},"]
+
+
+def android_backgrounds_java(tokens):
+    """KqBackgroundTokens.java (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): what the client needs of the
+    chat wallpapers: the patterns in the order of the picker with their names, the tile unit and its stroke, the ink's
+    alpha and its soft share, the defaults, ranges and steps of the fit (tokens.json backgrounds), and the geometry of
+    every pattern (tools/appearance/patterns.json). KqBackground and KqWallpaper read them; nothing is copied by hand."""
+    spec = tokens["backgrounds"]
+    geometry = json.loads(PATTERNS.read_text(encoding="utf-8"))
+    order = spec["order"]
+    if list(geometry) != order:
+        raise TokenError(f"patterns.json and backgrounds.order disagree: {list(geometry)} against {order}")
+    defaults, ranges, fit, ink = spec["defaults"], spec["ranges"], spec["fit"], spec["ink-alpha"]
+    draw, steps = spec["draw"], spec["steps"]
+
+    def per_pattern(name, kind, values):
+        """A table by pattern (ORDER): each pattern's rows of numbers, none for a pattern of another kind."""
+        out = [f"    static final double[][][] {name} = {{"]
+        for pattern in order:
+            rows = values(geometry[pattern]) if geometry[pattern]["kind"] == kind else []
+            out.append(f"            // {pattern}")
+            if not rows:
+                out.append("            {},")
+                continue
+            out.append("            {")
+            for row in rows:
+                out += java_number_rows(row, "                    ")
+            out.append("            },")
+        return out + ["    };"]
+
+    def blob_numbers(pattern):
+        return [blob[:4] for blob in pattern["blobs"]]
+
+    out = [
+        f"// {NOTICE}",
+        "package com.zoffcc.applications.trifa;",
+        "",
+        "import org.khandaq.messenger.R;",
+        "",
+        "/**",
+        " * The chat wallpapers (task 16, stage 3, design/DESIGN.md \"Chat backgrounds\"), as tokens.json backgrounds and",
+        " * tools/appearance/patterns.json hold them: the patterns in the order of the picker with their names, the tile unit",
+        " * (dp at scale 1) and its stroke, the ink of a pattern (ink-3 at INK_BASE + INK_PER_INTENSITY x the intensity, the",
+        " * soft patterns at INK_SOFT of it), the defaults, ranges and steps of the fit, and the geometry of each pattern in",
+        " * tile units (tiles) or fractions of the view (blobs, bands). KqBackground and KqWallpaper read them.",
+        " */",
+        "final class KqBackgroundTokens",
+        "{",
+        "    /** The patterns of the set, in the order of the picker. */",
+        *java_field("static final String[] ORDER", [java_string(pattern) for pattern in order]),
+        "    /** The name of each pattern (ORDER), in the language of the interface (kq_pattern_names.xml). */",
+        *java_field("static final int[] NAMES", [f"R.string.{android_pattern_name(pattern)}" for pattern in order]),
+        "    /** The kind of each pattern: tile (repeated), blobs (aurora) or bands (dunes). */",
+        *java_field("static final String[] KIND", [java_string(geometry[pattern]["kind"]) for pattern in order]),
+        "    /** A tile unit at scale 1, in dp, and the stroke of a tile's lines. */",
+        f"    static final double UNIT = {java_double(spec['unit'])};",
+        f"    static final double STROKE = {java_double(spec['stroke'])};",
+        "    /** The alpha of a pattern's ink: INK_BASE + INK_PER_INTENSITY x the intensity; the bands take INK_SOFT of it. */",
+        f"    static final double INK_BASE = {java_double(ink['base'])};",
+        f"    static final double INK_PER_INTENSITY = {java_double(ink['per-intensity'])};",
+        f"    static final double INK_SOFT = {java_double(ink['soft'])};",
+        "    /** The defaults of a setting not stored. */",
+        f"    static final double DEFAULT_INTENSITY = {java_double(defaults['intensity'])};",
+        f"    static final double DEFAULT_SCALE = {java_double(defaults['scale'])};",
+        f"    static final double DEFAULT_BRIGHTNESS = {java_double(defaults['brightness'])};",
+        f"    static final double DEFAULT_DIM_LIGHT = {java_double(defaults['dim']['light'])};",
+        f"    static final double DEFAULT_DIM_DARK = {java_double(defaults['dim']['dark'])};",
+        f"    static final double DEFAULT_BLUR = {java_double(defaults['blur'])};",
+        "    /** The range of each setting: low, high; a stored number is clamped into it. */",
+        f"    static final double[] INTENSITY_RANGE = {java_doubles(ranges['intensity'])};",
+        f"    static final double[] SCALE_RANGE = {java_doubles(ranges['scale'])};",
+        f"    static final double[] BRIGHTNESS_RANGE = {java_doubles(ranges['brightness'])};",
+        f"    static final double[] DIM_RANGE = {java_doubles(ranges['dim'])};",
+        f"    static final double[] BLUR_RANGE = {java_doubles(ranges['blur'])};",
+        "    /** The steps of the fit, and the chroma of a gradient's second stop with its step down. */",
+        f"    static final double INTENSITY_STEP = {java_double(fit['intensity-step'])};",
+        f"    static final double DIM_STEP = {java_double(fit['dim-step'])};",
+        f"    static final double BRIGHTNESS_STEP = {java_double(fit['brightness-step'])};",
+        f"    static final double GRADIENT_CHROMA = {java_double(fit['gradient-chroma'])};",
+        f"    static final double GRADIENT_CHROMA_STEP = {java_double(fit['gradient-chroma-step'])};",
+        "    /** The steps of the sliders of the screen, those of the fit. */",
+        f"    static final double STEP_INTENSITY = {java_double(steps['intensity'])};",
+        f"    static final double STEP_SCALE = {java_double(steps['scale'])};",
+        f"    static final double STEP_BRIGHTNESS = {java_double(steps['brightness'])};",
+        f"    static final double STEP_DIM = {java_double(steps['dim'])};",
+        f"    static final double STEP_BLUR = {java_double(steps['blur'])};",
+        "    /**",
+        "     * The drawing: the centre of a radial gradient (fractions of the view's width and height) and the share of the",
+        "     * view's height its second stop lies at; the path step of a wave in dp; the mean of a blob's linear fade.",
+        "     */",
+        f"    static final double[] RADIAL_CENTRE = {java_doubles(draw['radial-centre'])};",
+        f"    static final double RADIAL_RADIUS = {java_double(draw['radial-radius'])};",
+        f"    static final double WAVE_STEP = {java_double(draw['wave-step'])};",
+        f"    static final double BLOB_MEAN = {java_double(draw['blob-mean'])};",
+        "    /** The size of the tile of each pattern of kind tile (ORDER): width, height in tile units; empty otherwise. */",
+        "    static final double[][] TILE = {",
+        *[f"            {java_doubles(geometry[p]['tile']) if geometry[p]['kind'] == 'tile' else '{}'}," for p in order],
+        "    };",
+        "    /** The share of a tile its strokes and its dots cover at scale 1 (the strokes cover theirs over the scale). */",
+        "    static final double[][] COVERAGE = {",
+        *[f"            {java_doubles(geometry[p]['coverage']) if geometry[p]['kind'] == 'tile' else '{}'}," for p in order],
+        "    };",
+        "    /** Whether the lines of a tile close (a polygon) or stay open (a polyline). */",
+        *java_field("static final boolean[] CLOSED",
+                    ["true" if geometry[p].get("closed") else "false" for p in order]),
+        "    /** The lines of each tile: x0, y0, x1, y1, ... in tile units. */",
+        *per_pattern("LINES", "tile", lambda g: g["lines"]),
+        "    /** The dots of each tile: x, y, radius in tile units. */",
+        *per_pattern("DOTS", "tile", lambda g: g["dots"]),
+        "    /** The blobs: x, y, rx, ry in fractions of the view's width (x, rx) and height (y, ry). */",
+        *per_pattern("BLOBS", "blobs", blob_numbers),
+        "    /** The colour of each blob: own (bubble-own) or seen (mark-seen). */",
+        "    static final String[][] BLOB_ROLES = {",
+        *[f"            {java_strings([blob[4] for blob in geometry[p]['blobs']]) if geometry[p]['kind'] == 'blobs' else '{}'},"
+          for p in order],
+        "    };",
+        "    /** The bands: y, amplitude (fractions of the height), period (of the width), phase. */",
+        *per_pattern("BANDS", "bands", lambda g: g["bands"]),
+        "",
+        "    private KqBackgroundTokens()",
+        "    {",
+        "    }",
+        "}",
+        "",
+    ]
+    return "\n".join(out)
+
+
 def android_dimens(tokens):
     lines = [f'    <dimen name="{android_name("space", value)}">{android_dp(value)}</dimen>' for value in tokens["space"]]
     for group in ("radius", "stroke", "size"):
@@ -1782,6 +1946,8 @@ def android_files(tokens, faces):
         ANDROID_JAVA / "KqPaletteTokens.java": android_palette_java(roles, palettes),
         ANDROID_JAVA / "KqDeriveTokens.java": android_derive_java(tokens),
         **android_theme_names(tokens),
+        ANDROID_JAVA / "KqBackgroundTokens.java": android_backgrounds_java(tokens),
+        **android_pattern_names(tokens),
         ANDROID_RES / "values" / "kq_dimens.xml": android_dimens(tokens),
         ANDROID_RES / "values" / "kq_type.xml": android_type(tokens, "latin"),
         ANDROID_RES / "values-ar" / "kq_type.xml": android_type(tokens, "arabic"),

@@ -56,7 +56,10 @@ final class AppearanceDocument
     private static final String KEY_BLACK = "black";
     private static final String KEY_CUSTOM = "custom";
     private static final String KEY_BASE = "base";
-    /** The chat backgrounds (task 16, stage 3): known to this version so that Restore takes them away. */
+    /**
+     * The chat backgrounds (task 16, stage 3): `background`, the wallpaper of every chat, is read and written (part 1);
+     * `chats` is known so that Restore takes it away.
+     */
     private static final String KEY_BACKGROUND = "background";
     private static final String KEY_CHATS = "chats";
     /**
@@ -444,6 +447,37 @@ final class AppearanceDocument
             return;
         }
         put(object, KEY_BLACK, black);
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): the wallpaper of every chat, `background`, as
+     * derive.read_background reads it: a kind not known, a pattern not in the set and the like read as none; numbers
+     * clamped to their ranges, the defaults for those missing. The stored value stays as it is.
+     */
+    @NonNull
+    KqBackground.Background background()
+    {
+        return KqBackground.read(object.opt(KEY_BACKGROUND));
+    }
+
+    /**
+     * Apply of Chat wallpaper: `background` holds the kind and only the fields of its kind; the fields this version
+     * knows of other kinds go, keys it does not know stay as a newer version wrote them, and `chats` is left alone.
+     */
+    void setBackground(@NonNull final KqBackground.Background background)
+    {
+        final JSONObject stored = object.optJSONObject(KEY_BACKGROUND);
+        final JSONObject entry = stored != null ? stored : new JSONObject();
+        for (final String field : KqBackground.FIELDS)
+        {
+            entry.remove(field);
+        }
+        for (final Map.Entry<String, Object> field : background.fields().entrySet())
+        {
+            final Object value = field.getValue();
+            put(entry, field.getKey(), value instanceof Map ? new JSONObject((Map<?, ?>) value) : value);
+        }
+        put(object, KEY_BACKGROUND, entry);
     }
 
     /**

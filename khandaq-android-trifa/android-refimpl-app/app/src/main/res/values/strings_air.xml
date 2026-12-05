@@ -257,6 +257,23 @@
     <string name="air_colours_chroma">Colour</string>
     <string name="air_colours_lightness">Lightness</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <!-- Task 16, stage 3, part 1: Chat wallpaper (design/DESIGN.md "Chat backgrounds"); the names of the
+         patterns are kq_pattern_names.xml. "Messages blend into the background" is air_colours_blends; the lines and warnings
+         of one side name it (#886). -->
+    <string name="air_wallpaper_title">Chat wallpaper</string>
+    <string name="air_wallpaper_none">None</string>
+    <string name="air_wallpaper_gradient">Gradient</string>
+    <string name="air_wallpaper_radial">Radial</string>
+    <string name="air_wallpaper_intensity">Intensity</string>
+    <string name="air_wallpaper_scale">Scale</string>
+    <string name="air_wallpaper_brightness">Brightness</string>
+    <string name="air_wallpaper_moved">%1$s moved to %2$s so messages stand out</string>
+    <string name="air_wallpaper_set_back">Set back</string>
+    <string name="air_wallpaper_solid">Solid colour</string>
+    <string name="air_wallpaper_moved_light">%1$s moved to %2$s so messages stand out in the light theme</string>
+    <string name="air_wallpaper_moved_dark">%1$s moved to %2$s so messages stand out in the dark theme</string>
+    <string name="air_wallpaper_blends_light">Messages blend into the background in the light theme</string>
+    <string name="air_wallpaper_blends_dark">Messages blend into the background in the dark theme</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Chat list</string>
     <string name="air_chat_list_regular">Regular</string>

@@ -23,6 +23,7 @@
 
 #include <QByteArray>
 #include <QJsonObject>
+#include <QMap>
 #include <QString>
 
 /**
@@ -68,6 +69,26 @@ public:
         bool operator!=(const Text& other) const;
     };
 
+    /**
+     * KHANDAQ (task 16, stage 2b): what the screens of a profile are drawn in (design/DESIGN.md,
+     * "Themes on the clients"; the reference is derive.resolve, its vectors "documents").
+     */
+    struct Theme
+    {
+        /** An authored theme (AirTokens::themeIds), or "custom" for the person's colours. */
+        QString theme;
+        /** The authored theme whose palette is drawn; the person's colours lie on top of it. */
+        QString base;
+        /** light, dark or black. */
+        QString variant;
+        /** Whether the person's colours are drawn: theme is "custom". */
+        bool hasCustom = false;
+        /** The person's colours of that side by seed, #rrggbb in lower case. */
+        QMap<QString, QString> custom;
+        bool operator==(const Theme& other) const;
+        bool operator!=(const Theme& other) const;
+    };
+
     /** A new document, of this format and version, with no value chosen. */
     AppearanceDocument();
 
@@ -97,6 +118,13 @@ public:
     Text text() const;
     /** Writes what reads differently; the other keys of `type` stay as a newer client wrote. */
     void setText(const Text& text);
+    /**
+     * The theme, its side for the system light or dark, and the person's colours, read as every
+     * stored value: a theme not known reads as Air, black only when it is true, a colour only as
+     * #rrggbb; the black side takes the dark seeds, seeds at the top of `custom` hold for both
+     * sides.
+     */
+    Theme theme(bool systemDark) const;
 
 private:
     QJsonObject object;

@@ -69,7 +69,19 @@ public:
     /** The system asks for less motion: only short fades, nothing slides. */
     bool reducedMotion() const;
 
+    /** A colour of the palette in force on the side of the mode. */
     QColor color(AirTokens::Color role) const;
+    /**
+     * KHANDAQ (task 16, stage 2b): the palette in force, an authored theme with its dark side
+     * black or not (design/DESIGN.md, "Themes on the clients"); Air until a profile's theme comes
+     * in. color() reads it on the side the mode gives, and a change repaints as a mode does.
+     */
+    void setPalette(AirTokens::Theme theme, bool black);
+    AirTokens::Theme paletteTheme() const;
+    bool paletteBlack() const;
+    /** A colour of an authored theme: its light side, or its dark side, black when asked. */
+    static QColor paletteColor(AirTokens::Theme theme, bool dark, bool black,
+                               AirTokens::Color role);
     /**
      * KHANDAQ (calls stage, 26.11): a colour of the dark palette, whatever the theme. The call
      * screens are dark in both themes, so the video call stage paints with these.
@@ -163,6 +175,8 @@ private:
     void pollSystem();
 
     bool dark = false;
+    AirTokens::Theme theme = AirTokens::Theme::Air;
+    bool blackSide = false;
     bool reduced = false;
     bool applied = false;
     Settings* settings = nullptr;

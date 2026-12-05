@@ -50,6 +50,8 @@ TOKENS = DESIGN / "tokens.json"
 PAGE = DESIGN / "index.html"
 FONTS = DESIGN / "fonts"
 
+APPEARANCE = DESKTOP.parent / "tools" / "appearance"
+
 HEADER = DESKTOP / "src" / "widget" / "air" / "airtokens.h"
 ICONS_DIR = DESKTOP / "img" / "air"
 FONT_DIR = DESKTOP / "res" / "font" / "plex"
@@ -192,8 +194,23 @@ def family_name(tokens, key):
     return match.group(1)
 
 
+def authored_palettes(tokens):
+    """The authored themes (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): [(theme, [(side, palette)])]
+    in the order of tokens.json, each palette every colour role of the theme on that side, derived by
+    tools/appearance/derive.py, the reference every client ports."""
+    sys.dont_write_bytecode = True
+    if str(APPEARANCE) not in sys.path:
+        sys.path.insert(0, str(APPEARANCE))
+    import derive  # noqa: PLC0415 (the reference lives in tools/appearance, shared by every client)
+
+    model = derive.Model(tokens)
+    return [(theme, [(side, model.theme_palette(theme, side)[0]) for side in derive.VARIANTS])
+            for theme in model.theme_ids()]
+
+
 def header_text(tokens, icons, faces, optional):
-    colors = tokens["color"]
+    # The colours, and the roles derive.py adds to them (accent, chat-ground), which are an Air colour in Air.
+    colors = {**tokens["color"], **tokens["derive"]["roles"]}
     names = sorted(colors)
     lines = [
         "/*",
@@ -214,12 +231,42 @@ def header_text(tokens, icons, faces, optional):
         "{",
     ]
     lines += [f"    {pascal(name)}," for name in names]
-    lines += ["};", "", f"constexpr int colorCount = {len(names)};", ""]
+    lines += ["};", "", f"constexpr int colorCount = {len(names)};", "", "// The names of the colours in tokens.json, in the order of Color.",
+              "constexpr const char* colorNames[colorCount] = {"]
+    lines += [f'    "{name}",' for name in names]
+    lines += ["};", ""]
     for theme in ("light", "dark"):
         lines.append(f"constexpr QRgb {theme}Colors[colorCount] = {{")
         for name in names:
             lines.append(f"    {argb(colors[name][theme])}, // {name}")
         lines += ["};", ""]
+
+    palettes = authored_palettes(tokens)
+    sides = [side for side, _ in palettes[0][1]]
+    lines += [
+        "// The authored themes (task 16, stage 2b): every colour of each theme on each side, derived from tokens.json by",
+        "// tools/appearance/derive.py. Air is lightColors and darkColors, with its black side.",
+        "enum class Theme : int",
+        "{",
+    ]
+    lines += [f"    {pascal(theme)}," for theme, _ in palettes]
+    lines += ["};", "", f"constexpr int themeCount = {len(palettes)};", "constexpr const char* themeIds[themeCount] = {"]
+    lines += [f'    "{theme}",' for theme, _ in palettes]
+    lines += ["};", "", "enum class Side : int", "{"]
+    lines += [f"    {pascal(side)}," for side in sides]
+    lines += ["};", "", f"constexpr int sideCount = {len(sides)};", "constexpr const char* sideIds[sideCount] = {"]
+    lines += [f'    "{side}",' for side in sides]
+    lines += ["};", "", "constexpr QRgb palettes[themeCount][sideCount][colorCount] = {"]
+    for theme, by_side in palettes:
+        lines.append(f"    {{ // {theme}")
+        for side, palette in by_side:
+            if sorted(palette) != names:
+                raise TokenError(f"theme {theme} {side} has other roles than the colours")
+            lines.append(f"        {{ // {side}")
+            lines += [f"            {argb(palette[name])}, // {name}" for name in names]
+            lines.append("        },")
+        lines.append("    },")
+    lines += ["};", ""]
 
     tones = sorted(name for name in names if name.startswith("tone-"))
     lines.append("// Identity tones for initials on a tile, in index order.")

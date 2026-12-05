@@ -15,6 +15,7 @@ namespace AirTokens {
 // The palette, one value per theme. Colours are #AARRGGBB.
 enum class Color : int
 {
+    Accent,
     Bg,
     BubbleOther,
     BubbleOtherInk,
@@ -28,6 +29,7 @@ enum class Color : int
     BubbleOwnMeta,
     BubbleOwnPlate,
     BubbleOwnSelected,
+    ChatGround,
     Danger,
     DangerFill,
     DangerSoft,
@@ -76,9 +78,75 @@ enum class Color : int
     TransitTray,
 };
 
-constexpr int colorCount = 59;
+constexpr int colorCount = 61;
+
+// The names of the colours in tokens.json, in the order of Color.
+constexpr const char* colorNames[colorCount] = {
+    "accent",
+    "bg",
+    "bubble-other",
+    "bubble-other-ink",
+    "bubble-other-link",
+    "bubble-other-meta",
+    "bubble-other-plate",
+    "bubble-other-selected",
+    "bubble-own",
+    "bubble-own-ink",
+    "bubble-own-link",
+    "bubble-own-meta",
+    "bubble-own-plate",
+    "bubble-own-selected",
+    "chat-ground",
+    "danger",
+    "danger-fill",
+    "danger-soft",
+    "fixed-black",
+    "fixed-white",
+    "focus",
+    "ink",
+    "ink-2",
+    "ink-3",
+    "ink-badge",
+    "ink-hover",
+    "ink-pressed",
+    "line",
+    "line-strong",
+    "live",
+    "live-cell",
+    "live-fill",
+    "live-soft",
+    "lock-bottom",
+    "lock-top",
+    "mark-seen",
+    "media-control",
+    "media-danger",
+    "media-seen",
+    "media-shade",
+    "media-transit",
+    "on-ink",
+    "private",
+    "private-soft",
+    "raised",
+    "scrim",
+    "selected",
+    "service-plate",
+    "shadow",
+    "sunken",
+    "surface",
+    "switch-on",
+    "tone-1",
+    "tone-2",
+    "tone-3",
+    "tone-4",
+    "tone-5",
+    "tone-6",
+    "transit",
+    "transit-soft",
+    "transit-tray",
+};
 
 constexpr QRgb lightColors[colorCount] = {
+    0xff0f1218, // accent
     0xfff3f4f6, // bg
     0xffffffff, // bubble-other
     0xff0f1218, // bubble-other-ink
@@ -92,6 +160,7 @@ constexpr QRgb lightColors[colorCount] = {
     0xff4a6560, // bubble-own-meta
     0xffe9f6f3, // bubble-own-plate
     0xffc3e3db, // bubble-own-selected
+    0xfff3f4f6, // chat-ground
     0xffbf3329, // danger
     0xffbf3329, // danger-fill
     0xfffbe4e1, // danger-soft
@@ -141,6 +210,7 @@ constexpr QRgb lightColors[colorCount] = {
 };
 
 constexpr QRgb darkColors[colorCount] = {
+    0xffe7eaef, // accent
     0xff0c0f13, // bg
     0xff1c222a, // bubble-other
     0xffe7eaef, // bubble-other-ink
@@ -154,6 +224,7 @@ constexpr QRgb darkColors[colorCount] = {
     0xff9fbdb6, // bubble-own-meta
     0xff0f2a28, // bubble-own-plate
     0xff1d4843, // bubble-own-selected
+    0xff0c0f13, // chat-ground
     0xffff8b7e, // danger
     0xffb8352b, // danger-fill
     0xff3a1714, // danger-soft
@@ -200,6 +271,1191 @@ constexpr QRgb darkColors[colorCount] = {
     0xfff0aa40, // transit
     0xff36270e, // transit-soft
     0xff261f14, // transit-tray
+};
+
+// The authored themes (task 16, stage 2b): every colour of each theme on each side, derived from tokens.json by
+// tools/appearance/derive.py. Air is lightColors and darkColors, with its black side.
+enum class Theme : int
+{
+    Air,
+    Sand,
+    Emerald,
+    Ink,
+    Rose,
+    Contrast,
+};
+
+constexpr int themeCount = 6;
+constexpr const char* themeIds[themeCount] = {
+    "air",
+    "sand",
+    "emerald",
+    "ink",
+    "rose",
+    "contrast",
+};
+
+enum class Side : int
+{
+    Light,
+    Dark,
+    Black,
+};
+
+constexpr int sideCount = 3;
+constexpr const char* sideIds[sideCount] = {
+    "light",
+    "dark",
+    "black",
+};
+
+constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
+    { // air
+        { // light
+            0xff0f1218, // accent
+            0xfff3f4f6, // bg
+            0xffffffff, // bubble-other
+            0xff0f1218, // bubble-other-ink
+            0xff0f1218, // bubble-other-link
+            0xff59606f, // bubble-other-meta
+            0xffeceef2, // bubble-other-plate
+            0xffdde2e9, // bubble-other-selected
+            0xffd9efea, // bubble-own
+            0xff0f1218, // bubble-own-ink
+            0xff0f1218, // bubble-own-link
+            0xff4a6560, // bubble-own-meta
+            0xffe9f6f3, // bubble-own-plate
+            0xffc3e3db, // bubble-own-selected
+            0xfff3f4f6, // chat-ground
+            0xffbf3329, // danger
+            0xffbf3329, // danger-fill
+            0xfffbe4e1, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff2456d6, // focus
+            0xff0f1218, // ink
+            0xff4a5160, // ink-2
+            0xff5f6676, // ink-3
+            0xff44464b, // ink-badge
+            0xff35383d, // ink-hover
+            0xff525459, // ink-pressed
+            0xffe0e3e8, // line
+            0xffc3c8d1, // line-strong
+            0xff11804b, // live
+            0xff89bca7, // live-cell
+            0xff11804b, // live-fill
+            0xffe9f7ee, // live-soft
+            0xff1c222a, // lock-bottom
+            0xff0f1218, // lock-top
+            0xff017d65, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb0f1218, // media-shade
+            0xfff0aa40, // media-transit
+            0xffffffff, // on-ink
+            0xff5a3fb4, // private
+            0xfff0ecfb, // private-soft
+            0xffffffff, // raised
+            0x420a0c10, // scrim
+            0xffe8ebf0, // selected
+            0xffe3e7ec, // service-plate
+            0x470f1218, // shadow
+            0xffeceef2, // sunken
+            0xffffffff, // surface
+            0xff0f1218, // switch-on
+            0xff0b6e4f, // tone-1
+            0xff3446a8, // tone-2
+            0xff8b3a7f, // tone-3
+            0xff7f530e, // tone-4
+            0xff0e6b78, // tone-5
+            0xff9b3b2b, // tone-6
+            0xff9c5a06, // transit
+            0xfffbedd6, // transit-soft
+            0xfffdf5e8, // transit-tray
+        },
+        { // dark
+            0xffe7eaef, // accent
+            0xff0c0f13, // bg
+            0xff1c222a, // bubble-other
+            0xffe7eaef, // bubble-other-ink
+            0xffe7eaef, // bubble-other-link
+            0xff959dab, // bubble-other-meta
+            0xff12161b, // bubble-other-plate
+            0xff2c3541, // bubble-other-selected
+            0xff163836, // bubble-own
+            0xffe7eaef, // bubble-own-ink
+            0xffe7eaef, // bubble-own-link
+            0xff9fbdb6, // bubble-own-meta
+            0xff0f2a28, // bubble-own-plate
+            0xff1d4843, // bubble-own-selected
+            0xff0c0f13, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff3a1714, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffe7eaef, // ink
+            0xffa3aab6, // ink-2
+            0xff8a92a0, // ink-3
+            0xffb8bbc0, // ink-badge
+            0xffc5c8cd, // ink-hover
+            0xffabafb4, // ink-pressed
+            0xff232a33, // line
+            0xff353e4a, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff10301f, // live-soft
+            0xff171c22, // lock-bottom
+            0xff0c0f13, // lock-top
+            0xff10b98f, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff12161b, // on-ink
+            0xffb9a6ff, // private
+            0xff211b38, // private-soft
+            0xff171c22, // raised
+            0x73000000, // scrim
+            0xff222a34, // selected
+            0xff171c22, // service-plate
+            0x99000000, // shadow
+            0xff1c222a, // sunken
+            0xff12161b, // surface
+            0xff6b7686, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff36270e, // transit-soft
+            0xff261f14, // transit-tray
+        },
+        { // black
+            0xffe7eaef, // accent
+            0xff000000, // bg
+            0xff11161e, // bubble-other
+            0xffe7eaef, // bubble-other-ink
+            0xffe7eaef, // bubble-other-link
+            0xff8190a6, // bubble-other-meta
+            0xff05080d, // bubble-other-plate
+            0xff202731, // bubble-other-selected
+            0xff163836, // bubble-own
+            0xffe7eaef, // bubble-own-ink
+            0xffe7eaef, // bubble-own-link
+            0xff86bab6, // bubble-own-meta
+            0xff132827, // bubble-own-plate
+            0xff1c4947, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff280706, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffe7eaef, // ink
+            0xffa3aab6, // ink-2
+            0xff8a92a0, // ink-3
+            0xffb8bbc0, // ink-badge
+            0xffc5c8cd, // ink-hover
+            0xffabafb4, // ink-pressed
+            0xff121921, // line
+            0xff28313d, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff001a0c, // live-soft
+            0xff090e13, // lock-bottom
+            0xff000000, // lock-top
+            0xff10b98f, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff12161b, // on-ink
+            0xffb9a6ff, // private
+            0xff150e2a, // private-soft
+            0xff06090f, // raised
+            0x73000000, // scrim
+            0xff141b25, // selected
+            0xff090e13, // service-plate
+            0x99000000, // shadow
+            0xff0c1219, // sunken
+            0xff000000, // surface
+            0xff6b7686, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff201300, // transit-soft
+            0xff150e05, // transit-tray
+        },
+    },
+    { // sand
+        { // light
+            0xff4e7255, // accent
+            0xfffaf3e8, // bg
+            0xffffffff, // bubble-other
+            0xff131210, // bubble-other-ink
+            0xff2d5035, // bubble-other-link
+            0xff636363, // bubble-other-meta
+            0xffeeeeee, // bubble-other-plate
+            0xffe2e2e2, // bubble-other-selected
+            0xffe3ece4, // bubble-own
+            0xff131210, // bubble-own-ink
+            0xff25492e, // bubble-own-link
+            0xff506152, // bubble-own-meta
+            0xffeff5ef, // bubble-own-plate
+            0xffd0dbd1, // bubble-own-selected
+            0xfffaf3e8, // chat-ground
+            0xffbf3329, // danger
+            0xffbf3329, // danger-fill
+            0xfffbe4e1, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff2456d6, // focus
+            0xff131210, // ink
+            0xff53514d, // ink-2
+            0xff686662, // ink-3
+            0xff474644, // ink-badge
+            0xff393836, // ink-hover
+            0xff555452, // ink-pressed
+            0xffe7e2da, // line
+            0xffccc7c0, // line-strong
+            0xff11804b, // live
+            0xff89bca7, // live-cell
+            0xff11804b, // live-fill
+            0xffe9f7ee, // live-soft
+            0xff24211d, // lock-bottom
+            0xff14120e, // lock-top
+            0xff40704a, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb0f1218, // media-shade
+            0xfff0aa40, // media-transit
+            0xffffffff, // on-ink
+            0xff5a3fb4, // private
+            0xfff0ecfb, // private-soft
+            0xffffffff, // raised
+            0x420a0c10, // scrim
+            0xfff1eadf, // selected
+            0xffece6db, // service-plate
+            0x470f1218, // shadow
+            0xfff4ede2, // sunken
+            0xffffffff, // surface
+            0xff5a7f61, // switch-on
+            0xff0b6e4f, // tone-1
+            0xff3446a8, // tone-2
+            0xff8b3a7f, // tone-3
+            0xff7f530e, // tone-4
+            0xff0e6b78, // tone-5
+            0xff9b3b2b, // tone-6
+            0xff9b5903, // transit
+            0xfffbedd6, // transit-soft
+            0xfffdf5e8, // transit-tray
+        },
+        { // dark
+            0xff86b48c, // accent
+            0xff140d06, // bg
+            0xff25211b, // bubble-other
+            0xffece9e6, // bubble-other-ink
+            0xffa0cfa6, // bubble-other-link
+            0xffa99d8c, // bubble-other-meta
+            0xff181511, // bubble-other-plate
+            0xff39342c, // bubble-other-selected
+            0xff2c392e, // bubble-own
+            0xffece9e6, // bubble-own-ink
+            0xffbbebc0, // bubble-own-link
+            0xff9bbea1, // bubble-own-meta
+            0xff212a23, // bubble-own-plate
+            0xff394a3b, // bubble-own-selected
+            0xff140d06, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff3a1714, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffece9e6, // ink
+            0xffada9a4, // ink-2
+            0xff95918c, // ink-3
+            0xffbdbab7, // ink-badge
+            0xffcac7c4, // ink-hover
+            0xffb1aeab, // ink-pressed
+            0xff2f2821, // line
+            0xff423c35, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff10301f, // live-soft
+            0xff1f1b17, // lock-bottom
+            0xff120e0a, // lock-top
+            0xff88b98f, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff171513, // on-ink
+            0xffb9a6ff, // private
+            0xff211b38, // private-soft
+            0xff1f1b16, // raised
+            0x73000000, // scrim
+            0xff30281f, // selected
+            0xff221a11, // service-plate
+            0x99000000, // shadow
+            0xff282017, // sunken
+            0xff191510, // surface
+            0xff54805b, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff36270e, // transit-soft
+            0xff261f14, // transit-tray
+        },
+        { // black
+            0xff86b48c, // accent
+            0xff000000, // bg
+            0xff191510, // bubble-other
+            0xffece9e6, // bubble-other-ink
+            0xff8fbd95, // bubble-other-link
+            0xff998d7e, // bubble-other-meta
+            0xff090705, // bubble-other-plate
+            0xff2b261f, // bubble-other-selected
+            0xff1e2a1f, // bubble-own
+            0xffece9e6, // bubble-own-ink
+            0xffa2d2a8, // bubble-own-link
+            0xff88aa8b, // bubble-own-meta
+            0xff141c15, // bubble-own-plate
+            0xff2a3a2c, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff280706, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffece9e6, // ink
+            0xffada9a4, // ink-2
+            0xff95918c, // ink-3
+            0xffbdbab7, // ink-badge
+            0xffcac7c4, // ink-hover
+            0xffb1aeab, // ink-pressed
+            0xff1d1710, // line
+            0xff352f28, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff001a0c, // live-soft
+            0xff100d09, // lock-bottom
+            0xff000000, // lock-top
+            0xff88b98f, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff171513, // on-ink
+            0xffb9a6ff, // private
+            0xff150e2a, // private-soft
+            0xff0c0805, // raised
+            0x73000000, // scrim
+            0xff211910, // selected
+            0xff130c04, // service-plate
+            0x99000000, // shadow
+            0xff171008, // sunken
+            0xff000000, // surface
+            0xff54805b, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff201300, // transit-soft
+            0xff150e05, // transit-tray
+        },
+    },
+    { // emerald
+        { // light
+            0xff007961, // accent
+            0xffeef6f2, // bg
+            0xffffffff, // bubble-other
+            0xff111212, // bubble-other-ink
+            0xff005241, // bubble-other-link
+            0xff636363, // bubble-other-meta
+            0xffeeeeee, // bubble-other-plate
+            0xffe2e2e2, // bubble-other-selected
+            0xffdaefe8, // bubble-own
+            0xff111212, // bubble-own-ink
+            0xff004b3c, // bubble-own-link
+            0xff396559, // bubble-own-meta
+            0xffe9f7f2, // bubble-own-plate
+            0xffc4ded6, // bubble-own-selected
+            0xffeef6f2, // chat-ground
+            0xffbf3329, // danger
+            0xffbf3329, // danger-fill
+            0xfffbe4e1, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff2456d6, // focus
+            0xff111212, // ink
+            0xff4f5250, // ink-2
+            0xff646765, // ink-3
+            0xff454646, // ink-badge
+            0xff373837, // ink-hover
+            0xff535454, // ink-pressed
+            0xffdee5e1, // line
+            0xffc4c9c7, // line-strong
+            0xff11804b, // live
+            0xff89bca7, // live-cell
+            0xff11804b, // live-fill
+            0xffe9f7ee, // live-soft
+            0xff1f2221, // lock-bottom
+            0xff101311, // lock-top
+            0xff00755d, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb0f1218, // media-shade
+            0xfff0aa40, // media-transit
+            0xffffffff, // on-ink
+            0xff5a3fb4, // private
+            0xfff0ecfb, // private-soft
+            0xffffffff, // raised
+            0x420a0c10, // scrim
+            0xffe5ede9, // selected
+            0xffe1e9e5, // service-plate
+            0x470f1218, // shadow
+            0xffe8f0ec, // sunken
+            0xffffffff, // surface
+            0xff007961, // switch-on
+            0xff0b6e4f, // tone-1
+            0xff3446a8, // tone-2
+            0xff8b3a7f, // tone-3
+            0xff7f530e, // tone-4
+            0xff0e6b78, // tone-5
+            0xff9b3b2b, // tone-6
+            0xff9c5a06, // transit
+            0xfffbedd6, // transit-soft
+            0xfffdf5e8, // transit-tray
+        },
+        { // dark
+            0xff00a786, // accent
+            0xff03120d, // bg
+            0xff1a2420, // bubble-other
+            0xffe6ebe9, // bubble-other-ink
+            0xff58d9b6, // bubble-other-link
+            0xff89a599, // bubble-other-meta
+            0xff101714, // bubble-other-plate
+            0xff2b3833, // bubble-other-selected
+            0xff1b3d33, // bubble-own
+            0xffe6ebe9, // bubble-own-ink
+            0xff78f7d2, // bubble-own-link
+            0xff8ec2b1, // bubble-own-meta
+            0xff172d26, // bubble-own-plate
+            0xff224f42, // bubble-own-selected
+            0xff03120d, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff3a1714, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffe6ebe9, // ink
+            0xffa3aca8, // ink-2
+            0xff8b9490, // ink-3
+            0xffb7bcba, // ink-badge
+            0xffc4c9c7, // ink-hover
+            0xffabb0ae, // ink-pressed
+            0xff1f2d27, // line
+            0xff34403b, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff10301f, // live-soft
+            0xff161e1a, // lock-bottom
+            0xff09110e, // lock-top
+            0xff3ec4a2, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff131715, // on-ink
+            0xffb9a6ff, // private
+            0xff211b38, // private-soft
+            0xff141e1a, // raised
+            0x73000000, // scrim
+            0xff1c2e27, // selected
+            0xff0f1f19, // service-plate
+            0x99000000, // shadow
+            0xff15261f, // sunken
+            0xff0f1814, // surface
+            0xff00866b, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff36270e, // transit-soft
+            0xff261f14, // transit-tray
+        },
+        { // black
+            0xff00a786, // accent
+            0xff000000, // bg
+            0xff0f1815, // bubble-other
+            0xffe6ebe9, // bubble-other-ink
+            0xff41c7a4, // bubble-other-link
+            0xff7c968d, // bubble-other-meta
+            0xff040807, // bubble-other-plate
+            0xff1e2a26, // bubble-other-selected
+            0xff0a2d24, // bubble-own
+            0xffe6ebe9, // bubble-own-ink
+            0xff5bdcb9, // bubble-own-link
+            0xff7fab9d, // bubble-own-meta
+            0xff081e18, // bubble-own-plate
+            0xff0f3e32, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff280706, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffe6ebe9, // ink
+            0xffa3aca8, // ink-2
+            0xff8b9490, // ink-3
+            0xffb7bcba, // ink-badge
+            0xffc4c9c7, // ink-hover
+            0xffabb0ae, // ink-pressed
+            0xff0e1c16, // line
+            0xff28332f, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff001a0c, // live-soft
+            0xff080f0c, // lock-bottom
+            0xff000000, // lock-top
+            0xff3ec4a2, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff131715, // on-ink
+            0xffb9a6ff, // private
+            0xff150e2a, // private-soft
+            0xff040b08, // raised
+            0x73000000, // scrim
+            0xff0d1f18, // selected
+            0xff03110b, // service-plate
+            0x99000000, // shadow
+            0xff05150f, // sunken
+            0xff000000, // surface
+            0xff00866b, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff201300, // transit-soft
+            0xff150e05, // transit-tray
+        },
+    },
+    { // ink
+        { // light
+            0xff17699a, // accent
+            0xffeff5fb, // bg
+            0xffffffff, // bubble-other
+            0xff111213, // bubble-other-ink
+            0xff004c74, // bubble-other-link
+            0xff626262, // bubble-other-meta
+            0xffeeeeee, // bubble-other-plate
+            0xffe1e1e1, // bubble-other-selected
+            0xffcfe2f3, // bubble-own
+            0xff111213, // bubble-own-ink
+            0xff003f61, // bubble-own-link
+            0xff3e5970, // bubble-own-meta
+            0xffdeebf7, // bubble-own-plate
+            0xffb9d1e6, // bubble-own-selected
+            0xffeff5fb, // chat-ground
+            0xffb92d24, // danger
+            0xffbf3329, // danger-fill
+            0xfffbe4e1, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff2456d6, // focus
+            0xff111213, // ink
+            0xff4f5153, // ink-2
+            0xff646668, // ink-3
+            0xff454647, // ink-badge
+            0xff373839, // ink-hover
+            0xff535455, // ink-pressed
+            0xffdfe4e8, // line
+            0xffc4c8cc, // line-strong
+            0xff11804b, // live
+            0xff89bca7, // live-cell
+            0xff11804b, // live-fill
+            0xffe9f7ee, // live-soft
+            0xff202224, // lock-bottom
+            0xff101214, // lock-top
+            0xff18699a, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb0f1218, // media-shade
+            0xfff0aa40, // media-transit
+            0xffffffff, // on-ink
+            0xff5a3fb4, // private
+            0xfff0ecfb, // private-soft
+            0xffffffff, // raised
+            0x420a0c10, // scrim
+            0xffe6ecf1, // selected
+            0xffe1e7ed, // service-plate
+            0x470f1218, // shadow
+            0xffe9eff4, // sunken
+            0xffffffff, // surface
+            0xff17699a, // switch-on
+            0xff0b6e4f, // tone-1
+            0xff3446a8, // tone-2
+            0xff8b3a7f, // tone-3
+            0xff7f530e, // tone-4
+            0xff0e6b78, // tone-5
+            0xff9b3b2b, // tone-6
+            0xff935400, // transit
+            0xfffbedd6, // transit-soft
+            0xfffdf5e8, // transit-tray
+        },
+        { // dark
+            0xff4594dd, // accent
+            0xff050f1e, // bg
+            0xff1b222c, // bubble-other
+            0xffe6eaf0, // bubble-other-ink
+            0xff90c8ff, // bubble-other-link
+            0xff8ca1bd, // bubble-other-meta
+            0xff11161d, // bubble-other-plate
+            0xff2c3542, // bubble-other-selected
+            0xff22374d, // bubble-own
+            0xffe6eaf0, // bubble-own-ink
+            0xffc1e0ff, // bubble-own-link
+            0xff98b8da, // bubble-own-meta
+            0xff1b2937, // bubble-own-plate
+            0xff2c4764, // bubble-own-selected
+            0xff050f1e, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff3a1714, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffe6eaf0, // ink
+            0xffa3aab4, // ink-2
+            0xff8c929c, // ink-3
+            0xffb7bbc1, // ink-badge
+            0xffc4c8ce, // ink-hover
+            0xffabafb4, // ink-pressed
+            0xff212a38, // line
+            0xff353e4b, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff10301f, // live-soft
+            0xff161c24, // lock-bottom
+            0xff0a0f17, // lock-top
+            0xff65b0f9, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff13161a, // on-ink
+            0xffb9a6ff, // private
+            0xff211b38, // private-soft
+            0xff151c26, // raised
+            0x73000000, // scrim
+            0xff1e2a3b, // selected
+            0xff111c2c, // service-plate
+            0x99000000, // shadow
+            0xff172233, // sunken
+            0xff10161f, // surface
+            0xff287ac1, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff36270e, // transit-soft
+            0xff261f14, // transit-tray
+        },
+        { // black
+            0xff4594dd, // accent
+            0xff000000, // bg
+            0xff101620, // bubble-other
+            0xffe6eaf0, // bubble-other-ink
+            0xff6eb8ff, // bubble-other-link
+            0xff7e90ae, // bubble-other-meta
+            0xff04070d, // bubble-other-plate
+            0xff1f2734, // bubble-other-selected
+            0xff13283c, // bubble-own
+            0xffe6eaf0, // bubble-own-ink
+            0xff93c9ff, // bubble-own-link
+            0xff82a3c3, // bubble-own-meta
+            0xff0d1b28, // bubble-own-plate
+            0xff1c3752, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff280706, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffe6eaf0, // ink
+            0xffa3aab4, // ink-2
+            0xff8c929c, // ink-3
+            0xffb7bbc1, // ink-badge
+            0xffc4c8ce, // ink-hover
+            0xffabafb4, // ink-pressed
+            0xff101926, // line
+            0xff28313d, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff001a0c, // live-soft
+            0xff080e15, // lock-bottom
+            0xff000000, // lock-top
+            0xff65b0f9, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff13161a, // on-ink
+            0xffb9a6ff, // private
+            0xff150e2a, // private-soft
+            0xff040912, // raised
+            0x73000000, // scrim
+            0xff101b2b, // selected
+            0xff040d1c, // service-plate
+            0x99000000, // shadow
+            0xff081221, // sunken
+            0xff000000, // surface
+            0xff287ac1, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff201300, // transit-soft
+            0xff150e05, // transit-tray
+        },
+    },
+    { // rose
+        { // light
+            0xffa84970, // accent
+            0xfff8f2f5, // bg
+            0xffffffff, // bubble-other
+            0xff131212, // bubble-other-ink
+            0xff7f244d, // bubble-other-link
+            0xff626262, // bubble-other-meta
+            0xffeeeeee, // bubble-other-plate
+            0xffe1e1e1, // bubble-other-selected
+            0xfff1d6e5, // bubble-own
+            0xff131212, // bubble-own-ink
+            0xff6f123f, // bubble-own-link
+            0xff6f495f, // bubble-own-meta
+            0xfff6e2ed, // bubble-own-plate
+            0xffe3c2d5, // bubble-own-selected
+            0xfff8f2f5, // chat-ground
+            0xffb82b23, // danger
+            0xffbf3329, // danger-fill
+            0xfffbe4e1, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff2456d6, // focus
+            0xff131212, // ink
+            0xff525051, // ink-2
+            0xff686566, // ink-3
+            0xff474646, // ink-badge
+            0xff393738, // ink-hover
+            0xff555454, // ink-pressed
+            0xffe6e1e4, // line
+            0xffcbc6c8, // line-strong
+            0xff11804b, // live
+            0xff89bca7, // live-cell
+            0xff11804b, // live-fill
+            0xffe9f7ee, // live-soft
+            0xff232122, // lock-bottom
+            0xff131112, // lock-top
+            0xff9a3e64, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb0f1218, // media-shade
+            0xfff0aa40, // media-transit
+            0xffffffff, // on-ink
+            0xff5a3fb4, // private
+            0xfff0ecfb, // private-soft
+            0xffffffff, // raised
+            0x420a0c10, // scrim
+            0xffefe9ec, // selected
+            0xffebe5e8, // service-plate
+            0x470f1218, // shadow
+            0xfff2ecef, // sunken
+            0xffffffff, // surface
+            0xffb4547a, // switch-on
+            0xff0b6e4f, // tone-1
+            0xff3446a8, // tone-2
+            0xff8b3a7f, // tone-3
+            0xff7f530e, // tone-4
+            0xff0e6b78, // tone-5
+            0xff9b3b2b, // tone-6
+            0xff905200, // transit
+            0xfffbedd6, // transit-soft
+            0xfffdf5e8, // transit-tray
+        },
+        { // dark
+            0xffd27a9c, // accent
+            0xff150c10, // bg
+            0xff261f22, // bubble-other
+            0xffece9ea, // bubble-other-ink
+            0xffffacca, // bubble-other-link
+            0xffad99a2, // bubble-other-meta
+            0xff191416, // bubble-other-plate
+            0xff3b3236, // bubble-other-selected
+            0xff462d36, // bubble-own
+            0xffece9ea, // bubble-own-ink
+            0xffffcdde, // bubble-own-link
+            0xffd5a5b5, // bubble-own-meta
+            0xff332228, // bubble-own-plate
+            0xff5b3a46, // bubble-own-selected
+            0xff150c10, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff3a1714, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffece9ea, // ink
+            0xffaea8aa, // ink-2
+            0xff969092, // ink-3
+            0xffbdbabb, // ink-badge
+            0xffcac7c8, // ink-hover
+            0xffb1adaf, // ink-pressed
+            0xff2f272a, // line
+            0xff433b3e, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff10301f, // live-soft
+            0xff1f1a1c, // lock-bottom
+            0xff120d0f, // lock-top
+            0xffe58bad, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff171516, // on-ink
+            0xffb9a6ff, // private
+            0xff211b38, // private-soft
+            0xff201a1c, // raised
+            0x73000000, // scrim
+            0xff30262a, // selected
+            0xff22181d, // service-plate
+            0x99000000, // shadow
+            0xff281e23, // sunken
+            0xff1a1416, // surface
+            0xffaf5b7d, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff36270e, // transit-soft
+            0xff261f14, // transit-tray
+        },
+        { // black
+            0xffd27a9c, // accent
+            0xff000000, // bg
+            0xff1a1417, // bubble-other
+            0xffece9ea, // bubble-other-ink
+            0xfff196b9, // bubble-other-link
+            0xff9d8b94, // bubble-other-meta
+            0xff0a0608, // bubble-other-plate
+            0xff2c2428, // bubble-other-selected
+            0xff361e27, // bubble-own
+            0xffece9ea, // bubble-own-ink
+            0xffffaac9, // bubble-own-link
+            0xffbf91a0, // bubble-own-meta
+            0xff24141a, // bubble-own-plate
+            0xff4a2a36, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff280706, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffece9ea, // ink
+            0xffaea8aa, // ink-2
+            0xff969092, // ink-3
+            0xffbdbabb, // ink-badge
+            0xffcac7c8, // ink-hover
+            0xffb1adaf, // ink-pressed
+            0xff1d1619, // line
+            0xff362e31, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff001a0c, // live-soft
+            0xff100c0e, // lock-bottom
+            0xff000000, // lock-top
+            0xffe58bad, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff171516, // on-ink
+            0xffb9a6ff, // private
+            0xff150e2a, // private-soft
+            0xff0d0809, // raised
+            0x73000000, // scrim
+            0xff21181b, // selected
+            0xff130a0f, // service-plate
+            0x99000000, // shadow
+            0xff180e13, // sunken
+            0xff000000, // surface
+            0xffaf5b7d, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff201300, // transit-soft
+            0xff150e05, // transit-tray
+        },
+    },
+    { // contrast
+        { // light
+            0xff0b5c8a, // accent
+            0xfff4f4f4, // bg
+            0xffffffff, // bubble-other
+            0xff121212, // bubble-other-ink
+            0xff00527d, // bubble-other-link
+            0xff696969, // bubble-other-meta
+            0xffffffff, // bubble-other-plate
+            0xffededed, // bubble-other-selected
+            0xffcde2f2, // bubble-own
+            0xff121212, // bubble-own-ink
+            0xff003f61, // bubble-own-link
+            0xff3a5a71, // bubble-own-meta
+            0xffdcebf6, // bubble-own-plate
+            0xffb7d1e5, // bubble-own-selected
+            0xffe6e8ec, // chat-ground
+            0xffb92d24, // danger
+            0xffbf3329, // danger-fill
+            0xfffbe4e1, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff2456d6, // focus
+            0xff121212, // ink
+            0xff515151, // ink-2
+            0xff666666, // ink-3
+            0xff464646, // ink-badge
+            0xff383838, // ink-hover
+            0xff545454, // ink-pressed
+            0xffe3e3e3, // line
+            0xffc8c8c8, // line-strong
+            0xff11804b, // live
+            0xff89bca7, // live-cell
+            0xff11804b, // live-fill
+            0xffe9f7ee, // live-soft
+            0xff212121, // lock-bottom
+            0xff121212, // lock-top
+            0xff1f6998, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb0f1218, // media-shade
+            0xfff0aa40, // media-transit
+            0xffffffff, // on-ink
+            0xff5a3fb4, // private
+            0xfff0ecfb, // private-soft
+            0xffffffff, // raised
+            0x420a0c10, // scrim
+            0xffebebeb, // selected
+            0xffe6e6e6, // service-plate
+            0x470f1218, // shadow
+            0xffeeeeee, // sunken
+            0xffffffff, // surface
+            0xff0b5c8a, // switch-on
+            0xff0b6e4f, // tone-1
+            0xff3446a8, // tone-2
+            0xff8b3a7f, // tone-3
+            0xff7f530e, // tone-4
+            0xff0e6b78, // tone-5
+            0xff9b3b2b, // tone-6
+            0xff925300, // transit
+            0xfffbedd6, // transit-soft
+            0xfffdf5e8, // transit-tray
+        },
+        { // dark
+            0xff6fb7e8, // accent
+            0xff0f0f0f, // bg
+            0xff20242a, // bubble-other
+            0xffeaeaea, // bubble-other-ink
+            0xff81c9fb, // bubble-other-link
+            0xff929dae, // bubble-other-meta
+            0xff14171b, // bubble-other-plate
+            0xff2e333b, // bubble-other-selected
+            0xff123a55, // bubble-own
+            0xffeaeaea, // bubble-own-ink
+            0xffc0e5ff, // bubble-own-link
+            0xff96bcdb, // bubble-own-meta
+            0xff122b3d, // bubble-own-plate
+            0xff144b6e, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff3a1714, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffeaeaea, // ink
+            0xffa9a9a9, // ink-2
+            0xff919191, // ink-3
+            0xffbbbbbb, // ink-badge
+            0xffc8c8c8, // ink-hover
+            0xffaeaeae, // ink-pressed
+            0xff292929, // line
+            0xff3d3d3d, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff10301f, // live-soft
+            0xff1b1b1b, // lock-bottom
+            0xff0f0f0f, // lock-top
+            0xff6bb3e4, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff161616, // on-ink
+            0xffb9a6ff, // private
+            0xff211b38, // private-soft
+            0xff1b1b1b, // raised
+            0x73000000, // scrim
+            0xff292929, // selected
+            0xff1b1b1b, // service-plate
+            0x99000000, // shadow
+            0xff212121, // sunken
+            0xff161616, // surface
+            0xff337dab, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff36270e, // transit-soft
+            0xff261f14, // transit-tray
+        },
+        { // black
+            0xff6fb7e8, // accent
+            0xff000000, // bg
+            0xff20242a, // bubble-other
+            0xffeaeaea, // bubble-other-ink
+            0xff81c9fb, // bubble-other-link
+            0xff929dae, // bubble-other-meta
+            0xff14171b, // bubble-other-plate
+            0xff2e333b, // bubble-other-selected
+            0xff123a55, // bubble-own
+            0xffeaeaea, // bubble-own-ink
+            0xffc0e5ff, // bubble-own-link
+            0xff96bcdb, // bubble-own-meta
+            0xff122b3d, // bubble-own-plate
+            0xff144b6e, // bubble-own-selected
+            0xff000000, // chat-ground
+            0xffff8b7e, // danger
+            0xffb8352b, // danger-fill
+            0xff280706, // danger-soft
+            0xff000000, // fixed-black
+            0xffffffff, // fixed-white
+            0xff86a8ff, // focus
+            0xffeaeaea, // ink
+            0xffa9a9a9, // ink-2
+            0xff919191, // ink-3
+            0xffbbbbbb, // ink-badge
+            0xffc8c8c8, // ink-hover
+            0xffaeaeae, // ink-pressed
+            0xff181818, // line
+            0xff303030, // line-strong
+            0xff3fcf82, // live
+            0xff2c7052, // live-cell
+            0xff15784a, // live-fill
+            0xff001a0c, // live-soft
+            0xff0d0d0d, // lock-bottom
+            0xff000000, // lock-top
+            0xff6bb3e4, // mark-seen
+            0x33ffffff, // media-control
+            0xffff8b7e, // media-danger
+            0xff10b98f, // media-seen
+            0xeb05070a, // media-shade
+            0xfff0aa40, // media-transit
+            0xff161616, // on-ink
+            0xffb9a6ff, // private
+            0xff150e2a, // private-soft
+            0xff090909, // raised
+            0x73000000, // scrim
+            0xff1b1b1b, // selected
+            0xff0d0d0d, // service-plate
+            0x99000000, // shadow
+            0xff121212, // sunken
+            0xff000000, // surface
+            0xff337dab, // switch-on
+            0xff5ccf9e, // tone-1
+            0xff9aa7f5, // tone-2
+            0xffdf98d3, // tone-3
+            0xffe0b36a, // tone-4
+            0xff6dccd8, // tone-5
+            0xffef9a86, // tone-6
+            0xfff0aa40, // transit
+            0xff201300, // transit-soft
+            0xff150e05, // transit-tray
+        },
+    },
 };
 
 // Identity tones for initials on a tile, in index order.

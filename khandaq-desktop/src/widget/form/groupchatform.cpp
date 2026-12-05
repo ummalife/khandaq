@@ -69,6 +69,7 @@
 #include <QDragEnterEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHash>
 #include <QImageReader>
 #include <QMenu>
 #include <QMessageBox>
@@ -395,7 +396,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     // shown once, and presence, which has no signal, is asked again while the conversation shows.
     refreshLater.setSingleShot(true);
     refreshLater.setInterval(0);
-    connect(&refreshLater, &QTimer::timeout, this, &GroupChatForm::refreshMembers);
+    connect(&refreshLater, &QTimer::timeout, this, &GroupChatForm::refreshMembersIfShown);
     privateClock.start();
     privateSettle.setSingleShot(true);
     connect(&privateSettle, &QTimer::timeout, this, [this] { followPrivateReturn(-1); });
@@ -586,6 +587,42 @@ void GroupChatForm::refreshMembersIfChanged()
         return;
     }
     refreshMembers();
+}
+
+void GroupChatForm::refreshMembersIfShown()
+{
+    if (isVisible()) {
+        refreshMembers();
+        return;
+    }
+    keepListedMembers();
+}
+
+void GroupChatForm::keepListedMembers()
+{
+    if (!airLocal) {
+        return;
+    }
+    const int groupNumber = static_cast<int>(group->getId());
+    QStringList ownKeys{core.getGroupSelfPublicKey(groupNumber).toString()};
+    for (const ToxPk& previous : core.getGroupPreviousSelfKeys(groupNumber)) {
+        ownKeys.append(previous.toString());
+    }
+    QHash<QString, Air::GroupRole> roles;
+    for (const Air::KnownMember& known : airLocal->knownMembers(groupKey())) {
+        roles.insert(known.key.toUpper(), known.role);
+    }
+    QVector<Air::KnownMember> listed;
+    const QMap<ToxPk, QString>& peers = group->getPeerList();
+    listed.reserve(peers.size());
+    for (auto it = peers.cbegin(); it != peers.cend(); ++it) {
+        Air::KnownMember one;
+        one.key = it.key().toString().toUpper();
+        one.name = it.value();
+        one.role = roles.value(one.key, Air::GroupRole::Member);
+        listed.append(one);
+    }
+    airLocal->rememberMembers(groupKey(), listed, ownKeys);
 }
 
 void GroupChatForm::refreshMembers()

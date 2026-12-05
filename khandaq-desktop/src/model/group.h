@@ -27,6 +27,7 @@
 #include "src/core/icoreidhandler.h"
 #include "src/core/toxpk.h"
 
+#include <QHash>
 #include <QMap>
 #include <QObject>
 #include <QStringList>
@@ -55,6 +56,18 @@ public:
     void regeneratePeerListSoon();
     /** How long regeneratePeerListSoon gathers the asks into one read, at most. */
     static constexpr int peerListSettleMs = 250;
+    /**
+     * KHANDAQ (task 19A, PWR-02, 05.12.2026): a peer joined, with the key toxcore gave it: the
+     * members change by that one, its name asked of toxcore and nothing else, and are told as a
+     * read tells them (userJoined, numPeersChanged, peerListRead). A join read the whole list.
+     */
+    void peerJoined(uint32_t peerId, const ToxPk& peerPk);
+    /**
+     * A peer left: the member of the key it was listed with goes, unless another peer of the list
+     * has that key; nothing is asked of toxcore, which dropped the peer already. A peer this
+     * group never listed has the list read (regeneratePeerListSoon).
+     */
+    void peerExited(uint32_t peerId);
     const QMap<ToxPk, QString>& getPeerList() const;
     bool peerHasNickname(ToxPk pk);
 
@@ -117,6 +130,8 @@ private:
     QString title;
     /** KHANDAQ (names, 30.11.2026): each member's name as it came (NAMES.md §5.4). */
     QMap<ToxPk, QString> peerRawNames;
+    /** KHANDAQ (task 19A, PWR-02): the key of each peer listed, by its number, for its exit. */
+    QHash<uint32_t, ToxPk> peerKeys;
     /** The names the members go by, cleaned, with no key suffix (plainNames). */
     QMap<ToxPk, QString> peerPlainNames;
     /** The names shown: cleaned, and with the key suffix where two are the same (shownNames). */

@@ -382,6 +382,8 @@ public slots:
     /** KHANDAQ (28.11.2026): the reply a file of a member was sent as, packet 0x45. */
     void onGroupFileReplyReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     void onGroupPeerlistChanged(uint32_t groupnumber);
+    void onGroupPeerJoined(uint32_t groupnumber, uint32_t peerId, const ToxPk& peerPk);
+    void onGroupPeerExited(uint32_t groupnumber, uint32_t peerId);
     void onGroupPeerNameChanged(uint32_t groupnumber, const ToxPk& peerPk, const QString& newName);
     void onGroupTitleChanged(uint32_t groupnumber, const QString& author, const QString& title,
                              const ToxPk& authorKey);

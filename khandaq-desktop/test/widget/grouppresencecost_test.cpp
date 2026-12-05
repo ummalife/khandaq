@@ -197,6 +197,8 @@ private slots:
     void peerListRefresh();
     void dossierRefresh_data();
     void dossierRefresh();
+    void oneMemberWhoComesOrGoes_data();
+    void oneMemberWhoComesOrGoes();
 
 private:
     FriendList friendList;
@@ -311,6 +313,83 @@ void TestGroupPresenceCost::peerListRefresh()
     QVERIFY(stormRead.count() < members - 1);
     QVERIFY(stormRefreshed.count() <= stormRead.count());
     QVERIFY(stormPeers.count() <= stormRead.count());
+}
+
+void TestGroupPresenceCost::oneMemberWhoComesOrGoes_data()
+{
+    QTest::addColumn<int>("online");
+    QTest::newRow("10") << 10;
+    QTest::newRow("100") << 100;
+    QTest::newRow("500") << 500;
+}
+
+/**
+ * KHANDAQ (task 19A, PWR-02, 05.12.2026): a member who comes or goes, as Widget hands Core's join
+ * and exit on (Group::peerJoined, Group::peerExited), costs the same with 10, 100 and 500 online:
+ * the name of the one who came, and nothing for the one who went. Each read the whole list
+ * (regeneratePeerList: about 2 questions a member online, 1001 with 500). The members and what is
+ * told of them are what a read of the whole list gives.
+ */
+void TestGroupPresenceCost::oneMemberWhoComesOrGoes()
+{
+    QFETCH(int, online);
+    CountingGroupQuery query;
+    query.peers = online;
+    Group group(0, GroupId(QByteArray(32, '\x5E')), QStringLiteral("Synthetic"), false,
+                QStringLiteral("Me"), query, idHandler, friendList);
+    group.regeneratePeerList();
+    QSignalSpy joined(&group, &Group::userJoined);
+    QSignalSpy left(&group, &Group::userLeft);
+    QSignalSpy numPeers(&group, &Group::numPeersChanged);
+    QSignalSpy read(&group, &Group::peerListRead);
+
+    // Five members come, one after another, then go again, the last first.
+    constexpr int comers = 5;
+    qint64 joinCalls = 0;
+    QElapsedTimer timer;
+    timer.start();
+    for (int one = 0; one < comers; ++one) {
+        const int peerId = online + one;
+        query.peers = peerId + 1;
+        const ToxPk key = query.getGroupPeerPk(0, peerId);
+        query.calls = 0;
+        group.peerJoined(static_cast<uint32_t>(peerId), key);
+        joinCalls = std::max(joinCalls, query.calls);
+    }
+    const double joinMs = timer.nsecsElapsed() / 1e6 / comers;
+    QCOMPARE(group.getPeersCount(), online + comers);
+    QCOMPARE(joined.count(), comers);
+    QCOMPARE(numPeers.count(), comers);
+    QCOMPARE(read.count(), comers);
+    const QMap<ToxPk, QString> afterJoins = group.getPeerList();
+
+    qint64 exitCalls = 0;
+    timer.restart();
+    for (int one = comers - 1; one >= 0; --one) {
+        query.peers = online + one;
+        query.calls = 0;
+        group.peerExited(static_cast<uint32_t>(online + one));
+        exitCalls = std::max(exitCalls, query.calls);
+    }
+    const double exitMs = timer.nsecsElapsed() / 1e6 / comers;
+    report(online, "one member who comes (Group::peerJoined)", joinMs,
+           QStringLiteral("core_calls=%1").arg(joinCalls));
+    report(online, "one member who goes (Group::peerExited)", exitMs,
+           QStringLiteral("core_calls=%1").arg(exitCalls));
+    QCOMPARE(group.getPeersCount(), online);
+    QCOMPARE(left.count(), comers);
+
+    // The name of the one who came; nothing for the one who went, which toxcore dropped already.
+    QVERIFY2(joinCalls <= 1, qPrintable(QStringLiteral("a join asked %1 questions").arg(joinCalls)));
+    QVERIFY2(exitCalls == 0, qPrintable(QStringLiteral("an exit asked %1 questions").arg(exitCalls)));
+
+    // As a read of the whole list has them, after the joins and after the exits.
+    Group again(1, GroupId(QByteArray(32, '\x5F')), QStringLiteral("Read"), false,
+                QStringLiteral("Me"), query, idHandler, friendList);
+    QCOMPARE(group.getPeerList(), again.getPeerList());
+    query.peers = online + comers;
+    again.regeneratePeerList();
+    QCOMPARE(afterJoins, again.getPeerList());
 }
 
 void TestGroupPresenceCost::dossierRefresh_data()

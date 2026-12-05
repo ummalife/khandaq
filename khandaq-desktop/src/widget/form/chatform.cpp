@@ -448,11 +448,15 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
         // A member came or went, the group connected, or a while passed (Core polls each group
         // every 30 s, so a group that lost its connection is seen too): the open conversation says
         // where the person is online.
-        connect(&core, &Core::groupPeerlistChanged, this, [this] {
+        const auto whereOnline = [this] {
             if (isVisible()) {
                 headLater.start();
             }
-        });
+        };
+        connect(&core, &Core::groupPeerlistChanged, this, whereOnline);
+        // KHANDAQ (task 19A, PWR-02): a join or an exit comes alone now, not as a change of the list.
+        connect(&core, &Core::groupPeerJoined, this, whereOnline);
+        connect(&core, &Core::groupPeerExited, this, whereOnline);
         // KHANDAQ (0.2.57): the person's read receipts turn our messages seen as they come.
         connect(airLocal, &AirLocal::seenChanged, this, [this](const ToxPk& friendPk) {
             if (friendPk == f->getPublicKey()) {

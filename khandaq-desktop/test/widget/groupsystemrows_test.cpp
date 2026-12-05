@@ -36,6 +36,7 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airaccessible.h"
+#include "src/widget/air/airlocal.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/chatformheader.h"
@@ -175,6 +176,7 @@ private slots:
     void theHeadOfAGroupHasNoStripOfWhoGetsItNow();
     void aNewNameShowsOnlyWhileGroupSystemMessagesAreOn();
     void theTickReadsTheMembersAgainOnlyOnceTheyChanged();
+    void aHiddenConversationKeepsTheMembersAndReadsThemWhenItShows();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -792,6 +794,65 @@ void TestGroupSystemRows::theTickReadsTheMembersAgainOnlyOnceTheyChanged()
     QCOMPARE(core->getGroupPrivacyState(groupNumber), TOX_GROUP_PRIVACY_STATE_PUBLIC);
     QTRY_VERIFY_WITH_TIMEOUT(lineUnderTheName() != mark, 3000);
     QVERIFY(!lineUnderTheName().isEmpty());
+}
+
+/**
+ * KHANDAQ (task 19A, PWR-02, 05.12.2026): a member who comes to a group whose conversation is
+ * hidden is kept on this device from the group's list, and the conversation asks toxcore nothing
+ * for its members until it shows; then it reads them whole. Every group's conversation, shown or
+ * not, read every member again at each join and exit.
+ */
+void TestGroupSystemRows::aHiddenConversationKeepsTheMembersAndReadsThemWhenItShows()
+{
+    AirLocal local(*settings);
+    form->setAir(&local, nullptr);
+    QWidget window;
+    window.resize(720, 560);
+    auto* const content = new ContentLayout(*settings, style, &window);
+    struct LeaveWindow
+    {
+        ContentLayout* const content;
+        ~LeaveWindow()
+        {
+            content->clear();
+        }
+    } leave{content};
+    form->show(content);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTest::qWait(50);
+    auto* const head = window.findChild<ChatFormHeader*>();
+    QVERIFY(head);
+    const auto lineUnderTheName = [head] {
+        for (const CroppingLabel* const label : head->findChildren<CroppingLabel*>()) {
+            if (label->objectName() != QLatin1String("nameLabel") && !label->text().isEmpty()) {
+                return label->text();
+            }
+        }
+        return QString();
+    };
+    QVERIFY(!lineUnderTheName().isEmpty());
+
+    // The conversation goes out of sight; a member comes to the group.
+    window.hide();
+    QTRY_VERIFY(!form->isVisible());
+    const QString mark = QStringLiteral("not read again");
+    head->setSubtitle(mark);
+    const QString comer = QStringLiteral("%1").arg(0x5A11, 64, 16, QLatin1Char('0')).toUpper();
+    group->peerJoined(77, ToxPk(QByteArray::fromHex(comer.toLatin1())));
+    QTest::qWait(100);
+    QCOMPARE(lineUnderTheName(), mark);
+    bool kept = false;
+    for (const Air::KnownMember& known : local.knownMembers(group->getPersistentId().toString())) {
+        kept = kept || known.key == comer;
+    }
+    QVERIFY2(kept, "a member who came while the conversation was hidden was not kept");
+
+    // It shows again: the members are read whole.
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY_WITH_TIMEOUT(lineUnderTheName() != mark, 3000);
+    form->setAir(nullptr, nullptr);
 }
 
 int main(int argc, char* argv[])

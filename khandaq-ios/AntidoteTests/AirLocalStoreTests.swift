@@ -58,6 +58,35 @@ class AirLocalStoreTests: XCTestCase {
         XCTAssertEqual(third.failedSends(chatId: "chat-yusuf").count, 1)
     }
 
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the files of ours of v2 whose notice for old members
+    /// went come back after a restart, hashed, the newest 512: Send again sends no second notice.
+    func testTheNoticesOfOurFilesThatWentComeBackAfterARestartHashed() {
+        let directory = makeDirectory()
+        let sealing = FixedKeySealing()
+        let first = AirLocalStore(sealing: sealing)
+        first.attach(directory: directory)
+        let file = String(repeating: "7a", count: 32)
+        XCTAssertFalse(first.hasNoticeSent(file))
+        first.markNoticeSent(file.uppercased())
+        XCTAssertTrue(first.hasNoticeSent(file))
+        first.flush()
+        XCTAssertFalse(fileText(directory).contains(file), "the id of a file is never in the clear")
+
+        let second = AirLocalStore(sealing: sealing)
+        second.attach(directory: directory)
+        XCTAssertTrue(second.hasNoticeSent(file))
+        for index in 0 ... AirLocalStore.noticeBeginLimit {
+            second.markNoticeSent("file-\(index)")
+        }
+        second.flush()
+        let third = AirLocalStore(sealing: sealing)
+        third.attach(directory: directory)
+        XCTAssertFalse(third.hasNoticeSent(file), "the oldest went")
+        XCTAssertFalse(third.hasNoticeSent("file-0"))
+        XCTAssertTrue(third.hasNoticeSent("file-1"))
+        XCTAssertTrue(third.hasNoticeSent("file-\(AirLocalStore.noticeBeginLimit)"))
+    }
+
     func testRemovingAContactDropsItsRefusedMessagesAndAKeyStaysBlocked() {
         let directory = makeDirectory()
         let sealing = FixedKeySealing()

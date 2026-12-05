@@ -37,6 +37,18 @@ class AutomationCoordinator: NSObject {
             notices.beginCame(LargeFileNotices.key(group: chat.groupChatIdHex ?? "", sender: sender, noticeHash: hash),
                               atMs: LargeFileNotices.nowMs())
         }
+        // KHANDAQ (task 14, part 2): a file of ours over 200 MiB goes as v2 behind its switch, with its notice for old
+        // members, which goes once a file, also across a restart; our own copy that history sync brings is hidden too.
+        submanagerGroups?.largeFileV2Send = LargeFileRules.groupV2Send
+        submanagerGroups?.largeFileNoticeText = { name, size in
+            LargeFileNotices.noticeText(fileName: name, bytes: Int64(size))
+        }
+        submanagerGroups?.largeFileNoticeWent = { AirLocalStore.shared.hasNoticeSent($0) }
+        submanagerGroups?.largeFileNoticeSent = { chat, msgIdHex, selfKey, hash in
+            AirLocalStore.shared.markNoticeSent(msgIdHex)
+            notices.beginCame(LargeFileNotices.key(group: chat.groupChatIdHex ?? "", sender: selfKey, noticeHash: hash),
+                              atMs: LargeFileNotices.nowMs())
+        }
         submanagerGroups?.largeFileNoticeFate = { chat, sender, text, textAtMs, synced, released in
             let key = LargeFileNotices.key(group: chat.groupChatIdHex ?? "", sender: sender,
                                            noticeHash: OCTLargeFileRules.noticeHash(text: text))

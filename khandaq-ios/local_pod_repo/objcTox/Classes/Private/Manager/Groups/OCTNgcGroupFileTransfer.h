@@ -123,6 +123,23 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// asked for the whole file (sendPrivatePacketBlock). Called on the queues that send, never on the main one.
 @property (atomic, copy, nullable) void (^privateOfferSentBlock)(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex);
 
+/// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): whether a file of ours over 200 MiB goes, as v2. Off, as
+/// the app's LargeFileRules.groupV2Send, nothing over 200 MiB leaves, by a send, Send again or a member's request.
+@property (atomic, assign) BOOL v2SendOn;
+/// KHANDAQ (task 14, part 2): the words of the notice for old members of a file of ours of v2, `fileName (size): update
+/// Khandaq to get this file.` in the language of the app; its BEGIN names their hash, and no BEGIN of v2 goes without
+/// them. Called on the queues that send, so it reads nothing of the Realm.
+@property (atomic, copy, nullable) NSString *_Nullable (^largeFileNoticeTextBlock)(NSString *fileName, uint64_t fileSize);
+/// KHANDAQ (task 14, part 2): whether the notice of the file of ours `msgIdHex` went before, in this run or one before;
+/// asked on the thread that sends the file, the main one. One that went goes no more.
+@property (atomic, copy, nullable) BOOL (^largeFileNoticeWentBlock)(NSString *msgIdHex);
+/// KHANDAQ (task 14, part 2): the notice as an ordinary text of the group, right after the first BEGIN of v2 that went;
+/// YES when toxcore took it. Called on the upload queue.
+@property (atomic, copy, nullable) BOOL (^largeFileNoticeSendBlock)(uint32_t groupNumber, NSString *text);
+/// KHANDAQ (task 14, part 2): the notice of the file of ours `msgIdHex` went, with `noticeHash`, which its BEGIN names.
+/// On the main queue.
+@property (atomic, copy, nullable) void (^largeFileNoticeSentBlock)(uint32_t groupNumber, NSString *msgIdHex, NSData *noticeHash);
+
 - (instancetype)initWithSendPacketBlock:(OCTNgcGroupFileTransferSendPacketBlock)sendPacketBlock
                 incomingFilesDirectory:(NSString *(^)(uint32_t groupNumber))incomingFilesDirectoryBlock
                    incomingBeginBlock:(nullable OCTNgcGroupFileTransferIncomingBeginBlock)incomingBeginBlock

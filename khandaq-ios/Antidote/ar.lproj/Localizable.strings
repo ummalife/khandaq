@@ -1249,6 +1249,7 @@
 "air_file_retry_incoming" = "التنزيل مجددًا";
 "air_file_retry_outgoing" = "الإرسال مجددًا";
 "air_file_left_format" = "المتبقي %@";
+"air_large_file_notice_format" = "%1$@ (%2$@): حدّث Khandaq لتحصل على هذا الملف.";
 "air_long_send_title" = "إرسال إلى المجموعة؟";
 "air_long_send_about_format" = "سيستغرق الإرسال إلى المجموعة نحو %@.";
 "air_long_send_more_than_day" = "سيستغرق الإرسال إلى المجموعة أكثر من يوم.";

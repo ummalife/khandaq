@@ -30,6 +30,13 @@ final class LargeFileNotices {
         return Int64(Date().timeIntervalSince1970 * 1000)
     }
 
+    /// KHANDAQ (task 14, part 2): the words of the notice of a file of ours of v2, as every client words it in the
+    /// language of its app: "\u{2068}course.mp4\u{2069} (1.2 GB): update Khandaq to get this file.". Any thread.
+    static func noticeText(fileName: String, bytes: Int64) -> String {
+        return String(localized: "air_large_file_notice_format",
+                      NameDisplay.isolate(NameDisplay.fileName(fileName)), AirByteSize.text(bytes))
+    }
+
     /// The key of a notice: the group (its chat id), the sender's key in it, and the notice's hash.
     static func key(group: String, sender: String, noticeHash: Data) -> String {
         return group.lowercased() + "|" + sender.lowercased() + "|" + noticeHash.map { String(format: "%02x", $0) }.joined()

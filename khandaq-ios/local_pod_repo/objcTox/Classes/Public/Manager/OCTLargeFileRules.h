@@ -93,6 +93,19 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
 + (nullable NSData *)sha256OfFileAtPath:(NSString *)path NS_SWIFT_NAME(sha256(path:));
 
 /**
+ * KHANDAQ (task 14, part 2): as above, and nil once `stop` says so between two pieces: a file of ours cancelled while it
+ * is read for its hash goes to nobody.
+ */
++ (nullable NSData *)sha256OfFileAtPath:(NSString *)path stop:(nullable BOOL (^)(void))stop NS_SWIFT_NAME(sha256(path:stop:));
+
+/**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the version a group file of ours of `sizeBytes` goes in: 1 up
+ * to 200 MiB, which every member takes; 2 above it, up to the cap, only while v2 sending is on (`v2SendOn`); 0, none,
+ * for any other size (the desktop's Air::LargeFiles::sendVersionOf).
+ */
++ (uint8_t)sendVersionOfSize:(uint64_t)sizeBytes v2SendOn:(BOOL)v2SendOn NS_SWIFT_NAME(sendVersion(size:v2SendOn:));
+
+/**
  * What a BEGIN of v2 says; nil for any other packet, and for one whose size is 0 or over the cap, or whose chunk size or
  * number of chunks does not match its size.
  */

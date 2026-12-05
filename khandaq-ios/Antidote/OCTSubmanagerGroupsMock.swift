@@ -474,6 +474,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var groupFileComesByItself: ((OCTChat, String, OCTToxFileSize) -> Bool)?
     var largeFileNoticeNamed: ((OCTChat, String, Data) -> Void)?
     var largeFileNoticeFate: ((OCTChat, String, String, Int64, Bool, Bool) -> Int)?
+    var largeFileV2Send = false
+    var largeFileNoticeText: ((String, UInt64) -> String?)?
+    var largeFileNoticeWent: ((String) -> Bool)?
+    var largeFileNoticeSent: ((OCTChat, String, String, Data) -> Void)?
     /// The files of members asked for (fetchGroupFile) and stopped (stopGroupFile), in their order.
     private(set) var fetchedGroupFiles: [OCTMessageAbstract] = []
     private(set) var stoppedGroupFiles: [OCTMessageAbstract] = []

@@ -262,6 +262,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @synthesize groupFileComesByItself = _groupFileComesByItself;
 @synthesize largeFileNoticeNamed = _largeFileNoticeNamed;
 @synthesize largeFileNoticeFate = _largeFileNoticeFate;
+@synthesize largeFileV2Send = _largeFileV2Send;
+@synthesize largeFileNoticeText = _largeFileNoticeText;
+@synthesize largeFileNoticeWent = _largeFileNoticeWent;
+@synthesize largeFileNoticeSent = _largeFileNoticeSent;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -1614,7 +1618,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     uint64_t fileSize = [attributes[NSFileSize] unsignedLongLongValue];
 
-    if (fileSize < 1 || fileSize > kOCTNgcMaxFileTransferBytes) {
+    // KHANDAQ (task 14, part 2): 200 MiB while v2 sending is off, the one cap of 2 GiB while it is on.
+    if ([OCTLargeFileRules sendVersionOfSize:fileSize v2SendOn:self.largeFileV2Send] == 0) {
         if (failureBlock) {
             failureBlock([NSError errorWithDomain:kOCTNgcGroupFileTransferErrorDomain
                                              code:OCTNgcGroupFileTransferErrorFileTooLarge
@@ -7514,6 +7519,48 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     };
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members
     // its sender sends with it: the app keeps it, so that text is hidden here. On the main thread.
+    // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of ours over 200 MiB goes as v2 behind its switch,
+    // with the notice for old members the app words, sent as an ordinary text of the group right after its first BEGIN.
+    self.fileTransfer.v2SendOn = self.largeFileV2Send;
+    self.fileTransfer.largeFileNoticeTextBlock = ^NSString *(NSString *fileName, uint64_t fileSize) {
+        __strong typeof(weakSelf) self = weakSelf;
+        NSString *(^words)(NSString *, uint64_t) = self.largeFileNoticeText;
+        return words ? words(fileName, fileSize) : nil;
+    };
+    self.fileTransfer.largeFileNoticeWentBlock = ^BOOL (NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        BOOL (^went)(NSString *) = self.largeFileNoticeWent;
+        return went ? went(msgIdHex) : NO;
+    };
+    self.fileTransfer.largeFileNoticeSendBlock = ^BOOL (uint32_t groupNumber, NSString *text) {
+        __strong typeof(weakSelf) self = weakSelf;
+        if (! self || text.length == 0) {
+            return NO;
+        }
+        __block BOOL sent = NO;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            uint32_t messageId = 0;
+            sent = [tox groupSendMessage:text
+                                    type:OCTToxMessageTypeNormal
+                             groupNumber:groupNumber
+                               messageId:&messageId
+                                   error:nil];
+        }];
+        return sent;
+    };
+    self.fileTransfer.largeFileNoticeSentBlock = ^(uint32_t groupNumber, NSString *msgIdHex, NSData *noticeHash) {
+        __strong typeof(weakSelf) self = weakSelf;
+        void (^told)(OCTChat *, NSString *, NSString *, NSData *) = self.largeFileNoticeSent;
+        OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+        if (! told || ! chat) {
+            return;
+        }
+        __block NSString *selfKeyHex = nil;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            selfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+        }];
+        told(chat, msgIdHex, selfKeyHex.uppercaseString ?: @"", noticeHash);
+    };
     self.fileTransfer.noticeNamedBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSData *noticeHash) {
         __strong typeof(weakSelf) self = weakSelf;
         void (^named)(OCTChat *, NSString *, NSData *) = self.largeFileNoticeNamed;
@@ -9144,6 +9191,12 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             completion(members, relayed);
         });
     });
+}
+
+- (void)setLargeFileV2Send:(BOOL)largeFileV2Send
+{
+    _largeFileV2Send = largeFileV2Send;
+    self.fileTransfer.v2SendOn = largeFileV2Send;
 }
 
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error

@@ -151,6 +151,22 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
 
 + (nullable NSData *)sha256OfFileAtPath:(NSString *)path
 {
+    return [self sha256OfFileAtPath:path stop:nil];
+}
+
++ (uint8_t)sendVersionOfSize:(uint64_t)sizeBytes v2SendOn:(BOOL)v2SendOn
+{
+    if (sizeBytes == 0 || sizeBytes > kOCTLargeFileCapBytes) {
+        return 0;
+    }
+    if (sizeBytes <= kOCTLargeFileV1GroupCapBytes) {
+        return kOCTLargeFileVersionV1;
+    }
+    return v2SendOn ? kOCTLargeFileVersionV2 : 0;
+}
+
++ (nullable NSData *)sha256OfFileAtPath:(NSString *)path stop:(nullable BOOL (^)(void))stop
+{
     NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
     if (! handle) {
         return nil;
@@ -167,6 +183,10 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
             }
             if (piece.length == 0) {
                 break;
+            }
+            if (stop && stop()) {
+                [handle closeFile];
+                return nil;
             }
             CC_SHA256_Update(&context, piece.bytes, (CC_LONG)piece.length);
         }

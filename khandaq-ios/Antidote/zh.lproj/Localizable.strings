@@ -1249,6 +1249,7 @@
 "air_file_retry_incoming" = "重新下载";
 "air_file_retry_outgoing" = "重新发送";
 "air_file_left_format" = "剩余 %@";
+"air_large_file_notice_format" = "%1$@（%2$@）：请更新 Khandaq 以接收此文件。";
 "air_long_send_title" = "发送到群组？";
 "air_long_send_about_format" = "发送到群组大约需要 %@。";
 "air_long_send_more_than_day" = "发送到群组需要超过一天。";

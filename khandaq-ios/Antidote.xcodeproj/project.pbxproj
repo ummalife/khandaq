@@ -114,6 +114,7 @@
 		B2PINSTT0000000000000001 /* ChatPinStoreTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */; };
 		KHLOCTEST000000000000001 /* LocalizationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000002 /* LocalizationTest.swift */; };
 		KHLOCTEST000000000000003 /* MessageForwarderTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000004 /* MessageForwarderTest.swift */; };
+		KHGROUPFILEV2SEND0T1B001 /* GroupFileV2SendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHGROUPFILEV2SEND0T1B002 /* GroupFileV2SendTests.swift */; };
 		KHAIRLONGSEND00000T1B001 /* AirLongSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */; };
 		KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */; };
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
@@ -816,6 +817,7 @@
 		B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPinStoreTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000002 /* LocalizationTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalizationTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000004 /* MessageForwarderTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MessageForwarderTest.swift; sourceTree = "<group>"; };
+		KHGROUPFILEV2SEND0T1B002 /* GroupFileV2SendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileV2SendTests.swift; sourceTree = "<group>"; };
 		KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLongSendTests.swift; sourceTree = "<group>"; };
 		KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTransferLineTests.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
@@ -1493,6 +1495,7 @@
 				B0C0FFEE0640000000000005 /* PushPreviewTests.swift */,
 				KHLOCTEST000000000000002 /* LocalizationTest.swift */,
 				KHLOCTEST000000000000004 /* MessageForwarderTest.swift */,
+				KHGROUPFILEV2SEND0T1B002 /* GroupFileV2SendTests.swift */,
 				KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */,
 				KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */,
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
@@ -3125,6 +3128,7 @@
 				B0C0FFEE0640000000000006 /* PushPreviewTests.swift in Sources */,
 				KHLOCTEST000000000000001 /* LocalizationTest.swift in Sources */,
 				KHLOCTEST000000000000003 /* MessageForwarderTest.swift in Sources */,
+				KHGROUPFILEV2SEND0T1B001 /* GroupFileV2SendTests.swift in Sources */,
 				KHAIRLONGSEND00000T1B001 /* AirLongSendTests.swift in Sources */,
 				KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */,
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,

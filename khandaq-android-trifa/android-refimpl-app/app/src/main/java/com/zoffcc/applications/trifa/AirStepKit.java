@@ -10,6 +10,7 @@ import android.content.res.Resources;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -316,12 +317,13 @@ final class AirStepKit
         @Nullable
         private CharSequence waiting;
         private boolean busy;
+        @Nullable
+        private CharSequence busyWords;
 
         MainBar(final Activity activity, final CharSequence label, final Runnable onTap)
         {
+            this(AirScreenKit.button(activity, label, true), AirScreenKit.note(activity, ""), label);
             final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
-            this.label = label;
-            button = AirScreenKit.button(activity, label, true);
             button.setMaxLines(2);
             button.setOnClickListener(v -> {
                 if (!busy)
@@ -329,7 +331,6 @@ final class AirStepKit
                     onTap.run();
                 }
             });
-            why = AirScreenKit.note(activity, "");
             why.setGravity(Gravity.CENTER_HORIZONTAL);
             bottom.addView(button, AirScreenKit.matchWidth());
             final LinearLayout.LayoutParams whyParams = AirScreenKit.matchWidth();
@@ -351,6 +352,14 @@ final class AirStepKit
                 }
             });
             setWaiting(null);
+        }
+
+        /** The bar of these views as they are, laid out on no page: the tests drive it alone. */
+        MainBar(final TextView button, final TextView why, final CharSequence label)
+        {
+            this.button = button;
+            this.why = why;
+            this.label = label;
         }
 
         void setLabel(final CharSequence text)
@@ -378,13 +387,19 @@ final class AirStepKit
             AirUi.sayOnLine(why, text, true);
         }
 
-        /** Words such as "Creating the profile" in place of the label, or null to give the label back. */
+        /**
+         * Words such as "Creating the profile" in place of the label, or null to give the label back. TalkBack hears
+         * the words as they come or change, once: the same words again, as a profile that opens after its password
+         * was checked under them, are not said twice.
+         */
         void setBusy(@Nullable final CharSequence words)
         {
+            final boolean said = busy && TextUtils.equals(busyWords, words);
             busy = words != null;
+            busyWords = words;
             button.setText(busy ? words : label);
             button.setEnabled(!busy && waiting == null);
-            if (busy)
+            if (busy && !said)
             {
                 button.announceForAccessibility(words);
             }

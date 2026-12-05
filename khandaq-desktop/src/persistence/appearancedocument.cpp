@@ -45,6 +45,13 @@ const QLatin1String themeKey{"theme"};
 const QLatin1String blackKey{"black"};
 const QLatin1String customKey{"custom"};
 const QLatin1String baseKey{"base"};
+/**
+ * Every key of the document this version reads: Restore leaves only the others (design/DESIGN.md,
+ * "Themes on the clients").
+ */
+const char* const knownKeys[] = {"format", "version",    "mode",  "theme",   "black",
+                                 "custom", "background", "chats", "density", "type"};
+const QLatin1String customTheme{"custom"};
 /** The colours a person may set in "Your colours" (design/DESIGN.md, "Themes on tokens"). */
 const char* const customSeeds[] = {"accent", "bubble-own", "bubble-other", "ground"};
 
@@ -279,4 +286,47 @@ AppearanceDocument::Theme AppearanceDocument::theme(bool systemDark) const
         }
     }
     return out;
+}
+
+QString AppearanceDocument::themeChoice() const
+{
+    const QJsonValue stored = object.value(themeKey);
+    return stored.toString() == customTheme ? QString(customTheme) : authoredOrAir(stored);
+}
+
+void AppearanceDocument::setTheme(const QString& theme)
+{
+    const QString chosen =
+        theme == customTheme ? QString(customTheme) : authoredOrAir(QJsonValue(theme));
+    if (!object.contains(themeKey) || themeChoice() != chosen) {
+        object.insert(themeKey, chosen);
+    }
+}
+
+bool AppearanceDocument::black() const
+{
+    const QJsonValue stored = object.value(blackKey);
+    return stored.isBool() && stored.toBool();
+}
+
+void AppearanceDocument::setBlack(bool black)
+{
+    if (!object.contains(blackKey) || this->black() != black) {
+        object.insert(blackKey, black);
+    }
+}
+
+AppearanceDocument AppearanceDocument::restored() const
+{
+    AppearanceDocument fresh;
+    for (auto stored = object.constBegin(); stored != object.constEnd(); ++stored) {
+        bool known = false;
+        for (const char* const key : knownKeys) {
+            known = known || stored.key() == QLatin1String(key);
+        }
+        if (!known) {
+            fresh.object.insert(stored.key(), stored.value());
+        }
+    }
+    return fresh;
 }

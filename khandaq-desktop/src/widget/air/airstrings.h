@@ -31,6 +31,7 @@
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airstart.h"
 #include "src/persistence/profilefile.h"
+#include "src/widget/air/airtokens.h"
 
 #include <QDate>
 #include <QDateTime>
@@ -899,6 +900,13 @@ enum class Text
     SettingsFaq,
     SettingsAbout,
     SettingsTheme,
+    /** KHANDAQ (task 16, stage 2b, part 2): Match system, Light and Dark, named Mode now. */
+    SettingsMode,
+    /** A theme card for a screen reader: "Theme: %1". */
+    SettingsThemeCard,
+    SettingsBlackBackground,
+    /** The bar of a theme previewed: puts it on. */
+    SettingsApply,
     SettingsLanguage,
     SettingsLanguageSystem,
     SettingsList,
@@ -1083,6 +1091,11 @@ enum class Text
     SettingsRestoreMessage,
     SettingsRestoreAction,
     SettingsRestored,
+    /** KHANDAQ (task 16, stage 2b, part 2): Restore default appearance and its question. */
+    SettingsRestoreAppearance,
+    SettingsRestoreAppearanceTitle,
+    SettingsRestoreAppearanceMessage,
+    SettingsRestoreAppearanceAction,
     SettingsAutorun,
     SettingsTray,
     SettingsTrayIcon,
@@ -1278,6 +1291,13 @@ enum class Text
 constexpr char context[] = "Air";
 
 QString text(Text id);
+/**
+ * KHANDAQ (task 16, stage 2b, part 2): the name of an authored theme in the language of locale, or
+ * of the app (tokens.json `themes.<id>.names`, written into airtokens.h); in English for a
+ * language without names of its own.
+ */
+QString themeName(AirTokens::Theme theme);
+QString themeName(AirTokens::Theme theme, const QLocale& locale);
 /**
  * A text with a number in it (%n), in the plural form the language gives that number, and the
  * number in the digits of the app's language.

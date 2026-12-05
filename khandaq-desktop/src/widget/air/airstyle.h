@@ -79,6 +79,19 @@ public:
     void setPalette(AirTokens::Theme theme, bool black);
     AirTokens::Theme paletteTheme() const;
     bool paletteBlack() const;
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): an authored theme by its id in tokens.json; Air for
+     * any other.
+     */
+    static AirTokens::Theme themeOf(const QString& id);
+    /**
+     * A preview of a theme in Settings > Appearance (design/DESIGN.md, "Themes on the clients"):
+     * the window is drawn in it, on the side and with the black the profile has, until
+     * endPreview(); nothing is written. The theme of the profile comes back with endPreview().
+     */
+    void preview(AirTokens::Theme theme);
+    void endPreview(bool animate = true);
+    bool isPreviewing() const;
     /** A colour of an authored theme: its light side, or its dark side, black when asked. */
     static QColor paletteColor(AirTokens::Theme theme, bool dark, bool black,
                                AirTokens::Color role);
@@ -171,16 +184,24 @@ private:
     AirStyle();
     void apply(bool animate);
     void applyApplicationPalette();
+    /** The palette the old screens read (Style), from the palette in force. */
+    void applyOldScreens();
     void crossFade(const QPixmap& before);
     void pollSystem();
 
     bool dark = false;
     AirTokens::Theme theme = AirTokens::Theme::Air;
     bool blackSide = false;
+    /** The theme previewed in Settings > Appearance, drawn while previewing is true. */
+    bool previewing = false;
+    AirTokens::Theme previewed = AirTokens::Theme::Air;
     bool reduced = false;
     bool applied = false;
-    Settings* settings = nullptr;
-    Style* style = nullptr;
+    /** The settings followed: the window of a session, or a test's own, which may go first. */
+    QPointer<Settings> settings;
+    QPointer<Style> style;
+    /** What tells AirStyle of a new mode, theme or black in the settings followed. */
+    QVector<QMetaObject::Connection> following;
     QPointer<QWidget> window;
     WindowTicker* poll = nullptr;
     mutable QHash<QString, QPixmap> iconCache;

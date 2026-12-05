@@ -164,8 +164,43 @@ void AirStyle::setPalette(AirTokens::Theme theme_, bool black)
     iconCache.clear();
     if (applied) {
         applyApplicationPalette();
+        applyOldScreens();
     }
     emit changed();
+}
+
+AirTokens::Theme AirStyle::themeOf(const QString& id)
+{
+    for (int index = 0; index < AirTokens::themeCount; ++index) {
+        if (id == QLatin1String(AirTokens::themeIds[index])) {
+            return static_cast<AirTokens::Theme>(index);
+        }
+    }
+    return AirTokens::Theme::Air;
+}
+
+void AirStyle::preview(AirTokens::Theme theme_)
+{
+    if (previewing && previewed == theme_) {
+        return;
+    }
+    previewing = true;
+    previewed = theme_;
+    apply(true);
+}
+
+void AirStyle::endPreview(bool animate)
+{
+    if (!previewing) {
+        return;
+    }
+    previewing = false;
+    apply(animate);
+}
+
+bool AirStyle::isPreviewing() const
+{
+    return previewing;
 }
 
 AirTokens::Theme AirStyle::paletteTheme() const
@@ -401,8 +436,16 @@ void AirStyle::follow(Settings& settings_, Style& style_, QWidget* window_)
     if (poll == nullptr) {
         poll = new WindowTicker(systemPollInterval, hiddenPollInterval, this);
         connect(poll, &WindowTicker::tick, this, &AirStyle::pollSystem);
-        connect(settings, &Settings::themeModeChanged, this, [this] { apply(true); });
     }
+    // One set of settings at a time: the app has one; a test may follow its own after another's.
+    for (const QMetaObject::Connection& connection : following) {
+        disconnect(connection);
+    }
+    following = {
+        connect(settings, &Settings::themeModeChanged, this, [this] { apply(true); }),
+        // KHANDAQ (task 16, stage 2b, part 2): the theme and black of the profile, as the mode.
+        connect(settings, &Settings::appearancePaletteChanged, this, [this] { apply(true); }),
+    };
     poll->follow(window);
     apply(false);
 }
@@ -432,7 +475,11 @@ void AirStyle::apply(bool animate)
     reduced = SystemAppearance::prefersReducedMotion();
 
     const bool nextDark = Style::isDarkTheme(*settings);
-    if (applied && nextDark == dark) {
+    // The palette of the profile, or the one previewed in Settings > Appearance.
+    const AirTokens::Theme nextTheme =
+        previewing ? previewed : themeOf(settings->getAppearanceBase());
+    const bool nextBlack = settings->getBlackBackground();
+    if (applied && nextDark == dark && nextTheme == theme && nextBlack == blackSide) {
         return;
     }
 
@@ -442,17 +489,27 @@ void AirStyle::apply(bool animate)
     }
 
     dark = nextDark;
+    theme = nextTheme;
+    blackSide = nextBlack;
     applied = true;
     iconCache.clear();
     applyApplicationPalette();
-    // The older screens read palette.ini of the theme folder that matches dark.
-    style->setThemeColor(*settings, settings->getThemeColor());
-    style->applyTheme();
+    applyOldScreens();
     emit changed();
 
     if (!before.isNull()) {
         crossFade(before);
     }
+}
+
+void AirStyle::applyOldScreens()
+{
+    if (settings == nullptr || style == nullptr) {
+        return;
+    }
+    // The older screens take their colours from the palette in force (Style::initPalette).
+    style->setThemeColor(*settings, settings->getThemeColor());
+    style->applyTheme();
 }
 
 void AirStyle::applyApplicationPalette()

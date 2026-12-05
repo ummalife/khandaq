@@ -247,6 +247,8 @@ signals:
     void groupchatPositionChanged(bool enabled);
     /** KHANDAQ (task 16, stage 4): the message size, Heavier or the line spacing changed. */
     void messageTextChanged();
+    /** KHANDAQ (task 16, stage 2b, part 2): the theme or black of the profile changed. */
+    void appearancePaletteChanged();
     void stylePreferenceChanged(StyleType type);
     void timestampFormatChanged(const QString& format);
     void dateFormatChanged(const QString& format);
@@ -585,6 +587,24 @@ public:
      */
     AppearanceDocument::Text getMessageText() const;
     void setMessageText(const AppearanceDocument::Text& text);
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the theme of the open profile, `theme` of its
+     * appearance document (design/DESIGN.md, "Themes on the clients"): an authored theme or
+     * "custom"; before a profile opens, Air.
+     */
+    QString getAppearanceTheme() const;
+    void setAppearanceTheme(const QString& theme);
+    /** The authored theme drawn: the theme, or the base of the person's colours. */
+    QString getAppearanceBase() const;
+    /** Black background in the dark theme, `black` of the document. */
+    bool getBlackBackground() const;
+    void setBlackBackground(bool black);
+    /**
+     * Restore default appearance: the document becomes a new profile's, with the keys a newer
+     * version wrote kept; the mode follows the system, the chat list is compact. The interface
+     * size stays: it is the computer's.
+     */
+    void restoreDefaultAppearance();
 
     const QString& getTimestampFormat() const;
     void setTimestampFormat(const QString& format);
@@ -737,6 +757,9 @@ private:
         ThemeMode mode;
         AppearanceDocument::Text text;
         bool compact;
+        /** The authored theme drawn and black (task 16, stage 2b, part 2). */
+        QString base;
+        bool black;
     };
     AppearanceInForce appearanceInForce() const;
     void announceAppearance(const AppearanceInForce& before);

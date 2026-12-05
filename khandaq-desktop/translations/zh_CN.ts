@@ -3655,8 +3655,28 @@
     </message>
     <message>
         <source>Theme</source>
-        <comment>Settings, Appearance: row of Match system, Light and Dark</comment>
+        <comment>Settings, Appearance: the heading of the theme cards</comment>
         <translation>主题</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <comment>Settings, Appearance: row of Match system, Light and Dark</comment>
+        <translation>模式</translation>
+    </message>
+    <message>
+        <source>Theme: %1</source>
+        <comment>Settings, Appearance: a theme card for a screen reader; %1 is the name of the theme</comment>
+        <translation>主题：%1</translation>
+    </message>
+    <message>
+        <source>Black background in the dark theme</source>
+        <comment>Settings, Appearance: switch under the theme cards</comment>
+        <translation>深色主题使用纯黑背景</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <comment>Settings, Appearance: the bar of a theme previewed, puts it on</comment>
+        <translation>应用</translation>
     </message>
     <message>
         <source>Language</source>
@@ -4417,6 +4437,26 @@
         <source>Network settings restored</source>
         <comment>Settings, Network: toast</comment>
         <translation>网络设置已恢复</translation>
+    </message>
+    <message>
+        <source>Restore default appearance</source>
+        <comment>Settings, Appearance: button in the danger style</comment>
+        <translation>恢复默认外观</translation>
+    </message>
+    <message>
+        <source>Restore default appearance?</source>
+        <comment>Settings, Appearance: question</comment>
+        <translation>恢复默认外观？</translation>
+    </message>
+    <message>
+        <source>The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</source>
+        <comment>Settings, Appearance: consequence of restoring</comment>
+        <translation>主题、你的颜色、聊天背景和文字设置将恢复为 Khandaq 最初的样子。</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Appearance: the verb of the restore question</comment>
+        <translation>恢复</translation>
     </message>
     <message>
         <source>Open Khandaq when you log in to the computer</source>

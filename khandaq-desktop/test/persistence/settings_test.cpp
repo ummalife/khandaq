@@ -22,6 +22,8 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/settingsserializer.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtokens.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
@@ -92,6 +94,9 @@ private slots:
     void theFacesPerScriptBelongToTheProfile();
     void theInterfaceSizeStaysWithTheComputer();
     void blockScreenshotsIsOffAndKeptWithEachProfile();
+    void eachProfileKeepsAThemeOfItsOwn();
+    void restoreDefaultAppearanceIsWhatANewProfileHas();
+    void theOldScreensTakeThePaletteInForce();
 
 private:
     QString iniPath() const;
@@ -764,6 +769,135 @@ void TestSettings::theInterfaceSizeStaysWithTheComputer()
 
 /** KHANDAQ (task 18, D11; docs/DESIGN-spaces.md F17): Block screenshots is off until turned on, and each profile
  * keeps its own. */
+/**
+ * KHANDAQ (task 16, stage 2b, part 2): the theme and black belong to the profile, as the mode
+ * (design/DESIGN.md, "Themes on the clients"); a choice that reads as before tells nobody.
+ */
+void TestSettings::eachProfileKeepsAThemeOfItsOwn()
+{
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("first"), true));
+        QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("air"));
+        QVERIFY(!settings.getBlackBackground());
+        QSignalSpy palette(&settings, &Settings::appearancePaletteChanged);
+        settings.setAppearanceTheme(QStringLiteral("sand"));
+        QCOMPARE(palette.count(), 1);
+        settings.setAppearanceTheme(QStringLiteral("sand"));
+        QCOMPARE(palette.count(), 1);
+        settings.setBlackBackground(true);
+        QCOMPARE(palette.count(), 2);
+        QCOMPARE(settings.getAppearanceBase(), QStringLiteral("sand"));
+        QVERIFY(saveProfile(settings, QStringLiteral("first")));
+
+        QVERIFY(openProfile(settings, QStringLiteral("second"), true));
+        QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("air"));
+        QVERIFY(!settings.getBlackBackground());
+        settings.setAppearanceTheme(QStringLiteral("ink"));
+        QVERIFY(saveProfile(settings, QStringLiteral("second")));
+    }
+    const QJsonObject first = storedAppearance(QStringLiteral("first"));
+    QCOMPARE(first.value(QStringLiteral("theme")).toString(), QStringLiteral("sand"));
+    QCOMPARE(first.value(QStringLiteral("black")), QJsonValue(true));
+    const QJsonObject second = storedAppearance(QStringLiteral("second"));
+    QCOMPARE(second.value(QStringLiteral("theme")).toString(), QStringLiteral("ink"));
+    QVERIFY(!second.contains(QStringLiteral("black")));
+
+    // The next start.
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("first"), false));
+    QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("sand"));
+    QVERIFY(settings.getBlackBackground());
+    QVERIFY(openProfile(settings, QStringLiteral("second"), false));
+    QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("ink"));
+    QVERIFY(!settings.getBlackBackground());
+}
+
+/**
+ * Restore default appearance: the document of a new profile, the keys a newer version wrote kept;
+ * each part of the window that changed is told once.
+ */
+void TestSettings::restoreDefaultAppearanceIsWhatANewProfileHas()
+{
+    writePersonal(QStringLiteral("kept"), QStringLiteral("Appearance"), QStringLiteral("document"),
+                  QStringLiteral("{\"format\": \"khandaq-appearance\", \"version\": 1, "
+                                 "\"mode\": \"dark\", \"theme\": \"rose\", \"black\": true, "
+                                 "\"custom\": {\"base\": \"ink\"}, \"density\": \"regular\", "
+                                 "\"type\": {\"message\": 1.5, \"weight\": \"heavier\"}, "
+                                 "\"chats\": {\"0A1B\": {\"kind\": \"solid\"}}, "
+                                 "\"sound\": {\"set\": \"drops\"}}"));
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("kept"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
+    QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("rose"));
+    QVERIFY(settings.getBlackBackground());
+    QVERIFY(!settings.getCompactLayout());
+    QCOMPARE(settings.getMessageText().messageSize, 1.5);
+    QSignalSpy palette(&settings, &Settings::appearancePaletteChanged);
+    QSignalSpy mode(&settings, &Settings::themeModeChanged);
+    QSignalSpy text(&settings, &Settings::messageTextChanged);
+    QSignalSpy list(&settings, &Settings::compactLayoutChanged);
+    settings.restoreDefaultAppearance();
+    QCOMPARE(palette.count(), 1);
+    QCOMPARE(mode.count(), 1);
+    QCOMPARE(text.count(), 1);
+    QCOMPARE(list.count(), 1);
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+    QCOMPARE(settings.getAppearanceTheme(), QStringLiteral("air"));
+    QVERIFY(!settings.getBlackBackground());
+    QVERIFY(settings.getCompactLayout());
+    QVERIFY(settings.getMessageText() == AppearanceDocument::Text());
+    // Again: nothing changes, nobody is told.
+    settings.restoreDefaultAppearance();
+    QCOMPARE(palette.count() + mode.count() + text.count() + list.count(), 4);
+    QVERIFY(saveProfile(settings, QStringLiteral("kept")));
+    const QJsonObject stored = storedAppearance(QStringLiteral("kept"));
+    for (const char* const gone : {"theme", "black", "custom", "type", "chats", "background"}) {
+        QVERIFY2(!stored.contains(QLatin1String(gone)), gone);
+    }
+    QCOMPARE(stored.value(QStringLiteral("mode")).toString(), QStringLiteral("system"));
+    QCOMPARE(stored.value(QStringLiteral("density")).toString(), QStringLiteral("compact"));
+    const QJsonObject sound = stored.value(QStringLiteral("sound")).toObject();
+    QCOMPARE(sound.value(QStringLiteral("set")).toString(), QStringLiteral("drops"));
+
+    // A profile made now holds the same, the key of a newer version aside.
+    QVERIFY(openProfile(settings, QStringLiteral("new"), true));
+    QVERIFY(saveProfile(settings, QStringLiteral("new")));
+    QJsonObject made = storedAppearance(QStringLiteral("new"));
+    made.insert(QStringLiteral("sound"), stored.value(QStringLiteral("sound")));
+    QCOMPARE(stored, made);
+}
+
+/**
+ * The screens before Air (Style, palette.ini) take their colours from the palette in force, so a
+ * theme reaches them too.
+ */
+void TestSettings::theOldScreensTakeThePaletteInForce()
+{
+    using Palette = Style::ColorPalette;
+    using AirTokens::Color;
+    Settings settings(messages);
+    AirStyle& air = AirStyle::instance();
+    const std::pair<Palette, Color> pairs[] = {
+        {Palette::TransferGood, Color::Live},     {Palette::MainText, Color::Ink},
+        {Palette::GroundBase, Color::Surface},    {Palette::GroundExtra, Color::Ink3},
+        {Palette::ThemeLight, Color::Selected},   {Palette::ThemeMedium, Color::Sunken},
+        {Palette::SelectText, Color::Selected},   {Palette::TransferMiddle, Color::LineStrong}};
+    for (const AirTokens::Theme theme : {AirTokens::Theme::Rose, AirTokens::Theme::Air}) {
+        air.setPalette(theme, false);
+        Style style;
+        style.setThemeColor(settings, 0);
+        for (const auto& pair : pairs) {
+            QCOMPARE(style.getColor(pair.first).name(), air.color(pair.second).name());
+        }
+    }
+    // Rose is not Air there: the text and the selection of the old screens moved with it.
+    for (const Color role : {Color::Ink, Color::Selected, Color::Sunken}) {
+        QVERIFY(AirStyle::paletteColor(AirTokens::Theme::Rose, false, false, role)
+                != AirStyle::paletteColor(AirTokens::Theme::Air, false, false, role));
+    }
+}
+
 void TestSettings::blockScreenshotsIsOffAndKeptWithEachProfile()
 {
     Settings settings(messages);

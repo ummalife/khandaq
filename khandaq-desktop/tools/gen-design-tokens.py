@@ -252,6 +252,20 @@ def header_text(tokens, icons, faces, optional):
     lines += [f"    {pascal(theme)}," for theme, _ in palettes]
     lines += ["};", "", f"constexpr int themeCount = {len(palettes)};", "constexpr const char* themeIds[themeCount] = {"]
     lines += [f'    "{theme}",' for theme, _ in palettes]
+    lines += ["};", ""]
+    # The names of the themes in the languages of the app (task 16, stage 2b, part 2), as Settings > Appearance
+    # shows them under the cards; UTF-8.
+    languages = list(tokens["themes"]["air"]["names"])
+    lines += [f"constexpr int themeNameLanguageCount = {len(languages)};",
+              "constexpr const char* themeNameLanguages[themeNameLanguageCount] = {"]
+    lines += [f'    "{language}",' for language in languages]
+    lines += ["};", "", "constexpr const char* themeNames[themeCount][themeNameLanguageCount] = {"]
+    for theme, _ in palettes:
+        names_of = tokens["themes"][theme]["names"]
+        if list(names_of) != languages:
+            raise TokenError(f"theme {theme} names other languages than {languages}")
+        cells = ", ".join(json.dumps(names_of[language], ensure_ascii=False) for language in languages)
+        lines.append(f"    {{{cells}}}, // {theme}")
     lines += ["};", "", "enum class Side : int", "{"]
     lines += [f"    {pascal(side)}," for side in sides]
     lines += ["};", "", f"constexpr int sideCount = {len(sides)};", "constexpr const char* sideIds[sideCount] = {"]
@@ -266,6 +280,17 @@ def header_text(tokens, icons, faces, optional):
             lines += [f"            {argb(palette[name])}, // {name}" for name in names]
             lines.append("        },")
         lines.append("    },")
+    lines += ["};", ""]
+
+    # The colours of the screens before Air (Style, palette.ini), by the token each one takes: they follow the
+    # palette in force (task 16, stage 2b, part 2).
+    lines += ["struct LegacyColor", "{", "    const char* name;", "    Color color;", "};", "",
+              f"constexpr int legacyColorCount = {len(LEGACY_PALETTE)};",
+              "constexpr LegacyColor legacyColors[legacyColorCount] = {"]
+    for key, token in LEGACY_PALETTE:
+        if token not in colors:
+            raise TokenError(f"legacy palette key {key} names an unknown token {token}")
+        lines.append(f'    {{"{key}", Color::{pascal(token)}}},')
     lines += ["};", ""]
 
     tones = sorted(name for name in names if name.startswith("tone-"))

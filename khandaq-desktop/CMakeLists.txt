@@ -683,6 +683,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airstyle.h
   src/widget/air/airtextpreview.cpp
   src/widget/air/airtextpreview.h
+  src/widget/air/airthemecards.cpp
+  src/widget/air/airthemecards.h
   src/widget/air/airtokens.h
   src/widget/air/airtray.cpp
   src/widget/air/airtray.h

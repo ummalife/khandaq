@@ -125,6 +125,26 @@ public:
      * sides.
      */
     Theme theme(bool systemDark) const;
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the theme chosen, as stored: an authored theme
+     * (AirTokens::themeIds) or "custom"; Air for anything else.
+     */
+    QString themeChoice() const;
+    /**
+     * Writes an authored theme, or "custom", when it reads differently from what is stored; any
+     * other name is Air. `custom` stays as it was, so "Your colours" finds the colours again.
+     */
+    void setTheme(const QString& theme);
+    /** Black background in the dark theme: only a stored true turns it on. */
+    bool black() const;
+    void setBlack(bool black);
+    /**
+     * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document, as
+     * a new profile starts with, holding every key at the top of this one that this version does
+     * not know, as it was. What this version knows (the mode, the theme, black, the colours, the
+     * backgrounds, the density and the type) is gone.
+     */
+    AppearanceDocument restored() const;
 
 private:
     QJsonObject object;

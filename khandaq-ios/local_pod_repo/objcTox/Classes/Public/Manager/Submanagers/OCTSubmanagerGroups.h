@@ -318,11 +318,34 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                                                        BOOL released);
 
 /**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of ours over 200 MiB goes as v2 while
+ * largeFileV2Send is on (the app's LargeFileRules.groupV2Send); off, nothing over 200 MiB leaves. largeFileNoticeText
+ * words its notice for old members in the language of the app, on any thread; largeFileNoticeWent says, on the main
+ * thread, whether the notice of the file `msgIdHex` went before; largeFileNoticeSent hears, on the main thread, that it
+ * went now, with our key in the group in upper case and its hash, which the file's BEGIN names.
+ */
+@property (nonatomic, assign) BOOL largeFileV2Send;
+@property (nonatomic, copy, nullable) NSString *_Nullable (^largeFileNoticeText)(NSString *_Nonnull fileName,
+                                                                                 uint64_t fileSize);
+@property (nonatomic, copy, nullable) BOOL (^largeFileNoticeWent)(NSString *_Nonnull msgIdHex);
+@property (nonatomic, copy, nullable) void (^largeFileNoticeSent)(OCTChat *_Nonnull chat,
+                                                                  NSString *_Nonnull msgIdHex,
+                                                                  NSString *_Nonnull selfPublicKeyHex,
+                                                                  NSData *_Nonnull noticeHash);
+
+/**
  * KHANDAQ (inbox #106, task 14): Accept on a file of a member that waits for a tap, or Download again on one that
  * stopped, was declined or was cancelled here: the group is asked for it again (the whole file while nothing of it is
  * here), and it comes into its row while its sender keeps it.
  */
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
+
+/**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): whether the file of a member a tap asked for (Accept,
+ * Download again) was given up in this run with nothing of it here: its sender did not send it. Until it is asked
+ * for again. Main thread.
+ */
+- (BOOL)groupFileWasNotSentAgain:(OCTMessageAbstract *)message;
 
 /**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the pace a file of ours goes at in `chat`, for the question

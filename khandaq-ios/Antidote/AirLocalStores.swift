@@ -307,6 +307,8 @@ final class AirLocalStore {
         var mutesConverted: Bool?
         /// KHANDAQ (task 14, part 2): the BEGINs of v2 that named a notice for old members, hashed, oldest first.
         var noticeBegins: [String]?
+        /// KHANDAQ (task 14, part 2): the files of ours of v2 whose notice went, by id, hashed, oldest first.
+        var noticesSent: [String]?
     }
 
     private var contacts: [String: Contact] = [:]
@@ -317,6 +319,9 @@ final class AirLocalStore {
     /// too.
     static let noticeBeginLimit = 512
     private var noticeBegins: [String] = []
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the files of ours of v2 whose notice for old members
+    /// went, by their id, hashed, the newest noticeBeginLimit: Send again after a restart sends no second one.
+    private var noticesSent: [String] = []
     private var community = CommunityMarks()
     private var secrets = Secrets()
     private var keyId: String?
@@ -351,6 +356,7 @@ final class AirLocalStore {
         chats = [:]
         mutesConverted = false
         noticeBegins = []
+        noticesSent = []
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -371,6 +377,7 @@ final class AirLocalStore {
         chats = [:]
         mutesConverted = false
         noticeBegins = []
+        noticesSent = []
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -420,6 +427,23 @@ final class AirLocalStore {
         noticeBegins.append(hashed)
         if noticeBegins.count > AirLocalStore.noticeBeginLimit {
             noticeBegins.removeFirst(noticeBegins.count - AirLocalStore.noticeBeginLimit)
+        }
+        save()
+    }
+
+    /// Whether the notice of the file of ours `msgIdHex` went, in this run or one before.
+    func hasNoticeSent(_ msgIdHex: String) -> Bool {
+        return noticesSent.contains(AirLocalStore.hashedKey(msgIdHex.lowercased()))
+    }
+
+    func markNoticeSent(_ msgIdHex: String) {
+        let hashed = AirLocalStore.hashedKey(msgIdHex.lowercased())
+        guard !noticesSent.contains(hashed) else {
+            return
+        }
+        noticesSent.append(hashed)
+        if noticesSent.count > AirLocalStore.noticeBeginLimit {
+            noticesSent.removeFirst(noticesSent.count - AirLocalStore.noticeBeginLimit)
         }
         save()
     }
@@ -929,6 +953,7 @@ final class AirLocalStore {
         chats = file.chats ?? [:]
         mutesConverted = file.mutesConverted ?? false
         noticeBegins = Array((file.noticeBegins ?? []).suffix(AirLocalStore.noticeBeginLimit))
+        noticesSent = Array((file.noticesSent ?? []).suffix(AirLocalStore.noticeBeginLimit))
         community = file.community ?? CommunityMarks()
         keyId = file.keyId
         guard let sealed = file.sealed else {
@@ -980,7 +1005,8 @@ final class AirLocalStore {
                                 community: community.isEmpty ? nil : community,
                                 chats: chats.isEmpty ? nil : chats,
                                 mutesConverted: mutesConverted ? true : nil,
-                                noticeBegins: noticeBegins.isEmpty ? nil : noticeBegins)
+                                noticeBegins: noticeBegins.isEmpty ? nil : noticeBegins,
+                                noticesSent: noticesSent.isEmpty ? nil : noticesSent)
         let secretsSnapshot = secrets
         let keep = unreadableSealed
         let sealing = self.sealing

@@ -328,6 +328,61 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertEqual(indexCount, 6)
     }
 
+    // MARK: - A file a tap asked for that came to nothing (KHANDAQ task 14, part 2, docs/LARGE-FILES.md section 10)
+
+    /// A file a tap asked for of which nothing came is given up saying its sender did not send it, before the entry is
+    /// told it was dropped; one that came in part, and one that came by itself, are dropped saying nothing of the kind.
+    /// Its rounds are of 10 ms here, so a file is given up after a quarter of a second of silence.
+    func testAFileATapAskedForThatCameToNothingSaysItsSenderDidNotSendIt() throws {
+        let data = Self.content(count: 3 * Self.chunkPayload + 5, multiplier: 11, offset: 2, modulus: 239)
+        let packets = Self.packets(name: "lecture.pdf", data: data)
+        XCTAssertEqual(packets.count, 5)
+        var events: [String] = []
+        let directory = incoming.path
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, _, _ in true },
+            incomingFilesDirectory: { _ in directory },
+            incomingBegin: nil,
+            incomingComplete: { _, _, _, _, _, _, _, _ in },
+            transferProgressBlock: nil)
+        // A core without these would stop the app the tests run in: such a one fails here instead.
+        for setter in ["setNackIntervalMs:", "setIncomingNotSentAgainBlock:"]
+            where !transfer.responds(to: NSSelectorFromString(setter)) {
+            XCTFail("the transfer has no \(setter)")
+            return
+        }
+        transfer.nackIntervalMs = 10
+        transfer.sendPrivatePacketBlock = { _, _, _, _ in true }
+        transfer.incomingTakesFileBlock = { _, _, _, _, _ in false }
+        transfer.incomingNotSentAgainBlock = { _, sender, msgIdHex in
+            events.append("not sent again " + msgIdHex.lowercased() + " " + (sender ?? "").uppercased())
+        }
+        transfer.incomingDroppedBlock = { _, _, msgIdHex in events.append("dropped " + msgIdHex.lowercased()) }
+
+        // Asked for by a tap; its sender sends nothing.
+        transfer.fetchIncomingFile(withGroupNumber: 0, senderPublicKeyHex: Self.desktopKey, fileName: "lecture.pdf",
+                                   fileSize: UInt64(data.count), msgIdHex: Self.fileIdHex)
+        let id = Self.fileIdHex.lowercased()
+        XCTAssertTrue(Self.within(seconds: 5) { events.count >= 2 }, "\(events)")
+        XCTAssertEqual(events, ["not sent again " + id + " " + Self.desktopKey.uppercased(), "dropped " + id])
+
+        // Asked for again, one chunk of it comes, then nothing: dropped, and it does not say so.
+        events = []
+        transfer.fetchIncomingFile(withGroupNumber: 0, senderPublicKeyHex: Self.desktopKey, fileName: "lecture.pdf",
+                                   fileSize: UInt64(data.count), msgIdHex: Self.fileIdHex)
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey, data: packets[1])
+        XCTAssertTrue(Self.within(seconds: 5) { !events.isEmpty }, "\(events)")
+        XCTAssertEqual(events, ["dropped " + id])
+
+        // One that came by itself, its BEGIN and then nothing: dropped, and it does not say so either.
+        events = []
+        transfer.incomingTakesFileBlock = nil
+        let other = packets.map { Self.withFileId(0x51, $0) }
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey, data: other[0])
+        XCTAssertTrue(Self.within(seconds: 5) { !events.isEmpty }, "\(events)")
+        XCTAssertEqual(events, ["dropped " + String(repeating: "51", count: 32)])
+    }
+
     /// Whether `condition` holds within `seconds`, the main run loop turning meanwhile.
     private static func within(seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(seconds)

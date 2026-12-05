@@ -474,12 +474,23 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var groupFileComesByItself: ((OCTChat, String, OCTToxFileSize) -> Bool)?
     var largeFileNoticeNamed: ((OCTChat, String, Data) -> Void)?
     var largeFileNoticeFate: ((OCTChat, String, String, Int64, Bool, Bool) -> Int)?
+    var largeFileV2Send = false
+    var largeFileNoticeText: ((String, UInt64) -> String?)?
+    var largeFileNoticeWent: ((String) -> Bool)?
+    var largeFileNoticeSent: ((OCTChat, String, String, Data) -> Void)?
     /// The files of members asked for (fetchGroupFile) and stopped (stopGroupFile), in their order.
     private(set) var fetchedGroupFiles: [OCTMessageAbstract] = []
     private(set) var stoppedGroupFiles: [OCTMessageAbstract] = []
 
     func fetchGroupFile(forMessage message: OCTMessageAbstract!) throws {
         fetchedGroupFiles.append(message)
+    }
+
+    /// KHANDAQ (task 14, part 2): the messages whose files a tap asked for came to nothing, as the tests give them.
+    var notSentAgainMessages = Set<String>()
+
+    func groupFileWasNotSentAgain(_ message: OCTMessageAbstract!) -> Bool {
+        return notSentAgainMessages.contains(message?.uniqueIdentifier ?? "")
     }
 
     /// KHANDAQ (task 14, part 2): the pace the tests give.

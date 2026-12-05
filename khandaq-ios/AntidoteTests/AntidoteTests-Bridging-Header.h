@@ -236,9 +236,30 @@
 // KHANDAQ (task 14, part 2): a file that came in part and is given up, or is not the file its BEGIN named; and the
 // notice for old members a BEGIN of v2 names.
 @property (atomic, copy, nullable) void (^incomingDroppedBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
+// KHANDAQ (task 14, part 2): a file a tap asked for given up with nothing of it here.
+@property (atomic, copy, nullable) void (^incomingNotSentAgainBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *_Nonnull senderPublicKeyHex, NSData *_Nonnull noticeHash);
 // KHANDAQ (task 14, part 2): the time between two rounds of the NACK timer of a file that comes, 2.5 s in the app.
 @property (atomic, assign) uint64_t nackIntervalMs;
+// KHANDAQ (task 14, part 2): the sender of a file of ours over 200 MiB, as v2 behind its switch, with its notice for old
+// members; the clock of the pace and its wait, which a test gives so the pace never waits; a file of ours looked up
+// after a restart; and the send itself.
+@property (atomic, assign) BOOL v2SendOn;
+@property (atomic, copy, nullable) NSString *_Nullable (^largeFileNoticeTextBlock)(NSString *_Nonnull fileName, uint64_t fileSize);
+@property (atomic, copy, nullable) BOOL (^largeFileNoticeWentBlock)(NSString *_Nonnull msgIdHex);
+@property (atomic, copy, nullable) BOOL (^largeFileNoticeSendBlock)(uint32_t groupNumber, NSString *_Nonnull text);
+@property (atomic, copy, nullable) void (^largeFileNoticeSentBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSData *_Nonnull noticeHash);
+@property (atomic, copy, nullable) void (^offerSentBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSString *_Nonnull fileName);
+@property (atomic, copy, nullable) void (^sentFileLookupBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, void (^_Nonnull reply)(NSString *_Nullable filePath));
+@property (atomic, copy, nonnull) uint64_t (^nowMsBlock)(void);
+@property (atomic, copy, nonnull) void (^sleepMsBlock)(uint64_t ms);
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+           groupNumber:(uint32_t)groupNumber
+              msgIdHex:(nonnull NSString *)msgIdHex
+               offered:(nullable void (^)(void))offeredBlock
+              progress:(nullable void (^)(float progress))progressBlock
+            completion:(nonnull void (^)(BOOL success, NSError *_Nullable error))completion;
+- (void)cancelSendForMsgIdHex:(nonnull NSString *)msgIdHex;
 - (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
                          incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
                              incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingBeginBlock

@@ -240,10 +240,10 @@ enum AirByteSize {
 
 /// How large a file the transport takes, said before the file is chosen.
 enum AirFileLimits {
-    /// KHANDAQ (task 14): a group file travels in NGC custom packets, capped at 200 MiB
-    /// (kOCTNgcMaxFileTransferBytes in objcTox's OCTNgcGroupFileTransfer.m and OCTSubmanagerGroupsImpl.m);
+    /// KHANDAQ (task 14): a group file travels in NGC custom packets, capped at 200 MiB while v2 sending is off and at the
+    /// one cap of 2 GiB while it is on (LargeFileRules.groupSendCapBytes, objcTox OCTLargeFileRules.sendVersionOfSize);
     /// a larger one is refused here before it is moved or sent.
-    static let groupCapBytes: Int64 = 200 * 1024 * 1024
+    static let groupCapBytes: Int64 = LargeFileRules.groupSendCapBytes()
 
     /// The group cap in the words, in MB: 200.
     static let groupMaxMegabytes: Int64 = shownBytes(groupCapBytes) / 1_000_000

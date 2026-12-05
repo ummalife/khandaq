@@ -358,9 +358,10 @@ int accept(bool sessionOpen, bool fromServer, qint64 since, qint64 nowSeconds, q
 /**
  * KHANDAQ (05.12.2026, QA): the environment variable that leaves a new member of a Debug build with
  * a serve as the only source of the history: set (to anything but empty or "0"), that run asks
- * nobody for the history of the last 130 minutes (01 01, Core::requestGroupHistory) and drops every
- * text (01 02) and file (01 03) of the history that no open serve took (acceptOfNoServeHere), so a
- * live check sees only what a serve brought.
+ * nobody for the history of the last 130 minutes (01 01, Core::requestGroupHistory), answers
+ * nobody's (NewMemberHistoryService::onHistoryAsked), and drops every text (01 02) and file (01 03)
+ * of the history that no open serve took (acceptOfNoServeHere), so a live check sees only what a
+ * serve brought, on either side of it.
  */
 constexpr char qaNoRecentSyncVariable[] = "KHANDAQ_QA_NO_RECENT_SYNC";
 

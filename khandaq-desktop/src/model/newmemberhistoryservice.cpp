@@ -262,6 +262,14 @@ void NewMemberHistoryService::onHistoryAsked(int group, const ToxPk& asker)
     if (chatId.isEmpty() || asker.isEmpty() || !net.historyGroupPublic(group)) {
         return;
     }
+    // KHANDAQ (05.12.2026, QA): a Debug run whose history is left to the serve answers nobody's
+    // 01 01 either, so a new member it serves gets the rows of the serve alone.
+    if (NMH::qaSkipsRecentSyncHere()) {
+        qDebug() << "History of the last 130 minutes: not served to" << asker.toString().left(8)
+                 << "of group" << group << ":" << NMH::qaNoRecentSyncVariable
+                 << "is set in this Debug build";
+        return;
+    }
     // A repeat of the same member within 20 s is not served again (iOS
     // kOCTNgcHistRequestCooldown).
     const qint64 now = clock.elapsed();

@@ -221,6 +221,7 @@ private slots:
     void oneServeAtATimeAndTheSameMemberOnceADay();
     void aRefusedPacketIsTriedTenTimesThenTheServeStops();
     void theLast130MinutesGoToWhoAsksOnceIn20Seconds();
+    void aDebugRunWithTheQaVariableAnswersNobodysRequestOfThe130Minutes();
     void aNewMemberAsksTheLowestKeyOnlineThenTheNext();
     void aServeOpensAndItsEndDecidesWhatIsAskedNext();
     void hiddenEndsTheAttempt();
@@ -402,6 +403,36 @@ void TestNewMemberHistoryService::theLast130MinutesGoToWhoAsksOnceIn20Seconds()
     service->onHistoryAsked(groupNumber, ToxPk(key(10)));
     QTest::qWait(40);
     QCOMPARE(net->packetsOf(0x02, 0x01).size(), 4);
+}
+
+/**
+ * KHANDAQ (05.12.2026, QA): a Debug build run with KHANDAQ_QA_NO_RECENT_SYNC answers no 01 01, so
+ * a new member it serves in a live check gets the rows of the serve alone; without it, or in a
+ * Release build, the 130 minutes go as ever. This test is built the way its build is (NDEBUG), as
+ * the app is.
+ */
+void TestNewMemberHistoryService::aDebugRunWithTheQaVariableAnswersNobodysRequestOfThe130Minutes()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    rows = {text(now - 10 * 60 * 1000, 8, 103, QStringLiteral("newest"))};
+    const QByteArray kept = qgetenv(NMH::qaNoRecentSyncVariable);
+    qputenv(NMH::qaNoRecentSyncVariable, QByteArrayLiteral("1"));
+    service->onHistoryAsked(groupNumber, ToxPk(key(9)));
+    QTest::qWait(40);
+    QCOMPARE(net->packetsOf(0x02, 0x01).size(), debugBuild ? 0 : 1);
+
+    // Without it, the member who asks is answered.
+    qunsetenv(NMH::qaNoRecentSyncVariable);
+    service->onHistoryAsked(groupNumber, ToxPk(key(10)));
+    QTRY_COMPARE(net->packetsOf(0x02, 0x01).size(), debugBuild ? 1 : 2);
+    if (!kept.isNull()) {
+        qputenv(NMH::qaNoRecentSyncVariable, kept);
+    }
 }
 
 void TestNewMemberHistoryService::aNewMemberAsksTheLowestKeyOnlineThenTheNext()

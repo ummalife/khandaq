@@ -16,6 +16,7 @@ build_theme_vectors.py writes from it. Only the standard library is used.
 """
 
 import json
+import re
 import math
 import sys
 from pathlib import Path
@@ -547,6 +548,37 @@ class Model:
             return None
         return nearest_lightness(colour, lambda c: self.clean(seeds, variant, seed, c), self.step,
                                  self.derive["fix"]["lightness-steps"])
+
+
+# ---- what a client draws for a document ------------------------------------------------------------
+
+
+def resolve(model, document, system_dark):
+    """What a client draws for an appearance document (DESIGN.md "Themes on the clients"), with the system light or
+    dark: {"theme", "base", "variant", "custom"}. theme is an authored id or "custom"; base the authored theme whose
+    seeds are drawn (a person's colours lie on top of it); variant light, dark or black (black is the dark side when
+    the document asks for it); custom the person's seeds of that side, or None for an authored theme.
+
+    Read as every client reads a stored value: anything not known reads as the default and is never refused. mode is
+    system, light or dark (else system); black only true; theme an authored id or custom (else air); custom is
+    {"base", "light": {seeds}, "dark": {seeds}} or the seeds at its top for both sides, each seed a #rrggbb, else left
+    out; the black side takes the dark seeds."""
+    doc = document if isinstance(document, dict) else {}
+    ids = model.theme_ids()
+    mode = doc.get("mode")
+    dark = (mode == "dark") if mode in ("light", "dark") else bool(system_dark)
+    variant = ("black" if doc.get("black") is True else "dark") if dark else "light"
+    theme = doc.get("theme")
+    if theme != "custom":
+        base = theme if theme in ids else "air"
+        return {"theme": base, "base": base, "variant": variant, "custom": None}
+    custom = doc.get("custom") if isinstance(doc.get("custom"), dict) else {}
+    base = custom.get("base") if custom.get("base") in ids else "air"
+    side = custom.get("light" if variant == "light" else "dark")
+    seeds = side if isinstance(side, dict) else custom
+    colours = {key: seeds[key].lower() for key in Model.CUSTOM
+               if isinstance(seeds.get(key), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", seeds[key])}
+    return {"theme": "custom", "base": base, "variant": variant, "custom": colours}
 
 
 def authored(model):

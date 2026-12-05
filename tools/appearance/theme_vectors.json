@@ -2537,6 +2537,249 @@
    "warnings": []
   }
  ],
+ "documents": [
+  {
+   "document": {},
+   "system_dark": false,
+   "theme": "air",
+   "base": "air",
+   "variant": "light",
+   "custom": null
+  },
+  {
+   "document": {},
+   "system_dark": true,
+   "theme": "air",
+   "base": "air",
+   "variant": "dark",
+   "custom": null
+  },
+  {
+   "document": {
+    "mode": "dark",
+    "black": true
+   },
+   "system_dark": false,
+   "theme": "air",
+   "base": "air",
+   "variant": "black",
+   "custom": null
+  },
+  {
+   "document": {
+    "mode": "light",
+    "black": true
+   },
+   "system_dark": true,
+   "theme": "air",
+   "base": "air",
+   "variant": "light",
+   "custom": null
+  },
+  {
+   "document": {
+    "mode": "system",
+    "black": true
+   },
+   "system_dark": true,
+   "theme": "air",
+   "base": "air",
+   "variant": "black",
+   "custom": null
+  },
+  {
+   "document": {
+    "mode": "dusk",
+    "theme": "sand"
+   },
+   "system_dark": true,
+   "theme": "sand",
+   "base": "sand",
+   "variant": "dark",
+   "custom": null
+  },
+  {
+   "document": {
+    "mode": "dark",
+    "theme": "sand"
+   },
+   "system_dark": false,
+   "theme": "sand",
+   "base": "sand",
+   "variant": "dark",
+   "custom": null
+  },
+  {
+   "document": {
+    "theme": "emerald",
+    "black": "yes"
+   },
+   "system_dark": true,
+   "theme": "emerald",
+   "base": "emerald",
+   "variant": "dark",
+   "custom": null
+  },
+  {
+   "document": {
+    "theme": "dusk"
+   },
+   "system_dark": false,
+   "theme": "air",
+   "base": "air",
+   "variant": "light",
+   "custom": null
+  },
+  {
+   "document": {
+    "theme": "Rose"
+   },
+   "system_dark": false,
+   "theme": "air",
+   "base": "air",
+   "variant": "light",
+   "custom": null
+  },
+  {
+   "document": {
+    "theme": "contrast",
+    "black": true
+   },
+   "system_dark": true,
+   "theme": "contrast",
+   "base": "contrast",
+   "variant": "black",
+   "custom": null
+  },
+  {
+   "document": {
+    "theme": "ink",
+    "custom": {
+     "base": "rose",
+     "accent": "#2a6fdb"
+    }
+   },
+   "system_dark": false,
+   "theme": "ink",
+   "base": "ink",
+   "variant": "light",
+   "custom": null
+  },
+  {
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "base": "rose",
+     "light": {
+      "accent": "#2A6FDB"
+     },
+     "dark": {
+      "accent": "#e0a030"
+     }
+    }
+   },
+   "system_dark": true,
+   "theme": "custom",
+   "base": "rose",
+   "variant": "dark",
+   "custom": {
+    "accent": "#e0a030"
+   }
+  },
+  {
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "base": "rose",
+     "light": {
+      "accent": "#2a6fdb"
+     },
+     "dark": {
+      "accent": "#e0a030"
+     }
+    }
+   },
+   "system_dark": false,
+   "theme": "custom",
+   "base": "rose",
+   "variant": "light",
+   "custom": {
+    "accent": "#2a6fdb"
+   }
+  },
+  {
+   "document": {
+    "theme": "custom",
+    "black": true,
+    "custom": {
+     "base": "sand",
+     "light": {
+      "ground": "#ffffff"
+     },
+     "dark": {
+      "bubble-other": "#2a2a2a",
+      "ground": "#101010"
+     }
+    }
+   },
+   "system_dark": true,
+   "theme": "custom",
+   "base": "sand",
+   "variant": "black",
+   "custom": {
+    "bubble-other": "#2a2a2a",
+    "ground": "#101010"
+   }
+  },
+  {
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "base": "ink",
+     "accent": "#6a4c93",
+     "bubble-own": "#e8def8"
+    }
+   },
+   "system_dark": false,
+   "theme": "custom",
+   "base": "ink",
+   "variant": "light",
+   "custom": {
+    "accent": "#6a4c93",
+    "bubble-own": "#e8def8"
+   }
+  },
+  {
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "base": "dusk",
+     "accent": "#6a4c93",
+     "bubble-own": null,
+     "ground": "#12345",
+     "bubble-other": "white",
+     "glow": "#ffffff"
+    }
+   },
+   "system_dark": true,
+   "theme": "custom",
+   "base": "air",
+   "variant": "dark",
+   "custom": {
+    "accent": "#6a4c93"
+   }
+  },
+  {
+   "document": {
+    "theme": "custom"
+   },
+   "system_dark": false,
+   "theme": "custom",
+   "base": "air",
+   "variant": "light",
+   "custom": {}
+  }
+ ],
  "type": {
   "message_size": [
    {

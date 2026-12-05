@@ -314,8 +314,8 @@ def validate_appearance(tokens):
     for theme_id, theme in tokens["themes"].items():
         if theme_id.startswith("$"):
             continue
-        if set(theme["names"]) != {"en", "ru"}:
-            raise TokenError(f"theme {theme_id} needs an en and a ru name")
+        if set(theme["names"]) != {"en", "ru", "ar", "zh"}:
+            raise TokenError(f"theme {theme_id} needs a name in each language of the app: en, ru, ar, zh")
         for scheme in SCHEMES:
             unknown = set(theme[scheme]) - seeds_known
             if unknown:

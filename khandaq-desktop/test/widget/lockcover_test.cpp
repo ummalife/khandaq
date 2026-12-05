@@ -42,6 +42,7 @@
 #include <QWindow>
 #include <QtTest/QtTest>
 
+#include <functional>
 #include <memory>
 
 /**
@@ -89,6 +90,7 @@ private slots:
     void openingGivesBackTheContentAndTheFocus();
     void goingWhileLockedTakesTheScreenAndLetsWindowsBack();
     void theEraseQuestionAskedOnceMoreTakesInputUnderTheCover();
+    void whatWaitsForTheLockGoesOnceItOpens();
 
 private:
     std::unique_ptr<LockSession> makeSession(bool withVault = true);
@@ -475,6 +477,40 @@ void TestLockCover::theEraseQuestionAskedOnceMoreTakesInputUnderTheCover()
     QTest::keyClick(question.data(), Qt::Key_Escape);
     QTRY_VERIFY(!question || !question->isVisible());
     open(cover);
+}
+
+/**
+ * KHANDAQ (task 18, D4; docs/DESIGN-spaces.md 9.2, 9.5): a notification clicked, a profile file handed over: open, at
+ * once; locked, once the lock opens, after the window has what it held, in their order; only the newest of one name;
+ * nothing of them when the cover goes while locked.
+ */
+void TestLockCover::whatWaitsForTheLockGoesOnceItOpens()
+{
+    QStringList ran;
+    std::unique_ptr<LockCover> cover(new LockCover(*window));
+    cover->whenOpen(QStringLiteral("notification"), [&ran] { ran.append(QStringLiteral("open at once")); });
+    QCOMPARE(ran, QStringList{QStringLiteral("open at once")});
+    ran.clear();
+
+    QVERIFY(cover->lock(makeSession(), AirLockScreen::PasswordCheck()));
+    connect(cover.get(), &LockCover::unlocked, this, [&ran, this] {
+        ran.append(chat->isVisible() ? QStringLiteral("unlocked, shown") : QStringLiteral("unlocked, hidden"));
+    });
+    cover->whenOpen(QStringLiteral("notification"), [&ran] { ran.append(QStringLiteral("Amina's chat")); });
+    cover->whenOpen(QStringLiteral("import"), [&ran] { ran.append(QStringLiteral("the profile file")); });
+    cover->whenOpen(QStringLiteral("notification"), [&ran] { ran.append(QStringLiteral("work's chat")); });
+    cover->whenOpen(QStringLiteral("nothing"), std::function<void()>());
+    QVERIFY(ran.isEmpty());
+    open(*cover);
+    QCOMPARE(ran, (QStringList{QStringLiteral("unlocked, shown"), QStringLiteral("work's chat"),
+                               QStringLiteral("the profile file")}));
+
+    // Gone while locked: what waited goes with it.
+    ran.clear();
+    QVERIFY(cover->lock(makeSession(), AirLockScreen::PasswordCheck()));
+    cover->whenOpen(QStringLiteral("notification"), [&ran] { ran.append(QStringLiteral("too late")); });
+    cover.reset();
+    QVERIFY(ran.isEmpty());
 }
 
 QTEST_MAIN(TestLockCover)

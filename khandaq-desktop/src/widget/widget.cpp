@@ -782,6 +782,11 @@ void Widget::init()
     connect(lockCover, &LockCover::eraseDue, this, &Widget::eraseEverything);
     connect(lockCover, &LockCover::unlocked, this, [this](int, bool withoutPin) {
         refreshLock();
+        // KHANDAQ (task 18, D4): the window in front is seen now, and what waited for the lock goes (links: Nexus).
+        if (isActiveWindow()) {
+            seenAtTheWindow();
+        }
+        emit lockOpened();
         if (withoutPin) {
             // DESIGN-spaces.md 11: opened by a recovery key or the profile's password, a new PIN is set now.
             AirLockFlow::setAfterForgot(this, lockPlace(), [this](bool) { refreshLock(); });
@@ -983,7 +988,7 @@ bool Widget::lockNow()
 
 bool Widget::isLocked() const
 {
-    return lockCover->locked();
+    return lockCover && lockCover->locked();
 }
 
 void Widget::refreshLock()
@@ -1753,6 +1758,13 @@ void Widget::showFromStart(const QRect& frame, bool addFirstPerson)
 bool Widget::askImportProfile(const QString& path)
 {
     forceShow();
+    // KHANDAQ (task 18, D4; DESIGN-spaces.md 9.5): behind the lock, the question waits for it to open.
+    if (isLocked()) {
+        lockCover->whenOpen(QStringLiteral("import"), [this, path] {
+            AirSettingsPage::moveProfileIn(this, *profileInfo, path, false);
+        });
+        return true;
+    }
     return AirSettingsPage::moveProfileIn(this, *profileInfo, path, false);
 }
 
@@ -3117,7 +3129,7 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
         ui->friendList->trackWidget(settings, style, widget);
         if (shows) {
             // With the app in front the band says it in the window; behind, the system does.
-            if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+            if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
                 showFriendBand(front, *f, text, filename);
             } else {
                 auto notificationData =
@@ -3212,7 +3224,7 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
     // A message that only counts (no mention while Only when someone mentions you is on) makes no
     // notification either, as it makes no sound.
     if (shows) {
-        if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+        if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
             showGroupBand(front, *g, authorPk, message);
         } else {
             auto notificationData =
@@ -3254,7 +3266,7 @@ bool Widget::friendReactionAlert(const ToxPk& friendPk, const QString& words)
     if (!newMessageAlert(currentWindow, hasActive, arrivalOf(Air::Sounds::Kind::Reaction))) {
         return false;
     }
-    if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
         showFriendBand(front, *f, words, QString(), true);
     } else {
         showSystemNotification(notificationGenerator->friendReactionNotification(f, words),
@@ -3285,7 +3297,7 @@ bool Widget::groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, co
     if (!newMessageAlert(currentWindow, hasActive, arrivalOf(Air::Sounds::Kind::Reaction))) {
         return false;
     }
-    if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
         showGroupBand(front, *g, reactor, words, true);
     } else {
         showSystemNotification(notificationGenerator->groupReactionNotification(g, reactor, words),
@@ -3409,7 +3421,8 @@ QString Widget::fromDialogType(DialogType type)
 bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds::Facts arrival,
                              bool notify, bool* shows)
 {
-    bool inactiveWindow = isMinimized() || !currentWindow->isActiveWindow();
+    // KHANDAQ (task 18, D4): behind the lock nothing is in front: it is told as for a window behind (9.2).
+    bool inactiveWindow = isMinimized() || !currentWindow->isActiveWindow() || isLocked();
 
     // KHANDAQ (sounds, 29.11.2026): message_in in the chat in front, the notification sound with
     // the notification anywhere else, or nothing (docs/SOUNDS.md, rules 1 and 3).
@@ -3473,9 +3486,10 @@ void Widget::openNotified()
         QWindowsWindowFunctions::AlwaysActivateWindow);
 #endif
     forceShow();
-    // Nothing opens behind the start window while it holds this one.
+    // Nothing opens behind the start window while it holds this one; behind the lock, once it opens, and only the
+    // newest (KHANDAQ task 18, D4; DESIGN-spaces.md 9.2).
     if (!heldByStart && notificationOpens) {
-        notificationOpens();
+        lockCover->whenOpen(QStringLiteral("notification"), notificationOpens);
     }
 #ifdef Q_OS_WIN
     QWindowsWindowFunctions::setWindowActivationBehavior(
@@ -3564,7 +3578,7 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
     }
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     // A notification of its own kind, as the card is a row of its own (E22).
-    if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
         showRequestBand(front, shown);
         return;
     }
@@ -3954,7 +3968,7 @@ void Widget::onGroupInviteReceived(const GroupInvite& inviteInfo)
         return;
     }
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
-    if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
         showInviteBand(front, *f, inviteInfo.getGroupName());
         return;
     }
@@ -4423,7 +4437,7 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     if (!newMessageAlert(window(), false, arrivalOf(Air::Sounds::Kind::Message), true)) {
         return;
     }
-    QWidget* const front = bandWindow(this, settings.getNotify());
+    QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked());
     const QString words = AirStrings::messageWords(text);
     // A click on the band, or on the system notification, opens the private messages.
     const auto opens = [this, groupId, key] {
@@ -4536,7 +4550,7 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
         AirStrings::text(AirStrings::Text::GroupContactBand)
             .arg(Names::isolate(Names::keptName(memberName, memberKey, Names::Role::Member)),
                  Names::isolate(Names::sanitizeDisplayText(offer.groupName)));
-    if (QWidget* const front = bandWindow(this, settings.getNotify())) {
+    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
         showRequestBand(front, words);
         return;
     }
@@ -6233,31 +6247,14 @@ bool Widget::event(QEvent* e)
         ui->friendList->updateVisualTracking();
         break;
     case QEvent::WindowActivate:
-        if (activeChatroomWidget) {
-            activeChatroomWidget->resetEventFlags();
-            activeChatroomWidget->updateStatusLight();
-            setWindowTitle(activeChatroomWidget->getTitle());
-            if (airController) {
-                // The open conversation's row loses its unread mark with the flag.
-                airController->refresh();
-            }
-        }
-
-        if (eventFlag) {
-            resetIcon();
-        }
         // KHANDAQ (power, 01.12.2026): here again: the status does not wait for the next look.
         if (autoAwayActive) {
             onUserAwayCheck();
         }
-        // Back at the window, the person has seen what the notifications counted.
-        if (notificationGenerator) {
-            notificationGenerator->onNotificationActivated();
+        // KHANDAQ (task 18, D4): behind the lock nothing was seen; that comes when it opens.
+        if (!isLocked()) {
+            seenAtTheWindow();
         }
-        // KHANDAQ (0.2.57): and the chat in front, once the window is the active one.
-        QTimer::singleShot(0, this, &Widget::reportSeenInFront);
-
-        focusChatInput();
 
 #ifdef Q_OS_MAC
         emit windowStateChanged(windowState());
@@ -6271,6 +6268,31 @@ bool Widget::event(QEvent* e)
     }
 
     return QMainWindow::event(e);
+}
+
+void Widget::seenAtTheWindow()
+{
+    if (activeChatroomWidget) {
+        activeChatroomWidget->resetEventFlags();
+        activeChatroomWidget->updateStatusLight();
+        setWindowTitle(activeChatroomWidget->getTitle());
+        if (airController) {
+            // The open conversation's row loses its unread mark with the flag.
+            airController->refresh();
+        }
+    }
+
+    if (eventFlag) {
+        resetIcon();
+    }
+    // Back at the window, the person has seen what the notifications counted.
+    if (notificationGenerator) {
+        notificationGenerator->onNotificationActivated();
+    }
+    // KHANDAQ (0.2.57): and the chat in front, once the window is the active one.
+    QTimer::singleShot(0, this, &Widget::reportSeenInFront);
+
+    focusChatInput();
 }
 
 void Widget::onUserAwayCheck()

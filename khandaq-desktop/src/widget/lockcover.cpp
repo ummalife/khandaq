@@ -175,6 +175,24 @@ AirLockScreen* LockCover::screen() const
     return lockScreen.data();
 }
 
+void LockCover::whenOpen(const QString& name, std::function<void()> action)
+{
+    if (!action) {
+        return;
+    }
+    if (!locked()) {
+        action();
+        return;
+    }
+    for (QPair<QString, std::function<void()>>& entry : waiting) {
+        if (entry.first == name) {
+            entry.second = std::move(action);
+            return;
+        }
+    }
+    waiting.append(qMakePair(name, std::move(action)));
+}
+
 bool LockCover::eventFilter(QObject* watched, QEvent* event)
 {
     // Every event of the app passes here while locked: the type is read first, which costs next to nothing.
@@ -249,6 +267,12 @@ void LockCover::unlock(int slot, bool withoutPin)
     lockFocus.clear();
     screenFocus.clear();
     emit unlocked(slot, withoutPin);
+    // What waited for the lock, now that the window shows what it held.
+    const QVector<QPair<QString, std::function<void()>>> due = waiting;
+    waiting.clear();
+    for (const QPair<QString, std::function<void()>>& entry : due) {
+        entry.second();
+    }
 }
 
 void LockCover::closeMenusAndQuestions()

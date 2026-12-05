@@ -355,6 +355,12 @@ void Nexus::showMainGUI()
 
     // Connections
     connect(profile, &Profile::selfAvatarChanged, widget, &Widget::onSelfAvatarLoaded);
+    // KHANDAQ (task 18, D4): what waited behind the lock (a link, a file the system handed over) goes once it opens.
+    connect(widget, &Widget::lockOpened, this, [this] {
+        if (windowReady && !holdWindow) {
+            emit openRequestsReady();
+        }
+    });
 
     connect(profile, &Profile::coreChanged, widget, &Widget::onCoreChanged);
 
@@ -490,7 +496,8 @@ void Nexus::openLink(const QString& text)
 
 bool Nexus::linksReady() const
 {
-    return widget && windowReady && !holdWindow;
+    // KHANDAQ (task 18, D4; DESIGN-spaces.md 9.5): a link waits behind the lock, and goes once it opens.
+    return widget && windowReady && !holdWindow && !widget->isLocked();
 }
 
 bool Nexus::takeOpenRequest(bool profileFile, const QString& target)

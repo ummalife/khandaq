@@ -23,7 +23,10 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QPair>
 #include <QVector>
+
+#include <functional>
 
 #include <memory>
 
@@ -61,6 +64,12 @@ public:
     void guard(QAction* action);
     /** The lock screen while locked, else null. */
     AirLockScreen* screen() const;
+    /**
+     * KHANDAQ (task 18, D4; docs/DESIGN-spaces.md 9.2, 9.5): runs action at once when the lock is open; while it is
+     * locked, once it opens, after unlocked(), in the order they came. One that comes under the name of one waiting
+     * takes its place: only the newest notification opens. The cover going while locked drops them.
+     */
+    void whenOpen(const QString& name, std::function<void()> action);
 
 signals:
     /** The lock opened: the slot (0 the main space), and whether a recovery key or the profile's password did it. */
@@ -114,4 +123,6 @@ private:
     QPointer<QWidget> screenFocus;
     bool settling = false;
     bool restacking = false;
+    /** What waits for the lock to open, by name. */
+    QVector<QPair<QString, std::function<void()>>> waiting;
 };

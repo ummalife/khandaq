@@ -800,6 +800,9 @@ final class AirFileEntry
         {
             // The old time style comes off: a caption in tabular figures, in the meta of the bubble (stand).
             v.time.setTextAppearance(R.style.TextAppearance_KQ_Caption);
+            // KHANDAQ (task 16, stage 4): message-meta, a use of the message size.
+            AirTranscript.useSize(v.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+            AirTranscript.useFace(v.time, KqType.REGULAR);
             v.time.setFontFeatureSettings("tnum");
             v.time.setBackground(null);
             v.time.setPadding(0, 0, 0, 0);
@@ -818,6 +821,7 @@ final class AirFileEntry
         }
         ChatDateSeparatorHelper.applyTheme(v.dayLabel);
         AirTranscript.nameAuthor(v.author, shownAuthor, authorColor);
+        AirTranscript.useSize(v.author, R.dimen.kq_text_label, R.dimen.kq_line_label);
         v.root.setTag(R.id.air_file_spoken_author, fullAuthor);
         if (v.caption instanceof EmojiTextViewLinks)
         {

@@ -320,10 +320,48 @@ final class AirTranscript
 
     private static void textSize(final TextView text, @DimenRes final int size, @DimenRes final int line)
     {
+        sized(text, size, line, ProfileAppearance.spacing());
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 4): a use of the message size around message text (tokens.json use-role, design/DESIGN.md
+     * "Type uses"): the author's name, a quote's name and words, the forward line, the time and the edited word, the
+     * composer. Its role ({@code size}, {@code line}) at M as the system draws it times the message size, at most the
+     * clamp of message text, its line in proportion to its size; the line spacing is message text's alone, as on
+     * iOS. At M it is the role as before.
+     */
+    static void useSize(@Nullable final TextView view, @DimenRes final int size, @DimenRes final int line)
+    {
+        if (view != null)
+        {
+            sized(view, size, line, KqTypeScale.Spacing.NORMAL);
+        }
+    }
+
+    /**
+     * The face of a use of the message size: Plex at its weight, one step heavier with Heavier (as on iOS, where the
+     * uses of the message size take Heavier and those of the interface do not).
+     */
+    static void useFace(@Nullable final TextView view, final int weight)
+    {
+        if (view != null)
+        {
+            view.setTypeface(KqType.face(view.getContext(), useWeight(weight)));
+        }
+    }
+
+    /** A weight of a use of the message size as the profile draws it. */
+    static int useWeight(final int weight)
+    {
+        return ProfileAppearance.heavier() ? KqTypeScale.heavier(weight) : weight;
+    }
+
+    private static void sized(final TextView text, @DimenRes final int size, @DimenRes final int line,
+                              final KqTypeScale.Spacing spacing)
+    {
         final Resources res = text.getResources();
         final float[] metrics = textMetrics(res.getDimension(size), res.getDimension(line),
-                                            res.getDisplayMetrics().density, textFactor(),
-                                            ProfileAppearance.spacing());
+                                            res.getDisplayMetrics().density, textFactor(), spacing);
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, metrics[0]);
         // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
         text.setLineSpacing(0f, 1f);
@@ -524,6 +562,15 @@ final class AirTranscript
         {
             views.edited.setTextColor(meta);
         }
+        // KHANDAQ (task 16, stage 4): the uses of the message size around the words (message-meta, forward-line,
+        // author-name), on every bind, so a list bound after a choice shows it.
+        useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        useFace(views.time, KqType.REGULAR);
+        useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        useFace(views.edited, KqType.REGULAR);
+        useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);
+        useFace(views.forward, KqType.MEDIUM);
+        useSize(views.author, R.dimen.kq_text_label, R.dimen.kq_line_label);
         if (views.more != null)
         {
             views.more.setTextColor(AirUi.color(context, fill.meta));
@@ -1620,15 +1667,16 @@ final class AirTranscript
             // is already the weight, so the synthetic bold on top of it goes. The face is that of people's
             // words, by the script of the name (task 16, KqType).
             name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);
-            TextViewCompat.setLineHeight(name, res.getDimensionPixelSize(R.dimen.kq_line_label));
+            // KHANDAQ (task 16, stage 4): quote-name and quote-text are uses of the message size.
+            useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);
             name.setTextColor(quotedColor(context, reply, fill));
         }
         final TextView quoted = group.findViewById(R.id.chat_reply_quote_text);
         if (quoted != null)
         {
             TextViewCompat.setTextAppearance(quoted, R.style.TextAppearance_KQ_Caption);
-            KqType.apply(quoted, KqType.REGULAR);
-            TextViewCompat.setLineHeight(quoted, res.getDimensionPixelSize(R.dimen.kq_line_caption));
+            useFace(quoted, KqType.REGULAR);
+            useSize(quoted, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
             quoted.setTextColor(AirUi.color(context, fill.ink));
         }
     }

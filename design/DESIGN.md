@@ -2491,7 +2491,10 @@ Chats (03.12.2026).
   of Arabic script, as the system's face of a weight is not ours to name. A choice reaches the next bind: the chat
   list draws itself again when it comes back. The older layouts that size message text by the index of the seven
   steps take the one nearest to the profile's size (`KqTypeScale.androidStep`). The row of the seven steps is gone
-  from Settings.
+  from Settings. The words around message text take the message size as on iOS: the author's name, a quote's name
+  and words, the forward line, the time and the edited word, the composer and its hint, each the role `use-role` names
+  times the message size, at most the clamp of message text, its line in proportion and Normal whatever the spacing,
+  one step heavier with Heavier, in Plex (`AirTranscript.useSize`, `useFace`); the composer's emoji take its line.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`): a profile from before whose document holds no message size takes the step of
   `global_font_size` (the index of the size, a value that is none of the seven reads as M) as `type.message` when it

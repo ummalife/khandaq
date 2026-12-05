@@ -284,11 +284,56 @@ final class KQTypeScaleTests: XCTestCase {
                        KQFont.unscaled(.caption, weight: 500).fontName)
         XCTAssertEqual(KQTypeScale.font(.button, text: heavier, traits: usual).fontName,
                        KQFont.unscaled(.label, weight: 500).fontName)
-        // The system's text size scales a use by its role's text style, as KQFont.font does at M.
+        // At M a use is its role as the system scales it, as KQFont.font draws it.
         let larger = UITraitCollection(preferredContentSizeCategory: .extraExtraLarge)
         let system = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
-            .scaledValue(for: KQFont.unscaled(.caption).pointSize, compatibleWith: larger)
-        XCTAssertEqual(KQTypeScale.font(.messageMeta, text: AppearanceText(), traits: larger).pointSize, system,
-                       accuracy: 0.001)
+            .scaledFont(for: KQFont.unscaled(.caption), compatibleWith: larger)
+        XCTAssertSameFace(KQTypeScale.font(.messageMeta, text: AppearanceText(), traits: larger), system)
+        XCTAssertFalse(KQTypeScale.sizesAreFixed(AppearanceText()))
+        XCTAssertTrue(KQTypeScale.sizesAreFixed(xl))
+    }
+
+    /// The uses of the message size around message text follow it as the text does: the composer, the author's
+    /// name, a quote and the time (design/DESIGN.md, "Type uses").
+    func testTheComposerTheNamesTheQuotesAndTheTimesFollowTheMessageSize() throws {
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        defer { ThemeAppearance.closeProfile() }
+        ThemeAppearance.chooseText(AppearanceText(messageSize: 1.25, heavier: false, spacing: .normal), announce: false)
+        let label = KQTypeScale.messagePoints(base: 14, factor: 1.25, system: 1)
+        let captionScale = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: 12.5) / 12.5
+        let caption = KQTypeScale.messagePoints(base: 12.5, factor: 1.25, system: captionScale)
+
+        // The quote's name, then its words (ChatReplyQuoteView adds them in this order).
+        let labels = ChatReplyQuoteView(frame: .zero).subviews.compactMap { $0 as? UILabel }
+        XCTAssertEqual(labels.count, 2)
+        XCTAssertEqual(labels.first?.font.pointSize ?? 0, label, accuracy: 0.01)
+        XCTAssertEqual(labels.last?.font.pointSize ?? 0, caption, accuracy: 0.01)
+
+        let author = UILabel()
+        AirEntryMetrics.show(author: "Aisha", color: .black, in: author)
+        XCTAssertEqual(author.font.pointSize, label, accuracy: 0.01)
+
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+        let input = ChatInputView(theme: try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8)))
+        input.useAirStyle()
+        let field = try XCTUnwrap(KQTypeScaleTests.view(in: input) { $0.accessibilityIdentifier == "air.chat.field" }
+                                  as? UITextView)
+        XCTAssertEqual(field.font?.pointSize ?? 0, 20, accuracy: 0.01)
+
+        // Back at M, the composer is the body as before.
+        ThemeAppearance.chooseText(AppearanceText(), announce: false)
+        XCTAssertSameFace(KQTypeScale.font(.composer), KQFont.font(.body))
+    }
+
+    private static func view(in root: UIView, where match: (UIView) -> Bool) -> UIView? {
+        if match(root) {
+            return root
+        }
+        for child in root.subviews {
+            if let found = view(in: child, where: match) {
+                return found
+            }
+        }
+        return nil
     }
 }

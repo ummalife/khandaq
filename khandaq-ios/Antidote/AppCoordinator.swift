@@ -46,6 +46,14 @@ class AppCoordinator {
             name: ThemeAppearance.textDidChangeNotification,
             object: nil
         )
+        // KHANDAQ (task 16): off M the uses of the message size are of a fixed size (KQTypeScale.font); a new text
+        // size of the system makes the session again in it.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleContentSizeChange),
+            name: NSNotification.Name.UIContentSizeCategoryDidChange,
+            object: nil
+        )
         // The system's Bold Text turns Heavier on by itself (KQTypeScale.messageFont), the saved choice as it was.
         NotificationCenter.default.addObserver(
             self,
@@ -127,6 +135,12 @@ class AppCoordinator {
 
     @objc func handleTextSettingsChange() {
         reloadAppearance()
+    }
+
+    @objc func handleContentSizeChange() {
+        if KQTypeScale.sizesAreFixed() {
+            reloadAppearance()
+        }
     }
 
     @objc func handleWillEnterForeground() {

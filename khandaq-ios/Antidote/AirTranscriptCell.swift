@@ -45,7 +45,7 @@ enum AirEntryMetrics {
                      category: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory,
                      in label: UILabel) {
         label.attributedText = nil
-        label.font = KQFont.font(.label, weight: 600)
+        label.font = KQTypeScale.font(.authorName, traits: UITraitCollection(preferredContentSizeCategory: category))
         label.textColor = color
         label.text = author
         label.numberOfLines = category.isAccessibilityCategory ? 0 : 2
@@ -107,7 +107,7 @@ final class AirEntryMeta: UIView {
         }
         if category != fontCategory {
             fontCategory = category
-            timeLabel.font = KQFont.tabular(KQFont.font(.caption))
+            timeLabel.font = KQFont.tabular(KQTypeScale.font(.messageMeta))
         }
         timeLabel.text = text
         invalidateIntrinsicContentSize()
@@ -163,7 +163,7 @@ final class AirEntryMeta: UIView {
     /// From the top of the meta to the baseline of its words, which stand on the baseline of the text's last line:
     /// the words are centred in the meta's height, which the mark can make taller than their line.
     var firstBaselineOffset: CGFloat {
-        let font = timeLabel.font ?? KQFont.font(.caption)
+        let font = timeLabel.font ?? KQTypeScale.font(.messageMeta)
         return (measure().whole.height - font.lineHeight) / 2 + font.ascender
     }
 

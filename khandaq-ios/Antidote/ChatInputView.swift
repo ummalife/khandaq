@@ -656,7 +656,7 @@ private extension ChatInputView {
 
         textView = ChatInputTextView()
         textView.delegate = self
-        textView.font = KQFont.font(.body)
+        textView.font = KQTypeScale.font(.composer)
         textView.backgroundColor = theme.colorForType(.NormalBackground)
         // KHANDAQ: bind the input text + caret colors to the theme. Without an explicit textColor the
         // UITextView used the default system .label color, which on the dark theme's dark input field
@@ -1046,7 +1046,8 @@ extension ChatInputView {
         emojiButton.isHidden = true
         cameraButton.isHidden = true
 
-        textView.font = KQFont.font(.body)
+        // KHANDAQ (task 16): what you type looks like what you send, at the message size (use composer).
+        textView.font = KQTypeScale.font(.composer)
         textView.adjustsFontForContentSizeCategory = true
         textView.textColor = KQColor.ink
         textView.tintColor = KQColor.ink
@@ -1059,7 +1060,7 @@ extension ChatInputView {
         textView.accessibilityIdentifier = "air.chat.field"
 
         let placeholder = UILabel()
-        placeholder.font = KQFont.font(.body)
+        placeholder.font = KQTypeScale.font(.composer)
         placeholder.adjustsFontForContentSizeCategory = true
         placeholder.textColor = KQColor.ink3
         placeholder.text = String(localized: "air_compose_placeholder")
@@ -1214,7 +1215,9 @@ extension ChatInputView {
 
     /// From one line (44 points with its padding) up to five, then the text scrolls inside the field.
     fileprivate func updateAirTextHeight(_ t: UITextView) {
-        let line = ceil(KQFont.lineHeight(.body))
+        // The body's line at the composer's size (the message size), as the system's text size scales it.
+        let body = KQFont.font(.body).pointSize
+        let line = ceil(KQFont.lineHeight(.body) * (t.font?.pointSize ?? body) / body)
         let padding = t.textContainerInset.top + t.textContainerInset.bottom
         let maxHeight = max(KQSize.composeMax, 5 * line + padding)
         guard t.bounds.width > 0 else {

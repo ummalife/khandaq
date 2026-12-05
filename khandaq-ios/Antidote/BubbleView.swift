@@ -337,7 +337,7 @@ class BubbleView: UIView {
     /// The line of a forwarded message, or none.
     func showForwarded(_ line: String?) {
         if line != nil {
-            forwardedLabel.font = KQFont.font(.label)
+            forwardedLabel.font = KQTypeScale.font(.forwardLine)
             forwardedLabel.numberOfLines = UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory ? 0 : 2
         }
         forwardedLabel.text = line
@@ -602,7 +602,7 @@ class BubbleView: UIView {
     private func appendRoom(for meta: AirEntryMeta, to text: NSMutableAttributedString, rightToLeft: Bool) {
         // The room has the meta's type, so a line of its own is as tall as the meta, and the paragraph of the text.
         var attributes: [NSAttributedString.Key: Any] = [
-            .font: meta.timeLabel.font ?? KQFont.font(.caption),
+            .font: meta.timeLabel.font ?? KQTypeScale.font(.messageMeta),
             BubbleView.trailingMetaRoomKey: true,
         ]
         if text.length > 0, let paragraph = text.attribute(.paragraphStyle, at: text.length - 1, effectiveRange: nil) {

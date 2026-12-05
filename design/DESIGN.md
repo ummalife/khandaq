@@ -2444,7 +2444,13 @@ Chats (03.12.2026).
   is the system font of the weight with the faces of the chain in its cascade list. "Chat list", Regular or Compact,
   sets `density`; a profile made or imported on the phone starts Compact, one without the key reads as Regular. The
   row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size, 108 or
-  96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines.
+  96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines. The uses
+  of the message size around message text follow it as the text does (05.12.2026): the composer and its placeholder,
+  the author's name, a quote's name and words, the forward line and the time and statuses (`KQTypeScale.font` of a
+  `KQTypeUse`, which build.py writes from `use-role`); at M a use is its role as the system scales it, as before, and
+  follows the system's text size by itself; another size is exact (the system's own scaling rounds to whole points and
+  would lose the 5 % steps), and a new text size of the system makes the session again (`AppCoordinator`). The
+  interface keeps its roles.
 - **Desktop** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`
   (`AppearanceDocument::Text`, `Settings::getMessageText`); message text is the body at its size, times the
   interface scale counted in the clamp of 48 screen pixels (`AirStyle::messageFont`), one step heavier with

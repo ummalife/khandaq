@@ -245,6 +245,7 @@
     <string name="air_line_normal">Normal</string>
     <string name="air_line_relaxed">Relaxed</string>
     <string name="air_settings_text_default">Default</string>
+    <string name="air_settings_text_preview">Preview</string>
     <string name="air_settings_notifications">Notifications</string>
     <string name="air_settings_transfer">Profile transfer</string>
     <string name="air_settings_network">Network</string>

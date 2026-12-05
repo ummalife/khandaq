@@ -52,6 +52,15 @@ final class AirTextSettings
         this.resized = resized;
     }
 
+    /**
+     * The preview over the message size: a short conversation drawn by the entries of a conversation, in the text
+     * settings in force (AirTextPreview).
+     */
+    View preview()
+    {
+        return new AirTextPreview(context);
+    }
+
     /** The plate of the message size: the presets, the exact size and Heavier. */
     View messagePlate()
     {
@@ -80,8 +89,9 @@ final class AirTextSettings
         final CharSequence[] labels = {context.getString(R.string.air_line_compact),
                                        context.getString(R.string.air_line_normal),
                                        context.getString(R.string.air_line_relaxed)};
-        final View spacing = SettingsTabFragment.titledRow(
-                context, name, AirScreenKit.segment(context, name, labels, spacingIndex(), index -> {
+        // The section's heading names it; the segment says its name to TalkBack.
+        final View spacing = SettingsTabFragment.controlRow(
+                context, AirScreenKit.segment(context, name, labels, spacingIndex(), index -> {
                     pickSpacing(index);
                     showDefault();
                 }));
@@ -110,7 +120,8 @@ final class AirTextSettings
         final int at = kind.ordinal();
         segments[at] = AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind),
                                             index -> chosen(kind, KqTypeScale.preset(index)));
-        return SettingsTabFragment.titledRow(context, name, segments[at]);
+        // The section's heading names the size; each option says "<size>: <preset>" to TalkBack.
+        return SettingsTabFragment.controlRow(context, segments[at]);
     }
 
     /**

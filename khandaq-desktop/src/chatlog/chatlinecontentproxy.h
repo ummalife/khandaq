@@ -51,6 +51,7 @@ public:
     Measure measureWithin(qreal most) override;
     Picture picture() const override;
     void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners) override;
+    void setMetaPlate(const QRectF& plate) override;
     qreal lastBaseline() const override;
     void setBubbleInks(const AirBubble::Inks& inks) override;
     /**

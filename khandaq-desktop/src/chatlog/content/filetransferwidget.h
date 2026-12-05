@@ -28,6 +28,7 @@
 
 #include "src/chatlog/airbubblebody.h"
 #include "src/core/toxfile.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
@@ -148,6 +149,15 @@ public:
      * album, in the coordinates of the cell.
      */
     void setCellOutline(const QRectF& box, const AirBubble::Corners& corners);
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): what the cell has over its picture now, in its
+     * own coordinates: the glyph of its state, a video's play mark, the length, the bar.
+     */
+    Air::Album::CellMarks cellMarks() const;
+    /** KHANDAQ (task 14): where its grid placed them, clear of the line and the time over it. */
+    void setCellMarks(const Air::Album::PlacedMarks& placed);
+    /** KHANDAQ (task 14): where they stand now (setCellMarks). */
+    Air::Album::PlacedMarks placedCellMarks() const;
     /** KHANDAQ (30.11.2026): the actions the entry offers now, in its order. */
     QVector<Air::FileAction> offeredActions() const;
     /** KHANDAQ (30.11.2026): does what the button of action does (an album's Download all). */
@@ -221,6 +231,8 @@ signals:
     void cellOpened();
     /** KHANDAQ (task 14, part 2): a picture came or went, and with it pictureShape. */
     void pictureShapeChanged();
+    /** KHANDAQ (task 14, DESIGN-media-albums.md 1.2): what the cell has over its picture changed. */
+    void cellMarksChanged();
 
 protected:
     void paintEvent(QPaintEvent* event) override;

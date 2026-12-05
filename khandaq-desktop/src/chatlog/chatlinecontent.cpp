@@ -50,6 +50,11 @@ void ChatLineContent::setBubbleOutline(const QRectF& box, const AirBubble::Corne
     std::ignore = corners;
 }
 
+void ChatLineContent::setMetaPlate(const QRectF& plate)
+{
+    std::ignore = plate;
+}
+
 qreal ChatLineContent::lastBaseline() const
 {
     return -1.0;

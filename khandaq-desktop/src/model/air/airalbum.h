@@ -26,6 +26,8 @@
 #include <QByteArray>
 #include <QHash>
 #include <QRect>
+#include <QRectF>
+#include <QSizeF>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -304,6 +306,76 @@ struct Progress
  * it goes, until its items are sent again or deleted.
  */
 Progress progressOf(bool ours, int count, const QVector<ItemMove>& items);
+
+/**
+ * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the plates over the grid of an album and the
+ * marks of its cells, as iOS and Android place them. The line of the album's progress (its bottom
+ * start corner, its words in at most three fifths of the grid) and the time with its marks (its
+ * bottom end corner, where no caption holds it) are plates over the grid. Nothing of a cell is
+ * drawn under a plate: its bar and the length of its video hide while a plate stands over them.
+ * The mark in the middle of a cell (the glyph of its state, a video's play mark) goes above the
+ * plates under it, in the middle of the part of the cell above them, where it fits, and is hidden
+ * where it does not; the cell still says its state to a screen reader and opens on a click. The
+ * play mark is the largest of 36, 28 and 20 that clears the length and the plates, one size in a
+ * row; where a cell is too small for both, the length gives way. Only the cells a plate stands
+ * over change. In the coordinates of the grid, and of each cell for what is its own.
+ */
+struct PlateSizes
+{
+    /** The sides of the play mark, largest first. */
+    qreal control = 36;
+    qreal controlSmall = 28;
+    qreal badge = 20;
+    /** What a mark of 36 or 28 keeps from each edge of its cell. */
+    qreal margin = 8;
+    /** Between a mark and a plate, and around the length a play mark clears. */
+    qreal gap = 2;
+};
+
+/** What a cell has over its picture, in its own coordinates. */
+struct CellMarks
+{
+    /** The disc of the glyph of its state in the middle; empty for none. */
+    QSizeF state;
+    /** A video that is here, without a state: its play mark in the middle. */
+    bool play = false;
+    /** The plate of the length of its video at its top start corner; empty for none. */
+    QRectF length;
+    /** The bar of its transfer along its foot; empty for none. */
+    QRectF bar;
+};
+
+/** Where the marks of a cell go, in its own coordinates. */
+struct PlacedMarks
+{
+    /** Where its mark in the middle stands; empty when it has none or a plate hides it. */
+    QRectF mark;
+    /** It has a mark in the middle and a plate hides it. */
+    bool markHidden = false;
+    /** The side of its play mark; 0 for none. */
+    qreal playSide = 0;
+    bool lengthShown = false;
+    bool barShown = false;
+};
+
+/** The plates of line and time (empty for none) that stand over cell, in its coordinates. */
+QVector<QRectF> platesOver(const QRect& cell, const QRectF& line, const QRectF& time);
+/**
+ * Where a mark of that size stands in a cell of that size: in the middle; where a plate
+ * stands over the middle, in the middle of the part of the cell above every plate under it. Empty
+ * where it does not fit there.
+ */
+QRectF markFrame(const QSizeF& mark, const QSizeF& cell, const QVector<QRectF>& plates, qreal gap);
+/**
+ * The side of the play mark in a cell of that size: the largest of 36, 28 and 20 that keeps
+ * inside the cell, stands above the plates, and clears the length (empty for none) with a gap.
+ * A length that no side clears gives way to the largest.
+ */
+qreal markSide(const QSizeF& cell, const QRectF& length, const QVector<QRectF>& plates,
+               const PlateSizes& sizes);
+/** The marks of the cells under the line and the time, in index order. */
+QVector<PlacedMarks> placeMarks(const QVector<QRect>& cells, const QRectF& line, const QRectF& time,
+                                const QVector<CellMarks>& marks, const PlateSizes& sizes = {});
 
 /**
  * One alert per album (section 5.5), apart from any widget: the first row of an album that comes

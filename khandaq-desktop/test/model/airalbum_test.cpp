@@ -24,7 +24,10 @@
 #include <QTranslator>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+#include <map>
 #include <memory>
+#include <utility>
 #include <vector>
 
 /**
@@ -450,6 +453,8 @@ private slots:
     void reactionsOfAnAlbumCountEachPersonOncePerEmoji();
     void theMarkOfAnAlbumIsItsLeastItem();
     void theProgressOfAnAlbumCountsItsItemsAndBytes();
+    void thePlatesCoverNothingOfACell();
+    void aMarkThatDoesNotFitAboveAPlateIsHidden();
     void anAlbumAlertsOnceBetweenTwoPeople();
     void anAlbumAlertsOnceInAGroup();
 
@@ -832,6 +837,276 @@ void TestAirAlbum::reactionsOfAnAlbumCountEachPersonOncePerEmoji()
  * still goes or waits to go, then how many were not sent; for theirs only while one comes. A cell
  * whose item has not come counts toward the count only.
  */
+namespace {
+/** What an item of an album has over its cell on the desktop (FileTransferWidget's Preview). */
+enum class Item
+{
+    HerePhoto,
+    HereVideo,
+    Moving,
+    MovingVideo,
+    Offered,
+    Failed,
+    FailedVideo
+};
+
+/**
+ * The marks of a cell of size for item, as the desktop draws them: the disc of a glyph of 40 (Size::icon
+ * as its radius), the play mark of a video here, its length 6 in from the top start corner, the bar
+ * of a transfer 6 above the foot.
+ */
+Air::Album::CellMarks marksOf(Item item, const QSize& size, bool rightToLeft)
+{
+    Air::Album::CellMarks has;
+    const bool video = item == Item::HereVideo || item == Item::MovingVideo || item == Item::FailedVideo;
+    if (item == Item::Moving || item == Item::MovingVideo || item == Item::Offered
+        || item == Item::Failed || item == Item::FailedVideo) {
+        const qreal side = 2 * qMin(20.0, qMin(size.width(), size.height()) * 0.3);
+        has.state = QSizeF(side, side);
+    }
+    has.play = item == Item::HereVideo;
+    if (video) {
+        // "0:12" on its plate: 6 in from the top start corner.
+        const qreal width = 40;
+        has.length = QRectF(rightToLeft ? size.width() - 6 - width : 6, 6, width, 20);
+    }
+    if (item == Item::Moving || item == Item::MovingVideo) {
+        has.bar = QRectF(6, size.height() - 6 - 3, qMax(0, size.width() - 12), 3);
+    }
+    return has;
+}
+
+/** The line over a grid of width and height, as AlbumParts::Progress places it: words across wide. */
+QRectF lineOver(int width, int height, qreal across, bool bar, bool rightToLeft)
+{
+    const qreal room = qMax(0.0, width * 3.0 / 5.0 - 12);
+    const qreal words = qMin(room, across);
+    QRectF plate(0, 0, words + 12, 17 + 4 + (bar ? 4 : 0));
+    plate.moveBottom(height - 6);
+    if (rightToLeft) {
+        plate.moveRight(width - 6);
+    } else {
+        plate.moveLeft(6);
+    }
+    return plate;
+}
+
+/** The time of the entry over a grid of width and height, as ChatLine places its plate. */
+QRectF timeOver(int width, int height, bool rightToLeft)
+{
+    QRectF plate(0, 0, 62, 22);
+    plate.moveBottom(height - 6);
+    if (rightToLeft) {
+        plate.moveLeft(6);
+    } else {
+        plate.moveRight(width - 6);
+    }
+    return plate;
+}
+} // namespace
+
+/**
+ * @brief KHANDAQ (task 14, DESIGN-media-albums.md 1.2): for every count of 2 to 20, from the left
+ * and from the right, with a caption and without, an album that came whole and albums that go,
+ * come or were not sent: the line and the time with its marks are plates over the grid. Nothing of
+ * a cell is drawn under a plate: its bar and its length hide; the mark in the middle of a cell a
+ * plate stands over goes above it, in the middle of the part of the cell above the plates, or is
+ * hidden where it does not fit; the play mark is one size in a row; a cell no plate stands over
+ * keeps its marks, the mark in its middle.
+ */
+void TestAirAlbum::thePlatesCoverNothingOfACell()
+{
+    struct Kind
+    {
+        const char* name;
+        qreal lineAcross;
+        bool bar;
+        QVector<Item> pattern;
+    };
+    const QVector<Kind> kinds = {
+        {"came whole", 0, false, {Item::HereVideo, Item::HerePhoto, Item::HereVideo}},
+        {"sending", 150, true, {Item::MovingVideo, Item::HereVideo, Item::Moving, Item::Failed}},
+        {"coming", 110, false,
+         {Item::MovingVideo, Item::HereVideo, Item::Moving, Item::Offered, Item::Failed}},
+        {"not sent", 70, false, {Item::FailedVideo, Item::HereVideo, Item::Failed, Item::HerePhoto}},
+    };
+    const Air::Album::PlateSizes sizes;
+    int marksUnderTheTime = 0;
+    int marksMoved = 0;
+    int barsHidden = 0;
+    for (int count = 2; count <= 20; ++count) {
+        for (const int width : {300, 480}) {
+            for (const bool caption : {false, true}) {
+                for (const bool rightToLeft : {false, true}) {
+                    int height = 0;
+                    const QVector<QRect> cells =
+                        Air::Album::drawnCells(count, width, rightToLeft, &height);
+                    const QRectF time = caption ? QRectF() : timeOver(width, height, rightToLeft);
+                    for (const Kind& kind : kinds) {
+                        const QString what = QStringLiteral("%1, %2 items, %3 wide%4%5")
+                                                 .arg(QLatin1String(kind.name))
+                                                 .arg(count)
+                                                 .arg(width)
+                                                 .arg(caption ? QStringLiteral(", a caption") : QString())
+                                                 .arg(rightToLeft ? QStringLiteral(", from the right")
+                                                                  : QString());
+                        const QRectF line = kind.lineAcross > 0
+                                                ? lineOver(width, height, kind.lineAcross, kind.bar,
+                                                           rightToLeft)
+                                                : QRectF();
+                        QVERIFY2(line.isEmpty() || time.isEmpty() || !line.intersects(time),
+                                 qPrintable(QStringLiteral("the line covers the time: ") + what));
+                        QVector<Item> items;
+                        QVector<Air::Album::CellMarks> marks;
+                        for (int i = 0; i < count; ++i) {
+                            // Turned by the count: from one count to the next other items come under the plates.
+                            items.append(kind.pattern.at((i + count) % kind.pattern.size()));
+                            marks.append(marksOf(items.last(), cells.at(i).size(), rightToLeft));
+                        }
+                        const QVector<Air::Album::PlacedMarks> placed =
+                            Air::Album::placeMarks(cells, line, time, marks, sizes);
+                        QCOMPARE(placed.size(), count);
+                        std::map<std::pair<int, int>, QSet<qreal>> sides;
+                        // The play mark of a row: the largest that every cell of it leaves room for.
+                        std::map<std::pair<int, int>, qreal> least;
+                        for (int i = 0; i < count; ++i) {
+                            if (!marks.at(i).play) {
+                                continue;
+                            }
+                            const QVector<QRectF> over = Air::Album::platesOver(cells.at(i), line, time);
+                            const bool lengthClear = std::none_of(over.cbegin(), over.cend(), [&](const QRectF& plate) {
+                                return plate.intersects(marks.at(i).length);
+                            });
+                            const qreal own = Air::Album::markSide(QSizeF(cells.at(i).size()),
+                                                                   lengthClear ? marks.at(i).length : QRectF(),
+                                                                   over, sizes);
+                            const auto row = std::make_pair(cells.at(i).top(), cells.at(i).height());
+                            least[row] = least.count(row) ? qMin(least[row], own) : own;
+                        }
+                        for (int i = 0; i < count; ++i) {
+                            const QString cell = QStringLiteral("cell %1: ").arg(i) + what;
+                            const QVector<QRectF> over = Air::Album::platesOver(cells.at(i), line, time);
+                            const Air::Album::PlacedMarks& at = placed.at(i);
+                            const Air::Album::CellMarks& has = marks.at(i);
+                            const auto covered = [&over](const QRectF& box) {
+                                return std::any_of(over.cbegin(), over.cend(),
+                                                   [&box](const QRectF& plate) {
+                                                       return plate.intersects(box);
+                                                   });
+                            };
+                            QVERIFY2(at.mark.isEmpty() || !covered(at.mark),
+                                     qPrintable(QStringLiteral("a plate covers the mark of ") + cell));
+                            QVERIFY2(!at.lengthShown || !covered(has.length),
+                                     qPrintable(QStringLiteral("a plate covers the length of ") + cell));
+                            QVERIFY2(!at.lengthShown || at.mark.isEmpty() || !at.mark.intersects(has.length),
+                                     qPrintable(QStringLiteral("the length and the mark overlap in ") + cell));
+                            QVERIFY2(at.lengthShown || has.length.isEmpty() || covered(has.length)
+                                         || (!at.mark.isEmpty() && at.mark.intersects(has.length)),
+                                     qPrintable(QStringLiteral("the length hidden for nothing: ") + cell));
+                            QCOMPARE(at.barShown, !has.bar.isEmpty() && !covered(has.bar));
+                            if (!has.bar.isEmpty() && !at.barShown) {
+                                ++barsHidden;
+                            }
+                            const bool hasMark = has.play || !has.state.isEmpty();
+                            if (!hasMark) {
+                                QVERIFY(at.mark.isEmpty());
+                                continue;
+                            }
+                            if (has.play) {
+                                const auto row = std::make_pair(cells.at(i).top(), cells.at(i).height());
+                                sides[row].insert(at.playSide);
+                                QVERIFY2(at.playSide == least[row],
+                                         qPrintable(QStringLiteral("a play mark of %1 in a row that leaves room for %2: ")
+                                                        .arg(at.playSide)
+                                                        .arg(least[row])
+                                                    + cell));
+                            }
+                            QCOMPARE(at.markHidden, at.mark.isEmpty());
+                            if (over.isEmpty()) {
+                                // Only the cells a plate stands over change.
+                                QVERIFY2(!at.markHidden,
+                                         qPrintable(QStringLiteral("the mark hidden, no plate over ") + cell));
+                                QVERIFY2(qAbs(at.mark.center().y() - cells.at(i).height() / 2.0) < 0.5,
+                                         qPrintable(QStringLiteral("the mark off the middle: ") + cell));
+                                continue;
+                            }
+                            if (!time.isEmpty()
+                                && !Air::Album::platesOver(cells.at(i), QRectF(), time).isEmpty()) {
+                                ++marksUnderTheTime;
+                            }
+                            if (!at.mark.isEmpty() && at.mark.center().y() < cells.at(i).height() / 2.0 - 0.5) {
+                                ++marksMoved;
+                                qreal top = cells.at(i).height();
+                                for (const QRectF& plate : over) {
+                                    if (plate.left() < at.mark.right() && plate.right() > at.mark.left()) {
+                                        top = qMin(top, plate.top());
+                                    }
+                                }
+                                QVERIFY2(qAbs(at.mark.center().y() - top / 2) < 0.5,
+                                         qPrintable(QStringLiteral("the mark not in the middle above the plates: ")
+                                                    + cell));
+                            }
+                        }
+                        for (const auto& row : sides) {
+                            QVERIFY2(row.second.size() == 1,
+                                     qPrintable(QStringLiteral("play marks of %1 sizes in a row: ")
+                                                    .arg(row.second.size())
+                                                + what));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    QVERIFY2(marksUnderTheTime > 0, "the time stood over no mark, so that was not checked");
+    QVERIFY2(marksMoved > 0, "no mark went above a plate, so that was not checked");
+    QVERIFY2(barsHidden > 0, "no bar stood under a plate, so that was not checked");
+}
+
+/**
+ * @brief KHANDAQ (task 14, DESIGN-media-albums.md 1.2): a plate too tall for a mark above it
+ * hides it (the cell still says its state and acts on a click: FileTransferWidget); one that
+ * leaves room has it in the middle of the part of the cell above it; a length under a plate gives
+ * way, clear of plates it shows.
+ */
+void TestAirAlbum::aMarkThatDoesNotFitAboveAPlateIsHidden()
+{
+    const QVector<QRect> cells = {QRect(0, 0, 80, 80), QRect(84, 0, 80, 80)};
+    Air::Album::CellMarks failed;
+    failed.state = QSizeF(40, 40);
+    Air::Album::CellMarks video;
+    video.play = true;
+    const QVector<Air::Album::PlacedMarks> hidden =
+        Air::Album::placeMarks(cells, QRectF(), QRectF(0, 10, 164, 64), {failed, video});
+    for (const Air::Album::PlacedMarks& at : hidden) {
+        QVERIFY(at.markHidden);
+        QVERIFY(at.mark.isEmpty());
+    }
+    const QVector<Air::Album::PlacedMarks> above =
+        Air::Album::placeMarks(cells, QRectF(), QRectF(0, 50, 164, 24), {failed, video});
+    QCOMPARE(above.at(0).mark.center().y(), 25.0);
+    QCOMPARE(above.at(1).mark.center().y(), 25.0);
+    QCOMPARE(above.at(1).playSide, 36.0);
+    QVERIFY(!above.at(0).markHidden && !above.at(1).markHidden);
+
+    Air::Album::CellMarks clip;
+    clip.play = true;
+    clip.length = QRectF(6, 6, 34, 18);
+    const QVector<QRect> one = {QRect(0, 0, 80, 80)};
+    QVERIFY(!Air::Album::placeMarks(one, QRectF(0, 4, 80, 26), QRectF(), {clip}).at(0).lengthShown);
+    QVERIFY(Air::Album::placeMarks(one, QRectF(), QRectF(), {clip}).at(0).lengthShown);
+
+    // One size in a row: the largest the cell under a plate leaves room for, in the other cell too.
+    const QVector<QRect> row = {QRect(0, 0, 80, 80), QRect(84, 0, 80, 80)};
+    Air::Album::CellMarks play;
+    play.play = true;
+    const QVector<Air::Album::PlacedMarks> sized =
+        Air::Album::placeMarks(row, QRectF(0, 30, 80, 44), QRectF(), {play, play});
+    QCOMPARE(sized.at(0).playSide, 20.0);
+    QCOMPARE(sized.at(1).playSide, 20.0);
+    QVERIFY(!sized.at(0).markHidden && !sized.at(1).markHidden);
+}
+
 void TestAirAlbum::theProgressOfAnAlbumCountsItsItemsAndBytes()
 {
     using Air::Album::ItemMove;

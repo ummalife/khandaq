@@ -113,6 +113,13 @@ void ChatLineContentProxy::setBubbleOutline(const QRectF& box, const AirBubble::
     }
 }
 
+void ChatLineContentProxy::setMetaPlate(const QRectF& plate)
+{
+    if (AirBubbleBody* const body = bubbleBody()) {
+        body->setMetaPlate(plate);
+    }
+}
+
 qreal ChatLineContentProxy::lastBaseline() const
 {
     const AirBubbleBody* const body = bubbleBody();

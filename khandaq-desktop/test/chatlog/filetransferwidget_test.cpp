@@ -245,6 +245,7 @@ private slots:
     void aGroupFileThatWaitsForATapIsAcceptedDeclinedCancelledAndAskedForAgain();
     void aFileOfAPersonThatStoppedIsAskedForAgain();
     void anAlbumOfCommunityThatIsHereShowsAll();
+    void aCellWhoseMarkAPlateHidesStillSaysItsStateAndActs();
     void ourFileThatGoesIntoAGroupStopsOnCancel();
     void ourGroupFileSaysItWaitsForOurNode();
     void anAlbumOfOursThatGoesStopsFromItsMenu();
@@ -634,6 +635,90 @@ void TestFileTransferWidget::aFileOfAPersonThatStoppedIsAskedForAgain()
  * Show all, not Download all, which asked for a folder: each item goes the group's way at once.
  * A cell of it says to a screen reader that it waits for a tap.
  */
+/**
+ * @brief KHANDAQ (task 14, DESIGN-media-albums.md 1.2): a plate over the grid that leaves a cell no
+ * room for its mark (the time, as tall as at the largest text) hides the mark; the cell still says
+ * its state to a screen reader, and a click where the mark stood does what the item waits for.
+ * Once the plate goes the marks are in the middle of their cells again.
+ */
+void TestFileTransferWidget::aCellWhoseMarkAPlateHidesStillSaysItsStateAndActs()
+{
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x44');
+    shape.count = 2;
+    QVector<AirAlbumGrid::Cell> cells(2);
+    for (const int index : {0, 1}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(40 + index), 0,
+                     QStringLiteral("cliffs %1.jpg").arg(index), QString(), 64000,
+                     ToxFile::RECEIVING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        file.held = true;
+        cells[index].here = true;
+        cells[index].file = file;
+    }
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    grid->setAlbum(cells, QString());
+    const ChatMessage::Ptr line =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{},
+                                        QString(), *documents, *smileys, *settings, style);
+    for (int column = 0; column < line->getColumnCount(); ++column) {
+        line->getContent(column)->visibilityChanged(true);
+    }
+    line->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+
+    const QList<FileTransferWidget*> entries = grid->findChildren<FileTransferWidget*>();
+    QCOMPARE(entries.size(), 2);
+    QStringList said;
+    // What the middle of a cell shows: its mark, then the ground the plate leaves (beside the mark's disc).
+    const auto drawnAt = [](FileTransferWidget* entry, const QPoint& at) {
+        return entry->grab().toImage().pixelColor(at);
+    };
+    QVector<QColor> marked;
+    for (FileTransferWidget* const entry : entries) {
+        QVERIFY2(!entry->cellMarks().state.isEmpty(), "a cell that waits for a click has no mark");
+        said.append(entry->accessibleName());
+        marked.append(drawnAt(entry, QRect(QPoint(), entry->geometry().size()).center()));
+    }
+    // The time as tall as at the largest text: all of the grid under it but its top 8.
+    grid->setMetaPlate(QRectF(0, 8, grid->width(), grid->height() - 8));
+    for (int i = 0; i < entries.size(); ++i) {
+        FileTransferWidget* const entry = entries.at(i);
+        QVERIFY2(entry->placedCellMarks().markHidden, "a mark stands under the plate");
+        const QPoint middle = QRect(QPoint(), entry->geometry().size()).center();
+        const QColor ground = drawnAt(entry, QPoint(4, middle.y()));
+        QVERIFY2(marked.at(i) != ground, "the mark was not drawn in the middle before the plate");
+        QCOMPARE(drawnAt(entry, middle), ground);
+        QCOMPARE(entry->accessibleName(), said.at(i));
+        QVERIFY2(entry->accessibleName().endsWith(QStringLiteral(", The file waits for your click")),
+                 qPrintable(entry->accessibleName()));
+    }
+
+    QStringList shown;
+    connect(grid, &AirAlbumGrid::heldFileAccepted, this,
+            [&shown](const ToxFile& held) { shown.append(held.fileName); });
+    for (FileTransferWidget* const entry : entries) {
+        // Where its mark stood, in its middle.
+        const QPoint middle = QRect(QPoint(), entry->geometry().size()).center();
+        QWidget* const box = entry->childAt(middle);
+        QVERIFY2(box, "nothing takes the click in the middle of the cell");
+        QTest::mouseClick(box, Qt::LeftButton, Qt::NoModifier, box->mapFrom(entry, middle));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(shown.size(), 2, 5000);
+    shown.sort();
+    QCOMPARE(shown, (QStringList{QStringLiteral("cliffs 0.jpg"), QStringLiteral("cliffs 1.jpg")}));
+
+    grid->setMetaPlate(QRectF());
+    for (const FileTransferWidget* const entry : entries) {
+        const Air::Album::PlacedMarks placed = entry->placedCellMarks();
+        QVERIFY(!placed.markHidden);
+        QCOMPARE(placed.mark.center(), QRectF(QPointF(), QSizeF(entry->geometry().size())).center());
+    }
+}
+
 void TestFileTransferWidget::anAlbumOfCommunityThatIsHereShowsAll()
 {
     Air::Album::Tag shape;

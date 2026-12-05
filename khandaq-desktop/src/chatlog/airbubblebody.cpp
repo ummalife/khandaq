@@ -19,4 +19,13 @@
 
 #include "airbubblebody.h"
 
+#include <QRectF>
+
+#include <tuple>
+
 AirBubbleBody::~AirBubbleBody() = default;
+
+void AirBubbleBody::setMetaPlate(const QRectF& plate)
+{
+    std::ignore = plate;
+}

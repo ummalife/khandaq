@@ -731,5 +731,119 @@ AlertGate::Verdict AlertGate::groupText(const QString& chat, const QString& auth
     return albumVerdict(*taken, false);
 }
 
+QVector<QRectF> platesOver(const QRect& cell, const QRectF& line, const QRectF& time)
+{
+    QVector<QRectF> over;
+    const QRectF bounds(QPointF(0, 0), QSizeF(cell.size()));
+    for (const QRectF& plate : {line, time}) {
+        if (plate.isEmpty()) {
+            continue;
+        }
+        const QRectF mine = plate.translated(-QPointF(cell.topLeft()));
+        if (mine.intersects(bounds)) {
+            over.append(mine);
+        }
+    }
+    return over;
+}
+
+namespace {
+bool underAPlate(const QVector<QRectF>& plates, const QRectF& box)
+{
+    return std::any_of(plates.cbegin(), plates.cend(),
+                       [&box](const QRectF& plate) { return plate.intersects(box); });
+}
+} // namespace
+
+QRectF markFrame(const QSizeF& mark, const QSizeF& cell, const QVector<QRectF>& plates, qreal gap)
+{
+    QRectF frame(QPointF((cell.width() - mark.width()) / 2, (cell.height() - mark.height()) / 2),
+                 mark);
+    if (!underAPlate(plates, frame)) {
+        return frame;
+    }
+    // The plates of the bottom corners stand side by side: above the higher of those under it.
+    qreal top = cell.height();
+    for (const QRectF& plate : plates) {
+        if (plate.left() < frame.right() && plate.right() > frame.left()) {
+            top = qMin(top, plate.top());
+        }
+    }
+    const qreal free = top - 2 * gap;
+    if (free < mark.height()) {
+        return {};
+    }
+    frame.moveTop(gap + (free - mark.height()) / 2);
+    return frame;
+}
+
+qreal markSide(const QSizeF& cell, const QRectF& length, const QVector<QRectF>& plates,
+               const PlateSizes& sizes)
+{
+    QVector<qreal> inside;
+    for (const qreal side : {sizes.control, sizes.controlSmall}) {
+        if (side <= qMin(cell.width(), cell.height()) - 2 * sizes.margin) {
+            inside.append(side);
+        }
+    }
+    inside.append(sizes.badge);
+    qreal clearOfThePlates = 0;
+    for (const qreal side : inside) {
+        const QRectF mark = markFrame(QSizeF(side, side), cell, plates, sizes.gap);
+        if (mark.isEmpty()) {
+            continue;
+        }
+        if (clearOfThePlates <= 0) {
+            clearOfThePlates = side;
+        }
+        const QRectF around = mark.adjusted(-sizes.gap, -sizes.gap, sizes.gap, sizes.gap);
+        if (length.isEmpty() || !around.intersects(length)) {
+            return side;
+        }
+    }
+    return clearOfThePlates > 0 ? clearOfThePlates : inside.first();
+}
+
+QVector<PlacedMarks> placeMarks(const QVector<QRect>& cells, const QRectF& line, const QRectF& time,
+                                const QVector<CellMarks>& marks, const PlateSizes& sizes)
+{
+    const int count = static_cast<int>(qMin(cells.size(), marks.size()));
+    QVector<QVector<QRectF>> plates;
+    plates.reserve(count);
+    // The play mark of a row, the cells of the same top and height: the largest all leave room for.
+    std::map<std::pair<int, int>, qreal> rows;
+    for (int i = 0; i < count; ++i) {
+        plates.append(platesOver(cells.at(i), line, time));
+        const CellMarks& has = marks.at(i);
+        if (has.play && has.state.isEmpty()) {
+            const QRectF length = !has.length.isEmpty() && !underAPlate(plates.last(), has.length)
+                                      ? has.length
+                                      : QRectF();
+            const qreal side = markSide(QSizeF(cells.at(i).size()), length, plates.last(), sizes);
+            const std::pair<int, int> row(cells.at(i).top(), cells.at(i).height());
+            const auto found = rows.find(row);
+            rows[row] = found == rows.end() ? side : qMin(found->second, side);
+        }
+    }
+    QVector<PlacedMarks> placed(count);
+    for (int i = 0; i < count; ++i) {
+        const CellMarks& has = marks.at(i);
+        const QSizeF cell(cells.at(i).size());
+        PlacedMarks& at = placed[i];
+        if (!has.state.isEmpty()) {
+            at.mark = markFrame(has.state, cell, plates.at(i), sizes.gap);
+            at.markHidden = at.mark.isEmpty();
+        } else if (has.play) {
+            at.playSide = rows.at(std::make_pair(cells.at(i).top(), cells.at(i).height()));
+            at.mark = markFrame(QSizeF(at.playSide, at.playSide), cell, plates.at(i), sizes.gap);
+            at.markHidden = at.mark.isEmpty();
+        }
+        at.lengthShown = !has.length.isEmpty() && !underAPlate(plates.at(i), has.length)
+                         && (at.mark.isEmpty() || !at.mark.intersects(has.length));
+        at.barShown = !has.bar.isEmpty() && !underAPlate(plates.at(i), has.bar);
+    }
+    return placed;
+}
+
 } // namespace Album
 } // namespace Air

@@ -21,6 +21,7 @@
 
 #include "src/core/core.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airnotifylevel.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
 #include "src/model/air/airtypescale.h"
@@ -1006,6 +1007,22 @@ private:
     QWidget* form;
     QScrollArea* scroller;
 };
+
+/** KHANDAQ (task 18, D6): a level of notifications as Settings names it. */
+QString notifyLevelName(Air::Notify::Level level)
+{
+    switch (level) {
+    case Air::Notify::Level::Off:
+        return AirStrings::text(Text::NotifyLevelOff);
+    case Air::Notify::Level::NoText:
+        return AirStrings::text(Text::NotifyLevelNoText);
+    case Air::Notify::Level::NoSender:
+        return AirStrings::text(Text::NotifyLevelNoSender);
+    case Air::Notify::Level::Normal:
+        break;
+    }
+    return AirStrings::text(Text::NotifyLevelNormal);
+}
 } // namespace
 
 // ---- AirSettingsPage ----
@@ -1864,10 +1881,17 @@ void AirSettingsPage::buildNotifications()
 
     const auto notifyOn = [this] { return settings.getNotify(); };
     QVBoxLayout* const shown = group(page, nullptr, QStringLiteral("shown"));
-    switchRow(
-        shown, words(Text::SettingsPreview), nullptr, [this] { return !settings.getNotifyHide(); },
-        [this](bool on) { settings.setNotifyHide(!on); }, notifyOn);
-    note(shown, words(Text::SettingsPreviewNote));
+    // KHANDAQ (task 18, D6; DESIGN-spaces.md 9.2): the four levels of this profile, in place of Show message text.
+    // Moved over from it and not chosen yet, the row says that system notifications still leave the name out.
+    QWidget* const level = menuRow(
+        shown, words(Text::SettingsNotifyLevel), [this] { return notifyLevelName(settings.getNotifyLevel()); },
+        [this](QWidget* anchor) { openNotifyLevelMenu(anchor); },
+        [this] {
+            return settings.getNotifyNameless() ? AirStrings::text(Text::SettingsNotifyLevelNameless) : QString();
+        });
+    level->setObjectName(QStringLiteral("settingsNotifyLevel"));
+    enablers.push_back([level, notifyOn] { level->setEnabled(notifyOn()); });
+    note(shown, words(Text::SettingsNotifyLevelNote));
 #if DESKTOP_NOTIFICATIONS
     const Words systemDetail = nullptr;
 #else
@@ -2114,6 +2138,29 @@ void AirSettingsPage::buildLock(Page& page)
         renewRow->setVisible(set);
         eraseAfterTenRow->setVisible(set);
     });
+}
+
+void AirSettingsPage::openNotifyLevelMenu(QWidget* anchor)
+{
+    using Air::Notify::Level;
+    QMenu menu(anchor);
+    QActionGroup* const choices = choiceGroup(menu);
+    for (const Level level : {Level::Off, Level::NoText, Level::NoSender, Level::Normal}) {
+        QAction* const action = choices->addAction(notifyLevelName(level));
+        action->setCheckable(true);
+        action->setChecked(level == settings.getNotifyLevel());
+        action->setData(static_cast<int>(level));
+    }
+    menu.addActions(choices->actions());
+    const QPointer<AirSettingsPage> self(this);
+    QAction* const chosen = menu.exec(menuPoint(anchor));
+    if (!self || !chosen) {
+        return;
+    }
+    // Per profile, kept at once; a level picked, the one it already had too, ends the nameless system notification.
+    settings.setNotifyLevel(Air::Notify::levelOf(chosen->data().toInt()));
+    settings.savePersonal();
+    refresh();
 }
 
 void AirSettingsPage::openLockIntervalMenu(QWidget* anchor)

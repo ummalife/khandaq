@@ -69,11 +69,15 @@ public:
         return false;
     }
     void setNotifySound(bool) override {}
-    bool getNotifyHide() const override
+    Air::Notify::Level getNotifyLevel() const override
+    {
+        return Air::Notify::Level::Normal;
+    }
+    void setNotifyLevel(Air::Notify::Level) override {}
+    bool getNotifyNameless() const override
     {
         return false;
     }
-    void setNotifyHide(bool) override {}
     bool getBusySound() const override
     {
         return false;

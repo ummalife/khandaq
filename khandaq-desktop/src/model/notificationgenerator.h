@@ -48,7 +48,9 @@ public:
     NotificationGenerator& operator=(NotificationGenerator&&) = delete;
 
     NotificationData friendMessageNotification(const Friend* f, const QString& message);
-    NotificationData groupMessageNotification(const Group* g, const ToxPk& sender, const QString& message);
+    /** KHANDAQ (task 18, D6): file, the message is a file of the group (its words), "Incoming file" at No text. */
+    NotificationData groupMessageNotification(const Group* g, const ToxPk& sender, const QString& message,
+                                              bool file = false);
     NotificationData fileTransferNotification(const Friend* f, const QString& filename, size_t fileSize);
     NotificationData groupInvitationNotification(const Friend* from,
                                                  const QString& groupName = QString());
@@ -62,11 +64,22 @@ public:
     /** KHANDAQ (0.2.64): the same in a group: its name over who reacted and the words. */
     NotificationData groupReactionNotification(const Group* g, const ToxPk& sender,
                                                const QString& reaction);
+    /**
+     * KHANDAQ (task 18, D6): f calls. A call is no message either: the counts leave it out, and it says "Incoming
+     * call" at every level that shows it, under f's name where the level names who.
+     */
+    NotificationData callNotification(const Friend* f);
 
 public slots:
     void onNotificationActivated();
 
 private:
+    /**
+     * KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2): only what came, from nobody, as Hide message text said it:
+     * while the level moved over from it is not picked yet, and at Off, which the window never asks for.
+     */
+    bool namesNothing() const;
+
     INotificationSettings const& notificationSettings;
     Profile* profile;
     QHash<const Friend*, size_t> friendNotifications;

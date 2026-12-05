@@ -40,6 +40,7 @@
 #include "src/core/toxpk.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
+#include "src/model/air/airnotifylevel.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airforwardtargets.h"
@@ -207,8 +208,9 @@ public:
      * KHANDAQ (sounds v2, 30.11.2026) it mentions us, which breaks the group's mute but in Khandaq
      * Community (docs/SOUNDS.md, rule 11).
      */
+    /** KHANDAQ (task 18, D6): file, the message is a file of the group (its words, groupFileWords). */
     bool newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk, const QString& message,
-                              bool notify, bool backlog = false, bool mentioned = false);
+                              bool notify, bool backlog = false, bool mentioned = false, bool file = false);
     bool getIsWindowMinimized();
     void updateIcons();
 
@@ -533,15 +535,20 @@ private:
     /**
      * The band in front for news while the app is in front (E22), in place of the system
      * notification: a message or a file of a contact, a message of a group, a request, an invitation.
-     * KHANDAQ (0.2.64): reaction: the text is a reaction to a message of ours, and the band says
-     * "New reaction" when message text is not shown.
+     * KHANDAQ (task 18, D6): event, what came, which the level of the profile shows as
+     * Air::Notify::shown says (DESIGN-spaces.md 9.2).
      */
     void showFriendBand(QWidget* front, const Friend& f, const QString& text,
-                        const QString& filename, bool reaction = false);
+                        const QString& filename, Air::Notify::Event event);
     void showGroupBand(QWidget* front, const Group& g, const ToxPk& author, const QString& message,
-                       bool reaction = false);
+                       Air::Notify::Event event);
     void showRequestBand(QWidget* front, const QString& message);
     void showInviteBand(QWidget* front, const Friend& inviter, const QString& groupName);
+    /**
+     * KHANDAQ (task 18, D6): Notify about new messages is on and the profile's level is not Off: a band or a system
+     * notification may show.
+     */
+    bool notificationsOn() const;
     /** Whether a system notification shows for news now; the window is not alerted when it does. */
     bool systemNotificationShows() const;
     /**

@@ -1113,6 +1113,7 @@ AirBanner::AirBanner(QWidget* window, const Content& content)
         tile->setKind(AirTile::Kind::Request);
         break;
     case Tile::Community:
+    case Tile::App:
         tile->setKind(AirTile::Kind::Community);
         break;
     }

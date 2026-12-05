@@ -156,6 +156,9 @@ endif()
 set(KHANDAQ_ABSENCE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/absence/absence_vectors.json")
 auto_test(model airabsence "" "")
 target_compile_definitions(test_airabsence PRIVATE KHANDAQ_ABSENCE_VECTORS="${KHANDAQ_ABSENCE_VECTORS}")
+# KHANDAQ (task 18, D6): the four levels of notifications against the vectors of the lock (DESIGN-spaces.md 9.2).
+auto_test(model airnotifylevel "" "")
+target_compile_definitions(test_airnotifylevel PRIVATE KHANDAQ_SPACES_VECTORS="${KHANDAQ_SPACES_VECTORS}")
 # KHANDAQ (task 19 B, 03.12.2026): the marks of the chat list, against the vectors the clients share.
 set(KHANDAQ_BADGE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/chatlist-badges/badge_vectors.json")
 auto_test(model chatbadges "" "")

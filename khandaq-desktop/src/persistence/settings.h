@@ -209,7 +209,7 @@ signals:
     void notifySoundChanged(bool enabled);
     void inChatSoundsChanged(bool enabled);
     void soundSetChanged(const QString& set);
-    void notifyHideChanged(bool enabled);
+    void notifyLevelChanged(int level);
     void groupAlwaysNotifyChanged(bool enabled);
     void translationChanged(const QString& translation);
     void currentProfileIdChanged(quint32 id);
@@ -387,8 +387,9 @@ public:
     bool getNotifySound() const override;
     void setNotifySound(bool newValue) override;
 
-    bool getNotifyHide() const override;
-    void setNotifyHide(bool newValue) override;
+    Air::Notify::Level getNotifyLevel() const override;
+    void setNotifyLevel(Air::Notify::Level level) override;
+    bool getNotifyNameless() const override;
 
     bool getBusySound() const override;
     void setBusySound(bool newValue) override;
@@ -842,7 +843,14 @@ private:
     bool desktopNotify;
     bool showWindow;
     bool notifySound;
+    /**
+     * Hide message text, of the builds before the notification levels: still read, so that a profile without a level
+     * gets the one it maps to (DESIGN-spaces.md 9.2), and still written, for an older build started after this one.
+     */
     bool notifyHide;
+    /** KHANDAQ (task 18, D6): per profile, as the rest of a space's settings (DESIGN-spaces.md 13). */
+    Air::Notify::Level notifyLevel = Air::Notify::Level::Normal;
+    bool notifyNameless = false;
     bool busySound;
     bool inChatSounds;
     QString soundSet;

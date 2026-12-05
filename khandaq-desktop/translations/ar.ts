@@ -4014,14 +4014,39 @@
         <translation>التنبيه بالرسائل الجديدة</translation>
     </message>
     <message>
-        <source>Show message text</source>
-        <comment>Settings, Notifications: switch</comment>
-        <translation>إظهار نص الرسائل</translation>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile's notifications (task 18)</comment>
+        <translation>محتوى الإشعارات</translation>
     </message>
     <message>
-        <source>Names, message text and file names show in notifications. Turned off, a notification only says that something new came.</source>
-        <comment>Settings, Notifications: under Show message text</comment>
-        <translation>تظهر الأسماء ونص الرسائل وأسماء الملفات في الإشعارات. عند الإيقاف يقول الإشعار فقط إن شيئًا جديدًا وصل.</translation>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>متوقفة</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>بلا نص</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>بلا اسم المرسل</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>عادية</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>«بلا نص» يذكر من كتب دون الكلمات. «بلا اسم المرسل» يُظهر الكلمات دون الاسم أو المجموعة أو الصورة، مع أن الكلمات نفسها قد تدل على كاتبها. «متوقفة» لا تُظهر شيئًا لهذا الملف الشخصي.</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>إلى أن تختار هنا، لا تُظهر إشعارات النظام الاسم أيضًا، كما كان مع إيقاف «إظهار نص الرسائل».</translation>
     </message>
     <message>
         <source>System notifications</source>

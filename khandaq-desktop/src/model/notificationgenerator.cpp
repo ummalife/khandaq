@@ -160,6 +160,24 @@ namespace
     {
         return profile ? profile->loadAvatar(sender) : QPixmap();
     }
+
+    /**
+     * KHANDAQ (task 18, D6): the body at No text: the chats by name when there are several, as the counts say
+     * them, else only what came ("New message").
+     */
+    QString noTextContent(const QHash<const Friend*, size_t>& friendNotifications,
+                          const QHash<const Group*, size_t>& groupNotifications, AirStrings::Text what)
+    {
+        if (getNumChats(friendNotifications, groupNotifications) > 1) {
+            return generateContent(friendNotifications, groupNotifications, QString(), ToxPk());
+        }
+        return AirStrings::text(what);
+    }
+
+    QString appTitle()
+    {
+        return QString::fromLatin1(Air::Notify::appTitle);
+    }
 } // namespace
 
 NotificationGenerator::NotificationGenerator(
@@ -171,37 +189,73 @@ NotificationGenerator::NotificationGenerator(
 
 NotificationGenerator::~NotificationGenerator() = default;
 
+bool NotificationGenerator::namesNothing() const
+{
+    return notificationSettings.getNotifyNameless()
+           || notificationSettings.getNotifyLevel() == Air::Notify::Level::Off;
+}
+
+// KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2): each notification by the level of the profile, as
+// Air::Notify::shown has it: No text names who and says only what came, No sender name says it under "Khandaq"
+// without a name or a photo, Normal as before.
+
 NotificationData NotificationGenerator::friendMessageNotification(const Friend* f, const QString& message)
 {
+    using Air::Notify::Level;
     friendNotifications[f]++;
 
     NotificationData ret;
 
-    if (notificationSettings.getNotifyHide()) {
+    if (namesNothing()) {
         ret.title = AirStrings::text(AirStrings::Text::NotifyNewMessage);
         return ret;
     }
 
+    const Level level = notificationSettings.getNotifyLevel();
+    if (level == Level::NoSender) {
+        ret.title = appTitle();
+        ret.message = message;
+        return ret;
+    }
+
     ret.title = generateTitle(friendNotifications, groupNotifications, f);
-    ret.message = generateContent(friendNotifications, groupNotifications, message, f->getPublicKey());
+    ret.message = level == Level::NoText
+                      ? noTextContent(friendNotifications, groupNotifications,
+                                      AirStrings::Text::NotifyNewMessage)
+                      : generateContent(friendNotifications, groupNotifications, message,
+                                        f->getPublicKey());
     ret.pixmap = getSenderAvatar(profile, f->getPublicKey());
 
     return ret;
 }
 
-NotificationData NotificationGenerator::groupMessageNotification(const Group* g, const ToxPk& sender, const QString& message)
+NotificationData NotificationGenerator::groupMessageNotification(const Group* g, const ToxPk& sender,
+                                                                 const QString& message, bool file)
 {
+    using Air::Notify::Level;
     groupNotifications[g]++;
 
     NotificationData ret;
 
-    if (notificationSettings.getNotifyHide()){
+    if (namesNothing()) {
         ret.title = AirStrings::text(AirStrings::Text::NotifyNewGroupMessage);
         return ret;
     }
 
+    const Level level = notificationSettings.getNotifyLevel();
+    if (level == Level::NoSender) {
+        // The words without the group and without who wrote them.
+        ret.title = appTitle();
+        ret.message = message;
+        return ret;
+    }
+
     ret.title = generateTitle(friendNotifications, groupNotifications, g);
-    ret.message = generateContent(friendNotifications, groupNotifications, message, sender);
+    ret.message = level == Level::NoText
+                      ? noTextContent(friendNotifications, groupNotifications,
+                                      file ? AirStrings::Text::NotifyIncomingFile
+                                           : AirStrings::Text::NotifyNewMessage)
+                      : generateContent(friendNotifications, groupNotifications, message, sender);
     ret.pixmap = getSenderAvatar(profile, sender);
 
     return ret;
@@ -209,11 +263,12 @@ NotificationData NotificationGenerator::groupMessageNotification(const Group* g,
 
 NotificationData NotificationGenerator::fileTransferNotification(const Friend* f, const QString& filename, size_t fileSize)
 {
+    using Air::Notify::Level;
     friendNotifications[f]++;
 
     NotificationData ret;
 
-    if (notificationSettings.getNotifyHide()) {
+    if (namesNothing()) {
         ret.title = AirStrings::text(AirStrings::Text::NotifyIncomingFile);
         return ret;
     }
@@ -221,28 +276,38 @@ NotificationData NotificationGenerator::fileTransferNotification(const Friend* f
     // KHANDAQ (0.2.64): a voice note, a video or a photo by its kind, as the push previews of the
     // phones say it (Air::fileKindOf); any other file by its name.
     const QString kind = AirStrings::fileKindWords(filename);
-    auto numChats = getNumChats(friendNotifications, groupNotifications);
-    auto numMessages = getNumMessages(friendNotifications, groupNotifications);
-    if (numChats > 1 || numMessages > 1)
-    {
-        ret.title = generateTitle(friendNotifications, groupNotifications, f);
-        ret.message = generateContent(friendNotifications, groupNotifications,
-                                      kind.isEmpty() ? AirStrings::fileWords(filename) : kind,
-                                      f->getPublicKey());
-    }
-    else
-    {
-        // The person, then the file with its size: "File: plan.pdf (5.2 MB)", "Voice message
-        // (43 KB)", "Video (5.2 MB)", "Photo (1.1 MB)".
-        ret.title = f->getDisplayedName();
+    // The file with its size: "File: plan.pdf (5.2 MB)", "Voice message (43 KB)", "Video (5.2 MB)",
+    // "Photo (1.1 MB)".
+    const auto fileLine = [&kind, &filename, fileSize] {
         const QString size = QStringLiteral(" (")
                              + AirStrings::byteSizeText(static_cast<qint64>(fileSize),
                                                         Translator::locale())
                              + QLatin1Char(')');
-        ret.message = kind.isEmpty()
-                          ? AirStrings::text(AirStrings::Text::FileMessage)
-                                .arg(Names::isolate(filename) + size)
-                          : kind + size;
+        return kind.isEmpty() ? AirStrings::text(AirStrings::Text::FileMessage)
+                                    .arg(Names::isolate(filename) + size)
+                              : kind + size;
+    };
+    const Level level = notificationSettings.getNotifyLevel();
+    if (level == Level::NoSender) {
+        ret.title = appTitle();
+        ret.message = fileLine();
+        return ret;
+    }
+
+    auto numChats = getNumChats(friendNotifications, groupNotifications);
+    auto numMessages = getNumMessages(friendNotifications, groupNotifications);
+    const bool counted = numChats > 1 || numMessages > 1;
+    // The person, or the counts when more came.
+    ret.title = counted ? generateTitle(friendNotifications, groupNotifications, f) : f->getDisplayedName();
+    if (level == Level::NoText) {
+        ret.message = noTextContent(friendNotifications, groupNotifications,
+                                    AirStrings::Text::NotifyIncomingFile);
+    } else if (counted) {
+        ret.message = generateContent(friendNotifications, groupNotifications,
+                                      kind.isEmpty() ? AirStrings::fileWords(filename) : kind,
+                                      f->getPublicKey());
+    } else {
+        ret.message = fileLine();
     }
 
     ret.pixmap = getSenderAvatar(profile, f->getPublicKey());
@@ -256,11 +321,19 @@ NotificationData NotificationGenerator::groupInvitationNotification(const Friend
     NotificationData ret;
 
     // An invitation is a notification of its own kind (E22): who invites, then to what.
-    if (notificationSettings.getNotifyHide()) {
+    if (namesNothing()) {
         ret.title = AirStrings::text(AirStrings::Text::InviteTag);
         return ret;
     }
 
+    if (notificationSettings.getNotifyLevel() == Air::Notify::Level::NoSender) {
+        // Neither who invites nor the group's name.
+        ret.title = appTitle();
+        ret.message = AirStrings::text(AirStrings::Text::NotifyInvite);
+        return ret;
+    }
+
+    // An invitation has no text to hide: No text shows it as Normal does.
     ret.title = from->getDisplayedName();
     // The name of the group as it came in the invitation: display-safe (NAMES.md §8).
     const QString shownGroup = Names::sanitizeDisplayText(groupName);
@@ -276,12 +349,13 @@ NotificationData NotificationGenerator::groupInvitationNotification(const Friend
 NotificationData NotificationGenerator::friendRequestNotification(const ToxPk& sender, const QString& message)
 {
     // A request is a notification of its own kind (E22), as its card says it: the person's words,
-    // never their key, which says nothing to anyone.
+    // never their key, which says nothing to anyone. It names nobody, so No sender name shows the
+    // words as Normal does, and No text only that it came.
     Q_UNUSED(sender)
     NotificationData ret;
     ret.title = AirStrings::text(AirStrings::Text::RequestTag);
 
-    if (notificationSettings.getNotifyHide()) {
+    if (namesNothing() || notificationSettings.getNotifyLevel() == Air::Notify::Level::NoText) {
         return ret;
     }
 
@@ -293,18 +367,26 @@ NotificationData NotificationGenerator::friendRequestNotification(const ToxPk& s
 NotificationData NotificationGenerator::friendReactionNotification(const Friend* f,
                                                                    const QString& reaction)
 {
+    using Air::Notify::Level;
     // KHANDAQ (0.2.64): a reaction stands alone, as a request does: it is no message, so it takes
     // no place in the counts of messages ("2 messages from Maryam"), and the next message counts
     // as before. With message text off it says only that there is one, and from nobody.
     NotificationData ret;
 
-    if (notificationSettings.getNotifyHide()) {
+    if (namesNothing()) {
         ret.title = AirStrings::text(AirStrings::Text::NotifyNewReaction);
         return ret;
     }
 
+    const Level level = notificationSettings.getNotifyLevel();
+    if (level == Level::NoSender) {
+        ret.title = appTitle();
+        ret.message = reaction;
+        return ret;
+    }
+
     ret.title = f->getDisplayedName();
-    ret.message = reaction;
+    ret.message = level == Level::NoText ? AirStrings::text(AirStrings::Text::NotifyNewReaction) : reaction;
     ret.pixmap = getSenderAvatar(profile, f->getPublicKey());
 
     return ret;
@@ -314,18 +396,53 @@ NotificationData NotificationGenerator::groupReactionNotification(const Group* g
                                                                   const ToxPk& sender,
                                                                   const QString& reaction)
 {
+    using Air::Notify::Level;
     NotificationData ret;
 
-    if (notificationSettings.getNotifyHide()) {
+    if (namesNothing()) {
         ret.title = AirStrings::text(AirStrings::Text::NotifyNewReaction);
+        return ret;
+    }
+
+    const Level level = notificationSettings.getNotifyLevel();
+    if (level == Level::NoSender) {
+        ret.title = appTitle();
+        ret.message = reaction;
         return ret;
     }
 
     // The group, then who reacted and the words, as a message of the group says it.
     ret.title = g->getDisplayedName();
-    const QString name = g->resolveToxPk(sender);
-    ret.message = name.isEmpty() ? reaction : Names::isolate(name) + QStringLiteral(": ") + reaction;
+    if (level == Level::NoText) {
+        ret.message = AirStrings::text(AirStrings::Text::NotifyNewReaction);
+    } else {
+        const QString name = g->resolveToxPk(sender);
+        ret.message = name.isEmpty() ? reaction : Names::isolate(name) + QStringLiteral(": ") + reaction;
+    }
     ret.pixmap = getSenderAvatar(profile, sender);
+
+    return ret;
+}
+
+NotificationData NotificationGenerator::callNotification(const Friend* f)
+{
+    NotificationData ret;
+
+    // The ringtone tells that it is a call already, so every level that shows anything may say so.
+    if (namesNothing()) {
+        ret.title = AirStrings::text(AirStrings::Text::CallIncoming);
+        return ret;
+    }
+
+    if (notificationSettings.getNotifyLevel() == Air::Notify::Level::NoSender) {
+        ret.title = appTitle();
+        ret.message = AirStrings::text(AirStrings::Text::CallIncoming);
+        return ret;
+    }
+
+    ret.title = f->getDisplayedName();
+    ret.message = AirStrings::text(AirStrings::Text::CallIncoming);
+    ret.pixmap = getSenderAvatar(profile, f->getPublicKey());
 
     return ret;
 }

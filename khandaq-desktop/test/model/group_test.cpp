@@ -53,8 +53,9 @@ public:
     void setDesktopNotify(bool enabled) override { std::ignore = enabled; }
     bool getNotifySound() const override { return true; }
     void setNotifySound(bool newValue) override { std::ignore = newValue; }
-    bool getNotifyHide() const override { return false; }
-    void setNotifyHide(bool newValue) override { std::ignore = newValue; }
+    Air::Notify::Level getNotifyLevel() const override { return Air::Notify::Level::Normal; }
+    void setNotifyLevel(Air::Notify::Level level) override { std::ignore = level; }
+    bool getNotifyNameless() const override { return false; }
     bool getBusySound() const override { return true; }
     void setBusySound(bool newValue) override { std::ignore = newValue; }
     bool getGroupAlwaysNotify() const override { return true; }

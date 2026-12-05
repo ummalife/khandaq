@@ -363,6 +363,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airforward.h
   src/model/air/airforwardtargets.cpp
   src/model/air/airforwardtargets.h
+  src/model/air/airnotifylevel.cpp
+  src/model/air/airnotifylevel.h
   src/model/air/airresume.cpp
   src/model/air/airresume.h
   src/model/air/airresumelog.cpp

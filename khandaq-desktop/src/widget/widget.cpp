@@ -271,6 +271,43 @@ QWidget* bandWindow(QWidget* mainWindow, bool notify)
 }
 
 /**
+ * KHANDAQ (task 18, D6): the words of a band for the body its level gives (Air::Notify::shown): text is what came,
+ * a file of a contact by its kind or its name.
+ */
+QString bandWords(Air::Notify::Body body, const QString& text, const QString& filename)
+{
+    using AirStrings::Text;
+    switch (body) {
+    case Air::Notify::Body::Text:
+    case Air::Notify::Body::Reaction:
+        return text;
+    case Air::Notify::Body::FileKind:
+        if (!filename.isEmpty()) {
+            // KHANDAQ (0.2.64): a voice note, a video or a photo by its kind, any other file by name.
+            const QString kind = AirStrings::fileKindWords(filename);
+            return kind.isEmpty() ? AirStrings::fileWords(filename) : kind;
+        }
+        return text;
+    case Air::Notify::Body::NewMessage:
+        return AirStrings::text(Text::NotifyNewMessage);
+    case Air::Notify::Body::NewReaction:
+        return AirStrings::text(Text::NotifyNewReaction);
+    case Air::Notify::Body::IncomingCall:
+        return AirStrings::text(Text::CallIncoming);
+    case Air::Notify::Body::NewFile:
+        break;
+    }
+    return AirStrings::text(Text::NotifyIncomingFile);
+}
+
+/** At No sender name a band is the app's: its name and its logo, nothing of who wrote or where. */
+void appBand(AirBanner::Content* band)
+{
+    band->title = QString::fromLatin1(Air::Notify::appTitle);
+    band->tile = AirBanner::Tile::App;
+}
+
+/**
  * The main window comes to the top for what a band opens there. The band is up in a window of the
  * app in front, so this is no forceShow, which hides and shows the window to get it out of the Dock.
  */
@@ -3130,12 +3167,17 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
         widget->updateStatusLight();
         ui->friendList->trackWidget(settings, style, widget);
         if (shows) {
+            const bool call = kind == Air::Sounds::Kind::Call;
             // With the app in front the band says it in the window; behind, the system does.
-            if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
-                showFriendBand(front, *f, text, filename);
+            if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
+                showFriendBand(front, *f, text, filename,
+                               call                 ? Air::Notify::Event::Call
+                               : filename.isEmpty() ? Air::Notify::Event::Message
+                                                    : Air::Notify::Event::File);
             } else {
                 auto notificationData =
-                    filename.isEmpty()
+                    call ? notificationGenerator->callNotification(f)
+                    : filename.isEmpty()
                         ? notificationGenerator->friendMessageNotification(f, text)
                         : notificationGenerator->fileTransferNotification(f, filename, filesize);
                 showSystemNotification(notificationData, [this, friendId] {
@@ -3177,7 +3219,7 @@ bool Widget::albumAlertWords(const GroupId& groupId, const ToxPk& authorPk, QStr
 
 bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
                                   const QString& message_, bool notify, bool backlog,
-                                  bool mentioned)
+                                  bool mentioned, bool file)
 {
     // KHANDAQ (30.11.2026): the item of an album whose entry was just made alerts for its album,
     // or not at all (albumFileShown).
@@ -3226,11 +3268,12 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
     // A message that only counts (no mention while Only when someone mentions you is on) makes no
     // notification either, as it makes no sound.
     if (shows) {
-        if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
-            showGroupBand(front, *g, authorPk, message);
+        if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
+            showGroupBand(front, *g, authorPk, message,
+                          file ? Air::Notify::Event::GroupFile : Air::Notify::Event::GroupMessage);
         } else {
             auto notificationData =
-                notificationGenerator->groupMessageNotification(g, authorPk, message);
+                notificationGenerator->groupMessageNotification(g, authorPk, message, file);
             showSystemNotification(notificationData, [this, groupId] {
                 openAirEntry(AirSource::groupEntryId(groupId));
             });
@@ -3268,8 +3311,8 @@ bool Widget::friendReactionAlert(const ToxPk& friendPk, const QString& words)
     if (!newMessageAlert(currentWindow, hasActive, arrivalOf(Air::Sounds::Kind::Reaction))) {
         return false;
     }
-    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
-        showFriendBand(front, *f, words, QString(), true);
+    if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
+        showFriendBand(front, *f, words, QString(), Air::Notify::Event::Reaction);
     } else {
         showSystemNotification(notificationGenerator->friendReactionNotification(f, words),
                                [this, friendPk] {
@@ -3299,8 +3342,8 @@ bool Widget::groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, co
     if (!newMessageAlert(currentWindow, hasActive, arrivalOf(Air::Sounds::Kind::Reaction))) {
         return false;
     }
-    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
-        showGroupBand(front, *g, reactor, words, true);
+    if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
+        showGroupBand(front, *g, reactor, words, Air::Notify::Event::GroupReaction);
     } else {
         showSystemNotification(notificationGenerator->groupReactionNotification(g, reactor, words),
                                [this, groupId] {
@@ -3311,50 +3354,50 @@ bool Widget::groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, co
 }
 
 void Widget::showFriendBand(QWidget* front, const Friend& f, const QString& text,
-                            const QString& filename, bool reaction)
+                            const QString& filename, Air::Notify::Event event)
 {
     using AirStrings::Text;
     const ToxPk key = f.getPublicKey();
-    // The sender, then what they wrote or sent; with message text off only that something came.
-    const bool shown = !settings.getNotifyHide();
+    // The sender, then what they wrote or sent, by the level of the profile (DESIGN-spaces.md 9.2): at No text
+    // only that something came, at No sender name the words without who.
+    const Air::Notify::Shown shown = Air::Notify::shown(settings.getNotifyLevel(), event, false);
     AirBanner::Content band;
-    band.title = f.getDisplayedName();
-    if (filename.isEmpty()) {
-        band.body = shown ? text
-                          : AirStrings::text(reaction ? Text::NotifyNewReaction
-                                                      : Text::NotifyNewMessage);
+    band.body = bandWords(shown.body, text, filename);
+    if (shown.title == Air::Notify::Title::Khandaq) {
+        appBand(&band);
     } else {
-        // KHANDAQ (0.2.64): a voice note, a video or a photo by its kind, any other file by name.
-        const QString kind = AirStrings::fileKindWords(filename);
-        band.body = shown ? (kind.isEmpty() ? AirStrings::fileWords(filename) : kind)
-                          : AirStrings::text(Text::NotifyIncomingFile);
+        band.title = f.getDisplayedName();
+        band.tile = AirBanner::Tile::Person;
+        band.tileName = f.getDisplayedName();
+        band.tone = Air::toneIndex(key.toString());
+        band.photo = airSource->avatar(key.toString());
     }
-    band.tile = AirBanner::Tile::Person;
-    band.tileName = f.getDisplayedName();
-    band.tone = Air::toneIndex(key.toString());
-    band.photo = airSource->avatar(key.toString());
     band.hint = AirStrings::text(Text::BandOpensChat);
     AirBanner::post(front, band, [this, key] { openAirEntry(AirSource::friendEntryId(key)); });
 }
 
 void Widget::showGroupBand(QWidget* front, const Group& g, const ToxPk& author,
-                           const QString& message, bool reaction)
+                           const QString& message, Air::Notify::Event event)
 {
     using AirStrings::Text;
     const GroupId groupId = g.getPersistentId();
+    const Air::Notify::Shown shown = Air::Notify::shown(settings.getNotifyLevel(), event, false);
     AirBanner::Content band;
-    band.title = g.getDisplayedName();
-    if (settings.getNotifyHide()) {
-        band.body = AirStrings::text(reaction ? Text::NotifyNewReaction : Text::NotifyNewMessage);
+    band.body = bandWords(shown.body, message, QString());
+    if (shown.title == Air::Notify::Title::Khandaq) {
+        appBand(&band);
     } else {
-        // Who wrote, then the words, as the notification of a group says it.
-        const QString name = g.resolveToxPk(author);
-        band.body = name.isEmpty() ? message : Names::isolate(name) + QStringLiteral(": ") + message;
+        band.title = g.getDisplayedName();
+        if (shown.author) {
+            // Who wrote, then the words, as the notification of a group says it.
+            const QString name = g.resolveToxPk(author);
+            band.body = name.isEmpty() ? message : Names::isolate(name) + QStringLiteral(": ") + message;
+        }
+        band.tile = Air::Community::isCommunity(groupId.getByteArray()) ? AirBanner::Tile::Community
+                                                                        : AirBanner::Tile::Group;
+        band.tileName = g.getDisplayedName();
+        band.tone = Air::toneIndex(groupId.toString());
     }
-    band.tile = Air::Community::isCommunity(groupId.getByteArray()) ? AirBanner::Tile::Community
-                                                                    : AirBanner::Tile::Group;
-    band.tileName = g.getDisplayedName();
-    band.tone = Air::toneIndex(groupId.toString());
     band.hint = AirStrings::text(Text::BandOpensChat);
     AirBanner::post(front, band, [this, groupId] { openAirEntry(AirSource::groupEntryId(groupId)); });
 }
@@ -3362,10 +3405,11 @@ void Widget::showGroupBand(QWidget* front, const Group& g, const ToxPk& author,
 void Widget::showRequestBand(QWidget* front, const QString& message)
 {
     using AirStrings::Text;
-    // "Incoming request" and its words under the dashed tile; the key says nothing to a person.
+    // "Incoming request" and its words under the dashed tile; the key says nothing to a person. It names nobody,
+    // so only No text keeps the words out (DESIGN-spaces.md 9.2).
     AirBanner::Content band;
     band.title = AirStrings::text(Text::RequestTag);
-    band.body = message;
+    band.body = settings.getNotifyLevel() == Air::Notify::Level::NoText ? QString() : message;
     band.tile = AirBanner::Tile::Request;
     band.hint = AirStrings::text(Text::BandOpensRequest);
     AirBanner::post(front, band, [this] {
@@ -3381,16 +3425,23 @@ void Widget::showInviteBand(QWidget* front, const Friend& inviter, const QString
     // invitation may have been answered while the band was up.
     const ToxPk key = inviter.getPublicKey();
     AirBanner::Content band;
-    band.title = inviter.getDisplayedName();
-    // The name of the group as it came in the invitation: display-safe (NAMES.md §8).
-    const QString shownGroup = Names::sanitizeDisplayText(groupName);
-    band.body = shownGroup.isEmpty()
-                    ? AirStrings::text(Text::NotifyInvite)
-                    : AirStrings::text(Text::NotifyInviteTo).arg(Names::isolate(shownGroup));
-    band.tile = AirBanner::Tile::Person;
-    band.tileName = inviter.getDisplayedName();
-    band.tone = Air::toneIndex(key.toString());
-    band.photo = airSource->avatar(key.toString());
+    if (settings.getNotifyLevel() == Air::Notify::Level::NoSender) {
+        // Neither who invites nor the group's name (DESIGN-spaces.md 9.2); an invitation has no text to hide, so
+        // No text shows it whole.
+        appBand(&band);
+        band.body = AirStrings::text(Text::NotifyInvite);
+    } else {
+        band.title = inviter.getDisplayedName();
+        // The name of the group as it came in the invitation: display-safe (NAMES.md §8).
+        const QString shownGroup = Names::sanitizeDisplayText(groupName);
+        band.body = shownGroup.isEmpty()
+                        ? AirStrings::text(Text::NotifyInvite)
+                        : AirStrings::text(Text::NotifyInviteTo).arg(Names::isolate(shownGroup));
+        band.tile = AirBanner::Tile::Person;
+        band.tileName = inviter.getDisplayedName();
+        band.tone = Air::toneIndex(key.toString());
+        band.photo = airSource->avatar(key.toString());
+    }
     band.hint = AirStrings::text(Text::BandOpensInvite);
     AirBanner::post(front, band, [this] {
         bringForward(this);
@@ -3429,7 +3480,8 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds:
     // KHANDAQ (sounds, 29.11.2026): message_in in the chat in front, the notification sound with
     // the notification anywhere else, or nothing (docs/SOUNDS.md, rules 1 and 3).
     arrival.inFront = !inactiveWindow && isActive;
-    arrival.notified = notify;
+    // KHANDAQ (task 18, D6): at Off the profile's news makes no notification, nor its sound or alert.
+    arrival.notified = notify && settings.getNotifyLevel() != Air::Notify::Level::Off;
     const Air::Sounds::Decision decision = playChatSound(arrival);
     if (shows != nullptr) {
         *shows = decision.show;
@@ -3461,6 +3513,11 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds:
     return true;
 }
 
+bool Widget::notificationsOn() const
+{
+    return settings.getNotify() && settings.getNotifyLevel() != Air::Notify::Level::Off;
+}
+
 bool Widget::systemNotificationShows() const
 {
 #if DESKTOP_NOTIFICATIONS
@@ -3473,6 +3530,9 @@ bool Widget::systemNotificationShows() const
 void Widget::showSystemNotification(const NotificationData& notification,
                                     std::function<void()> opens)
 {
+    if (!notificationsOn()) {
+        return;
+    }
     // One notification is up at a time, the newest: DesktopNotify replaces the one before it, and
     // the tray says only that one was clicked. A click opens what the newest spoke of.
     notificationOpens = std::move(opens);
@@ -3580,7 +3640,7 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
     }
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     // A notification of its own kind, as the card is a row of its own (E22).
-    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
+    if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
         showRequestBand(front, shown);
         return;
     }
@@ -3970,7 +4030,7 @@ void Widget::onGroupInviteReceived(const GroupInvite& inviteInfo)
         return;
     }
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
-    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
+    if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
         showInviteBand(front, *f, inviteInfo.getGroupName());
         return;
     }
@@ -4439,7 +4499,7 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     if (!newMessageAlert(window(), false, arrivalOf(Air::Sounds::Kind::Message), true)) {
         return;
     }
-    QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked());
+    QWidget* const front = bandWindow(this, notificationsOn() && !isLocked());
     const QString words = AirStrings::messageWords(text);
     // A click on the band, or on the system notification, opens the private messages.
     const auto opens = [this, groupId, key] {
@@ -4454,15 +4514,22 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
             notificationGenerator->groupMessageNotification(group, peerPk, words), opens);
         return;
     }
-    // The band names who wrote, under the group's tile.
+    // The band names who wrote, under the group's tile; at No text without the words, at No sender name the words
+    // alone (DESIGN-spaces.md 9.2).
     using AirStrings::Text;
+    const Air::Notify::Level level = settings.getNotifyLevel();
     AirBanner::Content band;
-    band.title = AirStrings::text(Text::PrivateReceived).arg(Names::isolate(name));
-    band.body = settings.getNotifyHide() ? QString() : words;
-    band.tile = Air::Community::isCommunity(groupId.getByteArray()) ? AirBanner::Tile::Community
-                                                                    : AirBanner::Tile::Group;
-    band.tileName = group->getDisplayedName();
-    band.tone = Air::toneIndex(groupId.toString());
+    if (level == Air::Notify::Level::NoSender) {
+        appBand(&band);
+        band.body = words;
+    } else {
+        band.title = AirStrings::text(Text::PrivateReceived).arg(Names::isolate(name));
+        band.body = level == Air::Notify::Level::NoText ? QString() : words;
+        band.tile = Air::Community::isCommunity(groupId.getByteArray()) ? AirBanner::Tile::Community
+                                                                        : AirBanner::Tile::Group;
+        band.tileName = group->getDisplayedName();
+        band.tone = Air::toneIndex(groupId.toString());
+    }
     band.hint = AirStrings::text(Text::BandOpensChat);
     AirBanner::post(front, band, opens);
 }
@@ -4548,11 +4615,15 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     }
     // As a request: a card of its own kind, which says who they are in which group.
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
+    // KHANDAQ (task 18, D6): these words name the member and the group, which No sender name keeps out
+    // (DESIGN-spaces.md 9.2): "Incoming request" alone then.
     const QString words =
-        AirStrings::text(AirStrings::Text::GroupContactBand)
-            .arg(Names::isolate(Names::keptName(memberName, memberKey, Names::Role::Member)),
-                 Names::isolate(Names::sanitizeDisplayText(offer.groupName)));
-    if (QWidget* const front = bandWindow(this, settings.getNotify() && !isLocked())) {
+        settings.getNotifyLevel() == Air::Notify::Level::NoSender
+            ? QString()
+            : AirStrings::text(AirStrings::Text::GroupContactBand)
+                  .arg(Names::isolate(Names::keptName(memberName, memberKey, Names::Role::Member)),
+                       Names::isolate(Names::sanitizeDisplayText(offer.groupName)));
+    if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
         showRequestBand(front, words);
         return;
     }
@@ -5212,7 +5283,7 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
                  << "(attribution to" << sender.toString().left(8) << "is unauthenticated)";
     } else if (!arrived) {
         newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
-                             settings.getGroupAlwaysNotify());
+                             settings.getGroupAlwaysNotify(), false, false, true);
     }
 }
 
@@ -5255,7 +5326,7 @@ void Widget::holdGroupFile(const GroupId& groupId, const ToxPk& sender, ToxFile 
     // made its entry alerted then, not again for Show.
     if (!arrived && !wasSynced) {
         newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
-                             settings.getGroupAlwaysNotify());
+                             settings.getGroupAlwaysNotify(), false, false, true);
     }
 }
 
@@ -5640,7 +5711,7 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
     // between two people. A live file comes only from the member toxcore vouches for.
     if (!entryOfBefore) {
         newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
-                             settings.getGroupAlwaysNotify());
+                             settings.getGroupAlwaysNotify(), false, false, true);
     }
 }
 
@@ -6290,8 +6361,11 @@ void Widget::followCall()
             chosen = band;
         }
     }
-    // The caller's name at the profile's level: hidden with the text of its notifications (DESIGN-spaces.md 9.2).
-    lockCover->setCall(chosen, !settings.getNotifyHide());
+    // The caller's name at the profile's level (DESIGN-spaces.md 9.2), as the system notification of the call shows
+    // it: not at Off or No sender name, nor while the level moved over from Hide message text is not picked.
+    const Air::Notify::Shown shown = Air::Notify::shown(settings.getNotifyLevel(), Air::Notify::Event::Call, false);
+    lockCover->setCall(chosen, shown.shown && shown.title != Air::Notify::Title::Khandaq
+                                   && !settings.getNotifyNameless());
 }
 
 void Widget::seenAtTheWindow()

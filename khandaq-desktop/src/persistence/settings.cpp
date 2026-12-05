@@ -668,6 +668,21 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
     }
     ps.endGroup();
 
+    // KHANDAQ (task 18, D6; DESIGN-spaces.md 9.2): a profile without a level takes the one Hide message text maps
+    // to, and with it on, the system notification stays without the name until a level is picked.
+    ps.beginGroup("Notifications");
+    {
+        const QVariant stored = ps.value("notifyLevel");
+        if (stored.isValid()) {
+            notifyLevel = Air::Notify::levelOf(stored.toInt());
+            notifyNameless = ps.value("notifyNameless", false).toBool();
+        } else {
+            notifyLevel = Air::Notify::levelOfHide(notifyHide);
+            notifyNameless = notifyHide;
+        }
+    }
+    ps.endGroup();
+
     ps.beginGroup("Friends");
     {
         int size = ps.beginReadArray("Friend");
@@ -1185,6 +1200,13 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     }
     ps.endGroup();
 
+    ps.beginGroup("Notifications");
+    {
+        ps.setValue("notifyLevel", static_cast<int>(notifyLevel));
+        ps.setValue("notifyNameless", notifyNameless);
+    }
+    ps.endGroup();
+
     ps.beginGroup("Version");
     {
         ps.setValue("settingsVersion", personalSettingsVersion);
@@ -1472,17 +1494,30 @@ void Settings::setNotifySound(bool newValue)
     }
 }
 
-bool Settings::getNotifyHide() const
+Air::Notify::Level Settings::getNotifyLevel() const
 {
     QMutexLocker locker{&bigLock};
-    return notifyHide;
+    return notifyLevel;
 }
 
-void Settings::setNotifyHide(bool newValue)
+void Settings::setNotifyLevel(Air::Notify::Level level)
 {
-    if (setVal(notifyHide, newValue)) {
-        emit notifyHideChanged(newValue);
+    bool changed = false;
+    {
+        QMutexLocker locker{&bigLock};
+        changed = notifyLevel != level || notifyNameless;
+        notifyLevel = level;
+        notifyNameless = false;
     }
+    if (changed) {
+        emit notifyLevelChanged(static_cast<int>(level));
+    }
+}
+
+bool Settings::getNotifyNameless() const
+{
+    QMutexLocker locker{&bigLock};
+    return notifyNameless;
 }
 
 bool Settings::getBusySound() const

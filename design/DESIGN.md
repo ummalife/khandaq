@@ -1027,7 +1027,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Notifications:** Notify about new messages and Sound, then Show message text, with what it means:
   "Message text and file names show on the lock screen. Turned off, a notification says only "New
   message"." On iOS the first two show what the system allows and open its page of the settings: the
-  system owns an app's notifications there (task 19C, NOT-05).
+  system owns an app's notifications there (task 19C, NOT-05). On the desktop Show message text became
+  Notification content, the four levels of DESIGN-spaces.md 9.2 (task 18, D6); the phones follow.
 - **Profile transfer:** Export profile and Import profile with what the file carries: "The profile file
   holds your ID and contacts. Chat history stays on this device." Import asks first, because it logs
   out of this profile, which then waits for its password.

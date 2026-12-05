@@ -7,7 +7,11 @@ tools/appearance/patterns.json, which this script writes.
 
 Kinds:
   tile    a tile that repeats: {"tile": [w, h], "closed": bool, "lines": [[x0, y0, x1, y1, ...], ...],
-          "dots": [[x, y, r], ...]} in tile units (one unit is backgrounds.unit points, dp or px times the scale).
+          "dots": [[x, y, r], ...], "coverage": [strokes, dots]} in tile units (one unit is backgrounds.unit points, dp
+          or px times the scale). coverage is the share of the tile its strokes and its dots cover at scale 1, the
+          neighbouring tiles' strokes included and a crossing counted once (measured on a grid of COVERAGE_GRID
+          points a side); at a scale s the strokes cover strokes / s (backgrounds.stroke stays the same width) and the
+          dots the same share.
           The strokes and dots are drawn once at full opacity into the tile, clipped to it, then the tile is laid over
           the ground in the ink at its alpha, so where two strokes cross nothing grows darker.
   blobs   soft shapes over the whole view: [[x, y, rx, ry, role], ...] in fractions of the view's width (x, rx) and
@@ -36,6 +40,7 @@ OUT = HERE / "patterns.json"
 TOKENS = HERE.parents[1] / "design" / "system" / "tokens.json"
 # The whole set as JSON without spaces: a few kilobytes of numbers, and the budget the check holds.
 BUDGET_BYTES = 4096
+COVERAGE_GRID = 120
 
 
 def rounded(values):
@@ -138,6 +143,41 @@ def dunes():
                                        [0.88, 0.045, 0.9, 0.2]]}
 
 
+def _segments(geometry):
+    out = []
+    for line in geometry["lines"]:
+        points = list(zip(line[0::2], line[1::2]))
+        if geometry["closed"]:
+            points.append(points[0])
+        out += list(zip(points, points[1:]))
+    return out
+
+
+def _to_segment(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1.0)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def coverage(geometry, unit, stroke):
+    """[strokes, dots]: the share of a tile covered at scale 1, sampled at the middle of each cell of a grid."""
+    w, h = geometry["tile"]
+    half = stroke / unit / 2
+    shifts = [(ox, oy) for ox in (-w, 0, w) for oy in (-h, 0, h)]
+    segments = [((a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy)) for a, b in _segments(geometry) for ox, oy in shifts]
+    dots = [(x + ox, y + oy, r) for x, y, r in geometry["dots"] for ox, oy in shifts]
+    on_strokes = on_dots = 0
+    n = COVERAGE_GRID
+    for i in range(n):
+        for j in range(n):
+            p = ((i + 0.5) / n * w, (j + 0.5) / n * h)
+            if any(math.hypot(p[0] - x, p[1] - y) <= r for x, y, r in dots):
+                on_dots += 1
+            elif any(_to_segment(p, a, b) <= half for a, b in segments):
+                on_strokes += 1
+    return [round(on_strokes / n / n, 4), round(on_dots / n / n, 4)]
+
+
 MAKERS = {"khatam": khatam, "honeycomb": honeycomb, "zellij": zellij, "dots": dots, "lines": lines, "arcs": arcs,
           "aurora": aurora, "dunes": dunes, "brand": brand}
 
@@ -154,11 +194,20 @@ def main():
     tokens = json.loads(TOKENS.read_text(encoding="utf-8"))
     spec = tokens["backgrounds"]
     data = patterns(spec["order"])
+    for geometry in data.values():
+        if geometry["kind"] == "tile":
+            geometry["coverage"] = coverage(geometry, spec["unit"], spec["stroke"])
     # Every pattern is named in the four languages of the app, as the themes are.
     unnamed = [name for name in spec["order"]
                if sorted(spec["names"].get(name, {})) != ["ar", "en", "ru", "zh"]]
     if unnamed or sorted(spec["names"]) != sorted(spec["order"]):
         print(f"patterns: names in en, ru, ar and zh missing for {unnamed or 'an unknown id'}", file=sys.stderr)
+        return 1
+    # A slider moves by the steps of the fit, so what it shows is what the fit can land on.
+    steps, fit = spec["steps"], spec["fit"]
+    if (steps["intensity"], steps["brightness"], steps["dim"]) != (
+            fit["intensity-step"], fit["brightness-step"], fit["dim-step"]):
+        print("patterns: backgrounds.steps differ from the steps of backgrounds.fit", file=sys.stderr)
         return 1
     compact = json.dumps(data, separators=(",", ":"))
     if len(compact) > BUDGET_BYTES:

@@ -258,6 +258,11 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * Android and the desktop name it): a text by its message id and exact words, a file only for the row
  * that copy made. The row does not say who relayed it, so the sync stores that proof when the copy
  * comes (OCTNgcSignedHistory). A copy another member relays stays NO, as before.
+ *
+ * KHANDAQ (05.12.2026, K-01, docs/DESIGN-history-new-members.md rule 28): and NO for every other relayed row that
+ * nothing proved, also of an author who never announced a signing key (an older client, or the desktop): such a row was
+ * named for the author its relaying member claimed. A row stored before this rule takes the name as any row does, once
+ * one of the proofs is recorded for it.
  */
 - (BOOL)isGroupMessageAttributable:(nullable OCTMessageAbstract *)message inChat:(nullable OCTChat *)chat;
 

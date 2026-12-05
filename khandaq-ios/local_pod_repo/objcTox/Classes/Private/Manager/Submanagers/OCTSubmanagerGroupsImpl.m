@@ -2028,22 +2028,15 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return YES;
     }
 
-    // Reuse the existing "is this author known to sign?" query rather than re-implementing the
-    // directory lookup here. It is the unsignable-record form on purpose: this asks about the
-    // AUTHOR, not about a verdict for a specific text, and the verdict was already checked above.
-    OCTNgcDowngradeDecision decision =
-        [self.signedHistory downgradeDecisionForUnsignableRecordInGroupNumber:(uint32_t)chat.groupNumber
-                                                                 authorPubHex:authorPubHex];
-
-    // syncerIsAuthor:NO — the row does not say which peer relayed it. The author's own relayed copy is
-    // asked below instead, from what the sync stored when it came (inbox #88).
-    if (OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, NO)) {
-        return YES;
-    }
-
-    // KHANDAQ (inbox #72, #88, K-01): a row the rule withholds takes its author's name once the author's own copy proved
-    // it, live or relayed by the author, as the signed copy does above. Asked last, so a row named already costs no read
-    // of the store. A key that was ours never gets here: the check of our keys above comes first.
+    // KHANDAQ (05.12.2026, K-01, docs/DESIGN-history-new-members.md rule 28): a relayed row names its author only once
+    // something proved it: a signature over it (above), the author's live copy, or the author's own relayed copy (below).
+    // An author who never announced a signing key (AcceptLegacy: an older client, or the desktop, which signs nothing)
+    // used to keep the name the relaying member put on the row, which nothing proved; the desktop shows such a row as of
+    // an author not confirmed, Android a file so, and now iOS too, whoever the author is. The decision of the K-01 gate
+    // (OCTNgcHistoryDowngradeRendersAsClaimedAuthor, the policy shared with Android) is not asked here any more: the one
+    // it named a row for without a proof was AcceptLegacy.
+    // KHANDAQ (inbox #72, #88, K-01): the author's own copy proves the row, live or relayed by the author, as the signed
+    // copy does above. A key that was ours never gets here: the check of our keys above comes first.
     OCTMessageFile *file = message.messageFile;
     return [self isGroupMessageAuthorProvedByLiveCopy:message inChat:chat]
         || (file != nil && [self.signedHistory isFileRowRelayedByAuthorForGroupId:chat.groupChatIdHex

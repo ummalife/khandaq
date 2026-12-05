@@ -66,15 +66,56 @@ final class GroupRelayedHistoryTests: XCTestCase {
         XCTAssertEqual(texts(in: bed), ["Or a gathering?"])
     }
 
-    /// As before: an author who never announced a signing key keeps their name on a relayed text.
-    func testATextRelayedForAnAuthorWhoDoesNotSignKeepsTheirName() throws {
+    /// KHANDAQ (05.12.2026, K-01, rule 28 of docs/DESIGN-history-new-members.md): an author who never announced a signing
+    /// key (an older client, or the desktop, which signs nothing) no longer keeps the name another member put on a text
+    /// it relays for them: nothing proved it, so it shows as of an author not confirmed, as on the desktop and Android.
+    func testATextRelayedForAnAuthorWhoDoesNotSignNamesNobody() throws {
         let bed = try makeBed()
         let sent = UInt32(Date().timeIntervalSince1970 - 600)
 
         serve(historyPacket(id: 92, author: authorKey, at: sent, name: "Author", text: "Salam"), to: bed)
 
         let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
-        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat))
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                       "a text another member relayed is shown under a name nobody confirmed")
+        XCTAssertTrue(AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+    }
+
+    /// The same for a file of such an author another member relays: no signed form, and not its author's copy.
+    func testAFileRelayedForAnAuthorWhoDoesNotSignNamesNobody() throws {
+        let bed = try makeBed()
+        giveFilesFolder(to: bed)
+
+        serve(historyFilePacket(hash: String(repeating: "F17D", count: 16), author: authorKey,
+                                at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author", fileName: "salam.txt"),
+              to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first { $0.messageFile != nil }, "the relayed file was not stored")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                       "a file another member relayed is shown under a name nobody confirmed")
+    }
+
+    /// A row of such an author stored before this rule, by an earlier sync, shows as of an author not confirmed too, and
+    /// takes the name where it stands once a proof is recorded for it: here the author's own relayed copy.
+    func testARowOfAnAuthorWhoDoesNotSignStoredEarlierTakesTheNameOnlyWithAProof() throws {
+        let bed = try makeBed()
+        try seatAuthor(in: bed)
+        let packet = historyPacket(id: 91, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Peace be upon you")
+
+        serve(packet, to: bed)
+        let stored = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        let storedId = stored.uniqueIdentifier
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(stored, in: bed.chat))
+
+        let redrawn = try redraw(of: bed)
+        serve(packet, from: authorPeer, to: bed)
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed), ["Peace be upon you"], "the author's copy made a second row")
+        let row = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertEqual(row.uniqueIdentifier, storedId)
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's own copy did not name the row")
     }
 
     /// No receipt leaves for a text nobody proved, the author in the group: neither the one the insert sends them nor
@@ -389,16 +430,16 @@ final class GroupRelayedHistoryTests: XCTestCase {
                        "the forward header of a text nobody confirmed does not say whom it names")
     }
 
-    /// As before: a forward of a relayed text of an author who does not sign names them, and the forward header the
-    /// text shows names whom it names.
-    func testAForwardOfATextOfAnAuthorWhoDoesNotSignNamesThem() throws {
+    /// KHANDAQ (05.12.2026, K-01): a forward of a relayed text of an author who does not sign names nobody either, as for
+    /// an author who signs (testAForwardOfATextNobodyProvedNamesNobody): nothing proved the name another member put on it.
+    func testAForwardOfATextOfAnAuthorWhoDoesNotSignNamesNobody() throws {
         let bed = try makeBed()
         let sent = UInt32(Date().timeIntervalSince1970 - 600)
 
         serve(historyPacket(id: 99, author: authorKey, at: sent, name: "Claimed name", text: forwardedText), to: bed)
 
         let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
-        XCTAssertEqual(try forwardName(of: row, in: bed), "Claimed name")
+        XCTAssertEqual(try forwardName(of: row, in: bed), "", "a forward named the author nobody confirmed")
         XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: "Someone") + "\nSalam")
     }
 

@@ -221,6 +221,10 @@ public class KqPaletteTest
         final Pattern resource = Pattern.compile("@color/kq_\\w+");
         final Pattern attribute = Pattern.compile("\\?attr/(kq\\w+)");
         final Pattern comment = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
+        // KHANDAQ (05.12.2026): what another process draws (drawnByAnotherProcess) cannot take the palette in force,
+        // which is set on our own contexts, nor an attribute of our themes: there the token's colour resource is the one
+        // to name, which the system resolves under its own day or night (values-night/kq_colors.xml).
+        final Set<String> drawnElsewhere = drawnByAnotherProcess();
         final File[] folders = resRoot().listFiles(File::isDirectory);
         assertNotNull(folders);
         int named = 0;
@@ -234,12 +238,15 @@ public class KqPaletteTest
                 {
                     continue;
                 }
+                final String kind = folder.getName().split("-", 2)[0];
+                final String own = kind + "/" + file.getName().substring(0, file.getName().length() - ".xml".length());
                 final String xml = comment.matcher(new String(Files.readAllBytes(file.toPath()),
                                                               StandardCharsets.UTF_8)).replaceAll("");
                 final Matcher token = resource.matcher(xml);
                 while (token.find())
                 {
-                    assertTrue(where + " names " + token.group(), where.equals("values/tg_chat_bubbles.xml"));
+                    assertTrue(where + " names " + token.group(),
+                               where.equals("values/tg_chat_bubbles.xml") || drawnElsewhere.contains(own));
                 }
                 final Matcher used = attribute.matcher(xml);
                 while (used.find())
@@ -259,6 +266,25 @@ public class KqPaletteTest
         // A RemoteViews layout (the custom notification of a call or a group's audio) and an icon handed to a
         // notification are inflated by the system in its own process, under its own theme: ?attr/kq* would not
         // resolve there. They, and every resource they name, keep plain resources.
+        final Set<String> drawn = drawnByAnotherProcess();
+        assertTrue(drawn.contains("layout/gas_status_bar") && drawn.contains("layout/gas_status_bar_expanded"));
+        for (final String resource : drawn)
+        {
+            for (final File file : filesOf(resource))
+            {
+                final String xml = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+                assertFalse(file.getParentFile().getName() + "/" + file.getName() + " is drawn by another process and "
+                            + "names an attribute", xml.contains("?attr/"));
+            }
+        }
+    }
+
+    /**
+     * What the system draws in its own process: the RemoteViews layouts and the icons handed to a notification, and every
+     * layout, drawable and colour they name, as kind/basename (layout/gas_status_bar), whatever the folder's qualifier.
+     */
+    private static Set<String> drawnByAnotherProcess() throws Exception
+    {
         final StringBuilder code = new StringBuilder();
         final File[] sources = new File(JAVA).listFiles((dir, name) -> name.endsWith(".java"));
         assertTrue(sources != null && sources.length > 100);
@@ -291,26 +317,33 @@ public class KqPaletteTest
             {
                 continue;
             }
-            final String kind = resource.substring(0, resource.indexOf('/'));
-            final File[] folders = resRoot().listFiles((dir, name) -> name.equals(kind) || name.startsWith(kind + "-"));
-            for (final File folder : folders == null ? new File[0] : folders)
+            for (final File file : filesOf(resource))
             {
-                final File file = new File(folder, resource.substring(kind.length() + 1) + ".xml");
-                if (!file.isFile())
-                {
-                    continue;
-                }
-                final String xml = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-                assertFalse(folder.getName() + "/" + file.getName() + " is drawn by another process and names an "
-                            + "attribute", xml.contains("?attr/"));
-                final Matcher next = named.matcher(xml);
+                final Matcher next = named.matcher(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
                 while (next.find())
                 {
                     todo.add(next.group(1) + "/" + next.group(2));
                 }
             }
         }
-        assertTrue(seen.contains("layout/gas_status_bar") && seen.contains("layout/gas_status_bar_expanded"));
+        return seen;
+    }
+
+    /** The files of a resource (kind/basename) in every folder of its kind, whatever the qualifier. */
+    private static java.util.List<File> filesOf(final String resource)
+    {
+        final String kind = resource.substring(0, resource.indexOf('/'));
+        final java.util.List<File> found = new java.util.ArrayList<>();
+        final File[] folders = resRoot().listFiles((dir, name) -> name.equals(kind) || name.startsWith(kind + "-"));
+        for (final File folder : folders == null ? new File[0] : folders)
+        {
+            final File file = new File(folder, resource.substring(kind.length() + 1) + ".xml");
+            if (file.isFile())
+            {
+                found.add(file);
+            }
+        }
+        return found;
     }
 
     @Test

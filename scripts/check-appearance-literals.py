@@ -70,6 +70,33 @@ def files(base, patterns, exclude=()):
     return sorted(found)
 
 
+def drawn_by_another_process(code_files):
+    """The Android XML the system draws in its own process: the RemoteViews layouts and the icons handed to a
+    notification, and every layout, drawable and colour they name, as KqPaletteTest.drawnByAnotherProcess finds them.
+    The palette in force does not reach that process and no attribute of our themes resolves there, so they name a
+    token by its colour resource (@color/kq_*), which the system resolves under its own day or night."""
+    code = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in code_files)
+    todo = ["layout/" + name for name in re.findall(r"new RemoteViews\([^;]*?R\.layout\.(\w+)", code)]
+    todo += ["drawable/" + name for name in re.findall(
+        r"(?:setSmallIcon|setLargeIcon|addAction|Action\.Builder|setImageViewResource|createWithResource)"
+        r"\([^;]*?R\.drawable\.(\w+)", code)]
+    seen, drawn = set(), set()
+    while todo:
+        resource = todo.pop()
+        if resource in seen:
+            continue
+        seen.add(resource)
+        kind, name = resource.split("/", 1)
+        for folder in sorted((ANDROID / "res").glob(kind + "*")):
+            path = folder / (name + ".xml")
+            if folder.name.split("-", 1)[0] != kind or not path.is_file():
+                continue
+            drawn.add(path)
+            text = path.read_text(encoding="utf-8", errors="replace")
+            todo += [f"{k}/{n}" for k, n in re.findall(r"@(layout|drawable|color)/(\w+)", text)]
+    return drawn
+
+
 def kinds():
     """{client: [(kind, files, pattern[, the part of a file read])]}: only literals, never the token references they
     should become. Without a fourth item a file is read whole; Android XML is read without its comments."""
@@ -78,6 +105,7 @@ def kinds():
     android_drawable = files(ANDROID / "res", ["drawable*/*.xml", "color*/*.xml"])
     android_values = files(ANDROID / "res", ["values/*.xml", "values-night/*.xml"], exclude=("strings",))
     android_xml = android_layout + android_drawable + android_values
+    drawn_elsewhere = drawn_by_another_process(android_code)
     ios_code = files(IOS, ["Antidote/**/*.swift", "shareextension/**/*.swift", "pushextension/**/*.swift"])
     desktop_code = files(DESKTOP / "src", ["**/*.cpp", "**/*.h"])
     desktop_css = files(DESKTOP / "themes", ["**/*.css", "**/*.qss", "**/*.ini"]) + files(DESKTOP / "res", ["**/*.css", "**/*.qss"])
@@ -90,8 +118,10 @@ def kinds():
             ("hex colour in layout or drawable", android_layout + android_drawable, HEX, xml_attribute_values),
             ("legacy @color in XML", android_xml, r"@color/(?!kq_)\w+", xml_without_comments),
             # Task 16, stage 2b: a token in a layout, a drawable or a style is its theme attribute (?attr/kqInk), which
-            # the palette in force sets; @color/kq_* stays only where Android takes no attribute (a <color> alias).
-            ("token @color in XML", android_xml, r"@color/kq_\w+", xml_without_comments),
+            # the palette in force sets; @color/kq_* stays only where Android takes no attribute (a <color> alias), and
+            # in what another process draws (drawn_by_another_process), which is not counted.
+            ("token @color in XML", [path for path in android_xml if path not in drawn_elsewhere], r"@color/kq_\w+",
+             xml_without_comments),
             ("@android:color in XML", android_xml, r"@android:color/(?:white|black|darker_gray|holo_\w+)",
              xml_without_comments),
             ("text size in sp in XML", android_layout + android_values,

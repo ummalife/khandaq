@@ -432,6 +432,7 @@
 		KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */; };
 		KQBARFIX0000000000000003 /* HeaderBarSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */; };
 		KQMEMBERS000000000000001 /* GroupKnownMembersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */; };
+		KQPINLOCK000000000000001 /* PinLockClockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPINLOCK000000000000002 /* PinLockClockTests.swift */; };
 		KQCONTID0000000000000001 /* ContactIdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCONTID0000000000000002 /* ContactIdTests.swift */; };
 		KQLEAVE00000000000000001 /* GroupLeaveNoticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */; };
 		KQPLEAVE0000000000000001 /* GroupPendingLeaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */; };
@@ -1141,6 +1142,7 @@
 		KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PresenceInTheTitleTests.swift; sourceTree = "<group>"; };
 		KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarSnapshotTest.swift; sourceTree = "<group>"; };
 		KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupKnownMembersTests.swift; sourceTree = "<group>"; };
+		KQPINLOCK000000000000002 /* PinLockClockTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinLockClockTests.swift; sourceTree = "<group>"; };
 		KQCONTID0000000000000002 /* ContactIdTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContactIdTests.swift; sourceTree = "<group>"; };
 		KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupLeaveNoticeTests.swift; sourceTree = "<group>"; };
 		KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPendingLeaveTests.swift; sourceTree = "<group>"; };
@@ -1451,6 +1453,7 @@
 				KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */,
 				KQBARFIX0000000000000004 /* HeaderBarSnapshotTest.swift */,
 				KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */,
+				KQPINLOCK000000000000002 /* PinLockClockTests.swift */,
 				KQCONTID0000000000000002 /* ContactIdTests.swift */,
 				KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */,
 				KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */,
@@ -3095,6 +3098,7 @@
 				KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */,
 				KQBARFIX0000000000000003 /* HeaderBarSnapshotTest.swift in Sources */,
 				KQMEMBERS000000000000001 /* GroupKnownMembersTests.swift in Sources */,
+				KQPINLOCK000000000000001 /* PinLockClockTests.swift in Sources */,
 				KQCONTID0000000000000001 /* ContactIdTests.swift in Sources */,
 				KQLEAVE00000000000000001 /* GroupLeaveNoticeTests.swift in Sources */,
 				KQPLEAVE0000000000000001 /* GroupPendingLeaveTests.swift in Sources */,

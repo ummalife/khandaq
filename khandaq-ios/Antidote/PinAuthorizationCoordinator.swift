@@ -4,6 +4,7 @@
 
 import Foundation
 import AudioToolbox
+import Darwin
 import LocalAuthentication
 
 fileprivate struct Constants {
@@ -44,9 +45,12 @@ class PinAuthorizationCoordinator: NSObject {
 
     fileprivate enum State {
         case unlocked
-        case locked(lockTime: CFTimeInterval)
+        case locked(lockTime: PinLockMoment)
         case validatingPin
     }
+
+    /// KHANDAQ (security, 05.12.2026): the clocks the lock reads (PinLockMoment.now); a test gives its own.
+    var clock: () -> PinLockMoment = PinLockMoment.now
 
     /// The window of the lock, over every other window of the app.
     let window: UIWindow
@@ -67,7 +71,7 @@ class PinAuthorizationCoordinator: NSObject {
         didSet {
             if !preventFromLocking && UIApplication.shared.applicationState != .active {
                 // In case if locking option change in background we want to lock app when user comes back.
-                lockIfNeeded(CACurrentMediaTime())
+                lockIfNeeded(clock())
             }
         }
     }
@@ -85,7 +89,7 @@ class PinAuthorizationCoordinator: NSObject {
         PinAuthorizationCoordinator.followSystem(window)
 
         if lockOnStartup {
-            lockIfNeeded(0)
+            lockIfNeeded(.longAgo)
         }
 
         NotificationCenter.default.addObserver(
@@ -129,7 +133,7 @@ class PinAuthorizationCoordinator: NSObject {
     }
 
     @objc func appWillResignActiveNotification() {
-        lockIfNeeded(CACurrentMediaTime())
+        lockIfNeeded(clock())
     }
 
     @objc func appDidBecomeActiveNotification() {
@@ -196,7 +200,7 @@ private extension PinAuthorizationCoordinator {
         }
     }
 
-    func lockIfNeeded(_ lockTime: CFTimeInterval) {
+    func lockIfNeeded(_ lockTime: PinLockMoment) {
         guard submanagerObjects.getProfileSettings().unlockPinCode != nil else {
             return
         }
@@ -240,7 +244,7 @@ private extension PinAuthorizationCoordinator {
         NotificationCenter.default.post(name: .khandaqLockScreenDidHide, object: self)
     }
 
-    func challengeUserToAuthorize(_ lockTime: CFTimeInterval) {
+    func challengeUserToAuthorize(_ lockTime: PinLockMoment) {
         if window.rootViewController is EnterPinController {
             // already showing pin controller
             return
@@ -392,24 +396,6 @@ private extension PinAuthorizationCoordinator {
         lockoutTimer = nil
     }
 
-    func isPinDateExpired(_ lockTime: CFTimeInterval) -> Bool {
-        let settings = submanagerObjects.getProfileSettings()
-        let delta = CACurrentMediaTime() - lockTime
-
-        switch settings.lockTimeout {
-            case .Immediately:
-                return true
-            case .Seconds30:
-                return delta > 30
-            case .Minute1:
-                return delta > 60
-            case .Minute2:
-                return delta > (60 * 2)
-            case .Minute5:
-                return delta > (60 * 5)
-        }
-    }
-
     func shouldUseTouchID() -> Bool {
         guard submanagerObjects.getProfileSettings().useTouchID else {
             return false
@@ -420,5 +406,62 @@ private extension PinAuthorizationCoordinator {
         }
 
         return true
+    }
+}
+
+extension PinAuthorizationCoordinator {
+    /// Whether the profile's auto-lock interval passed since lockTime, by the clocks of `clock` (the tests ask it too).
+    func isPinDateExpired(_ lockTime: PinLockMoment) -> Bool {
+        return PinLockMoment.hasIntervalPassed(submanagerObjects.getProfileSettings().lockTimeout, since: lockTime,
+                                               now: clock())
+    }
+}
+
+/**
+ KHANDAQ (security, 05.12.2026): the moment the app left the screen, by two clocks. The interval of the auto-lock was
+ measured with CACurrentMediaTime, which stops while the phone sleeps: a phone whose screen was off for an hour counted
+ only the minutes it was awake, and with an interval of 5 minutes it opened without the PIN. `continuous` counts the
+ sleep (mach_continuous_time); `wall` is the time of day. The lock comes once either says the interval passed, as the
+ desktop locks (D3): a wall clock set back does not open the app early, nor a clock that stopped.
+ */
+struct PinLockMoment: Equatable {
+    /// Seconds since the phone started, its sleep counted.
+    let continuous: TimeInterval
+    /// Seconds since 1970, as the phone's clock says.
+    let wall: TimeInterval
+
+    /// A lock at the start of the app: any interval passed since.
+    static let longAgo = PinLockMoment(continuous: 0, wall: 0)
+
+    /// Now, by the phone's clocks.
+    static func now() -> PinLockMoment {
+        return PinLockMoment(continuous: continuousSeconds(), wall: Date().timeIntervalSince1970)
+    }
+
+    /// mach_continuous_time in seconds: the time since the phone started, the time it slept included.
+    static func continuousSeconds() -> TimeInterval {
+        var timebase = mach_timebase_info_data_t()
+        mach_timebase_info(&timebase)
+        let nanoseconds = Double(mach_continuous_time()) * Double(timebase.numer) / Double(timebase.denom)
+        return nanoseconds / 1_000_000_000
+    }
+
+    /// Whether the auto-lock interval `timeout` passed between `lockTime` and `now`, by either clock.
+    static func hasIntervalPassed(_ timeout: ProfileSettings.LockTimeout, since lockTime: PinLockMoment,
+                                  now: PinLockMoment) -> Bool {
+        let interval: TimeInterval
+        switch timeout {
+            case .Immediately:
+                return true
+            case .Seconds30:
+                interval = 30
+            case .Minute1:
+                interval = 60
+            case .Minute2:
+                interval = 60 * 2
+            case .Minute5:
+                interval = 60 * 5
+        }
+        return now.continuous - lockTime.continuous > interval || now.wall - lockTime.wall > interval
     }
 }

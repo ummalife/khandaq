@@ -109,6 +109,9 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (sounds v2, 30.11): Sound set, whose value follows a choice made on its screen. */
     @Nullable
     private AirSettingRow soundSetRow;
+    /** KHANDAQ (task 16, stage 3): Chat wallpaper of Appearance, its value the wallpaper of every chat. */
+    @Nullable
+    private AirSettingRow wallpaperRow;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState)
@@ -298,7 +301,7 @@ public class SettingsTabFragment extends Fragment
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,
                                         AirScreenKit.plateOf(context, themeCards(context), blackRow(context),
-                                                             coloursRow(context)));
+                                                             coloursRow(context), wallpaperRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
@@ -439,6 +442,7 @@ public class SettingsTabFragment extends Fragment
         transferPlate = null;
         notificationsPlate = null;
         soundSetRow = null;
+        wallpaperRow = null;
     }
 
     /** The preferences of the open section in their place on its screen; null takes them away. */
@@ -649,6 +653,10 @@ public class SettingsTabFragment extends Fragment
         if ((soundSetRow != null) && (context != null))
         {
             soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        }
+        if ((wallpaperRow != null) && (context != null))
+        {
+            wallpaperRow.setValue(AirWallpapers.value(context, ProfileAppearance.background()));
         }
     }
 
@@ -864,6 +872,28 @@ public class SettingsTabFragment extends Fragment
             ProfileAppearance.cancelPreview();
             activity.startActivity(new Intent(activity, AirColoursActivity.class));
         });
+        return row;
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 1): Chat wallpaper, under Your colours, its value the wallpaper of every chat
+     * (design/DESIGN.md "Chat backgrounds"); it opens its screen (AirWallpaperActivity), a preview of a theme put back
+     * first.
+     */
+    private View wallpaperRow(final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_wallpaper_title), true);
+        row.setValue(AirWallpapers.value(context, ProfileAppearance.background()));
+        row.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (activity == null)
+            {
+                return;
+            }
+            ProfileAppearance.cancelPreview();
+            activity.startActivity(new Intent(activity, AirWallpaperActivity.class));
+        });
+        wallpaperRow = row;
         return row;
     }
 

@@ -515,9 +515,10 @@ public class YourColoursTest
     public void appearance_has_the_row_and_the_screen_is_wired_as_the_contract_says()
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
-        assertTrue("under the black switch", tab.contains(
+        assertTrue("under the black switch (Chat wallpaper of stage 3 under it)", tab.contains(
                 "AirScreenKit.plateOf(context, themeCards(context), blackRow(context),\n"
-                + "                                                             coloursRow(context)));"));
+                + "                                                             coloursRow(context), "
+                + "wallpaperRow(context)));"));
         assertTrue("On while the colours are the theme", tab.contains(
                 "if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))"));
         assertTrue(tab.contains("row.setValue(getString(R.string.air_colours_on));"));
@@ -560,12 +561,16 @@ public class YourColoursTest
         assertTrue(activity.contains(
                 "custom = ProfileAppearance.customInForce(KqPalette.isNight(getResources().getConfiguration()));"));
         assertTrue(activity.contains("|| !Arrays.equals(custom, ProfileAppearance.customInForce(night)))"));
-        // The log of a conversation stands on chat-ground, the person's Chat background.
+        // The log of a conversation stands on chat-ground, the person's Chat background: with no wallpaper (stage 3)
+        // KqWallpaper.under lays the ground of the palette in force of the log's context as its colour.
         for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
         {
-            assertTrue(fragment, BubbleTokens.read(JAVA + fragment).contains(
-                    "view.setBackgroundColor(AirUi.color(view.getContext(), R.color.kq_chat_ground));"));
+            assertTrue(fragment, BubbleTokens.read(JAVA + fragment).contains("        KqWallpaper.under(view);\n"));
         }
+        final String wallpaper = BubbleTokens.read(JAVA + "KqWallpaper.java");
+        assertTrue(wallpaper.contains("out[index] = AirUi.color(context, KqPaletteTokens.COLORS[index]);"));
+        assertTrue(wallpaper.contains("return palette[KqDerive.index(\"chat-ground\")];"));
+        assertTrue(wallpaper.contains("log.setBackgroundColor(colour);"));
         for (final String layout : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
         {
             final String xml = BubbleTokens.read("src/main/res/layout/" + layout);

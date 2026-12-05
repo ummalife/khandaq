@@ -1,0 +1,286 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+import android.content.pm.ApplicationInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.view.View;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 16, stage 3, part 1, design/DESIGN.md "Chat backgrounds" and "Performance"): the wallpaper drawn by
+ * KqWallpaper, in Robolectric's native graphics. One tile mask per pattern, scale and screen density, two kept; where
+ * strokes cross (the shared edges of the honeycomb) nothing grows darker than one stroke; the tile repeats from the
+ * view's top left corner; none and a gradient on the black side are plain black; the layer is the same in Arabic as
+ * in English (never mirrored). These are drawings of the drawable itself; the emulator shows the conversation.
+ * KHANDAQ_SHOTS, when set, is the folder a sheet of every wallpaper on each side goes to.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class KqWallpaperTest
+{
+    private static final float DENSITY = 2f;
+
+    @Before
+    public void setUp()
+    {
+        KqWallpaper.forgetTiles();
+    }
+
+    private static int[] palette(final String theme, final String side)
+    {
+        return KqDerive.themePalette(theme, side).colors;
+    }
+
+    private static Bitmap draw(final KqWallpaper wallpaper, final int width, final int height)
+    {
+        final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        wallpaper.setBounds(0, 0, width, height);
+        wallpaper.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    private static double lightness(final int argb)
+    {
+        return KqDerive.oklab(argb | 0xff000000)[0];
+    }
+
+    // ---- the tile, made once ----
+
+    @Test
+    public void one_mask_per_pattern_scale_and_density_and_two_kept_at_most()
+    {
+        final int before = KqWallpaper.tilesDrawn();
+        final Bitmap khatam = KqWallpaper.tile("khatam", 1.0, DENSITY);
+        assertSame("the same pattern, scale and density: the mask kept", khatam,
+                   KqWallpaper.tile("khatam", 1.0, DENSITY));
+        assertEquals(before + 1, KqWallpaper.tilesDrawn());
+        assertEquals(Bitmap.Config.ALPHA_8, khatam.getConfig());
+        assertEquals("48 dp a tile unit at scale 1", Math.round(KqBackgroundTokens.UNIT * DENSITY), khatam.getWidth());
+
+        // Two wallpapers of one pattern share its mask: the conversation and the screen's preview.
+        final int[] air = palette("air", "light");
+        new KqWallpaper(KqBackground.Background.pattern("khatam", 0.5, 1.0, 0.0), air, DENSITY);
+        new KqWallpaper(KqBackground.Background.pattern("khatam", 1.0, 1.0, 0.2), air, DENSITY);
+        assertEquals("the intensity and the brightness are not the mask's", before + 1, KqWallpaper.tilesDrawn());
+
+        final Bitmap larger = KqWallpaper.tile("khatam", 1.5, DENSITY);
+        assertNotSame(khatam, larger);
+        assertEquals(Math.round(KqBackgroundTokens.UNIT * 1.5 * DENSITY), larger.getWidth());
+        KqWallpaper.tile("khatam", 1.0, 3f);
+        assertEquals("another density is another mask", before + 3, KqWallpaper.tilesDrawn());
+        assertEquals("two kept at most", KqWallpaper.TILES_KEPT, KqWallpaper.tilesKept());
+        KqWallpaper.tile("khatam", 1.0, DENSITY);
+        assertEquals("the oldest went: made again", before + 4, KqWallpaper.tilesDrawn());
+
+        // The largest tile is well under the budget of 1 MB (arcs, 2 by 2 units, at the largest scale and density).
+        final Bitmap largest = KqWallpaper.tile("arcs", KqBackgroundTokens.SCALE_RANGE[1], 4f);
+        assertTrue(largest.getByteCount() < 1024 * 1024);
+    }
+
+    // ---- crossings ----
+
+    @Test
+    public void where_strokes_cross_nothing_is_darker_than_one_stroke()
+    {
+        final int[] air = palette("air", "light");
+        final KqBackground.Background honeycomb = KqBackground.Background.pattern("honeycomb", 1.0, 1.0, 0.0);
+        final Bitmap drawn = draw(new KqWallpaper(honeycomb, air, DENSITY), 300, 300);
+        final int ground = air[KqDerive.index("chat-ground")];
+        final int stroke = KqContrast.composite(KqBackground.withAlpha(air[KqDerive.index("ink-3")],
+                                                                       KqBackground.patternAlpha(1.0)), ground);
+        double darkest = 1;
+        int full = 0;
+        for (int y = 0; y < drawn.getHeight(); y++)
+        {
+            for (int x = 0; x < drawn.getWidth(); x++)
+            {
+                final int pixel = drawn.getPixel(x, y);
+                darkest = Math.min(darkest, lightness(pixel));
+                if (Math.abs(lightness(pixel) - lightness(stroke)) < 0.004)
+                {
+                    full++;
+                }
+            }
+        }
+        assertTrue("strokes drawn at the ink's alpha: " + full, full > 200);
+        assertTrue("no crossing darker than one stroke: " + darkest + " against " + lightness(stroke),
+                   darkest >= lightness(stroke) - 0.004);
+
+        // Two hexagons share an edge (drawn twice), an inner hexagon's edge is drawn once: the same ink on both.
+        final Bitmap mask = KqWallpaper.tile("honeycomb", 1.0, DENSITY);
+        final double sx = mask.getWidth() / KqBackgroundTokens.TILE[1][0];
+        final double sy = mask.getHeight() / KqBackgroundTokens.TILE[1][1];
+        final double shared = darkestNear(drawn, 0.375 * sx, 0.2165 * sy);
+        final double once = darkestNear(drawn, 0.95625 * sx, 0.5521 * sy);
+        assertEquals("an edge drawn twice is as dark as one drawn once", once, shared, 0.003);
+        assertEquals("both at the ink's alpha", lightness(stroke), once, 0.004);
+    }
+
+    /** The darkest OKLab lightness within two pixels of a point. */
+    private static double darkestNear(final Bitmap bitmap, final double x, final double y)
+    {
+        double darkest = 1;
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                darkest = Math.min(darkest, lightness(bitmap.getPixel((int) Math.round(x) + dx,
+                                                                      (int) Math.round(y) + dy)));
+            }
+        }
+        return darkest;
+    }
+
+    @Test
+    public void the_tile_repeats_from_the_top_left_corner_in_the_ink_at_its_alpha()
+    {
+        final int[] dark = palette("air", "dark");
+        final KqBackground.Background zellij = KqBackground.Background.pattern("zellij", 0.5, 1.0, 0.0);
+        final Bitmap drawn = draw(new KqWallpaper(zellij, dark, DENSITY), 400, 300);
+        final Bitmap mask = KqWallpaper.tile("zellij", 1.0, DENSITY);
+        final int ground = dark[KqDerive.index("chat-ground")];
+        final int ink = KqBackground.withAlpha(dark[KqDerive.index("ink-3")], KqBackground.patternAlpha(0.5));
+        int compared = 0;
+        for (int y = 0; y < drawn.getHeight(); y += 3)
+        {
+            for (int x = 0; x < drawn.getWidth(); x += 3)
+            {
+                final int coverage = mask.getPixel(x % mask.getWidth(), y % mask.getHeight()) >>> 24;
+                final int expected = KqContrast.composite(
+                        KqBackground.withAlpha(ink, KqBackground.patternAlpha(0.5) * coverage / 255.0), ground);
+                KqBackgroundTest.assertNear("(" + x + ", " + y + ")", expected, drawn.getPixel(x, y), 2);
+                compared++;
+            }
+        }
+        assertTrue(compared > 10000);
+    }
+
+    // ---- the black side ----
+
+    @Test
+    public void none_and_a_gradient_on_the_black_side_are_plain_black()
+    {
+        for (final String theme : KqPaletteTokens.THEMES)
+        {
+            final int[] black = palette(theme, "black");
+            for (final KqBackground.Background background : new KqBackground.Background[]{
+                    KqBackground.Background.none(), KqBackground.Background.gradient(KqBackground.LINEAR, 0.0),
+                    KqBackground.Background.gradient(KqBackground.RADIAL, 0.0)})
+            {
+                final Bitmap drawn = draw(new KqWallpaper(background, black, DENSITY), 120, 200);
+                for (int y = 0; y < drawn.getHeight(); y += 7)
+                {
+                    for (int x = 0; x < drawn.getWidth(); x += 7)
+                    {
+                        assertEquals(theme + " " + background, 0xff000000, drawn.getPixel(x, y));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void a_gradient_goes_from_the_ground_at_the_top_to_its_stop()
+    {
+        final int[] air = palette("air", "light");
+        final int[] stops = KqBackground.gradientStops(air, 0.0);
+        final Bitmap linear = draw(new KqWallpaper(KqBackground.Background.gradient(KqBackground.LINEAR, 0.0), air,
+                                                   DENSITY), 200, 400);
+        KqBackgroundTest.assertNear("linear, top", stops[0], linear.getPixel(100, 0), 2);
+        KqBackgroundTest.assertNear("linear, bottom", stops[1], linear.getPixel(100, 399), 2);
+        final Bitmap radial = draw(new KqWallpaper(KqBackground.Background.gradient(KqBackground.RADIAL, 0.0), air,
+                                                   DENSITY), 200, 400);
+        KqBackgroundTest.assertNear("radial, top middle", stops[0], radial.getPixel(100, 0), 2);
+        KqBackgroundTest.assertNear("radial, beyond 0.9 of the height", stops[1], radial.getPixel(0, 399), 2);
+        assertFalse("the stops differ in Air", stops[0] == stops[1]);
+    }
+
+    // ---- right to left ----
+
+    @Test
+    public void the_wallpaper_layer_is_the_same_in_arabic_as_in_english()
+    {
+        // The app supports right to left (android:supportsRtl): without the flag no view would resolve it.
+        ApplicationProvider.getApplicationContext().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        final int[] air = palette("air", "light");
+        final KqBackground.Background[] wallpapers = {
+                KqBackground.Background.pattern("brand", 1.0, 1.0, 0.0),
+                KqBackground.Background.pattern("arcs", 1.0, 1.25, 0.0),
+                KqBackground.Background.pattern("aurora", 1.0, 1.0, 0.0),
+                KqBackground.Background.pattern("dunes", 1.0, 1.0, 0.0),
+                KqBackground.Background.gradient(KqBackground.RADIAL, 0.1)};
+        for (final KqBackground.Background background : wallpapers)
+        {
+            final Bitmap[] drawn = new Bitmap[2];
+            for (int rtl = 0; rtl < 2; rtl++)
+            {
+                final View log = new View(ApplicationProvider.getApplicationContext());
+                log.setLayoutDirection(rtl == 1 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+                log.setBackground(new KqWallpaper(background, air, DENSITY));
+                log.measure(View.MeasureSpec.makeMeasureSpec(333, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY));
+                log.layout(0, 0, 333, 500);
+                assertEquals(rtl == 1 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR,
+                             log.getBackground().getLayoutDirection());
+                drawn[rtl] = Bitmap.createBitmap(333, 500, Bitmap.Config.ARGB_8888);
+                log.draw(new Canvas(drawn[rtl]));
+            }
+            assertTrue(background + " is not mirrored", drawn[0].sameAs(drawn[1]));
+        }
+    }
+
+    // ---- a sheet to look at ----
+
+    @Test
+    public void a_sheet_of_every_wallpaper_on_each_side() throws Exception
+    {
+        final String shots = System.getenv("KHANDAQ_SHOTS");
+        final int cell = 150;
+        final int high = 260;
+        final String[][] sides = {{"air", "light"}, {"air", "dark"}, {"air", "black"}, {"contrast", "light"}};
+        final Bitmap sheet = Bitmap.createBitmap(12 * (cell + 6), sides.length * (high + 6), Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(sheet);
+        canvas.drawColor(0xff808080);
+        final AirWallpapers tiles = new AirWallpapers(KqBackground.Background.none(), palette("air", "light"),
+                                                      palette("air", "dark"), "dark", false);
+        for (int s = 0; s < sides.length; s++)
+        {
+            final int[] palette = palette(sides[s][0], sides[s][1]);
+            for (int t = 0; t < AirWallpapers.tileCount(); t++)
+            {
+                final Bitmap one = draw(new KqWallpaper(tiles.tile(t), palette, DENSITY), cell, high);
+                canvas.drawBitmap(one, t * (cell + 6), s * (high + 6), new Paint());
+            }
+        }
+        if (shots != null)
+        {
+            final File folder = new File(shots);
+            assertTrue(folder.isDirectory() || folder.mkdirs());
+            try (FileOutputStream out = new FileOutputStream(new File(folder, "wallpapers-drawable.png")))
+            {
+                sheet.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+        }
+        assertEquals(12, AirWallpapers.tileCount());
+    }
+}

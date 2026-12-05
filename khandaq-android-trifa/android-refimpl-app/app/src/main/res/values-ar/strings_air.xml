@@ -284,6 +284,23 @@
     <string name="air_colours_chroma">التشبع</string>
     <string name="air_colours_lightness">السطوع</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <!-- Task 16, stage 3, part 1: Chat wallpaper (design/DESIGN.md "Chat backgrounds"); the names of the
+         patterns are kq_pattern_names.xml. "Messages blend into the background" is air_colours_blends; the lines and warnings
+         of one side name it (#886). -->
+    <string name="air_wallpaper_title">خلفية الدردشة</string>
+    <string name="air_wallpaper_none">بلا</string>
+    <string name="air_wallpaper_gradient">تدرّج</string>
+    <string name="air_wallpaper_radial">شعاعي</string>
+    <string name="air_wallpaper_intensity">الكثافة</string>
+    <string name="air_wallpaper_scale">الحجم</string>
+    <string name="air_wallpaper_brightness">السطوع</string>
+    <string name="air_wallpaper_moved">تغيّر %1$s إلى %2$s لتبقى الرسائل واضحة</string>
+    <string name="air_wallpaper_set_back">إرجاع</string>
+    <string name="air_wallpaper_solid">لون واحد</string>
+    <string name="air_wallpaper_moved_light">تغيّر %1$s إلى %2$s لتبقى الرسائل واضحة في السمة الفاتحة</string>
+    <string name="air_wallpaper_moved_dark">تغيّر %1$s إلى %2$s لتبقى الرسائل واضحة في السمة الداكنة</string>
+    <string name="air_wallpaper_blends_light">تختلط الرسائل بالخلفية في السمة الفاتحة</string>
+    <string name="air_wallpaper_blends_dark">تختلط الرسائل بالخلفية في السمة الداكنة</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">قائمة المحادثات</string>
     <string name="air_chat_list_regular">عادية</string>

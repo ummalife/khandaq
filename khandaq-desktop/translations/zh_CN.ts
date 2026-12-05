@@ -3899,14 +3899,39 @@
         <translation>新消息提醒</translation>
     </message>
     <message>
-        <source>Show message text</source>
-        <comment>Settings, Notifications: switch</comment>
-        <translation>显示消息内容</translation>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile's notifications (task 18)</comment>
+        <translation>通知内容</translation>
     </message>
     <message>
-        <source>Names, message text and file names show in notifications. Turned off, a notification only says that something new came.</source>
-        <comment>Settings, Notifications: under Show message text</comment>
-        <translation>通知中会显示名字、消息内容和文件名。关闭后，通知只提示有新内容。</translation>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>不显示内容</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>不显示发送者</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>正常</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>“不显示内容”只显示是谁发来的，不显示内容。“不显示发送者”显示内容，但不显示名字、群组和头像，不过内容本身仍可能透露是谁写的。“关闭”时此个人资料不显示任何通知。</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>在您于此处选择之前，系统通知也不显示名字，与关闭“显示消息内容”时相同。</translation>
     </message>
     <message>
         <source>System notifications</source>

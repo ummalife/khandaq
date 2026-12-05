@@ -266,6 +266,11 @@ public:
         Request,
         /** KHANDAQ (0.2.60): Khandaq Community, with the app's logo. */
         Community,
+        /**
+         * KHANDAQ (task 18, D6): the app's logo for a band that names nobody, at the level No sender name
+         * (DESIGN-spaces.md 9.2).
+         */
+        App,
     };
 
     struct Content

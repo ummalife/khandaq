@@ -104,6 +104,7 @@ private slots:
     void theOldScreensTakeThePaletteInForce();
     void theLockIntervalIsAMinuteAndKeptWithEachProfile();
     void erasingAfterTenWrongTriesIsForTheComputer();
+    void aProfileWithoutALevelTakesTheOneOfHideMessageText();
     void aPersonsColoursAreInForceWhileTheyAreTheTheme();
 
 private:
@@ -1066,6 +1067,58 @@ void TestSettings::erasingAfterTenWrongTriesIsForTheComputer()
     QVERIFY(settings.getLockErase());
     settings.setLockErase(false);
     settings.saveGlobal();
+}
+
+/**
+ * KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2): a profile without a notification level takes the one Hide
+ * message text maps to, and with it on keeps the system notification nameless until a level is picked; each profile
+ * keeps its own level, and a number of no level is Normal.
+ */
+void TestSettings::aProfileWithoutALevelTakesTheOneOfHideMessageText()
+{
+    using Air::Notify::Level;
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("shown"), true));
+        QCOMPARE(settings.getNotifyLevel(), Level::Normal);
+        QVERIFY(!settings.getNotifyNameless());
+    }
+    writeIni(QStringLiteral("General"), QStringLiteral("notifyHide"), true);
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("hidden"), true));
+    QCOMPARE(settings.getNotifyLevel(), Level::NoText);
+    QVERIFY(settings.getNotifyNameless());
+    QVERIFY(saveProfile(settings, QStringLiteral("hidden")));
+    QVERIFY(openProfile(settings, QStringLiteral("hidden"), false));
+    QVERIFY(settings.getNotifyNameless());
+
+    // Picking a level, the same one too, ends the nameless notification, once.
+    QSignalSpy changed(&settings, &Settings::notifyLevelChanged);
+    settings.setNotifyLevel(Level::NoText);
+    settings.setNotifyLevel(Level::NoText);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(!settings.getNotifyNameless());
+    settings.setNotifyLevel(Level::NoSender);
+    QCOMPARE(changed.count(), 2);
+    QVERIFY(saveProfile(settings, QStringLiteral("hidden")));
+
+    QVERIFY(openProfile(settings, QStringLiteral("another"), true));
+    QCOMPARE(settings.getNotifyLevel(), Level::NoText);
+    QVERIFY(settings.getNotifyNameless());
+    QVERIFY(openProfile(settings, QStringLiteral("hidden"), false));
+    QCOMPARE(settings.getNotifyLevel(), Level::NoSender);
+    QVERIFY(!settings.getNotifyNameless());
+
+    // An older build still reads Hide message text from the computer's file. The file is written on the thread of
+    // Settings, which sync waits for.
+    settings.saveGlobal();
+    settings.sync();
+    QCOMPARE(QSettings(iniPath(), QSettings::IniFormat).value(QStringLiteral("General/notifyHide")).toBool(), true);
+
+    writePersonal(QStringLiteral("broken"), QStringLiteral("Notifications"), QStringLiteral("notifyLevel"), 9);
+    QVERIFY(openProfile(settings, QStringLiteral("broken"), false));
+    QCOMPARE(settings.getNotifyLevel(), Level::Normal);
+    QVERIFY(!settings.getNotifyNameless());
 }
 
 int main(int argc, char* argv[])

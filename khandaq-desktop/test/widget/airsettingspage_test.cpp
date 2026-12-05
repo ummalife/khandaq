@@ -197,6 +197,7 @@ private slots:
     void statusChangesAreNoSettingAnyMore();
     void privacyListsReadReceiptsFirst();
     void theLockLeadsPrivacyAndShowsItsRowsOnceSet();
+    void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
     void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
     void helpOpensTheQuestionsAndTheReport();
@@ -485,6 +486,39 @@ void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
     QVERIFY(LockSetup::remove(folder));
     page->refresh();
     QVERIFY(!toggle->isChecked());
+}
+
+/**
+ * KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2, 13.2): Notification content, the four levels of the profile, in
+ * place of Show message text; it names the level in force and waits for Notify about new messages, as the switch did.
+ */
+void TestAirSettingsPage::theLevelOfNotificationsStandsInPlaceOfShowMessageText()
+{
+    const QStringList notifications = wordsIn(QStringLiteral("notifications"));
+    QVERIFY(notifications.contains(QStringLiteral("Notification content")));
+    QVERIFY(!notifications.contains(QStringLiteral("Show message text")));
+    QWidget* const level = page->findChild<QWidget*>(QStringLiteral("settingsNotifyLevel"));
+    QVERIFY(level);
+    QAbstractButton* const menu = level->findChild<QAbstractButton*>();
+    QVERIFY(menu);
+
+    page->refresh();
+    QCOMPARE(menu->text(), QStringLiteral("Normal"));
+    QVERIFY(level->isEnabled());
+    settings->setNotifyLevel(Air::Notify::Level::NoSender);
+    page->refresh();
+    QCOMPARE(menu->text(), QStringLiteral("No sender name"));
+    settings->setNotifyLevel(Air::Notify::Level::Off);
+    page->refresh();
+    QCOMPARE(menu->text(), QStringLiteral("Off"));
+
+    settings->setNotify(false);
+    page->refresh();
+    QVERIFY(!level->isEnabled());
+    settings->setNotify(true);
+    settings->setNotifyLevel(Air::Notify::Level::Normal);
+    page->refresh();
+    QVERIFY(level->isEnabled());
 }
 
 QAbstractButton* TestAirSettingsPage::languageRow() const

@@ -2532,7 +2532,7 @@
    "level": "normal",
    "second_space": false,
    "shown": {
-    "author": false,
+    "author": true,
     "avatar": "sender",
     "body": "reaction",
     "public": null,
@@ -2568,7 +2568,7 @@
    "level": "normal",
    "second_space": false,
    "shown": {
-    "author": false,
+    "author": true,
     "avatar": "sender",
     "body": "file_kind",
     "public": null,
@@ -2877,7 +2877,7 @@
    "level": "normal",
    "second_space": true,
    "shown": {
-    "author": false,
+    "author": true,
     "avatar": "sender",
     "body": "reaction",
     "public": {
@@ -2922,7 +2922,7 @@
    "level": "normal",
    "second_space": true,
    "shown": {
-    "author": false,
+    "author": true,
     "avatar": "sender",
     "body": "file_kind",
     "public": {

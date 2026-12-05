@@ -356,9 +356,9 @@ NOTIFY = {
     },
     "normal": {
         "message": ("sender", "text", False, "sender"), "group_message": ("group", "text", True, "sender"),
-        "reaction": ("sender", "reaction", False, "sender"), "group_reaction": ("group", "reaction", False, "sender"),
+        "reaction": ("sender", "reaction", False, "sender"), "group_reaction": ("group", "reaction", True, "sender"),
         "call": ("sender", "incoming_call", False, "sender"), "file": ("sender", "file_kind", False, "sender"),
-        "group_file": ("group", "file_kind", False, "sender"),
+        "group_file": ("group", "file_kind", True, "sender"),
     },
 }
 

@@ -233,6 +233,8 @@ private:
     void buildPrivacy();
     /** KHANDAQ (task 18, D3): Settings > Privacy > Lock (DESIGN-spaces.md 13.1, 13.2). */
     void buildLock(Page& page);
+    /** KHANDAQ (task 18, D6): the four levels of this profile's notifications (DESIGN-spaces.md 9.2). */
+    void openNotifyLevelMenu(QWidget* anchor);
     void openLockIntervalMenu(QWidget* anchor);
     void openLockFormatMenu(QWidget* anchor);
     /** Where the lock is kept, for its questions (AirLockFlow). */

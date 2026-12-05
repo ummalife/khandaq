@@ -36,6 +36,7 @@ namespace
 {
     class MockNotificationSettings : public INotificationSettings
     {
+    public:
         virtual bool getNotify() const override { return true; }
 
         virtual void setNotify(bool newValue) override { std::ignore = newValue; }
@@ -49,8 +50,20 @@ namespace
         virtual bool getNotifySound() const override { return true; }
         virtual void setNotifySound(bool newValue) override { std::ignore = newValue; }
 
-        virtual bool getNotifyHide() const override { return notifyHide; }
-        virtual void setNotifyHide(bool newValue) override { notifyHide = newValue; };
+        virtual Air::Notify::Level getNotifyLevel() const override { return level; }
+        virtual void setNotifyLevel(Air::Notify::Level newLevel) override
+        {
+            level = newLevel;
+            nameless = false;
+        }
+        virtual bool getNotifyNameless() const override { return nameless; }
+
+        /** A profile of before with Hide message text on, as it comes over (DESIGN-spaces.md 9.2). */
+        void moveFromHide()
+        {
+            level = Air::Notify::Level::NoText;
+            nameless = true;
+        }
 
         virtual bool getBusySound() const override { return true; }
         virtual void setBusySound(bool newValue) override { std::ignore = newValue; }
@@ -58,7 +71,8 @@ namespace
         virtual bool getGroupAlwaysNotify() const override { return true; }
         virtual void setGroupAlwaysNotify(bool newValue) override { std::ignore = newValue; }
     private:
-        bool notifyHide = false;
+        Air::Notify::Level level = Air::Notify::Level::Normal;
+        bool nameless = false;
     };
 
     /** A name as notifications put it into their words: isolated (NAMES.md §6.2). */
@@ -105,9 +119,14 @@ private slots:
     void testSimpleReaction();
     void testReactionWords();
     void testReactionInRussian();
+    void testNoTextNamesWhoWithoutTheWords();
+    void testNoSenderShowsTheWordsAlone();
+    void testACallSaysItAtEveryLevel();
+    void testRequestsAndInvitationsByLevel();
+    void testPickingALevelEndsTheNamelessOne();
 
 private:
-    std::unique_ptr<INotificationSettings> notificationSettings;
+    std::unique_ptr<MockNotificationSettings> notificationSettings;
     std::unique_ptr<NotificationGenerator> notificationGenerator;
     std::unique_ptr<MockGroupQuery> groupQuery;
     std::unique_ptr<MockCoreIdHandler> coreIdHandler;
@@ -368,7 +387,7 @@ void TestNotificationGenerator::testSimpleFriendMessage()
     Friend f(0, ToxPk());
     f.setName("friend");
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
 
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test");
 
@@ -381,7 +400,7 @@ void TestNotificationGenerator::testSimpleFileTransfer()
     Friend f(0, ToxPk());
     f.setName("friend");
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
 
     auto notificationData = notificationGenerator->fileTransferNotification(&f, "file", 0);
 
@@ -395,7 +414,7 @@ void TestNotificationGenerator::testSimpleGroupMessage()
     auto sender = groupQuery->getGroupPeerPk(0, 0);
     g.updateUsername(sender, "Sender");
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
 
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender, "test");
     QVERIFY(notificationData.title == "New group message");
@@ -406,7 +425,7 @@ void TestNotificationGenerator::testSimpleFriendRequest()
 {
     ToxPk sender(QByteArray(32, 0));
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
 
     auto notificationData = notificationGenerator->friendRequestNotification(sender, "request");
 
@@ -419,7 +438,7 @@ void TestNotificationGenerator::testSimpleGroupInvite()
     Friend f(0, ToxPk());
     f.setName("friend");
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
     auto notificationData = notificationGenerator->groupInvitationNotification(&f, "Book club");
 
     // With message text off the group's name stays out too: only that an invitation came.
@@ -432,11 +451,11 @@ void TestNotificationGenerator::testSimpleMessageToggle()
     Friend f(0, ToxPk());
     f.setName("friend");
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
 
     notificationGenerator->friendMessageNotification(&f, "test");
 
-    notificationSettings->setNotifyHide(false);
+    notificationSettings->setNotifyLevel(Air::Notify::Level::Normal);
 
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
 
@@ -543,7 +562,7 @@ void TestNotificationGenerator::testSimpleReaction()
     g.updateUsername(sender, "Sender");
     const QString words = QStringLiteral("Reacted 👍 to “secret”");
 
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
 
     auto notificationData = notificationGenerator->friendReactionNotification(&f, words);
     QCOMPARE(notificationData.title, QStringLiteral("New reaction"));
@@ -632,11 +651,164 @@ void TestNotificationGenerator::testReactionInRussian()
 
     Friend f(0, ToxPk());
     f.setName("friend");
-    notificationSettings->setNotifyHide(true);
+    notificationSettings->moveFromHide();
     QCOMPARE(notificationGenerator->friendReactionNotification(&f, heart).title,
              QStringLiteral("Новая реакция"));
 
     QCoreApplication::removeTranslator(&translator);
+}
+
+/**
+ * KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2): No text names the contact or the group and says only what
+ * came; with several chats their names, as the counts say them.
+ */
+void TestNotificationGenerator::testNoTextNamesWhoWithoutTheWords()
+{
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoText);
+    Friend f(0, ToxPk());
+    f.setName("friend");
+    Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
+    auto sender = groupQuery->getGroupPeerPk(0, 1);
+    g.updateUsername(sender, "Sender");
+
+    auto data = notificationGenerator->friendMessageNotification(&f, "secret");
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QCOMPARE(data.message, QStringLiteral("New message"));
+    data = notificationGenerator->friendReactionNotification(&f, QStringLiteral("Reacted to secret"));
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QCOMPARE(data.message, QStringLiteral("New reaction"));
+    data = notificationGenerator->groupReactionNotification(&g, sender, QStringLiteral("Reacted to secret"));
+    QCOMPARE(data.title, QStringLiteral("groupName"));
+    QCOMPARE(data.message, QStringLiteral("New reaction"));
+
+    notificationGenerator->onNotificationActivated();
+    data = notificationGenerator->fileTransferNotification(&f, "plan.pdf", 10);
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QCOMPARE(data.message, QStringLiteral("Incoming file"));
+
+    notificationGenerator->onNotificationActivated();
+    data = notificationGenerator->groupMessageNotification(&g, sender, "secret");
+    QCOMPARE(data.title, QStringLiteral("groupName"));
+    QCOMPARE(data.message, QStringLiteral("New message"));
+    data = notificationGenerator->groupMessageNotification(&g, sender, "File: plan.pdf", true);
+    QCOMPARE(data.message, QStringLiteral("Incoming file"));
+
+    // Two chats: their names, never the words.
+    data = notificationGenerator->friendMessageNotification(&f, "secret");
+    QVERIFY(!data.message.contains(QStringLiteral("secret")));
+    QVERIFY(data.message.contains(QStringLiteral("friend")));
+    QVERIFY(data.message.contains(QStringLiteral("groupName")));
+}
+
+/**
+ * KHANDAQ (task 18, D6): No sender name says the words under "Khandaq", without the contact, the group, the author
+ * or the counts.
+ */
+void TestNotificationGenerator::testNoSenderShowsTheWordsAlone()
+{
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoSender);
+    Friend f(0, ToxPk());
+    f.setName("friend");
+    Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
+    auto sender = groupQuery->getGroupPeerPk(0, 1);
+    g.updateUsername(sender, "Sender");
+
+    auto data = notificationGenerator->friendMessageNotification(&f, "See you at five");
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("See you at five"));
+    data = notificationGenerator->friendMessageNotification(&f, "Bring the book");
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("Bring the book"));
+    data = notificationGenerator->groupMessageNotification(&g, sender, "Hello all");
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("Hello all"));
+    data = notificationGenerator->fileTransferNotification(&f, "clip.mp4", 0);
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QVERIFY(data.message.startsWith(QStringLiteral("Video")));
+    data = notificationGenerator->friendReactionNotification(&f, QStringLiteral("Reacted to a photo"));
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("Reacted to a photo"));
+    data = notificationGenerator->groupReactionNotification(&g, sender, QStringLiteral("Reacted to a photo"));
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("Reacted to a photo"));
+    QVERIFY(data.pixmap.isNull());
+}
+
+/** KHANDAQ (task 18, D6): a call says "Incoming call" and is no message the counts take in. */
+void TestNotificationGenerator::testACallSaysItAtEveryLevel()
+{
+    Friend f(0, ToxPk());
+    f.setName("friend");
+
+    auto data = notificationGenerator->callNotification(&f);
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QCOMPARE(data.message, QStringLiteral("Incoming call"));
+    data = notificationGenerator->friendMessageNotification(&f, "test");
+    QCOMPARE(data.title, QStringLiteral("friend"));
+
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoText);
+    data = notificationGenerator->callNotification(&f);
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QCOMPARE(data.message, QStringLiteral("Incoming call"));
+
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoSender);
+    data = notificationGenerator->callNotification(&f);
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("Incoming call"));
+
+    notificationSettings->moveFromHide();
+    data = notificationGenerator->callNotification(&f);
+    QCOMPARE(data.title, QStringLiteral("Incoming call"));
+    QVERIFY(data.message.isEmpty());
+}
+
+/**
+ * KHANDAQ (task 18, D6): a request names nobody, so No sender name shows its words and No text only that it came;
+ * an invitation has no text, so No text shows it whole and No sender name names neither who nor the group.
+ */
+void TestNotificationGenerator::testRequestsAndInvitationsByLevel()
+{
+    ToxPk key(QByteArray(32, 0));
+    Friend f(0, ToxPk());
+    f.setName("friend");
+
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoText);
+    auto data = notificationGenerator->friendRequestNotification(key, "Hi, it is Maryam");
+    QCOMPARE(data.title, QStringLiteral("Incoming request"));
+    QVERIFY(data.message.isEmpty());
+    data = notificationGenerator->groupInvitationNotification(&f, "Book club");
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QVERIFY(data.message.contains(QStringLiteral("Book club")));
+
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoSender);
+    data = notificationGenerator->friendRequestNotification(key, "Hi, it is Maryam");
+    QCOMPARE(data.title, QStringLiteral("Incoming request"));
+    QCOMPARE(data.message, QStringLiteral("Hi, it is Maryam"));
+    data = notificationGenerator->groupInvitationNotification(&f, "Book club");
+    QCOMPARE(data.title, QStringLiteral("Khandaq"));
+    QCOMPARE(data.message, QStringLiteral("Invites you to a group"));
+}
+
+/**
+ * KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2): moved over from Hide message text the system notification
+ * names nobody, as before, at No text too; once a level is picked, the same one too, No text names who.
+ */
+void TestNotificationGenerator::testPickingALevelEndsTheNamelessOne()
+{
+    Friend f(0, ToxPk());
+    f.setName("friend");
+    notificationSettings->moveFromHide();
+    QCOMPARE(notificationSettings->getNotifyLevel(), Air::Notify::Level::NoText);
+    auto data = notificationGenerator->friendMessageNotification(&f, "secret");
+    QCOMPARE(data.title, QStringLiteral("New message"));
+    QVERIFY(data.message.isEmpty());
+
+    notificationSettings->setNotifyLevel(Air::Notify::Level::NoText);
+    QVERIFY(!notificationSettings->getNotifyNameless());
+    notificationGenerator->onNotificationActivated();
+    data = notificationGenerator->friendMessageNotification(&f, "secret");
+    QCOMPARE(data.title, QStringLiteral("friend"));
+    QCOMPARE(data.message, QStringLiteral("New message"));
 }
 
 QTEST_GUILESS_MAIN(TestNotificationGenerator)

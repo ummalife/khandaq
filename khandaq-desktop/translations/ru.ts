@@ -3950,14 +3950,39 @@
         <translation>Уведомлять о новых сообщениях</translation>
     </message>
     <message>
-        <source>Show message text</source>
-        <comment>Settings, Notifications: switch</comment>
-        <translation>Показывать текст сообщений</translation>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile's notifications (task 18)</comment>
+        <translation>Содержимое уведомлений</translation>
     </message>
     <message>
-        <source>Names, message text and file names show in notifications. Turned off, a notification only says that something new came.</source>
-        <comment>Settings, Notifications: under Show message text</comment>
-        <translation>Имена, текст сообщений и имена файлов видны в уведомлениях. Без них уведомление скажет только, что пришло что-то новое.</translation>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>Выключены</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>Без текста</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>Без имени отправителя</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>Обычные</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>«Без текста» показывает, кто написал, но не что. «Без имени отправителя» показывает слова без имени, группы и фото, хотя сами слова могут выдать, кто их написал. «Выключены» не показывают ничего для этого профиля.</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>Пока вы не выберете здесь, системные уведомления не показывают и имя, как при выключенном «Показывать текст сообщений».</translation>
     </message>
     <message>
         <source>System notifications</source>

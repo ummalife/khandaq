@@ -474,6 +474,13 @@ The four levels are the owner's, exactly (F9):
   `removeDeliveredNotifications` for its thread ids; the desktop cannot, see 8).
 - Android notification channels of the second space get neutral names, never a chat's. The desktop in-app banner
   obeys the level.
+- What the table leaves open, as the desktop does it (D6), for the phones to do the same: a friend request names
+  nobody, so it shows its words at No sender name and only "Incoming request" at No text; an invitation has no text,
+  so No text shows it whole and No sender name says "Invites you to a group" without who or the group; a call says
+  "Incoming call" at every level but off, and counts as no message. At normal a group's message, reaction or file
+  is led by the name of who wrote, reacted or sent it, as today (`author` in the vectors). Off of a space is a level
+  of its own: Notify about new messages stays the switch of the whole app, and the in-chat sounds keep to it alone.
+  A6 and I6, the levels of Android and iOS, follow every point of this item.
 - The persistent "Khandaq is running" notification is the same text whatever space is live.
 
 ### 9.3 Unread counts and badges

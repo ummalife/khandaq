@@ -766,9 +766,9 @@ def notification(level: str, event: str, second_space: bool) -> Optional[dict]:
     elif level == "no_sender":
         shown = {"title": "khandaq", "body": _CONTENT_BODY[event], "author": False, "avatar": None}
     else:
-        # As today: a group's message is led by its author's name.
+        # As today: a group's message, reaction or file is led by the name of who wrote, reacted or sent it.
         shown = {"title": "group" if group else "sender", "body": _CONTENT_BODY[event],
-                 "author": event == "group_message", "avatar": "sender"}
+                 "author": group, "avatar": "sender"}
     shown["public"] = {"title": "khandaq", "body": "new_message"} if second_space else None
     return shown
 

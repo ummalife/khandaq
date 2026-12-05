@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/model/air/airnotifylevel.h"
+
 #include <QStringList>
 
 class INotificationSettings
@@ -43,8 +45,19 @@ public:
     virtual bool getNotifySound() const = 0;
     virtual void setNotifySound(bool newValue) = 0;
 
-    virtual bool getNotifyHide() const = 0;
-    virtual void setNotifyHide(bool newValue) = 0;
+    /**
+     * KHANDAQ (task 18, D6; docs/DESIGN-spaces.md 9.2): what this profile's notifications show, in the system and in
+     * the band of the window. Off shows none, with Notify about new messages on too.
+     */
+    virtual Air::Notify::Level getNotifyLevel() const = 0;
+    /** Picking a level, the same one too, ends getNotifyNameless. */
+    virtual void setNotifyLevel(Air::Notify::Level level) = 0;
+    /**
+     * Moved over from Hide message text, which kept the name out of the system notification and in the band: the
+     * system notification stays without the name until the person picks a level, so that nobody sees more than
+     * before.
+     */
+    virtual bool getNotifyNameless() const = 0;
 
     virtual bool getBusySound() const = 0;
     virtual void setBusySound(bool newValue) = 0;

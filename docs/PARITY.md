@@ -1259,3 +1259,14 @@ release. Nothing is listed as tested without a run.
   counted, a password with Enter); mutants of the screen and of its session, each killed; the whole desktop suite on a
   Mac and a strict Windows build. Not used by hand: nothing shows the lock screen yet (the window comes next, the
   settings with D3); its look in light and dark, the shake and a screen reader were not seen.
+- Task 18, D2 on the desktop, its third part (the lock over the app's windows, with nothing yet that locks it):
+  test_lockcover on a window with a chat in it (the lock covers the window and hides what it held, so a screen reader
+  reads only the lock; keys, the mouse and a shortcut sent to what is under it do nothing, and work again once open;
+  a menu of the tray still works; the app's other windows hide and come back, one closed meanwhile does not; a window
+  shown or made while locked stays off the screen until the lock opens; an open menu closes and a modal question is
+  answered as Cancel, at the lock and when asked while locked; a dialog of the app shown while locked goes under the
+  lock, which keeps its own dialog and the focus, and comes back once open; guarded actions of the menus wait for it;
+  the content and the focus come back); mutants of the cover, each killed; the whole desktop suite on a Mac and a
+  strict Windows build. Not used by hand: nothing locks the window yet (Lock in the menu, the tray and a shortcut, and
+  the automatic lock, come with D3); the menu bar and the dock of macOS, the tray of Windows and Linux, a native file
+  dialog open at the lock, Alt-Tab and Mission Control were not seen.

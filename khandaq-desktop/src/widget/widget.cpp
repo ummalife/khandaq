@@ -122,6 +122,7 @@
 #include "src/net/updatecheck.h"
 #include "src/net/updateinstaller.h"
 #include "src/nexus.h"
+#include "src/persistence/locksession.h"
 #include "src/persistence/offlinemsgengine.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
@@ -130,6 +131,7 @@
 #include "src/platform/capture.h"
 #include "src/platform/sleepwatch.h"
 #include "src/widget/captureguard.h"
+#include "src/widget/lockcover.h"
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
 #include "src/widget/air/airchatpicker.h"
@@ -755,6 +757,13 @@ void Widget::init()
     // fileNameChanged signal since it is only emitted before a fileReceiveRequest. We get the
     // initial request with the sanitized name so there is no work for us to do
 
+    // KHANDAQ (task 18, D2): the lock over this window and the app's other windows. What the menu bar, the dock and
+    // the tray could do behind it waits until it opens; Show, Quit and the window's own items stay.
+    lockCover = new LockCover(*this, this);
+    for (QAction* const action : {statusOnline, statusAway, statusBusy, actionLogout}) {
+        lockCover->guard(action);
+    }
+
     // keyboard shortcuts
     auto* const quitShortcut = new QShortcut(Qt::CTRL + Qt::Key_Q, this);
     connect(quitShortcut, &QShortcut::activated, qApp, &QApplication::quit);
@@ -831,6 +840,10 @@ void Widget::init()
         onShowSettings();
         settingsScreen().showSection(AirSettingsPage::Section::About);
     });
+    for (QAction* const action : {editProfileAction, logoutAction, addContactAction, nextConversationAction,
+                                  previousConversationAction, preferencesAction, aboutAction}) {
+        lockCover->guard(action);
+    }
 
     QMenu* dockChangeStatusMenu = new QMenu(tr("Status"), this);
     dockChangeStatusMenu->addAction(statusOnline);
@@ -910,6 +923,29 @@ void Widget::init()
 #ifdef Q_OS_MAC
     nexus.updateWindows();
 #endif
+}
+
+bool Widget::lockNow()
+{
+    if (lockCover->locked()) {
+        return true;
+    }
+    Paths& paths = settings.getPaths();
+    std::unique_ptr<LockSession> session(new LockSession(paths.getSettingsDirPath()));
+    AirLockScreen::PasswordCheck profilePassword;
+    if (profile.isEncrypted()) {
+        const QString name = profile.getName();
+        // Asked off the GUI thread (LockSession::attemptPassword): it reads the profile's file, not the open profile.
+        profilePassword = [name, &paths](const QString& password) {
+            return Profile::passwordOpens(name, password, paths);
+        };
+    }
+    return lockCover->lock(std::move(session), std::move(profilePassword));
+}
+
+bool Widget::isLocked() const
+{
+    return lockCover->locked();
 }
 
 bool Widget::eventFilter(QObject* obj, QEvent* event)

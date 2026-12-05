@@ -921,6 +921,11 @@ set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
   src/platform/bootclock.cpp
   src/platform/bootclock.h)
 
+# KHANDAQ (task 18, D2): the lock over the main window and the app's other windows.
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/widget/lockcover.cpp
+  src/widget/lockcover.h)
+
 # KHANDAQ (task 18, D11): Block screenshots, where the system lets an app keep its windows out of
 # captures (src/platform/capture.h).
 set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}

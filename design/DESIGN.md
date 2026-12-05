@@ -2427,7 +2427,33 @@ The rules of the screen:
 - The palette in force while `theme` is `custom` is the base's palette with the derived roles laid over it; on Android
   they reach the roles drawn in code (`KqPalette`), the rest of a screen stays the base's.
 - In Appearance, while `theme` is `custom`, no card has the ring; a card previews and applies its theme as in part 2,
-  and `custom` stays, so the screen finds the colours again.
+  and `custom` stays, so the screen finds the colours again. The card of the base is no exception: it previews the
+  authored theme without the person's colours, and Apply writes its id.
+
+The rules of the screen in detail (05.12.2026, every client):
+
+- **The sides.** The segment says the words of the Mode's Light and Dark. A warning names its side by the same word,
+  in lower case where the script has case ("Your messages, dark: ...", "Ваши сообщения, тёмная: ..."). The dark side
+  is derived as it will be drawn: on the black side while the document's `black` is on, else on the dark side; its
+  warnings and its preview are those of that side.
+- **The warnings.** A warning with the same code and seed on both sides is one line, "%1: %2"; its Fix gives each side
+  its own `fix`, and its Keep holds for both. A warning whose `fix` is null has no Fix. `unreadable` has Fix only: a
+  Keep would hide a warning that still holds Apply. While Apply waits, "Fix the warning first" stands in the bar before
+  it and is its description for a screen reader.
+- **Apply, Cancel and leaving.** Cancel puts the colours back to what the screen opened with and stays on it; the bar
+  goes. Apply writes, the bar goes, and the screen stays, now in the palette in force, which changes under the
+  cross-fade. Back (and on the desktop another section of Settings) goes back to Appearance and writes nothing. The
+  app going to the background (on the desktop the window hidden or minimised) is Cancel, as in part 2: the changes
+  go, the screen stays.
+- **What Apply keeps.** The keys of `custom` and of its sides that are not seeds stay as a newer version wrote them;
+  the seeds at the top of `custom` and the seeds not chosen go; `base` is always written.
+- **The swatches, drawn.** A swatch is a circle of `size.chip` (32) in its colour on the side edited, with the ring of
+  the cards when it is the one chosen. "Theme's" and "Other colour" are pills as high as a chip, each with a dot of
+  its colour ("Other colour" a plus until it holds one). The ring stands on "Theme's" while the side edited has no
+  seed of the group, on the swatch whose colour on that side is the seed, and on "Other colour" otherwise. A swatch is
+  said by its `#rrggbb` on the side edited.
+- **Back, on the desktop.** A plain button at the start of the page, over its title; the phones use their own
+  navigation back.
 
 The words of part 3 (the Arabic and Chinese ones wait for proof-reading, as those of part 2):
 
@@ -2435,6 +2461,11 @@ The words of part 3 (the Arabic and Chinese ones wait for proof-reading, as thos
 | --- | --- | --- | --- | --- |
 | The row and the screen | Your colours | Ваши цвета | ألوانك | 你的颜色 |
 | The row, on | On | Вкл. | مُفعّلة | 开 |
+| Back (the desktop) | Back | Назад | رجوع | 返回 |
+| The segment (the Mode's words) | Light | Светлая | فاتح | 浅色 |
+| | Dark | Тёмная | داكن | 深色 |
+| The side in a warning | light | светлая | فاتح | 浅色 |
+| | dark | тёмная | داكن | 深色 |
 | Groups | Accent | Акцент | لون التمييز | 强调色 |
 | | Your messages | Ваши сообщения | رسائلك | 你的消息 |
 | | Their messages | Чужие сообщения | رسائلهم | 对方的消息 |

@@ -14,7 +14,8 @@ with the system light or dark (the theme, its base, the side and the person's co
 "backgrounds" (the chat wallpapers, stage 3): "documents" what a conversation draws for a stored document and a chat
 key (exactly); "gradients" the two stops of every authored palette and "inks" the ink of a pattern with its alpha and
 the samples it shows, each colour within "tolerance"; "fit" what the fit of one side draws, what it moved (exactly)
-and its warnings; "fit_both" the same for what Apply writes, the light side and the night side fitted at once. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
+and its warnings; "fit_both" the same for what Apply writes, the light side and the night side fitted at once. In
+both, "stored" is the entry as the document holds it and "background" what is drawn (and written) after the fit. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
 import json
@@ -291,7 +292,7 @@ def background_vectors(model):
     fits = []
     for theme, side, stored, samples in BACKGROUND_FITS:
         background = derive.read_background(model, stored)
-        fits.append({"theme": theme, "side": side, "background": stored, "photo_samples": samples,
+        fits.append({"theme": theme, "side": side, "stored": stored, "photo_samples": samples,
                      **derive.fit_background(model, palettes[f"{theme}-{side}"], background, side, samples,
                                              dict(model.tokens["themes"][theme]["light" if side == "light" else
                                                                                   "dark"]))})
@@ -299,7 +300,7 @@ def background_vectors(model):
     for theme, night, stored, samples in BACKGROUND_FIT_BOTH:
         sides = {"light": palettes[f"{theme}-light"], night: palettes[f"{theme}-{night}"]}
         seeds = {"light": dict(model.tokens["themes"][theme]["light"]), night: dict(model.tokens["themes"][theme]["dark"])}
-        both.append({"theme": theme, "night": night, "background": stored, "photo_samples": samples,
+        both.append({"theme": theme, "night": night, "stored": stored, "photo_samples": samples,
                      **derive.fit_both(model, sides, derive.read_background(model, stored), samples, seeds)})
     return {
         "documents": [{"document": document, "chat": chat, "background": derive.resolve_background(model, document,

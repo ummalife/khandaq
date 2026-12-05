@@ -2597,7 +2597,7 @@ dunes where all four stack; the two stops of a gradient; a photo's two samples u
 from the stored picture and kept in its entry (`samples`, two `#rrggbb`; taken again when missing). When the
 bubbles blend, the client moves the person's setting the least that clears it (`derive.fit_background`, vectors
 `backgrounds.fit`): the brightness back towards 0 first (0.02 at a time), then a pattern's intensity down (0.05) or a
-photo's dim on the side drawn up (0.05, to 0.6). The screen says what moved, "Intensity moved to 35 % so messages
+photo's dim on the side drawn up (0.05, to 0.6). The screen says what moved, "Intensity moved to 35% so messages
 stand out", with Set back, which keeps the person's value and the warning "Messages blend into the background".
 When nothing more can move, that warning stays; a solid colour keeps the colour the person chose and its warning
 offers Fix, the fix of a `ground` seed of Your colours. These are warnings, never a block.
@@ -2608,7 +2608,7 @@ the light side and the night side in force (dark, or black when `black` is true)
 `backgrounds.fit_both`: a shared setting moves until the bubbles stand apart on both, the brightness first; a photo's
 dim moves on each side by itself. What the screen previews is what Apply writes: the moved value, or after Set back
 the person's own. The line and the warnings name the side that forced them when only one did ("Intensity moved to
-40 % so messages stand out in the dark theme"; the black side is said as the dark theme). When the fit moved two
+40% so messages stand out in the dark theme"; the black side is said as the dark theme). When the fit moved two
 settings, each has its line, in the order they moved, and a single Set back on the first puts back all of them.
 Opening the screen fits nothing: the entry as written is shown, with "Messages blend into the background" (by side)
 when it does. A later change of the theme, of Your colours or of black fits
@@ -2648,9 +2648,10 @@ on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entr
 - the settings of the one chosen: a pattern Intensity, Scale and Brightness; a gradient Brightness; a photo Dim (of
   the side in force) and, before Apply, Blur; a solid colour (for a chat) the ground swatches of Your colours,
   Other colour and Brightness. A slider moves by the steps of `backgrounds.steps`, which are those of the fit
-  (intensity and dim 0.05, scale 0.05, brightness 0.02, blur 1), and shows its value at the row's end in the app's
-  digits: intensity, scale and dim as a whole percent ("35 %", "100 %"), brightness as a signed whole percent of
-  lightness ("+4 %", "0 %", "-20 %"), blur in points; the fit's line says its values the same way;
+  (intensity and dim 0.05, scale 0.05, brightness 0.02, blur 1), and shows its value at the row's end as a whole
+  percent in the percent format of the app's language, as the rows of the text size already do on every client
+  (English "35%", Russian "35 %", Arabic "٣٥٪"): intensity, scale and dim, and brightness signed as a percent of
+  lightness ("+4%", "0%", "-20%"); blur in points; the fit's line says its values the same way;
 - the bar of part 2, Apply and Cancel, from the first change on; nothing is written until Apply, and Cancel, Back,
   leaving the screen and the app going to the background put back what the screen opened with.
 

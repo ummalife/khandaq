@@ -2206,8 +2206,8 @@ ground and reads well, because the side and the text carry it):
   stands from `live`; Emerald and the dark side of Ink were turned (to hues 172 and 249) to keep it;
 - on a background, the same rules against the background's darkest and lightest sample after dimming.
 
-**A person's own colours.** The picker offers the accent, the two bubbles (12 swatches per side and a free colour)
-and the ground. On each change the client derives the palette and shows under the preview, in words and never as a
+**A person's own colours.** The picker offers the accent (8 swatches), the two bubbles and the ground (12 swatches
+per side each), and a free colour for each ("Your colours" under "Themes on the clients"). On each change the client derives the palette and shows under the preview, in words and never as a
 block:
 
 | Code | When | Words |
@@ -2222,7 +2222,8 @@ block:
 
 Each warning names the person's colour that causes it and offers Fix and Keep. Fix is the nearest colour that clears
 every warning of that colour: in lightness for a fill (darker first at each step of 0.004), in hue for the accent
-(a degree at a time), so the person's choice moves as little as it can.
+(a degree at a time), so the person's choice moves as little as it can. The words of every code in the four
+languages are under "Your colours".
 
 **Black (AMOLED).** A switch "Black background in the dark theme" under the theme list, for every theme. It touches
 only the dark side, so "follow the system" keeps working: light by day, black at night.
@@ -2389,6 +2390,85 @@ The words of part 2 (the Arabic and Chinese ones wait for proof-reading with the
 | The question | Restore default appearance? | Сбросить оформление? | استعادة المظهر الافتراضي؟ | 恢复默认外观？ |
 | Its text | The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first. | Тема, ваши цвета, фоны чатов и настройки текста станут такими, как в самом начале. | ستعود السمة وألوانك وخلفيات المحادثات وإعدادات النص إلى مظهر Khandaq الأول. | 主题、你的颜色、聊天背景和文字设置将恢复为 Khandaq 最初的样子。 |
 | Its answer | Restore | Сбросить | استعادة | 恢复 |
+
+**Your colours** (part 3, APP-02, 05.12.2026). A row of Appearance under the black switch, "Your colours", with
+"On" as its value while `theme` is `custom`; it opens a screen of its own (pushed on the phones; on the desktop a
+page of Settings in place of Appearance, with Back to it). Top to bottom:
+
+- **The preview**: the conversation of the text settings (stage 4, the real bubbles) in the palette the colours being
+  chosen make, on the side being edited; under it the warnings in words.
+- **Light and Dark**, a segment: the side being edited, at first the side in force (black edits the dark seeds). It
+  changes what the preview and the swatches show, not the mode.
+- **Accent** (8 swatches), **Your messages**, **Their messages**, **Chat background** (12 each): every group starts
+  with "Theme's", the colour of the base theme (no seed of that side), then its swatches, then "Other colour". The
+  swatches are `derive.swatches` (the table "Themes" under Tokens): each derives with no warning over every authored
+  theme on its side, and a swatch is the pair of its light and dark colours at one hue. The accent has 8, not 12:
+  the meanings leave four bands of hue, and distinct colours that never warn beat a round number. The chosen one has
+  the ring of the cards.
+- **Reset colours** at the bottom: every group back to "Theme's".
+- The bar of part 2, **Apply** and **Cancel**, from the first change on.
+
+The rules of the screen:
+
+- The base is the theme in force when the screen opens: its authored theme, or the base of `custom` while `theme` is
+  `custom`. What the screen starts with is `custom` as stored, when its base is that theme; otherwise nothing.
+- A swatch writes both sides: its light colour into `custom.light`, its dark colour into `custom.dark` (the accent the
+  same colour into both). "Other colour" writes the side being edited only: the system's picker without alpha where
+  there is one (iOS `UIColorPickerViewController`, the desktop's `QColorDialog`), on Android a sheet of its own with
+  hue, colour and lightness (OKLCH) and a `#rrggbb` field. "Theme's" takes the seed of that group out of both sides.
+- On each change the client derives the palette of both sides on the device (the port of `derive.py`: OKLCH, the
+  gamut, the fit, separation, the warnings and their fixes) and shows the warnings of both, the colour first and the
+  side when only one has it: "Your messages, dark: Text on this colour is hard to read". Each has Fix (the seed of that
+  side becomes `fix`) and Keep (the warning goes until that colour changes). While `unreadable` stands on either
+  side, Apply is not available and says why.
+- Nothing is written until Apply. Apply writes `theme` `custom` and `custom` as `{"base", "light": {...}, "dark": {...}}`
+  with only the seeds chosen and both sides always present (no seeds at the top), and remakes the app under the
+  cross-fade. Cancel, Back, leaving the screen and the app going to the background leave the document as it was.
+- The palette in force while `theme` is `custom` is the base's palette with the derived roles laid over it; on Android
+  they reach the roles drawn in code (`KqPalette`), the rest of a screen stays the base's.
+- In Appearance, while `theme` is `custom`, no card has the ring; a card previews and applies its theme as in part 2,
+  and `custom` stays, so the screen finds the colours again.
+
+The words of part 3 (the Arabic and Chinese ones wait for proof-reading, as those of part 2):
+
+| | en | ru | ar | zh |
+| --- | --- | --- | --- | --- |
+| The row and the screen | Your colours | Ваши цвета | ألوانك | 你的颜色 |
+| The row, on | On | Вкл. | مُفعّلة | 开 |
+| Groups | Accent | Акцент | لون التمييز | 强调色 |
+| | Your messages | Ваши сообщения | رسائلك | 你的消息 |
+| | Their messages | Чужие сообщения | رسائلهم | 对方的消息 |
+| | Chat background | Фон чата | خلفية المحادثة | 聊天背景 |
+| A choice | Theme's | Как в теме | من السمة | 主题默认 |
+| | Other colour | Другой цвет | لون آخر | 其他颜色 |
+| The button | Reset colours | Сбросить цвета | إعادة تعيين الألوان | 重置颜色 |
+| A warning, said | %1: %2 | %1: %2 | %1: %2 | %1：%2 |
+| | %1, %2: %3 | %1, %2: %3 | %1، %2: %3 | %1，%2：%3 |
+| Its buttons | Fix | Исправить | إصلاح | 修正 |
+| | Keep | Оставить | إبقاء | 保留 |
+| Apply waits | Fix the warning first | Сначала исправьте предупреждение | أصلح التحذير أولًا | 请先修正警告 |
+| `unreadable` | Text on this colour can't be read | Текст на этом цвете не прочитать | لا يمكن قراءة النص على هذا اللون | 此颜色上的文字无法阅读 |
+| `hard-to-read` | Text on this colour is hard to read | Текст на этом цвете читается с трудом | يصعب قراءة النص على هذا اللون | 此颜色上的文字难以阅读 |
+| `blends` | Messages blend into the background | Сообщения сливаются с фоном | تختلط الرسائل بالخلفية | 消息与背景融为一体 |
+| `sides` | Your messages look like theirs | Ваши сообщения похожи на чужие | رسائلك تشبه رسائلهم | 你的消息看起来像对方的 |
+| `meaning`, private | Looks like a private message | Похоже на личное сообщение | يشبه رسالة خاصة | 看起来像私密消息 |
+| `meaning`, on its way | Looks like a message on its way | Похоже на сообщение в пути | يشبه رسالة في الطريق | 看起来像正在发送的消息 |
+| `meaning`, failed | Looks like a message that was not sent | Похоже на неотправленное сообщение | يشبه رسالة لم تُرسل | 看起来像未发送的消息 |
+| `accent-meaning`, live | Looks like the colour of online | Похоже на цвет «в сети» | يشبه لون «متصل» | 看起来像“在线”的颜色 |
+| `accent-meaning`, transit | Looks like the colour of a message on its way | Похоже на цвет сообщения в пути | يشبه لون رسالة في الطريق | 看起来像发送中消息的颜色 |
+| `accent-meaning`, danger | Looks like the colour of an error | Похоже на цвет ошибки | يشبه لون الخطأ | 看起来像错误的颜色 |
+| `accent-meaning`, private | Looks like the colour of a private message | Похоже на цвет личного сообщения | يشبه لون رسالة خاصة | 看起来像私密消息的颜色 |
+| `accent-meaning`, focus | Looks like the colour of the keyboard focus | Похоже на цвет фокуса клавиатуры | يشبه لون تركيز لوحة المفاتيح | 看起来像键盘焦点的颜色 |
+| `marks` | Marks on this colour are hard to see | Отметки на этом цвете плохо видны | يصعب رؤية العلامات على هذا اللون | 此颜色上的标记难以看清 |
+
+The words of a meaning follow the token the warning stands `against` (`private-soft` or `private`, `transit-tray` or
+`transit`, `danger-soft` or `danger`, `live`, `focus`).
+
+**Tests of part 3 per client.** The port against the vectors `oklch`, `gamut`, `contrast`, `auto_ink`, `custom` (every
+colour within `tolerance`, the warnings with their code, seed, token, against and fix) and `swatches` (exactly); the
+document written by Apply read back as `documents` reads it; a swatch writing both sides and "Other colour" one; Fix,
+Keep and Apply waiting on `unreadable`; Cancel writing nothing; the palette in force of `custom` equal to the vector's;
+snapshots or grabs of the screen in English and Arabic, light and dark, at a warning.
 
 **Tests per client.** The palettes against `authored`; the document against `documents`; the palette in force
 following the mode, the system and black; the choice written into the profile and two profiles keeping different
@@ -2932,6 +3012,18 @@ Derived by `tools/appearance/derive.py` from the seeds in `tokens.json`; every p
 | High contrast (Контрастная) | light | `#e6e8ec` | `#cde2f2` | `#121212` | `#ffffff` | `#0b5c8a` | `#0b5c8a` | `#1f6998` |
 |  | dark | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
 |  | black | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+
+Swatches of Your colours (`derive.swatches`): each derives with no warning over every theme above on its side; a swatch is the pair of its light and dark colours at one hue, the accent the same on both.
+
+| Seed | Side | Lightness, chroma | Swatches, by hue |
+| --- | --- | --- | --- |
+| `accent` | both | 0.55, 0.13 | `#ae4c67` `#817200` `#588021` `#008474` `#00818c` `#007bab` `#9256a0` `#a54f83` |
+| `bubble-own` | light | 0.925, 0.04 | `#f8e2ca` `#eee7c9` `#e2ebcd` `#d6eed6` `#cdefe2` `#c9efee` `#caedf9` `#d2eaff` `#dbe6ff` `#e5e2ff` `#f1dff9` `#fadcef` |
+| `bubble-own` | dark | 0.32, 0.05 | `#432e14` `#3b3212` `#2f3718` `#223a23` `#133b2f` `#093b3b` `#0e3944` `#1b354b` `#26324d` `#322e4b` `#3c2b44` `#44283b` |
+| `bubble-other` | light | 0.87, 0.025 | `#e3ced3` `#e4cfcb` `#e1d1c4` `#dad4c2` `#d2d7c5` `#c9d9cc` `#c4dad5` `#c2d9dd` `#c6d7e3` `#ced4e5` `#d6d1e3` `#decfdc` |
+| `bubble-other` | dark | 0.22, 0.03 | `#26151a` `#271512` `#25170c` `#201a09` `#191d0c` `#101f13` `#081f1b` `#071e22` `#0d1c27` `#151a29` `#1d1727` `#231521` |
+| `ground` | light | 0.965, 0.018 | `#ffeff3` `#ffefed` `#fdf1e8` `#f8f3e6` `#f2f5e8` `#ebf7ed` `#e7f8f4` `#e6f7fa` `#e9f5ff` `#eff3ff` `#f5f1fe` `#fbeff9` |
+| `ground` | dark | 0.15, 0.02 | `#12080b` `#130807` `#110904` `#0e0b03` `#0a0c04` `#060e07` `#030e0b` `#020d10` `#040c13` `#080b14` `#0c0912` `#10080f` |
 
 Separation (OKLab distance; `colour` leaves lightness out):
 

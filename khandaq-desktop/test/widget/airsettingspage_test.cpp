@@ -634,6 +634,12 @@ void TestAirSettingsPage::theTextSettingsAreChosenOverTheirPreview()
 
     AirSegment* const size = segmentNamed(QStringLiteral("Message size"));
     QVERIFY(size);
+    // Said once on screen, by the title of the group over the preview, as on the phones.
+    int titled = 0;
+    for (const QLabel* const label : appearance->findChildren<QLabel*>()) {
+        titled += label->isVisibleTo(appearance) && label->text() == QStringLiteral("Message size");
+    }
+    QCOMPARE(titled, 1);
     QCOMPARE(size->current(), 2);
     // XS to XL are said in full.
     QStringList spoken;

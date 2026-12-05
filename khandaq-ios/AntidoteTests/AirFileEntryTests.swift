@@ -1785,6 +1785,65 @@ final class PersonFileStateTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the one cap of a file to a person. A file of exactly 2 GiB goes
+    /// to its offer; one byte more is refused before anything of it is moved or offered, with the words of section 7.
+    /// The files are sparse: they take no room on the disk.
+    func testAFileOfThe2GiBCapGoesAndOneByteMoreIsRefusedBeforeItsOffer() throws {
+        let bed = try objcTox()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cap-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        directories.append(folder)
+        func sparse(_ name: String, _ size: Int64) throws -> String {
+            let path = folder.appendingPathComponent(name).path
+            XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: nil))
+            let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+            try handle.truncate(atOffset: UInt64(size))
+            try handle.close()
+            return path
+        }
+        let cap = AirFileLimits.personCapBytes
+        XCTAssertEqual(cap, 2_147_483_648)
+        let exact = try sparse("lecture.mp4", cap)
+        let over = try sparse("archive.zip", cap + 1)
+
+        // The words, before anything is chosen to go.
+        XCTAssertNil(AirFileLimits.personRefusal(forFileAt: exact))
+        let refusal = try XCTUnwrap(AirFileLimits.personRefusal(forFileAt: over))
+        XCTAssertTrue(refusal.hasPrefix(NameDisplay.isolate("archive.zip") + " ("), refusal)
+        XCTAssertTrue(refusal.hasSuffix("is too large: a file can be up to 2 GB."), refusal)
+        // A group, while v2 sending is off (docs/LARGE-FILES.md section 3), takes what every member takes, 200 MiB: one
+        // over 2 GiB is refused there at once in the same words with the group's limit, and one of exactly 2 GiB too,
+        // until the v2 sender is on.
+        let groupWords = try XCTUnwrap(AirFileLimits.groupRefusal(forFileAt: over))
+        XCTAssertTrue(groupWords.hasPrefix(NameDisplay.isolate("archive.zip") + " ("), groupWords)
+        XCTAssertTrue(groupWords.hasSuffix("is too large: a file can be up to 200 MB."), groupWords)
+        XCTAssertNotNil(AirFileLimits.groupRefusal(forFileAt: exact))
+        XCTAssertTrue(OCTLargeFileRules.withinCap(UInt64(cap)))
+        XCTAssertFalse(OCTLargeFileRules.withinCap(UInt64(cap) + 1))
+
+        // The core: one over the cap never reaches the offer, and stays where it was. Its files manager, as the app
+        // holds it (this bundle declares the class without its protocol).
+        guard let files = bed.files as AnyObject as? OCTSubmanagerFiles else {
+            XCTFail("the files manager takes no file")
+            return
+        }
+        var errors: [Int] = []
+        files.sendFile(atPath: over, moveToUploads: false, to: bed.chat) { error in
+            errors.append((error as NSError).code)
+        }
+        XCTAssertEqual(errors, [OCTSendFileError.tooLarge.rawValue])
+        XCTAssertTrue(bed.tox.offered.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: over))
+
+        // One of exactly the cap goes to its offer, of its size (the bed's friend is not found there).
+        files.sendFile(atPath: exact, moveToUploads: false, to: bed.chat) { error in
+            errors.append((error as NSError).code)
+        }
+        XCTAssertEqual(bed.tox.offered, [OCTToxFileSize(cap)])
+        XCTAssertEqual(errors.count, 2)
+        XCTAssertFalse(errors.dropFirst().contains(OCTSendFileError.tooLarge.rawValue))
+    }
+
     /// objcTox: the person's Resume and Pause of a file that has ended send no control and leave its state. Resume of a
     /// file the person paused goes, so the bed would see one.
     func testObjcToxNeitherPausesNorResumesAFileThatEnded() throws {
@@ -1973,7 +2032,7 @@ final class PersonFileStateTests: XCTestCase {
         files.queue.isSuspended = true
         queues.append(files.queue)
         kept += [realmManager, dataSource, made]
-        return FilesBed(files: files, tox: tox, friend: friend) { type, pausedBy, theirs, fileNumber in
+        return FilesBed(files: files, tox: tox, friend: friend, chat: chat) { type, pausedBy, theirs, fileNumber in
             let message = try self.store(type, pausedBy: pausedBy, sender: theirs ? friend : nil, fileNumber: fileNumber,
                                          in: chat, realmManager)
             // The transfer of the file, under way as far as the queue tells: it never runs.
@@ -2029,13 +2088,16 @@ private struct FilesBed {
     let files: OCTSubmanagerFilesImpl
     let tox: FileControlTox
     let friend: OCTFriend
+    /// KHANDAQ (task 14): the chat with the friend, where a file of ours goes.
+    let chat: OCTChat
     let storeFile: (OCTMessageFileType, OCTMessageFilePausedBy, Bool, OCTToxFileNumber) throws -> OCTMessageAbstract
 
-    init(files: OCTSubmanagerFilesImpl, tox: FileControlTox, friend: OCTFriend,
+    init(files: OCTSubmanagerFilesImpl, tox: FileControlTox, friend: OCTFriend, chat: OCTChat,
          storeFile: @escaping (OCTMessageFileType, OCTMessageFilePausedBy, Bool, OCTToxFileNumber) throws -> OCTMessageAbstract) {
         self.files = files
         self.tox = tox
         self.friend = friend
+        self.chat = chat
         self.storeFile = storeFile
     }
 
@@ -2078,6 +2140,16 @@ private final class FileScreenDelegate: ChatPrivateControllerDelegate {
 /// Stands in for OCTTox: the controls of files it is given, as "pause 3".
 private final class FileControlTox: NSObject {
     private(set) var controls: [String] = []
+    /// KHANDAQ (task 14): the sizes of the files offered to the friend. None is taken: the friend is not found.
+    private(set) var offered: [OCTToxFileSize] = []
+
+    @objc(fileSendWithFriendNumber:kind:fileSize:fileId:fileName:error:)
+    func fileSend(friendNumber: OCTToxFriendNumber, kind: OCTToxFileKind, fileSize: OCTToxFileSize, fileId: Data?,
+                  fileName: String, error: NSErrorPointer) -> OCTToxFileNumber {
+        offered.append(fileSize)
+        error?.pointee = NSError(domain: "test", code: OCTToxErrorFileSend.friendNotFound.rawValue)
+        return kOCTToxFileNumberFailure
+    }
 
     @objc(fileSendControlForFileNumber:friendNumber:control:error:)
     func fileSendControl(fileNumber: OCTToxFileNumber, friendNumber: OCTToxFriendNumber, control: OCTToxFileControl,

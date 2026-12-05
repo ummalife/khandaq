@@ -490,6 +490,12 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
             return
         }
 
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): one over the cap is refused at once, named, with its size
+        // and the limit, before anything of it is copied and without the sound of a send.
+        if let refusal = AirFileLimits.personRefusal(forFileAt: url.path) {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal, retryBlock: nil)
+            return
+        }
         // KHANDAQ (ideas 1): it leaves on Send under its name and size (AirPickedFile). Saved Messages
         // above keeps it on this device, so nothing is sent by mistake there.
         guard let source = (inputView as UIView?) ?? presentingViewController?.view else {

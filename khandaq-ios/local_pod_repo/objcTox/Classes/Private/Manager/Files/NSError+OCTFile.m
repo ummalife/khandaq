@@ -67,6 +67,16 @@
             }];
 }
 
++ (NSError *)sendFileErrorTooLarge
+{
+    return [NSError errorWithDomain:kOCTManagerErrorDomain
+                               code:OCTSendFileErrorTooLarge
+                           userInfo:@{
+                NSLocalizedDescriptionKey : @"Send file",
+                NSLocalizedFailureReasonErrorKey : @"The file is over the cap of a file.",
+            }];
+}
+
 + (NSError *)sendFileErrorTooMany
 {
     return [NSError errorWithDomain:kOCTManagerErrorDomain

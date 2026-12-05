@@ -917,6 +917,11 @@ extension OCTSendFileError {
             case .tooMany:
                 return (String(localized: "error_title"),
                         String(localized: "error_too_many_files"))
+            case .tooLarge:
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): the limit, where a way of sending did not name
+                // the file before the core refused it.
+                return (String(localized: "error_failed_send_file"),
+                        AirFileLimits.tooLargeText(name: nil, bytes: nil, capBytes: AirFileLimits.personCapBytes))
             @unknown default:
                 return (String(localized: "error_title"), String(localized: "error_internal_message"))
         }

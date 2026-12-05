@@ -255,6 +255,20 @@ enum AirFileLimits {
         return tooLargeText(name: name ?? (path as NSString).lastPathComponent, bytes: bytes, capBytes: groupCapBytes)
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the one cap of a file to a person, 2 GiB (objcTox
+    /// kOCTLargeFileCapBytes): a file of exactly it goes, one byte more is refused.
+    static let personCapBytes: Int64 = LargeFileRules.capBytes
+
+    /// Why the file at `path` is refused to a person before the core takes it or anything of it is copied: over the
+    /// cap, named (`name`, else the file's own) and weighed; nil when it is not over. On every way a file goes to a
+    /// person: File, Audio, a share, a forward.
+    static func personRefusal(forFileAt path: String, name: String? = nil) -> String? {
+        guard let bytes = byteCount(atPath: path), bytes > personCapBytes else {
+            return nil
+        }
+        return tooLargeText(name: name ?? (path as NSString).lastPathComponent, bytes: bytes, capBytes: personCapBytes)
+    }
+
     /// "A group takes files up to 200 MB", next to the choice of a file.
     static var groupHint: String {
         return String(localized: "air_group_file_limit_format", AirByteSize.text(groupMaxMegabytes * 1_000_000))

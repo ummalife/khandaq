@@ -16,6 +16,7 @@
 + (NSError *)sendFileErrorFriendNotConnected;
 + (NSError *)sendFileErrorNameTooLong;
 + (NSError *)sendFileErrorTooMany;
++ (NSError *)sendFileErrorTooLarge;
 + (NSError *)sendFileErrorFromToxFileSendError:(OCTToxErrorFileSend)code;
 
 + (NSError *)acceptFileErrorInternalError;

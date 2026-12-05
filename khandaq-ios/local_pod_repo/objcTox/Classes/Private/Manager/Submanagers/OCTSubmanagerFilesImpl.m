@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTSubmanagerFilesImpl.h"
+#import "OCTLargeFileRules.h"
 #import "OCTSubmanagerChats.h"
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTSubmanagerFilesProgressSubscriber.h"
@@ -224,6 +225,15 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     NSParameterAssert(fileName);
     NSParameterAssert(chat);
 
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): one over the cap is refused before it is written.
+    if (! [OCTLargeFileRules withinCap:(uint64_t)data.length]) {
+        OCTLogWarn(@"refused: %lu bytes are over the cap of a file", (unsigned long)data.length);
+        if (failureBlock) {
+            failureBlock([NSError sendFileErrorTooLarge]);
+        }
+        return;
+    }
+
     NSString *filePath = [OCTFileTools createNewFilePathInDirectory:[self uploadsDirectory] fileName:fileName];
 
     if (! [data writeToFile:filePath atomically:NO]) {
@@ -276,6 +286,17 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
     NSString *fileName = [filePath lastPathComponent];
     NSError *error;
+
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): one over the cap is refused before anything of it is moved,
+    // copied or offered; a file of exactly the cap goes.
+    NSDictionary *chosen = [[NSFileManager defaultManager] attributesOfItemAtPath:filePath error:nil];
+    if (chosen && ! [OCTLargeFileRules withinCap:[chosen[NSFileSize] unsignedLongLongValue]]) {
+        OCTLogWarn(@"refused: %@ is over the cap of a file", fileName);
+        if (failureBlock) {
+            failureBlock([NSError sendFileErrorTooLarge]);
+        }
+        return;
+    }
 
     if (moveToUploads) {
         NSString *toPath = [OCTFileTools createNewFilePathInDirectory:[self uploadsDirectory] fileName:fileName];
@@ -1547,6 +1568,13 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 {
     if (fileSize == 0) {
         OCTLogWarn(@"Received file with size 0, ignoring it.");
+        [self.dataSource.managerGetTox fileSendControlForFileNumber:fileNumber friendNumber:friendNumber control:OCTToxFileControlCancel error:nil];
+        return;
+    }
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the receiver refuses an offer over the cap at the offer; one of
+    // exactly the cap is taken as any other.
+    if (! [OCTLargeFileRules withinCap:(uint64_t)fileSize]) {
+        OCTLogWarn(@"Received an offer of %llu bytes, over the cap of a file: cancelled.", (unsigned long long)fileSize);
         [self.dataSource.managerGetTox fileSendControlForFileNumber:fileNumber friendNumber:friendNumber control:OCTToxFileControlCancel error:nil];
         return;
     }

@@ -907,8 +907,10 @@ final class UnreadBandTests: XCTestCase, GroupScreenTesting {
         let bandRow = IndexPath(row: 54, section: 0)
 
         let screen = try open(chat, realmManager)
-        // As while the screen slides in: the layout settles and the list is first heard from.
+        // As while the screen slides in: the layout settles and the list is first heard from. Under load the list came
+        // later than 0.6 s: it is waited for.
         settle(for: 0.6)
+        waitOnTheState("the list was never heard") { screen.logApplications > 0 }
         screen.viewDidAppear(false)
         settle(for: 1.0)
 
@@ -1031,8 +1033,19 @@ extension GroupScreenTesting {
     /// come on a later turn of the main loop, and the app hops to a turn after that (Results.addNotificationBlock):
     /// work due on the main queue meanwhile, as the glow after the scroll to a quoted message, could come first on a
     /// loaded machine. The write leaves the screen's token out of its notifications, so the feed reloads once, here.
+    /// KHANDAQ (inbox #118): and the screen puts it on the log at once (applyLogChanges), not at its next frame.
     func storeNewestAndTell(_ screen: ChatGroupController, _ text: String, at date: TimeInterval, in chat: OCTChat,
                             _ realmManager: OCTRealmManager, peer: Int32 = 0, messageId: OCTToxMessageId = 0) throws {
+        try storeNewestQuietly(screen, text, at: date, in: chat, realmManager, peer: peer, messageId: messageId)
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+        screen.applyLogChanges()
+    }
+
+    /// The newest message written with the screen's token left out of the notifications of the write: the screen
+    /// hears of it only as the test tells it (handleMessagesChange).
+    func storeNewestQuietly(_ screen: ChatGroupController, _ text: String, at date: TimeInterval, in chat: OCTChat,
+                            _ realmManager: OCTRealmManager, peer: Int32 = 0, messageId: OCTToxMessageId = 0,
+                            notice: Bool = false) throws {
         // The token is the screen's own (fileprivate there); the test only hands it to Realm.
         let field = try XCTUnwrap(Mirror(reflecting: screen).children.first { $0.label == "messagesToken" }?.value,
                                   "the screen has no token of its messages")
@@ -1041,14 +1054,13 @@ extension GroupScreenTesting {
         let realm: RLMRealm = realmManager.realm
         realm.beginWriteTransaction()
         do {
-            _ = try store(text, at: date, in: chat, realmManager, peer: peer, messageId: messageId)
+            _ = try store(text, at: date, in: chat, realmManager, peer: peer, notice: notice, messageId: messageId)
             try realm.commitWriteTransactionWithoutNotifying([unsafeBitCast(token, to: RLMNotificationToken.self)])
         }
         catch {
             realm.cancelWriteTransaction()
             throw error
         }
-        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
     }
 
     /// Runs `body` in one write of the profile: a write of its own for each of 60 messages takes seconds.
@@ -1130,6 +1142,16 @@ extension GroupScreenTesting where Self: XCTestCase {
             settled.fulfill()
         }
         wait(for: [settled], timeout: seconds + 30)
+    }
+
+    /// Lets the main loop run until `condition` holds; the bound is only for a state that never comes.
+    func waitOnTheState(_ what: String, within seconds: TimeInterval = 15, _ condition: () -> Bool,
+                        file: StaticString = #file, line: UInt = #line) {
+        let bound = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < bound {
+            settle(for: 0.002)
+        }
+        XCTAssertTrue(condition(), what, file: file, line: line)
     }
 }
 
@@ -4455,23 +4477,26 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
 
     /// The screen tells the table on the next turn of the loop itself, before anything else may. Here the log shows fewer
     /// rows than the table holds with no change of its messages, so no notification comes: fewer loaded, then a search.
-    /// Nothing in the app makes it so without a reload; the test does, to see that reload alone.
+    /// Nothing in the app makes it so without a reload; the test does, to see that reload alone, on a log at rest.
     func testATableThatAskedForARowItsLogDoesNotHaveIsToldOnTheNextTurn() throws {
         let (chat, realmManager) = try group()
         try fill(chat, realmManager)
         let screen = try open(chat, realmManager)
-        settle(for: 0.3)
         let table = try XCTUnwrap(screen.tableView)
+        waitForTheLogAtRest(screen, table)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 31)
 
         screen.visibleMessages = 20
-        XCTAssertEqual(try rowsOnTheNextTurn(afterAskingFor: 25, of: screen), 20, "the table was not told")
+        XCTAssertEqual(try rowsOnceTold(afterAskingFor: 25, of: screen), 20, "the table was not told")
+        XCTAssertEqual(screen.visibleMessages, 20, "the log loaded more on its own")
 
         screen.messageSearchQuery = "Text 1"
         let matches = screen.displayableRowCount()
         XCTAssertGreaterThan(matches, 0)
         XCTAssertLessThan(matches, 15)
-        XCTAssertEqual(try rowsOnTheNextTurn(afterAskingFor: 15, of: screen), matches, "the table was not told of the search")
+        XCTAssertEqual(try rowsOnceTold(afterAskingFor: 15, of: screen), matches,
+                       "the table was not told of the search")
+        XCTAssertEqual(screen.visibleMessages, 20, "the log loaded more on its own during the search")
     }
 
     // MARK: - TF 143033: an action on a row takes the message the row was drawn with
@@ -4836,18 +4861,27 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
 
     /// Asks the group's screen for the row `row` as the table does, and gives the rows the table holds on the next turn
     /// of the loop: the row is past what the log has, and drawn empty.
-    private func rowsOnTheNextTurn(afterAskingFor row: Int, of screen: ChatGroupController) throws -> Int? {
+    /// Asks the source of the table for `row`, which the log no longer has, as a pass of its layout does; then the rows
+    /// of the table once it holds as many as the log shows. The table counts its rows again only when it is told.
+    private func rowsOnceTold(afterAskingFor row: Int, of screen: ChatGroupController) throws -> Int {
         let table = try XCTUnwrap(screen.tableView)
         let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
         XCTAssertFalse(cell is ChatMovableDateCell, "a row the log does not have drew a message")
-        var rows: Int?
-        let nextTurn = expectation(description: "the next turn of the loop")
-        DispatchQueue.main.async {
-            rows = table.numberOfRows(inSection: 0)
-            nextTurn.fulfill()
+        waitOnTheState("the table was never told", within: 5) {
+            table.numberOfRows(inSection: 0) == screen.displayableRowCount()
         }
-        wait(for: [nextTurn], timeout: 30)
-        return rows
+        return table.numberOfRows(inSection: 0)
+    }
+
+    /// The log once the screen heard its list and the scroll that came of it is over. The first notification brings
+    /// the log down to the newest message, ours here, with a scroll of a few points (scrollToNewestIfOwnOutgoing); each
+    /// frame of it calls scrollViewDidScroll, which loads the rest of the history while the log holds less than two
+    /// screens. A frame of it after the log was cut to 20 rows loaded all 31 again: the table, told, held 31.
+    private func waitForTheLogAtRest(_ screen: ChatGroupController, _ table: UITableView) {
+        waitOnTheState("the list was never heard") { screen.logApplications > 0 }
+        waitOnTheState("the log did not come to rest at its newest message") {
+            abs(table.contentOffset.y + table.adjustedContentInset.top) < 0.5
+        }
     }
 
     /// Thirty texts of ours a minute apart and a newer one, which is returned: more than the screen shows at once. Row
@@ -5723,4 +5757,194 @@ private func viewerSendAgainButton(in view: UIView) -> UIButton? {
         return button
     }
     return view.subviews.lazy.compactMap { viewerSendAgainButton(in: $0) }.first
+}
+
+/// KHANDAQ (inbox #118): a group's log takes the changes that come within a frame together, at the next frame. A burst
+/// of members joining, each its own write and its own notification, reloaded the log and moved it as many times, and
+/// the screen jumped. Each change here is written with the screen's token left out of its notifications and told to the
+/// screen as its notification tells it (storeNewestQuietly, handleMessagesChange); the frames are counted by a display
+/// link of the test's own.
+final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var frames: FrameCount?
+    private var showedSystemLines = false
+
+    /// The lines of the group about its members are in the log, as for one who shows them (Settings): a member who
+    /// joins is a row of it.
+    override func setUp() {
+        super.setUp()
+        showedSystemLines = UserDefaultsManager().groupShowSystemMessages
+        UserDefaultsManager().groupShowSystemMessages = true
+    }
+
+    override func tearDown() {
+        frames?.stop()
+        frames = nil
+        UIView.setAnimationsEnabled(true)
+        closeGroupScreen()
+        UserDefaultsManager().groupShowSystemMessages = showedSystemLines
+        super.tearDown()
+    }
+
+    /// Fifty members join in one turn of the main loop: the log goes on the screen once, with all of them.
+    func testFiftyJoinsInOneTurnGoOnTheScreenOnce() throws {
+        let (chat, realmManager, screen) = try groupWithLines(3)
+        // Every row in the log: its first portion (50 rows) would leave out the oldest as the members come.
+        screen.visibleMessages = 100
+        let table = try XCTUnwrap(screen.tableView)
+        let rows = table.numberOfRows(inSection: 0)
+        let applied = screen.logApplications
+        for member in 1...50 {
+            try join(member, of: chat, realmManager, screen)
+        }
+        XCTAssertEqual(screen.logApplications, applied, "the log went on the screen before its frame")
+        waitOnTheState("the log never went on the screen") { screen.logApplications > applied }
+        let counted = countFrames()
+        waitOnTheState("two frames did not come") { counted.frames >= 2 }
+        XCTAssertEqual(screen.logApplications, applied + 1, "fifty joins put the log on the screen more than once")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows + 50, "the log does not hold every member who joined")
+    }
+
+    /// Fifty members join over some 300 ms, a few in each frame: the log goes on the screen once a frame at most, not
+    /// once a member.
+    func testJoinsSpreadOverFramesGoOnTheScreenOnceAFrameAtMost() throws {
+        let (chat, realmManager, screen) = try groupWithLines(3)
+        screen.visibleMessages = 100
+        let table = try XCTUnwrap(screen.tableView)
+        let rows = table.numberOfRows(inSection: 0)
+        let applied = screen.logApplications
+        let counted = countFrames()
+        var failure: Error?
+        var joined = 0
+        let timer = Timer(timeInterval: 0.006, repeats: true) { [unowned self] timer in
+            joined += 1
+            do {
+                try self.join(joined, of: chat, realmManager, screen)
+            }
+            catch {
+                failure = error
+            }
+            if joined == 50 {
+                timer.invalidate()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .commonModes)
+        waitOnTheState("the members did not all join") { joined == 50 }
+        waitOnTheState("the last of them never went on the screen") { table.numberOfRows(inSection: 0) == rows + 50 }
+        counted.stop()
+        XCTAssertNil(failure)
+        let applications = screen.logApplications - applied
+        XCTAssertGreaterThan(applications, 0)
+        XCTAssertLessThan(applications, 50, "the log went on the screen once a member")
+        XCTAssertLessThanOrEqual(applications, counted.frames + 1,
+                                 "the log went on the screen \(applications) times in \(counted.frames) frames")
+    }
+
+    /// The first list of the log goes on the screen as it is heard, not a frame later: the screen opens on it.
+    func testTheFirstListGoesOnTheScreenAsItIsHeard() throws {
+        let (_, _, screen) = try groupWithLines(3)
+        let applied = screen.logApplications
+        screen.handleMessagesChange(.initial(screen.messages))
+        XCTAssertEqual(screen.logApplications, applied + 1, "the first list waited for a frame")
+    }
+
+    /// A change waits for its frame when the managers go (a logout): nothing is put on the log at its frame, nor when
+    /// the screen leaves then; the frame goes with the listening (stopListening).
+    func testAChangeWaitingForItsFrameWhenTheManagersGoIsPutOnNothing() throws {
+        for leaves in [false, true] {
+            let (chat, realmManager, screen) = try groupWithLines(3)
+            let applied = screen.logApplications
+            try join(1, of: chat, realmManager, screen)
+            let chats: OCTSubmanagerChats? = screen.submanagerChats
+            screen.submanagerChats = nil
+            if leaves {
+                screen.viewWillDisappear(false)
+            }
+            let counted = countFrames()
+            waitOnTheState("two frames did not come") { counted.frames >= 2 }
+            screen.submanagerChats = chats
+            let when = leaves ? "as the screen left" : "at its frame"
+            XCTAssertEqual(screen.logApplications, applied, "the log was put on without its managers, \(when)")
+            closeGroupScreen()
+        }
+    }
+
+    /// Your own message goes on the log as it is told of, with no frame waited for, the log brought down to it.
+    func testYourOwnMessageGoesOnTheScreenAndTheLogDownToItAtOnce() throws {
+        let (chat, realmManager, screen) = try groupWithLines(40)
+        let table = try XCTUnwrap(screen.tableView)
+        // Up the log, away from the newest message (the log is upside down: older is further down its content).
+        table.setContentOffset(CGPoint(x: 0, y: table.contentSize.height / 2), animated: false)
+        table.layoutIfNeeded()
+        XCTAssertFalse(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+        let rows = table.numberOfRows(inSection: 0)
+        let applied = screen.logApplications
+
+        try storeNewestQuietly(screen, "On my way", at: lastRead - 1, in: chat, realmManager, messageId: 77)
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+        XCTAssertEqual(screen.logApplications, applied + 1, "your message waited for a frame")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows + 1)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.messageText?.text, "On my way")
+        waitOnTheState("the log did not come down to your message") {
+            table.layoutIfNeeded()
+            return table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false
+        }
+    }
+
+    // MARK: - The group
+
+    /// A group of `lines` lines on the screen, read to its end.
+    private func groupWithLines(_ lines: Int) throws -> (OCTChat, OCTRealmManager, ChatGroupController) {
+        let (chat, realmManager) = try group()
+        try inOneWrite(realmManager) {
+            for line in 1...lines {
+                try store("Line \(line)", at: lastRead - 7_200 + TimeInterval(line * 60), in: chat, realmManager,
+                          peer: 7)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        return (chat, realmManager, screen)
+    }
+
+    /// A member joins: the line of the group about it, written and told to the screen as its notification would.
+    private func join(_ member: Int, of chat: OCTChat, _ realmManager: OCTRealmManager,
+                      _ screen: ChatGroupController) throws {
+        try storeNewestQuietly(screen, "Member \(member) joined", at: lastRead - 300 + TimeInterval(member), in: chat,
+                               realmManager, peer: 7, notice: true)
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+    }
+
+    /// Counts the display's frames from now on.
+    private func countFrames() -> FrameCount {
+        let count = FrameCount()
+        count.start()
+        frames = count
+        return count
+    }
+}
+
+/// The frames of the display, as a display link sees them.
+private final class FrameCount: NSObject {
+    private(set) var frames = 0
+    private var link: CADisplayLink?
+
+    func start() {
+        let link = CADisplayLink(target: self, selector: #selector(step))
+        link.add(to: .main, forMode: .commonModes)
+        self.link = link
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func step() {
+        frames += 1
+    }
 }

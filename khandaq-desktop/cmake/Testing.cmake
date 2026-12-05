@@ -384,6 +384,8 @@ auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 auto_test(widget airmessagepopup "res/air.qrc" "") # the icons of the actions
 # KHANDAQ (inbox #122): the picker of a forward, several chats at once.
 auto_test(widget airchatpicker "res/air.qrc" "") # the check icon
+# KHANDAQ (06.12.2026): the plate of the day holds its words whole, the Plex faces of the app.
+auto_test(widget airdayplate "res/air.qrc" "")
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
 # KHANDAQ (task 19A, 03.12.2026): the menu of a person's row offers what the app does.

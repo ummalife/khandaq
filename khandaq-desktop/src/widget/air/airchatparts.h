@@ -119,6 +119,8 @@ public:
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
+    /** The words the plate shows: the day whole, or cut with an ellipsis in a view narrower than it. */
+    QString shownText() const;
 
 protected:
     void paintEvent(QPaintEvent* event) override;

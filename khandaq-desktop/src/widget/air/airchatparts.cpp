@@ -68,6 +68,15 @@ QFont dayPlateFont()
     return font;
 }
 
+/**
+ * The width of the day's words in the face of the plate, rounded up: rounded to the nearest, a
+ * fraction of a pixel short of them put their end under an ellipsis.
+ */
+int dayWordsWidth(const QString& words)
+{
+    return qCeil(QFontMetricsF(dayPlateFont()).horizontalAdvance(words));
+}
+
 /** The height of the plate: a line of the caption with 4 px over and under it. */
 int dayPlateHeight()
 {
@@ -328,16 +337,13 @@ AirDayPlate::AirDayPlate(QWidget* parent)
 QRect AirDayPlate::plateRect() const
 {
     const int most = qMax(0, width() - 2 * Space::s16);
-    const QSize plate(qMin(most, QFontMetrics(dayPlateFont()).horizontalAdvance(text())
-                                     + 2 * Space::s10),
-                      dayPlateHeight());
+    const QSize plate(qMin(most, dayWordsWidth(text()) + 2 * Space::s10), dayPlateHeight());
     return QRect(QPoint((width() - plate.width()) / 2, (height() - plate.height()) / 2), plate);
 }
 
 QSize AirDayPlate::sizeHint() const
 {
-    return QSize(QFontMetrics(dayPlateFont()).horizontalAdvance(text())
-                     + 2 * (Space::s10 + Space::s16),
+    return QSize(dayWordsWidth(text()) + 2 * (Space::s10 + Space::s16),
                  dayPlateHeight() + 2 * Space::s4);
 }
 
@@ -369,8 +375,13 @@ void AirDayPlate::paintEvent(QPaintEvent*)
     painter.setFont(dayFont);
     painter.setPen(air().color(Color::Ink2));
     const QRect words = plate.adjusted(Space::s10, 0, -Space::s10, 0);
-    AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine,
-                      QFontMetrics(dayFont).elidedText(text(), Qt::ElideRight, words.width()));
+    AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine, shownText());
+}
+
+QString AirDayPlate::shownText() const
+{
+    const QRect words = plateRect().adjusted(Space::s10, 0, -Space::s10, 0);
+    return QFontMetricsF(dayPlateFont()).elidedText(text(), Qt::ElideRight, words.width());
 }
 
 // ---- AirPathPicture ----

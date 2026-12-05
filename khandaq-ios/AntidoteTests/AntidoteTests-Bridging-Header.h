@@ -208,6 +208,16 @@
 @property (nonatomic, copy, nullable) void (^deliveryReceiptBlock)(OCTChat *_Nullable chat, uint32_t messageId, uint32_t peerId);
 // 04.12.2026 (inbox #137): the window of a new member's open session, kept weakly.
 @property (nonatomic, weak, nullable) id<OCTNgcGroupHistSyncSessionWindow> sessionWindow;
+// 05.12.2026 (inbox #137): a file of a serve put together by the new member's side (a preview, 02 62, or a voice note,
+// 02 63 and 02 64), stored as its storeFileBlock stores it.
+- (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
+                                                            peerId:(uint32_t)peerId
+                                                   senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                         timestamp:(uint64_t)timestamp
+                                                          peerName:(nullable NSString *)peerName
+                                                          fileName:(NSString *)fileName
+                                                      msgIdHashHex:(NSString *)msgIdHashHex
+                                                          fileData:(NSData *)fileData;
 @end
 
 // 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group

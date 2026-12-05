@@ -156,6 +156,34 @@ final class NewMemberHistorySessionTests: XCTestCase {
         XCTAssertEqual(unread(in: bed), 0)
     }
 
+    /// A preview (02 62) and a voice note (02 63, 02 64) the new member's side stores from the serve count in got as its
+    /// texts and files do, with their bytes and their time (rule 19): they go the way its storeFileBlock sends them. One
+    /// not stored, the same file again, counts for nothing.
+    func testAPreviewAndAVoiceNoteOfTheServeCountAsRowsStored() throws {
+        let bed = try makeBed()
+        giveFilesFolder(to: bed)
+        let window = try openSession(in: bed)
+        let histSync: OCTNgcGroupHistSync = bed.impl.histSync
+        let pictureTime = UInt64(Date().timeIntervalSince1970 - 3 * day)
+        let voiceTime = UInt64(Date().timeIntervalSince1970 - 2 * day)
+        let preview = Data([0xFF, 0xD8, 0xFF, 0xE0] + [UInt8](repeating: 0x01, count: 100))
+        let voice = Data(repeating: 0x33, count: 1_000)
+        func store(_ fileName: String, id: String, at time: UInt64, _ data: Data) -> OCTMessageAbstract? {
+            return histSync.storeNewMemberFile(withGroupNumber: bed.group, peerId: serverPeer, senderPubkeyHex: authorKey,
+                                               timestamp: time, peerName: "Author", fileName: fileName,
+                                               msgIdHashHex: String(repeating: id, count: 32), fileData: data)
+        }
+
+        XCTAssertNotNil(store("photo.jpg", id: "55", at: pictureTime, preview))
+        XCTAssertNotNil(store("note.file.m4a", id: "66", at: voiceTime, voice))
+        XCTAssertEqual(window.session.got, 2)
+        XCTAssertEqual(window.session.bytes, UInt64(preview.count + voice.count))
+        XCTAssertEqual(window.session.newest, voiceTime)
+
+        XCTAssertNil(store("note.file.m4a", id: "66", at: voiceTime, voice))
+        XCTAssertEqual(window.session.got, 2)
+    }
+
     /// A session that holds its 500 rows takes no more (rule 30), and today's budget never saw its rows.
     func testASessionTakesNoRowPastItsBounds() throws {
         let bed = try makeBed()

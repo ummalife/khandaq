@@ -253,9 +253,14 @@ commit is done (docs/PARITY.md, Definition of done).
 
 Used by hand by 5 December 2026 (#713): two desktops, Visible and Hidden; an iOS build on the simulator serving a
 desktop new member on the real network, texts, a file whole, the preview of a picture and a voice note, with the desktop
-taking nothing but the serve. Not yet: a serve relayed by a member who is not the author of a row (K-01), an iPhone
-serving in the background or locked, a real iPhone, busy on a low battery, the pace over a TCP relay alone, iOS as the
-new member. Every iOS build serves since then; TestFlight testers are its first real devices.
+taking nothing but the serve. Checked live on 5 December too (twoclient/evidence-runA, -runB, -runC):
+- a serve relayed by a member who is not the author of a row (K-01, run A): every row "Author not confirmed";
+- iOS as the new member (run B): served whole, preview and voice note included; it showed rows nobody proved under a
+  name, fixed with rule 28;
+- the pace over a TCP relay alone (run C): a voice note of 593,496 bytes at the 64 KiB/s of a relay.
+
+Not yet: an iPhone serving in the background or locked, a real iPhone, busy on a low battery. Every iOS build serves
+since then; TestFlight testers are its first real devices.
 
 docs/PARITY.md tracks it in GRP-17 (this contract) and GRP-18 (serving the history; the desktop serves nothing
 today). GRP-14 and GRP-15 are left to the task 19 branches, GRP-16 to topics.

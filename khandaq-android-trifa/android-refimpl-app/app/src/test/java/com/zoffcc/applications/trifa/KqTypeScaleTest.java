@@ -69,4 +69,22 @@ public class KqTypeScaleTest
                                            row.get("system").getAsFloat(), spacing), 0.01f);
         }
     }
+
+    @Test
+    public void a_role_of_the_interface_is_as_the_vectors_say() throws Exception
+    {
+        final JsonArray roles =
+                json("tools/appearance/theme_vectors.json").getAsJsonObject("type").getAsJsonArray("role_px");
+        assertTrue(roles.size() > 0);
+        for (final JsonElement element : roles)
+        {
+            final JsonObject role = element.getAsJsonObject();
+            assertEquals(role.toString(), role.get("px").getAsFloat(),
+                         KqTypeScale.rolePx(role.get("default").getAsFloat(), role.get("factor").getAsFloat(),
+                                            role.get("system").getAsFloat()), 0.01f);
+        }
+        // Never below what the system's scale alone draws, beyond twice the default (iOS's largest sizes).
+        assertEquals(17f * 3.12f, KqTypeScale.rolePx(17f, 1f, 3.12f), 0.01f);
+        assertEquals(26f, KqTypeScale.rolePx(13f, 1.5f, 2f), 0.01f);
+    }
 }

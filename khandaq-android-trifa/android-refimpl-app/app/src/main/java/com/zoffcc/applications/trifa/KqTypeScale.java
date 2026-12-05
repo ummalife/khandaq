@@ -28,10 +28,14 @@ final class KqTypeScale
     {
     }
 
-    /** A role of the interface: its default times the size times the system scale, at most twice its default. */
+    /**
+     * A role of the interface: its default times the size times the system scale, at most twice its default, unless
+     * the system's scale alone draws it larger: then never above that (Android's fontScale stops at 2, so twice).
+     */
     static float rolePx(final float defaultPx, final float factor, final float systemScale)
     {
-        return rounded(Math.min(defaultPx * factor * systemScale, defaultPx * INTERFACE_MAX_FACTOR));
+        final float ceiling = Math.max(defaultPx * INTERFACE_MAX_FACTOR, defaultPx * systemScale);
+        return rounded(Math.min(defaultPx * factor * systemScale, ceiling));
     }
 
     /** The line of a role drawn at px: grown with its size and with the spacing in proportion to Normal. */

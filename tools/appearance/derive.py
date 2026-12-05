@@ -264,8 +264,10 @@ class TypeScale:
 
     def role_px(self, default_px, factor, system_scale):
         """A role of the interface: its default times the size times the system scale, at most interface-max-factor of
-        its default."""
-        return round(min(default_px * factor * system_scale, default_px * self.spec["interface-max-factor"]), 4)
+        its default, unless the system's scale alone draws it larger: then never above that. The interface size never
+        makes a role smaller than the system's text size does (the largest accessibility sizes of iOS, 05.12.2026)."""
+        ceiling = max(default_px * self.spec["interface-max-factor"], default_px * system_scale)
+        return round(min(default_px * factor * system_scale, ceiling), 4)
 
     def line_px(self, default_line, default_px, px, spacing):
         """The line of a role drawn at px: its default line grown with its size, and with the line spacing in the

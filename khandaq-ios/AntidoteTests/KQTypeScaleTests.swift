@@ -95,6 +95,14 @@ final class KQTypeScaleTests: XCTestCase {
         XCTAssertTrue(KQTypeScale.accessibilityLayout(factor: largest, system: 1))
     }
 
+    func testTheInterfaceSizeNeverCutsARoleBelowTheSystemsOwnSize() {
+        // Beyond twice the default the system's own size is the ceiling (iOS 26's largest body is 2.81 times).
+        XCTAssertEqual(KQTypeScale.rolePoints(default: 17, factor: 1, system: 3.12), 53.04, accuracy: 0.0001)
+        XCTAssertEqual(KQTypeScale.rolePoints(default: 16, factor: 1.5, system: 2.81), 44.96, accuracy: 0.0001)
+        XCTAssertEqual(KQTypeScale.rolePoints(default: 13, factor: 1.5, system: 2), 26)
+        XCTAssertEqual(KQTypeScale.rolePoints(default: 13, factor: 1.5, system: 1), 19.5)
+    }
+
     func testMessageTextAtTheLargestSizeAndTheLargestScaleIsNeverBelowTheSystems() {
         let largest = AppearanceText(messageSize: 2, heavier: false, spacing: .normal)
         let largestScale = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)

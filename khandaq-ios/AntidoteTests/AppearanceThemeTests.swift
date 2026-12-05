@@ -252,6 +252,15 @@ final class AppearanceThemeTests: XCTestCase {
         XCTAssertEqual(KQPalette.name("dusk", language: "en"), "dusk")
     }
 
+    /// A card is said "Theme: <name>", the name in the app's language (design/DESIGN.md, "A card").
+    func testACardIsSaidByItsName() {
+        let card = AirThemeCard(theme: "sand")
+        let name = KQPalette.name("sand", language: AppLanguage.current)
+        XCTAssertEqual(card.accessibilityLabel, String(localized: "settings_theme_card", name))
+        XCTAssertTrue(card.accessibilityLabel?.hasSuffix(name) ?? false, card.accessibilityLabel ?? "no label")
+        XCTAssertFalse(card.accessibilityLabel?.contains("(null)") ?? true, card.accessibilityLabel ?? "no label")
+    }
+
     /// A card is drawn in its own theme on the side asked, whatever the palette in force, which it leaves as it was.
     func testACardIsDrawnInItsOwnTheme() throws {
         KQPalette.current = KQPalette(theme: "ink", black: false)

@@ -109,7 +109,8 @@ final class AirThemeCard: UIControl {
         isAccessibilityElement = true
         accessibilityIdentifier = "settings.theme-card.\(theme)"
         let name = KQPalette.name(theme, language: AppLanguage.current)
-        accessibilityLabel = String(format: String(localized: "settings_theme_card"), name)
+        // The name goes in with the words: formatted twice, the words alone gave "Theme: (null)".
+        accessibilityLabel = String(localized: "settings_theme_card", name)
         picture.isUserInteractionEnabled = false
         picture.contentMode = .scaleToFill
         nameLabel.text = name

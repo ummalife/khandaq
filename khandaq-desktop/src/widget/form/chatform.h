@@ -87,6 +87,8 @@ public:
     void setAir(AirSource* source, AirLocal* local);
 
     void show(ContentLayout* contentLayout_) final;
+    /** KHANDAQ (task 18, D4b): the band of a call of this chat, which the lock screen carries while locked. */
+    AirCallBand* callBandOfChat() const;
 
     static const QString ACTION_PREFIX;
 

@@ -406,7 +406,25 @@ public:
     /** Whether our microphone and their sound are off, for the words of the two switches. */
     void setMuted(bool microphone, bool sound);
 
+    /**
+     * KHANDAQ (task 18, D4b): what the band shows, for the band of the lock screen that shows the same call
+     * (DESIGN-spaces.md 9.4).
+     */
+    QString personName() const;
+    bool videoOffered() const;
+    qint64 elapsedSeconds() const;
+    bool microphoneOff() const;
+    bool soundOff() const;
+    /** Its buttons, pressed from the lock screen's band: as a press on them here. */
+    void answer(bool withVideo);
+    void decline();
+    void end();
+    void toggleMicrophone();
+    void toggleSound();
+
 signals:
+    /** KHANDAQ (task 18, D4b): the phase, the time or the switches changed. */
+    void changed();
     void answerRequested(bool video);
     void declineRequested();
     void endRequested();

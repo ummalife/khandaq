@@ -19,10 +19,13 @@
 
 #include "airlockscreen.h"
 
+#include "src/model/air/airmedia.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/lockerase.h"
 #include "src/persistence/locksession.h"
 #include "src/platform/systemappearance.h"
 #include "src/widget/air/airlockflow.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
@@ -39,6 +42,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
+#include <QPointer>
 #include <QVariantAnimation>
 
 #include <algorithm>
@@ -152,6 +156,188 @@ protected:
     }
 };
 
+/** KHANDAQ (task 18, D4b): a button of the lock's call band, a pill in the lock's colours; danger in red. */
+class LockPill final : public QAbstractButton
+{
+public:
+    LockPill(const QString& name, bool danger_, QWidget* parent)
+        : QAbstractButton(parent)
+        , danger(danger_)
+    {
+        setObjectName(name);
+        setFocusPolicy(Qt::StrongFocus);
+        setCursor(Qt::PointingHandCursor);
+        setFont(air().font(TextRole::Label));
+    }
+
+    QSize sizeHint() const override
+    {
+        const QFontMetrics metrics(font());
+        return QSize(metrics.horizontalAdvance(text()) + 40, 40);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QRectF plate = QRectF(rect()).adjusted(1, 1, -1, -1);
+        QColor fill = onLock(danger ? Color::Danger : Color::MediaControl);
+        if (isDown()) {
+            fill.setAlphaF(std::min(1.0, fill.alphaF() * 1.6));
+        }
+        painter.setPen(hasFocus() ? QPen(onLock(Color::Ink), 2) : Qt::NoPen);
+        painter.setBrush(fill);
+        painter.drawRoundedRect(plate, plate.height() / 2, plate.height() / 2);
+        painter.setPen(onLock(Color::Ink));
+        painter.drawText(rect(), Qt::AlignCenter, text());
+    }
+
+private:
+    bool danger = false;
+};
+} // namespace
+
+/**
+ * KHANDAQ (task 18, D4b; DESIGN-spaces.md 9.4): the call of the chat, on the lock screen, in the lock's colours: the
+ * caller's name where the level shows it, what the call is at, and its buttons, which press those of the chat's band.
+ * Nothing of the chat shows; the lock stays.
+ */
+class AirLockScreen::CallStrip final : public QWidget
+{
+public:
+    explicit CallStrip(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("lockCall"));
+        auto* const column = new QVBoxLayout(this);
+        column->setContentsMargins(0, 0, 0, 0);
+        column->setSpacing(8);
+        caller = new QLabel(this);
+        caller->setObjectName(QStringLiteral("lockCallCaller"));
+        caller->setFont(air().font(TextRole::Heading));
+        state = new QLabel(this);
+        state->setObjectName(QStringLiteral("lockCallState"));
+        state->setFont(air().font(TextRole::Body));
+        for (QLabel* const label : {caller, state}) {
+            label->setAlignment(Qt::AlignCenter);
+            QPalette palette = label->palette();
+            palette.setColor(QPalette::WindowText, onLock(Color::Ink));
+            label->setPalette(palette);
+            column->addWidget(label, 0, Qt::AlignHCenter);
+        }
+        auto* const row = new QHBoxLayout();
+        row->setSpacing(8);
+        decline = new LockPill(QStringLiteral("lockCallDecline"), true, this);
+        answer = new LockPill(QStringLiteral("lockCallAnswer"), false, this);
+        microphone = new LockPill(QStringLiteral("lockCallMicrophone"), false, this);
+        sound = new LockPill(QStringLiteral("lockCallSound"), false, this);
+        end = new LockPill(QStringLiteral("lockCallEnd"), true, this);
+        for (LockPill* const pill : {decline, answer, microphone, sound, end}) {
+            row->addWidget(pill);
+        }
+        column->addLayout(row);
+        connect(decline, &QAbstractButton::clicked, this, [this] {
+            if (lead) {
+                lead->decline();
+            }
+        });
+        // A voice answer: the video of a call shows in its chat, behind the lock.
+        connect(answer, &QAbstractButton::clicked, this, [this] {
+            if (lead) {
+                lead->answer(false);
+            }
+        });
+        connect(microphone, &QAbstractButton::clicked, this, [this] {
+            if (lead) {
+                lead->toggleMicrophone();
+            }
+        });
+        connect(sound, &QAbstractButton::clicked, this, [this] {
+            if (lead) {
+                lead->toggleSound();
+            }
+        });
+        connect(end, &QAbstractButton::clicked, this, [this] {
+            if (lead) {
+                lead->end();
+            }
+        });
+        hide();
+    }
+
+    void follow(AirCallBand* next, bool showName_)
+    {
+        if (lead) {
+            disconnect(lead, nullptr, this, nullptr);
+        }
+        lead = next;
+        showName = showName_;
+        if (lead) {
+            connect(lead, &AirCallBand::changed, this, [this] { refresh(); });
+            // The chat goes with its band: the call goes from the lock, its band no longer read.
+            connect(lead, &QObject::destroyed, this, [this] {
+                lead.clear();
+                refresh();
+            });
+        }
+        refresh();
+    }
+
+    void refresh()
+    {
+        using Phase = AirCallBand::Phase;
+        const Phase phase = lead ? lead->phase() : Phase::None;
+        // Waiting for the person to come online is no call yet: the lock does not carry it.
+        const bool shown = phase == Phase::Incoming || phase == Phase::Outgoing || phase == Phase::Active;
+        setVisible(shown);
+        if (!shown) {
+            return;
+        }
+        const AirCallBand& band = *lead;
+        caller->setText(showName ? Names::isolate(band.personName()) : QString());
+        caller->setVisible(showName && !band.personName().isEmpty());
+        QString words;
+        if (phase == Phase::Incoming) {
+            words = AirStrings::text(Text::CallIncoming);
+        } else if (phase == Phase::Outgoing) {
+            words = AirStrings::text(Text::CallCalling);
+        } else {
+            Air::CallEntry entry;
+            entry.seconds = band.elapsedSeconds();
+            words = AirStrings::callEntryText(entry);
+        }
+        state->setText(words);
+        setAccessibleName(caller->isVisible() ? caller->text() + QLatin1String(", ") + words : words);
+        decline->setText(AirStrings::text(Text::CallDecline));
+        answer->setText(AirStrings::text(Text::CallAnswer));
+        microphone->setText(AirStrings::text(band.microphoneOff() ? Text::CallMicUnmute : Text::CallMicMute));
+        sound->setText(AirStrings::text(band.soundOff() ? Text::CallSoundUnmute : Text::CallSoundMute));
+        end->setText(AirStrings::text(Text::CallEnd));
+        decline->setVisible(phase == Phase::Incoming);
+        answer->setVisible(phase == Phase::Incoming);
+        microphone->setVisible(phase == Phase::Active);
+        sound->setVisible(phase == Phase::Active);
+        end->setVisible(phase == Phase::Outgoing || phase == Phase::Active);
+        for (LockPill* const pill : {decline, answer, microphone, sound, end}) {
+            pill->setAccessibleName(pill->text());
+            pill->updateGeometry();
+        }
+    }
+
+private:
+    QPointer<AirCallBand> lead;
+    bool showName = true;
+    QLabel* caller = nullptr;
+    QLabel* state = nullptr;
+    LockPill* decline = nullptr;
+    LockPill* answer = nullptr;
+    LockPill* microphone = nullptr;
+    LockPill* sound = nullptr;
+    LockPill* end = nullptr;
+};
+
+namespace {
 QString minutesAndSeconds(qint64 seconds)
 {
     const qint64 minutes = seconds / 60;
@@ -203,6 +389,10 @@ void AirLockScreen::build()
     auto* const column = new QVBoxLayout(this);
     column->setAlignment(Qt::AlignCenter);
     column->setSpacing(16);
+
+    // KHANDAQ (task 18, D4b): a call of the chat, above the lock, while there is one.
+    call = new CallStrip(this);
+    column->addWidget(call, 0, Qt::AlignHCenter);
 
     wordmark = new QLabel(QStringLiteral("Khandaq"), this);
     wordmark->setFont(air().font(TextRole::Display));
@@ -342,6 +532,11 @@ QVector<QWidget*> AirLockScreen::openDialogs() const
         }
     }
     return open;
+}
+
+void AirLockScreen::showCall(AirCallBand* lead, bool showName)
+{
+    call->follow(lead, showName);
 }
 
 QString AirLockScreen::wrongWords(bool password, int remaining)

@@ -889,6 +889,8 @@ private:
     void showLockPlace();
     /** What the person at the window has seen: the chat in front, the notifications counted, the tray's mark. */
     void seenAtTheWindow();
+    /** KHANDAQ (task 18, D4b): the call the lock screen carries, from the bands of the chats. */
+    void followCall();
     /** KHANDAQ (task 18, D3): where the lock is kept, for its questions. */
     AirLockFlow::Place lockPlace();
     /**

@@ -2497,6 +2497,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     friendChatrooms[friendPk] = chatroom;
     friendWidgets[friendPk] = widget;
     chatForms[friendPk] = friendForm;
+    // KHANDAQ (task 18, D4b): its call, rung or on, is carried by the lock screen while the window is locked.
+    connect(friendForm->callBandOfChat(), &AirCallBand::changed, this, &Widget::followCall);
     airSource->watchFriend(*newfriend, chatHistory);
     friendForm->setAir(airSource, airLocal);
     // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
@@ -6268,6 +6270,28 @@ bool Widget::event(QEvent* e)
     }
 
     return QMainWindow::event(e);
+}
+
+void Widget::followCall()
+{
+    // The call that asks for the person first: one that rings, then one on, then ours that rings.
+    using Phase = AirCallBand::Phase;
+    AirCallBand* chosen = nullptr;
+    int rank = 0;
+    for (ChatForm* const form : chatForms) {
+        AirCallBand* const band = form ? form->callBandOfChat() : nullptr;
+        if (!band) {
+            continue;
+        }
+        const Phase phase = band->phase();
+        const int bandRank = phase == Phase::Incoming ? 3 : phase == Phase::Active ? 2 : phase == Phase::Outgoing ? 1 : 0;
+        if (bandRank > rank) {
+            rank = bandRank;
+            chosen = band;
+        }
+    }
+    // The caller's name at the profile's level: hidden with the text of its notifications (DESIGN-spaces.md 9.2).
+    lockCover->setCall(chosen, !settings.getNotifyHide());
 }
 
 void Widget::seenAtTheWindow()

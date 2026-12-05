@@ -1291,6 +1291,7 @@ void AirCallBand::setPhase(Phase phase_, const QString& person_, bool video_)
     note->setVisible(current == Phase::Waiting);
     setVisible(current != Phase::None);
     retranslate();
+    emit changed();
 }
 
 AirCallBand::Phase AirCallBand::phase() const
@@ -1304,6 +1305,7 @@ void AirCallBand::setSeconds(qint64 seconds_)
     if (current == Phase::Active) {
         retranslate();
     }
+    emit changed();
 }
 
 void AirCallBand::setMuted(bool microphone, bool sound)
@@ -1311,6 +1313,67 @@ void AirCallBand::setMuted(bool microphone, bool sound)
     microphoneMuted = microphone;
     soundMuted = sound;
     retranslate();
+    emit changed();
+}
+
+QString AirCallBand::personName() const
+{
+    return person;
+}
+
+bool AirCallBand::videoOffered() const
+{
+    return video;
+}
+
+qint64 AirCallBand::elapsedSeconds() const
+{
+    return seconds;
+}
+
+bool AirCallBand::microphoneOff() const
+{
+    return microphoneMuted;
+}
+
+bool AirCallBand::soundOff() const
+{
+    return soundMuted;
+}
+
+void AirCallBand::answer(bool withVideo)
+{
+    if (current == Phase::Incoming) {
+        emit answerRequested(withVideo);
+    }
+}
+
+void AirCallBand::decline()
+{
+    if (current == Phase::Incoming) {
+        emit declineRequested();
+    }
+}
+
+void AirCallBand::end()
+{
+    if (current == Phase::Outgoing || current == Phase::Active) {
+        emit endRequested();
+    }
+}
+
+void AirCallBand::toggleMicrophone()
+{
+    if (current == Phase::Active) {
+        emit microphoneToggled();
+    }
+}
+
+void AirCallBand::toggleSound()
+{
+    if (current == Phase::Active) {
+        emit soundToggled();
+    }
 }
 
 void AirCallBand::restyle()

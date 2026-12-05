@@ -1260,6 +1260,12 @@
 "air_file_retry_incoming" = "Download again";
 "air_file_retry_outgoing" = "Send again";
 "air_file_left_format" = "%@ left";
+"air_long_send_title" = "Send to the group?";
+"air_long_send_about_format" = "About %@ to send to the group.";
+"air_long_send_more_than_day" = "More than a day to send to the group.";
+"air_long_send_personal" = "Send in a personal chat";
+"air_long_send_personal_cap_format" = "A personal chat takes files up to %@.";
+"air_long_send_blocked_format" = "%@ is blocked on this device: the files were not sent.";
 "air_file_moving_format" = "%1$@ of %2$@, %3$@/s, %4$@ left";
 "air_eta_less_than_minute" = "less than a minute";
 "air_eta_minutes_format" = "%d min";

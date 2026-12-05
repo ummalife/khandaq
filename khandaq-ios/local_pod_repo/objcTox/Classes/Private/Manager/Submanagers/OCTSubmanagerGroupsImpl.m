@@ -9120,6 +9120,32 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     return (chat && chat.isGroup && chat.groupNumber >= 0) ? chat : nil;
 }
 
+- (void)groupFilePaceForChat:(OCTChat *)chat completion:(void (^)(NSUInteger members, BOOL relayed))completion
+{
+    NSParameterAssert(completion);
+
+    if (! chat || chat.isInvalidated || ! chat.isGroup || chat.groupNumber < 0) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(0, NO);
+        });
+        return;
+    }
+
+    [self setupFileTransferIfNeeded];
+    const uint32_t groupNumber = (uint32_t)chat.groupNumber;
+    NSUInteger (^count)(uint32_t) = self.fileTransfer.memberCountBlock;
+    BOOL (^anyRelayed)(uint32_t) = self.fileTransfer.anyMemberRelayedBlock;
+
+    // The blocks wait for the tox queue: never on the main thread.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        const NSUInteger members = count ? count(groupNumber) : 0;
+        const BOOL relayed = anyRelayed ? anyRelayed(groupNumber) : NO;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(members, relayed);
+        });
+    });
+}
+
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error
 {
     NSParameterAssert(message);

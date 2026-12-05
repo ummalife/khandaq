@@ -114,6 +114,7 @@
 		B2PINSTT0000000000000001 /* ChatPinStoreTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */; };
 		KHLOCTEST000000000000001 /* LocalizationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000002 /* LocalizationTest.swift */; };
 		KHLOCTEST000000000000003 /* MessageForwarderTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000004 /* MessageForwarderTest.swift */; };
+		KHAIRLONGSEND00000T1B001 /* AirLongSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */; };
 		KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */; };
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
 		KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */; };
@@ -350,6 +351,7 @@
 		9CDC092C1C34102F00DC0D63 /* ExceptionHandling.m in Sources */ = {isa = PBXBuildFile; fileRef = 9CDC092B1C34102F00DC0D63 /* ExceptionHandling.m */; };
 		9CDDB2061BD5376200B65D79 /* ProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDDB2051BD5376200B65D79 /* ProfileManager.swift */; };
 		9CDE31E61E489B2700333E0D /* ChatInputViewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */; };
+		KHAIRLONGSEND00000A1B001 /* AirLongSend.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRLONGSEND00000A1B002 /* AirLongSend.swift */; };
 		KHAIRTRANSFERLINE0A1B001 /* AirTransferLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRTRANSFERLINE0A1B002 /* AirTransferLine.swift */; };
 		KHSAVEDQUEUE0000A1B2C301 /* SavedMessagesQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000A1B2C302 /* SavedMessagesQueue.swift */; };
 		KHLARGEFILENOTICES0A1B01 /* LargeFileNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILENOTICES0A1B02 /* LargeFileNotices.swift */; };
@@ -814,6 +816,7 @@
 		B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPinStoreTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000002 /* LocalizationTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalizationTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000004 /* MessageForwarderTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MessageForwarderTest.swift; sourceTree = "<group>"; };
+		KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLongSendTests.swift; sourceTree = "<group>"; };
 		KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTransferLineTests.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileNoticesTests.swift; sourceTree = "<group>"; };
@@ -1055,6 +1058,7 @@
 		9CDC093D1C3415DE00DC0D63 /* Antidote-Prefix.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Antidote-Prefix.pch"; sourceTree = "<group>"; };
 		9CDDB2051BD5376200B65D79 /* ProfileManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileManager.swift; sourceTree = "<group>"; };
 		9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatInputViewManager.swift; sourceTree = "<group>"; };
+		KHAIRLONGSEND00000A1B002 /* AirLongSend.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLongSend.swift; sourceTree = "<group>"; };
 		KHAIRTRANSFERLINE0A1B002 /* AirTransferLine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTransferLine.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000A1B2C302 /* SavedMessagesQueue.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueue.swift; sourceTree = "<group>"; };
 		KHLARGEFILENOTICES0A1B02 /* LargeFileNotices.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileNotices.swift; sourceTree = "<group>"; };
@@ -1489,6 +1493,7 @@
 				B0C0FFEE0640000000000005 /* PushPreviewTests.swift */,
 				KHLOCTEST000000000000002 /* LocalizationTest.swift */,
 				KHLOCTEST000000000000004 /* MessageForwarderTest.swift */,
+				KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */,
 				KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */,
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
 				KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */,
@@ -1736,6 +1741,7 @@
 				1156A4881C15FB2B005AC8C6 /* AvatarManager.swift */,
 				115CE3E71EB06F54001C08A0 /* ChatBottomStatusViewManager.swift */,
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
+				KHAIRLONGSEND00000A1B002 /* AirLongSend.swift */,
 				KHAIRTRANSFERLINE0A1B002 /* AirTransferLine.swift */,
 				KHSAVEDQUEUE0000A1B2C302 /* SavedMessagesQueue.swift */,
 				KHLARGEFILENOTICES0A1B02 /* LargeFileNotices.swift */,
@@ -2844,6 +2850,7 @@
 				119AD1CC1BDEDD9C000C5CB8 /* UIColorExtension.swift in Sources */,
 				1117829F1DC53AB4000C1721 /* ToxFactory.swift in Sources */,
 				9CDE31E61E489B2700333E0D /* ChatInputViewManager.swift in Sources */,
+				KHAIRLONGSEND00000A1B001 /* AirLongSend.swift in Sources */,
 				KHAIRTRANSFERLINE0A1B001 /* AirTransferLine.swift in Sources */,
 				KHSAVEDQUEUE0000A1B2C301 /* SavedMessagesQueue.swift in Sources */,
 				KHLARGEFILENOTICES0A1B01 /* LargeFileNotices.swift in Sources */,
@@ -3118,6 +3125,7 @@
 				B0C0FFEE0640000000000006 /* PushPreviewTests.swift in Sources */,
 				KHLOCTEST000000000000001 /* LocalizationTest.swift in Sources */,
 				KHLOCTEST000000000000003 /* MessageForwarderTest.swift in Sources */,
+				KHAIRLONGSEND00000T1B001 /* AirLongSendTests.swift in Sources */,
 				KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */,
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,
 				KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */,

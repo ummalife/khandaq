@@ -279,6 +279,44 @@ enum LargeFileRules {
         }
     }
 
+    /// KHANDAQ (task 14, part 2, section 3): whether this device sends a group file over 200 MiB, as v2. Off until every
+    /// client takes v2: turning it on is a commit of its own (Android LargeFileRules.GROUP_V2_SEND, the desktop's
+    /// Air::LargeFiles::groupV2Send).
+    static let groupV2Send = false
+
+    /// The cap of a group file this device sends: the one cap while v2 sending is on, the cap of v1 while it is off.
+    static func groupSendCapBytes(v2Send: Bool = groupV2Send) -> Int64 {
+        return v2Send ? capBytes : v1GroupCapBytes
+    }
+
+    /// What a send to a group asks first (section 3; the desktop's Air::LargeFiles::longSendPlan): the bytes of the files
+    /// that go, the largest of them, and whether every one fits a personal chat. A file over the group's cap, or of no
+    /// size, is refused by the send itself, and neither asks nor counts.
+    struct LongSendPlan: Equatable {
+        var files = 0
+        var bytes: Int64 = 0
+        var largestBytes: Int64 = 0
+        var fitsPersonal = true
+
+        /// Whether the send asks first: a file of more than 500 MB goes.
+        var asks: Bool {
+            return files > 0 && LargeFileRules.longSendAsks(largestBytes: largestBytes)
+        }
+    }
+
+    static func longSendPlan(sizes: [Int64], groupCapBytes: Int64, personCapBytes: Int64 = capBytes) -> LongSendPlan {
+        var plan = LongSendPlan()
+        for size in sizes where size > 0 && size <= groupCapBytes {
+            plan.files += 1
+            plan.bytes += size
+            plan.largestBytes = max(plan.largestBytes, size)
+            if size > personCapBytes {
+                plan.fitsPersonal = false
+            }
+        }
+        return plan
+    }
+
     /// Whether a send to a group whose largest file is `largestBytes` asks first (section 3).
     static func longSendAsks(largestBytes: Int64) -> Bool {
         return largestBytes > longSendAskBytes

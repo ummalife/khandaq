@@ -2073,8 +2073,7 @@ backed up, so the clients cannot drift apart.
   "theme": "air",
   "black": false,
   "custom": null,
-  "background": { "kind": "pattern", "pattern": "khatam", "intensity": 0.5, "scale": 1.0,
-                  "brightness": 0.0, "dim": 0.0, "blur": 0, "photo": null },
+  "background": { "kind": "pattern", "pattern": "khatam", "intensity": 0.5, "scale": 1.0, "brightness": 0.0 },
   "chats": { },
   "density": "compact",
   "type": { "message": 1.0, "interface": 1.0, "weight": "regular", "spacing": "normal",
@@ -2086,8 +2085,9 @@ backed up, so the clients cannot drift apart.
   (AMOLED) form of the dark side, for any theme.
 - `custom`: `{ "base": "<theme>", "accent", "bubble-own", "bubble-other", "ground" }`, each `#rrggbb` or null,
   for `light` and `dark`; one set given once applies to both sides and is derived per side.
-- `background`: the background of every chat; `chats` maps a chat key (a person's public key or a group's chat
-  id, upper case hex, as `docs/NAMES.md` keys them) to a background of its own.
+- `background`: the wallpaper of every chat; `chats` maps a chat key (a person's public key or a group's chat
+  id, upper case hex, as `docs/NAMES.md` keys them) to a wallpaper of its own ("Chat backgrounds" has every kind
+  and its fields).
 - `density`: the chat list, `regular` or `compact`. Regular is the row of today on the phones (`row-phone`) and the
   desktop's `row-desk`; Compact is the desktop's `row-desk-compact` and, on the phones, `row-phone-compact`: 56, the
   height of `row-desk`, with the photo at `tile-phone` (40) and the same two lines, the name (`body` at 600) and the
@@ -2525,48 +2525,151 @@ derived once per choice and per side.
 
 ### Chat backgrounds
 
+A conversation can stand on a wallpaper instead of its plain ground (stage 3, 05.12.2026). A wallpaper is one of:
+
 | Kind | What | Size | Source |
 | --- | --- | --- | --- |
-| Solid | the theme's `chat-ground` or a picked colour | 0 | a colour |
-| Gradient | two or three stops of the theme (the ground to a step of the own bubble), linear or radial | 0 | numbers |
-| Geometric | dots, diagonals, arcs | 0.1 to 1.2 KB each | `tools/appearance/patterns.json` |
-| Islamic geometry | khatam (eight-pointed stars and crosses), six-pointed stars, octagons and squares (zellij) | 0.2 to 0.8 KB each | constructed in `patterns.py` |
-| Abstract | aurora (soft shapes), dunes (layered waves) | about 0.1 KB each | numbers |
-| Brand | the link mark of Khandaq scattered on a tile; a brand set is a pattern and a theme | about 0.5 KB | numbers |
+| None | the ground of the theme, `chat-ground` (with Your colours, the person's ground): what every client draws today | 0 | the palette |
+| Gradient | from the ground at the top to a stop of the ground's own lightness in the hue of our bubble, linear down the view or radial from its top middle | 0 | the palette |
+| Pattern | a tile of our set repeated over the ground, in the pattern ink | 0.1 to 0.6 KB each | `tools/appearance/patterns.py` |
+| Solid colour | a colour of its own, for one chat only (for all chats it is "Chat background" of Your colours) | 0 | a colour |
 | Your photo | from the system picker | up to 1.5 MB, on this device only | the person |
 
-No picture ships with the app: the nine patterns together are 3.4 KB of numbers. The Islamic patterns are
-constructed, not traced: the khatam is the {8/2} star (two squares turned 45 degrees, inner radius
-R cos 45 / cos 22.5) on a square lattice, point to point, so the crosses appear between; the hexagram puts {6/2}
-stars on a triangular lattice; the zellij tile is the regular octagon of the 4.8.8 tiling. Each client draws the
-tile once into a bitmap at the screen's scale with its own path API (Core Graphics, `Canvas` and `Path`,
-`QPainterPath`), keeps it and repeats it (`UIColor(patternImage:)`, a `BitmapShader` with `REPEAT`, a textured
-`QBrush`). Soft shapes and bands are drawn once per view size. The pattern ink is `ink-3` at an alpha of
-0.04 plus 0.16 times the intensity, so a pattern follows light, dark and black by itself.
+The set is nine patterns, in this order: **Islamic geometry** khatam (eight-pointed stars, the {8/2} star point to
+point on a square lattice, the crosses between them), honeycomb (the hexagonal tiling, a smaller hexagon in each
+cell), zellij (the octagons and squares of the 4.8.8 tiling); **geometric** dots, lines, arcs; **soft** aurora
+(three tinted shapes) and dunes (layered waves); and **Khandaq**, the link mark scattered on a tile. Names in the
+four languages are `backgrounds.names` in tokens.json. No picture ships with the app, the whole set is 3.5 KB of
+numbers (`tools/appearance/patterns.json`), and nothing in it shows a person or a living being; the app suggests
+no photo, a person's own is theirs. The six-pointed star of the first plan is left out: many read it as the emblem
+of one faith and one state, and nobody should meet it by default; the honeycomb takes its place.
 
-- **Settings:** intensity 0 to 1 (0.5), pattern scale 0.75 to 1.5, brightness minus 0.2 to plus 0.2 (the lightness
-  of the ground), dim 0 to 0.6 (the theme's darkest ground over the background), blur 0 to 24 (photos only). A
-  photo in the dark theme starts at dim 0.35. Every change is previewed live and kept only on Apply.
-- **Scope:** "For all chats" or "For this chat" (from the chat's menu and its dossier). A chat's own background
-  wins; "Reset for this chat" removes it; deleting a chat deletes its background and its photo.
-- **Readable on any background.** Nothing draws text straight on a background: bubbles are opaque, and the plates
-  of days, the unread mark, service lines, the floating day and the meta of a large emoji are the opaque
-  `service-plate`. So every text pair keeps its contrast whatever lies under it. The bubbles must stand apart from
-  the background: the client samples it once (a pattern: its ground and ink at the intensity; a photo: the 5th and
-  95th percentile of lightness of the dimmed, scaled image, when it is chosen) and checks the separation rules
-  against both; when they fail, a photo gets more dim (in steps of 0.05, up to 0.6) and a pattern less intensity,
-  and the person sees the value move and may set it back, with the warning. The header, the band, the tray and the
-  field keep their grounds.
-- **Any screen, window and theme.** Patterns repeat, so any size and orientation works; gradients and soft shapes
-  are drawn to the view's size; a photo is aspect-filled and centred, never stretched; on the desktop it is cut
-  again from the stored image when the window changes size. The background is one layer under the scrolling log
-  and never moves with it.
-- **Your photo** comes through the system picker (no gallery permission on iOS and Android). The client scales it
-  to the screen's longer side (at most 2560 px), applies the blur once, encodes it as JPEG at quality 85 and keeps
-  only that file in the profile's private storage (Android: inside its encrypted store, like received media; iOS
-  and the desktop: in the profile's folder), never readable from another profile. The original is not kept. It
-  is excluded from system backups (iOS `isExcludedFromBackup`) and leaves the device only
-  as "Sync" below says.
+**The document.** `background` is the wallpaper of every chat; `chats` maps a chat key (a person's public key or a
+group's chat id, upper case hex as `docs/NAMES.md` keys them; a stored key matches in any case) to a wallpaper of its
+own, which wins. An entry is `{"kind", ...}`: `none`; `gradient` with `gradient` (`linear` or `radial`) and
+`brightness`; `pattern` with `pattern` (an id of the set), `intensity`, `scale` and `brightness`; `solid` with
+`colour` (`#rrggbb`) and `brightness`; `photo` with `photo` (the file's id, 16 lower case hex digits), `dim`
+(`{"light", "dark"}`, a number for both), `blur` and `samples` (below). Read as every stored value: a kind not known,
+a solid without its colour, a pattern not in the set and a photo without a well formed id read as none; a number
+is clamped to its range (`backgrounds.ranges`) and a missing one takes its default (`backgrounds.defaults`: intensity
+0.5, scale 1, brightness 0, dim 0 light and 0.35 dark, blur 0); a chat's entry that is not an object is passed over;
+`{"kind": "none"}` for a chat is the plain ground there whatever every chat has. A photo whose file is not on this
+device (a restored backup, a moved profile) also draws as none, and its entry stays. The reference is
+`derive.resolve_background`, its vectors `backgrounds.documents` in `theme_vectors.json`. With no `background` and no
+`chats`, which is every document before stage 3, nothing changes on screen.
+
+**How it is drawn**, under the log and never moving with it; the header, the band, the tray and the field keep their
+grounds, and every text of the log stays on opaque bubbles and on `service-plate`, so no text pair changes:
+
+- The ground is `chat-ground` of the palette in force, so a theme and Your colours reach every wallpaper; its
+  OKLCH lightness moves by `brightness` (minus 0.2 to plus 0.2). A solid colour for a chat takes the place of
+  `chat-ground` in that chat, under the same rules.
+- A pattern tile is `unit` (48) points, dp or px wide per tile unit at scale 1 (0.75 to 1.5). Its strokes
+  (`stroke`, 1.25) and dots are drawn once at full opacity into the tile, clipped to it, and the tile is laid over
+  the ground in `ink-3` at an alpha of 0.04 plus 0.16 times the intensity, so where strokes cross nothing grows
+  darker; each client draws it once at the screen's scale with its own path API (Core Graphics, `Canvas` and
+  `Path`, `QPainterPath`) and repeats it (`UIColor(patternImage:)`, a `BitmapShader` with `REPEAT`, a textured
+  `QBrush`). Aurora's shapes fade from `bubble-own` and `mark-seen` (the colours with a hue in every theme) at that
+  alpha to nothing at their edge; dunes fill under each wave in `ink-3` at half of it, so the waves stack. Both are
+  drawn once per view size.
+- A gradient goes from the ground to the ground's own lightness in the hue of `bubble-own` (of `accent` when our
+  bubble has next to no colour) at a chroma of 0.03, less 0.005 at a time until both bubbles stand apart from it
+  (`derive.gradient_stops`, vectors `backgrounds.gradients`). A ground of lightness 0 (the black side) has no
+  gradient: it stays black.
+- A photo is aspect-filled and centred, never stretched; on the desktop it is cut again from the stored file when
+  the window changes size. Over it lies `chat-ground` at the alpha of `dim` of the side drawn, so a photo fades
+  towards the ground of the conversation by day and by night.
+
+**Readable over any wallpaper.** Both bubbles must stand the separation of `blends` (0.03 in OKLab) from every
+colour the wallpaper shows (`derive.background_samples`): the ground; a pattern's ink over it (the colours of
+aurora; the dunes where all four stack); the two stops of a gradient; a photo's two samples under the veil of its
+dim. The samples of a photo are the mean colours of its darkest and its lightest 5 % by OKLab lightness, taken once
+from the stored picture and kept in its entry (`samples`, two `#rrggbb`; taken again when missing). When the
+bubbles blend, the client moves the person's setting the least that clears it (`derive.fit_background`, vectors
+`backgrounds.fit`): the brightness back towards 0 first (0.02 at a time), then a pattern's intensity down (0.05) or a
+photo's dim on the side drawn up (0.05, to 0.6). The screen says what moved, "Intensity moved to 0.35 so messages
+stand out", with Set back, which keeps the person's value and the warning "Messages blend into the background".
+When nothing more can move, that warning stays; a solid colour keeps the colour the person chose and its warning
+offers Fix, the fix of a `ground` seed of Your colours. These are warnings, never a block.
+
+**Your photo.** It comes through the system picker (no gallery permission on iOS and Android). While the screen is
+open the client holds the picture: it turns it upright by its orientation, scales it so that its longer side is at
+most the screen's longer side and never above 2560 px, applies the blur (0 to 24, photos only), and at Apply encodes
+it as JPEG at quality 85, lower by 5 down to 60 and then 10 % smaller at a time until it is at most 1.5 MB. Nothing
+of the original file is kept: no metadata (no place, no date, no camera), no original. Blur is set before Apply;
+to change it later the person chooses the photo again. The file is `<id>.jpg` in a folder `wallpapers` of the
+profile's private storage (Android: inside its encrypted store, as received media; iOS and the desktop: in the
+profile's folder), never readable from another profile, excluded from system backups (iOS `isExcludedFromBackup`;
+Android outside `allowBackup`, which stays false). A photo whose entry is gone is deleted: when another wallpaper or
+"Reset for this chat" replaces it, when the chat is deleted, by Restore default appearance, and at each opening of
+the profile for any file no entry names.
+
+**Backups and moving a profile.** The document travels wherever the appearance travels ("Sync between devices"): a
+photo leaves the device only in stage 5, when the person ticks "Include my photo" for a file or a backup, never in a
+QR code. Until then a backup or a moved profile carries the entries and not the files, and a photo entry without its
+file draws as none and stays until the person chooses again. The per-chat map travels only in the profile backup.
+
+**Right to left.** A wallpaper never mirrors: a pattern has no reading direction, the Khandaq mark and a photo are
+never mirrored, a radial gradient starts at the top middle. Only the screen around it mirrors.
+
+**Settings.** Appearance gets **Chat wallpaper** under Your colours, its value the wallpaper of every chat (None, a
+pattern's name, Gradient, Radial, Your photo). Its screen, top to bottom:
+
+- the preview of the text settings (the real bubbles) over the wallpaper being chosen, on the side in force;
+- the line of what the fit moved, with Set back, and the warnings, as under Your colours;
+- the wallpapers as tiles, each drawn as it will be: None, Gradient, Radial, the nine patterns, Your photo (it opens
+  the picker; with a photo chosen, its tile shows it and Choose another photo comes under the controls);
+- the settings of the one chosen: a pattern Intensity, Scale and Brightness; a gradient Brightness; a photo Dim (of
+  the side in force) and, before Apply, Blur; a solid colour (for a chat) the ground swatches of Your colours,
+  Other colour and Brightness;
+- the bar of part 2, Apply and Cancel, from the first change on; nothing is written until Apply, and Cancel, Back,
+  leaving the screen and the app going to the background put back what the screen opened with.
+
+A chat's menu and its dossier get **Wallpaper**: the same screen for that chat, titled with the chat's name, with
+Solid colour among the tiles and **Reset for this chat** at the bottom (the chat's entry goes, it draws the
+wallpaper of every chat again). Restore default appearance removes `background` and `chats` and deletes every
+photo, as part 2 says.
+
+**The order of the work**, a commit per client for each part, each with its tests first:
+
+1. **Wallpapers for every chat:** the document's `background` read through the vectors, none, gradients and the nine
+   patterns drawn from generated tables (build.py writes the geometry, the names and the constants of `backgrounds`
+   per client), the fit, and the screen without photos.
+2. **A wallpaper for one chat:** `chats`, Wallpaper in the chat's menu and dossier, Solid colour, Reset for this
+   chat, a deleted chat taking its entry with it.
+3. **Your photo:** the picker, the picture's way to its file, the samples, Dim and Blur, the storage, the sweep and
+   the backups as above.
+
+**Tests per client.** The geometry against `patterns.json` (each point within 0.0001); `backgrounds.documents`,
+`gradients` and `inks` (within `tolerance`), `fit` (what is drawn, what moved, the warnings); the tile drawn once and
+repeated (one bitmap per pattern, scale and screen scale, two kept at most); grabs or snapshots of a conversation on
+each wallpaper in light, dark and black, in English and Arabic (the wallpaper layer the same in both); the scope (a
+chat's entry wins, Reset for this chat, deleting a chat); a photo's way (its longer side, its size under 1.5 MB, no
+metadata left, the samples), its folder, the sweep and Restore deleting it. Performance is that of "Performance"
+below: no work per row, nothing at rest.
+
+The words of stage 3 (the Arabic and Chinese ones wait for proof-reading, as those of stage 2b; the names of the
+patterns are in tokens.json):
+
+| | en | ru | ar | zh |
+| --- | --- | --- | --- | --- |
+| The row and its screen | Chat wallpaper | Обои чата | خلفية الدردشة | 聊天壁纸 |
+| The chat's menu and dossier | Wallpaper | Обои | الخلفية | 壁纸 |
+| Tiles | None | Нет | بلا | 无 |
+| | Gradient | Градиент | تدرّج | 渐变 |
+| | Radial | Радиальный | شعاعي | 径向 |
+| | Your photo | Ваше фото | صورتك | 你的照片 |
+| | Solid colour | Сплошной цвет | لون واحد | 纯色 |
+| A photo chosen | Choose another photo | Выбрать другое фото | اختر صورة أخرى | 选择其他照片 |
+| Settings | Intensity | Насыщенность | الكثافة | 强度 |
+| | Scale | Масштаб | الحجم | 缩放 |
+| | Brightness | Яркость | السطوع | 亮度 |
+| | Dim | Затемнение | التعتيم | 调暗 |
+| | Blur | Размытие | التمويه | 模糊 |
+| Blur after Apply | To change the blur, choose the photo again | Чтобы изменить размытие, выберите фото снова | لتغيير التمويه، اختر الصورة مجددًا | 如需更改模糊，请重新选择照片 |
+| What the fit moved | %1 moved to %2 so messages stand out | %1: %2, чтобы сообщения не сливались с фоном | تغيّر %1 إلى %2 لتبقى الرسائل واضحة | %1 已调整为 %2，使消息更清晰 |
+| Its button | Set back | Вернуть | إرجاع | 恢复原值 |
+| A chat's own | Reset for this chat | Сбросить для этого чата | إعادة تعيين لهذه الدردشة | 重置此聊天 |
 
 ### Bubbles in a theme
 
@@ -2804,8 +2907,9 @@ protocol of all three clients and their compatibility, and a device marked by mi
 
 - `tokens.json` holds the seeds of the themes (`themes`), the constants of the derivation (`derive`) with the roles
   that are not colours yet (`accent`, `chat-ground`; they become colours of every palette with the themes on the
-  clients), the separation rules, `use-role`, `type-scale` and `cascade` with the optional faces. `chat-pattern` and
-  the limits of backgrounds join with the backgrounds.
+  clients), the separation rules, `use-role`, `type-scale` and `cascade` with the optional faces, and `backgrounds`: the set
+  of patterns in its order with their names, the tile unit and stroke, the pattern ink, the defaults, ranges and
+  steps of the wallpapers and the limits of a photo (stage 3).
 - `build.py` derives every authored palette and fails on any rule; checks the optional font files against their
   sha256, version and licence; writes the tables under Tokens. With the themes on the clients it writes per client:
   iOS `KQPalette` tables, Android attributes and theme overlays, desktop palettes (through `gen-design-tokens.py`),
@@ -2843,8 +2947,9 @@ tests first; the PARITY rows change in the same commit.
 2. **Themes:** first the appearance in the profile, with the move of today's theme and sizes into it (One
    appearance document above); then run-time palettes per client, black, the six authored themes, the cards with
    preview and restore, then your own colours with automatic text and warnings.
-3. **Chat backgrounds:** solid, gradients, patterns, abstract, brand, then the photo; intensity, brightness, dim,
-   blur; per chat; the readability rules.
+3. **Chat backgrounds:** wallpapers for every chat (none, gradients, the nine patterns, their settings and the fit
+   that keeps them readable), then a wallpaper for one chat (with a solid colour), then your photo ("Chat
+   backgrounds", the order of the work).
 4. **Font settings:** message and interface size, weight, line spacing, the font per script (Naskh with it), the
    live preview, Default, the migrations.
 5. **Export and import:** the file and the QR code; the backup section once PRF-02 exists everywhere.

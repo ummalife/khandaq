@@ -36,6 +36,8 @@
     <string name="air_signin_enter_password">Enter the password first.</string>
     <string name="air_signin_no_password">This profile opens without a password, on this phone only.</string>
     <string name="air_signin_profile_fallback">Profile on this device</string>
+    <!-- KHANDAQ (05.12.2026): the title of the sign-in window, said by TalkBack as the page comes: the profile's name, then what the page says of it. -->
+    <string name="air_signin_window_title" formatted="true">%1$s. %2$s</string>
     <string name="air_signin_forgot">Forgot the password?</string>
     <string name="air_signin_forgot_title">The password cannot be recovered</string>
     <string name="air_signin_forgot_message">There are no servers, and only you know the password. A new profile gets a new ID and takes this one\'s place: this profile, its contacts and its history are deleted from the phone.</string>

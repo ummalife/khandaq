@@ -429,7 +429,7 @@
         <activity
             android:name="com.zoffcc.applications.trifa.CheckPasswordActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
-            android:label="@string/title_activity_check_password"
+            android:label="@string/air_signin_opening"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
         </activity>

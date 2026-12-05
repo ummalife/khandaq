@@ -188,6 +188,7 @@ public class CheckPasswordActivity extends AirScreenActivity
     /** The bare page while the key is read: its words for TalkBack at once, a spinner after a moment. */
     private void showReading()
     {
+        titleWindow(getString(R.string.air_signin_opening));
         column.setContentDescription(getString(R.string.air_signin_opening));
         main.postDelayed(showSpinner, READING_SPINNER_MS);
     }
@@ -254,7 +255,8 @@ public class CheckPasswordActivity extends AirScreenActivity
         final String name = DbSecretKeyStorage.loadProfileName(this);
         final boolean named = !TextUtils.isEmpty(name);
         final CharSequence title = named ? name : getString(R.string.air_signin_profile_fallback);
-        setTitle(title);
+        titleWindow(windowTitle(this, name, needsPassword ? R.string.air_signin_enter_password
+                                                          : R.string.air_signin_no_password));
         // The name is the username half of the password form; a profile whose name is not known yet (one
         // logged out before this version wrote it down) is not offered to password managers under a stand-in.
         final TextView nameView = named && needsPassword
@@ -806,7 +808,7 @@ public class CheckPasswordActivity extends AirScreenActivity
         }
         final String name = DbSecretKeyStorage.loadProfileName(this);
         final CharSequence title = TextUtils.isEmpty(name) ? getString(R.string.air_signin_profile_fallback) : name;
-        setTitle(title);
+        titleWindow(windowTitle(this, name, R.string.air_signin_opening));
         final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         nameView.setText(title);
         nameView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -816,6 +818,36 @@ public class CheckPasswordActivity extends AirScreenActivity
         bar = new AirStepKit.MainBar(this, getString(R.string.air_signin_go), () -> {
         });
         bar.setBusy(getString(R.string.air_signin_opening));
+    }
+
+    /**
+     * KHANDAQ (05.12.2026): the title of the window, which TalkBack says as the page comes: the profile's name, then what
+     * the page says of it, that it asks for the password, opens without one or opens now (state). The label of the
+     * activity is the words of the bare page, "Opening the profile"; it was "Enter Password", for a profile without a
+     * password too, whose page says that it opens without one.
+     */
+    static CharSequence windowTitle(final Context context, @Nullable final CharSequence name, @StringRes final int state)
+    {
+        return windowTitle(context.getString(R.string.air_signin_window_title), name,
+                           context.getString(R.string.air_signin_profile_fallback), context.getString(state));
+    }
+
+    /**
+     * The words of windowTitle: format is air_signin_window_title, fallback what the page shows for a name not known;
+     * the name stands between FSI and PDI, as every name in our words (CNT-09).
+     */
+    static String windowTitle(final String format, @Nullable final CharSequence name, final String fallback,
+                              final String state)
+    {
+        final boolean named = (name != null) && (name.length() > 0);
+        return String.format(format, named ? NameRules.isolate(name.toString()) : fallback, state);
+    }
+
+    /** The title of the window and the pane title of the page alike: TalkBack says the pane title when it changes. */
+    private void titleWindow(final CharSequence title)
+    {
+        setTitle(title);
+        ViewCompat.setAccessibilityPaneTitle(column, title);
     }
 
     private LinearLayout.LayoutParams spaced(final int topDimen)

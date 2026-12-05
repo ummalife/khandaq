@@ -1139,6 +1139,11 @@ where they apply.
   in from an exported copy), no access (unlock the iPhone); a code waits under Details. A typed
   password is cleared when the page is left another way, so the system never offers to save a
   password that did not open the profile.
+- **What a screen reader hears as sign-in comes** (05.12.2026) is the profile's name, then what the page says of it:
+  "Enter the password first." for a profile with a password, the page's sentence that it opens without one for a
+  profile without, "Opening the profile" while its files are read or it opens by itself. Android makes it the title
+  of the window and the pane title of the page, iOS the announcement of the screen, the desktop the accessible name of
+  the window; the words are the page's own, in each language.
 - **Forgot the password?** says it cannot be recovered and offers Create a new profile (the old one
   stays on the device and opens if the password comes back) or Delete this profile, asked once more.
 - **A successful sign-in opens into Air:** the sign-in page lifts away (scale 1.04 and a fade in the

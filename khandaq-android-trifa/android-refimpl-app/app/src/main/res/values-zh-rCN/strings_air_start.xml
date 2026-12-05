@@ -36,6 +36,7 @@
     <string name="air_signin_enter_password">请先输入密码。</string>
     <string name="air_signin_no_password">这个档案无需密码即可打开，但只能在这部手机上。</string>
     <string name="air_signin_profile_fallback">这台设备上的档案</string>
+    <string name="air_signin_window_title" formatted="true">%1$s。%2$s</string>
     <string name="air_signin_forgot">忘记密码？</string>
     <string name="air_signin_forgot_title">密码无法找回</string>
     <string name="air_signin_forgot_message">没有服务器，只有你知道密码。新档案会有新的 ID，并取代这个档案：这个档案及其联系人和历史记录会从手机上删除。</string>

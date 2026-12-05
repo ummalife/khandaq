@@ -5,6 +5,7 @@ import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -959,7 +960,7 @@ final class MediaAlbumUi
         }
     }
 
-    static final class AlbumGridView extends FrameLayout
+    static final class AlbumGridView extends FrameLayout implements AirEntryMetaLayout.PlateOverPicture
     {
         /** The cells as last laid out, kept while neither the width nor what is in it changes. */
         @Nullable
@@ -980,6 +981,17 @@ final class MediaAlbumUi
         private final RectF bar = new RectF();
         @Nullable
         private Drawable progressPlate;
+        /**
+         * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the plates over the grid, in its space: the line of the album
+         * (placeLine) and the time with its marks where no caption holds it (plateOver, null for none). Nothing of a
+         * cell is drawn under them (CellView.placeMarks).
+         */
+        private final RectF line = new RectF();
+        @Nullable
+        private Rect timePlate;
+        /** The words of the line as drawn, shortened to its room, and how wide they are. */
+        private CharSequence lineWords = "";
+        private float lineAcross;
 
         AlbumGridView(final Context context)
         {
@@ -1060,54 +1072,149 @@ final class MediaAlbumUi
             final MediaAlbum.Progress progress = MediaAlbum.progressOf(ours, album.grid.shape.count, moves);
             final String said = MediaAlbumUi.progressText(context, progress);
             final int share = (progress.says == MediaAlbum.Progress.Says.SENDING) ? progress.percent : -1;
+            progress(said, share);
+            // KHANDAQ (task 14, part 2): shapes known already at the bind lay the grid out by them at once.
+            shapesChanged();
+        }
+
+        /**
+         * KHANDAQ (task 14): what the line over the grid says, and the share of its bar (-1 for none). The line is a
+         * plate over the cells: a change of it lays them out again.
+         */
+        void progress(@Nullable final String said, final int share)
+        {
             if (!TextUtils.equals(said, progressText) || (share != progressShare))
             {
                 progressText = said;
                 progressShare = share;
+                requestLayout();
                 invalidate();
             }
-            // KHANDAQ (task 14, part 2): shapes known already at the bind lay the grid out by them at once.
-            shapesChanged();
+        }
+
+        /**
+         * Where the line of the album stands over the grid, into {@code out}: its bottom start corner, its words in at
+         * most three fifths of the grid (the time keeps the other bottom corner); false while it says nothing.
+         */
+        boolean placeLine(final RectF out)
+        {
+            if ((progressText == null) || (getWidth() <= 0))
+            {
+                out.setEmpty();
+                return false;
+            }
+            final float density = getResources().getDisplayMetrics().density;
+            // At most three fifths of the grid: the time of the album may stand at its other corner.
+            final float room = MediaAlbumPlates.lineRoom(getWidth(), density);
+            lineWords = TextUtils.ellipsize(progressText, progressPaint, room, TextUtils.TruncateAt.END);
+            lineAcross = Math.min(room, progressPaint.measureText(lineWords, 0, lineWords.length()));
+            final Paint.FontMetrics metrics = progressPaint.getFontMetrics();
+            out.set(MediaAlbumPlates.line(getWidth(), getHeight(), lineAcross, metrics.descent - metrics.ascent,
+                                          progressShare >= 0, getLayoutDirection() == View.LAYOUT_DIRECTION_RTL,
+                                          density));
+            return true;
+        }
+
+        @Override
+        public void plateOver(@Nullable final Rect plate)
+        {
+            if ((plate == null) ? (timePlate == null) : plate.equals(timePlate))
+            {
+                return;
+            }
+            timePlate = (plate == null) ? null : new Rect(plate);
+            // Inside the layout pass of the entry, after the grid's own: the marks of the cells move at once.
+            placeMarks();
+        }
+
+        /** KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the time over the grid, in its space; null for none. */
+        @Nullable
+        Rect timePlate()
+        {
+            return (timePlate == null) ? null : new Rect(timePlate);
+        }
+
+        /**
+         * Each cell keeps its marks clear of the plates over it, and the play glyph is one size in a row: the largest
+         * that every cell of the row leaves room for (MediaAlbumPlates.place).
+         */
+        private void placeMarks()
+        {
+            final int count = getChildCount();
+            if ((count == 0) || (getWidth() <= 0))
+            {
+                return;
+            }
+            final boolean lined = placeLine(line);
+            final int[][] cells = new int[count][];
+            final MediaAlbumPlates.Marks[] marks = new MediaAlbumPlates.Marks[count];
+            for (int i = 0; i < count; i++)
+            {
+                final CellView cell = (CellView) getChildAt(i);
+                cells[i] = new int[]{cell.getLeft(), cell.getTop(), cell.getWidth(), cell.getHeight()};
+                marks[i] = cell.marks();
+            }
+            final MediaAlbumPlates.Placed[] placed = MediaAlbumPlates.place(cells, lined ? new RectF(line) : null,
+                                                                            (timePlate == null) ? null
+                                                                                                : new RectF(timePlate),
+                                                                            marks, sizes());
+            for (int i = 0; i < count; i++)
+            {
+                ((CellView) getChildAt(i)).place(placed[i]);
+            }
+        }
+
+        @Nullable
+        private MediaAlbumPlates.Sizes sizes;
+
+        private MediaAlbumPlates.Sizes sizes()
+        {
+            if (sizes == null)
+            {
+                sizes = MediaAlbumPlates.Sizes.of(getResources());
+            }
+            return sizes;
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int left, final int top, final int right, final int bottom)
+        {
+            super.onLayout(changed, left, top, right, bottom);
+            placeMarks();
         }
 
         @Override
         protected void dispatchDraw(final Canvas canvas)
         {
             super.dispatchDraw(canvas);
-            if ((progressText == null) || (getWidth() <= 0))
+            if (!placeLine(line))
             {
                 return;
             }
             final float density = getResources().getDisplayMetrics().density;
-            final float inset = 6 * density;
             final float padding = 6 * density;
             final float lineGap = 2 * density;
-            // At most three fifths of the grid: the time of the album may stand at its other corner.
-            final float room = Math.max(0f, getWidth() * 3f / 5f - 2 * padding);
-            final CharSequence shown = TextUtils.ellipsize(progressText, progressPaint, room, TextUtils.TruncateAt.END);
-            final float across = Math.min(room, progressPaint.measureText(shown, 0, shown.length()));
             final Paint.FontMetrics metrics = progressPaint.getFontMetrics();
-            final float line = metrics.descent - metrics.ascent;
-            final float barHeight = (progressShare >= 0) ? 2 * density + lineGap : 0f;
-            final float width = across + 2 * padding;
-            final float height = line + 2 * lineGap + barHeight;
+            final float words = metrics.descent - metrics.ascent;
+            final float left = line.left;
+            final float top = line.top;
             final boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            final float left = rtl ? getWidth() - inset - width : inset;
-            final float top = getHeight() - inset - height;
             if (progressPlate == null)
             {
                 progressPlate = ContextCompat.getDrawable(getContext(), R.drawable.air_bg_media_plate);
             }
             if (progressPlate != null)
             {
-                progressPlate.setBounds(Math.round(left), Math.round(top), Math.round(left + width),
-                                        Math.round(top + height));
+                progressPlate.setBounds(Math.round(line.left), Math.round(line.top), Math.round(line.right),
+                                        Math.round(line.bottom));
                 progressPlate.draw(canvas);
             }
-            canvas.drawText(shown, 0, shown.length(), left + padding, top + lineGap - metrics.ascent, progressPaint);
+            canvas.drawText(lineWords, 0, lineWords.length(), left + padding, top + lineGap - metrics.ascent,
+                            progressPaint);
             if (progressShare >= 0)
             {
-                final float barTop = top + lineGap + line + lineGap;
+                final float across = lineAcross;
+                final float barTop = top + lineGap + words + lineGap;
                 bar.set(left + padding, barTop, left + padding + across, barTop + 2 * density);
                 barPaint.setColor(0x55FFFFFF);
                 canvas.drawRoundRect(bar, density, density, barPaint);
@@ -1168,13 +1275,23 @@ final class MediaAlbumUi
     static final class CellView extends FrameLayout
     {
         final ImageView picture;
+        /** The mark in the middle of an item that is not simply here: offered, moving, waiting, failed. */
         final TextView state;
+        /**
+         * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the play glyph of a video that is here, a view of its own in the
+         * middle (the frame under it has none), as large as the cell leaves room for, one size in a row.
+         */
+        final PlayGlyphView play;
         /** The length of a video, at the start of the top of its cell, inside it (QA 01.12). */
         final TextView length;
         /** What the picture shows now: the same again is not loaded again. */
         private String shown = null;
         /** KHANDAQ (task 14, part 2): the shape q of the picture shown (section 4.3); 0 while it is not known. */
         private int shape = 0;
+        /** The marks the cell has now; the grid hides one a plate stands over (place). */
+        private boolean hasState;
+        private boolean hasPlay;
+        private boolean hasLength;
 
         CellView(final Context context)
         {
@@ -1190,6 +1307,13 @@ final class MediaAlbumUi
             final int pad = Math.round(6 * context.getResources().getDisplayMetrics().density);
             state.setPadding(pad * 2, pad, pad * 2, pad);
             addView(state, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            // The cell says its state in words (bind): the signs of the mark are not read.
+            state.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            play = new PlayGlyphView(context);
+            play.setVisibility(View.GONE);
+            play.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final int control = context.getResources().getDimensionPixelSize(R.dimen.kq_size_control);
+            addView(play, new LayoutParams(control, control, Gravity.CENTER));
             length = new TextView(context);
             // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it.
             length.setTextAppearance(R.style.TextAppearance_KQ_Caption);
@@ -1232,13 +1356,79 @@ final class MediaAlbumUi
         private void showLength(final String key, final long durationMs)
         {
             final String label = MediaAlbum.videoLength(durationMs);
-            if (!key.equals(shown) || (label == null))
+            showLength(key.equals(shown) ? label : null);
+        }
+
+        /** The length of its video at the top start corner, or none for null. */
+        void showLength(@Nullable final String label)
+        {
+            hasLength = label != null;
+            length.setText(hasLength ? label : "");
+            length.setVisibility(hasLength ? View.VISIBLE : View.GONE);
+            requestLayout();
+        }
+
+        /**
+         * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): what the cell is ({@code kind}, Photo or Video), the sign of its
+         * state in the middle ({@code said}, null for none), its state in words for TalkBack ({@code spoken}) and
+         * whether its video plays ({@code playable}: the play glyph in the middle).
+         */
+        void showMarks(final String kind, @Nullable final String said, @Nullable final String spoken,
+                       final boolean playable)
+        {
+            hasState = said != null;
+            hasPlay = playable && !hasState;
+            state.setText(said);
+            state.setVisibility(hasState ? View.VISIBLE : View.GONE);
+            play.setVisibility(hasPlay ? View.VISIBLE : View.GONE);
+            // A mark a plate hides still says the state: the cell says it whole, and a tap on it acts.
+            setContentDescription(MediaAlbumPlates.spoken(kind, spoken));
+            requestLayout();
+        }
+
+        /** What the cell has over its picture now, for the grid to place (MediaAlbumPlates.place). */
+        MediaAlbumPlates.Marks marks()
+        {
+            final MediaAlbumPlates.Marks marks = new MediaAlbumPlates.Marks();
+            if (hasState)
             {
-                length.setVisibility(View.GONE);
-                return;
+                marks.stateWidth = state.getMeasuredWidth();
+                marks.stateHeight = state.getMeasuredHeight();
             }
-            length.setText(label);
-            length.setVisibility(View.VISIBLE);
+            marks.play = hasPlay;
+            if (hasLength)
+            {
+                marks.length = new RectF(length.getLeft(), length.getTop(), length.getRight(), length.getBottom());
+            }
+            return marks;
+        }
+
+        /**
+         * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): nothing of the cell under a plate. Its mark in the middle stands
+         * where {@code placed} says or is hidden there, still said and acting on a tap; its length shows or gives way.
+         */
+        void place(final MediaAlbumPlates.Placed placed)
+        {
+            final View middle = hasState ? state : (hasPlay ? play : null);
+            if (middle != null)
+            {
+                if (middle == play && placed.playSide > 0)
+                {
+                    play.measure(MeasureSpec.makeMeasureSpec(placed.playSide, MeasureSpec.EXACTLY),
+                                 MeasureSpec.makeMeasureSpec(placed.playSide, MeasureSpec.EXACTLY));
+                }
+                if (placed.mark != null)
+                {
+                    middle.layout(Math.round(placed.mark.left), Math.round(placed.mark.top),
+                                  Math.round(placed.mark.right), Math.round(placed.mark.bottom));
+                }
+                // Invisible, not gone: the cell keeps its size and its tap; nothing asks for a layout again.
+                middle.setVisibility(placed.markHidden ? View.INVISIBLE : View.VISIBLE);
+            }
+            if (hasLength)
+            {
+                length.setVisibility(placed.lengthShown ? View.VISIBLE : View.INVISIBLE);
+            }
         }
 
         /** Shows the item of {@code row}, or an empty cell for null; the item as shown, or null. */
@@ -1252,8 +1442,8 @@ final class MediaAlbumUi
             {
                 // An item that has not come yet, while the album still moves.
                 clearPicture(context);
-                state.setVisibility(View.GONE);
-                length.setVisibility(View.GONE);
+                showMarks("", null, null, false);
+                showLength(null);
                 setOnClickListener(null);
                 setClickable(false);
                 setContentDescription(null);
@@ -1261,11 +1451,9 @@ final class MediaAlbumUi
             }
             final Cell cell = album.group ? Cell.ofGroup(context, (GroupMessage) row)
                                           : Cell.ofDirect(context, (Message) row);
-            setContentDescription(context.getString(cell.video ? R.string.media_label_video
-                                                               : R.string.media_label_photo));
             if (!cell.video)
             {
-                length.setVisibility(View.GONE);
+                showLength(null);
             }
             if (cell.here)
             {
@@ -1274,11 +1462,11 @@ final class MediaAlbumUi
             else
             {
                 clearPicture(context);
-                length.setVisibility(View.GONE);
+                showLength(null);
             }
             final String said = cell.stateText();
-            state.setText(said);
-            state.setVisibility((said == null) ? View.GONE : View.VISIBLE);
+            showMarks(context.getString(cell.video ? R.string.media_label_video : R.string.media_label_photo), said,
+                      cell.spokenState(context), cell.video && cell.here);
             setOnClickListener(v -> cell.tap(v.getContext(), album, container));
             return cell;
         }
@@ -1310,11 +1498,12 @@ final class MediaAlbumUi
                     shown = key;
                     shape = MediaAlbumShapes.known(cell.path);
                     // KHANDAQ (task 14, part 2): its shape is read with its first picture and told with its length.
+                    // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the frame alone; the cell draws its play glyph.
                     ChatMediaHelper.bindVideoPreview(context, cell.path, cell.id, cell.exportPath, picture,
                                                      durationMs -> {
                                                          showLength(key, durationMs);
                                                          takeShape(key, MediaAlbumShapes.known(cell.path));
-                                                     });
+                                                     }, false);
                     return;
                 }
                 final Object model = cell.model();
@@ -1336,6 +1525,25 @@ final class MediaAlbumUi
             {
                 android.util.Log.i(TAG, "showPicture:EE:" + e.getMessage());
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the play glyph of a video in a cell of an album, drawn as
+     * composeVideoThumb draws it on the frame of a video on its own, as large as the view.
+     */
+    static final class PlayGlyphView extends View
+    {
+        PlayGlyphView(final Context context)
+        {
+            super(context);
+        }
+
+        @Override
+        protected void onDraw(final Canvas canvas)
+        {
+            super.onDraw(canvas);
+            ChatMediaHelper.drawPlay(canvas, getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f);
         }
     }
 
@@ -1495,6 +1703,34 @@ final class MediaAlbumUi
                     ? ChatTransferProgressHelper.directCallbacks(context, null, message, own)
                     : ChatTransferProgressHelper.groupCallbacks(context, groupMessage, own);
             callbacks.onRetry();
+        }
+
+        /**
+         * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the state of the cell in words, for TalkBack: it is said even
+         * where a plate over the grid hides its mark. Null for an item that is simply here.
+         */
+        @Nullable
+        String spokenState(final Context context)
+        {
+            if (waiting)
+            {
+                return context.getString(R.string.air_file_accept);
+            }
+            if (snapshot == null)
+            {
+                return null;
+            }
+            switch (snapshot.phase)
+            {
+                case TRANSFERRING:
+                    return String.format(Locale.ROOT, "%d%%", Math.max(0, Math.min(100, snapshot.percent)));
+                case PENDING:
+                    return here ? null : context.getString(R.string.air_file_waits_connection);
+                case FAILED:
+                    return context.getString(own ? R.string.air_file_failed_outgoing : R.string.air_file_failed_incoming);
+                default:
+                    return null;
+            }
         }
 
         /** The state over the cell: the arrow of an offered item, its progress, the arrow of Send or Download again. */

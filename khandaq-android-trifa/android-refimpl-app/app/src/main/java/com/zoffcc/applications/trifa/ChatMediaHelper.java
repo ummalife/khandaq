@@ -682,14 +682,16 @@ public final class ChatMediaHelper
      * A video's picture: its frame and a play button (#172, #173), square-cornered: its bubble cuts it (#102). Its
      * length goes to {@code onLength}, to show over the picture: over a cell of an album (MediaAlbumUi.CellView), over
      * the start of the top of a video on its own (AirFileEntry). Cropped to its share of the grid, a badge drawn on the
-     * frame lost its start or the whole of itself.
+     * frame lost its start or the whole of itself. KHANDAQ (task 14, DESIGN-media-albums.md 1.2): {@code playOnFrame}
+     * false gives the frame alone, for a cell of an album, which draws its play glyph as a view of its own
+     * (MediaAlbumUi.CellView): its place and size follow the plates over the grid. That frame is cached apart.
      */
     static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
                                  final String exportPath, final ImageView previewImage,
-                                 final VideoLengthShown onLength)
+                                 final VideoLengthShown onLength, final boolean playOnFrame)
     {
-        final String cacheKey = vfsPath;
-        final String previewSig = "vid:" + messageId + ":" + vfsPath;
+        final String cacheKey = playOnFrame ? vfsPath : "frame:" + vfsPath;
+        final String previewSig = (playOnFrame ? "vid:" : "vidframe:") + messageId + ":" + vfsPath;
         final RequestOptions glideOptions = new RequestOptions().centerCrop();
 
         // Cached composed thumb → bind synchronously, no spinner, no flicker (#172).
@@ -770,7 +772,11 @@ public final class ChatMediaHelper
                 Bitmap composed = null;
                 if (frame != null)
                 {
-                    composed = composeVideoThumb(frame);
+                    composed = frame;
+                    if (playOnFrame)
+                    {
+                        composed = composeVideoThumb(frame);
+                    }
                     if (composed != frame)
                     {
                         frame.recycle();
@@ -783,7 +789,7 @@ public final class ChatMediaHelper
                     // KHANDAQ (QA 02.10): no decodable frame (a codec this device cannot decode, a
                     // damaged file) — still draw a video tile, not the bare white glyph that was
                     // invisible on the light wallpaper. Not cached: the next bind tries the file again.
-                    composed = composeVideoThumb(videoPlaceholderFrame());
+                    composed = playOnFrame ? composeVideoThumb(videoPlaceholderFrame()) : videoPlaceholderFrame();
                 }
 
                 final Bitmap frameFinal = composed;
@@ -809,7 +815,8 @@ public final class ChatMediaHelper
                                     diskCacheStrategy(DiskCacheStrategy.NONE).
                                     apply(glideOptions).
                                     placeholder(R.drawable.round_loading_animation).
-                                    error(playOverlay).
+                                    // A cell of an album draws its own play glyph over whatever it shows.
+                                    error(playOnFrame ? playOverlay : null).
                                     into(previewImage);
                         }
                         else
@@ -825,6 +832,14 @@ public final class ChatMediaHelper
                 });
             }
         }.start();
+    }
+
+    /** As above, with the play button on the frame. */
+    static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
+                                 final String exportPath, final ImageView previewImage,
+                                 final VideoLengthShown onLength)
+    {
+        bindVideoPreview(context, vfsPath, messageId, exportPath, previewImage, onLength, true);
     }
 
     /** As above, for a video on its own: its length stands over the start of the top of its picture. */
@@ -857,25 +872,7 @@ public final class ChatMediaHelper
             final float base = Math.min(w, h);
 
             // centered play button: dark translucent circle + white triangle
-            final float cx = w / 2.0f;
-            final float cy = h / 2.0f;
-            final float radius = base * 0.14f;
-            final android.graphics.Paint circlePaint = new android.graphics.Paint(
-                    android.graphics.Paint.ANTI_ALIAS_FLAG);
-            circlePaint.setColor(android.graphics.Color.parseColor("#66000000"));
-            canvas.drawCircle(cx, cy, radius, circlePaint);
-
-            final android.graphics.Paint trianglePaint = new android.graphics.Paint(
-                    android.graphics.Paint.ANTI_ALIAS_FLAG);
-            trianglePaint.setColor(android.graphics.Color.WHITE);
-            final float tr = radius * 0.52f;
-            final android.graphics.Path triangle = new android.graphics.Path();
-            final float tx = cx + tr * 0.15f; // optical centering of the triangle
-            triangle.moveTo(tx - tr * 0.8f, cy - tr);
-            triangle.lineTo(tx - tr * 0.8f, cy + tr);
-            triangle.lineTo(tx + tr, cy);
-            triangle.close();
-            canvas.drawPath(triangle, trianglePaint);
+            drawPlay(canvas, w / 2.0f, h / 2.0f, base * 0.14f);
 
             return out;
         }
@@ -883,6 +880,30 @@ public final class ChatMediaHelper
         {
             return frame;
         }
+    }
+
+    /**
+     * The play button of a video: a dark translucent circle of {@code radius} round ({@code cx}, {@code cy}) and a white
+     * triangle in it, as composeVideoThumb draws it on a frame and the cell of an album draws it as a view of its own.
+     */
+    static void drawPlay(final android.graphics.Canvas canvas, final float cx, final float cy, final float radius)
+    {
+        final android.graphics.Paint circlePaint = new android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG);
+        circlePaint.setColor(android.graphics.Color.parseColor("#66000000"));
+        canvas.drawCircle(cx, cy, radius, circlePaint);
+
+        final android.graphics.Paint trianglePaint = new android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG);
+        trianglePaint.setColor(android.graphics.Color.WHITE);
+        final float tr = radius * 0.52f;
+        final android.graphics.Path triangle = new android.graphics.Path();
+        final float tx = cx + tr * 0.15f; // optical centering of the triangle
+        triangle.moveTo(tx - tr * 0.8f, cy - tr);
+        triangle.lineTo(tx - tr * 0.8f, cy + tr);
+        triangle.lineTo(tx + tr, cy);
+        triangle.close();
+        canvas.drawPath(triangle, trianglePaint);
     }
 
     public static void bindOutgoingImagePreview(final Context context, final Message message,

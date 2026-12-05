@@ -119,13 +119,16 @@ public class AirBubbleLayout extends LinearLayout
 
     // ---- the look ----
 
-    /** The colours of {@code fill}, and the shape a message of {@code kind} stands in. */
+    /**
+     * The colours of {@code fill}, and the shape a message of {@code kind} stands in. The tips of the corners over a
+     * picture take the ground of a conversation, chat-ground, which the log stands on (task 16, part 3).
+     */
     void setLook(final Kind kind, final AirBubbleFill fill)
     {
         final Context context = getContext();
         this.fill = fill;
         setLook(kind, AirUi.color(context, fill.fill), AirUi.color(context, fill.selected),
-                AirUi.color(context, R.color.kq_bg), AirUi.color(context, R.color.kq_scrim));
+                AirUi.color(context, R.color.kq_chat_ground), AirUi.color(context, R.color.kq_scrim));
     }
 
     /** The same with the colours themselves: the fill, the selected one, the conversation's ground and the scrim. */
@@ -160,6 +163,12 @@ public class AirBubbleLayout extends LinearLayout
     {
         ground.setCorners(topStart, topEnd, bottomEnd, bottomStart);
         cornersShaped = false;
+    }
+
+    /** The corners of the bubble as set: top start, top end, bottom end, bottom start. Read only. */
+    float[] corners()
+    {
+        return ground.corners();
     }
 
     /** The shape of the ground, in the bubble's own coordinates. Read only. */

@@ -297,7 +297,8 @@ public class SettingsTabFragment extends Fragment
                 // settings, the chat list, and Restore at the bottom (design/DESIGN.md "Themes on the clients").
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,
-                                        AirScreenKit.plateOf(context, themeCards(context), blackRow(context)));
+                                        AirScreenKit.plateOf(context, themeCards(context), blackRow(context),
+                                                             coloursRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
@@ -478,7 +479,10 @@ public class SettingsTabFragment extends Fragment
         }
     }
 
-    /** The Appearance row shows the name of the theme in use (design/DESIGN.md, "Themes on the clients"). */
+    /**
+     * The Appearance row shows the name of the theme in use (design/DESIGN.md, "Themes on the clients"); while the
+     * person's colours are the theme, "Your colours", never the name of their base, whose colours are not in force.
+     */
     private void showAppearanceValue()
     {
         final Context context = getContext();
@@ -486,7 +490,19 @@ public class SettingsTabFragment extends Fragment
         {
             return;
         }
-        appearanceRow.setValue(AirThemeCards.name(context, ProfileAppearance.paletteTheme()));
+        appearanceRow.setValue(appearanceValue(context));
+    }
+
+    /** The value of the Appearance row (showAppearanceValue). */
+    @NonNull
+    static String appearanceValue(@NonNull final Context context)
+    {
+        if (ProfileAppearance.preview() == null
+            && AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))
+        {
+            return context.getString(R.string.air_colours_title);
+        }
+        return AirThemeCards.name(context, ProfileAppearance.paletteTheme());
     }
 
     /** The words of a dark_mode_pref value, as the theme segment says them. */
@@ -824,6 +840,29 @@ public class SettingsTabFragment extends Fragment
             {
                 ThemeTransitionHelper.recreateWithCrossfade(activity);
             }
+        });
+        return row;
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 2b, part 3): Your colours, under the black switch, "On" while the person's colours are
+     * the theme; it opens their screen (AirColoursActivity) on the theme in force, a preview put back first.
+     */
+    private View coloursRow(final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colours_title), true);
+        if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))
+        {
+            row.setValue(getString(R.string.air_colours_on));
+        }
+        row.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (activity == null)
+            {
+                return;
+            }
+            ProfileAppearance.cancelPreview();
+            activity.startActivity(new Intent(activity, AirColoursActivity.class));
         });
         return row;
     }

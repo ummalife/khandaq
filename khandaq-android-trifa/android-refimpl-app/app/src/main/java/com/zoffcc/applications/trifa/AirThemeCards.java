@@ -242,6 +242,7 @@ final class AirThemeCards
         AirTranscript.beforeText(text, m, parsed);
         text.setAutoLinkText(parsed.bodyText);
         AirTranscript.bindText(entry, m, parsed, false);
+        AirBubbles.placeAlone(entry);
         entry.setClickable(false);
         entry.setLongClickable(false);
 

@@ -363,7 +363,7 @@ public class ThemeChoiceTest
         assertTrue("the segment is named Mode", tab.contains(
                 "return segmentRow(context, getString(R.string.air_settings_mode), labels, selected, index -> {"));
         assertTrue(tab.contains("AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,"));
-        assertTrue(tab.contains("AirScreenKit.plateOf(context, themeCards(context), blackRow(context)));"));
+        assertTrue(tab.contains("AirScreenKit.plateOf(context, themeCards(context), blackRow(context),"));
         assertTrue(tab.contains("AirScreenKit.addSection(sectionBottom, null, null, "
                                 + "AirScreenKit.plateOf(context, restoreRow(context)));"));
         final int restore = tab.indexOf(
@@ -374,13 +374,13 @@ public class ThemeChoiceTest
                 "if (ProfileAppearance.cancelPreview() && activity != null)"));
         assertTrue("the app going to the background cancels", tab.contains(
                 "if (activity != null && !activity.isChangingConfigurations())"));
-        assertTrue(tab.contains("appearanceRow.setValue(AirThemeCards.name(context, ProfileAppearance.paletteTheme()));"));
+        assertTrue(tab.contains("appearanceRow.setValue(appearanceValue(context));"));
+        assertTrue(tab.contains("return AirThemeCards.name(context, ProfileAppearance.paletteTheme());"));
 
         // An activity that comes back after the palette changed under it is made again in the palette in force.
         final String activity = BubbleTokens.read(JAVA + "KqActivity.java");
         assertTrue(activity.contains("overlay = KqPalette.apply(this);"));
-        assertTrue(activity.contains(
-                "if (overlay != KqPalette.overlayInForce(KqPalette.isNight(getResources().getConfiguration())))"));
+        assertTrue(activity.contains("if (overlay != KqPalette.overlayInForce(night)"));
         // A debug build logs the time from a mode or a theme to the first frame of the activity made again
         // (design/DESIGN.md "Performance": a theme switch against a mode switch on one build).
         final String helper = BubbleTokens.read(JAVA + "ThemeTransitionHelper.java");

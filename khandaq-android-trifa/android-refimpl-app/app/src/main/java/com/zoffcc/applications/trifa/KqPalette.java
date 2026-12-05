@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.TypedValue;
@@ -9,6 +10,7 @@ import android.util.TypedValue;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.core.content.ContextCompat;
 
 import org.khandaq.messenger.R;
@@ -24,18 +26,97 @@ import java.util.Map;
  * its token resolves the role's attribute in the theme of the context ({@link #color}). Until a profile opens, the
  * palette in force is Air, whose overlays are the colour resources of the tokens; then the profile's theme, or the one
  * Appearance previews, on the side of the screen, black when the profile asks for it (part 2).
+ * <p>
+ * A person's own colours (part 3, "Your colours") cannot be an overlay: they are derived on the device
+ * (ProfileAppearance.customInForce, KqDerive) and reach the roles drawn in code, the bubble fills, inks, meta, links,
+ * plates, the seen mark, the accent and the ground ({@link #CUSTOM_ROLES}). The context that draws them holds them (a
+ * {@link Holder}: every KqActivity, the preview of Your colours); the rest of a screen stays the base's.
  */
 final class KqPalette
 {
     /** The theme attribute of each colour resource of the tokens. */
     private static final Map<Integer, Integer> ATTRIBUTES = new HashMap<>();
 
+    /** The roles a person's colours reach, drawn in code (design/DESIGN.md "Themes on the clients", Android). */
+    static final String[] CUSTOM_ROLES = {"bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link",
+                                          "bubble-own-plate", "bubble-own-selected", "bubble-other",
+                                          "bubble-other-ink", "bubble-other-meta", "bubble-other-link",
+                                          "bubble-other-plate", "bubble-other-selected", "mark-seen", "accent",
+                                          "chat-ground"};
+    /** The place in a palette (KqPaletteTokens.ROLES) of each colour resource of CUSTOM_ROLES. */
+    private static final Map<Integer, Integer> CUSTOM = new HashMap<>();
+
     static
     {
         for (int index = 0; index < KqPaletteTokens.COLORS.length; index++)
         {
             ATTRIBUTES.put(KqPaletteTokens.COLORS[index], KqPaletteTokens.ATTRS[index]);
+            for (final String role : CUSTOM_ROLES)
+            {
+                if (role.equals(KqPaletteTokens.ROLES[index]))
+                {
+                    CUSTOM.put(KqPaletteTokens.COLORS[index], index);
+                }
+            }
         }
+    }
+
+    /** A context that draws a person's colours: the palette of its side, by KqPaletteTokens.ROLES, or null. */
+    interface Holder
+    {
+        @Nullable
+        int[] customPalette();
+    }
+
+    /**
+     * A context in an authored palette's overlay with a person's colours laid over the roles drawn in code: the preview
+     * of Your colours, on the side being edited whatever the side of the screen.
+     */
+    static final class Themed extends ContextThemeWrapper implements Holder
+    {
+        @Nullable
+        private final int[] palette;
+
+        Themed(@NonNull final Context base, final int overlay, final boolean night, @Nullable final int[] palette)
+        {
+            super(base, overlay);
+            this.palette = palette;
+            final Configuration configuration = new Configuration(base.getResources().getConfiguration());
+            configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                                   | (night ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+            applyOverrideConfiguration(configuration);
+        }
+
+        @Nullable
+        @Override
+        public int[] customPalette()
+        {
+            return palette;
+        }
+    }
+
+    /**
+     * The person's colours a context draws: those of the nearest context that sets a theme, when it holds them. A
+     * context made in another theme on purpose (a theme card, a screen made dark under a light one) holds none, so it
+     * draws its overlay as it is.
+     */
+    @Nullable
+    static int[] customOf(@Nullable final Context context)
+    {
+        Context at = context;
+        while (at instanceof ContextWrapper)
+        {
+            if (at instanceof Holder)
+            {
+                return ((Holder) at).customPalette();
+            }
+            if (at instanceof ContextThemeWrapper || at instanceof android.view.ContextThemeWrapper)
+            {
+                return null;
+            }
+            at = ((ContextWrapper) at).getBaseContext();
+        }
+        return null;
     }
 
     private KqPalette()
@@ -86,8 +167,20 @@ final class KqPalette
     static int color(@NonNull final Context context, final int colorRes)
     {
         final Integer attribute = ATTRIBUTES.get(colorRes);
-        return attribute == null ? ContextCompat.getColor(context, colorRes)
-                                 : color(context, colorRes, attribute, R.attr.kqPaletteNight);
+        if (attribute == null)
+        {
+            return ContextCompat.getColor(context, colorRes);
+        }
+        final Integer role = CUSTOM.get(colorRes);
+        if (role != null)
+        {
+            final int[] custom = customOf(context);
+            if (custom != null)
+            {
+                return custom[role];
+            }
+        }
+        return color(context, colorRes, attribute, R.attr.kqPaletteNight);
     }
 
     /** {@link #color} with the role's attribute and the attribute of the side of an overlay named. */

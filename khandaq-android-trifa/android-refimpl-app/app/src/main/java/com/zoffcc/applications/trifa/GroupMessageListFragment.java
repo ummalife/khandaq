@@ -96,6 +96,9 @@ public class GroupMessageListFragment extends Fragment
     {
         // HelperGeneric.logI(TAG, "onCreateView");
         View view = inflater.inflate(R.layout.group_message_list_layout, container, false);
+        // KHANDAQ (task 16, stage 2b, part 3): the log stands on the ground of a conversation, chat-ground, the
+        // person's Chat background of "Your colours" while their colours are the theme (KqPalette.CUSTOM_ROLES).
+        view.setBackgroundColor(AirUi.color(view.getContext(), R.color.kq_chat_ground));
         // KHANDAQ (Khandaq Testers 8251): the list dragged down takes the keyboard down with it. Over the emoji
         // panel the keyboard only goes down, and the panel closes with it.
         if (view instanceof ChatKeyboardPullLayout)

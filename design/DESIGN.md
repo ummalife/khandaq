@@ -2454,6 +2454,12 @@ The rules of the screen in detail (05.12.2026, every client):
   said by its `#rrggbb` on the side edited.
 - **Back, on the desktop.** A plain button at the start of the page, over its title; the phones use their own
   navigation back.
+- **Other colour on Android.** A sheet from below: a sample of the colour, Hue (0 to 360), Colour (the OKLCH chroma,
+  0 to 0.37) and Lightness (0 to 1) as sliders, and a `#rrggbb` field in step with them; it starts at the group's
+  colour on the side edited, Apply writes that side, Cancel nothing. A chroma out of the sRGB gamut is cut as
+  `from_oklch` cuts it.
+- **The Appearance row** of Settings on the phones shows "Your colours" (the word of the row) while `theme` is
+  `custom`, never the name of the base, whose colours are not the ones in force.
 
 The words of part 3 (the Arabic and Chinese ones wait for proof-reading, as those of part 2):
 
@@ -2491,6 +2497,10 @@ The words of part 3 (the Arabic and Chinese ones wait for proof-reading, as thos
 | `accent-meaning`, private | Looks like the colour of a private message | Похоже на цвет личного сообщения | يشبه لون رسالة خاصة | 看起来像私密消息的颜色 |
 | `accent-meaning`, focus | Looks like the colour of the keyboard focus | Похоже на цвет фокуса клавиатуры | يشبه لون تركيز لوحة المفاتيح | 看起来像键盘焦点的颜色 |
 | `marks` | Marks on this colour are hard to see | Отметки на этом цвете плохо видны | يصعب رؤية العلامات على هذا اللون | 此颜色上的标记难以看清 |
+| Other colour on Android (its own sheet; iOS and the desktop use the system's picker) | Hue | Оттенок | التدرج | 色相 |
+| | Colour | Насыщенность | التشبع | 色度 |
+| | Lightness | Яркость | السطوع | 亮度 |
+| | #rrggbb (the field's placeholder) | #rrggbb | #rrggbb | #rrggbb |
 
 The words of a meaning follow the token the warning stands `against` (`private-soft` or `private`, `transit-tray` or
 `transit`, `danger-soft` or `danger`, `live`, `focus`).

@@ -145,6 +145,12 @@ final class AirBubbleDrawable extends Drawable
         radii[at + 1] = radius;
     }
 
+    /** The corners asked for, by the interface's start and end: top start, top end, bottom end, bottom start. */
+    float[] corners()
+    {
+        return new float[]{topStart, topEnd, bottomEnd, bottomStart};
+    }
+
     /** The radii it draws with, as Path takes them. */
     float[] radii()
     {

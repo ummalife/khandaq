@@ -17,9 +17,11 @@ static const uint8_t kOCTNgcPktFileChunk = 0x13;
 // can be lossy/rate-limited). The receiver asks for the chunk indices it is still missing; the
 // original sender re-sends just those. Without this a single lost chunk left the file stuck loading.
 static const uint8_t kOCTNgcPktFileRequest = 0x14;
-// Silent rounds IN A ROW after which an assembly is dropped (24 x 2.5 s = the 60 s of kOCTNgcAssemblyStaleTimeout),
-// and the most requests one file sends.
+// Silent rounds IN A ROW after which an assembly is dropped (24 x 2.5 s = the 60 s of kOCTNgcAssemblyStaleTimeout).
+// The requests one file sends are those of its window (OCTLargeFileNackWindow).
 static const int kOCTNgcNackMaxRounds = 24;
+// The time between two rounds of the NACK timer.
+static const uint64_t kOCTNgcNackIntervalMs = 2500;
 static const int kOCTNgcNackMaxIndicesPerPacket = 256;
 // KHANDAQ (0.2.57): a member's request for the whole of a file is taken once in this time at most, counted from its
 // request taken before (Android's RESEND_SERVICE_THROTTLE_MS); and one such resend of a file goes at a time.
@@ -119,8 +121,10 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, strong) dispatch_source_t nackTimer;
 @property (nonatomic, assign) int lastReceivedCount;
 @property (nonatomic, assign) int nackRounds;
-// KHANDAQ (0.2.56): the requests for missing chunks this assembly sent. Each one goes to the whole group.
-@property (nonatomic, assign) int nackRequestsSent;
+// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 5): the requests for missing chunks this assembly may send,
+// at most 24 in a window of 10 minutes that starts again at each new chunk (it was 24 in its whole life, so a file of
+// 2 GiB that came for hours ran out of them). Each one goes to the whole group. Guarded by the assembly.
+@property (nonatomic, strong) OCTLargeFileNackWindow *nackWindow;
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the version of its packets, 2 for a file over 200 MiB; for
 // v2 the SHA-256 of the whole file its BEGIN named (empty while none came, for one a tap fetches); and whether its
 // chunks all came and the whole is read for that hash, off sendQueue: nothing more of it is taken meanwhile.
@@ -343,6 +347,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 @property (nonatomic, strong) OCTNgcUploadPace *relayPace;
 // The monotonic clock of the pace, in milliseconds, and how a paced send waits. Tests give their own.
 @property (atomic, copy) uint64_t (^nowMsBlock)(void);
+// KHANDAQ (task 14, part 2): the time between two rounds of the NACK timer of an assembly; tests give a shorter one.
+@property (atomic, assign) uint64_t nackIntervalMs;
 @property (atomic, copy) void (^sleepMsBlock)(uint64_t ms);
 @end
 
@@ -388,6 +394,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     _nowMsBlock = ^uint64_t {
         return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / NSEC_PER_MSEC;
     };
+    _nackIntervalMs = kOCTNgcNackIntervalMs;
     _sleepMsBlock = ^(uint64_t ms) {
         usleep((useconds_t)(ms * 1000));
     };
@@ -1279,6 +1286,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     assembly.originPublicKeyHex = peerPublicKeyHex;
     assembly.lastActivityTime = [NSDate timeIntervalSinceReferenceDate];   // KHANDAQ (audit A38)
     assembly.received = [NSMutableArray arrayWithCapacity:totalChunks];
+    assembly.nackWindow = [OCTLargeFileNackWindow new];
 
     for (uint32_t i = 0; i < totalChunks; i++) {
         [assembly.received addObject:@NO];
@@ -1609,6 +1617,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         assembly.received[chunkIndex] = @YES;
         assembly.receivedCount++;
         assembly.lastActivityTime = [NSDate timeIntervalSinceReferenceDate];   // KHANDAQ (audit A38)
+        // KHANDAQ (task 14, part 2): progress: its requests start again.
+        [assembly.nackWindow progressAtMs:self.nowMsBlock()];
     }
 
     if (self.transferProgressBlock) {
@@ -1897,8 +1907,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 - (void)startNackTimerForAssembly:(OCTNgcIncomingAssembly *)assembly assemblyKey:(NSString *)assemblyKey
 {
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, self.sendQueue);
-    uint64_t interval = 2500ull * NSEC_PER_MSEC;
-    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)interval), interval, 500ull * NSEC_PER_MSEC);
+    const uint64_t intervalMs = MAX((uint64_t)1, self.nackIntervalMs);
+    uint64_t interval = intervalMs * NSEC_PER_MSEC;
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)interval), interval,
+                              MIN((uint64_t)500, MAX((uint64_t)1, intervalMs / 5)) * NSEC_PER_MSEC);
 
     __weak typeof(self) weakSelf = self;
     dispatch_source_set_event_handler(timer, ^{
@@ -1961,14 +1973,17 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
-    // KHANDAQ (0.2.56): a slowly paced transfer is silent at most rounds, and a request goes to the whole
-    // group. Now that such a transfer lives on, one file still asks kOCTNgcNackMaxRounds times at most, as
-    // many as the rounds that ended it before.
-    if (assembly.nackRequestsSent >= kOCTNgcNackMaxRounds) {
+    // KHANDAQ (0.2.56, task 14 part 2): a slowly paced transfer is silent at most rounds, and a request goes to the
+    // whole group: one file asks at most 24 times in a window of 10 minutes without a new chunk (docs/LARGE-FILES.md
+    // section 5). It was 24 in its whole life, so a file of hours ran out of requests and was given up.
+    BOOL asks = NO;
+    @synchronized (assembly) {
+        asks = [assembly.nackWindow requestAtMs:self.nowMsBlock()];
+    }
+    if (! asks) {
         return;
     }
 
-    assembly.nackRequestsSent++;
     [self sendNackForAssembly:assembly];
 }
 

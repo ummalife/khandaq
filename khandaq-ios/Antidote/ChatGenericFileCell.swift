@@ -82,6 +82,10 @@ class ChatGenericFileCell: ChatMovableDateCell {
 
     var state: ChatGenericFileCellModel.State = .waitingConfirmation
     private var transferBytesTotal: Int64 = 0
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 6): the line of the file while it moves, and whether the
+    /// table shows the cell (displayChanged): on screen is shown there and in a window.
+    private var transferLine: AirTransferLine?
+    private var displayed = false
 
     var startLoadingHandle: (() -> Void)?
     /// KHANDAQ (02.12.2026, inbox #106): `startLoadingHandle` shows a file that is here already (Show, not Accept).
@@ -145,6 +149,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
 
         state = fileModel.state
         transferBytesTotal = fileModel.fileSizeBytes
+        bindTransferLine(fileModel)
         startLoadingHandle = fileModel.startLoadingHandle
         showsOnTap = fileModel.showsOnTap
         cancelHandle = fileModel.cancelHandle
@@ -221,6 +226,55 @@ class ChatGenericFileCell: ChatMovableDateCell {
         entry.mark.isHidden = isIncoming || status == .none
         showAttachment()
 
+        refreshSpokenText()
+        transferLine?.shown(isOnScreen)
+    }
+
+    /// KHANDAQ (task 14, part 2): the line of the file while it moves, the one of its message across the cells that show
+    /// it; a file that moves no more lets its line go, so its next bytes start a new pass.
+    private func bindTransferLine(_ model: ChatGenericFileCellModel) {
+        releaseTransferLine()
+        guard let id = model.transferId else {
+            return
+        }
+        guard state == .loading else {
+            AirTransferLines.stopped(id)
+            return
+        }
+        let line = AirTransferLines.line(for: id)
+        line.draw = { [weak self] share, note in
+            self?.drawTransfer(share: share, note: note)
+        }
+        transferLine = line
+    }
+
+    private func releaseTransferLine() {
+        transferLine?.draw = nil
+        transferLine?.shown(false)
+        transferLine = nil
+    }
+
+    private var isOnScreen: Bool {
+        return displayed && window != nil
+    }
+
+    /// KHANDAQ (task 14, part 2): the table shows the cell, or no longer does; its line's clock runs only on screen.
+    func displayChanged(_ shown: Bool) {
+        displayed = shown
+        transferLine?.shown(isOnScreen)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        transferLine?.shown(isOnScreen)
+    }
+
+    private func drawTransfer(share: Float, note: String?) {
+        guard state == .loading else {
+            return
+        }
+        fileModel?.transferProgress = share
+        fileRow.updateProgress(share, note: note ?? AirFileEntryText.leftText(bytesTotal: transferBytesTotal, progress: share))
         refreshSpokenText()
     }
 
@@ -332,6 +386,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
         super.prepareForReuse()
         progressObject = nil
         fileModel = nil
+        releaseTransferLine()
+        displayed = false
     }
 
     // KHANDAQ (0.2.56): a drag on the wave of a voice note scrubs it and never answers the message.
@@ -354,9 +410,14 @@ class ChatGenericFileCell: ChatMovableDateCell {
             return
         }
         let share = Float(progress)
-        fileModel?.transferProgress = share
-        fileRow.updateProgress(share, note: AirFileEntryText.leftText(bytesTotal: transferBytesTotal, progress: share))
-        refreshSpokenText()
+        // KHANDAQ (task 14, part 2, section 6): its line draws it, at most twice a second, with the speed and the time
+        // left; an entry without one draws what is left at once, as before.
+        if let line = transferLine {
+            fileModel?.transferProgress = share
+            line.bytes(share: share, total: transferBytesTotal)
+            return
+        }
+        drawTransfer(share: share, note: nil)
     }
 
     // The note says what is left; the time left and the speed would change it every second.
@@ -510,7 +571,8 @@ private extension ChatGenericFileCell {
                                      personName: personName,
                                      personOnline: personOnline,
                                      ownNodeWait: ownNodeWait,
-                                     notSentAgain: notSentAgain)
+                                     notSentAgain: notSentAgain,
+                                     movingNote: transferLine?.note)
     }
 
     func entryStatus() -> AirEntryStatus {

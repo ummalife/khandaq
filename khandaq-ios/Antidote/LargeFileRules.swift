@@ -179,6 +179,106 @@ enum LargeFileRules {
         }
     }
 
+    /// The speed and the time left of one file under way, as its entry shows them (section 6; Android TransferRates, the
+    /// desktop's Air::LargeFiles::TransferPass). One pass from the first bytes seen moving until the file stops: a resume
+    /// starts a new one, as does a fall of its bytes. The bytes between two looks count evenly for each whole second
+    /// between them, so a second with nothing is a sample of 0. The time left shows from 3 s into the pass, while the
+    /// speed is 1 kB/s or more.
+    struct TransferPass {
+        /// The seconds of one gap counted at most: 30 samples of 0 leave 0.002 % of a speed.
+        static let mostSamplesAtOnce: Int64 = 30
+        /// A speed under 1 kB/s is as good as 0 for the time left.
+        static let stillBytesPerSecond = 1000.0
+
+        struct Figures: Equatable {
+            /// Bytes a second, 0 before the first second of a pass.
+            var bytesPerSecond = 0.0
+            /// Seconds left, nil while there is none to show.
+            var etaSeconds: Int64?
+        }
+
+        private var started = false
+        private var startMs: Int64 = 0
+        private var seenAtMs: Int64 = 0
+        private var seenBytes: Int64 = 0
+        private var meter = RateMeter()
+
+        /// The file stands at `done` of `size` bytes at `nowMs` (a steady clock), moving.
+        mutating func moving(nowMs: Int64, done: Int64, size: Int64) -> Figures {
+            if !started || done < seenBytes || nowMs < seenAtMs {
+                started = true
+                startMs = nowMs
+                seenAtMs = nowMs
+                seenBytes = done
+                meter = RateMeter()
+            }
+            let gapMs = nowMs - seenAtMs
+            let seconds = gapMs / 1000
+            if seconds >= 1 {
+                let perSecond = Int64((Double(done - seenBytes) * 1000 / Double(gapMs)).rounded())
+                for _ in 0 ..< min(seconds, Self.mostSamplesAtOnce) {
+                    meter.sample(perSecond)
+                }
+                seenAtMs = nowMs
+                seenBytes = done
+            }
+            var figures = Figures()
+            figures.bytesPerSecond = meter.rate
+            if figures.bytesPerSecond >= Self.stillBytesPerSecond {
+                figures.etaSeconds = LargeFileRules.etaSeconds(size: size, done: done,
+                                                               bytesPerSecond: figures.bytesPerSecond,
+                                                               elapsedSeconds: (nowMs - startMs) / 1000)
+            }
+            return figures
+        }
+
+        /// It stopped: its next bytes start a new pass.
+        mutating func stopped() {
+            started = false
+        }
+    }
+
+    /// When the entry of a file under way is drawn again (section 6; Android EntryRefresh, the desktop's
+    /// Air::LargeFiles::EntryRedraw). The bytes its transfer reports draw it at most twice a second; while none come, it is
+    /// drawn once a second, and only while it is on screen, so its speed falls and its time left goes; one back on screen
+    /// is drawn at once. Nothing runs for a file that does not move.
+    struct EntryRedraw {
+        static let bytesEveryMs: Int64 = 500
+        static let stillEveryMs: Int64 = 1000
+
+        private var drawnMs: Int64 = -1
+        private var moves = false
+        private var shownNow = false
+
+        /// Its transfer says bytes came at `nowMs` (a steady clock): whether it is drawn now.
+        func bytesCame(nowMs: Int64) -> Bool {
+            return drawnMs < 0 || nowMs - drawnMs >= Self.bytesEveryMs || nowMs < drawnMs
+        }
+
+        /// It was drawn at `nowMs`, its file moving or not.
+        mutating func drawn(nowMs: Int64, moving: Bool) {
+            drawnMs = nowMs
+            moves = moving
+        }
+
+        /// It came on screen, or went off it: whether it is drawn now, back on screen and moving.
+        mutating func onScreen(_ shown: Bool) -> Bool {
+            let back = shown && !shownNow && moves
+            shownNow = shown
+            return back
+        }
+
+        /// Whether its clock of a second runs: its file moves and it is on screen.
+        var ticks: Bool {
+            return moves && shownNow
+        }
+
+        /// Its clock at `nowMs`: whether it is drawn now, nothing having drawn it for a second.
+        func tick(nowMs: Int64) -> Bool {
+            return ticks && (nowMs - drawnMs >= Self.stillEveryMs || nowMs < drawnMs)
+        }
+    }
+
     /// Whether a send to a group whose largest file is `largestBytes` asks first (section 3).
     static func longSendAsks(largestBytes: Int64) -> Bool {
         return largestBytes > longSendAskBytes

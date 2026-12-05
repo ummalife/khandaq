@@ -237,6 +237,8 @@
 // notice for old members a BEGIN of v2 names.
 @property (atomic, copy, nullable) void (^incomingDroppedBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *_Nonnull senderPublicKeyHex, NSData *_Nonnull noticeHash);
+// KHANDAQ (task 14, part 2): the time between two rounds of the NACK timer of a file that comes, 2.5 s in the app.
+@property (atomic, assign) uint64_t nackIntervalMs;
 - (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
                          incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
                              incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingBeginBlock

@@ -14,6 +14,8 @@ const uint8_t kOCTLargeFileVersionV2 = 0x02;
 const NSUInteger kOCTLargeFileBeginV2Length = 6 + 1 + 1 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8;
 const NSUInteger kOCTLargeFileNoticeHashLength = 8;
 const int64_t kOCTLargeFileNoticeHoldMs = 10000;
+const NSUInteger kOCTLargeFileNackRequests = 24;
+const uint64_t kOCTLargeFileNackWindowMs = 600000;
 
 static const uint8_t kOCTLargeFileMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTLargeFilePacketBegin = 0x12;
@@ -64,6 +66,45 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
 {
     return ((uint64_t)OCTLargeFileU32(in) << 32) | (uint64_t)OCTLargeFileU32(in + 4);
 }
+
+@implementation OCTLargeFileNackWindow {
+    NSMutableArray<NSNumber *> *_sentAtMs;
+    uint64_t _windowStartMs;
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _sentAtMs = [NSMutableArray new];
+    }
+    return self;
+}
+
+- (void)progressAtMs:(uint64_t)atMs
+{
+    _windowStartMs = atMs;
+    [_sentAtMs removeAllObjects];
+}
+
+- (BOOL)requestAtMs:(uint64_t)atMs
+{
+    const int64_t now = (int64_t)atMs;
+    const int64_t start = (int64_t)_windowStartMs;
+    const int64_t window = (int64_t)kOCTLargeFileNackWindowMs;
+    NSIndexSet *gone = [_sentAtMs indexesOfObjectsPassingTest:^BOOL (NSNumber *sent, NSUInteger index, BOOL *stop) {
+        const int64_t at = sent.longLongValue;
+        return at < start || at <= now - window;
+    }];
+    [_sentAtMs removeObjectsAtIndexes:gone];
+    if (_sentAtMs.count >= kOCTLargeFileNackRequests) {
+        return NO;
+    }
+    [_sentAtMs addObject:@(now)];
+    return YES;
+}
+
+@end
 
 @implementation OCTLargeFileRules
 

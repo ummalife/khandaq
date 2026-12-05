@@ -1260,6 +1260,12 @@
 "air_file_retry_incoming" = "Download again";
 "air_file_retry_outgoing" = "Send again";
 "air_file_left_format" = "%@ left";
+"air_file_moving_format" = "%1$@ of %2$@, %3$@/s, %4$@ left";
+"air_eta_less_than_minute" = "less than a minute";
+"air_eta_minutes_format" = "%d min";
+"air_eta_hours_format" = "%d h";
+"air_eta_hours_minutes_format" = "%1$@ %2$@";
+"air_eta_more_than_day" = "more than a day";
 "air_file_paused" = "Paused";
 "air_file_failed_incoming" = "The download stopped";
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */

@@ -1804,6 +1804,12 @@ extension ChatGroupController: UITableViewDelegate {
         }
         arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
+        (cell as? ChatGenericFileCell)?.displayChanged(true)
+    }
+
+    /// KHANDAQ (task 14, part 2): a file under way off screen runs no clock (AirTransferLine).
+    func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        (cell as? ChatGenericFileCell)?.displayChanged(false)
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -1950,6 +1956,7 @@ private extension ChatGroupController {
         // row sizes itself once; the bar starts where the transfer is.
         model.previewSize = inlinePreviewSize(for: message)
         model.transferProgress = messageFile.groupTransferProgress
+        model.transferId = message.uniqueIdentifier
         // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): a picture this device got as a preview when it
         // joined the group says so to VoiceOver.
         model.previewOnlyNote = submanagerGroups?.isNewMemberHistoryPreview(message) == true ? AirNewMemberHistory.previewOnly : nil

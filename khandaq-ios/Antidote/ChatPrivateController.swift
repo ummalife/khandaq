@@ -1686,6 +1686,11 @@ extension ChatPrivateController: UITableViewDelegate {
         return result
     }
 
+    /// KHANDAQ (task 14, part 2): a file under way off screen runs no clock (AirTransferLine).
+    func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        (cell as? ChatGenericFileCell)?.displayChanged(false)
+    }
+
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
         if indexPath.row == 0 {
             toggleNewMessageView(show: false)
@@ -1699,6 +1704,7 @@ extension ChatPrivateController: UITableViewDelegate {
         arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
 
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
+        (cell as? ChatGenericFileCell)?.displayChanged(true)
     }
 
     /// KHANDAQ (TF 143033): Delete and Forward act on the messages picked, not on the rows marked.
@@ -3268,6 +3274,7 @@ private extension ChatPrivateController {
         // KHANDAQ (names, docs/NAMES.md §8): the name shown is display-safe.
         model.fileName = NameDisplay.fileName(message.messageFile!.fileName)
         model.fileSizeBytes = message.messageFile!.fileSize
+        model.transferId = message.uniqueIdentifier
         // KHANDAQ (redesign stage 3, E8): in the language chosen in the app, which ByteCountFormatter ignores.
         model.fileSize = AirByteSize.text(message.messageFile!.fileSize)
         model.fileUTI = message.messageFile!.fileUTI

@@ -1262,6 +1262,12 @@
 "air_file_retry_incoming" = "Скачать снова";
 "air_file_retry_outgoing" = "Отправить снова";
 "air_file_left_format" = "Осталось %@";
+"air_file_moving_format" = "%1$@ из %2$@, %3$@/с, осталось %4$@";
+"air_eta_less_than_minute" = "меньше минуты";
+"air_eta_minutes_format" = "%d мин";
+"air_eta_hours_format" = "%d ч";
+"air_eta_hours_minutes_format" = "%1$@ %2$@";
+"air_eta_more_than_day" = "больше суток";
 "air_file_paused" = "На паузе";
 "air_file_failed_incoming" = "Загрузка прервалась";
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */

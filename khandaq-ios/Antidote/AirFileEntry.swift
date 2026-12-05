@@ -47,7 +47,8 @@ struct AirFileEntryText: Equatable {
                      personName: String?,
                      personOnline: Bool,
                      ownNodeWait: AirNetworkState? = nil,
-                     notSentAgain: Bool = false) -> AirFileEntryText {
+                     notSentAgain: Bool = false,
+                     movingNote: String? = nil) -> AirFileEntryText {
         var text = AirFileEntryText()
         let wanted: [AirFileAction]
         switch state {
@@ -80,7 +81,9 @@ struct AirFileEntryText: Equatable {
                 wanted = [.cancel]
             case .loading:
                 text.progress = clamped(progress)
-                text.note = leftText(bytesTotal: bytesTotal, progress: progress)
+                // KHANDAQ (task 14, part 2): what moved, its speed and its time left once its line has them
+                // (AirTransferLine).
+                text.note = movingNote ?? leftText(bytesTotal: bytesTotal, progress: progress)
                 wanted = [.pause, .cancel]
             case .paused:
                 text.note = String(localized: "air_file_paused")
@@ -108,6 +111,42 @@ struct AirFileEntryText: Equatable {
         }
         let left = Int64((Double(bytesTotal) * Double(1 - clamped(progress))).rounded(.up))
         return String(localized: "air_file_left_format", AirByteSize.text(left))
+    }
+
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md sections 6 and 7): the line of a file under way, "1.2 GB of 2.1 GB,
+    /// 3.4 MB/s, 5 min left", once it has a time left; what is left before ("900 MB left"); nil while its size is
+    /// unknown. Sizes and speed in decimal units.
+    static func movingText(bytesTotal: Int64, done: Int64, figures: LargeFileRules.TransferPass.Figures) -> String? {
+        guard bytesTotal > 0 else {
+            return nil
+        }
+        let moved = min(max(0, done), bytesTotal)
+        guard let seconds = figures.etaSeconds else {
+            return String(localized: "air_file_left_format", AirByteSize.text(bytesTotal - moved))
+        }
+        return String(localized: "air_file_moving_format",
+                      AirByteSize.text(moved),
+                      AirByteSize.text(bytesTotal),
+                      AirByteSize.text(Int64(figures.bytesPerSecond.rounded())),
+                      etaText(seconds))
+    }
+
+    /// The words of a time left (LargeFileRules.etaWords): "less than a minute", "5 min", "1 h 30 min", "more than a
+    /// day", the minutes and the hours in the plural forms of the language.
+    static func etaText(_ seconds: Int64) -> String {
+        let words = LargeFileRules.etaWords(seconds)
+        switch words.kind {
+            case .lessThanMinute:
+                return String(localized: "air_eta_less_than_minute")
+            case .minutes:
+                return String(localized: "air_eta_minutes_format", Int(words.minutes))
+            case .hoursMinutes:
+                return String(localized: "air_eta_hours_minutes_format",
+                              String(localized: "air_eta_hours_format", Int(words.hours)),
+                              String(localized: "air_eta_minutes_format", Int(words.minutes)))
+            case .moreThanDay:
+                return String(localized: "air_eta_more_than_day")
+        }
     }
 
     static func title(for action: AirFileAction, incoming: Bool) -> String {

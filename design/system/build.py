@@ -590,7 +590,8 @@ def ios_palette_lines(tokens, legacy_roles):
         "        dark = KQPalette.table(theme: known, side: black ? \"black\" : \"dark\") ?? KQPalette.airDark",
         "    }",
         "",
-        "    private init(theme: String, black: Bool, light: [UInt32], dark: [UInt32]) {",
+        "    /// The tables of both sides as they are: a person's colours derived over a theme (KQDerive).",
+        "    init(theme: String, black: Bool, light: [UInt32], dark: [UInt32]) {",
         "        self.theme = theme",
         "        self.black = black",
         "        self.light = light",
@@ -660,6 +661,157 @@ def ios_palette_lines(tokens, legacy_roles):
     return out
 
 
+def swift_double(value):
+    """A Swift Double literal that is the JSON number exactly (repr keeps every digit Python reads)."""
+    return repr(float(value))
+
+
+def ios_derive_lines(tokens):
+    """KQDeriveTokens (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): what the port of
+    tools/appearance/derive.py on the phone (KQDerive) reads: every constant of tokens.json "derive", the contrast rules
+    ("contrast" then derive.contrast), the separation rules, the seeds of each authored theme on each side and the
+    swatches of Your colours, each the pair of its sides at one hue, as derive.py makes them."""
+    derive, model = appearance_model(tokens)
+    d = tokens["derive"]
+    roles = list(model.base["light"])
+
+    def role(name):
+        if name not in roles:
+            raise TokenError(f"derive names an unknown colour role: {name}")
+        return "." + swift_name(name)
+
+    def roles_list(names):
+        return "[" + ", ".join(role(name) for name in names) + "]"
+
+    def pairs(spec):
+        return "[" + ", ".join(f"({role(name)}, {swift_double(value)})" for name, value in spec.items()) + "]"
+
+    def colour(value):
+        return ios_hex(value) if value else "nil"
+
+    def chroma(spec):
+        factor, low, high = spec
+        return f"KQDeriveChroma(factor: {swift_double(factor)}, low: {swift_double(low)}, high: {swift_double(high)})"
+
+    own = d["own-bubble"]
+    seen = d["seen-mark"]
+    meta = d["bubble-meta"]
+    switch = d["switch"]
+    out = [
+        "/// KHANDAQ (task 16, stage 2b, part 3): what the port of tools/appearance/derive.py on the phone (KQDerive) reads",
+        "/// (design/DESIGN.md, \"Themes on tokens\" and \"Your colours\"): the constants of tokens.json \"derive\", the",
+        "/// contrast and separation rules, the seeds of the authored themes and the swatches of Your colours.",
+        "enum KQDeriveTokens {",
+        "    /// A fitted colour moves in lightness by this step.",
+        f"    static let step = {swift_double(d['step'])}",
+        "    /// The rounds of fitting every colour of `fitted` to its rules.",
+        f"    static let rounds = {int(d['rounds'])}",
+        f"    static let fitted: [KQColorRole] = {roles_list(d['fitted'])}",
+        "    /// The greys a neutral tint reaches, each with its weight of the tint's chroma.",
+        f"    static let neutralWeight: [(role: KQColorRole, weight: Double)] = {pairs(d['neutral-weight'])}",
+        "    /// The grounds of the black side and their lightness.",
+        f"    static let blackLightness: [(role: KQColorRole, lightness: Double)] = {pairs(d['black-lightness'])}",
+        "    /// The own bubble an accent makes, on the light, dark and black side (KQVariant order).",
+        "    static let ownBubble: [(lightness: Double, chroma: KQDeriveChroma)] = [",
+    ]
+    for variant in derive.VARIANTS:
+        out.append(f"        ({swift_double(own[variant]['lightness'])}, {chroma(own[variant]['chroma'])}),")
+    low, high = seen["chroma"]
+    out += [
+        "    ]",
+        "    /// The seen mark an accent makes: its lightness on the light and the dark side, its chroma within these.",
+        f"    static let seenLightness = (light: {swift_double(seen['lightness']['light'])}, "
+        f"dark: {swift_double(seen['lightness']['dark'])})",
+        f"    static let seenChroma = (low: {swift_double(low)}, high: {swift_double(high)})",
+        "    /// A plate and a selected fill: the step in lightness on a light and on a dark fill, and the chroma factor.",
+        f"    static let plate = (onLight: {swift_double(d['plate']['on-light'])}, "
+        f"onDark: {swift_double(d['plate']['on-dark'])}, chroma: {swift_double(d['plate']['chroma'])})",
+        f"    static let selectedFill = (onLight: {swift_double(d['selected-fill']['on-light'])}, "
+        f"onDark: {swift_double(d['selected-fill']['on-dark'])}, chroma: {swift_double(d['selected-fill']['chroma'])})",
+        "    /// The ratios of a bubble's ink and links, and its meta: aimed at `target`, in the fill's hue.",
+        f"    static let bubbleInk = {swift_double(d['bubble-ink'])}",
+        f"    static let bubbleLink = {swift_double(d['bubble-link'])}",
+        f"    static let bubbleMeta = (target: {swift_double(meta['target'])}, chroma: {chroma(meta['chroma'])})",
+        "    /// The track of a switch that is on: on these grounds at `min`, under the knob at `knobMin`.",
+        f"    static let switchGrounds: [KQColorRole] = {roles_list(switch['grounds'])}",
+        f"    static let switchMin = {swift_double(switch['min'])}",
+        f"    static let switchKnob = KQColorRole{role(switch['knob'])}",
+        f"    static let switchKnobMin = {swift_double(switch['knob-min'])}",
+        "    /// How far a fix looks: steps of lightness for a fill, degrees of hue for the accent.",
+        f"    static let fixLightnessSteps = {int(d['fix']['lightness-steps'])}",
+        f"    static let fixHueSteps = {int(d['fix']['hue-steps'])}",
+        "",
+        "    /// Every contrast rule, tokens.json \"contrast\" then derive.contrast: an ink, its grounds, its least ratio.",
+        "    static let rules: [(fg: KQColorRole, on: [KQColorRole], min: Double)] = [",
+    ]
+    for rule in model.rules:
+        out.append(f"        ({role(rule['fg'])}, {roles_list(rule['on'])}, {swift_double(rule['min'])}),")
+    out += [
+        "    ]",
+        "",
+        "    /// Every separation rule: a fill, what it stands apart from, the least distance, measured in colour alone",
+        "    /// (lightness left out) or in OKLab, and the warning it gives.",
+        "    static let separation: [(fill: KQColorRole, from: [KQColorRole], min: Double, colourAlone: Bool,",
+        "                             warning: KQWarningCode)] = [",
+    ]
+    measures = {"oklab": "false", "colour": "true"}
+    for rule in model.separation:
+        measure = rule.get("measure", "oklab")
+        if measure not in measures:
+            raise TokenError(f"separation: a measure the phone does not know: {measure}")
+        out.append(f"        ({role(rule['fill'])}, {roles_list(rule['from'])}, {swift_double(rule['min'])}, "
+                   f"{measures[measure]}, .{swift_name(rule['warning'])}),")
+    out += [
+        "    ]",
+        "",
+        "    /// The seeds of an authored theme on its light side, or on its dark side (the black side's too); Air's for a",
+        "    /// theme not known here.",
+        "    static func seeds(theme: String, dark: Bool) -> KQSeeds {",
+        "        switch (theme, dark) {",
+    ]
+    for theme_id in model.theme_ids():
+        for scheme in derive.SCHEMES:
+            seeds = tokens["themes"][theme_id][scheme]
+            unknown = set(seeds) - {"neutral", *derive.Model.CUSTOM}
+            if unknown:
+                raise TokenError(f"themes.{theme_id}.{scheme}: seeds the phone does not know: {sorted(unknown)}")
+            tint = seeds.get("neutral")
+            tint_text = (f"KQTint(hue: {swift_double(tint['hue'])}, chroma: {swift_double(tint['chroma'])})"
+                         if tint else "nil")
+            fields = ", ".join(f"{camel(seed)}: {colour(seeds.get(seed))}" for seed in derive.Model.CUSTOM)
+            out.append(f"            case ({swift_string(theme_id)}, {'true' if scheme == 'dark' else 'false'}): "
+                       f"return KQSeeds(tint: {tint_text}, {fields})")
+    out += [
+        "            default: return KQSeeds()",
+        "        }",
+        "    }",
+        "",
+        "    /// The swatches of Your colours (derive.swatches): per seed, the OKLCH lightness and chroma of its light and",
+        "    /// dark side and its hues; a swatch is the pair of its sides at one hue.",
+        "    static let swatchSpecs: [(seed: KQSeed, light: (lightness: Double, chroma: Double),",
+        "                              dark: (lightness: Double, chroma: Double), hues: [Double])] = [",
+    ]
+    specs = d["swatches"]
+    for seed in derive.Model.CUSTOM:
+        spec = specs[seed]
+        hues = ", ".join(swift_double(hue) for hue in spec["hues"])
+        out.append(f"        (.{camel(seed)}, ({swift_double(spec['light']['lightness'])}, "
+                   f"{swift_double(spec['light']['chroma'])}), ({swift_double(spec['dark']['lightness'])}, "
+                   f"{swift_double(spec['dark']['chroma'])}), [{hues}]),")
+    out += [
+        "    ]",
+        "",
+        "    /// The swatches as derive.py makes them, #RRGGBBAA, in the order of the specs above.",
+        "    static let swatches: [(seed: KQSeed, hue: Double, light: UInt32, dark: UInt32)] = [",
+    ]
+    for seed, swatches in model.swatches().items():
+        for swatch in swatches:
+            out.append(f"        (.{camel(seed)}, {swift_double(swatch['hue'])}, {ios_hex(swatch['light'])}, "
+                       f"{ios_hex(swatch['dark'])}),")
+    out += ["    ]", "}", ""]
+    return out
+
+
 def ios_swift(tokens, faces, legacy_roles):
     colors = tokens["color"]
     cascade = tokens["cascade"]
@@ -707,6 +859,7 @@ def ios_swift(tokens, faces, legacy_roles):
         "",
     ]
     out += ios_palette_lines(tokens, legacy_roles)
+    out += ios_derive_lines(tokens)
     out += [
         "enum KQSpace {",
     ]

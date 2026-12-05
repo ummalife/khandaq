@@ -43,6 +43,8 @@ private struct IphoneObjects {
         case profile = 3
         /// Settings > Appearance, where the theme changes (E18); the language changes on Settings itself.
         case appearance = 4
+        /// KHANDAQ (task 16, stage 2b, part 3): Settings > Appearance > Your colours, whose Apply makes the app again.
+        case yourColours = 5
     }
 
     let chatsCoordinator: ChatsTabCoordinator
@@ -52,6 +54,9 @@ private struct IphoneObjects {
 
     var currentScreen: Screen {
         for controller in navigationController.viewControllers.reversed() {
+            if controller is AirYourColoursController {
+                return .yourColours
+            }
             if controller is AirAppearanceController {
                 return .appearance
             }
@@ -1630,6 +1635,8 @@ private extension ActiveSessionCoordinator {
                 showProfile(animated: false)
             case .appearance:
                 showSettings(options: SettingsTabCoordinator.appearanceOptions, animated: false)
+            case .yourColours:
+                showSettings(options: SettingsTabCoordinator.yourColoursOptions, animated: false)
         }
     }
 

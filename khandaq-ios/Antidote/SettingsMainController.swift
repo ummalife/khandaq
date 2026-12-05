@@ -82,7 +82,8 @@ class SettingsMainController: AirScrollController {
         // The switch lives in the defaults; the database reads its own copy of it.
         submanagerObjects?.setGroupShowSystemMessages(userDefaults.groupShowSystemMessages)
         // KHANDAQ (task 16, stage 2b): the name of the theme in use (design/DESIGN.md, "Settings > Appearance").
-        appearanceRow.setValue(KQPalette.name(ThemeAppearance.theme, language: AppLanguage.current))
+        appearanceRow.setValue(ThemeAppearance.isCustom ? String(localized: "settings_your_colours")
+                                                        : KQPalette.name(ThemeAppearance.theme, language: AppLanguage.current))
         languageRow.setValue(AppLanguage.choiceName)
     }
 

@@ -780,7 +780,8 @@ class BubbleView: UIView {
         if let picture = pictureView, let rect = layout.picture {
             picture.frame = rect
             pictureCover?.frame = bounds
-            pictureCover?.show(KQColor.bg, corners: corners)
+            // The corners over a picture in the ground of the log (`chat-ground`, task 16).
+            pictureCover?.show(KQColor.chatGround, corners: corners)
         }
         placePictureGround(layout.pictureGround)
         if let body = bodyView, let rect = layout.body {
@@ -1383,7 +1384,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             content.addSubview(snapshot)
             let bubble = snapshot as? AirLiftedBubbleView
             if bubble == nil || bubble?.fadeColor != nil {
-                let fade = ChatMenuFadeView(into: bubble?.fadeColor ?? KQColor.bg)
+                let fade = ChatMenuFadeView(into: bubble?.fadeColor ?? KQColor.chatGround)
                 content.addSubview(fade)
                 liftedFade = fade
             }

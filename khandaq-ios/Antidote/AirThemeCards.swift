@@ -235,10 +235,11 @@ final class AirThemeCardRow: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The ring on the card of the theme on the screen, and each conversation as it should be drawn now.
+    /// The ring on the card of the theme on the screen (none while a person's colours are in force), and each
+    /// conversation as it should be drawn now.
     func showMarks() {
         for card in cards {
-            card.isMarked = card.theme == ThemeAppearance.shownTheme
+            card.isMarked = card.theme == ThemeAppearance.markedTheme
             card.refresh()
         }
     }
@@ -301,10 +302,16 @@ final class AirThemeCardRow: UIView {
 }
 
 /// KHANDAQ (task 16, stage 2b): the bar of a preview, pinned to the bottom of Appearance on `raised`: Cancel at the
-/// start, Apply, the primary button, at the end (design/DESIGN.md, "The preview, in detail").
+/// start, Apply, the primary button, at the end (design/DESIGN.md, "The preview, in detail"). KHANDAQ (part 3): Your
+/// colours says over Apply, on its side, why it waits ("Fix the warning first"). Cancel is the word of the contract
+/// (the old "alert_cancel" is "إلغاء الامر" in Arabic, where the desktop and Android say "إلغاء").
 final class AirThemePreviewBar: UIView {
-    let cancelButton = AirButton(style: .normal, title: String(localized: "alert_cancel"))
+    let cancelButton = AirButton(style: .normal, title: String(localized: "settings_preview_cancel"))
     let applyButton = AirButton(style: .ink, title: String(localized: "settings_theme_apply"))
+    /// Why Apply waits, over it; hidden unless it does (showNote).
+    let note = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    /// The line of the note, a line of the bar only while it shows.
+    private let noteLine = UIView()
 
     init() {
         super.init(frame: .zero)
@@ -320,16 +327,36 @@ final class AirThemePreviewBar: UIView {
             $0.height.equalTo(KQStroke.hairline)
         }
         let row = AirKit.buttonRow([cancelButton, applyButton], traits: traitCollection)
-        addSubview(row)
-        row.snp.makeConstraints {
+        note.text = String(localized: "settings_colours_fix_first")
+        note.accessibilityIdentifier = "settings.theme-preview.note"
+        // Said as Apply's own description; not a second time on its own.
+        note.isAccessibilityElement = false
+        noteLine.addSubview(note)
+        showNote(false)
+        let column = AirKit.column([noteLine, row], spacing: KQSpace.x8)
+        addSubview(column)
+        column.snp.makeConstraints {
             $0.top.equalToSuperview().offset(KQSpace.x8)
             $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
             $0.bottom.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x8)
         }
+        // Over Apply, as wide as it, whichever way the bar reads; the line gives way while it is hidden. Made once both
+        // stand in the bar, so the two have an ancestor in common.
+        note.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().priority(999.0)
+            $0.leading.equalTo(applyButton.snp.leading)
+            $0.trailing.equalTo(applyButton.snp.trailing)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// "Fix the warning first" over Apply, or nothing.
+    func showNote(_ shown: Bool) {
+        noteLine.isHidden = !shown
+        note.isHidden = !shown
     }
 }

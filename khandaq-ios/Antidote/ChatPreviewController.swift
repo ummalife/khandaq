@@ -118,14 +118,14 @@ final class ChatPreviewController: UIViewController {
         super.viewDidLoad()
 
         // The ground of the log: the bubbles are told by it (KQColor.bubbleOther is the surface in the light theme).
-        view.backgroundColor = KQColor.bg
+        view.backgroundColor = KQColor.chatGround
 
         let header = makeHeaderView()
         header.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(header)
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.backgroundColor = KQColor.bg
+        tableView.backgroundColor = KQColor.chatGround
         tableView.separatorStyle = .none
         tableView.allowsSelection = false
         tableView.dataSource = self
@@ -550,7 +550,7 @@ private final class BubbleCell: UITableViewCell {
         }
         mediaView.frame = picture
         mediaCover.frame = bubble.bounds
-        mediaCover.show(KQColor.bg, corners: corners)
+        mediaCover.show(KQColor.chatGround, corners: corners)
         mediaGlyph.frame = picture
         placeDuration(in: picture, rightToLeft: row.rightToLeft)
     }

@@ -246,8 +246,9 @@ class ChatGroupController: PortraitChatController {
 
         tableView = UITableView()
         tableView.estimatedRowHeight = 44.0
-        // KHANDAQ (owner, 01.12.2026, bubbles): the ground of the log, as in the conversation with one person.
-        tableView.backgroundColor = KQColor.bg
+        // KHANDAQ (owner, 01.12.2026, bubbles): the ground of the log, as in the conversation with one person
+        // (`chat-ground`, task 16).
+        tableView.backgroundColor = KQColor.chatGround
         tableView.separatorStyle = .none
         // KHANDAQ (#37): Telegram-style — drag the message list toward the keyboard to dismiss it
         // (works on the y-flipped table; the interactive dismiss tracks the finger in window coords).

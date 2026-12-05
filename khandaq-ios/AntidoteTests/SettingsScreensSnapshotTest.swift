@@ -165,6 +165,55 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(frame, identifier: identifier)
     }
 
+    /// KHANDAQ (task 16, stage 2b, part 3): Your colours at a warning, in English left to right and in Arabic right to
+    /// left, on the light side (a bubble of ours no ink reads on: Fix only, Apply waits and says why; an accent too near
+    /// the keyboard focus) and on the dark side (an accent too near a message on its way, Fix and Keep), with a swatch
+    /// of theirs chosen on both sides.
+    func testYourColoursAtAWarning() {
+        defer {
+            ThemeAppearance.closeProfile()
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        }
+        for language in ["en", "ar"] {
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            for dark in [false, true] {
+                let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": "air",
+                                               "mode": dark ? "dark" : "light"]
+                guard let data = try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys]) else {
+                    XCTFail("\(document) is no JSON")
+                    continue
+                }
+                ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                let controller = AirYourColoursController()
+                controller.derivesAtOnce = true
+                controller.announcesChanges = false
+                host(controller, size: CGSize(width: 390, height: 1500), style: dark ? .dark : .light)
+                controller.chooseSwatch(.bubbleOther, index: 7)
+                if dark {
+                    controller.chooseOther(.accent, colour: 0xE0A030FF)
+                } else {
+                    controller.chooseOther(.bubbleOwn, colour: 0x777777FF)
+                    controller.chooseOther(.accent, colour: 0x2A6FDBFF)
+                }
+                XCTAssertEqual(controller.editsDark, dark)
+                XCTAssertFalse(controller.lines.isEmpty, "a warning stands")
+                if language == "ar" {
+                    controller.view.forceRightToLeft()
+                }
+                controller.view.setNeedsLayout()
+                controller.view.layoutIfNeeded()
+                controller.view.layoutIfNeeded()
+                FBSnapshotVerifyView(controller.view, identifier: "\(language)-\(dark ? "dark" : "light")")
+                window?.isHidden = true
+                window = nil
+            }
+        }
+    }
+
     /// KHANDAQ (task 16, stage 4): the preview of the text settings at the largest message size with the largest
     /// system text size, the clamp itself: the bubbles, the quote, the times and the statuses, none of them cut.
     func testTheTextPreviewAtTheLargestSizeWithTheLargestScale() {

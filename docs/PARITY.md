@@ -1347,3 +1347,11 @@ release. Nothing is listed as tested without a run.
   when the cover goes); mutants of it, each killed. Not used by hand: a notification clicked, a link and a second
   instance while locked, on Windows, macOS and Linux; a call over the lock rings and notifies, and the call itself
   shows once the lock opens (the call screen is the chat's; one over the lock screen is not built).
+- Task 18, D4b on the desktop (a call over the lock, DESIGN-spaces.md 9.4): the call of a chat, rung or on, shows on
+  the lock screen in the lock's colours, never the profile's theme: the caller's name where the level shows it
+  (hidden with the text of the notifications), what the call is at, and its buttons: Decline and Answer, a voice
+  answer, as its video shows in its chat; then the microphone, the sound and End. They press those of the chat's band,
+  nothing of the chat shows, and the lock stays until its PIN. The window carries the call that asks first: one that
+  rings, then one on, then ours that rings. test_airlockscreen (the name at the level, the states, each button, the
+  lock's colours, gone with its chat) and test_lockcover (Answer under the cover, the chat hidden); mutants of each,
+  each killed. Not used by hand: a call while the window is locked, on Windows, macOS and Linux.

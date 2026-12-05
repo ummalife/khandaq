@@ -28,6 +28,7 @@
 #include <functional>
 
 class AirButton;
+class AirCallBand;
 class AirSecretField;
 class LockSession;
 class QGridLayout;
@@ -70,6 +71,12 @@ public:
     bool holds(const QObject* object) const;
     /** The dialogs it opened that are still there, the oldest first. */
     QVector<QWidget*> openDialogs() const;
+
+    /**
+     * KHANDAQ (task 18, D4b; DESIGN-spaces.md 9.4): the call of lead, the band of a chat, shown over the lock while it
+     * rings or goes on, with its buttons, in the lock's colours; showName at the level of the profile. Null for none.
+     */
+    void showCall(AirCallBand* lead, bool showName);
 
     /** KHANDAQ (task 18, D3): the words of every wrong try, with what is left from n = 7 when erasing is on. */
     static QString wrongWords(bool password, int remaining);
@@ -131,4 +138,6 @@ private:
     QVector<QPointer<QWidget>> dialogs;
     /** The attempt under way is the profile's password. */
     bool byProfilePassword = false;
+    class CallStrip;
+    CallStrip* call = nullptr;
 };

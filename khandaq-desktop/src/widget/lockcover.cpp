@@ -20,6 +20,7 @@
 #include "lockcover.h"
 
 #include "src/persistence/locksession.h"
+#include "src/widget/air/airmediaparts.h"
 
 #include <QAction>
 #include <QApplication>
@@ -127,6 +128,7 @@ bool LockCover::lock(std::unique_ptr<LockSession> next, AirLockScreen::PasswordC
     }
 
     qApp->installEventFilter(this);
+    lockScreen->showCall(call.data(), callShowsName);
     lockScreen->open();
     screenFocus = window.focusWidget();
     lockFocus = screenFocus;
@@ -173,6 +175,15 @@ void LockCover::guard(QAction* action)
 AirLockScreen* LockCover::screen() const
 {
     return lockScreen.data();
+}
+
+void LockCover::setCall(AirCallBand* lead, bool showName)
+{
+    call = lead;
+    callShowsName = showName;
+    if (lockScreen) {
+        lockScreen->showCall(lead, showName);
+    }
 }
 
 void LockCover::whenOpen(const QString& name, std::function<void()> action)

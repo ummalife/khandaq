@@ -396,6 +396,11 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     Translator::registerHandler(std::bind(&ChatForm::retranslateUi, this), this);
 }
 
+AirCallBand* ChatForm::callBandOfChat() const
+{
+    return callBand;
+}
+
 ChatForm::~ChatForm()
 {
     Translator::unregister(this);

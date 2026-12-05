@@ -30,6 +30,7 @@
 
 #include <memory>
 
+class AirCallBand;
 class LockSession;
 class QAction;
 class QEvent;
@@ -70,6 +71,11 @@ public:
      * takes its place: only the newest notification opens. The cover going while locked drops them.
      */
     void whenOpen(const QString& name, std::function<void()> action);
+    /**
+     * KHANDAQ (task 18, D4b; docs/DESIGN-spaces.md 9.4): the call to carry on the lock screen, the band of its chat,
+     * or null; showName at the level of the profile. Kept while open, for the next lock.
+     */
+    void setCall(AirCallBand* lead, bool showName);
 
 signals:
     /** The lock opened: the slot (0 the main space), and whether a recovery key or the profile's password did it. */
@@ -125,4 +131,6 @@ private:
     bool restacking = false;
     /** What waits for the lock to open, by name. */
     QVector<QPair<QString, std::function<void()>>> waiting;
+    QPointer<AirCallBand> call;
+    bool callShowsName = true;
 };

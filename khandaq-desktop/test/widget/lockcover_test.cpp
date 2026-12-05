@@ -20,6 +20,7 @@
 #include "src/persistence/locksession.h"
 #include "src/persistence/lockstore.h"
 #include "src/widget/air/airlockscreen.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/lockcover.h"
 #include "test/widget/lockvaultkit.h"
@@ -91,6 +92,7 @@ private slots:
     void goingWhileLockedTakesTheScreenAndLetsWindowsBack();
     void theEraseQuestionAskedOnceMoreTakesInputUnderTheCover();
     void whatWaitsForTheLockGoesOnceItOpens();
+    void aCallOfTheChatIsAnsweredOverTheCover();
 
 private:
     std::unique_ptr<LockSession> makeSession(bool withVault = true);
@@ -511,6 +513,29 @@ void TestLockCover::whatWaitsForTheLockGoesOnceItOpens()
     cover->whenOpen(QStringLiteral("notification"), [&ran] { ran.append(QStringLiteral("too late")); });
     cover.reset();
     QVERIFY(ran.isEmpty());
+}
+
+/**
+ * KHANDAQ (task 18, D4b): a call that rings when the lock comes is carried by it, and its Answer, on the lock screen,
+ * takes the click under the cover; the chat of the call stays hidden.
+ */
+void TestLockCover::aCallOfTheChatIsAnsweredOverTheCover()
+{
+    AirCallBand* const chatBand = new AirCallBand(window->findChild<QWidget*>(QStringLiteral("content")));
+    QSignalSpy answered(chatBand, &AirCallBand::answerRequested);
+    chatBand->setPhase(AirCallBand::Phase::Incoming, QStringLiteral("Amina"));
+    LockCover cover(*window);
+    cover.setCall(chatBand, true);
+    QVERIFY(cover.lock(makeSession(), AirLockScreen::PasswordCheck()));
+    QVERIFY(!chatBand->isVisible());
+    auto* const answer = cover.screen()->findChild<QAbstractButton*>(QStringLiteral("lockCallAnswer"));
+    QVERIFY(answer && answer->isVisible());
+    QTest::mouseClick(answer, Qt::LeftButton);
+    QCOMPARE(answered.count(), 1);
+    QVERIFY(!chat->isVisible());
+    QVERIFY(cover.locked());
+    chatBand->setPhase(AirCallBand::Phase::None);
+    open(cover);
 }
 
 QTEST_MAIN(TestLockCover)

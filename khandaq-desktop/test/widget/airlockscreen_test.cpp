@@ -17,13 +17,16 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airmedia.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/lockstore.h"
 #include "src/persistence/lockvault.h"
 #include "src/widget/air/airlockscreen.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
 #include "test/widget/lockvaultkit.h"
 
@@ -33,6 +36,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPointer>
 #include <QSignalSpy>
@@ -87,6 +91,7 @@ private slots:
     void theProfilePasswordOpensFromForgotPinAndAWrongOneCounts();
     void aPasswordIsTypedInItsFieldAndSentWithEnter();
     void eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld();
+    void aCallRingsOverTheLockAndItsButtonsActOnTheChat();
 
 private:
     LockSession* makeSession(Format format = Format::Six, const QString& pin = mainPin);
@@ -405,6 +410,72 @@ void TestAirLockScreen::eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld()
     QTRY_VERIFY(!question || !question->isVisible());
     QTest::qWait(100);
     QCOMPARE(erase.count(), 1);
+}
+
+/**
+ * KHANDAQ (task 18, D4b; docs/DESIGN-spaces.md 9.4): the call of a chat over the lock: its name at the level, what it
+ * is at, its buttons pressing those of the chat's band (a voice answer), in the lock's colours; gone with the call.
+ */
+void TestAirLockScreen::aCallRingsOverTheLockAndItsButtonsActOnTheChat()
+{
+    LockSession* const lockSession = makeSession();
+    AirLockScreen screen(window.get(), *lockSession, AirLockScreen::PasswordCheck());
+    screen.open();
+    std::unique_ptr<AirCallBand> chat(new AirCallBand);
+    QSignalSpy answered(chat.get(), &AirCallBand::answerRequested);
+    QSignalSpy declined(chat.get(), &AirCallBand::declineRequested);
+    QSignalSpy ended(chat.get(), &AirCallBand::endRequested);
+    QSignalSpy microphone(chat.get(), &AirCallBand::microphoneToggled);
+    screen.showCall(chat.get(), true);
+    QWidget* const strip = screen.findChild<QWidget*>(QStringLiteral("lockCall"));
+    QVERIFY(strip);
+    QVERIFY(!strip->isVisible());
+
+    chat->setPhase(AirCallBand::Phase::Incoming, QStringLiteral("Amina"), true);
+    QVERIFY(strip->isVisible());
+    auto* const caller = strip->findChild<QLabel*>(QStringLiteral("lockCallCaller"));
+    auto* const state = strip->findChild<QLabel*>(QStringLiteral("lockCallState"));
+    QVERIFY(caller && state);
+    QVERIFY(caller->isVisible());
+    QVERIFY(caller->text().contains(QStringLiteral("Amina")));
+    QCOMPARE(state->text(), AirStrings::text(AirStrings::Text::CallIncoming));
+    // In the lock's colours, whatever the profile's theme.
+    QCOMPARE(state->palette().color(QPalette::WindowText),
+             QColor::fromRgba(AirTokens::darkColors[static_cast<int>(AirTokens::Color::Ink)]));
+    auto* const answer = strip->findChild<QAbstractButton*>(QStringLiteral("lockCallAnswer"));
+    auto* const end = strip->findChild<QAbstractButton*>(QStringLiteral("lockCallEnd"));
+    QVERIFY(answer && end);
+    QVERIFY(answer->isVisible());
+    QVERIFY(!end->isVisible());
+    QTest::mouseClick(answer, Qt::LeftButton);
+    QCOMPARE(answered.count(), 1);
+    QCOMPARE(answered.first().at(0).toBool(), false);
+    QCOMPARE(declined.count(), 0);
+
+    chat->setPhase(AirCallBand::Phase::Active, QStringLiteral("Amina"));
+    chat->setSeconds(65);
+    Air::CallEntry entry;
+    entry.seconds = 65;
+    QCOMPARE(state->text(), AirStrings::callEntryText(entry));
+    auto* const mute = strip->findChild<QAbstractButton*>(QStringLiteral("lockCallMicrophone"));
+    QVERIFY(mute && mute->isVisible());
+    QTest::mouseClick(mute, Qt::LeftButton);
+    QCOMPARE(microphone.count(), 1);
+    QVERIFY(end->isVisible());
+    QTest::mouseClick(end, Qt::LeftButton);
+    QCOMPARE(ended.count(), 1);
+    chat->setPhase(AirCallBand::Phase::None);
+    QVERIFY(!strip->isVisible());
+
+    // At a level without names, nobody is named, to a screen reader either.
+    screen.showCall(chat.get(), false);
+    chat->setPhase(AirCallBand::Phase::Incoming, QStringLiteral("Amina"));
+    QVERIFY(strip->isVisible());
+    QVERIFY(!caller->isVisible());
+    QVERIFY(!strip->accessibleName().contains(QStringLiteral("Amina")));
+    // The chat goes: its call goes from the lock.
+    chat.reset();
+    QVERIFY(!strip->isVisible());
 }
 
 int main(int argc, char* argv[])

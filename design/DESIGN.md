@@ -2556,7 +2556,10 @@ is clamped to its range (`backgrounds.ranges`) and a missing one takes its defau
 `{"kind": "none"}` for a chat is the plain ground there whatever every chat has. A photo whose file is not on this
 device (a restored backup, a moved profile) also draws as none, and its entry stays. The reference is
 `derive.resolve_background`, its vectors `backgrounds.documents` in `theme_vectors.json`. With no `background` and no
-`chats`, which is every document before stage 3, nothing changes on screen.
+`chats`, which is every document before stage 3, nothing changes on screen. Apply writes an entry with the fields of
+its kind only: the known fields of another kind go, and every key of the entry this version does not know stays, as
+in `custom` (05.12.2026). A client that does not offer a kind yet (Solid colour and Your photo before parts 2 and 3)
+still reads it by the vectors: it draws a solid as its ground and a photo as none, and marks no tile for it.
 
 **How it is drawn**, under the log and never moving with it; the header, the band, the tray and the field keep their
 grounds, and every text of the log stays on opaque bubbles and on `service-plate`, so no text pair changes:
@@ -2565,32 +2568,51 @@ grounds, and every text of the log stays on opaque bubbles and on `service-plate
   OKLCH lightness moves by `brightness` (minus 0.2 to plus 0.2). A solid colour for a chat takes the place of
   `chat-ground` in that chat, under the same rules.
 - A pattern tile is `unit` (48) points, dp or px wide per tile unit at scale 1 (0.75 to 1.5). Its strokes
-  (`stroke`, 1.25) and dots are drawn once at full opacity into the tile, clipped to it, and the tile is laid over
-  the ground in `ink-3` at an alpha of 0.04 plus 0.16 times the intensity, so where strokes cross nothing grows
-  darker; each client draws it once at the screen's scale with its own path API (Core Graphics, `Canvas` and
-  `Path`, `QPainterPath`) and repeats it (`UIColor(patternImage:)`, a `BitmapShader` with `REPEAT`, a textured
-  `QBrush`). Aurora's shapes fade from `bubble-own` and `mark-seen` (the colours with a hue in every theme) at that
-  alpha to nothing at their edge; dunes fill under each wave in `ink-3` at half of it, so the waves stack. Both are
-  drawn once per view size.
+  (`stroke`, 1.25 points wide at every scale, round caps and joins) and dots (which grow with the scale) are drawn
+  once at full opacity into the tile, clipped to it, the neighbouring tiles' strokes that reach into it included,
+  and the tile is laid over the ground in `ink-3` at an alpha of 0.04 plus 0.16 times the intensity, so where
+  strokes cross nothing grows darker. The first tile's top left corner is the top left corner of the conversation's
+  view, in either direction. Each client draws it once at the screen's scale with its own path API (Core Graphics,
+  `Canvas` and `Path`, `QPainterPath`) and repeats it (`UIColor(patternImage:)`, a `BitmapShader` with `REPEAT`, a
+  textured `QBrush`). Aurora's shapes are elliptical radial fades, linear from `bubble-own` or `mark-seen` (the
+  colours with a hue in every theme) at that alpha in their middle to nothing at their edge; dunes fill under each
+  wave, a path through its value every `draw.wave-step` (4) points, dp or px across the view and straight down to
+  the bottom corners, in `ink-3` at half of that alpha, so the waves stack. Both are drawn once per view size.
 - A gradient goes from the ground to the ground's own lightness in the hue of `bubble-own` (of `accent` when our
   bubble has next to no colour) at a chroma of 0.03, less 0.005 at a time until both bubbles stand apart from it
-  (`derive.gradient_stops`, vectors `backgrounds.gradients`). A ground of lightness 0 (the black side) has no
-  gradient: it stays black.
+  (`derive.gradient_stops`, vectors `backgrounds.gradients`). Linear: the ground at the top of the view, the stop at
+  its bottom. Radial: the ground at `draw.radial-centre` (the top middle) to the stop at `draw.radial-radius` (0.9)
+  of the view's height from it, the stop beyond. A ground of lightness 0 (the black side) has no gradient: it stays
+  black.
 - A photo is aspect-filled and centred, never stretched; on the desktop it is cut again from the stored file when
   the window changes size. Over it lies `chat-ground` at the alpha of `dim` of the side drawn, so a photo fades
   towards the ground of the conversation by day and by night.
 
 **Readable over any wallpaper.** Both bubbles must stand the separation of `blends` (0.03 in OKLab) from every
-colour the wallpaper shows (`derive.background_samples`): the ground; a pattern's ink over it (the colours of
-aurora; the dunes where all four stack); the two stops of a gradient; a photo's two samples under the veil of its
-dim. The samples of a photo are the mean colours of its darkest and its lightest 5 % by OKLab lightness, taken once
+colour the wallpaper shows (`derive.background_samples`): the ground; a tile pattern's mean, its ink at the alpha
+times the share of the tile it covers (`coverage` in `patterns.json`, measured once by `patterns.py`; the strokes
+cover their share over the scale, the dots the same share), since a stroke is thinner than any text and no bubble
+stands on one alone; aurora's colours at `draw.blob-mean` (a third, the mean of a linear fade) of its alpha; the
+dunes where all four stack; the two stops of a gradient; a photo's two samples under the veil of its dim. The samples of a photo are the mean colours of its darkest and its lightest 5 % by OKLab lightness, taken once
 from the stored picture and kept in its entry (`samples`, two `#rrggbb`; taken again when missing). When the
 bubbles blend, the client moves the person's setting the least that clears it (`derive.fit_background`, vectors
 `backgrounds.fit`): the brightness back towards 0 first (0.02 at a time), then a pattern's intensity down (0.05) or a
-photo's dim on the side drawn up (0.05, to 0.6). The screen says what moved, "Intensity moved to 0.35 so messages
+photo's dim on the side drawn up (0.05, to 0.6). The screen says what moved, "Intensity moved to 35 % so messages
 stand out", with Set back, which keeps the person's value and the warning "Messages blend into the background".
 When nothing more can move, that warning stays; a solid colour keeps the colour the person chose and its warning
 offers Fix, the fix of a `ground` seed of Your colours. These are warnings, never a block.
+
+The fit runs on the screen only, never when a conversation draws: a conversation draws the entry as it is written,
+or Set back would mean nothing. The entry holds one brightness and one intensity for both sides, so the screen fits
+the light side and the night side in force (dark, or black when `black` is true) at once, `derive.fit_both`, vectors
+`backgrounds.fit_both`: a shared setting moves until the bubbles stand apart on both, the brightness first; a photo's
+dim moves on each side by itself. What the screen previews is what Apply writes: the moved value, or after Set back
+the person's own. The line and the warnings name the side that forced them when only one did ("Intensity moved to
+40 % so messages stand out in the dark theme"; the black side is said as the dark theme). When the fit moved two
+settings, each has its line, in the order they moved, and a single Set back on the first puts back all of them.
+Opening the screen fits nothing: the entry as written is shown, with "Messages blend into the background" (by side)
+when it does. A later change of the theme, of Your colours or of black fits
+nothing again; the screen shows the warning when it is next opened.
 
 **Your photo.** It comes through the system picker (no gallery permission on iOS and Android). While the screen is
 open the client holds the picture: it turns it upright by its orientation, scales it so that its longer side is at
@@ -2612,16 +2634,23 @@ file draws as none and stays until the person chooses again. The per-chat map tr
 **Right to left.** A wallpaper never mirrors: a pattern has no reading direction, the Khandaq mark and a photo are
 never mirrored, a radial gradient starts at the top middle. Only the screen around it mirrors.
 
-**Settings.** Appearance gets **Chat wallpaper** under Your colours, its value the wallpaper of every chat (None, a
-pattern's name, Gradient, Radial, Your photo). Its screen, top to bottom:
+**Settings.** Appearance gets **Chat wallpaper** under Your colours, its value the wallpaper of every chat, the same
+on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entry a newer version wrote), Your photo
+(None on a client without photos, which draws it as none). Its screen, top to bottom:
 
 - the preview of the text settings (the real bubbles) over the wallpaper being chosen, on the side in force;
 - the line of what the fit moved, with Set back, and the warnings, as under Your colours;
 - the wallpapers as tiles, each drawn as it will be: None, Gradient, Radial, the nine patterns, Your photo (it opens
   the picker; with a photo chosen, its tile shows it and Choose another photo comes under the controls);
+- between tiles the settings carry over: the brightness across the gradients and the patterns, the intensity and
+  the scale across the patterns (a person who dimmed one pattern finds the next one dim, and every tile shows them);
+  a tile starts at the defaults only when nothing was set before it;
 - the settings of the one chosen: a pattern Intensity, Scale and Brightness; a gradient Brightness; a photo Dim (of
   the side in force) and, before Apply, Blur; a solid colour (for a chat) the ground swatches of Your colours,
-  Other colour and Brightness;
+  Other colour and Brightness. A slider moves by the steps of `backgrounds.steps`, which are those of the fit
+  (intensity and dim 0.05, scale 0.05, brightness 0.02, blur 1), and shows its value at the row's end in the app's
+  digits: intensity, scale and dim as a whole percent ("35 %", "100 %"), brightness as a signed whole percent of
+  lightness ("+4 %", "0 %", "-20 %"), blur in points; the fit's line says its values the same way;
 - the bar of part 2, Apply and Cancel, from the first change on; nothing is written until Apply, and Cancel, Back,
   leaving the screen and the app going to the background put back what the screen opened with.
 
@@ -2632,9 +2661,10 @@ photo, as part 2 says.
 
 **The order of the work**, a commit per client for each part, each with its tests first:
 
-1. **Wallpapers for every chat:** the document's `background` read through the vectors, none, gradients and the nine
-   patterns drawn from generated tables (build.py writes the geometry, the names and the constants of `backgrounds`
-   per client), the fit, and the screen without photos.
+1. **Wallpapers for every chat:** the document's `background` read through the vectors (`resolve_background` ported
+   whole, `chats` included, while this part draws only `background`), none, gradients and the nine patterns drawn
+   from generated tables (build.py writes the geometry, the names and the constants of `backgrounds` per client),
+   the fit, and the screen without photos.
 2. **A wallpaper for one chat:** `chats`, Wallpaper in the chat's menu and dossier, Solid colour, Reset for this
    chat, a deleted chat taking its entry with it.
 3. **Your photo:** the picker, the picture's way to its file, the samples, Dim and Blur, the storage, the sweep and
@@ -2668,6 +2698,10 @@ patterns are in tokens.json):
 | | Blur | Размытие | التمويه | 模糊 |
 | Blur after Apply | To change the blur, choose the photo again | Чтобы изменить размытие, выберите фото снова | لتغيير التمويه، اختر الصورة مجددًا | 如需更改模糊，请重新选择照片 |
 | What the fit moved | %1 moved to %2 so messages stand out | %1: %2, чтобы сообщения не сливались с фоном | تغيّر %1 إلى %2 لتبقى الرسائل واضحة | %1 已调整为 %2，使消息更清晰 |
+| | %1 moved to %2 so messages stand out in the light theme | %1: %2, чтобы сообщения не сливались с фоном в светлой теме | تغيّر %1 إلى %2 لتبقى الرسائل واضحة في السمة الفاتحة | %1 已调整为 %2，使浅色主题中的消息更清晰 |
+| | %1 moved to %2 so messages stand out in the dark theme | %1: %2, чтобы сообщения не сливались с фоном в тёмной теме | تغيّر %1 إلى %2 لتبقى الرسائل واضحة في السمة الداكنة | %1 已调整为 %2，使深色主题中的消息更清晰 |
+| The warning by side | Messages blend into the background in the light theme | Сообщения сливаются с фоном в светлой теме | تختلط الرسائل بالخلفية في السمة الفاتحة | 浅色主题中的消息与背景融为一体 |
+| | Messages blend into the background in the dark theme | Сообщения сливаются с фоном в тёмной теме | تختلط الرسائل بالخلفية في السمة الداكنة | 深色主题中的消息与背景融为一体 |
 | Its button | Set back | Вернуть | إرجاع | 恢复原值 |
 | A chat's own | Reset for this chat | Сбросить для этого чата | إعادة تعيين لهذه الدردشة | 重置此聊天 |
 

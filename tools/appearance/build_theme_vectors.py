@@ -13,8 +13,8 @@ with the system light or dark (the theme, its base, the side and the person's co
 "swatches" of Your colours (derive.swatches: per seed, each hue's light and dark colour) match exactly. In
 "backgrounds" (the chat wallpapers, stage 3): "documents" what a conversation draws for a stored document and a chat
 key (exactly); "gradients" the two stops of every authored palette and "inks" the ink of a pattern with its alpha and
-the samples it shows, each colour within "tolerance"; "fit" what the fit draws, what it moved (exactly) and its
-warnings. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
+the samples it shows, each colour within "tolerance"; "fit" what the fit of one side draws, what it moved (exactly)
+and its warnings; "fit_both" the same for what Apply writes, the light side and the night side fitted at once. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
 import json
@@ -260,6 +260,20 @@ BACKGROUND_FITS = [
 ]
 
 
+# What Apply writes: (theme, the night side in force, the stored wallpaper, a photo's two samples).
+BACKGROUND_FIT_BOTH = [
+    ("contrast", "dark", {"kind": "pattern", "pattern": "honeycomb", "intensity": 1, "brightness": 0.2}, None),
+    ("air", "black", {"kind": "pattern", "pattern": "dunes", "intensity": 1, "brightness": 0.2}, None),
+    ("air", "dark", {"kind": "pattern", "pattern": "khatam", "brightness": -0.1}, None),
+    ("contrast", "black", {"kind": "pattern", "pattern": "dunes", "intensity": 0.5}, None),
+    ("emerald", "dark", {"kind": "pattern", "pattern": "khatam"}, None),
+    ("ink", "black", {"kind": "pattern", "pattern": "aurora", "intensity": 1, "brightness": 0.15}, None),
+    ("sand", "dark", {"kind": "gradient", "gradient": "radial", "brightness": 0.2}, None),
+    ("air", "dark", {"kind": "solid", "colour": "#ffffff"}, None),
+    ("air", "dark", {"kind": "photo", "photo": "0123456789abcdef", "dim": 0}, ["#1c222a", "#ffffff"]),
+]
+
+
 def background_vectors(model):
     """The chat wallpapers (DESIGN.md "Chat backgrounds"): the reading of a document, the gradients, the inks and
     samples of the patterns, and the fit that keeps the bubbles apart."""
@@ -281,6 +295,12 @@ def background_vectors(model):
                      **derive.fit_background(model, palettes[f"{theme}-{side}"], background, side, samples,
                                              dict(model.tokens["themes"][theme]["light" if side == "light" else
                                                                                   "dark"]))})
+    both = []
+    for theme, night, stored, samples in BACKGROUND_FIT_BOTH:
+        sides = {"light": palettes[f"{theme}-light"], night: palettes[f"{theme}-{night}"]}
+        seeds = {"light": dict(model.tokens["themes"][theme]["light"]), night: dict(model.tokens["themes"][theme]["dark"])}
+        both.append({"theme": theme, "night": night, "background": stored, "photo_samples": samples,
+                     **derive.fit_both(model, sides, derive.read_background(model, stored), samples, seeds)})
     return {
         "documents": [{"document": document, "chat": chat, "background": derive.resolve_background(model, document,
                                                                                                     chat)}
@@ -288,6 +308,7 @@ def background_vectors(model):
         "gradients": {key: derive.gradient_stops(model, palette) for key, palette in palettes.items()},
         "inks": inks,
         "fit": fits,
+        "fit_both": both,
     }
 
 

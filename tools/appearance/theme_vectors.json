@@ -4072,7 +4072,7 @@
     "ink": "#5f66760a",
     "samples": [
      "#f3f4f6",
-     "#edeef1"
+     "#f2f3f5"
     ]
    },
    {
@@ -4082,8 +4082,8 @@
     "ink": "#5f66760a",
     "samples": [
      "#f3f4f6",
-     "#f2f4f6",
-     "#eaeff0"
+     "#f3f4f6",
+     "#f0f3f4"
     ]
    },
    {
@@ -4103,7 +4103,7 @@
     "ink": "#5f66761f",
     "samples": [
      "#f3f4f6",
-     "#e1e3e6"
+     "#f1f2f4"
     ]
    },
    {
@@ -4113,8 +4113,8 @@
     "ink": "#5f66761f",
     "samples": [
      "#f3f4f6",
-     "#f0f3f5",
-     "#d6e6e4"
+     "#f2f4f6",
+     "#eaeff0"
     ]
    },
    {
@@ -4134,7 +4134,7 @@
     "ink": "#5f667633",
     "samples": [
      "#f3f4f6",
-     "#d5d8dc"
+     "#f0f1f3"
     ]
    },
    {
@@ -4144,8 +4144,8 @@
     "ink": "#5f667633",
     "samples": [
      "#f3f4f6",
-     "#eef3f4",
-     "#c3dcd9"
+     "#f1f4f5",
+     "#e3ecec"
     ]
    },
    {
@@ -4165,7 +4165,7 @@
     "ink": "#8a92a00a",
     "samples": [
      "#0c0f13",
-     "#111419"
+     "#0c1014"
     ]
    },
    {
@@ -4175,8 +4175,8 @@
     "ink": "#8a92a00a",
     "samples": [
      "#0c0f13",
-     "#0c1114",
-     "#0c1618"
+     "#0c0f13",
+     "#0c1114"
     ]
    },
    {
@@ -4196,7 +4196,7 @@
     "ink": "#8a92a01f",
     "samples": [
      "#0c0f13",
-     "#1b1f24"
+     "#0d1115"
     ]
    },
    {
@@ -4206,8 +4206,8 @@
     "ink": "#8a92a01f",
     "samples": [
      "#0c0f13",
-     "#0d1417",
-     "#0c2422"
+     "#0c1114",
+     "#0c1618"
     ]
    },
    {
@@ -4227,7 +4227,7 @@
     "ink": "#8a92a033",
     "samples": [
      "#0c0f13",
-     "#25292f"
+     "#0e1216"
     ]
    },
    {
@@ -4237,8 +4237,8 @@
     "ink": "#8a92a033",
     "samples": [
      "#0c0f13",
-     "#0e171a",
-     "#0d312c"
+     "#0d1215",
+     "#0c1a1b"
     ]
    },
    {
@@ -4258,7 +4258,7 @@
     "ink": "#8a92a00a",
     "samples": [
      "#000000",
-     "#050606"
+     "#010101"
     ]
    },
    {
@@ -4268,8 +4268,8 @@
     "ink": "#8a92a00a",
     "samples": [
      "#000000",
-     "#010202",
-     "#010706"
+     "#000101",
+     "#000202"
     ]
    },
    {
@@ -4289,7 +4289,7 @@
     "ink": "#8a92a01f",
     "samples": [
      "#000000",
-     "#111213"
+     "#020202"
     ]
    },
    {
@@ -4299,8 +4299,8 @@
     "ink": "#8a92a01f",
     "samples": [
      "#000000",
-     "#030707",
-     "#021611"
+     "#010202",
+     "#010706"
     ]
    },
    {
@@ -4320,7 +4320,7 @@
     "ink": "#8a92a033",
     "samples": [
      "#000000",
-     "#1c1d20"
+     "#030303"
     ]
    },
    {
@@ -4330,8 +4330,8 @@
     "ink": "#8a92a033",
     "samples": [
      "#000000",
-     "#040b0b",
-     "#03251d"
+     "#010404",
+     "#010c0a"
     ]
    },
    {
@@ -4351,7 +4351,7 @@
     "ink": "#6866620a",
     "samples": [
      "#faf3e8",
-     "#f4ede3"
+     "#f9f2e7"
     ]
    },
    {
@@ -4361,8 +4361,8 @@
     "ink": "#6866620a",
     "samples": [
      "#faf3e8",
-     "#f9f3e8",
-     "#f3eee2"
+     "#faf3e8",
+     "#f8f1e6"
     ]
    },
    {
@@ -4382,7 +4382,7 @@
     "ink": "#6866621f",
     "samples": [
      "#faf3e8",
-     "#e8e2d8"
+     "#f8f1e6"
     ]
    },
    {
@@ -4392,8 +4392,8 @@
     "ink": "#6866621f",
     "samples": [
      "#faf3e8",
-     "#f7f2e8",
-     "#e3e3d5"
+     "#f9f3e8",
+     "#f3eee2"
     ]
    },
    {
@@ -4413,7 +4413,7 @@
     "ink": "#68666233",
     "samples": [
      "#faf3e8",
-     "#ddd7cd"
+     "#f7f0e5"
     ]
    },
    {
@@ -4423,8 +4423,8 @@
     "ink": "#68666233",
     "samples": [
      "#faf3e8",
-     "#f5f2e7",
-     "#d5d9c8"
+     "#f8f3e8",
+     "#eeeadd"
     ]
    },
    {
@@ -4444,7 +4444,7 @@
     "ink": "#9191910a",
     "samples": [
      "#000000",
-     "#060606"
+     "#010101"
     ]
    },
    {
@@ -4454,8 +4454,8 @@
     "ink": "#9191910a",
     "samples": [
      "#000000",
-     "#010203",
-     "#040709"
+     "#000101",
+     "#010203"
     ]
    },
    {
@@ -4475,7 +4475,7 @@
     "ink": "#9191911f",
     "samples": [
      "#000000",
-     "#121212"
+     "#020202"
     ]
    },
    {
@@ -4485,8 +4485,8 @@
     "ink": "#9191911f",
     "samples": [
      "#000000",
-     "#02070a",
-     "#0d161c"
+     "#010203",
+     "#040709"
     ]
    },
    {
@@ -4506,7 +4506,7 @@
     "ink": "#91919133",
     "samples": [
      "#000000",
-     "#1d1d1d"
+     "#030303"
     ]
    },
    {
@@ -4516,8 +4516,8 @@
     "ink": "#91919133",
     "samples": [
      "#000000",
-     "#040c11",
-     "#15242e"
+     "#010406",
+     "#070c0f"
     ]
    },
    {
@@ -4698,6 +4698,225 @@
     ],
     "moved": [],
     "warnings": []
+   }
+  ],
+  "fit_both": [
+   {
+    "theme": "contrast",
+    "night": "dark",
+    "background": {
+     "kind": "pattern",
+     "pattern": "honeycomb",
+     "intensity": 1.0,
+     "scale": 1.0,
+     "brightness": 0.04
+    },
+    "photo_samples": null,
+    "moved": [
+     {
+      "setting": "brightness",
+      "from": 0.2,
+      "to": 0.04,
+      "sides": [
+       "light"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "theme": "air",
+    "night": "black",
+    "background": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 1.0,
+     "scale": 1.0,
+     "brightness": 0.0
+    },
+    "photo_samples": null,
+    "moved": [
+     {
+      "setting": "brightness",
+      "from": 0.2,
+      "to": 0.0,
+      "sides": [
+       "light",
+       "black"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "theme": "air",
+    "night": "dark",
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.5,
+     "scale": 1.0,
+     "brightness": -0.1
+    },
+    "photo_samples": null,
+    "moved": [],
+    "warnings": []
+   },
+   {
+    "theme": "contrast",
+    "night": "black",
+    "background": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 0.4,
+     "scale": 1.0,
+     "brightness": 0.0
+    },
+    "photo_samples": null,
+    "moved": [
+     {
+      "setting": "intensity",
+      "from": 0.5,
+      "to": 0.4,
+      "sides": [
+       "black"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "theme": "emerald",
+    "night": "dark",
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.4,
+     "scale": 1.0,
+     "brightness": 0.0
+    },
+    "photo_samples": null,
+    "moved": [
+     {
+      "setting": "intensity",
+      "from": 0.5,
+      "to": 0.4,
+      "sides": [
+       "light"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "theme": "ink",
+    "night": "black",
+    "background": {
+     "kind": "pattern",
+     "pattern": "aurora",
+     "intensity": 1.0,
+     "scale": 1.0,
+     "brightness": 0.0
+    },
+    "photo_samples": null,
+    "moved": [
+     {
+      "setting": "brightness",
+      "from": 0.15,
+      "to": 0.0,
+      "sides": [
+       "light",
+       "black"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "theme": "sand",
+    "night": "dark",
+    "background": {
+     "kind": "gradient",
+     "gradient": "radial",
+     "brightness": 0.0
+    },
+    "photo_samples": null,
+    "moved": [
+     {
+      "setting": "brightness",
+      "from": 0.2,
+      "to": 0.0,
+      "sides": [
+       "light"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "theme": "air",
+    "night": "dark",
+    "background": {
+     "kind": "solid",
+     "colour": "#ffffff",
+     "brightness": 0.0
+    },
+    "photo_samples": null,
+    "moved": [],
+    "warnings": [
+     {
+      "code": "blends",
+      "sides": [
+       "light"
+      ],
+      "fix": {
+       "light": "#f4f4f4"
+      }
+     }
+    ]
+   },
+   {
+    "theme": "air",
+    "night": "dark",
+    "background": {
+     "kind": "photo",
+     "photo": "0123456789abcdef",
+     "dim": {
+      "light": 0.6,
+      "dark": 0.4
+     },
+     "blur": 0
+    },
+    "photo_samples": [
+     "#1c222a",
+     "#ffffff"
+    ],
+    "moved": [
+     {
+      "setting": "dim",
+      "from": 0.0,
+      "to": 0.6,
+      "sides": [
+       "light"
+      ]
+     },
+     {
+      "setting": "dim",
+      "from": 0.0,
+      "to": 0.4,
+      "sides": [
+       "dark"
+      ]
+     }
+    ],
+    "warnings": [
+     {
+      "code": "blends",
+      "sides": [
+       "light"
+      ]
+     }
+    ]
    }
   ]
  }

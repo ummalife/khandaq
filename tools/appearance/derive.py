@@ -726,7 +726,8 @@ def gradient_stops(model, palette, brightness=0.0):
 
 def background_samples(model, palette, background, side, photo_samples=None):
     """The colours a wallpaper shows under the log, which the bubbles must stand apart from: a pattern's ground and
-    its ink laid over it (the colours of the blobs; the bands where all of them stack); a photo's two samples
+    its ink laid over it (a tile's mean by its coverage, a third of a blob's middle, the bands where all of them
+    stack); a photo's two samples
     (the mean colours of its darkest and lightest 5 %, taken once by the client from the scaled, blurred picture)
     under chat-ground at the dim of the side."""
     kind = background["kind"]
@@ -740,14 +741,31 @@ def background_samples(model, palette, background, side, photo_samples=None):
         ground = ground_of(palette, background["brightness"])
         geometry = PATTERNS_CACHE.setdefault("all", _load_patterns())[background["pattern"]]
         alpha = pattern_alpha(model, background["intensity"])
-        if geometry["kind"] == "bands":
+        if geometry["kind"] == "tile":
+            # A stroke is thinner than any text and no bubble stands on one alone: what a bubble stands on is the
+            # tile's mean, the ink at its alpha times the share of the tile the strokes and dots cover.
+            alpha *= tile_coverage(model, geometry, background["scale"])
+            inks = ["ink-3"]
+        elif geometry["kind"] == "blobs":
+            # A shape fades linearly from its middle to its edge: its mean over the ellipse is a third of the middle
+            # (backgrounds.draw.blob-mean).
+            alpha *= model.tokens["backgrounds"]["draw"]["blob-mean"]
+            inks = ["bubble-own", "mark-seen"]
+        else:
             soft = alpha * model.tokens["backgrounds"]["ink-alpha"]["soft"]
             alpha = 1 - (1 - soft) ** len(geometry["bands"])
-        inks = ["bubble-own", "mark-seen"] if geometry["kind"] == "blobs" else ["ink-3"]
+            inks = ["ink-3"]
         return [ground] + [composite(with_alpha(palette[ink], alpha), ground) for ink in inks]
     dim = background["dim"]["light" if side == "light" else "dark"]
     veil = with_alpha(palette["chat-ground"], dim)
     return [composite(veil, sample) for sample in (photo_samples or [])]
+
+
+def tile_coverage(model, geometry, scale):
+    """The share of a tile its strokes and dots cover at a scale (patterns.json "coverage", measured at scale 1): the
+    strokes keep their width, so they cover their share over the scale; the dots grow with the tile. At most 1."""
+    strokes, dots = geometry["coverage"]
+    return min(1.0, strokes / scale + dots)
 
 
 PATTERNS_CACHE = {}
@@ -802,6 +820,64 @@ def fit_background(model, palette, background, side, photo_samples=None, seeds=N
                 "light" if side == "light" else "dark"])
             trial["ground"] = drawn["colour"]
             warning["fix"] = model.fix(trial, side, "ground")
+        warnings.append(warning)
+    return {"background": drawn, "moved": moved, "warnings": warnings}
+
+
+def fit_both(model, palettes, background, photo_samples=None, seeds=None):
+    """What Apply writes (DESIGN.md "Chat backgrounds", "Readable over any wallpaper"): the document keeps one
+    brightness and one intensity for both sides, so the fit runs on the light side and on the night side in force
+    (dark, or black when the document asks for it) at once: a shared setting moves until the bubbles stand apart on
+    every side, the brightness first, then the intensity; a photo's dim moves on each side by itself. palettes:
+    {"light": palette, "dark" or "black": palette}; seeds: the same keys, the seeds each palette was derived from (for
+    the fix of a solid colour). Returns {"background", "moved": [{"setting", "from", "to", "sides"}] in that order,
+    "sides" the sides that blended when the setting began to move, "warnings": [{"code": "blends", "sides"}] for the
+    sides that still blend (a solid colour's with "fix", by side)}."""
+    fit = model.tokens["backgrounds"]["fit"]
+    top_dim = model.tokens["backgrounds"]["ranges"]["dim"][1]
+    variants = [v for v in VARIANTS if v in palettes]
+    drawn = json.loads(json.dumps(background))
+    moved = []
+
+    def blending(only=None):
+        return [v for v in (only or variants)
+                if not _apart(model, palettes[v], background_samples(model, palettes[v], drawn, v, photo_samples))]
+
+    def shift(setting, step, until, only=None, get=None, put=None):
+        start = get()
+        sides = blending(only)
+        value = start
+        while blending(only) and value != until:
+            value = round(value + step if until > value else value - step, 4)
+            value = min(value, until) if until > start else max(value, until)
+            put(value)
+        if value != start:
+            moved.append({"setting": setting, "from": start, "to": value, "sides": sides})
+
+    kind = drawn["kind"]
+    if kind in ("solid", "gradient", "pattern") and drawn.get("brightness"):
+        shift("brightness", fit["brightness-step"], 0.0, get=lambda: drawn["brightness"],
+              put=lambda value: drawn.__setitem__("brightness", value))
+    if kind == "pattern":
+        shift("intensity", fit["intensity-step"], 0.0, get=lambda: drawn["intensity"],
+              put=lambda value: drawn.__setitem__("intensity", value))
+    elif kind == "photo":
+        for variant in variants:
+            key = "light" if variant == "light" else "dark"
+            shift("dim", fit["dim-step"], top_dim, only=[variant], get=lambda key=key: drawn["dim"][key],
+                  put=lambda value, key=key: drawn["dim"].__setitem__(key, value))
+    warnings = []
+    left = blending()
+    if left:
+        warning = {"code": "blends", "sides": left}
+        if kind == "solid":
+            fixes = {}
+            for variant in left:
+                trial = dict((seeds or {}).get(variant) or model.tokens["themes"]["air"][
+                    "light" if variant == "light" else "dark"])
+                trial["ground"] = drawn["colour"]
+                fixes[variant] = model.fix(trial, variant, "ground")
+            warning["fix"] = fixes
         warnings.append(warning)
     return {"background": drawn, "moved": moved, "warnings": warnings}
 

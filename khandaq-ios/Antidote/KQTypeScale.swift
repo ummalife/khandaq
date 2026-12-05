@@ -120,18 +120,32 @@ enum KQTypeScale {
 
     /// A use of the type (tokens.json "use-role"): its role at its weight in our faces (Plex), at the size of its
     /// setting. A use of the message size is drawn as message text is, its role times the message size times the
-    /// system's scale of its text style, never above the clamp, one step heavier with Heavier; a use of the interface
-    /// size is a role of the interface (rolePoints). Message text itself is messageFont, in the person's faces.
+    /// system's scale of its text style, never above the clamp (messagePoints), one step heavier with Heavier; a use
+    /// of the interface size is a role of the interface (rolePoints). Message text itself is messageFont, in the
+    /// person's faces. At M a use is its role as the system scales it, as KQFont.font draws it, and follows the
+    /// system's text size by itself; another size is exact (the system's scaling rounds to whole points, which would
+    /// lose the 5 % steps), and the session is made again when the system's text size changes (AppCoordinator).
     static func font(_ use: KQTypeUse, text: AppearanceText = ThemeAppearance.text, interfaceSize: CGFloat = 1,
                      traits: UITraitCollection? = nil) -> UIFont {
         let heavy = use.scalesWithMessage && (text.heavier || boldText())
         let role = KQFont.unscaled(use.role, weight: heavy ? heavier(use.weight) : use.weight)
-        let system = UIFontMetrics(forTextStyle: KQFont.textStyle(use.role))
-            .scaledValue(for: role.pointSize, compatibleWith: traits) / role.pointSize
+        let metrics = UIFontMetrics(forTextStyle: KQFont.textStyle(use.role))
+        let factor = use.scalesWithMessage ? text.messageSize : interfaceSize
+        if factor == 1 {
+            // Both rules give the system's own size at M: nothing above it is cut.
+            return metrics.scaledFont(for: role, compatibleWith: traits)
+        }
+        let system = metrics.scaledValue(for: role.pointSize, compatibleWith: traits) / role.pointSize
         let points = use.scalesWithMessage
-            ? messagePoints(base: role.pointSize, factor: text.messageSize, system: system)
-            : rolePoints(default: role.pointSize, factor: interfaceSize, system: system)
+            ? messagePoints(base: role.pointSize, factor: factor, system: system)
+            : rolePoints(default: role.pointSize, factor: factor, system: system)
         return role.withSize(points)
+    }
+
+    /// Whether the fonts of the session are of a size the system's text size does not follow by itself, so a change
+    /// of it makes the session again.
+    static func sizesAreFixed(_ text: AppearanceText = ThemeAppearance.text) -> Bool {
+        return text.messageSize != 1
     }
 
     /// The line spacing as a multiple of the line a face draws by itself at its size, which is Normal: the line of

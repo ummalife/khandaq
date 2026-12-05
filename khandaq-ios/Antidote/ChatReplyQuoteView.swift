@@ -27,10 +27,9 @@ final class ChatReplyQuoteView: UIControl {
         // A plain fill with a radius and nothing to clip: drawn in one pass.
         layer.cornerRadius = KQRadius.small
 
-        nameLabel.font = KQFont.font(.label, weight: 600)
+        showFonts()
         nameLabel.adjustsFontForContentSizeCategory = true
         nameLabel.numberOfLines = 1
-        previewLabel.font = KQFont.font(.caption)
         previewLabel.adjustsFontForContentSizeCategory = true
         previewLabel.numberOfLines = 2
         addSubview(nameLabel)
@@ -91,6 +90,20 @@ final class ChatReplyQuoteView: UIControl {
     }
 
     /// The colours of the bubble the quote stands in.
+    /// KHANDAQ (task 16): a quote in a message is at the message size (uses quote-name, quote-text), at the text size
+    /// of the traits it is shown in.
+    private func showFonts() {
+        nameLabel.font = KQTypeScale.font(.quoteName, traits: traitCollection)
+        previewLabel.font = KQTypeScale.font(.quoteText, traits: traitCollection)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            showFonts()
+        }
+    }
+
     func show(on fill: AirBubbleFill) {
         self.fill = fill
         applyColors()

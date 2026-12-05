@@ -4150,6 +4150,96 @@
         <translation>Окна Khandaq не попадают на снимки и записи экрана, которые делает большинство программ на этом компьютере.</translation>
     </message>
     <message>
+        <source>Enter your PIN</source>
+        <comment>Lock screen: the prompt of a PIN</comment>
+        <translation>Введите PIN-код</translation>
+    </message>
+    <message>
+        <source>Enter your password</source>
+        <comment>Lock screen: the prompt of a password</comment>
+        <translation>Введите пароль</translation>
+    </message>
+    <message>
+        <source>Wrong PIN. Try again.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>Неверный PIN-код. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Try again.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Неверный пароль. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Too many tries. Try again in %1.</source>
+        <comment>Lock screen: a wait; %1 is minutes and seconds, such as 4:59</comment>
+        <translation>Слишком много попыток. Повторите через %1.</translation>
+    </message>
+    <message>
+        <source>Tries left before everything on this device is erased: %1.</source>
+        <comment>Lock screen: from the seventh wrong try when erasing is on; %1 is a number</comment>
+        <translation>Попыток до стирания всего на этом устройстве: %1.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 entered</source>
+        <comment>Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers</comment>
+        <translation>Введено %1 из %2</translation>
+    </message>
+    <message>
+        <source>Delete the last digit</source>
+        <comment>Lock screen: the key that deletes a digit, for a screen reader</comment>
+        <translation>Удалить последнюю цифру</translation>
+    </message>
+    <message>
+        <source>Forgot PIN?</source>
+        <comment>Lock screen: quiet button</comment>
+        <translation>Забыли PIN-код?</translation>
+    </message>
+    <message>
+        <source>Forgot password?</source>
+        <comment>Lock screen: quiet button, when the lock takes a password</comment>
+        <translation>Забыли пароль?</translation>
+    </message>
+    <message>
+        <source>Open without the PIN</source>
+        <comment>Lock screen: Forgot PIN, title</comment>
+        <translation>Открыть без PIN-кода</translation>
+    </message>
+    <message>
+        <source>Open with your recovery key, or with your profile&apos;s password where it has one. Then choose a new PIN.</source>
+        <comment>Lock screen: Forgot PIN, the words</comment>
+        <translation>Откройте ключом восстановления или паролем профиля, если он есть. Потом выберите новый PIN-код.</translation>
+    </message>
+    <message>
+        <source>Use a recovery key</source>
+        <comment>Lock screen: Forgot PIN, the verb</comment>
+        <translation>Ключ восстановления</translation>
+    </message>
+    <message>
+        <source>Use the profile password</source>
+        <comment>Lock screen: Forgot PIN, a choice shown when the profile has a password</comment>
+        <translation>Пароль профиля</translation>
+    </message>
+    <message>
+        <source>The 28 characters of the recovery key</source>
+        <comment>Lock screen: the field of a recovery key</comment>
+        <translation>28 символов ключа восстановления</translation>
+    </message>
+    <message>
+        <source>This is not a recovery key. Check its 28 characters.</source>
+        <comment>Lock screen: text that is no recovery key</comment>
+        <translation>Это не ключ восстановления. Проверьте 28 символов.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>Lock screen: the verb of the recovery key and the profile password</comment>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>This key opens nothing here.</source>
+        <comment>Lock screen: a recovery key that is well formed and opens no space</comment>
+        <translation>Этот ключ ничего здесь не открывает.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Стереть уже сохранённую историю?</translation>

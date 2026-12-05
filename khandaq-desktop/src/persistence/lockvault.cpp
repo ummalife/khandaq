@@ -183,6 +183,11 @@ SecretKey SecretKey::fromBytes(const QByteArray& source)
 
 // ---- input ----
 
+char digitOf(char16_t code)
+{
+    return asciiDigit(code);
+}
+
 bool normalizePin(const QString& typed, int length, QByteArray& pin)
 {
     if (length != 4 && length != 6) {

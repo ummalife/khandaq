@@ -1204,3 +1204,11 @@ release. Nothing is listed as tested without a run.
   segment; Font per script (Latin and Cyrillic, Arabic) with TalkBack's full names, message text in each choice in an
   English and an Arabic interface, on a maker's build (Samsung) as well as AOSP, and on Android 8 or 9, where spans
   stand in for the cascade.
+- Task 18, D2 on the desktop, its second part (the lock screen, not yet over the app's window): test_airlockscreen on
+  a vault made with a light Argon2id (the right PIN opens and sets the count back to 0, a wrong one says the same
+  words and clears, no answer before 600 ms, the fifth wrong PIN starts a wait that takes no keys and refuses even
+  the right PIN unread, the digits of every block, Backspace, Escape and the keypad, the keypad's order from right to
+  left, what a screen reader hears, a recovery key and the profile's password from Forgot PIN, a wrong password
+  counted, a password with Enter); mutants of the screen and of its session, each killed; the whole desktop suite on a
+  Mac and a strict Windows build. Not used by hand: nothing shows the lock screen yet (the window comes next, the
+  settings with D3); its look in light and dark, the shake and a screen reader were not seen.

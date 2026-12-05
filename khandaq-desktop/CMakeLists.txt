@@ -547,6 +547,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/iupdatesettings.h
   src/persistence/ismileysettings.cpp
   src/persistence/ismileysettings.h
+  src/persistence/locksession.cpp
+  src/persistence/locksession.h
   src/persistence/lockstore.cpp
   src/persistence/lockstore.h
   src/persistence/locktries.cpp
@@ -655,6 +657,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airnewcontact.h
   src/widget/air/airnewgroup.cpp
   src/widget/air/airnewgroup.h
+  src/widget/air/airlockscreen.cpp
+  src/widget/air/airlockscreen.h
   src/widget/air/airoverlay.cpp
   src/widget/air/airoverlay.h
   src/widget/air/airownname.cpp

@@ -104,6 +104,9 @@ private:
 
 // ---- input (5.2) ----
 
+/** The ASCII digit a key stands for in a PIN (ASCII, Arabic-Indic, Extended Arabic-Indic or fullwidth), or 0. */
+char digitOf(char16_t code);
+
 /** A PIN as the vault reads it: exactly length ASCII digits (Arabic-Indic, Extended Arabic-Indic
  * and fullwidth digits read as theirs); false for anything else. length is 4 or 6. */
 bool normalizePin(const QString& typed, int length, QByteArray& pin);

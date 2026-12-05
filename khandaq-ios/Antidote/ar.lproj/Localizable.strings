@@ -878,6 +878,15 @@
 "settings_theme_system" = "حسب النظام";
 "settings_theme_light" = "فاتح";
 "settings_theme_dark" = "داكن";
+/* KHANDAQ (task 16, stage 2b): Settings > Appearance: the mode, the theme cards, black, the preview and Restore. */
+"settings_mode" = "الوضع";
+"settings_theme_card" = "السمة: %@";
+"settings_black" = "خلفية سوداء في السمة الداكنة";
+"settings_theme_apply" = "تطبيق";
+"settings_restore_appearance" = "استعادة المظهر الافتراضي";
+"settings_restore_appearance_question" = "استعادة المظهر الافتراضي؟";
+"settings_restore_appearance_message" = "ستعود السمة وألوانك وخلفيات المحادثات وإعدادات النص إلى مظهر Khandaq الأول.";
+"settings_restore_appearance_verb" = "استعادة";
 "settings_choice_current" = "الحالي: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

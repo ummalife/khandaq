@@ -533,9 +533,16 @@ def swift_list(values):
     return "[" + ", ".join(swift_string(value) for value in values) + "]"
 
 
-def ios_palette_lines(tokens):
+def swift_text(value):
+    """A Swift string literal that keeps the letters of any script as they are."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+def ios_palette_lines(tokens, legacy_roles):
     """KQColorRole and KQPalette (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): every colour role of
-    every authored theme on each side, derived by tools/appearance/derive.py, and the palette in force."""
+    every authored theme on each side, derived by tools/appearance/derive.py, and the palette in force; the names of
+    the themes in the languages of the app (themes.<id>.names) and the colour role of each role of the screens before
+    Air (ios-theme-roles.json), so those follow the theme in force too."""
     derive, model = appearance_model(tokens)
     roles = list(model.base["light"])
     themes = model.theme_ids()
@@ -583,6 +590,20 @@ def ios_palette_lines(tokens):
         "        dark = KQPalette.table(theme: known, side: black ? \"black\" : \"dark\") ?? KQPalette.airDark",
         "    }",
         "",
+        "    private init(theme: String, black: Bool, light: [UInt32], dark: [UInt32]) {",
+        "        self.theme = theme",
+        "        self.black = black",
+        "        self.light = light",
+        "        self.dark = dark",
+        "    }",
+        "",
+        "    /// This palette with one of its sides on both: what a picture of that side draws, whatever the traits it is",
+        "    /// drawn in (a theme card, drawn outside any window).",
+        "    func onlySide(dark isDark: Bool) -> KQPalette {",
+        "        let side = isDark ? dark : light",
+        "        return KQPalette(theme: theme, black: black, light: side, dark: side)",
+        "    }",
+        "",
         "    /// A role on the dark side or the light one, as #RRGGBBAA.",
         "    func value(_ role: KQColorRole, dark isDark: Bool) -> UInt32 {",
         "        return (isDark ? dark : light)[role.rawValue]",
@@ -601,6 +622,36 @@ def ios_palette_lines(tokens):
             out.append(f'            case ("{theme_id}", "{variant}"): return {name}')
             tables.append((name, theme_id, variant, palette))
     out += ["            default: return nil", "        }", "    }"]
+    languages = ["en", "ru", "ar", "zh"]
+    out += [
+        "",
+        "    /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names).",
+        "    static let names: [String: [String: String]] = [",
+    ]
+    for theme_id in themes:
+        names = tokens["themes"][theme_id]["names"]
+        missing = [language for language in languages if not names.get(language)]
+        if missing:
+            raise TokenError(f"themes.{theme_id}.names: no name in {', '.join(missing)}")
+        pairs = ", ".join(f"{swift_string(language)}: {swift_text(names[language])}" for language in languages)
+        out.append(f"        {swift_string(theme_id)}: [{pairs}],")
+    out += [
+        "    ]",
+        "",
+        "    /// A theme's name in a language of the app; in English in another language, the id for a theme not known.",
+        "    static func name(_ theme: String, language: String) -> String {",
+        "        guard let names = KQPalette.names[theme] else {",
+        "            return theme",
+        "        }",
+        "        return names[language] ?? names[\"en\"] ?? theme",
+        "    }",
+        "",
+        "    /// The colour role each role of the screens before Air (Theme.ColorType, by its raw value) takes from the",
+        "    /// palette (design/system/ios-theme-roles.json).",
+        "    static let legacyRoles: [(role: String, color: KQColorRole)] = [",
+    ]
+    out += [f"        ({swift_string(role)}, .{swift_name(token)})," for role, token in legacy_roles]
+    out.append("    ]")
     for name, theme_id, variant, palette in tables:
         out += ["", f"    /// {theme_id}, {variant}.", f"    private static let {name}: [UInt32] = ["]
         out += [f"        {ios_hex(palette[role])}, // {role}" for role in roles]
@@ -609,7 +660,7 @@ def ios_palette_lines(tokens):
     return out
 
 
-def ios_swift(tokens, faces):
+def ios_swift(tokens, faces, legacy_roles):
     colors = tokens["color"]
     cascade = tokens["cascade"]
     motion = tokens["motion"]
@@ -655,7 +706,7 @@ def ios_swift(tokens, faces):
         "}",
         "",
     ]
-    out += ios_palette_lines(tokens)
+    out += ios_palette_lines(tokens, legacy_roles)
     out += [
         "enum KQSpace {",
     ]
@@ -1623,7 +1674,7 @@ def outputs(tokens):
         ARTIFACT_PAGE: artifact_page(),
         IOS_DIR / "default-theme.yaml": ios_yaml(tokens, roles, "light"),
         IOS_DIR / "dark-theme.yaml": ios_yaml(tokens, roles, "dark"),
-        IOS_DIR / "DesignTokens.swift": ios_swift(tokens, faces),
+        IOS_DIR / "DesignTokens.swift": ios_swift(tokens, faces, roles),
         DESIGN_MD: design_md(tokens, faces, optional),
     }
     for _, source in faces.values():

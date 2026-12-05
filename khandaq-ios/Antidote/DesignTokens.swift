@@ -313,6 +313,20 @@ struct KQPalette: Equatable {
         dark = KQPalette.table(theme: known, side: black ? "black" : "dark") ?? KQPalette.airDark
     }
 
+    private init(theme: String, black: Bool, light: [UInt32], dark: [UInt32]) {
+        self.theme = theme
+        self.black = black
+        self.light = light
+        self.dark = dark
+    }
+
+    /// This palette with one of its sides on both: what a picture of that side draws, whatever the traits it is
+    /// drawn in (a theme card, drawn outside any window).
+    func onlySide(dark isDark: Bool) -> KQPalette {
+        let side = isDark ? dark : light
+        return KQPalette(theme: theme, black: black, light: side, dark: side)
+    }
+
     /// A role on the dark side or the light one, as #RRGGBBAA.
     func value(_ role: KQColorRole, dark isDark: Bool) -> UInt32 {
         return (isDark ? dark : light)[role.rawValue]
@@ -343,6 +357,89 @@ struct KQPalette: Equatable {
             default: return nil
         }
     }
+
+    /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names).
+    static let names: [String: [String: String]] = [
+        "air": ["en": "Air", "ru": "Воздух", "ar": "هواء", "zh": "空气"],
+        "sand": ["en": "Sand", "ru": "Песок", "ar": "رمل", "zh": "沙"],
+        "emerald": ["en": "Emerald", "ru": "Изумруд", "ar": "زمرد", "zh": "祖母绿"],
+        "ink": ["en": "Ink", "ru": "Чернила", "ar": "حبر", "zh": "墨"],
+        "rose": ["en": "Rose", "ru": "Роза", "ar": "وردي", "zh": "玫瑰"],
+        "contrast": ["en": "High contrast", "ru": "Контрастная", "ar": "تباين عالٍ", "zh": "高对比度"],
+    ]
+
+    /// A theme's name in a language of the app; in English in another language, the id for a theme not known.
+    static func name(_ theme: String, language: String) -> String {
+        guard let names = KQPalette.names[theme] else {
+            return theme
+        }
+        return names[language] ?? names["en"] ?? theme
+    }
+
+    /// The colour role each role of the screens before Air (Theme.ColorType, by its raw value) takes from the
+    /// palette (design/system/ios-theme-roles.json).
+    static let legacyRoles: [(role: String, color: KQColorRole)] = [
+        ("login-background", .surface),
+        ("login-gradient", .surface),
+        ("login-tox-logo", .ink),
+        ("login-button-text", .onInk),
+        ("login-button-background", .ink),
+        ("login-description-label", .ink2),
+        ("login-form-background", .surface),
+        ("login-form-text", .ink),
+        ("login-link-color", .ink),
+        ("translucent-background", .scrim),
+        ("normal-background", .surface),
+        ("normal-text", .ink),
+        ("link-text", .ink),
+        ("connecting-background", .sunken),
+        ("connecting-text", .ink2),
+        ("separators-and-borders", .line),
+        ("offline-status", .ink3),
+        ("online-status", .live),
+        ("away-status", .live),
+        ("busy-status", .live),
+        ("status-background", .surface),
+        ("friend-cell-status", .ink3),
+        ("destructive-text", .danger),
+        ("chat-list-cell-message", .ink2),
+        ("chat-list-cell-unread-background", .surface),
+        ("chat-input-background", .sunken),
+        ("chat-background", .surface),
+        ("chat-incoming-bubble", .sunken),
+        ("chat-outgoing-bubble", .selected),
+        ("chat-outgoing-unread-bubble", .selected),
+        ("chat-outgoing-sentpush-bubble", .selected),
+        ("chat-information-text", .ink3),
+        ("tab-badge-background", .ink),
+        ("tab-badge-text", .onInk),
+        ("tab-item-active", .ink),
+        ("tab-item-inactive", .ink3),
+        ("tab-selection", .sunken),
+        ("tab-bar-capsule", .raised),
+        ("notification-background", .mediaShade),
+        ("notification-text", .fixedWhite),
+        ("settings-background", .bg),
+        ("call-text-color", .fixedWhite),
+        ("call-decline-button-background", .dangerFill),
+        ("call-answer-button-background", .liveFill),
+        ("call-control-selected-background", .fixedWhite),
+        ("call-control-background", .mediaControl),
+        ("call-button-icon-color", .fixedWhite),
+        ("call-button-selected-icon-color", .fixedBlack),
+        ("call-video-preview-background", .fixedBlack),
+        ("rounded-button-text", .onInk),
+        ("rounded-positive-button-background", .ink),
+        ("rounded-negative-button-background", .ink2),
+        ("empty-screen-placeholder-text", .ink3),
+        ("file-image-background-active", .mediaShade),
+        ("file-image-cancelled-text", .fixedWhite),
+        ("file-image-accept-button-tint", .fixedWhite),
+        ("file-image-cancel-button-tint", .ink),
+        ("lock-gradient-top", .lockTop),
+        ("lock-gradient-bottom", .lockBottom),
+        ("chat-list-cell-arrow-unread-background", .ink),
+    ]
 
     /// air, light.
     private static let airLight: [UInt32] = [

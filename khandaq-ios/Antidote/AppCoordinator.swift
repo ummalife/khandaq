@@ -22,6 +22,8 @@ class AppCoordinator {
     /// The palette the interface was last built with, so a change of choice that keeps the same
     /// palette (dark to "as the system" on a dark phone) only restyles the window.
     fileprivate var appliedDarkMode: Bool
+    /// KHANDAQ (task 16, stage 2b): and the palette (a theme, a preview, black), so another theme is made again too.
+    fileprivate var appliedPalette = KQPalette.current
     fileprivate let systemAppearanceWatcher = ThemeSystemAppearanceWatcher(frame: .zero)
 
     init(window: UIWindow) {
@@ -76,6 +78,14 @@ class AppCoordinator {
             self,
             selector: #selector(handleWillEnterForeground),
             name: NSNotification.Name.UIApplicationWillEnterForeground,
+            object: nil
+        )
+        // KHANDAQ (task 16, stage 2b): the app going to the background puts the theme in force back over a preview
+        // (design/DESIGN.md, "Themes on the clients"); the notification of the change makes the app again in it.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleDidEnterBackground),
+            name: NSNotification.Name.UIApplicationDidEnterBackground,
             object: nil
         )
 
@@ -143,6 +153,10 @@ class AppCoordinator {
         }
     }
 
+    @objc func handleDidEnterBackground() {
+        ThemeAppearance.cancelPreview()
+    }
+
     @objc func handleWillEnterForeground() {
         guard ThemeAppearance.preference == .system else {
             return
@@ -153,7 +167,11 @@ class AppCoordinator {
     /// Rebuilds the interface only when the palette really changes. Otherwise the window style is
     /// all that differs, and rebuilding the session for it would flash the whole screen for nothing.
     func reloadAppearanceIfPaletteChanged() {
-        guard ThemeAppearance.isDarkMode != appliedDarkMode else {
+        let dark = ThemeAppearance.isDarkMode
+        // Black on the light side draws nothing new: only the side on the screen counts.
+        let paletteChanged = (dark ? KQPalette.current.dark : KQPalette.current.light)
+            != (dark ? appliedPalette.dark : appliedPalette.light)
+        guard dark != appliedDarkMode || paletteChanged else {
             ThemeChrome.applyWindowStyle(window, theme: theme)
             return
         }
@@ -173,6 +191,7 @@ class AppCoordinator {
         let newTheme = ThemeAppearance.resolvedTheme()
         theme = newTheme
         appliedDarkMode = ThemeAppearance.isDarkMode
+        appliedPalette = KQPalette.current
         window.backgroundColor = newTheme.colorForType(.NormalBackground)
         return newTheme
     }

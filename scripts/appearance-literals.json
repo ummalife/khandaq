@@ -15,8 +15,8 @@
     "radius in code": 6
   },
   "ios": {
-    "UIColor from numbers": 56,
-    "named UIKit colour": 94,
+    "UIColor from numbers": 42,
+    "named UIKit colour": 91,
     "system semantic colour": 20,
     "legacy theme role": 200,
     "font of a fixed size": 9,

@@ -891,6 +891,15 @@
 "settings_theme_system" = "Как в системе";
 "settings_theme_light" = "Светлая";
 "settings_theme_dark" = "Тёмная";
+/* KHANDAQ (task 16, stage 2b): Settings > Appearance: the mode, the theme cards, black, the preview and Restore. */
+"settings_mode" = "Режим";
+"settings_theme_card" = "Тема: %@";
+"settings_black" = "Чёрный фон в тёмной теме";
+"settings_theme_apply" = "Применить";
+"settings_restore_appearance" = "Сбросить оформление";
+"settings_restore_appearance_question" = "Сбросить оформление?";
+"settings_restore_appearance_message" = "Тема, ваши цвета, фоны чатов и настройки текста станут такими, как в самом начале.";
+"settings_restore_appearance_verb" = "Сбросить";
 "settings_choice_current" = "Сейчас: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

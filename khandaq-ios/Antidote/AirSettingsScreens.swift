@@ -12,16 +12,27 @@ import UserNotifications
 // behind the build flag. Settings > Privacy > Blocked lists the keys this device blocked,
 // each with "Unblock" (design/DESIGN.md, "Screen decisions", block contract).
 
-/// Settings > Appearance: the theme as a segment, as in the system by default. A new theme rebuilds the interface
+/// Settings > Appearance: the mode as a segment, as in the system by default. A new mode rebuilds the interface
 /// under a cross-fade of the whole window and comes back to this screen (ActiveSessionCoordinator). KHANDAQ (task 19C,
 /// SET-08): Group system messages moved to Chats; SET-06: the language is a row of Settings itself, on every client.
+/// KHANDAQ (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): Mode, then Theme, the six cards and Black
+/// background in the dark theme under them, the text settings, and Restore default appearance at the bottom. A tap on
+/// a card previews its theme on the whole app with a bar of Cancel and Apply; nothing is written until Apply.
 final class AirAppearanceController: AirScrollController {
     private let typeSettings = AirTypeSettings()
+    /// The mode: Match system, Light, Dark (named Mode since the themes came).
     private(set) lazy var themeControl: AirSegmentedControl = AirSegmentedControl(
-        label: String(localized: "settings_theme"),
+        label: String(localized: "settings_mode"),
         titles: ThemePreference.allCases.map { $0.localizedName },
         identifiers: ThemePreference.allCases.map { "settings.theme.\($0.rawValue)" },
         selectedIndex: ThemePreference.allCases.firstIndex(of: ThemeAppearance.preference) ?? 0)
+    let themeCards = AirThemeCardRow()
+    private(set) lazy var blackRow = AirSettingRow.toggle(
+        title: String(localized: "settings_black"), isOn: ThemeAppearance.black, identifier: "settings.black") { on in
+            ThemeAppearance.chooseBlack(on)
+        }
+    let restoreRow = AirSettingRow(title: String(localized: "settings_restore_appearance"), opens: false, danger: true)
+    let previewBar = AirThemePreviewBar()
 
     init() {
         super.init(nibName: nil, bundle: nil)
@@ -35,14 +46,33 @@ final class AirAppearanceController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_appearance")
         view.accessibilityIdentifier = "settings.appearance.screen"
+        // Nothing here is typed: the bottom of the scroll is the preview bar's.
+        adjustsForKeyboard = false
 
         themeControl.accessibilityIdentifier = "settings.theme"
         themeControl.addTarget(self, action: #selector(themeChanged), for: .valueChanged)
-        addSection(String(localized: "settings_theme"), views: [themeControl])
+        addSection(String(localized: "settings_mode"), views: [themeControl])
+        themeCards.onChoose = { theme in
+            ThemeAppearance.preview(theme)
+        }
+        addSection(String(localized: "settings_theme"), views: [themeCards], rows: [blackRow])
         // KHANDAQ (task 16, stage 4): the text settings over their preview.
         for section in typeSettings.sections {
             addSection(section.title, views: section.views)
         }
+        restoreRow.accessibilityIdentifier = "settings.restore-appearance"
+        restoreRow.addTarget(self, action: #selector(restoreChosen), for: .touchUpInside)
+        addSection(nil, rows: [restoreRow])
+
+        view.addSubview(previewBar)
+        previewBar.snp.makeConstraints {
+            $0.leading.trailing.bottom.equalToSuperview()
+        }
+        previewBar.cancelButton.addTarget(self, action: #selector(previewCancelled), for: .touchUpInside)
+        previewBar.applyButton.addTarget(self, action: #selector(previewApplied), for: .touchUpInside)
+        NotificationCenter.default.addObserver(self, selector: #selector(appearanceChanged),
+                                               name: ThemeAppearance.didChangeNotification, object: nil)
+        showThemes()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -50,12 +80,74 @@ final class AirAppearanceController: AirScrollController {
         // Following the system, the stored choice stays the same while the phone changes; a choice
         // made elsewhere (the QA command) shows here too.
         themeControl.select(ThemePreference.allCases.firstIndex(of: ThemeAppearance.preference) ?? 0)
+        showThemes()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        themeCards.reveal(ThemeAppearance.shownTheme)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // Back, or another tab: leaving the screen cancels a preview. The screen made again under a new theme goes
+        // without either, and keeps it.
+        let otherTab = navigationController.map { navigation in
+            navigation.tabBarController.map { $0.selectedViewController !== navigation } ?? false
+        } ?? false
+        if isMovingFromParentViewController || otherTab {
+            ThemeAppearance.cancelPreview()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // The last row stays above the bar.
+        let room = previewBar.isHidden ? 0 : previewBar.bounds.height - view.safeAreaInsets.bottom
+        if scroll.contentInset.bottom != max(0, room) {
+            scroll.contentInset.bottom = max(0, room)
+            scroll.scrollIndicatorInsets.bottom = max(0, room)
+        }
+    }
+
+    /// The cards with the ring on the theme on the screen and the bar of a preview, as they stand.
+    func showThemes() {
+        themeCards.showMarks()
+        previewBar.isHidden = ThemeAppearance.previewTheme == nil
+        view.setNeedsLayout()
+    }
+
+    @objc private func appearanceChanged() {
+        guard isViewLoaded else {
+            return
+        }
+        showThemes()
     }
 
     @objc private func themeChanged() {
         let choice = ThemePreference.allCases[themeControl.selectedIndex]
         // A different palette rebuilds the interface at once; the same palette only restyles the window.
         ThemeAppearance.preference = choice
+    }
+
+    @objc private func previewCancelled() {
+        ThemeAppearance.cancelPreview()
+    }
+
+    @objc private func previewApplied() {
+        ThemeAppearance.applyPreview()
+    }
+
+    /// Restore default appearance asks first (design/DESIGN.md, "Restore, in detail").
+    @objc private func restoreChosen() {
+        let sheet = AirConfirm.sheet(title: String(localized: "settings_restore_appearance_question"),
+                                     message: String(localized: "settings_restore_appearance_message"),
+                                     verb: String(localized: "settings_restore_appearance_verb"),
+                                     style: .destructive,
+                                     source: restoreRow) {
+            ThemeAppearance.restore()
+        }
+        present(sheet, animated: true, completion: nil)
     }
 }
 

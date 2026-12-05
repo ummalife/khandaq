@@ -126,6 +126,10 @@ class BubbleView: UIView {
     /// The author in the first bubble of another member's run in a group.
     let authorLabel = AirAuthorLabel()
     let replyQuoteView = ChatReplyQuoteView()
+    /// KHANDAQ (task 16, stage 2b): the text at the default settings (M, Normal spacing) and the default text size of
+    /// the system, whatever the person's and the phone's: a bubble of a theme card is of a fixed size
+    /// (design/DESIGN.md, "The card, measured").
+    var drawsAtDefaultText = false
     /// "Forwarded from" and the name, on a line of their own.
     let forwardedLabel = UILabel()
     // KHANDAQ (#192, 0.2.61): the reactions under the text, as chips (AirReactionChipsView).
@@ -262,12 +266,13 @@ class BubbleView: UIView {
             shown = NSMutableAttributedString(string: text)
         }
         // KHANDAQ (task 16, stage 4): message text at the person's size, weight and line spacing (KQTypeScale).
-        let settings = ThemeAppearance.text
+        let settings = drawsAtDefaultText ? AppearanceText() : ThemeAppearance.text
+        let textTraits = drawsAtDefaultText ? UITraitCollection(preferredContentSizeCategory: .large) : traitCollection
         var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: fill.ink]
         if largeEmoji {
             attributes[.font] = BubbleView.emojiFont()
         } else {
-            attributes[.font] = KQTypeScale.messageFont(settings, traits: traitCollection)
+            attributes[.font] = KQTypeScale.messageFont(settings, traits: textTraits)
             if settings.spacing != .normal {
                 let paragraph = NSMutableParagraphStyle()
                 paragraph.lineHeightMultiple = KQTypeScale.lineMultiple(settings.spacing)
@@ -276,7 +281,7 @@ class BubbleView: UIView {
         }
         shown.addAttributes(attributes, range: NSRange(location: 0, length: shown.length))
         if !mentions.isEmpty {
-            let bold = KQTypeScale.messageFont(settings, weight: 600, traits: traitCollection)
+            let bold = KQTypeScale.messageFont(settings, weight: 600, traits: textTraits)
             for mention in mentions where NSMaxRange(mention.range) <= shown.length {
                 shown.addAttributes([.font: bold, BubbleView.mentionKeyAttribute: mention.key], range: mention.range)
             }

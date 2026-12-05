@@ -131,6 +131,58 @@ struct AppearanceDocument {
     /// The colours a person may set in "Your colours" (design/DESIGN.md, "Themes on tokens").
     static let customSeeds = ["accent", "bubble-own", "bubble-other", "ground"]
 
+    /// KHANDAQ (task 16, stage 2b): the theme chosen, `theme` of the document: an authored id or "custom"; anything
+    /// else, or nothing, reads as Air (derive.resolve). Apply writes an authored id, and `custom` stays as it is, so
+    /// "Your colours" finds it again. A value not known here is not written.
+    var themeChoice: String {
+        get {
+            let theme = object["theme"] as? String
+            return theme == "custom" ? "custom" : AppearanceDocument.authored(theme) ?? "air"
+        }
+        set {
+            guard newValue == "custom" || KQPalette.themes.contains(newValue) else {
+                return
+            }
+            if object["theme"] == nil || themeChoice != newValue {
+                object["theme"] = newValue
+            }
+        }
+    }
+
+    /// KHANDAQ (task 16, stage 2b): the black form of the dark side, `black` of the document; only JSON's true is on.
+    var black: Bool {
+        get {
+            return AppearanceDocument.isTrue(object["black"])
+        }
+        set {
+            if object["black"] == nil || black != newValue {
+                object["black"] = newValue
+            }
+        }
+    }
+
+    /// The keys of the document this version reads; Restore keeps every other key at the top as it is.
+    static let knownKeys: Set<String> = ["format", "version", "mode", "theme", "black", "custom", "background", "chats",
+                                         "density", "type"]
+
+    /// What a profile made or imported on this phone starts with: the defaults, with the compact chat list
+    /// (design/DESIGN.md, "density").
+    static func newProfile() -> AppearanceDocument {
+        var made = AppearanceDocument()
+        made.density = .compact
+        return made
+    }
+
+    /// KHANDAQ (task 16, stage 2b): Restore default appearance (design/DESIGN.md, "Restore, in detail"): the document of
+    /// a new profile, with every key at its top that this version does not know, as it was.
+    func restored() -> AppearanceDocument {
+        var made = AppearanceDocument.newProfile()
+        for (key, value) in object where !AppearanceDocument.knownKeys.contains(key) {
+            made.object[key] = value
+        }
+        return made
+    }
+
     /// KHANDAQ (task 16, stage 2b): what the profile's screens are drawn in, with the system light or dark
     /// (design/DESIGN.md, "Themes on the clients"; the reference is derive.resolve, its vectors "documents"). Read as
     /// every stored value: a theme not known reads as Air, black only when it is true, a colour only as #rrggbb.
@@ -225,6 +277,116 @@ enum ThemeAppearance {
     /// The open profile's appearance and how a new choice is saved into it; nil while none is open.
     private static var profile: (document: AppearanceDocument, save: (String) -> Void)?
 
+    /// KHANDAQ (task 16, stage 2b): the theme looked at in Settings > Appearance before Apply, in memory only (nothing
+    /// is written until Apply); nil when there is no preview.
+    private(set) static var previewTheme: String?
+
+    /// The authored theme the open profile draws (the base of the person's colours for "custom"); Air before one
+    /// opens.
+    static var theme: String {
+        return profile?.document.theme(systemDark: false).base ?? "air"
+    }
+
+    /// The theme on the screen: the one previewed, else the theme in force.
+    static var shownTheme: String {
+        return previewTheme ?? theme
+    }
+
+    /// Whether the open profile draws its dark side black.
+    static var black: Bool {
+        return profile?.document.black ?? false
+    }
+
+    /// The palette of the theme on the screen with the profile's black; Air before a profile opens (design/DESIGN.md,
+    /// "Before a profile is open").
+    private static func shownPalette() -> KQPalette {
+        guard profile != nil else {
+            return KQPalette(theme: "air", black: false)
+        }
+        return KQPalette(theme: shownTheme, black: black)
+    }
+
+    /// A tap on a card of Settings > Appearance: the theme drawn on the whole app, written nowhere; the card of the
+    /// theme in force cancels the preview. False when nothing changes. `announce` makes the app again in it
+    /// (AppCoordinator); the tests choose without it.
+    @discardableResult
+    static func preview(_ theme: String, announce: Bool = true) -> Bool {
+        guard profile != nil, KQPalette.themes.contains(theme), theme != shownTheme else {
+            return false
+        }
+        previewTheme = theme == self.theme ? nil : theme
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        }
+        return true
+    }
+
+    /// Cancel, Back, leaving Appearance or the app going to the background: the theme in force again. False when no
+    /// preview was open.
+    @discardableResult
+    static func cancelPreview(announce: Bool = true) -> Bool {
+        guard previewTheme != nil else {
+            return false
+        }
+        previewTheme = nil
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        }
+        return true
+    }
+
+    /// Apply: the theme previewed written into the open profile and in force; the app is drawn in it already.
+    @discardableResult
+    static func applyPreview(announce: Bool = true) -> Bool {
+        guard var open = profile, let chosen = previewTheme else {
+            return false
+        }
+        open.document.themeChoice = chosen
+        profile = open
+        previewTheme = nil
+        open.save(open.document.json)
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        }
+        return true
+    }
+
+    /// Black background in the dark theme: saved into the open profile and in force at once, as the mode is; a
+    /// preview stays open.
+    static func chooseBlack(_ on: Bool, announce: Bool = true) {
+        guard var open = profile, open.document.black != on else {
+            return
+        }
+        open.document.black = on
+        profile = open
+        open.save(open.document.json)
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        }
+    }
+
+    /// Restore default appearance: the open profile's document as a new profile's, with the keys this version does
+    /// not know kept (AppearanceDocument.restored); the preview closed, then the app made again in it.
+    static func restore(announce: Bool = true) {
+        guard var open = profile else {
+            return
+        }
+        previewTheme = nil
+        open.document = open.document.restored()
+        profile = open
+        open.save(open.document.json)
+        mode = UserDefaultsManager().launchThemePreference ?? open.document.mode
+        KQFont.interfaceSize = open.document.text.interfaceSize
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: textDidChangeNotification, object: nil)
+        }
+    }
+
     /// The text settings or the chat list changed: the interface is made again (AppCoordinator).
     static let textDidChangeNotification = Notification.Name("KhandaqAppearanceTextDidChange")
 
@@ -291,6 +453,9 @@ enum ThemeAppearance {
         profile = (document, save)
         mode = UserDefaultsManager().launchThemePreference ?? document.mode
         KQFont.interfaceSize = document.text.interfaceSize
+        // KHANDAQ (task 16, stage 2b): and its theme, before its first screen.
+        previewTheme = nil
+        KQPalette.current = shownPalette()
     }
 
     /// The profile closed: the sign-in follows the system again. Tells nobody, as openProfile.
@@ -298,14 +463,14 @@ enum ThemeAppearance {
         profile = nil
         mode = UserDefaultsManager().launchThemePreference ?? .system
         KQFont.interfaceSize = 1
+        previewTheme = nil
+        KQPalette.current = shownPalette()
     }
 
     /// A profile made or imported on this phone starts with the defaults, not with what an older profile showed,
     /// and with the compact chat list (design/DESIGN.md, "density").
     static func startNewProfile(save: (String) -> Void) {
-        var made = AppearanceDocument()
-        made.density = .compact
-        save(made.json)
+        save(AppearanceDocument.newProfile().json)
     }
 
     /// KHANDAQ (task 16, stage 4): the chat list of the open profile; before a profile opens, Regular.
@@ -366,45 +531,21 @@ enum ThemeAppearance {
         return try loadTheme(dark: isDarkMode)
     }
 
-    /// The dark or the light theme, whichever is in effect.
+    /// The dark or the light side of the palette in force, for the roles of the screens before Air. KHANDAQ (task
+    /// 16, stage 2b): from KQPalette.current, no longer the yaml of Air, so they follow the theme as KQColor does.
     static func loadTheme(dark: Bool) throws -> Theme {
-        let resource = dark ? "dark-theme" : "default-theme"
-        guard let filepath = Bundle.main.path(forResource: resource, ofType: "yaml") else {
-            throw ErrorTheme.cannotParseFile(resource)
-        }
-
-        let yamlString = try String(contentsOfFile: filepath, encoding: .utf8)
-        return try Theme(yamlString: yamlString)
+        return Theme(palette: KQPalette.current, dark: dark)
     }
 
-    /// Loads the active theme, falling back to default-theme if dark-theme fails to parse.
+    /// The roles of the theme in force on the side in effect.
     static func resolvedTheme() -> Theme {
-        if let theme = try? loadTheme() {
-            return theme
-        }
-
-        if isDarkMode,
-           let filepath = Bundle.main.path(forResource: "default-theme", ofType: "yaml"),
-           let yamlString = try? String(contentsOfFile: filepath, encoding: .utf8),
-           let theme = try? Theme(yamlString: yamlString) {
-            return theme
-        }
-
-        if let filepath = Bundle.main.path(forResource: "default-theme", ofType: "yaml"),
-           let yamlString = try? String(contentsOfFile: filepath, encoding: .utf8),
-           let theme = try? Theme(yamlString: yamlString) {
-            return theme
-        }
-
-        return Theme.fallbackTheme(isDarkMode: isDarkMode)
+        return Theme(palette: KQPalette.current, dark: isDarkMode)
     }
 
-    /// KHANDAQ (task 18, I3): the default palette in the phone's own appearance, for the lock (DESIGN-spaces.md 7.1).
+    /// KHANDAQ (task 18, I3): the default palette in the phone's own appearance, for the lock (DESIGN-spaces.md 7.1):
+    /// Air, whatever the profile's theme.
     static func systemTheme() -> Theme {
-        if let theme = try? loadTheme(dark: systemIsDark) {
-            return theme
-        }
-        return Theme.fallbackTheme(isDarkMode: systemIsDark)
+        return Theme(palette: KQPalette(theme: "air", black: false), dark: systemIsDark)
     }
 
     static func applyUserInterfaceStyle(to window: UIWindow?) {
@@ -412,21 +553,22 @@ enum ThemeAppearance {
     }
 
     static var placeholderBackgroundColor: UIColor {
-        return placeholderColor(.NormalBackground) { dark in dark ? UIColor(white: 0.11, alpha: 1) : .white }
+        return placeholderColor(.NormalBackground)
     }
 
     static var placeholderSecondaryTextColor: UIColor {
-        return placeholderColor(.EmptyScreenPlaceholderText) { dark in UIColor(white: dark ? 0.65 : 0.45, alpha: 1) }
+        return placeholderColor(.EmptyScreenPlaceholderText)
     }
 
     /// KHANDAQ (inbox #108): a color of the placeholder shown while the app starts, in the palette of the traits it is
     /// drawn with, as its logo is: the window of a scene that has just connected has the appearance of the phone, or
     /// the style the app forces on it, while UIScreen.main may not have heard of the dark appearance yet, and a light
-    /// plate then stood under the logo for the dark. `fallback` gives the color of the dark palette (true) or the
-    /// light one when the theme has none.
-    private static func placeholderColor(_ type: Theme.ColorType, fallback: (Bool) -> UIColor) -> UIColor {
-        let lightColor = (try? loadTheme(dark: false).colorForType(type)) ?? fallback(false)
-        let darkColor = (try? loadTheme(dark: true).colorForType(type)) ?? fallback(true)
+    /// plate then stood under the logo for the dark.
+    private static func placeholderColor(_ type: Theme.ColorType) -> UIColor {
+        // Before a profile opens: Air (design/DESIGN.md, "Before a profile is open").
+        let air = KQPalette(theme: "air", black: false)
+        let lightColor = Theme(palette: air, dark: false).colorForType(type)
+        let darkColor = Theme(palette: air, dark: true).colorForType(type)
         return UIColor { traits in
             return traits.userInterfaceStyle == .dark ? darkColor : lightColor
         }

@@ -1,0 +1,986 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "airwallpaperpage.h"
+
+#include "src/persistence/settings.h"
+#include "src/widget/air/airstrings.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtextpreview.h"
+#include "src/widget/air/airwidgets.h"
+#include "src/widget/translator.h"
+
+#include <QBoxLayout>
+#include <QEvent>
+#include <QFontMetrics>
+#include <QLabel>
+#include <QLocale>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QResizeEvent>
+#include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QStyle>
+#include <QtMath>
+
+#include <algorithm>
+#include <cmath>
+
+using AirStrings::Text;
+using AirTokens::Color;
+using AirTokens::Side;
+using AirTokens::TextRole;
+namespace Backgrounds = AirTokens::Backgrounds;
+namespace Radius = AirTokens::Radius;
+namespace Size = AirTokens::Size;
+namespace Space = AirTokens::Space;
+namespace Wallpaper = Air::Wallpaper;
+
+namespace {
+
+AirStyle& air()
+{
+    return AirStyle::instance();
+}
+
+/** Round a tile: the ring of the chosen one (2) and the 2 between it and the tile, as round a theme card. */
+constexpr int ringRoom = 4;
+
+const char roleProperty[] = "airRole";
+const char colorProperty[] = "airColor";
+
+const QString noneId = QStringLiteral("none");
+const QString gradientId = QStringLiteral("gradient");
+const QString radialId = QStringLiteral("radial");
+
+QLabel* styledLabel(TextRole role, Color color, QWidget* parent)
+{
+    auto* const made = new QLabel(parent);
+    made->setTextFormat(Qt::PlainText);
+    made->setWordWrap(true);
+    made->setProperty(roleProperty, static_cast<int>(role));
+    made->setProperty(colorProperty, static_cast<int>(color));
+    made->setFont(air().font(role));
+    AirPaint::textColor(made, air().color(color));
+    return made;
+}
+
+/** The tiles in their order: None, Gradient, Radial, then the nine patterns of tokens.json. */
+QStringList tileIds()
+{
+    QStringList ids{noneId, gradientId, radialId};
+    for (int index = 0; index < Backgrounds::patternCount; ++index) {
+        ids.append(QLatin1String(Backgrounds::patternIds[index]));
+    }
+    return ids;
+}
+
+/** The tile of an entry; none for a kind this part offers no tile for (a solid colour, a photo). */
+QString tileIdOf(const Wallpaper::Entry& entry)
+{
+    switch (entry.kind) {
+    case Wallpaper::Kind::None:
+        return noneId;
+    case Wallpaper::Kind::Gradient:
+        return entry.gradient == Wallpaper::Gradient::Radial ? radialId : gradientId;
+    case Wallpaper::Kind::Pattern:
+        return Wallpaper::patternId(entry.pattern);
+    case Wallpaper::Kind::Solid:
+    case Wallpaper::Kind::Photo:
+        break;
+    }
+    return QString();
+}
+
+QString tileName(const QString& id)
+{
+    if (id == noneId) {
+        return AirStrings::text(Text::WallpaperNone);
+    }
+    if (id == gradientId) {
+        return AirStrings::text(Text::WallpaperGradient);
+    }
+    if (id == radialId) {
+        return AirStrings::text(Text::WallpaperRadial);
+    }
+    Wallpaper::Pattern pattern = Wallpaper::Pattern::Khatam;
+    return Wallpaper::patternOf(id, &pattern) ? AirStrings::patternName(pattern) : QString();
+}
+
+QSize tileSize()
+{
+    return QSize(Size::themeCard + 2 * ringRoom,
+                 ringRoom + Size::themeCardHeight + Space::s4 + air().lineHeight(TextRole::Label));
+}
+
+QRect tileRect()
+{
+    return QRect(ringRoom, ringRoom, Size::themeCard, Size::themeCardHeight);
+}
+
+/**
+ * A whole percent in the percent format of the app's language, as the phones write it
+ * (design/DESIGN.md, "Chat backgrounds", the settings of the one chosen): "35%", Russian "35 %",
+ * Arabic its own digits and sign; with signedValue a sign before all but 0, "+4%", "-20%".
+ */
+QString percentText(double value, bool signedValue)
+{
+    const QLocale locale = Translator::locale();
+    const long percent = std::lround(value * 100.0);
+    QString number = locale.toString(static_cast<qlonglong>(std::labs(percent)));
+    if (percent < 0) {
+        number.prepend(locale.negativeSign());
+    } else if (signedValue && percent > 0) {
+        number.prepend(locale.positiveSign());
+    }
+    // Russian keeps a space before the sign, the other languages of the app none; Arabic writes its own sign.
+    const bool spaced = locale.language() == QLocale::Russian;
+    const QString sign =
+        locale.language() == QLocale::Arabic ? QString(QChar(0x066a)) : QStringLiteral("%");
+    return number + (spaced ? QString(QChar(0x00a0)) : QString()) + sign;
+}
+
+/** The bar of Apply and Cancel, on the raised ground, as the bar of a theme previewed. */
+class WallpaperBar : public QWidget
+{
+public:
+    explicit WallpaperBar(QWidget* parent)
+        : QWidget(parent)
+    {
+        AirPaint::followTheme(this);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), air().color(Color::Raised));
+        painter.fillRect(QRect(0, 0, width(), static_cast<int>(AirTokens::Stroke::hairline)),
+                         air().color(Color::Line));
+    }
+};
+
+/**
+ * The tiles wrapped to the width given, from the start of the reading direction: they touch, so the
+ * rings keep them 8 apart across; rows are 8 apart.
+ */
+class TileFlow : public QWidget
+{
+public:
+    explicit TileFlow(QWidget* parent)
+        : QWidget(parent)
+    {
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
+    }
+
+    void add(QWidget* tile)
+    {
+        tiles.append(tile);
+    }
+
+    bool hasHeightForWidth() const override
+    {
+        return true;
+    }
+
+    int heightForWidth(int width) const override
+    {
+        return place(width, false);
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(tileSize().width() * tiles.size(),
+                     place(tileSize().width() * tiles.size(), false));
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return tileSize();
+    }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QWidget::resizeEvent(event);
+        place(width(), true);
+    }
+
+    void changeEvent(QEvent* event) override
+    {
+        if (event->type() == QEvent::LayoutDirectionChange || event->type() == QEvent::FontChange) {
+            place(width(), true);
+        }
+        QWidget::changeEvent(event);
+    }
+
+private:
+    int place(int width_, bool lay) const
+    {
+        const QSize size = tileSize();
+        const int across = std::max(1, width_ / size.width());
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        int rows = 0;
+        for (int index = 0; index < tiles.size(); ++index) {
+            const int column = index % across;
+            const int row = index / across;
+            rows = row + 1;
+            if (lay) {
+                const int x = rtl ? width_ - (column + 1) * size.width() : column * size.width();
+                tiles.at(index)->setGeometry(x, row * (size.height() + Space::s8), size.width(),
+                                             size.height());
+            }
+        }
+        return rows * size.height() + std::max(0, rows - 1) * Space::s8;
+    }
+
+    QVector<QWidget*> tiles;
+};
+
+/**
+ * A slider of the settings of a wallpaper, drawn as Air draws its controls: a track in line-strong, the part up to
+ * the knob in ink, the knob on the surface; it runs with the reading direction. The arrows move it by a step.
+ */
+class WallpaperSlider : public QSlider
+{
+public:
+    explicit WallpaperSlider(QWidget* parent)
+        : QSlider(Qt::Horizontal, parent)
+    {
+        setFocusPolicy(Qt::StrongFocus);
+        setCursor(Qt::PointingHandCursor);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setPageStep(2);
+        AirPaint::followTheme(this);
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(Size::textMeasure / 2, Size::control);
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return QSize(Space::s64, Size::control);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const qreal knob = knobRadius();
+        const qreal middle = height() / 2.0;
+        const qreal start = knob;
+        const qreal end = width() - knob;
+        const qreal at = knobCentre();
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        const qreal track = Size::bar;
+        AirPaint::box(painter,
+                      QRectF(start - track / 2, middle - track / 2, end - start + track, track),
+                      track / 2, air().color(Color::LineStrong), QColor());
+        const QRectF done =
+            rtl ? QRectF(at, middle - track / 2, end + track / 2 - at, track)
+                : QRectF(start - track / 2, middle - track / 2, at - start + track / 2, track);
+        AirPaint::box(painter, done, track / 2, air().color(isEnabled() ? Color::Ink : Color::Ink3),
+                      QColor());
+        const QRectF circle(at - knob, middle - knob, 2 * knob, 2 * knob);
+        AirPaint::box(painter, circle, knob, air().color(Color::Surface),
+                      air().color(Color::LineStrong));
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, circle.adjusted(-3, -3, 3, 3), knob + 3);
+        }
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if (event->button() != Qt::LeftButton) {
+            QSlider::mousePressEvent(event);
+            return;
+        }
+        setSliderDown(true);
+        moveTo(event->pos().x());
+        event->accept();
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        if (isSliderDown()) {
+            moveTo(event->pos().x());
+            event->accept();
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        if (isSliderDown()) {
+            moveTo(event->pos().x());
+            setSliderDown(false);
+            event->accept();
+        }
+    }
+
+private:
+    qreal knobRadius() const
+    {
+        return Size::switchKnob / 2.0;
+    }
+
+    bool upsideDown() const
+    {
+        return (layoutDirection() == Qt::RightToLeft) != invertedAppearance();
+    }
+
+    qreal knobCentre() const
+    {
+        const int span = std::max(1, width() - 2 * static_cast<int>(knobRadius()));
+        return knobRadius()
+               + QStyle::sliderPositionFromValue(minimum(), maximum(), sliderPosition(), span,
+                                                 upsideDown());
+    }
+
+    void moveTo(int x)
+    {
+        const int span = std::max(1, width() - 2 * static_cast<int>(knobRadius()));
+        const int along = std::max(0, std::min(span, x - static_cast<int>(knobRadius())));
+        setSliderPosition(
+            QStyle::sliderValueFromPosition(minimum(), maximum(), along, span, upsideDown()));
+    }
+};
+
+double stepOf(int which)
+{
+    switch (which) {
+    case 0:
+        return Backgrounds::intensitySliderStep;
+    case 1:
+        return Backgrounds::scaleSliderStep;
+    default:
+        break;
+    }
+    return Backgrounds::brightnessSliderStep;
+}
+} // namespace
+
+// ---- AirWallpaperTile ----
+
+AirWallpaperTile::AirWallpaperTile(const QString& id_, QWidget* parent)
+    : QAbstractButton(parent)
+    , tileId{id_}
+{
+    setObjectName(QStringLiteral("wallpaperTile_") + id_);
+    setCheckable(true);
+    setFocusPolicy(Qt::StrongFocus);
+    setCursor(Qt::PointingHandCursor);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    AirPaint::followTheme(this);
+}
+
+QString AirWallpaperTile::id() const
+{
+    return tileId;
+}
+
+void AirWallpaperTile::setLook(const AirWallpaper::Look& look)
+{
+    if (look != shown) {
+        shown = look;
+        drawnStale = true;
+        update();
+    }
+}
+
+const AirWallpaper::Look& AirWallpaperTile::look() const
+{
+    return shown;
+}
+
+void AirWallpaperTile::setMarked(bool marked)
+{
+    if (marked != isChecked()) {
+        setChecked(marked);
+        update();
+    }
+}
+
+bool AirWallpaperTile::isMarked() const
+{
+    return isChecked();
+}
+
+QSize AirWallpaperTile::sizeHint() const
+{
+    return tileSize();
+}
+
+QSize AirWallpaperTile::minimumSizeHint() const
+{
+    return tileSize();
+}
+
+void AirWallpaperTile::nextCheckState() {}
+
+void AirWallpaperTile::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QRect box = tileRect();
+    const qreal ratio = devicePixelRatioF();
+    // Drawn once per look and screen scale, as a conversation draws it: the tile's top left corner
+    // is the first tile's, whatever the direction.
+    if (drawnStale || drawnRatio != ratio) {
+        drawn = QImage(qCeil(box.width() * ratio), qCeil(box.height() * ratio),
+                       QImage::Format_ARGB32_Premultiplied);
+        drawn.setDevicePixelRatio(ratio);
+        drawn.fill(Qt::transparent);
+        QPainter into(&drawn);
+        const QRect area(0, 0, box.width(), box.height());
+        AirWallpaper::paint(into, area, area, shown, ratio);
+        drawnRatio = ratio;
+        drawnStale = false;
+    }
+    QPainterPath round;
+    round.addRoundedRect(QRectF(box), Radius::card, Radius::card);
+    painter.save();
+    painter.setClipPath(round);
+    painter.drawImage(box.topLeft(), drawn);
+    painter.restore();
+    painter.strokePath(round, QPen(air().color(Color::Line), AirTokens::Stroke::hairline));
+    const QRectF ring = QRectF(box).adjusted(-ringRoom, -ringRoom, ringRoom, ringRoom);
+    if (AirPaint::keyboardFocus(this)) {
+        AirPaint::focusRing(painter, ring, Radius::card + ringRoom);
+    } else if (isMarked()) {
+        AirPaint::focusRing(painter, ring, Radius::card + ringRoom, air().color(Color::Ink));
+    }
+    QFont font = air().font(TextRole::Label);
+    if (isMarked()) {
+        font.setWeight(QFont::DemiBold);
+    }
+    painter.setFont(font);
+    painter.setPen(air().color(isMarked() ? Color::Ink : Color::Ink2));
+    const QRect name(box.left(), box.bottom() + 1 + Space::s4, box.width(),
+                     air().lineHeight(TextRole::Label));
+    painter.drawText(name, Qt::AlignHCenter | Qt::AlignVCenter,
+                     QFontMetrics(font).elidedText(text(), Qt::ElideRight, name.width()));
+}
+
+void AirWallpaperTile::changeEvent(QEvent* event)
+{
+    if (event->type() == QEvent::LayoutDirectionChange || event->type() == QEvent::FontChange) {
+        update();
+    }
+    QAbstractButton::changeEvent(event);
+}
+
+// ---- AirWallpaperPage ----
+
+QString AirWallpaperPage::nameOf(const Wallpaper::Entry& entry)
+{
+    if (entry.kind == Wallpaper::Kind::Solid) {
+        return AirStrings::text(Text::WallpaperSolid);
+    }
+    const QString id = tileIdOf(entry);
+    return tileName(id.isEmpty() ? noneId : id);
+}
+
+AirWallpaperPage::AirWallpaperPage(Settings& settings_, QWidget* parent)
+    : QWidget(parent)
+    , settings{settings_}
+{
+    setObjectName(QStringLiteral("settingsPane_wallpaper"));
+    build();
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirWallpaperPage::restyle);
+    restyle();
+    retranslate();
+    open();
+}
+
+AirWallpaperPage::~AirWallpaperPage() = default;
+
+void AirWallpaperPage::build()
+{
+    auto* const outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    scroller = new QScrollArea(this);
+    scroller->setObjectName(QStringLiteral("wallpaperScroller"));
+    scroller->setFrameShape(QFrame::NoFrame);
+    scroller->setWidgetResizable(true);
+    scroller->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroller->setFocusPolicy(Qt::NoFocus);
+    auto* const content = new QWidget(scroller);
+    column = new QVBoxLayout(content);
+    column->setSpacing(Space::s24);
+    scroller->setWidget(content);
+    outer->addWidget(scroller, 1);
+
+    // The rows keep to the measure of text, as the sections of Settings do.
+    auto* const holder = new QWidget(content);
+    holder->setMaximumWidth(Size::textMeasure);
+    auto* const rows = new QVBoxLayout(holder);
+    rows->setContentsMargins(0, 0, 0, 0);
+    rows->setSpacing(Space::s24);
+    auto* const measure = new QHBoxLayout();
+    measure->setContentsMargins(0, 0, 0, 0);
+    measure->addWidget(holder, 1);
+    measure->addStretch(0);
+    column->addLayout(measure);
+    column->addStretch(1);
+
+    back = new AirButton(AirButton::Kind::Plain, holder);
+    back->setObjectName(QStringLiteral("wallpaperBack"));
+    connect(back, &AirButton::clicked, this, &AirWallpaperPage::backRequested);
+    title = styledLabel(TextRole::Heading, Color::Ink, holder);
+    auto* const top = new QVBoxLayout();
+    top->setSpacing(Space::s12);
+    top->addWidget(back, 0, Qt::AlignLeading);
+    top->addWidget(title);
+    rows->addLayout(top);
+
+    // The preview over the wallpaper chosen, and under it what the fit moved and the warnings.
+    auto* const shownBox = new QVBoxLayout();
+    shownBox->setSpacing(Space::s12);
+    preview = new AirTextPreview(settings, holder);
+    preview->setObjectName(QStringLiteral("wallpaperPreview"));
+    shownBox->addWidget(preview);
+    notices = new QWidget(holder);
+    notices->setObjectName(QStringLiteral("wallpaperNotices"));
+    noticeRows = new QVBoxLayout(notices);
+    noticeRows->setContentsMargins(0, 0, 0, 0);
+    noticeRows->setSpacing(Space::s8);
+    shownBox->addWidget(notices);
+    rows->addLayout(shownBox);
+
+    auto* const flow = new TileFlow(holder);
+    flow->setObjectName(QStringLiteral("wallpaperTiles"));
+    tileFlow = flow;
+    for (const QString& id : tileIds()) {
+        auto* const made = new AirWallpaperTile(id, flow);
+        flow->add(made);
+        tiles.push_back(made);
+        connect(made, &QAbstractButton::clicked, this, [this, id] { choose(entryOf(id)); });
+    }
+    // Tab goes through the tiles in their order, whatever the direction.
+    for (size_t index = 1; index < tiles.size(); ++index) {
+        setTabOrder(tiles[index - 1], tiles[index]);
+    }
+    rows->addWidget(flow);
+
+    // The settings of the one chosen: a pattern's Intensity, Scale and Brightness, a gradient's Brightness.
+    settingRows = new QWidget(holder);
+    settingRows->setObjectName(QStringLiteral("wallpaperSettings"));
+    auto* const settingBox = new QVBoxLayout(settingRows);
+    settingBox->setContentsMargins(0, 0, 0, 0);
+    settingBox->setSpacing(Space::s16);
+    const struct
+    {
+        const char* name;
+        int least;
+        int most;
+    } ranges[] = {
+        {"wallpaperIntensity",
+         static_cast<int>(std::lround(Backgrounds::intensityMin / Backgrounds::intensitySliderStep)),
+         static_cast<int>(std::lround(Backgrounds::intensityMax / Backgrounds::intensitySliderStep))},
+        {"wallpaperScale",
+         static_cast<int>(std::lround(Backgrounds::scaleMin / Backgrounds::scaleSliderStep)),
+         static_cast<int>(std::lround(Backgrounds::scaleMax / Backgrounds::scaleSliderStep))},
+        {"wallpaperBrightness",
+         static_cast<int>(std::lround(Backgrounds::brightnessMin / Backgrounds::brightnessSliderStep)),
+         static_cast<int>(std::lround(Backgrounds::brightnessMax / Backgrounds::brightnessSliderStep))},
+    };
+    for (int which = 0; which < 3; ++which) {
+        auto* const row = new QWidget(settingRows);
+        auto* const box = new QVBoxLayout(row);
+        box->setContentsMargins(0, 0, 0, 0);
+        box->setSpacing(Space::s4);
+        auto* const line = new QHBoxLayout();
+        line->setSpacing(Space::s12);
+        QLabel* const name = styledLabel(TextRole::Body, Color::Ink, row);
+        QLabel* const value = styledLabel(TextRole::Body, Color::Ink2, row);
+        value->setWordWrap(false);
+        value->setObjectName(QLatin1String(ranges[which].name) + QStringLiteral("Value"));
+        line->addWidget(name, 1);
+        line->addWidget(value, 0);
+        box->addLayout(line);
+        auto* const slider = new WallpaperSlider(row);
+        slider->setObjectName(QLatin1String(ranges[which].name));
+        slider->setRange(ranges[which].least, ranges[which].most);
+        box->addWidget(slider);
+        name->setBuddy(slider);
+        settingBox->addWidget(row);
+        sliderRows.push_back(row);
+        sliderTitles.push_back(name);
+        sliderValues.push_back(value);
+        sliders.push_back(slider);
+        const Slider kind = static_cast<Slider>(which);
+        connect(slider, &QSlider::valueChanged, this,
+                [this, kind, slider] { slid(kind, slider->isSliderDown()); });
+        connect(slider, &QSlider::sliderReleased, this, [this, kind] { slid(kind, false); });
+    }
+    rows->addWidget(settingRows);
+
+    // The bar of part 2 under the scroll, so it covers nothing: Cancel at the start, Apply at the end.
+    bar = new WallpaperBar(this);
+    bar->setObjectName(QStringLiteral("wallpaperBar"));
+    auto* const barLine = new QHBoxLayout(bar);
+    barLine->setContentsMargins(Space::s16, Space::s12, Space::s16, Space::s12);
+    barLine->setSpacing(Space::s8);
+    cancelButton = new AirButton(AirButton::Kind::Plain, bar);
+    cancelButton->setObjectName(QStringLiteral("wallpaperCancel"));
+    applyButton = new AirButton(AirButton::Kind::Ink, bar);
+    applyButton->setObjectName(QStringLiteral("wallpaperApply"));
+    barLine->addWidget(cancelButton);
+    barLine->addStretch(1);
+    barLine->addWidget(applyButton);
+    connect(cancelButton, &AirButton::clicked, this, &AirWallpaperPage::cancel);
+    connect(applyButton, &AirButton::clicked, this, &AirWallpaperPage::apply);
+    outer->addWidget(bar);
+    bar->hide();
+}
+
+void AirWallpaperPage::open()
+{
+    refreshPalettes();
+    opened = settings.getChatWallpaper();
+    cancel();
+}
+
+void AirWallpaperPage::cancel()
+{
+    // What the page opened with, as it is written: nothing is fitted until a choice, and the tiles
+    // carry what it holds.
+    carried = Wallpaper::Carried();
+    carry(opened);
+    person = opened;
+    fitted = Wallpaper::Fit();
+    fitted.drawn = opened;
+    heldBack = true;
+    showState();
+}
+
+void AirWallpaperPage::apply()
+{
+    if (!hasChanges()) {
+        return;
+    }
+    const Wallpaper::Entry written = shown();
+    settings.setChatWallpaper(written);
+    opened = settings.getChatWallpaper();
+    person = opened;
+    fitted = Wallpaper::Fit();
+    fitted.drawn = opened;
+    heldBack = true;
+    showState();
+}
+
+void AirWallpaperPage::setBack()
+{
+    heldBack = true;
+    carry(person);
+    showState();
+}
+
+bool AirWallpaperPage::hasChanges() const
+{
+    return shown() != opened;
+}
+
+Wallpaper::Entry AirWallpaperPage::shown() const
+{
+    return heldBack ? person : fitted.drawn;
+}
+
+Wallpaper::Entry AirWallpaperPage::chosen() const
+{
+    return person;
+}
+
+AirWallpaperTile* AirWallpaperPage::tile(const QString& id) const
+{
+    for (AirWallpaperTile* const made : tiles) {
+        if (made->id() == id) {
+            return made;
+        }
+    }
+    return nullptr;
+}
+
+bool AirWallpaperPage::showsDark() const
+{
+    return air().isDark();
+}
+
+Side AirWallpaperPage::nightSide() const
+{
+    return settings.getBlackBackground() ? Side::Black : Side::Dark;
+}
+
+Air::Derive::Palette AirWallpaperPage::paletteOf(Side side) const
+{
+    // The palette the profile draws on that side: its theme, or the person's colours over their base.
+    const AirTokens::Theme base = AirStyle::themeOf(settings.getAppearanceBase());
+    if (settings.getAppearanceTheme() == QLatin1String("custom")) {
+        const AppearanceDocument::Colours colours = settings.getAppearanceColours();
+        return Air::Derive::customColours(base,
+                                          Air::Derive::coloursOf(side == Side::Light ? colours.light
+                                                                                     : colours.dark),
+                                          side);
+    }
+    Air::Derive::Palette palette = Air::Derive::Palette();
+    for (int index = 0; index < AirTokens::colorCount; ++index) {
+        palette[static_cast<size_t>(index)] =
+            AirTokens::palettes[static_cast<int>(base)][static_cast<int>(side)][index];
+    }
+    return palette;
+}
+
+void AirWallpaperPage::refreshPalettes()
+{
+    night = nightSide();
+    dayPalette = paletteOf(Side::Light);
+    nightPalette = paletteOf(night);
+}
+
+const Air::Derive::Palette& AirWallpaperPage::paletteFor(Side side) const
+{
+    return side == Side::Light ? dayPalette : nightPalette;
+}
+
+Wallpaper::Entry AirWallpaperPage::entryOf(const QString& id) const
+{
+    // The settings carry over between tiles as the sliders show them (derive.tile_entry): the brightness across the
+    // gradients and the patterns, the intensity and the scale across the patterns; the defaults where nothing was set.
+    if (id == gradientId || id == radialId) {
+        return Wallpaper::tileEntry(carried, Wallpaper::Kind::Gradient,
+                                    id == radialId ? Wallpaper::Gradient::Radial
+                                                   : Wallpaper::Gradient::Linear);
+    }
+    Wallpaper::Pattern pattern = Wallpaper::Pattern::Khatam;
+    if (Wallpaper::patternOf(id, &pattern)) {
+        return Wallpaper::tileEntry(carried, Wallpaper::Kind::Pattern, Wallpaper::Gradient::Linear,
+                                    pattern);
+    }
+    return Wallpaper::tileEntry(carried, Wallpaper::Kind::None);
+}
+
+void AirWallpaperPage::carry(const Wallpaper::Entry& entry)
+{
+    carried = Wallpaper::carrySettings(carried, entry);
+}
+
+void AirWallpaperPage::choose(const Wallpaper::Entry& entry)
+{
+    // Both sides at once, the light one and the night one in force: the entry holds one value for both.
+    person = entry;
+    fitted = Wallpaper::fitBoth(dayPalette, nightPalette, night, entry);
+    heldBack = false;
+    carry(shown());
+    showState();
+}
+
+void AirWallpaperPage::slid(Slider which, bool held)
+{
+    const int index = static_cast<int>(which);
+    Wallpaper::Entry next = shown();
+    const double value =
+        Wallpaper::rounded(sliders[static_cast<size_t>(index)]->value() * stepOf(index));
+    switch (which) {
+    case Slider::Intensity:
+        next.intensity = value;
+        break;
+    case Slider::Scale:
+        next.scale = value;
+        break;
+    case Slider::Brightness:
+        next.brightness = value;
+        break;
+    }
+    if (held) {
+        // The preview follows the hand; the fit runs when the slider is let go.
+        person = next;
+        heldBack = true;
+        showState();
+        return;
+    }
+    choose(next);
+}
+
+QString AirWallpaperPage::valueText(Slider which, double value) const
+{
+    return percentText(value, which == Slider::Brightness);
+}
+
+QString AirWallpaperPage::movedText(const Wallpaper::Moved& moved) const
+{
+    const bool intensity = moved.setting == Wallpaper::Setting::Intensity;
+    const QString setting =
+        AirStrings::text(intensity ? Text::WallpaperIntensity : Text::WallpaperBrightness);
+    const QString value = valueText(intensity ? Slider::Intensity : Slider::Brightness, moved.to);
+    const bool byDay = moved.sides.contains(Side::Light);
+    const bool byNight = moved.sides.contains(Side::Dark) || moved.sides.contains(Side::Black);
+    // The side that forced it, when only one did; the black side is said as the dark theme.
+    const Text words = byDay == byNight ? Text::WallpaperMoved
+                       : byDay          ? Text::WallpaperMovedLight
+                                        : Text::WallpaperMovedDark;
+    return AirStrings::text(words).arg(setting, value);
+}
+
+QStringList AirWallpaperPage::noticeLines() const
+{
+    QStringList lines;
+    if (!heldBack) {
+        for (const Wallpaper::Moved& moved : fitted.moved) {
+            lines.append(movedText(moved));
+        }
+    }
+    const bool byDay = blendingSides.contains(Side::Light);
+    const bool byNight = blendingSides.contains(Side::Dark) || blendingSides.contains(Side::Black);
+    if (byDay && byNight) {
+        lines.append(AirStrings::text(Text::ColoursBlends));
+    } else if (byDay) {
+        lines.append(AirStrings::text(Text::WallpaperBlendsLight));
+    } else if (byNight) {
+        lines.append(AirStrings::text(Text::WallpaperBlendsDark));
+    }
+    return lines;
+}
+
+void AirWallpaperPage::showNotices()
+{
+    // The row whose button was pressed goes once its click is over.
+    while (QLayoutItem* const item = noticeRows->takeAt(0)) {
+        if (QWidget* const widget = item->widget()) {
+            widget->hide();
+            widget->setParent(nullptr);
+            widget->deleteLater();
+        }
+        delete item;
+    }
+    const QStringList lines = noticeLines();
+    const int movedCount = heldBack ? 0 : fitted.moved.size();
+    for (int index = 0; index < lines.size(); ++index) {
+        auto* const row = new QWidget(notices);
+        row->setObjectName(QStringLiteral("wallpaperNotice%1").arg(index));
+        auto* const box = new QHBoxLayout(row);
+        box->setContentsMargins(0, 0, 0, 0);
+        box->setSpacing(Space::s12);
+        QLabel* const words = styledLabel(TextRole::Label, Color::Ink, row);
+        words->setText(lines.at(index));
+        words->setAlignment(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+        box->addWidget(words, 1);
+        // One Set back, on the first line of what moved: it puts back every value the person chose.
+        if (index == 0 && movedCount > 0) {
+            auto* const setBackButton = new AirButton(AirButton::Kind::Quiet, row);
+            setBackButton->setObjectName(QStringLiteral("wallpaperSetBack"));
+            setBackButton->setText(AirStrings::text(Text::WallpaperSetBack));
+            connect(setBackButton, &AirButton::clicked, this, &AirWallpaperPage::setBack);
+            box->addWidget(setBackButton);
+        }
+        noticeRows->addWidget(row);
+    }
+    notices->setVisible(!lines.isEmpty());
+}
+
+void AirWallpaperPage::showState()
+{
+    const Wallpaper::Entry now = shown();
+    // Once per choice: the sides the wallpaper shown blends on, the preview's look and the tiles'.
+    blendingSides.clear();
+    for (const Side side : {Side::Light, night}) {
+        if (Wallpaper::blends(paletteFor(side), now, side)) {
+            blendingSides.append(side);
+        }
+    }
+    const Air::Derive::Palette inForce = AirWallpaper::paletteInForce();
+    preview->drawOver(AirWallpaper::lookOf(now, inForce));
+    const QString chosenId = tileIdOf(now);
+    for (AirWallpaperTile* const made : tiles) {
+        const bool marked = made->id() == chosenId;
+        made->setLook(AirWallpaper::lookOf(marked ? now : entryOf(made->id()), inForce));
+        made->setMarked(marked);
+    }
+    const bool pattern = now.kind == Wallpaper::Kind::Pattern;
+    const bool gradient = now.kind == Wallpaper::Kind::Gradient;
+    sliderRows[static_cast<size_t>(Slider::Intensity)]->setVisible(pattern);
+    sliderRows[static_cast<size_t>(Slider::Scale)]->setVisible(pattern);
+    sliderRows[static_cast<size_t>(Slider::Brightness)]->setVisible(pattern || gradient);
+    settingRows->setVisible(pattern || gradient);
+    const double values[] = {now.intensity, now.scale, now.brightness};
+    for (int which = 0; which < 3; ++which) {
+        QSlider* const slider = sliders[static_cast<size_t>(which)];
+        if (!slider->isSliderDown()) {
+            const QSignalBlocker blocker(slider);
+            slider->setValue(static_cast<int>(std::lround(values[which] / stepOf(which))));
+        }
+        sliderValues[static_cast<size_t>(which)]->setText(
+            valueText(static_cast<Slider>(which), values[which]));
+    }
+    showNotices();
+    bar->setVisible(hasChanges());
+}
+
+void AirWallpaperPage::retranslate()
+{
+    back->setText(AirStrings::text(Text::SettingsBack));
+    title->setText(AirStrings::text(Text::SettingsChatWallpaper));
+    for (AirWallpaperTile* const made : tiles) {
+        made->setText(tileName(made->id()));
+        made->setAccessibleName(made->text());
+        made->updateGeometry();
+    }
+    const Text names[] = {Text::WallpaperIntensity, Text::WallpaperScale, Text::WallpaperBrightness};
+    for (int which = 0; which < 3; ++which) {
+        sliderTitles[static_cast<size_t>(which)]->setText(AirStrings::text(names[which]));
+        sliders[static_cast<size_t>(which)]->setAccessibleName(AirStrings::text(names[which]));
+    }
+    cancelButton->setText(AirStrings::text(Text::Cancel));
+    applyButton->setText(AirStrings::text(Text::SettingsApply));
+    showState();
+}
+
+void AirWallpaperPage::setMargins(const QMargins& margins)
+{
+    column->setContentsMargins(margins);
+}
+
+void AirWallpaperPage::restyle()
+{
+    scroller->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; }"));
+    scroller->viewport()->setAutoFillBackground(false);
+    scroller->widget()->setAutoFillBackground(false);
+    for (QLabel* const made : findChildren<QLabel*>()) {
+        const QVariant role = made->property(roleProperty);
+        if (role.isValid()) {
+            made->setFont(air().font(static_cast<TextRole>(role.toInt())));
+            AirPaint::textColor(made,
+                                air().color(static_cast<Color>(made->property(colorProperty).toInt())));
+        }
+    }
+    // A new side or theme: the looks and the warnings again, nothing fitted again.
+    refreshPalettes();
+    if (preview) {
+        showState();
+    }
+    update();
+}

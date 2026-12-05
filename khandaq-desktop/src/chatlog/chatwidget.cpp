@@ -586,11 +586,10 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
 
     connect(&style, &Style::themeReload, this, &ChatWidget::reloadTheme);
     // KHANDAQ (01.12.2026, #102): the log stands on the ground of a conversation (chat-ground, the
-    // ground a theme or Your colours set; task 16), without a wallpaper.
-    connect(&AirStyle::instance(), &AirStyle::changed, this, [this]() {
-        setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::ChatGround));
-        viewport()->update();
-    });
+    // ground a theme or Your colours set; task 16). KHANDAQ (task 16, stage 3): and on the
+    // wallpaper of every chat over it.
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &ChatWidget::followWallpaper);
+    connect(&settings, &Settings::chatWallpaperChanged, this, &ChatWidget::followWallpaper);
 
     // KHANDAQ (29.11.2026, owner): the round button that goes back from the message a quote led
     // to, over the foot of the view (goBack). It stands in the viewport, so a screen reader finds
@@ -1698,7 +1697,7 @@ void ChatWidget::fontChanged(const QFont& font)
 void ChatWidget::reloadTheme()
 {
     setStyleSheet(style.getStylesheet("chatArea/chatArea.css", settings));
-    setBackgroundBrush(AirStyle::instance().color(AirTokens::Color::ChatGround));
+    followWallpaper();
     selectionRectColor = style.getColor(Style::ColorPalette::SelectText);
     selGraphItem->setBrush(QBrush(selectionRectColor));
     selGraphItem->setPen(QPen(selectionRectColor.darker(120)));
@@ -2001,6 +2000,12 @@ void ChatWidget::checkVisibility()
 void ChatWidget::scrollContentsBy(int dx, int dy)
 {
     QGraphicsView::scrollContentsBy(dx, dy);
+    // KHANDAQ (task 16, stage 3): a wallpaper stays where it is, so the view is painted afresh
+    // while one is drawn. The viewport does not fill its background, so Qt paints what scrolls
+    // anew already; this holds should it ever copy what it scrolls.
+    if (!wallpaperLook.plain()) {
+        viewport()->update();
+    }
     // KHANDAQ (29.11.2026, owner): the lines carry the widgets of the viewport along; the round
     // button stays at the foot.
     placeTrailButton();
@@ -2590,6 +2595,61 @@ void ChatWidget::hideEvent(QHideEvent* event)
         removeLines(windowBegin(), windowBegin() + numLinesToRemove);
         startResizeWorker();
     }
+}
+
+void ChatWidget::setWallpaperPlate(QWidget* plate)
+{
+    wallpaperPlate = plate;
+}
+
+const AirWallpaper::Look& ChatWidget::wallpaper() const
+{
+    return wallpaperLook;
+}
+
+void ChatWidget::followWallpaper()
+{
+    // Once per choice and palette, never per draw (design/DESIGN.md, "Performance"). The log draws
+    // the entry as it is written: the fit is the screen's (design/DESIGN.md, "Chat backgrounds").
+    const AirWallpaper::Look look =
+        AirWallpaper::lookOf(settings.getChatWallpaper(), AirWallpaper::paletteInForce());
+    wallpaperLook = look;
+    setBackgroundBrush(QColor::fromRgb(look.ground));
+    viewport()->update();
+    if (QWidget* const plate = wallpaperPlate.data()) {
+        plate->update();
+    }
+}
+
+QRect ChatWidget::wallpaperArea() const
+{
+    QRect area(mapToGlobal(QPoint(0, 0)), size());
+    const QWidget* const plate = wallpaperPlate.data();
+    if (plate && plate->isVisible()) {
+        area.setTop(std::min(area.top(), plate->mapToGlobal(QPoint(0, 0)).y()));
+    }
+    return area;
+}
+
+void ChatWidget::paintWallpaper(QPainter& painter, const QWidget* widget, const QRect& rect) const
+{
+    const QRect area = wallpaperArea().translated(-widget->mapToGlobal(QPoint(0, 0)));
+    AirWallpaper::paint(painter, rect, area, wallpaperLook, widget->devicePixelRatioF());
+}
+
+void ChatWidget::drawBackground(QPainter* painter, const QRectF& rect)
+{
+    if (wallpaperLook.plain()) {
+        QGraphicsView::drawBackground(painter, rect);
+        return;
+    }
+    // Under the lines, in the coordinates of the viewport: it never moves with them, nor mirrors.
+    const QRect exposed =
+        mapFromScene(rect).boundingRect().adjusted(-1, -1, 1, 1) & viewport()->rect();
+    painter->save();
+    painter->resetTransform();
+    paintWallpaper(*painter, viewport(), exposed);
+    painter->restore();
 }
 
 void ChatWidget::drawForeground(QPainter* painter, const QRectF& rect)

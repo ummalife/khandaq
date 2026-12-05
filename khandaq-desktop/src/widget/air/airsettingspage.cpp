@@ -52,6 +52,7 @@
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtextpreview.h"
 #include "src/widget/air/airthemecards.h"
+#include "src/widget/air/airwallpaperpage.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/air/airyou.h"
 #include "src/widget/contentlayout.h"
@@ -1397,6 +1398,31 @@ void AirSettingsPage::buildThemes(Page& page)
     wordings.push_back([this] { coloursPage->retranslate(); });
     connect(coloursPage, &AirColoursPage::backRequested, this, &AirSettingsPage::closeColours);
 
+    // KHANDAQ (task 16, stage 3): Chat wallpaper under Your colours, its value the wallpaper of
+    // every chat (design/DESIGN.md, "Chat backgrounds"); a page of its own.
+    auto* const wallpaper =
+        new ForwardRow([this] { return AirWallpaperPage::nameOf(settings.getChatWallpaper()); },
+                       themes->parentWidget());
+    wallpaper->setObjectName(QStringLiteral("settingsChatWallpaper"));
+    themes->addWidget(wallpaper);
+    wordings.push_back([this, wallpaper] {
+        wallpaper->setText(AirStrings::text(Text::SettingsChatWallpaper));
+        wallpaper->setAccessibleName(wallpaper->text());
+        wallpaper->setAccessibleDescription(AirWallpaperPage::nameOf(settings.getChatWallpaper()));
+        wallpaper->updateGeometry();
+    });
+    readers.push_back([this, wallpaper] {
+        wallpaper->setAccessibleDescription(AirWallpaperPage::nameOf(settings.getChatWallpaper()));
+        wallpaper->updateGeometry();
+        wallpaper->update();
+    });
+    connect(wallpaper, &QAbstractButton::clicked, this, &AirSettingsPage::openWallpaper);
+    wallpaperPage = new AirWallpaperPage(settings, stack);
+    stack->addWidget(wallpaperPage);
+    wordings.push_back([this] { wallpaperPage->retranslate(); });
+    connect(wallpaperPage, &AirWallpaperPage::backRequested, this, &AirSettingsPage::closeWallpaper);
+    connect(&settings, &Settings::chatWallpaperChanged, this, &AirSettingsPage::refresh);
+
     // The bar of a theme previewed, over the bottom of Appearance: Cancel at the start, Apply,
     // the primary button, at the end.
     previewBar = new PreviewBar(page.scroller);
@@ -1507,6 +1533,32 @@ void AirSettingsPage::closeColours()
 AirColoursPage* AirSettingsPage::yourColours() const
 {
     return coloursPage;
+}
+
+void AirSettingsPage::openWallpaper()
+{
+    // The palette in force, not a theme previewed.
+    cancelTheme();
+    wallpaperPage->open();
+    stack->setCurrentWidget(wallpaperPage);
+    if (isVisible()) {
+        slideIn(wallpaperPage, true);
+    }
+}
+
+void AirSettingsPage::closeWallpaper()
+{
+    wallpaperPage->cancel();
+    stack->setCurrentWidget(appearanceScroller);
+    if (isVisible()) {
+        slideIn(appearanceScroller, false);
+    }
+    refresh();
+}
+
+AirWallpaperPage* AirSettingsPage::chatWallpaper() const
+{
+    return wallpaperPage;
 }
 
 void AirSettingsPage::askRestoreAppearance()
@@ -3098,6 +3150,10 @@ void AirSettingsPage::showSection(Section section)
     if (coloursPage && before == coloursPage) {
         coloursPage->cancel();
     }
+    // KHANDAQ (task 16, stage 3): and Chat wallpaper too.
+    if (wallpaperPage && before == wallpaperPage) {
+        wallpaperPage->cancel();
+    }
     if (section != currentSection()) {
         emit soundPreviewStopped();
         // KHANDAQ (task 16, stage 2b, part 2): leaving Appearance cancels a theme previewed.
@@ -3267,6 +3323,9 @@ void AirSettingsPage::restyle()
     if (coloursPage) {
         coloursPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));
     }
+    if (wallpaperPage) {
+        wallpaperPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));
+    }
     arrangeNavigation();
     update();
 }
@@ -3341,6 +3400,10 @@ void AirSettingsPage::hideEvent(QHideEvent* event)
     cancelTheme();
     if (coloursPage) {
         coloursPage->cancel();
+    }
+    // KHANDAQ (task 16, stage 3): Chat wallpaper loses what was chosen and stays, as Your colours.
+    if (wallpaperPage) {
+        wallpaperPage->cancel();
     }
     QWidget::hideEvent(event);
 }

@@ -257,6 +257,8 @@ signals:
      * the person's colours too, while they are drawn.
      */
     void appearancePaletteChanged();
+    /** KHANDAQ (task 16, stage 3): the wallpaper of every chat changed: Apply, Restore, another profile. */
+    void chatWallpaperChanged();
     void stylePreferenceChanged(StyleType type);
     void timestampFormatChanged(const QString& format);
     void dateFormatChanged(const QString& format);
@@ -620,6 +622,15 @@ public:
     /** Apply in Your colours: the theme becomes "custom" with these colours. */
     void applyAppearanceColours(const AppearanceDocument::Colours& colours);
     /**
+     * KHANDAQ (task 16, stage 3): the wallpaper of every chat, `background` of the document, as
+     * read; before a profile opens, none.
+     */
+    Air::Wallpaper::Entry getChatWallpaper() const;
+    /** Apply in Chat wallpaper: `background` with the fields of its kind, the keys not known here kept. */
+    void setChatWallpaper(const Air::Wallpaper::Entry& wallpaper);
+    /** The document as stored, for the tests of what Apply writes. */
+    QByteArray getAppearanceDocument() const;
+    /**
      * Restore default appearance: the document becomes a new profile's, with the keys a newer
      * version wrote kept; the mode follows the system, the chat list is compact. The interface
      * size stays: it is the computer's.
@@ -796,6 +807,8 @@ private:
         /** The person's colours, and whether they are drawn (part 3). */
         bool custom;
         AppearanceDocument::Colours colours;
+        /** The wallpaper of every chat (stage 3). */
+        Air::Wallpaper::Entry wallpaper;
     };
     AppearanceInForce appearanceInForce() const;
     void announceAppearance(const AppearanceInForce& before);

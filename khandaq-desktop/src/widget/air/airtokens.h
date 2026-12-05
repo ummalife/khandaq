@@ -1812,6 +1812,222 @@ constexpr Swatch swatches[swatchCount] = {
 };
 } // namespace Derive
 
+// The chat wallpapers (task 16, stage 3): the constants of tokens.json "backgrounds", the names of the patterns
+// and their geometry from tools/appearance/patterns.json, which Air::Wallpaper and the drawing read.
+namespace Backgrounds {
+constexpr double unit = 48;
+constexpr double stroke = 1.25;
+constexpr double inkAlphaBase = 0.04;
+constexpr double inkAlphaPerIntensity = 0.16;
+constexpr double inkAlphaSoft = 0.5;
+constexpr double defaultIntensity = 0.5;
+constexpr double defaultScale = 1;
+constexpr double defaultBrightness = 0;
+constexpr double defaultDimLight = 0;
+constexpr double defaultDimDark = 0.35;
+constexpr double defaultBlur = 0;
+constexpr double intensityMin = 0;
+constexpr double intensityMax = 1;
+constexpr double scaleMin = 0.75;
+constexpr double scaleMax = 1.5;
+constexpr double brightnessMin = -0.2;
+constexpr double brightnessMax = 0.2;
+constexpr double dimMin = 0;
+constexpr double dimMax = 0.6;
+constexpr double blurMin = 0;
+constexpr double blurMax = 24;
+constexpr double intensityStep = 0.05;
+constexpr double dimStep = 0.05;
+constexpr double brightnessStep = 0.02;
+constexpr double gradientChroma = 0.03;
+constexpr double gradientChromaStep = 0.005;
+constexpr double radialCentreX = 0.5;
+constexpr double radialCentreY = 0;
+constexpr double radialRadius = 0.9;
+constexpr double waveStep = 4;
+constexpr double blobMean = 0.3333;
+constexpr double intensitySliderStep = 0.05;
+constexpr double scaleSliderStep = 0.05;
+constexpr double brightnessSliderStep = 0.02;
+constexpr double dimSliderStep = 0.05;
+constexpr double blurSliderStep = 1;
+
+enum class Pattern : int
+{
+    Khatam,
+    Honeycomb,
+    Zellij,
+    Dots,
+    Lines,
+    Arcs,
+    Aurora,
+    Dunes,
+    Brand,
+};
+constexpr int patternCount = 9;
+constexpr const char* patternIds[patternCount] = {
+    "khatam",
+    "honeycomb",
+    "zellij",
+    "dots",
+    "lines",
+    "arcs",
+    "aurora",
+    "dunes",
+    "brand",
+};
+
+// The names of the patterns in the languages of the themes' names (themeNameLanguages); UTF-8.
+constexpr const char* patternNames[patternCount][themeNameLanguageCount] = {
+    {"Khatam", "Хатам", "خاتم", "八角星"}, // khatam
+    {"Honeycomb", "Соты", "خلية النحل", "蜂巢"}, // honeycomb
+    {"Zellij", "Зеллидж", "زليج", "瓷砖"}, // zellij
+    {"Dots", "Точки", "نقاط", "圆点"}, // dots
+    {"Lines", "Линии", "خطوط", "斜线"}, // lines
+    {"Arcs", "Дуги", "أقواس", "弧线"}, // arcs
+    {"Aurora", "Сияние", "شفق", "极光"}, // aurora
+    {"Dunes", "Дюны", "كثبان", "沙丘"}, // dunes
+    {"Khandaq", "Khandaq", "Khandaq", "Khandaq"}, // brand
+};
+
+/** How a pattern is drawn: a tile that repeats, soft shapes over the view, or layered waves. */
+enum class PatternKind : int
+{
+    Tile,
+    Blobs,
+    Bands,
+};
+/** A line of a tile in tile units: count points (x, y), the first x at points[first]. */
+struct Polyline
+{
+    int first;
+    int count;
+};
+struct Dot
+{
+    double x;
+    double y;
+    double r;
+};
+/** The colour a blob fades from: bubble-own or mark-seen. */
+enum class BlobRole : int
+{
+    Own,
+    Seen,
+};
+/** An ellipse over the view: x and rx in fractions of its width, y and ry of its height. */
+struct Blob
+{
+    double x;
+    double y;
+    double rx;
+    double ry;
+    BlobRole role;
+};
+/** The area under y + amplitude * sin(2 pi (x / period + phase)), in fractions of the view. */
+struct Band
+{
+    double y;
+    double amplitude;
+    double period;
+    double phase;
+};
+/** A tile's coverage is the share of it its strokes and its dots cover at scale 1 (patterns.json). */
+struct PatternSpec
+{
+    PatternKind kind;
+    double tileWidth;
+    double tileHeight;
+    bool closed;
+    double strokeCoverage;
+    double dotCoverage;
+    int firstLine;
+    int lineCount;
+    int firstDot;
+    int dotCount;
+    int firstBlob;
+    int blobCount;
+    int firstBand;
+    int bandCount;
+};
+constexpr int pointCount = 396;
+constexpr double points[pointCount] = {1, 0.5, 0.8536, 0.6464, 0.8536, 0.8536, 0.6464, 0.8536, 0.5, 1, 0.3536, 0.8536, 0.1464, 0.8536, 0.1464, 0.6464, 0, 0.5, 0.1464, 0.3536, 0.1464, 0.1464, 0.3536, 0.1464, 0.5, 0, 0.6464, 0.1464, 0.8536, 0.1464, 0.8536, 0.3536, 0.5, 0, 0.25, 0.433, -0.25, 0.433, -0.5, 0, -0.25, -0.433, 0.25, -0.433, 0.275, 0, 0.1375, 0.2382, -0.1375, 0.2382, -0.275, 0, -0.1375, -0.2382, 0.1375, -0.2382, 2, 0, 1.75, 0.433, 1.25, 0.433, 1, 0, 1.25, -0.433, 1.75, -0.433, 1.775, 0, 1.6375, 0.2382, 1.3625, 0.2382, 1.225, 0, 1.3625, -0.2382, 1.6375, -0.2382, 1.25, 0.433, 1, 0.866, 0.5, 0.866, 0.25, 0.433, 0.5, 0, 1, 0, 1.025, 0.433, 0.8875, 0.6712, 0.6125, 0.6712, 0.475, 0.433, 0.6125, 0.1949, 0.8875, 0.1949, 0.5, 0.866, 0.25, 1.299, -0.25, 1.299, -0.5, 0.866, -0.25, 0.433, 0.25, 0.433, 0.275, 0.866, 0.1375, 1.1042, -0.1375, 1.1042, -0.275, 0.866, -0.1375, 0.6279, 0.1375, 0.6279, 2, 0.866, 1.75, 1.299, 1.25, 1.299, 1, 0.866, 1.25, 0.433, 1.75, 0.433, 1.775, 0.866, 1.6375, 1.1042, 1.3625, 1.1042, 1.225, 0.866, 1.3625, 0.6279, 1.6375, 0.6279, 0.2929, 0, 0.7071, 0, 1, 0.2929, 1, 0.7071, 0.7071, 1, 0.2929, 1, 0, 0.7071, 0, 0.2929, 0.3716, 0.19, 0.6284, 0.19, 0.81, 0.3716, 0.81, 0.6284, 0.6284, 0.81, 0.3716, 0.81, 0.19, 0.6284, 0.19, 0.3716, 0, 1, 1, 0, -0.5, 0.5, 0.5, -0.5, 0.5, 1.5, 1.5, 0.5, 0.5, 0, 0.4938, 0.0782, 0.4755, 0.1545, 0.4455, 0.227, 0.4045, 0.2939, 0.3536, 0.3536, 0.2939, 0.4045, 0.227, 0.4455, 0.1545, 0.4755, 0.0782, 0.4938, 0, 0.5, 0.5, 1, 0.5062, 0.9218, 0.5245, 0.8455, 0.5545, 0.773, 0.5955, 0.7061, 0.6464, 0.6464, 0.7061, 0.5955, 0.773, 0.5545, 0.8455, 0.5245, 0.9218, 0.5062, 1, 0.5, 2, 0.5, 1.9218, 0.4938, 1.8455, 0.4755, 1.773, 0.4455, 1.7061, 0.4045, 1.6464, 0.3536, 1.5955, 0.2939, 1.5545, 0.227, 1.5245, 0.1545, 1.5062, 0.0782, 1.5, 0, 1, 0.5, 1.0782, 0.5062, 1.1545, 0.5245, 1.227, 0.5545, 1.2939, 0.5955, 1.3536, 0.6464, 1.4045, 0.7061, 1.4455, 0.773, 1.4755, 0.8455, 1.4938, 0.9218, 1.5, 1, 1, 1.5, 0.9218, 1.4938, 0.8455, 1.4755, 0.773, 1.4455, 0.7061, 1.4045, 0.6464, 1.3536, 0.5955, 1.2939, 0.5545, 1.227, 0.5245, 1.1545, 0.5062, 1.0782, 0.5, 1, 0, 1.5, 0.0782, 1.5062, 0.1545, 1.5245, 0.227, 1.5545, 0.2939, 1.5955, 0.3536, 1.6464, 0.4045, 1.7061, 0.4455, 1.773, 0.4755, 1.8455, 0.4938, 1.9218, 0.5, 2, 1.5, 1, 1.4938, 1.0782, 1.4755, 1.1545, 1.4455, 1.227, 1.4045, 1.2939, 1.3536, 1.3536, 1.2939, 1.4045, 1.227, 1.4455, 1.1545, 1.4755, 1.0782, 1.4938, 1, 1.5, 1.5, 2, 1.5062, 1.9218, 1.5245, 1.8455, 1.5545, 1.773, 1.5955, 1.7061, 1.6464, 1.6464, 1.7061, 1.5955, 1.773, 1.5545, 1.8455, 1.5245, 1.9218, 1.5062, 2, 1.5, 0.0815, 0.18, 0.1585, 0.18, 0.5185, 0.0779, 0.5815, 0.1221, 0.2638, 0.5332, 0.3362, 0.5068, 0.7608, 0.4267, 0.7993, 0.4933, 0.0628, 0.83, 0.1372, 0.85, 0.5705, 0.8447, 0.6295, 0.7953};
+constexpr int polylineCount = 30;
+constexpr Polyline polylines[polylineCount] = {
+    {0, 16},
+    {32, 6},
+    {44, 6},
+    {56, 6},
+    {68, 6},
+    {80, 6},
+    {92, 6},
+    {104, 6},
+    {116, 6},
+    {128, 6},
+    {140, 6},
+    {152, 8},
+    {168, 8},
+    {184, 2},
+    {188, 2},
+    {192, 2},
+    {196, 11},
+    {218, 11},
+    {240, 11},
+    {262, 11},
+    {284, 11},
+    {306, 11},
+    {328, 11},
+    {350, 11},
+    {372, 2},
+    {376, 2},
+    {380, 2},
+    {384, 2},
+    {388, 2},
+    {392, 2},
+};
+constexpr int dotCount = 14;
+constexpr Dot dots[dotCount] = {
+    {0.25, 0.25, 0.045},
+    {0.75, 0.75, 0.045},
+    {0.05, 0.18, 0.022},
+    {0.19, 0.18, 0.022},
+    {0.4927, 0.0598, 0.022},
+    {0.6073, 0.1402, 0.022},
+    {0.2342, 0.5439, 0.022},
+    {0.3658, 0.4961, 0.022},
+    {0.745, 0.3994, 0.022},
+    {0.815, 0.5206, 0.022},
+    {0.0324, 0.8219, 0.022},
+    {0.1676, 0.8581, 0.022},
+    {0.5464, 0.865, 0.022},
+    {0.6536, 0.775, 0.022},
+};
+constexpr int blobCount = 3;
+constexpr Blob blobs[blobCount] = {
+    {0.15, 0.2, 0.7, 0.45, BlobRole::Own},
+    {0.9, 0.55, 0.6, 0.5, BlobRole::Seen},
+    {0.3, 0.95, 0.8, 0.4, BlobRole::Own},
+};
+constexpr int bandCount = 4;
+constexpr Band bands[bandCount] = {
+    {0.35, 0.035, 1.3, 0},
+    {0.55, 0.04, 1.1, 0.4},
+    {0.72, 0.03, 1.6, 0.9},
+    {0.88, 0.045, 0.9, 0.2},
+};
+constexpr PatternSpec patterns[patternCount] = {
+    {PatternKind::Tile, 1, 1, true, 0.0886, 0, 0, 1, 0, 0, 0, 0, 0, 0}, // khatam
+    {PatternKind::Tile, 1.5, 0.866, true, 0.1272, 0, 1, 10, 0, 0, 0, 0, 0, 0}, // honeycomb
+    {PatternKind::Tile, 1, 1, true, 0.1247, 0, 11, 2, 0, 0, 0, 0, 0, 0}, // zellij
+    {PatternKind::Tile, 1, 1, false, 0, 0.0122, 13, 0, 0, 2, 0, 0, 0, 0}, // dots
+    {PatternKind::Tile, 1, 1, false, 0.0417, 0, 13, 3, 2, 0, 0, 0, 0, 0}, // lines
+    {PatternKind::Tile, 2, 2, false, 0.0417, 0, 16, 8, 2, 0, 0, 0, 0, 0}, // arcs
+    {PatternKind::Blobs, 0, 0, false, 0, 0, 24, 0, 2, 0, 0, 3, 0, 0}, // aurora
+    {PatternKind::Bands, 0, 0, false, 0, 0, 24, 0, 2, 0, 3, 0, 0, 4}, // dunes
+    {PatternKind::Tile, 1, 1, false, 0.0148, 0.0183, 24, 6, 2, 12, 3, 0, 4, 0}, // brand
+};
+} // namespace Backgrounds
+
 // Identity tones for initials on a tile, in index order.
 constexpr Color tones[] = {
     Color::Tone1,

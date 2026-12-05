@@ -1204,6 +1204,20 @@ const Source sources[] = {
     {Text::ColoursLikePrivateColour, QT_TRANSLATE_NOOP3("Air", "Looks like the colour of a private message", "Settings, Your colours: warning, the accent near the colour of a private message")},
     {Text::ColoursLikeFocus, QT_TRANSLATE_NOOP3("Air", "Looks like the colour of the keyboard focus", "Settings, Your colours: warning, the accent near the colour of the keyboard focus")},
     {Text::ColoursMarks, QT_TRANSLATE_NOOP3("Air", "Marks on this colour are hard to see", "Settings, Your colours: warning")},
+    {Text::SettingsChatWallpaper, QT_TRANSLATE_NOOP3("Air", "Chat wallpaper", "Settings, Appearance: the row under Your colours, and the title of its page")},
+    {Text::WallpaperNone, QT_TRANSLATE_NOOP3("Air", "None", "Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper")},
+    {Text::WallpaperGradient, QT_TRANSLATE_NOOP3("Air", "Gradient", "Settings, Chat wallpaper: the tile of the gradient down the view")},
+    {Text::WallpaperRadial, QT_TRANSLATE_NOOP3("Air", "Radial", "Settings, Chat wallpaper: the tile of the gradient from the top middle")},
+    {Text::WallpaperSolid, QT_TRANSLATE_NOOP3("Air", "Solid colour", "Settings, Chat wallpaper: the value of the row for a colour of its own")},
+    {Text::WallpaperIntensity, QT_TRANSLATE_NOOP3("Air", "Intensity", "Settings, Chat wallpaper: slider of a pattern")},
+    {Text::WallpaperScale, QT_TRANSLATE_NOOP3("Air", "Scale", "Settings, Chat wallpaper: slider of a pattern")},
+    {Text::WallpaperBrightness, QT_TRANSLATE_NOOP3("Air", "Brightness", "Settings, Chat wallpaper: slider of a pattern and a gradient")},
+    {Text::WallpaperMoved, QT_TRANSLATE_NOOP3("Air", "%1 moved to %2 so messages stand out", "Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value")},
+    {Text::WallpaperMovedLight, QT_TRANSLATE_NOOP3("Air", "%1 moved to %2 so messages stand out in the light theme", "Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value")},
+    {Text::WallpaperMovedDark, QT_TRANSLATE_NOOP3("Air", "%1 moved to %2 so messages stand out in the dark theme", "Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value")},
+    {Text::WallpaperBlendsLight, QT_TRANSLATE_NOOP3("Air", "Messages blend into the background in the light theme", "Settings, Chat wallpaper: warning of the light side")},
+    {Text::WallpaperBlendsDark, QT_TRANSLATE_NOOP3("Air", "Messages blend into the background in the dark theme", "Settings, Chat wallpaper: warning of the dark side")},
+    {Text::WallpaperSetBack, QT_TRANSLATE_NOOP3("Air", "Set back", "Settings, Chat wallpaper: button of what the fit moved, the person's values back")},
     {Text::SettingsAutorun, QT_TRANSLATE_NOOP3("Air", "Open Khandaq when you log in to the computer", "Settings, Startup and window: switch")},
     {Text::SettingsTray, QT_TRANSLATE_NOOP3("Air", "Khandaq icon", "Settings, Startup and window: group of the icon in the menu bar or the tray")},
 #ifdef Q_OS_MACOS
@@ -1540,6 +1554,27 @@ QString themeName(AirTokens::Theme theme, const QLocale& locale)
         }
     }
     return QString::fromUtf8(AirTokens::themeNames[index][column]);
+}
+
+QString patternName(AirTokens::Backgrounds::Pattern pattern)
+{
+    return patternName(pattern, Translator::locale());
+}
+
+QString patternName(AirTokens::Backgrounds::Pattern pattern, const QLocale& locale)
+{
+    const int index = static_cast<int>(pattern);
+    if (index < 0 || index >= AirTokens::Backgrounds::patternCount) {
+        return QString();
+    }
+    const QString language = locale.name().section(QLatin1Char('_'), 0, 0);
+    int column = 0;
+    for (int at = 0; at < AirTokens::themeNameLanguageCount; ++at) {
+        if (language == QLatin1String(AirTokens::themeNameLanguages[at])) {
+            column = at;
+        }
+    }
+    return QString::fromUtf8(AirTokens::Backgrounds::patternNames[index][column]);
 }
 
 QString text(Text id, int count)

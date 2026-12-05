@@ -28,6 +28,8 @@
 #include <QPointer>
 #include <QWidget>
 
+#include <functional>
+
 class QPainter;
 class QVariantAnimation;
 
@@ -109,12 +111,22 @@ public:
 
     /** Where the plate stands in the widget: in the middle, as wide as the day. */
     QRect plateRect() const;
+    /**
+     * KHANDAQ (task 16, stage 3): what the plate stands on, painted into the rect given: the
+     * wallpaper of the log under it (ChatWidget::paintWallpaper). Without one, chat-ground.
+     */
+    void setGround(std::function<void(QPainter&, const QRect&)> paintGround);
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
+    /** The words the plate shows: the day whole, or cut with an ellipsis in a view narrower than it. */
+    QString shownText() const;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+
+private:
+    std::function<void(QPainter&, const QRect&)> ground;
 };
 
 /** kq-lm: 30 by 10 px, a line between two points, broken by a relay or dashed when offline. */

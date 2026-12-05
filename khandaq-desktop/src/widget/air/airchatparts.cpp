@@ -34,6 +34,8 @@
 #include <QVariantAnimation>
 #include <QtMath>
 
+#include <utility>
+
 using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
@@ -64,6 +66,15 @@ QFont dayPlateFont()
     QFont font = air().font(TextRole::Caption);
     font.setWeight(QFont::Medium);
     return font;
+}
+
+/**
+ * The width of the day's words in the face of the plate, rounded up: rounded to the nearest, a
+ * fraction of a pixel short of them put their end under an ellipsis.
+ */
+int dayWordsWidth(const QString& words)
+{
+    return qCeil(QFontMetricsF(dayPlateFont()).horizontalAdvance(words));
 }
 
 /** The height of the plate: a line of the caption with 4 px over and under it. */
@@ -326,16 +337,13 @@ AirDayPlate::AirDayPlate(QWidget* parent)
 QRect AirDayPlate::plateRect() const
 {
     const int most = qMax(0, width() - 2 * Space::s16);
-    const QSize plate(qMin(most, QFontMetrics(dayPlateFont()).horizontalAdvance(text())
-                                     + 2 * Space::s10),
-                      dayPlateHeight());
+    const QSize plate(qMin(most, dayWordsWidth(text()) + 2 * Space::s10), dayPlateHeight());
     return QRect(QPoint((width() - plate.width()) / 2, (height() - plate.height()) / 2), plate);
 }
 
 QSize AirDayPlate::sizeHint() const
 {
-    return QSize(QFontMetrics(dayPlateFont()).horizontalAdvance(text())
-                     + 2 * (Space::s10 + Space::s16),
+    return QSize(dayWordsWidth(text()) + 2 * (Space::s10 + Space::s16),
                  dayPlateHeight() + 2 * Space::s4);
 }
 
@@ -344,11 +352,21 @@ QSize AirDayPlate::minimumSizeHint() const
     return QSize(0, sizeHint().height());
 }
 
+void AirDayPlate::setGround(std::function<void(QPainter&, const QRect&)> paintGround)
+{
+    ground = std::move(paintGround);
+    update();
+}
+
 void AirDayPlate::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
-    // On the ground of the log: chat-ground (task 16).
-    painter.fillRect(rect(), air().color(Color::ChatGround));
+    // On the ground of the log: chat-ground (task 16), and from stage 3 the wallpaper under it.
+    if (ground) {
+        ground(painter, rect());
+    } else {
+        painter.fillRect(rect(), air().color(Color::ChatGround));
+    }
     const QRect plate = plateRect();
     painter.setRenderHint(QPainter::Antialiasing);
     AirPaint::box(painter, plate, qMin<qreal>(Radius::bubble, plate.height() / 2.0),
@@ -357,8 +375,13 @@ void AirDayPlate::paintEvent(QPaintEvent*)
     painter.setFont(dayFont);
     painter.setPen(air().color(Color::Ink2));
     const QRect words = plate.adjusted(Space::s10, 0, -Space::s10, 0);
-    AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine,
-                      QFontMetrics(dayFont).elidedText(text(), Qt::ElideRight, words.width()));
+    AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine, shownText());
+}
+
+QString AirDayPlate::shownText() const
+{
+    const QRect words = plateRect().adjusted(Space::s10, 0, -Space::s10, 0);
+    return QFontMetricsF(dayPlateFont()).elidedText(text(), Qt::ElideRight, words.width());
 }
 
 // ---- AirPathPicture ----

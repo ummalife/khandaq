@@ -212,6 +212,12 @@ target_compile_definitions(test_airpalette PRIVATE
 auto_test(model airderive "" "")
 target_compile_definitions(test_airderive PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
+# KHANDAQ (task 16, stage 3): the chat wallpapers against the vectors, patterns.json and tokens.json.
+auto_test(model airwallpaper "" "")
+target_compile_definitions(test_airwallpaper PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
+  KHANDAQ_PATTERNS="${CMAKE_SOURCE_DIR}/../tools/appearance/patterns.json"
+  KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
 auto_test(model airnetwork "" "")
 # KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members (its vectors).
 set(KHANDAQ_NEW_MEMBER_HISTORY_VECTORS
@@ -378,6 +384,8 @@ auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 auto_test(widget airmessagepopup "res/air.qrc" "") # the icons of the actions
 # KHANDAQ (inbox #122): the picker of a forward, several chats at once.
 auto_test(widget airchatpicker "res/air.qrc" "") # the check icon
+# KHANDAQ (06.12.2026): the plate of the day holds its words whole, the Plex faces of the app.
+auto_test(widget airdayplate "res/air.qrc" "")
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
 # KHANDAQ (task 19A, 03.12.2026): the menu of a person's row offers what the app does.
@@ -431,6 +439,8 @@ target_compile_definitions(test_chatreplycaption PRIVATE KHANDAQ_REPLY_VECTORS="
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is open.
 auto_test(widget chatmenutint "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 16, stage 3): the wallpaper of every chat under the log, and the conversation on each.
+auto_test(widget chatwallpaper "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #102): a message that comes moves to its place.
 auto_test(widget chatarrival "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 

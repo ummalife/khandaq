@@ -375,6 +375,144 @@ def derive_lines(tokens, names):
     return lines
 
 
+def backgrounds_lines(tokens, languages):
+    """The chat wallpapers (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): the constants of tokens.json
+    "backgrounds" (the tile unit and stroke, the pattern ink, the defaults, ranges and fit steps), the names of the
+    patterns in the languages of the app, and the geometry of every pattern as tools/appearance/patterns.json holds
+    it (written by patterns.py). Air::Wallpaper and the drawing of the desktop read only these."""
+    spec = tokens["backgrounds"]
+    order = spec["order"]
+    try:
+        geometry = json.loads((APPEARANCE / "patterns.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise TokenError(f"cannot read patterns.json: {error}")
+    if list(geometry) != order:
+        raise TokenError(f"patterns.json holds {list(geometry)}, backgrounds.order {order}")
+    alpha, defaults, ranges, fit = spec["ink-alpha"], spec["defaults"], spec["ranges"], spec["fit"]
+    draw, steps = spec["draw"], spec["steps"]
+    lines = [
+        "// The chat wallpapers (task 16, stage 3): the constants of tokens.json \"backgrounds\", the names of the patterns",
+        "// and their geometry from tools/appearance/patterns.json, which Air::Wallpaper and the drawing read.",
+        "namespace Backgrounds {",
+        f"constexpr double unit = {number(spec['unit'])};",
+        f"constexpr double stroke = {number(spec['stroke'])};",
+        f"constexpr double inkAlphaBase = {number(alpha['base'])};",
+        f"constexpr double inkAlphaPerIntensity = {number(alpha['per-intensity'])};",
+        f"constexpr double inkAlphaSoft = {number(alpha['soft'])};",
+        f"constexpr double defaultIntensity = {number(defaults['intensity'])};",
+        f"constexpr double defaultScale = {number(defaults['scale'])};",
+        f"constexpr double defaultBrightness = {number(defaults['brightness'])};",
+        f"constexpr double defaultDimLight = {number(defaults['dim']['light'])};",
+        f"constexpr double defaultDimDark = {number(defaults['dim']['dark'])};",
+        f"constexpr double defaultBlur = {number(defaults['blur'])};",
+    ]
+    for name in ("intensity", "scale", "brightness", "dim", "blur"):
+        low, high = ranges[name]
+        lines += [f"constexpr double {name}Min = {number(low)};", f"constexpr double {name}Max = {number(high)};"]
+    lines += [
+        f"constexpr double intensityStep = {number(fit['intensity-step'])};",
+        f"constexpr double dimStep = {number(fit['dim-step'])};",
+        f"constexpr double brightnessStep = {number(fit['brightness-step'])};",
+        f"constexpr double gradientChroma = {number(fit['gradient-chroma'])};",
+        f"constexpr double gradientChromaStep = {number(fit['gradient-chroma-step'])};",
+        f"constexpr double radialCentreX = {number(draw['radial-centre'][0])};",
+        f"constexpr double radialCentreY = {number(draw['radial-centre'][1])};",
+        f"constexpr double radialRadius = {number(draw['radial-radius'])};",
+        f"constexpr double waveStep = {number(draw['wave-step'])};",
+        f"constexpr double blobMean = {number(draw['blob-mean'])};",
+    ]
+    for name in ("intensity", "scale", "brightness", "dim", "blur"):
+        lines.append(f"constexpr double {name}SliderStep = {number(steps[name])};")
+    lines += [
+        "",
+        "enum class Pattern : int",
+        "{",
+    ]
+    lines += [f"    {pascal(name)}," for name in order]
+    lines += ["};", f"constexpr int patternCount = {len(order)};", "constexpr const char* patternIds[patternCount] = {"]
+    lines += [f'    "{name}",' for name in order]
+    lines += ["};", "", "// The names of the patterns in the languages of the themes' names (themeNameLanguages); UTF-8.",
+              "constexpr const char* patternNames[patternCount][themeNameLanguageCount] = {"]
+    for name in order:
+        names_of = spec["names"].get(name, {})
+        if sorted(names_of) != sorted(languages):
+            raise TokenError(f"pattern {name} is not named in {languages}")
+        cells = ", ".join(json.dumps(names_of[language], ensure_ascii=False) for language in languages)
+        lines.append(f"    {{{cells}}}, // {name}")
+    lines += ["};", ""]
+
+    points, polylines, dots, blobs, bands, specs = [], [], [], [], [], []
+    kinds = {"tile": "Tile", "blobs": "Blobs", "bands": "Bands"}
+    roles = {"own": "Own", "seen": "Seen"}
+    for name in order:
+        shape = geometry[name]
+        kind = shape.get("kind")
+        if kind not in kinds:
+            raise TokenError(f"pattern {name} has an unknown kind {kind!r}")
+        first_line, first_dot, first_blob, first_band = len(polylines), len(dots), len(blobs), len(bands)
+        width = height = 0
+        closed = False
+        cover = (0, 0)
+        if kind == "tile":
+            width, height = shape["tile"]
+            closed = bool(shape["closed"])
+            cover = tuple(shape["coverage"])
+            if len(cover) != 2:
+                raise TokenError(f"pattern {name} has no coverage of its strokes and dots")
+            for line in shape["lines"]:
+                if len(line) < 4 or len(line) % 2:
+                    raise TokenError(f"pattern {name} has a line of {len(line)} numbers")
+                polylines.append((len(points), len(line) // 2))
+                points += line
+            dots += [tuple(dot) for dot in shape["dots"]]
+        elif kind == "blobs":
+            for x, y, rx, ry, role in shape["blobs"]:
+                if role not in roles:
+                    raise TokenError(f"pattern {name} has a blob of an unknown role {role!r}")
+                blobs.append((x, y, rx, ry, roles[role]))
+        else:
+            bands += [tuple(band) for band in shape["bands"]]
+        specs.append((name, kinds[kind], width, height, closed, cover, first_line, len(polylines) - first_line, first_dot,
+                      len(dots) - first_dot, first_blob, len(blobs) - first_blob, first_band, len(bands) - first_band))
+
+    def numbers(values):
+        return ", ".join(number(value) for value in values)
+
+    lines += ["/** How a pattern is drawn: a tile that repeats, soft shapes over the view, or layered waves. */",
+              "enum class PatternKind : int", "{", "    Tile,", "    Blobs,", "    Bands,", "};",
+              "/** A line of a tile in tile units: count points (x, y), the first x at points[first]. */",
+              "struct Polyline", "{", "    int first;", "    int count;", "};",
+              "struct Dot", "{", "    double x;", "    double y;", "    double r;", "};",
+              "/** The colour a blob fades from: bubble-own or mark-seen. */",
+              "enum class BlobRole : int", "{", "    Own,", "    Seen,", "};",
+              "/** An ellipse over the view: x and rx in fractions of its width, y and ry of its height. */",
+              "struct Blob", "{", "    double x;", "    double y;", "    double rx;", "    double ry;", "    BlobRole role;",
+              "};",
+              "/** The area under y + amplitude * sin(2 pi (x / period + phase)), in fractions of the view. */",
+              "struct Band", "{", "    double y;", "    double amplitude;", "    double period;", "    double phase;", "};",
+              "/** A tile's coverage is the share of it its strokes and its dots cover at scale 1 (patterns.json). */",
+              "struct PatternSpec", "{", "    PatternKind kind;", "    double tileWidth;", "    double tileHeight;",
+              "    bool closed;", "    double strokeCoverage;", "    double dotCoverage;", "    int firstLine;", "    int lineCount;", "    int firstDot;", "    int dotCount;",
+              "    int firstBlob;", "    int blobCount;", "    int firstBand;", "    int bandCount;", "};",
+              f"constexpr int pointCount = {len(points)};",
+              f"constexpr double points[pointCount] = {{{numbers(points)}}};",
+              f"constexpr int polylineCount = {len(polylines)};",
+              "constexpr Polyline polylines[polylineCount] = {"]
+    lines += [f"    {{{first}, {count}}}," for first, count in polylines]
+    lines += ["};", f"constexpr int dotCount = {len(dots)};", "constexpr Dot dots[dotCount] = {"]
+    lines += [f"    {{{numbers(dot)}}}," for dot in dots]
+    lines += ["};", f"constexpr int blobCount = {len(blobs)};", "constexpr Blob blobs[blobCount] = {"]
+    lines += [f"    {{{numbers(blob[:4])}, BlobRole::{blob[4]}}}," for blob in blobs]
+    lines += ["};", f"constexpr int bandCount = {len(bands)};", "constexpr Band bands[bandCount] = {"]
+    lines += [f"    {{{numbers(band)}}}," for band in bands]
+    lines += ["};", "constexpr PatternSpec patterns[patternCount] = {"]
+    for name, kind, width, height, closed, cover, *counts in specs:
+        lines.append(f"    {{PatternKind::{kind}, {number(width)}, {number(height)}, {'true' if closed else 'false'}, "
+                     f"{numbers(cover)}, {', '.join(str(count) for count in counts)}}}, // {name}")
+    lines += ["};", "} // namespace Backgrounds", ""]
+    return lines
+
+
 def header_text(tokens, icons, faces, optional):
     # The colours, and the roles derive.py adds to them (accent, chat-ground), which are an Air colour in Air.
     colors = {**tokens["color"], **tokens["derive"]["roles"]}
@@ -461,6 +599,7 @@ def header_text(tokens, icons, faces, optional):
     lines += ["};", ""]
 
     lines += derive_lines(tokens, names)
+    lines += backgrounds_lines(tokens, languages)
 
     tones = sorted(name for name in names if name.startswith("tone-"))
     lines.append("// Identity tones for initials on a tile, in index order.")

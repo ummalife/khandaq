@@ -447,6 +447,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airvoiceencoder.h
   src/model/air/airvoiceseek.cpp
   src/model/air/airvoiceseek.h
+  # KHANDAQ (task 16, stage 3): the chat wallpapers, the port of derive.py's backgrounds.
+  src/model/air/airwallpaper.cpp
+  src/model/air/airwallpaper.h
   src/model/air/airyou.cpp
   src/model/air/airyou.h
   # KHANDAQ (links, task 11): the parser, the router and the pending link of docs/LINKS.md.
@@ -698,6 +701,11 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airtextpreview.h
   src/widget/air/airthemecards.cpp
   src/widget/air/airthemecards.h
+  # KHANDAQ (task 16, stage 3): the chat wallpaper drawn, and its page of Settings.
+  src/widget/air/airwallpaperlayer.cpp
+  src/widget/air/airwallpaperlayer.h
+  src/widget/air/airwallpaperpage.cpp
+  src/widget/air/airwallpaperpage.h
   src/widget/air/airtokens.h
   src/widget/air/airtray.cpp
   src/widget/air/airtray.h

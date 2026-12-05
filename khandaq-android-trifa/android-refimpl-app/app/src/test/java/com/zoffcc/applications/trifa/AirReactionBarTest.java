@@ -143,8 +143,8 @@ public class AirReactionBarTest
     public void the_bar_looks_as_a_raised_pill_and_is_named_in_all_four_languages()
     {
         final String plate = read(RES + "drawable/air_bg_reaction_bar.xml");
-        assertTrue(plate.contains("@color/kq_raised"));
-        assertTrue(plate.contains("@color/kq_line_strong"));
+        assertTrue(plate.contains("?attr/kqRaised"));
+        assertTrue(plate.contains("?attr/kqLineStrong"));
         assertTrue(plate.contains("@dimen/kq_radius_round"));
         assertTrue(read(RES + "values/air_dimens.xml").contains("<dimen name=\"air_reaction_bar_emoji\">24dp</dimen>"));
         // TalkBack names the bar as it appears with the menu's word for it.

@@ -10,7 +10,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_bg">
+    android:background="?attr/kqBg">
 
     <!-- KHANDAQ (wave 1, 30.11.2026): the pinned message, over the log (AirPinnedMessageBar). -->
     <include
@@ -29,14 +29,14 @@
         android:clipToPadding="false"
         android:paddingTop="@dimen/kq_space_4"
         android:paddingBottom="@dimen/kq_space_8"
-        app:bubbleColor="@color/kq_ink"
+        app:bubbleColor="?attr/kqInk"
         app:bubbleSize="small"
-        app:bubbleTextColor="@color/kq_on_ink"
+        app:bubbleTextColor="?attr/kqOnInk"
         app:bubbleTextSize="14sp"
-        app:handleColor="@color/kq_line_strong"
+        app:handleColor="?attr/kqLineStrong"
         app:hideScrollbar="true"
         app:showTrack="false"
-        app:trackColor="@color/kq_line" />
+        app:trackColor="?attr/kqLine" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -60,7 +60,7 @@
             android:paddingBottom="@dimen/kq_space_4"
             android:text=""
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-            android:textColor="@color/kq_ink_2"
+            android:textColor="?attr/kqInk2"
             android:visibility="invisible" />
     </LinearLayout>
 
@@ -81,7 +81,7 @@
         android:paddingEnd="@dimen/kq_space_20"
         android:text="@string/global_search_no_results"
         android:textAppearance="@style/TextAppearance.KQ.Body"
-        android:textColor="@color/kq_ink_2"
+        android:textColor="?attr/kqInk2"
         android:visibility="gone" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -95,13 +95,13 @@
         android:contentDescription="@string/air_chat_jump_latest"
         android:onClick="scroll_to_bottom"
         android:visibility="invisible"
-        app:backgroundTint="@color/kq_raised"
+        app:backgroundTint="?attr/kqRaised"
         app:borderWidth="0dp"
         app:elevation="2dp"
         app:fabSize="mini"
         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.KQ.Air.Control"
         app:srcCompat="@drawable/kq_ic_chevron_down"
-        app:tint="@color/kq_ink_2" />
+        app:tint="?attr/kqInk2" />
 
     <!-- KHANDAQ (inbox #123): the new messages of others below, over the top end corner of the down button
          (ChatResumeView; DESIGN-resume-position.md section 6). The button says the count. -->
@@ -121,7 +121,7 @@
         android:paddingStart="@dimen/kq_space_6"
         android:paddingEnd="@dimen/kq_space_6"
         android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-        android:textColor="@color/kq_on_ink"
+        android:textColor="?attr/kqOnInk"
         android:visibility="gone" />
 
     <!-- KHANDAQ (task 19 B): the jump buttons to the new reactions and the unread mentions, over the down button

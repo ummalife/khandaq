@@ -34,7 +34,7 @@
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
-            android:textColor="@color/kq_ink" />
+            android:textColor="?attr/kqInk" />
 
         <TextView
             android:id="@+id/group_mention_handle"
@@ -44,7 +44,7 @@
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_ink_3" />
+            android:textColor="?attr/kqInk3" />
 
     </LinearLayout>
 

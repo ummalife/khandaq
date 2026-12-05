@@ -38,7 +38,7 @@
             android:paddingEnd="@dimen/kq_space_10"
             android:paddingBottom="@dimen/kq_space_4"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-            android:textColor="@color/kq_ink_2" />
+            android:textColor="?attr/kqInk2" />
     </LinearLayout>
 
     <com.zoffcc.applications.trifa.AirBubbleRow
@@ -123,8 +123,8 @@
                         android:layout_height="wrap_content"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Body"
-                        android:textColor="@color/kq_ink"
-                        android:textColorLink="@color/kq_ink"
+                        android:textColor="?attr/kqInk"
+                        android:textColorLink="?attr/kqInk"
                         android:visibility="gone"
                         app:emojiSize="@dimen/emoji_size_in_textview" />
 
@@ -135,10 +135,10 @@
                         android:visibility="gone"
                         app:progress_max="100"
                         app:progress_reached_bar_height="@dimen/kq_size_bar"
-                        app:progress_reached_color="@color/kq_ink"
+                        app:progress_reached_color="?attr/kqInk"
                         app:progress_text_visibility="invisible"
                         app:progress_unreached_bar_height="@dimen/kq_size_bar"
-                        app:progress_unreached_color="@color/kq_sunken" />
+                        app:progress_unreached_color="?attr/kqSunken" />
 
                     <com.zoffcc.applications.trifa.AirEntryMetaLayout
                         android:id="@+id/air_file_frame"
@@ -160,10 +160,10 @@
                                 app:enableVisualizer="true"
                                 app:playPauseBackgroundColor="@android:color/transparent"
                                 app:playPauseCornerRadius="0"
-                                app:playProgressbarColor="@color/kq_bubble_other_meta"
-                                app:progressTimeColor="@color/kq_bubble_other_meta"
-                                app:seekBarProgressColor="@color/kq_bubble_other_ink"
-                                app:seekBarThumbColor="@color/kq_bubble_other_ink"
+                                app:playProgressbarColor="?attr/kqBubbleOtherMeta"
+                                app:progressTimeColor="?attr/kqBubbleOtherMeta"
+                                app:seekBarProgressColor="?attr/kqBubbleOtherInk"
+                                app:seekBarThumbColor="?attr/kqBubbleOtherInk"
                                 app:shareBackgroundColor="@android:color/transparent"
                                 app:shareCornerRadius="0"
                                 app:showShareButton="false"
@@ -171,15 +171,15 @@
                                 app:timingBackgroundColor="@android:color/transparent"
                                 app:viewBackground="@android:color/transparent"
                                 app:viewCornerRadius="0"
-                                app:visualizationNotPlayedColor="@color/kq_bubble_other_meta"
-                                app:visualizationPlayedColor="@color/kq_bubble_other_ink" />
+                                app:visualizationNotPlayedColor="?attr/kqBubbleOtherMeta"
+                                app:visualizationPlayedColor="?attr/kqBubbleOtherInk" />
 
                             <ImageButton
                                 android:id="@+id/ft_preview_image"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:adjustViewBounds="false"
-                                android:background="@color/kq_bubble_other_plate"
+                                android:background="?attr/kqBubbleOtherPlate"
                                 android:contentDescription="@null"
                                 android:minHeight="1dp"
                                 android:padding="0dp"
@@ -197,8 +197,8 @@
                                 android:autoLink="web"
                                 android:textAlignment="textStart"
                                 android:textAppearance="@style/TextAppearance.KQ.Body"
-                                android:textColor="@color/kq_bubble_other_ink"
-                                android:textColorLink="@color/kq_bubble_other_link"
+                                android:textColor="?attr/kqBubbleOtherInk"
+                                android:textColorLink="?attr/kqBubbleOtherLink"
                                 android:visibility="gone" />
                         </LinearLayout>
 
@@ -210,7 +210,7 @@
                             android:importantForAccessibility="no"
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.KQ.Caption"
-                            android:textColor="@color/kq_bubble_other_meta" />
+                            android:textColor="?attr/kqBubbleOtherMeta" />
 
                         <ImageView
                             android:id="@+id/m_icon"
@@ -235,7 +235,7 @@
                             android:paddingEnd="@dimen/kq_space_6"
                             android:paddingBottom="@dimen/kq_space_2"
                             android:textAppearance="@style/TextAppearance.KQ.Caption"
-                            android:textColor="@color/kq_fixed_white"
+                            android:textColor="?attr/kqFixedWhite"
                             android:textDirection="ltr"
                             android:visibility="gone" />
                     </com.zoffcc.applications.trifa.AirEntryMetaLayout>

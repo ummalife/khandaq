@@ -14,7 +14,7 @@
     android:id="@+id/calling_activity_top_viewgroup"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_lock_top"
+    android:background="?attr/kqLockTop"
     tools:context="com.zoffcc.applications.trifa.CallingActivity">
 
     <!-- The other person, full bleed under the header and the controls (R1). -->
@@ -358,7 +358,7 @@
             android:layout_marginTop="2dp"
             android:layout_marginRight="2dp"
             android:layout_marginBottom="2dp"
-            android:background="@color/kq_lock_top"
+            android:background="?attr/kqLockTop"
             android:elevation="20dp"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -434,7 +434,7 @@
                     android:gravity="center"
                     android:maxLines="2"
                     android:textAppearance="@style/TextAppearance.KQ.Display"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
 
                 <!-- The state of the call: "Incoming call", "Calling", the timer, "Call ended". -->
                 <TextView
@@ -444,7 +444,7 @@
                     android:layout_marginTop="@dimen/kq_space_6"
                     android:gravity="center"
                     android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
 
                 <!-- The link as a chip on the dark scrim, its mark and its words (R8). -->
                 <LinearLayout
@@ -471,7 +471,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/kq_space_6"
                         android:textAppearance="@style/TextAppearance.KQ.Label"
-                        android:textColor="@color/kq_fixed_white" />
+                        android:textColor="?attr/kqFixedWhite" />
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>
@@ -597,7 +597,7 @@
                     android:maxLines="1"
                     android:text="@string/air_call_mic"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
@@ -632,7 +632,7 @@
                     android:maxLines="1"
                     android:text="@string/air_call_speaker"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
@@ -665,7 +665,7 @@
                     android:maxLines="1"
                     android:text="@string/air_call_flip"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <!-- The expert "misc" button (Settings, X_misc_button_enabled); off by default. -->
@@ -715,7 +715,7 @@
                     android:keepScreenOn="true"
                     android:scaleType="center"
                     android:src="@drawable/kq_ic_video"
-                    app:tint="@color/kq_fixed_white" />
+                    app:tint="?attr/kqFixedWhite" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -727,7 +727,7 @@
                     android:maxLines="1"
                     android:text="@string/air_call_answer_video"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
@@ -748,7 +748,7 @@
                     android:keepScreenOn="true"
                     android:scaleType="center"
                     android:src="@drawable/kq_ic_phone"
-                    app:tint="@color/kq_fixed_white" />
+                    app:tint="?attr/kqFixedWhite" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -760,7 +760,7 @@
                     android:maxLines="1"
                     android:text="@string/air_call_answer"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
@@ -782,7 +782,7 @@
                     android:keepScreenOn="true"
                     android:scaleType="center"
                     android:src="@drawable/air_call_ic_end"
-                    app:tint="@color/kq_fixed_white" />
+                    app:tint="?attr/kqFixedWhite" />
 
                 <TextView
                     android:id="@+id/air_call_decline_label"
@@ -795,7 +795,7 @@
                     android:maxLines="1"
                     android:text="@string/air_call_end"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_fixed_white" />
+                    android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

@@ -432,7 +432,7 @@ public class AirUnreadMarkTest
         assertTrue(layout.contains("android:text=\"@string/air_unread_mark\""));
         // KHANDAQ (01.12.2026, #102): the type and the plate of a day, in the middle, in ink; a day's is ink-2.
         assertTrue(layout.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.CaptionMedium\""));
-        assertTrue(layout.contains("android:textColor=\"@color/kq_ink\""));
+        assertTrue(layout.contains("android:textColor=\"?attr/kqInk\""));
         assertTrue(layout.contains("android:background=\"@drawable/air_bg_service_plate\""));
         assertTrue(layout.contains("android:gravity=\"center\""));
         final String entry = read(RES + "layout/air_entry_text.xml");

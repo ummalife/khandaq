@@ -48,7 +48,7 @@
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_ink" />
+            android:textColor="?attr/kqInk" />
     </LinearLayout>
 
     <ImageView
@@ -62,5 +62,5 @@
         android:padding="@dimen/kq_space_12"
         android:scaleType="fitCenter"
         android:src="@drawable/kq_ic_x"
-        android:tint="@color/kq_ink_3" />
+        android:tint="?attr/kqInk3" />
 </LinearLayout>

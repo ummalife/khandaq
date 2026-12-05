@@ -3,30 +3,30 @@
      pressed, the focus ring under a keyboard. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="@color/kq_line" />
+        <color android:color="?attr/kqLine" />
     </item>
     <item android:bottom="@dimen/kq_stroke_hairline">
         <selector android:exitFadeDuration="@integer/kq_dur_tap">
             <item android:state_pressed="true">
-                <color android:color="@color/kq_sunken" />
+                <color android:color="?attr/kqSunken" />
             </item>
             <item android:state_focused="true">
                 <layer-list>
                     <item>
-                        <color android:color="@color/kq_raised" />
+                        <color android:color="?attr/kqRaised" />
                     </item>
                     <item android:bottom="@dimen/kq_space_2" android:left="@dimen/kq_space_2"
                         android:right="@dimen/kq_space_2" android:top="@dimen/kq_space_2">
                         <shape android:shape="rectangle">
                             <solid android:color="@android:color/transparent" />
-                            <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_focus" />
+                            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
                             <corners android:radius="@dimen/kq_radius_field" />
                         </shape>
                     </item>
                 </layer-list>
             </item>
             <item>
-                <color android:color="@color/kq_raised" />
+                <color android:color="?attr/kqRaised" />
             </item>
         </selector>
     </item>

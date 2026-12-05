@@ -4,7 +4,7 @@
     android:insetTop="@dimen/kq_space_6"
     android:insetBottom="@dimen/kq_space_6">
     <shape android:shape="rectangle">
-        <solid android:color="@color/kq_sunken" />
+        <solid android:color="?attr/kqSunken" />
         <corners android:radius="@dimen/kq_radius_field" />
     </shape>
 </inset>

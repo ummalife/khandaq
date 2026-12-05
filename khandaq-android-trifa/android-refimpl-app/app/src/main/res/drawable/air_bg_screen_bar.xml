@@ -2,9 +2,9 @@
 <!-- The bar under a screen's column (its one action): the page ground with a hairline above it. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="@color/kq_line" />
+        <color android:color="?attr/kqLine" />
     </item>
     <item android:top="@dimen/kq_stroke_hairline">
-        <color android:color="@color/kq_bg" />
+        <color android:color="?attr/kqBg" />
     </item>
 </layer-list>

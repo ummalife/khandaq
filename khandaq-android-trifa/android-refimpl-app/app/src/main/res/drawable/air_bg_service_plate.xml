@@ -2,6 +2,6 @@
 <!-- KHANDAQ (01.12.2026, #102): the plate of the words of the conversation itself: a day, also the one that floats over
      the log as it scrolls, and the unread mark. A rectangle's radius is at most half its height. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/kq_service_plate" />
+    <solid android:color="?attr/kqServicePlate" />
     <corners android:radius="@dimen/kq_radius_bubble" />
 </shape>

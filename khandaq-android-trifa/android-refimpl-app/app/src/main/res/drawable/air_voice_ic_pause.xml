@@ -11,6 +11,6 @@
         android:fillColor="#00000000"
         android:pathData="M14.25,13.75V22.25M21.75,13.75V22.25"
         android:strokeWidth="3.5"
-        android:strokeColor="@color/kq_on_ink"
+        android:strokeColor="?attr/kqOnInk"
         android:strokeLineCap="round" />
 </vector>

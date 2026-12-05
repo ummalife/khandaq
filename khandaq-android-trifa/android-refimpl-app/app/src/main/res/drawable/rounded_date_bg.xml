@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The day of the old conference screen: the plate and the radius of a day (#102, air_bg_service_plate). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/kq_service_plate"/>
+    <solid android:color="?attr/kqServicePlate"/>
     <corners android:radius="@dimen/kq_radius_bubble"/>
     <padding
         android:bottom="0dip"

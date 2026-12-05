@@ -3,5 +3,5 @@
      of its bubble as a tint. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="@dimen/kq_radius_control" />
-    <solid android:color="@color/kq_bubble_other_plate" />
+    <solid android:color="?attr/kqBubbleOtherPlate" />
 </shape>

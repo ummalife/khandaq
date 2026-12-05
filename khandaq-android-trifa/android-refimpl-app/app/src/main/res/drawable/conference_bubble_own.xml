@@ -4,13 +4,13 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_bubble_own_selected" />
+            <solid android:color="?attr/kqBubbleOwnSelected" />
             <corners android:radius="@dimen/kq_radius_bubble" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/kq_bubble_own" />
+            <solid android:color="?attr/kqBubbleOwn" />
             <corners android:radius="@dimen/kq_radius_bubble" />
         </shape>
     </item>

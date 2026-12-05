@@ -36,7 +36,7 @@
         android:layout_marginEnd="22dp"
         android:layout_marginBottom="16dp"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_ink_2"
+        android:textColor="?attr/kqInk2"
         android:visibility="gone" />
 
     <!-- KHANDAQ (0.2.56): holds the grid's place while the recent media are read (off the main thread). -->

@@ -9,7 +9,7 @@
     android:id="@+id/air_name_legacy_band"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/kq_sunken"
+    android:background="?attr/kqSunken"
     android:gravity="center_vertical"
     android:minHeight="@dimen/kq_size_target_android"
     android:orientation="horizontal"
@@ -27,7 +27,7 @@
         android:text="@string/name_legacy_banner"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_ink_2" />
+        android:textColor="?attr/kqInk2" />
 
     <TextView
         android:id="@+id/air_name_legacy_fix"
@@ -40,7 +40,7 @@
         android:paddingEnd="@dimen/kq_space_12"
         android:text="@string/name_legacy_fix"
         android:textAppearance="@style/TextAppearance.KQ.Label"
-        android:textColor="@color/kq_ink" />
+        android:textColor="?attr/kqInk" />
 
     <ImageView
         android:id="@+id/air_name_legacy_close"

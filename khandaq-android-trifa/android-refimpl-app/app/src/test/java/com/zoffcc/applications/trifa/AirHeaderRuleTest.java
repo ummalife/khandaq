@@ -31,7 +31,7 @@ public class AirHeaderRuleTest
         assertTrue(toolbar > 0 && rule > toolbar && scroll > rule);
         final String view = layout.substring(rule, scroll);
         assertTrue(view.contains("android:layout_height=\"@dimen/kq_stroke_hairline\""));
-        assertTrue(view.contains("android:background=\"@color/kq_line\""));
+        assertTrue(view.contains("android:background=\"?attr/kqLine\""));
     }
 
     @Test
@@ -72,7 +72,7 @@ public class AirHeaderRuleTest
         assertTrue(header > 0 && toolbar > header && tabs > toolbar && rule > tabs && closed > rule);
         final String view = layout.substring(rule, closed);
         assertTrue(view.contains("android:layout_height=\"@dimen/kq_stroke_hairline\""));
-        assertTrue(view.contains("android:background=\"@color/kq_line\""));
+        assertTrue(view.contains("android:background=\"?attr/kqLine\""));
         assertFalse(view.contains("android:visibility"));
 
         // The header, and so its line, stands over You and Settings only: Air draws its own, and every

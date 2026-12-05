@@ -5,7 +5,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_bg"
+    android:background="?attr/kqBg"
     android:gravity="center"
     android:orientation="vertical"
     android:paddingStart="@dimen/kq_space_24"
@@ -16,7 +16,7 @@
         android:layout_width="@dimen/kq_size_dot"
         android:layout_height="@dimen/kq_size_dot"
         android:background="@drawable/air_bg_dot"
-        android:backgroundTint="@color/kq_ink_3"
+        android:backgroundTint="?attr/kqInk3"
         android:importantForAccessibility="no" />
 
     <TextView
@@ -28,7 +28,7 @@
         android:gravity="center"
         android:text="@string/air_rekey_running"
         android:textAppearance="@style/TextAppearance.KQ.Heading"
-        android:textColor="@color/kq_ink" />
+        android:textColor="?attr/kqInk" />
 
     <TextView
         android:id="@+id/rekey_note"
@@ -38,7 +38,7 @@
         android:gravity="center"
         android:text="@string/air_rekey_running_note"
         android:textAppearance="@style/TextAppearance.KQ.Body"
-        android:textColor="@color/kq_ink_2" />
+        android:textColor="?attr/kqInk2" />
 
     <TextView
         android:id="@+id/rekey_continue"

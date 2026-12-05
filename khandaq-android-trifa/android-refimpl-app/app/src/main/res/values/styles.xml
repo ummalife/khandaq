@@ -43,7 +43,9 @@
         <item name="colorAccent">@color/khandaq_teal</item>
     </style>
 
-    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar.Bridge">
+    <!-- KHANDAQ (task 16, stage 2b): Base.Theme.KQ (kq_palettes.xml, generated) gives every colour role of the tokens
+         as a theme attribute (?attr/kqInk), its colour resource; an activity puts the palette in force over it. -->
+    <style name="AppTheme" parent="Base.Theme.KQ">
         <!-- KHANDAQ: keep system bars from overlapping content on Android 15+ (targetSdk 35 edge-to-edge enforcement); ignored on older OS -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
         <item name="colorPrimary">@color/colorPrimary</item>
@@ -63,8 +65,8 @@
         <!-- KHANDAQ (0.2.60): the selection bar on the surface, as the chat bar it covers (was brand teal, #4).
              The chats start it through AppCompat (startSupportActionMode), which reads actionModeBackground,
              not the framework attribute: both are set. -->
-        <item name="android:actionModeBackground">@color/kq_surface</item>
-        <item name="actionModeBackground">@color/kq_surface</item>
+        <item name="android:actionModeBackground">?attr/kqSurface</item>
+        <item name="actionModeBackground">?attr/kqSurface</item>
         <item name="windowActionModeOverlay">true</item>
 
         <item name="material_drawer_background">@color/khandaq_surface</item>

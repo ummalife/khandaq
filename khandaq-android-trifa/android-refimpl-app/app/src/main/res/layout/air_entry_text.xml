@@ -38,7 +38,7 @@
             android:paddingEnd="@dimen/kq_space_10"
             android:paddingBottom="@dimen/kq_space_4"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-            android:textColor="@color/kq_ink_2" />
+            android:textColor="?attr/kqInk2" />
     </LinearLayout>
 
     <com.zoffcc.applications.trifa.AirBubbleRow
@@ -85,7 +85,7 @@
                     android:importantForAccessibility="no"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="@color/kq_private"
+                    android:textColor="?attr/kqPrivate"
                     android:visibility="gone" />
 
                 <!-- KHANDAQ (01.12.2026, #102): where a forwarded message came from; its words stand after it without
@@ -97,7 +97,7 @@
                     android:importantForAccessibility="no"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Label"
-                    android:textColor="@color/kq_bubble_other_meta"
+                    android:textColor="?attr/kqBubbleOtherMeta"
                     android:visibility="gone" />
 
                 <include layout="@layout/chat_message_reply_quote" />
@@ -117,8 +117,8 @@
                         android:layout_height="wrap_content"
                         android:textAlignment="textStart"
                         android:textAppearance="@style/TextAppearance.KQ.Body"
-                        android:textColor="@color/kq_bubble_other_ink"
-                        android:textColorLink="@color/kq_bubble_other_link"
+                        android:textColor="?attr/kqBubbleOtherInk"
+                        android:textColorLink="?attr/kqBubbleOtherLink"
                         app:emojiSize="@dimen/emoji_size_in_textview" />
 
                     <TextView
@@ -128,7 +128,7 @@
                         android:importantForAccessibility="no"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_bubble_other_meta"
+                        android:textColor="?attr/kqBubbleOtherMeta"
                         android:visibility="gone" />
 
                     <TextView
@@ -139,7 +139,7 @@
                         android:importantForAccessibility="no"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_bubble_other_meta" />
+                        android:textColor="?attr/kqBubbleOtherMeta" />
 
                     <ImageView
                         android:id="@+id/m_icon"
@@ -173,7 +173,7 @@
                             android:minHeight="@dimen/kq_size_control"
                             android:text="@string/air_entry_read_more"
                             android:textAppearance="@style/TextAppearance.KQ.Label"
-                            android:textColor="@color/kq_bubble_other_meta"
+                            android:textColor="?attr/kqBubbleOtherMeta"
                             android:visibility="gone" />
 
                         <TextView
@@ -185,7 +185,7 @@
                             android:minHeight="@dimen/kq_size_control"
                             android:text="@string/air_failed_retry"
                             android:textAppearance="@style/TextAppearance.KQ.Label"
-                            android:textColor="@color/kq_danger"
+                            android:textColor="?attr/kqDanger"
                             android:visibility="gone" />
                     </LinearLayout>
                 </com.zoffcc.applications.trifa.AirEntryMetaLayout>

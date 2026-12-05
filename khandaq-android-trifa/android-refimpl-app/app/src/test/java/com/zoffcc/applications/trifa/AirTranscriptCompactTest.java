@@ -70,7 +70,7 @@ public class AirTranscriptCompactTest
             assertEquals(name, "wrap_content", time.getAttribute("android:layout_width"));
             // The caption type and tabular figures, as the column had them, in the meta colour of its bubble.
             assertEquals(name, "@style/TextAppearance.KQ.Caption", time.getAttribute("android:textAppearance"));
-            assertEquals(name, "@color/kq_bubble_other_meta", time.getAttribute("android:textColor"));
+            assertEquals(name, "?attr/kqBubbleOtherMeta", time.getAttribute("android:textColor"));
             assertEquals(name, "tnum", time.getAttribute("android:fontFeatureSettings"));
             // A mark is gone until our own entry has one: no column waits for it.
             assertEquals(name, "gone", mark.getAttribute("android:visibility"));
@@ -151,7 +151,7 @@ public class AirTranscriptCompactTest
         // The edited word in the caption type and the meta colour, beside the time.
         final Element edited = kids.get(1);
         assertEquals("@style/TextAppearance.KQ.Caption", edited.getAttribute("android:textAppearance"));
-        assertEquals("@color/kq_bubble_other_meta", edited.getAttribute("android:textColor"));
+        assertEquals("?attr/kqBubbleOtherMeta", edited.getAttribute("android:textColor"));
         assertEquals("gone", edited.getAttribute("android:visibility"));
 
         // The bubble and its reactions are as wide as they need, one under the other.
@@ -200,7 +200,7 @@ public class AirTranscriptCompactTest
             final Element length = kids.get(3);
             assertEquals(name, "@id/air_media_length", length.getAttribute("android:id"));
             assertEquals(name, "@drawable/air_bg_media_plate", length.getAttribute("android:background"));
-            assertEquals(name, "@color/kq_fixed_white", length.getAttribute("android:textColor"));
+            assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:textColor"));
             assertEquals(name, "gone", length.getAttribute("android:visibility"));
             // The caption is the last view of the content, the line the meta may follow.
             final List<Element> content = children(kids.get(0));
@@ -236,14 +236,14 @@ public class AirTranscriptCompactTest
             final Element day = byId(layout, "@+id/message_text_date_string");
             plate(name, day);
             assertEquals(name, "@style/TextAppearance.KQ.Air.CaptionMedium", day.getAttribute("android:textAppearance"));
-            assertEquals(name, "@color/kq_ink_2", day.getAttribute("android:textColor"));
+            assertEquals(name, "?attr/kqInk2", day.getAttribute("android:textColor"));
             assertEquals(name, "wrap_content", day.getAttribute("android:layout_width"));
             // TalkBack still goes from day to day.
             assertEquals(name, "true", day.getAttribute("android:accessibilityHeading"));
         }
         final Element unread = xml(RES + "layout/air_unread_mark.xml").getDocumentElement();
         plate("air_unread_mark.xml", unread);
-        assertEquals("@color/kq_ink", unread.getAttribute("android:textColor"));
+        assertEquals("?attr/kqInk", unread.getAttribute("android:textColor"));
         assertEquals("@style/TextAppearance.KQ.Air.CaptionMedium", unread.getAttribute("android:textAppearance"));
         for (final String name : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
         {
@@ -254,7 +254,7 @@ public class AirTranscriptCompactTest
         assertTrue(theme.contains(bare("R.drawable.air_bg_service_plate")));
         // The plate: the service colour, the radius of a bubble.
         final String plate = read(RES + "drawable/air_bg_service_plate.xml");
-        assertTrue(plate.contains("@color/kq_service_plate"));
+        assertTrue(plate.contains("?attr/kqServicePlate"));
         assertTrue(plate.contains("@dimen/kq_radius_bubble"));
         // Nothing stands at the old 16 margin any more, nor after a time column.
         assertFalse(read(RES + "values/air_dimens.xml").contains("air_entry_text_start"));

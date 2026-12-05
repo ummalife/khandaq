@@ -43,7 +43,7 @@
                 android:maxLines="1"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
-                android:textColor="@color/kq_ink" />
+                android:textColor="?attr/kqInk" />
 
             <TextView
                 android:id="@+id/air_message_time"
@@ -53,7 +53,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_3" />
+                android:textColor="?attr/kqInk3" />
         </LinearLayout>
 
         <TextView
@@ -65,6 +65,6 @@
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
-            android:textColor="@color/kq_ink_2" />
+            android:textColor="?attr/kqInk2" />
     </LinearLayout>
 </FrameLayout>

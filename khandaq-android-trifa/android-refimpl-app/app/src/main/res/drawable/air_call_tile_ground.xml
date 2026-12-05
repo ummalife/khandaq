@@ -4,5 +4,5 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="@dimen/kq_radius_card" />
-    <solid android:color="@color/kq_lock_bottom" />
+    <solid android:color="?attr/kqLockBottom" />
 </shape>

@@ -9,7 +9,7 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="3dp" />
-            <solid android:color="@color/kq_bubble_other_plate" />
+            <solid android:color="?attr/kqBubbleOtherPlate" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
@@ -18,7 +18,7 @@
             android:scaleWidth="100%">
             <shape android:shape="rectangle">
                 <corners android:radius="3dp" />
-                <solid android:color="@color/kq_bubble_other_ink" />
+                <solid android:color="?attr/kqBubbleOtherInk" />
             </shape>
         </scale>
     </item>

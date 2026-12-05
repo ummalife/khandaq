@@ -25,7 +25,7 @@
         android:text="@string/air_create"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Heading"
-        android:textColor="@color/kq_ink" />
+        android:textColor="?attr/kqInk" />
 
     <LinearLayout
         android:id="@+id/air_create_contact"
@@ -37,7 +37,7 @@
             android:layout_height="@dimen/kq_size_icon"
             android:importantForAccessibility="no"
             android:src="@drawable/kq_ic_user_plus"
-            android:tint="@color/kq_ink" />
+            android:tint="?attr/kqInk" />
 
         <TextView
             style="@style/Widget.KQ.Air.ButtonRowText"
@@ -55,7 +55,7 @@
             android:layout_height="@dimen/kq_size_icon"
             android:importantForAccessibility="no"
             android:src="@drawable/kq_ic_users"
-            android:tint="@color/kq_ink" />
+            android:tint="?attr/kqInk" />
 
         <TextView
             style="@style/Widget.KQ.Air.ButtonRowText"

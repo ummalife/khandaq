@@ -8,7 +8,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_lock_top"
+    android:background="?attr/kqLockTop"
     android:fitsSystemWindows="true"
     android:keepScreenOn="true"
     android:orientation="vertical"
@@ -38,7 +38,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:textAppearance="@style/TextAppearance.KQ.Display"
-                android:textColor="@color/kq_fixed_white" />
+                android:textColor="?attr/kqFixedWhite" />
 
             <ImageView
                 android:layout_width="@dimen/kq_size_icon"
@@ -46,7 +46,7 @@
                 android:layout_marginTop="@dimen/kq_space_24"
                 android:importantForAccessibility="no"
                 android:src="@drawable/kq_ic_clock"
-                app:tint="@color/kq_fixed_white" />
+                app:tint="?attr/kqFixedWhite" />
 
             <TextView
                 android:id="@+id/call_waiting_text"
@@ -55,7 +55,7 @@
                 android:layout_marginTop="@dimen/kq_space_12"
                 android:gravity="center"
                 android:textAppearance="@style/TextAppearance.KQ.Body"
-                android:textColor="@color/kq_fixed_white" />
+                android:textColor="?attr/kqFixedWhite" />
 
             <TextView
                 android:id="@+id/call_waiting_detail"
@@ -64,7 +64,7 @@
                 android:layout_marginTop="@dimen/kq_space_12"
                 android:gravity="center"
                 android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="@color/kq_fixed_white" />
+                android:textColor="?attr/kqFixedWhite" />
         </LinearLayout>
     </ScrollView>
 
@@ -78,7 +78,7 @@
         android:foreground="@drawable/air_ripple_on_lock"
         android:scaleType="center"
         android:src="@drawable/air_call_ic_end"
-        app:tint="@color/kq_fixed_white" />
+        app:tint="?attr/kqFixedWhite" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -89,6 +89,6 @@
         android:importantForAccessibility="no"
         android:text="@string/air_call_cancel"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_fixed_white" />
+        android:textColor="?attr/kqFixedWhite" />
 
 </LinearLayout>

@@ -17,7 +17,8 @@ import UserNotifications
 /// SET-08): Group system messages moved to Chats; SET-06: the language is a row of Settings itself, on every client.
 /// KHANDAQ (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): Mode, then Theme, the six cards and Black
 /// background in the dark theme under them, the text settings, and Restore default appearance at the bottom. A tap on
-/// a card previews its theme on the whole app with a bar of Cancel and Apply; nothing is written until Apply.
+/// a card previews its theme on the whole app with a bar of Cancel and Apply; nothing is written until Apply. KHANDAQ
+/// (task 16, stage 2b, part 3): Your colours under the black switch, "On" while a person's colours are the theme.
 final class AirAppearanceController: AirScrollController {
     private let typeSettings = AirTypeSettings()
     /// The mode: Match system, Light, Dark (named Mode since the themes came).
@@ -31,6 +32,7 @@ final class AirAppearanceController: AirScrollController {
         title: String(localized: "settings_black"), isOn: ThemeAppearance.black, identifier: "settings.black") { on in
             ThemeAppearance.chooseBlack(on)
         }
+    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"))
     let restoreRow = AirSettingRow(title: String(localized: "settings_restore_appearance"), opens: false, danger: true)
     let previewBar = AirThemePreviewBar()
 
@@ -55,7 +57,9 @@ final class AirAppearanceController: AirScrollController {
         themeCards.onChoose = { theme in
             ThemeAppearance.preview(theme)
         }
-        addSection(String(localized: "settings_theme"), views: [themeCards], rows: [blackRow])
+        yourColoursRow.accessibilityIdentifier = "settings.your-colours"
+        yourColoursRow.addTarget(self, action: #selector(yourColoursChosen), for: .touchUpInside)
+        addSection(String(localized: "settings_theme"), views: [themeCards], rows: [blackRow, yourColoursRow])
         // KHANDAQ (task 16, stage 4): the text settings over their preview.
         for section in typeSettings.sections {
             addSection(section.title, views: section.views)
@@ -113,6 +117,7 @@ final class AirAppearanceController: AirScrollController {
     /// The cards with the ring on the theme on the screen and the bar of a preview, as they stand.
     func showThemes() {
         themeCards.showMarks()
+        yourColoursRow.setValue(ThemeAppearance.isCustom ? String(localized: "settings_your_colours_on") : nil)
         previewBar.isHidden = ThemeAppearance.previewTheme == nil
         view.setNeedsLayout()
     }
@@ -128,6 +133,16 @@ final class AirAppearanceController: AirScrollController {
         let choice = ThemePreference.allCases[themeControl.selectedIndex]
         // A different palette rebuilds the interface at once; the same palette only restyles the window.
         ThemeAppearance.preference = choice
+    }
+
+    /// Your colours open on the theme in force: a preview open here is cancelled once the screen is pushed, and the app
+    /// made again in the theme in force comes back to it.
+    @objc private func yourColoursChosen() {
+        let previewing = ThemeAppearance.previewTheme != nil
+        navigationController?.pushViewController(AirYourColoursController(), animated: !previewing)
+        if previewing {
+            ThemeAppearance.cancelPreview()
+        }
     }
 
     @objc private func previewCancelled() {

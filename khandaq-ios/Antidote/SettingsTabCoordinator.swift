@@ -12,6 +12,7 @@ private struct Options {
     enum Controller {
         case advancedSettings
         case appearance
+        case yourColours
     }
 }
 
@@ -57,6 +58,11 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     static var appearanceOptions: CoordinatorOptions {
         return [Options.ToShowKey: Options.Controller.appearance]
     }
+
+    /// The same for Settings > Appearance > Your colours, which Apply makes again in the colours applied.
+    static var yourColoursOptions: CoordinatorOptions {
+        return [Options.ToShowKey: Options.Controller.yourColours]
+    }
 }
 
 private extension SettingsTabCoordinator {
@@ -85,6 +91,11 @@ private extension SettingsTabCoordinator {
                 navigationController.pushViewController(makeAdvancedController(), animated: false)
             case .appearance:
                 navigationController.pushViewController(AirAppearanceController(), animated: false)
+            case .yourColours:
+                let appearance = AirAppearanceController()
+                navigationController.pushViewController(appearance, animated: false)
+                appearance.navigationItem.backButtonDisplayMode = .minimal
+                navigationController.pushViewController(AirYourColoursController(), animated: false)
         }
     }
 }

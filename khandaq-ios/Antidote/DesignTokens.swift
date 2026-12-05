@@ -313,7 +313,8 @@ struct KQPalette: Equatable {
         dark = KQPalette.table(theme: known, side: black ? "black" : "dark") ?? KQPalette.airDark
     }
 
-    private init(theme: String, black: Bool, light: [UInt32], dark: [UInt32]) {
+    /// The tables of both sides as they are: a person's colours derived over a theme (KQDerive).
+    init(theme: String, black: Bool, light: [UInt32], dark: [UInt32]) {
         self.theme = theme
         self.black = black
         self.light = light
@@ -1609,6 +1610,189 @@ struct KQPalette: Equatable {
         0x00000099, // shadow
         0x6FB7E8FF, // accent
         0x000000FF, // chat-ground
+    ]
+}
+
+/// KHANDAQ (task 16, stage 2b, part 3): what the port of tools/appearance/derive.py on the phone (KQDerive) reads
+/// (design/DESIGN.md, "Themes on tokens" and "Your colours"): the constants of tokens.json "derive", the
+/// contrast and separation rules, the seeds of the authored themes and the swatches of Your colours.
+enum KQDeriveTokens {
+    /// A fitted colour moves in lightness by this step.
+    static let step = 0.004
+    /// The rounds of fitting every colour of `fitted` to its rules.
+    static let rounds = 3
+    static let fitted: [KQColorRole] = [.ink, .ink2, .ink3, .onInk, .switchOn, .live, .transit, .danger, .`private`, .focus, .tone1, .tone2, .tone3, .tone4, .tone5, .tone6, .markSeen, .accent]
+    /// The greys a neutral tint reaches, each with its weight of the tint's chroma.
+    static let neutralWeight: [(role: KQColorRole, weight: Double)] = [(.bg, 1.0), (.surface, 0.6), (.raised, 0.6), (.sunken, 1.0), (.selected, 1.0), (.line, 0.8), (.lineStrong, 0.7), (.servicePlate, 1.0), (.bubbleOther, 0.6), (.bubbleOtherPlate, 1.0), (.bubbleOtherSelected, 1.0), (.ink, 0.25), (.ink2, 0.45), (.ink3, 0.45), (.onInk, 0.25), (.switchOn, 0.3), (.inkHover, 0.25), (.inkPressed, 0.25), (.inkBadge, 0.25), (.lockTop, 0.5), (.lockBottom, 0.5)]
+    /// The grounds of the black side and their lightness.
+    static let blackLightness: [(role: KQColorRole, lightness: Double)] = [(.bg, 0.0), (.surface, 0.0), (.raised, 0.14), (.sunken, 0.18), (.selected, 0.22), (.line, 0.21), (.lineStrong, 0.31), (.servicePlate, 0.16), (.bubbleOther, 0.2), (.bubbleOtherPlate, 0.13), (.bubbleOtherSelected, 0.27), (.lockTop, 0.0), (.lockBottom, 0.16), (.transitTray, 0.17), (.liveSoft, 0.19), (.transitSoft, 0.2), (.dangerSoft, 0.19), (.privateSoft, 0.19)]
+    /// The own bubble an accent makes, on the light, dark and black side (KQVariant order).
+    static let ownBubble: [(lightness: Double, chroma: KQDeriveChroma)] = [
+        (0.935, KQDeriveChroma(factor: 0.24, low: 0.015, high: 0.045)),
+        (0.33, KQDeriveChroma(factor: 0.35, low: 0.015, high: 0.065)),
+        (0.27, KQDeriveChroma(factor: 0.35, low: 0.015, high: 0.065)),
+    ]
+    /// The seen mark an accent makes: its lightness on the light and the dark side, its chroma within these.
+    static let seenLightness = (light: 0.5, dark: 0.74)
+    static let seenChroma = (low: 0.08, high: 0.13)
+    /// A plate and a selected fill: the step in lightness on a light and on a dark fill, and the chroma factor.
+    static let plate = (onLight: 0.03, onDark: -0.055, chroma: 0.7)
+    static let selectedFill = (onLight: -0.055, onDark: 0.06, chroma: 1.25)
+    /// The ratios of a bubble's ink and links, and its meta: aimed at `target`, in the fill's hue.
+    static let bubbleInk = 7.0
+    static let bubbleLink = 7.0
+    static let bubbleMeta = (target: 4.6, chroma: KQDeriveChroma(factor: 2.2, low: 0.012, high: 0.06))
+    /// The track of a switch that is on: on these grounds at `min`, under the knob at `knobMin`.
+    static let switchGrounds: [KQColorRole] = [.bg, .surface, .raised, .sunken]
+    static let switchMin = 3.0
+    static let switchKnob = KQColorRole.fixedWhite
+    static let switchKnobMin = 4.5
+    /// How far a fix looks: steps of lightness for a fill, degrees of hue for the accent.
+    static let fixLightnessSteps = 250
+    static let fixHueSteps = 180
+
+    /// Every contrast rule, tokens.json "contrast" then derive.contrast: an ink, its grounds, its least ratio.
+    static let rules: [(fg: KQColorRole, on: [KQColorRole], min: Double)] = [
+        (.ink, [.bg, .surface, .raised, .sunken, .selected], 7.0),
+        (.ink2, [.bg, .surface, .raised, .sunken, .selected], 4.5),
+        (.ink3, [.bg, .surface, .raised, .sunken, .selected], 4.5),
+        (.onInk, [.ink], 7.0),
+        (.onInk, [.inkHover, .inkPressed, .inkBadge], 4.5),
+        (.ink, [.transitTray], 7.0),
+        (.ink2, [.transitTray], 4.5),
+        (.ink3, [.transitTray], 4.5),
+        (.transit, [.transitTray], 4.5),
+        (.live, [.bg, .surface, .raised, .liveSoft], 4.5),
+        (.live, [.selected], 3.0),
+        (.transit, [.bg, .surface, .raised, .transitSoft], 4.5),
+        (.danger, [.bg, .surface, .raised, .dangerSoft], 4.5),
+        (.`private`, [.bg, .surface, .raised, .privateSoft], 4.5),
+        (.ink, [.privateSoft], 7.0),
+        (.ink2, [.privateSoft], 4.5),
+        (.ink3, [.privateSoft], 4.5),
+        (.focus, [.bg, .surface, .raised], 3.0),
+        (.tone1, [.surface, .raised, .sunken], 4.5),
+        (.tone2, [.surface, .raised, .sunken], 4.5),
+        (.tone3, [.surface, .raised, .sunken], 4.5),
+        (.tone4, [.surface, .raised, .sunken], 4.5),
+        (.tone5, [.surface, .raised, .sunken], 4.5),
+        (.tone6, [.surface, .raised, .sunken], 4.5),
+        (.bubbleOwnInk, [.bubbleOwn, .bubbleOwnPlate, .bubbleOwnSelected], 7.0),
+        (.bubbleOwnMeta, [.bubbleOwn, .bubbleOwnPlate, .bubbleOwnSelected], 4.5),
+        (.bubbleOwnLink, [.bubbleOwn, .bubbleOwnPlate, .bubbleOwnSelected], 4.5),
+        (.bubbleOtherInk, [.bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft], 7.0),
+        (.bubbleOtherMeta, [.bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft], 4.5),
+        (.bubbleOtherLink, [.bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft], 4.5),
+        (.tone1, [.bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft, .servicePlate], 4.5),
+        (.tone2, [.bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft, .servicePlate], 4.5),
+        (.tone3, [.bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft, .servicePlate], 4.5),
+        (.tone4, [.bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft, .servicePlate], 4.5),
+        (.tone5, [.bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft, .servicePlate], 4.5),
+        (.tone6, [.bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate, .bubbleOtherSelected, .selected, .privateSoft, .servicePlate], 4.5),
+        (.danger, [.bubbleOwn, .bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate], 4.5),
+        (.danger, [.bubbleOwnSelected, .bubbleOtherSelected, .servicePlate], 3.0),
+        (.transit, [.bubbleOwn, .bubbleOwnPlate, .bubbleOther, .bubbleOtherPlate], 4.5),
+        (.transit, [.bubbleOwnSelected, .bubbleOtherSelected, .servicePlate], 3.0),
+        (.`private`, [.bubbleOtherSelected], 4.5),
+        (.markSeen, [.bg, .surface, .raised, .selected, .bubbleOwn, .bubbleOwnSelected, .servicePlate], 3.0),
+        (.ink, [.servicePlate], 7.0),
+        (.ink2, [.servicePlate], 4.5),
+        (.mediaSeen, [.mediaShade], 4.5),
+        (.mediaTransit, [.mediaShade], 4.5),
+        (.mediaDanger, [.mediaShade], 4.5),
+        (.switchOn, [.bg, .surface, .raised, .sunken], 3.0),
+        (.fixedWhite, [.liveFill, .dangerFill, .mediaShade, .lockTop, .lockBottom, .switchOn], 4.5),
+        (.accent, [.bg, .surface, .raised, .sunken, .selected], 4.5),
+    ]
+
+    /// Every separation rule: a fill, what it stands apart from, the least distance, measured in colour alone
+    /// (lightness left out) or in OKLab, and the warning it gives.
+    static let separation: [(fill: KQColorRole, from: [KQColorRole], min: Double, colourAlone: Bool,
+                             warning: KQWarningCode)] = [
+        (.bubbleOwn, [.chatGround], 0.03, false, .blends),
+        (.bubbleOther, [.chatGround], 0.03, false, .blends),
+        (.bubbleOwn, [.bubbleOther], 0.03, false, .sides),
+        (.bubbleOwn, [.privateSoft, .transitTray, .dangerSoft], 0.03, false, .meaning),
+        (.accent, [.live, .transit, .danger, .`private`, .focus], 0.04, true, .accentMeaning),
+        (.markSeen, [.live, .transit, .danger, .`private`, .focus], 0.04, true, .accentMeaning),
+    ]
+
+    /// The seeds of an authored theme on its light side, or on its dark side (the black side's too); Air's for a
+    /// theme not known here.
+    static func seeds(theme: String, dark: Bool) -> KQSeeds {
+        switch (theme, dark) {
+            case ("air", false): return KQSeeds(tint: nil, accent: nil, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("air", true): return KQSeeds(tint: nil, accent: nil, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("sand", false): return KQSeeds(tint: KQTint(hue: 80.0, chroma: 0.016), accent: 0x5F8466FF, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("sand", true): return KQSeeds(tint: KQTint(hue: 70.0, chroma: 0.02), accent: 0x86B48CFF, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("emerald", false): return KQSeeds(tint: KQTint(hue: 165.0, chroma: 0.01), accent: 0x007961FF, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("emerald", true): return KQSeeds(tint: KQTint(hue: 168.0, chroma: 0.026), accent: 0x00A786FF, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("ink", false): return KQSeeds(tint: KQTint(hue: 245.0, chroma: 0.01), accent: 0x17699AFF, bubbleOwn: 0xCFE2F3FF, bubbleOther: nil, ground: nil)
+            case ("ink", true): return KQSeeds(tint: KQTint(hue: 258.0, chroma: 0.036), accent: 0x4594DDFF, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("rose", false): return KQSeeds(tint: KQTint(hue: 345.0, chroma: 0.008), accent: 0xB4547AFF, bubbleOwn: 0xF1D6E5FF, bubbleOther: nil, ground: nil)
+            case ("rose", true): return KQSeeds(tint: KQTint(hue: 350.0, chroma: 0.018), accent: 0xD27A9CFF, bubbleOwn: nil, bubbleOther: nil, ground: nil)
+            case ("contrast", false): return KQSeeds(tint: KQTint(hue: 250.0, chroma: 0.0), accent: 0x0B5C8AFF, bubbleOwn: 0xCDE2F2FF, bubbleOther: 0xFFFFFFFF, ground: 0xE6E8ECFF)
+            case ("contrast", true): return KQSeeds(tint: KQTint(hue: 250.0, chroma: 0.0), accent: 0x6FB7E8FF, bubbleOwn: 0x123A55FF, bubbleOther: 0x20242AFF, ground: 0x000000FF)
+            default: return KQSeeds()
+        }
+    }
+
+    /// The swatches of Your colours (derive.swatches): per seed, the OKLCH lightness and chroma of its light and
+    /// dark side and its hues; a swatch is the pair of its sides at one hue.
+    static let swatchSpecs: [(seed: KQSeed, light: (lightness: Double, chroma: Double),
+                              dark: (lightness: Double, chroma: Double), hues: [Double])] = [
+        (.accent, (0.55, 0.13), (0.55, 0.13), [5.0, 100.0, 130.0, 180.0, 205.0, 235.0, 320.0, 345.0]),
+        (.bubbleOwn, (0.925, 0.04), (0.32, 0.05), [70.0, 95.0, 120.0, 145.0, 170.0, 195.0, 220.0, 245.0, 265.0, 290.0, 315.0, 340.0]),
+        (.bubbleOther, (0.87, 0.025), (0.22, 0.03), [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0]),
+        (.ground, (0.965, 0.018), (0.15, 0.02), [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0]),
+    ]
+
+    /// The swatches as derive.py makes them, #RRGGBBAA, in the order of the specs above.
+    static let swatches: [(seed: KQSeed, hue: Double, light: UInt32, dark: UInt32)] = [
+        (.accent, 5.0, 0xAE4C67FF, 0xAE4C67FF),
+        (.accent, 100.0, 0x817200FF, 0x817200FF),
+        (.accent, 130.0, 0x588021FF, 0x588021FF),
+        (.accent, 180.0, 0x008474FF, 0x008474FF),
+        (.accent, 205.0, 0x00818CFF, 0x00818CFF),
+        (.accent, 235.0, 0x007BABFF, 0x007BABFF),
+        (.accent, 320.0, 0x9256A0FF, 0x9256A0FF),
+        (.accent, 345.0, 0xA54F83FF, 0xA54F83FF),
+        (.bubbleOwn, 70.0, 0xF8E2CAFF, 0x432E14FF),
+        (.bubbleOwn, 95.0, 0xEEE7C9FF, 0x3B3212FF),
+        (.bubbleOwn, 120.0, 0xE2EBCDFF, 0x2F3718FF),
+        (.bubbleOwn, 145.0, 0xD6EED6FF, 0x223A23FF),
+        (.bubbleOwn, 170.0, 0xCDEFE2FF, 0x133B2FFF),
+        (.bubbleOwn, 195.0, 0xC9EFEEFF, 0x093B3BFF),
+        (.bubbleOwn, 220.0, 0xCAEDF9FF, 0x0E3944FF),
+        (.bubbleOwn, 245.0, 0xD2EAFFFF, 0x1B354BFF),
+        (.bubbleOwn, 265.0, 0xDBE6FFFF, 0x26324DFF),
+        (.bubbleOwn, 290.0, 0xE5E2FFFF, 0x322E4BFF),
+        (.bubbleOwn, 315.0, 0xF1DFF9FF, 0x3C2B44FF),
+        (.bubbleOwn, 340.0, 0xFADCEFFF, 0x44283BFF),
+        (.bubbleOther, 0.0, 0xE3CED3FF, 0x26151AFF),
+        (.bubbleOther, 30.0, 0xE4CFCBFF, 0x271512FF),
+        (.bubbleOther, 60.0, 0xE1D1C4FF, 0x25170CFF),
+        (.bubbleOther, 90.0, 0xDAD4C2FF, 0x201A09FF),
+        (.bubbleOther, 120.0, 0xD2D7C5FF, 0x191D0CFF),
+        (.bubbleOther, 150.0, 0xC9D9CCFF, 0x101F13FF),
+        (.bubbleOther, 180.0, 0xC4DAD5FF, 0x081F1BFF),
+        (.bubbleOther, 210.0, 0xC2D9DDFF, 0x071E22FF),
+        (.bubbleOther, 240.0, 0xC6D7E3FF, 0x0D1C27FF),
+        (.bubbleOther, 270.0, 0xCED4E5FF, 0x151A29FF),
+        (.bubbleOther, 300.0, 0xD6D1E3FF, 0x1D1727FF),
+        (.bubbleOther, 330.0, 0xDECFDCFF, 0x231521FF),
+        (.ground, 0.0, 0xFFEFF3FF, 0x12080BFF),
+        (.ground, 30.0, 0xFFEFEDFF, 0x130807FF),
+        (.ground, 60.0, 0xFDF1E8FF, 0x110904FF),
+        (.ground, 90.0, 0xF8F3E6FF, 0x0E0B03FF),
+        (.ground, 120.0, 0xF2F5E8FF, 0x0A0C04FF),
+        (.ground, 150.0, 0xEBF7EDFF, 0x060E07FF),
+        (.ground, 180.0, 0xE7F8F4FF, 0x030E0BFF),
+        (.ground, 210.0, 0xE6F7FAFF, 0x020D10FF),
+        (.ground, 240.0, 0xE9F5FFFF, 0x040C13FF),
+        (.ground, 270.0, 0xEFF3FFFF, 0x080B14FF),
+        (.ground, 300.0, 0xF5F1FEFF, 0x0C0912FF),
+        (.ground, 330.0, 0xFBEFF9FF, 0x10080FFF),
     ]
 }
 

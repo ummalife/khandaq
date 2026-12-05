@@ -207,6 +207,39 @@ struct AppearanceDocument {
         return AppearanceTheme(theme: "custom", base: base, variant: variant, custom: colours)
     }
 
+    /// KHANDAQ (task 16, stage 2b, part 3): the person's colours as stored, each side read as derive.resolve reads the
+    /// side drawn: the base an authored id, else Air; a side's seeds its own object, else the seeds at the top of
+    /// `custom`; a colour only as #rrggbb.
+    var colours: AppearanceColours {
+        let custom = object["custom"] as? [String: Any] ?? [:]
+        let base = AppearanceDocument.authored(custom["base"] as? String) ?? "air"
+        let side = { (name: String) in KQSeeds(document: custom[name] as? [String: Any] ?? custom) }
+        return AppearanceColours(base: base, light: side("light"), dark: side("dark"))
+    }
+
+    /// KHANDAQ (task 16, stage 2b, part 3): Apply of Your colours (design/DESIGN.md, "What Apply keeps"): `theme` custom,
+    /// and `custom` with its base and both sides, each with only the seeds chosen. The seeds at the top of `custom` go;
+    /// a key that is no seed, at the top or in a side, stays as a newer version wrote it.
+    mutating func setColours(_ colours: AppearanceColours) {
+        var custom = object["custom"] as? [String: Any] ?? [:]
+        for seed in KQSeed.allCases {
+            custom.removeValue(forKey: seed.rawValue)
+        }
+        custom["base"] = KQPalette.themes.contains(colours.base) ? colours.base : "air"
+        for (name, seeds) in [("light", colours.light), ("dark", colours.dark)] {
+            var side = custom[name] as? [String: Any] ?? [:]
+            for seed in KQSeed.allCases {
+                side.removeValue(forKey: seed.rawValue)
+            }
+            for (key, value) in seeds.document {
+                side[key] = value
+            }
+            custom[name] = side
+        }
+        object["custom"] = custom
+        object["theme"] = "custom"
+    }
+
     private static func authored(_ theme: String?) -> String? {
         return theme.flatMap { KQPalette.themes.contains($0) ? $0 : nil }
     }
@@ -241,6 +274,16 @@ struct AppearanceTheme: Equatable {
     let variant: String
     /// The person's colours of that side by seed, #rrggbb in lower case; nil for an authored theme.
     let custom: [String: String]?
+}
+
+/// KHANDAQ (task 16, stage 2b, part 3): a person's colours of both sides over an authored theme (design/DESIGN.md,
+/// "Your colours"): what the screen of Your colours edits and Apply writes.
+struct AppearanceColours: Equatable {
+    /// The authored theme they lie on.
+    var base: String
+    var light: KQSeeds
+    /// The dark side's, which the black side takes too.
+    var dark: KQSeeds
 }
 
 /// KHANDAQ (task 16, stage 4): the rows of the chat list (design/DESIGN.md, "density"): Regular, row-phone, or
@@ -292,6 +335,21 @@ enum ThemeAppearance {
         return previewTheme ?? theme
     }
 
+    /// KHANDAQ (task 16, stage 2b, part 3): whether the open profile draws a person's colours (`theme` custom).
+    static var isCustom: Bool {
+        return profile?.document.themeChoice == "custom"
+    }
+
+    /// The card with the ring: the theme previewed, else the theme in force; none while a person's colours are in
+    /// force (design/DESIGN.md, "Your colours").
+    static var markedTheme: String? {
+        return previewTheme ?? (isCustom ? nil : theme)
+    }
+
+    /// The palette of the person's colours last derived, kept so a preview, Cancel or black derives them only when
+    /// they or black changed.
+    private static var customInForce: (colours: AppearanceColours, black: Bool, palette: KQPalette)?
+
     /// Whether the open profile draws its dark side black.
     static var black: Bool {
         return profile?.document.black ?? false
@@ -300,21 +358,32 @@ enum ThemeAppearance {
     /// The palette of the theme on the screen with the profile's black; Air before a profile opens (design/DESIGN.md,
     /// "Before a profile is open").
     private static func shownPalette() -> KQPalette {
-        guard profile != nil else {
+        guard let document = profile?.document else {
             return KQPalette(theme: "air", black: false)
+        }
+        // KHANDAQ (task 16, stage 2b, part 3): a person's colours, each side derived over the base once per choice.
+        if previewTheme == nil, document.themeChoice == "custom" {
+            let colours = document.colours
+            if let made = customInForce, made.colours == colours, made.black == black {
+                return made.palette
+            }
+            let palette = KQPalette(base: colours.base, black: black, light: colours.light, dark: colours.dark)
+            customInForce = (colours, black, palette)
+            return palette
         }
         return KQPalette(theme: shownTheme, black: black)
     }
 
     /// A tap on a card of Settings > Appearance: the theme drawn on the whole app, written nowhere; the card of the
     /// theme in force cancels the preview. False when nothing changes. `announce` makes the app again in it
-    /// (AppCoordinator); the tests choose without it.
+    /// (AppCoordinator); the tests choose without it. While a person's colours are in force no card is: the card of
+    /// their base previews the authored theme.
     @discardableResult
     static func preview(_ theme: String, announce: Bool = true) -> Bool {
-        guard profile != nil, KQPalette.themes.contains(theme), theme != shownTheme else {
+        guard profile != nil, KQPalette.themes.contains(theme), theme != markedTheme else {
             return false
         }
-        previewTheme = theme == self.theme ? nil : theme
+        previewTheme = theme == self.theme && !isCustom ? nil : theme
         KQPalette.current = shownPalette()
         if announce {
             NotificationCenter.default.post(name: didChangeNotification, object: nil)
@@ -352,6 +421,34 @@ enum ThemeAppearance {
             NotificationCenter.default.post(name: didChangeNotification, object: nil)
         }
         return true
+    }
+
+    /// KHANDAQ (task 16, stage 2b, part 3): Apply of Your colours: written into the open profile as `theme` custom
+    /// (AppearanceDocument.setColours) and in force at once; a preview closes. `announce` makes the app again in them.
+    @discardableResult
+    static func applyColours(_ colours: AppearanceColours, announce: Bool = true) -> Bool {
+        guard var open = profile else {
+            return false
+        }
+        previewTheme = nil
+        open.document.setColours(colours)
+        profile = open
+        open.save(open.document.json)
+        KQPalette.current = shownPalette()
+        if announce {
+            NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        }
+        return true
+    }
+
+    /// What Your colours opens with: the base in force (the theme's, or the base of `custom`) and the colours stored
+    /// when their base is that theme; otherwise none (design/DESIGN.md, "The rules of the screen").
+    static func coloursToEdit() -> AppearanceColours {
+        let base = theme
+        guard let stored = profile?.document.colours, stored.base == base else {
+            return AppearanceColours(base: base, light: KQSeeds(), dark: KQSeeds())
+        }
+        return stored
     }
 
     /// Black background in the dark theme: saved into the open profile and in force at once, as the mode is; a

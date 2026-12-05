@@ -187,6 +187,20 @@ final class MediaAlbumTileView: UIControl {
             }
         }
     }
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the time of the entry with its marks, in this cell's own space,
+    /// where it stands over the grid (no caption holds it): a plate over the cell as the line is.
+    var timeFrame: CGRect? {
+        didSet {
+            if timeFrame != oldValue {
+                refreshMarks()
+                setNeedsLayout()
+            }
+        }
+    }
+    /// The plates over the cell, the line and the time: nothing of the cell is drawn under them.
+    private var plates: [CGRect] {
+        return [lineFrame, timeFrame].compactMap { $0 }
+    }
     /// KHANDAQ (task 14): the side the grid gives the mark in the middle of every cell of this one's row, the largest all
     /// of them leave room for; nil, as for a cell on its own, takes what the cell leaves room for (ownMarkSide).
     var rowMarkSide: CGFloat? {
@@ -295,13 +309,13 @@ final class MediaAlbumTileView: UIControl {
         return [progressView, glyphView, badge]
     }
 
-    /// Each mark shows while the cell has it and the line of the album does not stand over it; the length of a video
-    /// also clears every mark the cell shows, as it cannot in a small cell.
+    /// Each mark shows while the cell has it and no plate (the line of the album, the time) stands over it; the length of
+    /// a video also clears every mark the cell shows, as it cannot in a small cell.
     private func refreshMarks() {
-        progressView.isHidden = !moves || isUnderLine(progressView.frame)
-        glyphView.isHidden = glyphView.image == nil || isUnderLine(glyphView.frame)
+        progressView.isHidden = !moves || isUnderPlate(progressView.frame)
+        glyphView.isHidden = glyphView.image == nil || isUnderPlate(glyphView.frame)
         let shown = [progressView, glyphView].filter { !$0.isHidden }
-        badge.isHidden = (badgeLabel.text ?? "").isEmpty || isUnderLine(badge.frame)
+        badge.isHidden = (badgeLabel.text ?? "").isEmpty || isUnderPlate(badge.frame)
             || shown.contains { $0.frame.intersects(badge.frame) }
     }
 
@@ -315,30 +329,34 @@ final class MediaAlbumTileView: UIControl {
     }
 
     /// The side of the mark in the middle of a cell of `size`: the largest of 36, 28 and 20 pt that keeps inside the
-    /// cell, fits above the `line` of the album where the line stands over the middle, and clears the `length` of the
-    /// cell's video with a gap, so that both show. A length that no side clears gives way to the largest (refreshMarks).
-    static func markSide(in size: CGSize, length: CGRect?, line: CGRect?) -> CGFloat {
+    /// cell, fits above the `plates` (the line of the album, the time) where one stands over the middle, and clears the
+    /// `length` of the cell's video with a gap, so that both show. A length that no side clears gives way to the largest
+    /// (refreshMarks).
+    static func markSide(in size: CGSize, length: CGRect?, plates: [CGRect]) -> CGFloat {
         let inside = [KQSize.control, KQSize.controlSmall].filter { $0 <= min(size.width, size.height) - 2 * KQSpace.x8 }
             + [KQSize.badge]
-        let clearOfTheLine = inside.filter { markFrame(side: $0, in: size, line: line) != nil }
-        let clearOfTheLength = clearOfTheLine.filter { side in
-            guard let length = length, let mark = markFrame(side: side, in: size, line: line) else {
+        let clearOfThePlates = inside.filter { markFrame(side: $0, in: size, plates: plates) != nil }
+        let clearOfTheLength = clearOfThePlates.filter { side in
+            guard let length = length, let mark = markFrame(side: side, in: size, plates: plates) else {
                 return true
             }
             return !mark.insetBy(dx: -KQSpace.x2, dy: -KQSpace.x2).intersects(length)
         }
-        return clearOfTheLength.first ?? clearOfTheLine.first ?? inside[0]
+        return clearOfTheLength.first ?? clearOfThePlates.first ?? inside[0]
     }
 
-    /// Where the mark of `side` stands in a cell of `size`: in the middle; where the `line` of the album stands over the
-    /// middle, above the line, so that an item that failed says so on its own cell. Nil where it does not fit above the
-    /// line: it stays in the middle, hidden under the line (refreshMarks).
-    static func markFrame(side: CGFloat, in size: CGSize, line: CGRect?) -> CGRect? {
+    /// Where the mark of `side` stands in a cell of `size`: in the middle; where a plate (the line of the album, the
+    /// time) stands over the middle, in the middle of the part of the cell above every plate under it, so that an item
+    /// that failed says so on its own cell. Nil where it does not fit there: it stays in the middle, hidden under the
+    /// plate (refreshMarks), the cell still saying its state to VoiceOver and acting on a tap.
+    static func markFrame(side: CGFloat, in size: CGSize, plates: [CGRect]) -> CGRect? {
         var mark = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
-        guard let line = line, line.intersects(mark) else {
+        guard plates.contains(where: { $0.intersects(mark) }) else {
             return mark
         }
-        let free = line.minY - 2 * KQSpace.x2
+        // The plates of the bottom corners stand side by side: the mark goes above the higher of those under it.
+        let under = plates.filter { $0.minX < mark.maxX && $0.maxX > mark.minX }
+        let free = (under.map { $0.minY }.min() ?? size.height) - 2 * KQSpace.x2
         guard free >= side else {
             return nil
         }
@@ -346,15 +364,15 @@ final class MediaAlbumTileView: UIControl {
         return mark
     }
 
-    /// The side the cell's own mark in the middle leaves room for, by its length and the line over it; nil while it has
+    /// The side the cell's own mark in the middle leaves room for, by its length and the plates over it; nil while it has
     /// no such mark. The grid gives every cell of a row the smallest of its row (rowMarkSide).
     var ownMarkSide: CGFloat? {
         guard glyphName != nil else {
             return nil
         }
         let length = lengthFrame()
-        let shows = !(badgeLabel.text ?? "").isEmpty && !isUnderLine(length)
-        return Self.markSide(in: bounds.size, length: shows ? length : nil, line: lineFrame)
+        let shows = !(badgeLabel.text ?? "").isEmpty && !isUnderPlate(length)
+        return Self.markSide(in: bounds.size, length: shows ? length : nil, plates: plates)
     }
 
     /// The length of a video at the top start corner, as the cells of Android and the desktop have it.
@@ -367,8 +385,8 @@ final class MediaAlbumTileView: UIControl {
         return CGRect(origin: CGPoint(x: leading, y: KQSpace.x6), size: size)
     }
 
-    private func isUnderLine(_ frame: CGRect) -> Bool {
-        return lineFrame?.intersects(frame) ?? false
+    private func isUnderPlate(_ frame: CGRect) -> Bool {
+        return plates.contains { $0.intersects(frame) }
     }
 
     override func layoutSubviews() {
@@ -384,7 +402,7 @@ final class MediaAlbumTileView: UIControl {
             glyphSide = side
             refreshGlyph()
         }
-        glyphView.frame = Self.markFrame(side: side, in: bounds.size, line: lineFrame)
+        glyphView.frame = Self.markFrame(side: side, in: bounds.size, plates: plates)
             ?? CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
         refreshMarks()
     }
@@ -476,7 +494,7 @@ final class MediaAlbumTileView: UIControl {
         let spoken = [note, model.isEmpty ? nil : model.previewOnlyNote].compactMap { $0 }
         accessibilityValue = spoken.isEmpty ? nil : spoken.joined(separator: ", ")
         accessibilityTraits = model.isEmpty ? UIAccessibilityTraitNone : UIAccessibilityTraitButton
-        // Its mark of Send again may stand under the line of the album; VoiceOver offers it all the same.
+        // Its mark of Send again may stand under a plate (the line, the time); VoiceOver offers it all the same.
         if model.state == .cancelled, model.retryHandle != nil {
             let title = AirFileEntryText.title(for: .retry, incoming: model.incoming)
             accessibilityCustomActions = [UIAccessibilityCustomAction(name: title) { [weak self] _ in
@@ -515,6 +533,15 @@ final class MediaAlbumGridView: UIView {
     /// How many items the album holds (0: no line) and whose it is.
     private var progressCount = 0
     private var progressIncoming = true
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the time of the entry with its marks, in the grid's space, where it
+    /// stands over the grid (no caption holds it); nil where it stands elsewhere. A plate over the cells, as the line is.
+    var timeFrame: CGRect? {
+        didSet {
+            if timeFrame != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -653,6 +680,9 @@ final class MediaAlbumGridView: UIView {
             tiles[index].frame = CGRect(x: cell.x, y: cell.y, width: cell.w, height: cell.h)
         }
         layoutProgress(mirrored: mirrored)
+        for tile in tiles {
+            tile.timeFrame = tile.isHidden ? nil : timeFrame.map { convert($0, to: tile) }
+        }
         layoutMarks()
     }
 
@@ -729,6 +759,15 @@ final class ChatAlbumCell: ChatGenericFileCell {
     override func setEditing(_ editing: Bool, animated: Bool) {
         super.setEditing(editing, animated: animated)
         gridView.isUserInteractionEnabled = !editing
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the time with its marks over the grid, where no caption holds it,
+        // is a plate over the cells as the line of the album is. The bubble places it; the grid keeps its cells clear of it.
+        let meta = entry.meta
+        let time = meta.isHidden || meta.superview == nil ? nil : meta.convert(meta.bounds, to: gridView)
+        gridView.timeFrame = time.flatMap { gridView.bounds.intersects($0) ? $0 : nil }
     }
 
     override var replySwipeExcludedViews: [UIView] {

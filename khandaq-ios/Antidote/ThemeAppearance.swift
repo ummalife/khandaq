@@ -127,6 +127,68 @@ struct AppearanceDocument {
             object["type"] = type
         }
     }
+
+    /// The colours a person may set in "Your colours" (design/DESIGN.md, "Themes on tokens").
+    static let customSeeds = ["accent", "bubble-own", "bubble-other", "ground"]
+
+    /// KHANDAQ (task 16, stage 2b): what the profile's screens are drawn in, with the system light or dark
+    /// (design/DESIGN.md, "Themes on the clients"; the reference is derive.resolve, its vectors "documents"). Read as
+    /// every stored value: a theme not known reads as Air, black only when it is true, a colour only as #rrggbb.
+    func theme(systemDark: Bool) -> AppearanceTheme {
+        let dark = mode == .system ? systemDark : mode == .dark
+        let variant = dark ? (AppearanceDocument.isTrue(object["black"]) ? "black" : "dark") : "light"
+        let theme = object["theme"] as? String
+        guard theme == "custom" else {
+            let base = AppearanceDocument.authored(theme) ?? "air"
+            return AppearanceTheme(theme: base, base: base, variant: variant, custom: nil)
+        }
+        let custom = object["custom"] as? [String: Any] ?? [:]
+        let base = AppearanceDocument.authored(custom["base"] as? String) ?? "air"
+        // The seeds of the side drawn, the black side taking the dark ones; seeds at the top hold for both sides.
+        let seeds = custom[variant == "light" ? "light" : "dark"] as? [String: Any] ?? custom
+        var colours = [String: String]()
+        for key in AppearanceDocument.customSeeds {
+            if let value = seeds[key] as? String, AppearanceDocument.isColour(value) {
+                colours[key] = value.lowercased()
+            }
+        }
+        return AppearanceTheme(theme: "custom", base: base, variant: variant, custom: colours)
+    }
+
+    private static func authored(_ theme: String?) -> String? {
+        return theme.flatMap { KQPalette.themes.contains($0) ? $0 : nil }
+    }
+
+    /// Only JSON's true: a number or a word that reads as yes is not.
+    private static func isTrue(_ value: Any?) -> Bool {
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else {
+            return false
+        }
+        return number.boolValue
+    }
+
+    /// "#" and six hexadecimal digits, in any case.
+    private static func isColour(_ value: String) -> Bool {
+        let scalars = Array(value.unicodeScalars)
+        guard scalars.count == 7, scalars[0] == "#" else {
+            return false
+        }
+        return scalars.dropFirst().allSatisfy { scalar in
+            ("0"..."9").contains(scalar) || ("a"..."f").contains(scalar) || ("A"..."F").contains(scalar)
+        }
+    }
+}
+
+/// KHANDAQ (task 16, stage 2b): what a document asks to be drawn in (AppearanceDocument.theme(systemDark:)).
+struct AppearanceTheme: Equatable {
+    /// An authored theme, or "custom" for a person's colours.
+    let theme: String
+    /// The authored theme whose palette is drawn; a person's colours lie on top of it.
+    let base: String
+    /// light, dark or black.
+    let variant: String
+    /// The person's colours of that side by seed, #rrggbb in lower case; nil for an authored theme.
+    let custom: [String: String]?
 }
 
 /// KHANDAQ (task 16, stage 4): the rows of the chat list (design/DESIGN.md, "density"): Regular, row-phone, or

@@ -10,13 +10,12 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.khandaq.messenger.R;
 
 // KHANDAQ: full-screen editor for profile Имя / Статус (Figma) — replaces the old inline dialog.
 // Returns the new value via RESULT_OK; ProfileContentFragment writes it through saveProfileChanges().
-public class ProfileFieldEditActivity extends AppCompatActivity
+public class ProfileFieldEditActivity extends KqActivity
 {
     public static final String EXTRA_IS_NAME = "khandaq.profile_edit.is_name";
     public static final String EXTRA_VALUE = "khandaq.profile_edit.value";

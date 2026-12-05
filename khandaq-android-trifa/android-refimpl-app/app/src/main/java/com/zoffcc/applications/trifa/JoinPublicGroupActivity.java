@@ -35,14 +35,13 @@ import android.widget.ProgressBar;
 import com.google.android.material.textfield.TextInputLayout;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import static com.zoffcc.applications.trifa.HelperGroup.join_public_group_by_id;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_GROUP_CHAT_ID_SIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_ADDRESS_SIZE;
 
-public class JoinPublicGroupActivity extends AppCompatActivity
+public class JoinPublicGroupActivity extends KqActivity
 {
     private static final String TAG = "trifa.JoinPubGrpActy";
     EditText groupid_text = null;

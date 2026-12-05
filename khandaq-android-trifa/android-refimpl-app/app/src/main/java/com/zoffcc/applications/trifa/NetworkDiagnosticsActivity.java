@@ -7,10 +7,9 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-public class NetworkDiagnosticsActivity extends AppCompatActivity
+public class NetworkDiagnosticsActivity extends KqActivity
 {
     private TextView textView;
 

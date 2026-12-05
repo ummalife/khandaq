@@ -181,12 +181,19 @@ final class ProfileStore
         final boolean systemNight = ProfileAppearance.nightOf(Resources.getSystem().getConfiguration());
         final boolean nightNow = ProfileAppearance.nightOf(activity.getResources().getConfiguration());
         final boolean recreates = recreates(opened.choice, systemNight, nightNow);
-        if (recreates)
+        // KHANDAQ (task 16, stage 4): an activity made before the profile opened is at M; one whose profile chose
+        // another interface size is made again in it (KqInterfaceSize).
+        final boolean resized = !KqInterfaceSize.inForce(activity);
+        if (recreates || resized)
         {
             handOver(opened.key);
         }
         ProfileAppearance.apply(opened.choice);
-        return recreates;
+        if (resized && !recreates)
+        {
+            activity.recreate();
+        }
+        return recreates || resized;
     }
 
     /**

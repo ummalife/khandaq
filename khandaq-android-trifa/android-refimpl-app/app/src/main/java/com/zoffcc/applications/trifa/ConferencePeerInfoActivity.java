@@ -26,7 +26,6 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import android.widget.TextView;
 
@@ -46,7 +45,7 @@ import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
 import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
-public class ConferencePeerInfoActivity extends AppCompatActivity
+public class ConferencePeerInfoActivity extends KqActivity
 {
     static final String TAG = "trifa.CnfPeerInfoActy";
     de.hdodenhof.circleimageview.CircleImageView profile_icon = null;

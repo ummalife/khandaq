@@ -2495,6 +2495,16 @@ Chats (03.12.2026).
   and words, the forward line, the time and the edited word, the composer and its hint, each the role `use-role` names
   times the message size, at most the clamp of message text, its line in proportion and Normal whatever the spacing,
   one step heavier with Heavier, in Plex (`AirTranscript.useSize`, `useFace`); the composer's emoji take its line.
+  "Interface size", XS to XL and an exact size of 85 to 150 % on its slider under the message size, sets
+  `type.interface`: every activity of the app is made in the system's text scale times the size, at most twice its
+  default unless the system draws it larger (`KqInterfaceSize.fontScale`, `KqActivity`), so every role in sp is as the
+  vectors `role_px` say; glyphs and the targets of controls are in dp and keep theirs; the rows of the list grow with
+  it (`AirAdapter.rowDp` reads the activity's scale, as the vectors `row_px` say). Message text and its uses stay at
+  the system's scale times the message size (`KqInterfaceSize.systemPx`), and so does the layout of a conversation at
+  the largest sizes (the tile column, the whole column). A choice makes the activity again under the cross-fade of a
+  new theme, never during a call; a profile that opens under an activity made at M makes it again before anything
+  starts (`ProfileStore.applyRecreates`); the sign-in and the first launch, before a profile opens, are at M. Default
+  puts the interface size back too.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`): a profile from before whose document holds no message size takes the step of
   `global_font_size` (the index of the size, a value that is none of the seven reads as M) as `type.message` when it

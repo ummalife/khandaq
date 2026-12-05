@@ -37,7 +37,6 @@ import com.zoffcc.applications.nativeaudio.NativeAudio;
 
 import java.nio.ByteBuffer;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.n_audio_in_buffer_max_count;
 import static com.zoffcc.applications.nativeaudio.NativeAudio.setMicGainFactor;
@@ -56,7 +55,7 @@ import static com.zoffcc.applications.trifa.MainActivity.audio_buffer_2_read_len
 import static com.zoffcc.applications.trifa.MainActivity.audio_out_buffer_mult;
 import static com.zoffcc.applications.trifa.MainActivity.set_JNI_audio_buffer2;
 
-public class AudioRoundtripActivity extends AppCompatActivity
+public class AudioRoundtripActivity extends KqActivity
 {
     private static final String TAG = "trifa.ARoundtrActy";
     private TextView roundtrip_time_textview;

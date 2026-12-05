@@ -53,7 +53,6 @@ import com.mikepenz.materialdrawer.model.interfaces.IDrawerItem;
 import com.zoffcc.applications.nativeaudio.NativeAudio;
 import com.zoffcc.applications.sorm.FriendList;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_vu_in;
@@ -87,7 +86,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_PUBLIC_KEY_SIZE;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
-public class ConferenceAudioActivity extends AppCompatActivity
+public class ConferenceAudioActivity extends KqActivity
 {
     private static final String TAG = "trifa.CnfAudioActivity";
     static String conf_id = "-1";

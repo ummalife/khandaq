@@ -41,6 +41,7 @@ final class AppearanceDocument
     private static final String KEY_ARABIC = "arabic";
     /** The text settings (task 16, stage 4): the message size, Heavier and the line spacing. */
     private static final String KEY_MESSAGE = "message";
+    private static final String KEY_INTERFACE = "interface";
     private static final String KEY_WEIGHT = "weight";
     private static final String KEY_SPACING = "spacing";
     static final String WEIGHT_REGULAR = "regular";
@@ -197,6 +198,28 @@ final class AppearanceDocument
             return;
         }
         put(type(), KEY_MESSAGE, KqTypeScale.decimal(factor));
+    }
+
+    /**
+     * The interface size, `type.interface`: a factor kept in its range (85 to 150 %) and taken to the nearest of the
+     * presets and the slider's steps on reading; M when there is none.
+     */
+    float interfaceSize()
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        final Object size = type != null ? type.opt(KEY_INTERFACE) : null;
+        return size instanceof Number ? KqTypeScale.size(((Number) size).floatValue(), KqTypeScale.Kind.INTERFACE)
+                                      : 1f;
+    }
+
+    void setInterfaceSize(final float factor)
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        if (type != null && type.opt(KEY_INTERFACE) instanceof Number && interfaceSize() == factor)
+        {
+            return;
+        }
+        put(type(), KEY_INTERFACE, KqTypeScale.decimal(factor));
     }
 
     /** Heavier, `type.weight` "heavier"; anything else reads as Regular. */

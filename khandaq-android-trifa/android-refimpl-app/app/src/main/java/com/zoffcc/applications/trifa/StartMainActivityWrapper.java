@@ -33,7 +33,6 @@ import org.khandaq.messenger.R;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -45,7 +44,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_EDIT_ACTIO
 import static com.zoffcc.applications.trifa.TrifaToxService.vfs;
 
 
-public class StartMainActivityWrapper extends AppCompatActivity
+public class StartMainActivityWrapper extends KqActivity
 {
     private static final String TAG = "trifa.MainActivityWrpr";
 

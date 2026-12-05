@@ -29,7 +29,6 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
 import android.util.Log;
 
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
@@ -37,7 +36,7 @@ import com.mikepenz.iconics.IconicsDrawable;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.set_calling_audio_mode;
 
-public class ConfGroupAudioPlayer extends AppCompatActivity
+public class ConfGroupAudioPlayer extends KqActivity
 {
     static final String TAG = "trifa.GAActy";
 

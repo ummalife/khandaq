@@ -223,6 +223,8 @@
     <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
     <string name="air_settings_message_size">消息字号</string>
     <string name="air_settings_message_size_exact">精确大小</string>
+    <string name="air_settings_interface_size">界面大小</string>
+    <string name="air_settings_interface_size_exact">精确界面大小</string>
     <string name="air_size_xs_spoken">特小</string>
     <string name="air_size_s_spoken">小</string>
     <string name="air_size_m_spoken">中</string>

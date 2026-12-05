@@ -55,7 +55,6 @@ import com.zoffcc.applications.sorm.ConferenceMessage;
 import com.zoffcc.applications.sorm.FriendList;
 
 import androidx.annotation.Px;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
@@ -96,7 +95,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_PUBLIC_KEY_SIZE;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
-public class ConferenceMessageListActivity extends AppCompatActivity
+public class ConferenceMessageListActivity extends KqActivity
 {
     private static final String TAG = "trifa.CnfMsgLstActivity";
     String conf_id = "-1";

@@ -189,9 +189,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
     /**
      * KHANDAQ (task 16, stage 4): a row of the list in the profile's density (design/DESIGN.md "Chat list"). Its
-     * height is the token's, grown with its two lines at the system's text size (KqTypeScale.rowPx, the scale the
-     * body text takes; the interface size is the system's alone on Android); the compact one keeps 6dp over and
-     * under its lines, so they fit its 56dp at the usual text size.
+     * height is the token's, grown with its two lines at the scale the body text takes (KqTypeScale.rowPx): the
+     * system's text size times the interface size, as the activity is made in it (KqInterfaceSize.fontScale, the cap
+     * of a role included); the compact one keeps 6dp over and under its lines, so they fit its 56dp at the usual text
+     * size.
      */
     static void showDensity(final View row, final String density)
     {

@@ -23,7 +23,6 @@ import org.khandaq.messenger.R;
 
 import android.os.Bundle;
 import android.os.Handler;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestOptions;
@@ -31,7 +30,7 @@ import com.github.chrisbanes.photoview.PhotoView;
 
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 
-public class ImageviewerActivity extends AppCompatActivity
+public class ImageviewerActivity extends KqActivity
 {
     private static final String TAG = "trifa.ImageviewerActy";
 

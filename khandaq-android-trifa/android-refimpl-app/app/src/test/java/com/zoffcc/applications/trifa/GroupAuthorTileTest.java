@@ -216,7 +216,8 @@ public class GroupAuthorTileTest
         assertEquals(AirTranscript.TileSlot.NONE, AirTranscript.tileSlot(true, true, 1.3f));
         assertEquals(AirTranscript.TileSlot.NONE, AirTranscript.tileSlot(true, false, 2.0f));
         final String place = bare(body(code("AirTranscript.java"), "static void placeAuthorTile("));
-        assertTrue(place.contains("getResources().getConfiguration().fontScale"));
+        // The system's text scale, which the interface size of task 16 does not move (KqInterfaceSize).
+        assertTrue(place.contains("KqInterfaceSize.systemScale(tile.getResources())"));
     }
 
     @Test

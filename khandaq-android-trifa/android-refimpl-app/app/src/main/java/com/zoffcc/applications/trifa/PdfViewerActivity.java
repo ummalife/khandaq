@@ -22,7 +22,6 @@ import android.widget.TextView;
 import com.github.chrisbanes.photoview.PhotoView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -43,7 +42,7 @@ import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
  * deleted when it closes. One the system cannot draw (with a password, or broken) opens in another app, with
  * a word on why. Share and Open in another app are in the More button of the top bar (ChatFileShare).
  */
-public class PdfViewerActivity extends AppCompatActivity
+public class PdfViewerActivity extends KqActivity
 {
     private static final String TAG = "trifa.PdfViewerActy";
 

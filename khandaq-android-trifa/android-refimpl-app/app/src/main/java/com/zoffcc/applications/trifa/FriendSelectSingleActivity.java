@@ -19,6 +19,7 @@
 
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import org.khandaq.messenger.R;
 
 import android.app.ListActivity;
@@ -48,6 +49,13 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 public class FriendSelectSingleActivity extends ListActivity
 {
+    /** KHANDAQ (task 16, stage 4): made in the interface size of the open profile (KqInterfaceSize). */
+    @Override
+    protected void attachBaseContext(final Context newBase)
+    {
+        super.attachBaseContext(KqInterfaceSize.attach(newBase));
+    }
+
     private static final String TAG = "trifa.FrndSelSingleActy";
     List<FriendSelectSingle> friends_list;
 

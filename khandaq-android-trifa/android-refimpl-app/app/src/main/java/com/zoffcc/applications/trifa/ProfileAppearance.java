@@ -189,6 +189,15 @@ final class ProfileAppearance
         return document == null ? 1f : document.messageSize();
     }
 
+    /**
+     * KHANDAQ (task 16, stage 4): the interface size of the open profile; M before a profile opens, so the sign-in and
+     * the first launch are as the system draws them (KqInterfaceSize).
+     */
+    static synchronized float interfaceSize()
+    {
+        return document == null ? 1f : document.interfaceSize();
+    }
+
     /** Whether message text is one step heavier (Heavier); Regular before a profile opens. */
     static synchronized boolean heavier()
     {
@@ -202,10 +211,13 @@ final class ProfileAppearance
         return document == null ? KqTypeScale.Spacing.NORMAL : document.spacing();
     }
 
-    /** Whether the text settings are the defaults: the message size M, Regular, Normal, Plex for every script. */
+    /**
+     * Whether the text settings are the defaults: the message size and the interface size M, Regular, Normal, Plex for
+     * every script.
+     */
     static synchronized boolean textIsDefault()
     {
-        return messageSize() == 1f && !heavier() && spacing() == KqTypeScale.Spacing.NORMAL
+        return messageSize() == 1f && interfaceSize() == 1f && !heavier() && spacing() == KqTypeScale.Spacing.NORMAL
                && AppearanceDocument.FACE_PLEX.equals(latin()) && AppearanceDocument.FACE_PLEX.equals(arabic());
     }
 
@@ -264,6 +276,25 @@ final class ProfileAppearance
         }
     }
 
+    /**
+     * A choice of the interface size (a preset or a size of the slider), written into the open profile. True when it
+     * changed: the activity on screen is made again in it (KqInterfaceSize).
+     */
+    static boolean chooseInterfaceSize(final float factor)
+    {
+        final float size = KqTypeScale.size(factor, KqTypeScale.Kind.INTERFACE);
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || document.interfaceSize() == size)
+            {
+                return false;
+            }
+            document.setInterfaceSize(size);
+            keep();
+            return true;
+        }
+    }
+
     /** A choice of Heavier, written into the open profile. */
     static void chooseHeavier(final boolean heavier)
     {
@@ -293,23 +324,27 @@ final class ProfileAppearance
     }
 
     /**
-     * Default of the text settings: the message size M, Regular, Normal and Plex for every script, written into the
-     * open profile (design/DESIGN.md, "Font settings": Default puts the section back). The chat list stays.
+     * Default of the text settings: the message size and the interface size M, Regular, Normal and Plex for every
+     * script, written into the open profile (design/DESIGN.md, "Font settings": Default puts the section back). The
+     * chat list stays. True when the interface size changed with it, so the activity is made again.
      */
-    static void chooseDefaultText()
+    static boolean chooseDefaultText()
     {
         synchronized (ProfileAppearance.class)
         {
             if (document == null || store == null || textIsDefault())
             {
-                return;
+                return false;
             }
+            final boolean resized = document.interfaceSize() != 1f;
+            document.setInterfaceSize(1f);
             document.setMessageSize(1f);
             document.setHeavier(false);
             document.setSpacing(KqTypeScale.Spacing.NORMAL);
             document.setFaces(AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_PLEX);
             keep();
             showText();
+            return resized;
         }
     }
 

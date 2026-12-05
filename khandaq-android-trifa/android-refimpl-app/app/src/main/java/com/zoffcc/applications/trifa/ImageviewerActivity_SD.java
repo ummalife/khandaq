@@ -30,11 +30,10 @@ import com.bumptech.glide.request.RequestOptions;
 import com.bumptech.glide.signature.ObjectKey;
 import com.github.chrisbanes.photoview.PhotoView;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 
-public class ImageviewerActivity_SD extends AppCompatActivity
+public class ImageviewerActivity_SD extends KqActivity
 {
     private static final String TAG = "trifa.ImageviewerActySD";
 

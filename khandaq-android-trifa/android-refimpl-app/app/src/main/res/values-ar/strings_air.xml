@@ -258,6 +258,8 @@
     <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
     <string name="air_settings_message_size">حجم الرسائل</string>
     <string name="air_settings_message_size_exact">الحجم بالضبط</string>
+    <string name="air_settings_interface_size">حجم الواجهة</string>
+    <string name="air_settings_interface_size_exact">حجم الواجهة بالضبط</string>
     <string name="air_size_xs_spoken">صغير جدًا</string>
     <string name="air_size_s_spoken">صغير</string>
     <string name="air_size_m_spoken">متوسط</string>

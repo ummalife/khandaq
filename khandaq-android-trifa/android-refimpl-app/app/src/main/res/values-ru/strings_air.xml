@@ -244,6 +244,8 @@
     <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
     <string name="air_settings_message_size">Размер сообщений</string>
     <string name="air_settings_message_size_exact">Точный размер</string>
+    <string name="air_settings_interface_size">Размер интерфейса</string>
+    <string name="air_settings_interface_size_exact">Точный размер интерфейса</string>
     <string name="air_size_xs_spoken">Очень мелкий</string>
     <string name="air_size_s_spoken">Мелкий</string>
     <string name="air_size_m_spoken">Средний</string>

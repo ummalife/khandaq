@@ -24,7 +24,6 @@ import com.bumptech.glide.request.FutureTarget;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -40,7 +39,7 @@ import java.util.concurrent.Executors;
  * what is drawn on it is saved as a new JPEG at the path the send screen gives, in its cache: the photo in the
  * gallery, or wherever it was picked from, is never written. The result has that copy's file URI.
  */
-public class PhotoMarkupActivity extends AppCompatActivity
+public class PhotoMarkupActivity extends KqActivity
 {
     private static final String TAG = "trifa.PhotoMarkupActy";
 

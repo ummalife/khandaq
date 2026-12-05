@@ -19,7 +19,6 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 
@@ -32,7 +31,7 @@ import static android.content.Context.NOTIFICATION_SERVICE;
  * Notification ringtone picker with volume control. Uses {@link ListView#CHOICE_MODE_SINGLE}
  * and system single-choice rows so the selection indicator stays in the list, not the toolbar.
  */
-public class NotificationRingtoneSettingsActivity extends AppCompatActivity
+public class NotificationRingtoneSettingsActivity extends KqActivity
 {
     public static final String PREF_NOTIFICATION_VOLUME_PERCENT = "notifications_new_message_volume_percent";
     public static final String PREF_NOTIFICATION_RINGTONE = "notifications_new_message_ringtone";

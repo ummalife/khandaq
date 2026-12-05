@@ -236,9 +236,10 @@ public class AirBubbleRow extends LinearLayout
         final float density = res.getDisplayMetrics().density;
         final int measure = AirBubbleWidth.inProportion(
                 res.getDimensionPixelSize(R.dimen.kq_size_bubble_measure),
-                KqType.messagePx(res, res.getDimension(R.dimen.kq_text_body) * AirTranscript.textFactor()),
+                KqType.messagePx(res, KqInterfaceSize.systemPx(res, R.dimen.kq_text_body) * AirTranscript.textFactor()),
                 AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP * density);
-        return AirBubbleWidth.widest(column, margin, beside, measure, res.getConfiguration().fontScale);
+        // Message text and the conversation's layout are at the system's text scale, not the interface size.
+        return AirBubbleWidth.widest(column, margin, beside, measure, KqInterfaceSize.systemScale(res));
     }
 
     @Override

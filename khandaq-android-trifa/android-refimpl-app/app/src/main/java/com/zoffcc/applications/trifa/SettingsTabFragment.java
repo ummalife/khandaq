@@ -287,9 +287,12 @@ public class SettingsTabFragment extends Fragment
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs),
                                                                                      chatListRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
-                final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain);
+                final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
+                                                                 this::remakeInInterfaceSize);
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_message_size), null,
                                         text.messagePlate());
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_interface_size), null,
+                                        text.interfacePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_font_per_script), null,
                                         AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context)));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_line_spacing), null,
@@ -361,6 +364,19 @@ public class SettingsTabFragment extends Fragment
         openSection(SettingsSection.APPEARANCE);
         final android.widget.ScrollView screen = sectionScreen;
         screen.post(() -> screen.scrollTo(0, scrolled));
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 4): a new interface size is drawn by an activity made in it (KqInterfaceSize), with the
+     * cross-fade of a new theme; the activity comes back on Appearance.
+     */
+    private void remakeInInterfaceSize()
+    {
+        final Activity activity = getActivity();
+        if (activity != null)
+        {
+            ThemeTransitionHelper.recreateWithCrossfade(activity);
+        }
     }
 
     /** Back to the list of sections. */

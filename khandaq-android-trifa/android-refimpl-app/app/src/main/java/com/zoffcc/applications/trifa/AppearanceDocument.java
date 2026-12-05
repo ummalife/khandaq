@@ -6,7 +6,11 @@ import androidx.annotation.Nullable;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * KHANDAQ (task 16, stage 2): a person's appearance as one versioned object (design/DESIGN.md, "One appearance
@@ -46,6 +50,18 @@ final class AppearanceDocument
     private static final String KEY_SPACING = "spacing";
     static final String WEIGHT_REGULAR = "regular";
     static final String WEIGHT_HEAVIER = "heavier";
+    /** The theme (task 16, stage 2b): an authored theme of the tokens, or the person's colours. */
+    private static final String KEY_THEME = "theme";
+    private static final String KEY_BLACK = "black";
+    private static final String KEY_CUSTOM = "custom";
+    private static final String KEY_BASE = "base";
+    static final String THEME_CUSTOM = "custom";
+    static final String VARIANT_LIGHT = "light";
+    static final String VARIANT_DARK = "dark";
+    static final String VARIANT_BLACK = "black";
+    /** The colours a person may set in "Your colours" (design/DESIGN.md, "Themes on tokens"). */
+    static final String[] CUSTOM_SEEDS = {"accent", "bubble-own", "bubble-other", "ground"};
+    private static final Pattern COLOUR = Pattern.compile("#[0-9a-fA-F]{6}");
 
     private final JSONObject object;
 
@@ -291,6 +307,106 @@ final class AppearanceDocument
         final JSONObject type = object.optJSONObject(KEY_TYPE);
         final JSONObject families = type != null ? type.optJSONObject(KEY_FAMILIES) : null;
         return families != null ? families : new JSONObject();
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 2b): what the screens of the profile are drawn in, with the system dark or not
+     * (design/DESIGN.md, "Themes on the clients"; the reference is derive.resolve, its vectors "documents"). Read as
+     * every stored value: a theme not known reads as Air, black only when it is true, a colour only as #rrggbb; the
+     * black side takes the dark seeds, and seeds at the top of `custom` hold for both sides.
+     */
+    @NonNull
+    Theme theme(final boolean systemDark)
+    {
+        final String mode = mode();
+        final boolean dark = MODE_SYSTEM.equals(mode) ? systemDark : MODE_DARK.equals(mode);
+        final String variant = !dark ? VARIANT_LIGHT
+                                     : Boolean.TRUE.equals(object.opt(KEY_BLACK)) ? VARIANT_BLACK : VARIANT_DARK;
+        if (!THEME_CUSTOM.equals(object.opt(KEY_THEME)))
+        {
+            final String base = authored(object.opt(KEY_THEME));
+            return new Theme(base, base, variant, null);
+        }
+        final JSONObject stored = object.optJSONObject(KEY_CUSTOM);
+        final JSONObject custom = stored != null ? stored : new JSONObject();
+        final JSONObject side = custom.optJSONObject(VARIANT_LIGHT.equals(variant) ? VARIANT_LIGHT : VARIANT_DARK);
+        final JSONObject seeds = side != null ? side : custom;
+        final Map<String, String> colours = new LinkedHashMap<>();
+        for (final String seed : CUSTOM_SEEDS)
+        {
+            final Object value = seeds.opt(seed);
+            if (value instanceof String && COLOUR.matcher((String) value).matches())
+            {
+                colours.put(seed, ((String) value).toLowerCase(Locale.ROOT));
+            }
+        }
+        return new Theme(THEME_CUSTOM, authored(custom.opt(KEY_BASE)), variant, colours);
+    }
+
+    /** An authored theme of the tokens, or Air for anything else. */
+    @NonNull
+    private static String authored(@Nullable final Object value)
+    {
+        for (final String theme : KqPaletteTokens.THEMES)
+        {
+            if (theme.equals(value))
+            {
+                return theme;
+            }
+        }
+        return KqPaletteTokens.THEMES[0];
+    }
+
+    /** What a document asks to be drawn in ({@link #theme}). */
+    static final class Theme
+    {
+        /** An authored theme, or "custom" for the person's colours. */
+        @NonNull
+        final String theme;
+        /** The authored theme whose palette is drawn; the person's colours lie on top of it. */
+        @NonNull
+        final String base;
+        /** light, dark or black. */
+        @NonNull
+        final String variant;
+        /** The person's colours of that side by seed, #rrggbb in lower case; null for an authored theme. */
+        @Nullable
+        final Map<String, String> custom;
+
+        Theme(@NonNull final String theme, @NonNull final String base, @NonNull final String variant,
+              @Nullable final Map<String, String> custom)
+        {
+            this.theme = theme;
+            this.base = base;
+            this.variant = variant;
+            this.custom = custom == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(custom));
+        }
+
+        @Override
+        public boolean equals(final Object other)
+        {
+            if (!(other instanceof Theme))
+            {
+                return false;
+            }
+            final Theme that = (Theme) other;
+            return theme.equals(that.theme) && base.equals(that.base) && variant.equals(that.variant)
+                   && (custom == null ? that.custom == null : custom.equals(that.custom));
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return ((theme.hashCode() * 31 + base.hashCode()) * 31 + variant.hashCode()) * 31
+                   + (custom == null ? 0 : custom.hashCode());
+        }
+
+        @NonNull
+        @Override
+        public String toString()
+        {
+            return theme + "/" + base + "/" + variant + (custom == null ? "" : " " + custom);
+        }
     }
 
     private static void put(@NonNull final JSONObject into, @NonNull final String key, @NonNull final Object value)

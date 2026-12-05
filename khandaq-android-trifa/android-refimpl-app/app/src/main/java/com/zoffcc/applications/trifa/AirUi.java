@@ -15,7 +15,6 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.IntegerRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -40,10 +39,11 @@ final class AirUi
     {
     }
 
+    /** A colour of the tokens in the palette in force (KqPalette); any other colour resource as it is. */
     @ColorInt
     static int color(final Context context, final int colorRes)
     {
-        return ContextCompat.getColor(context, colorRes);
+        return KqPalette.color(context, colorRes);
     }
 
     /** The initials colour of a person or group tile, from its stable tone index. */

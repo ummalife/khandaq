@@ -77,6 +77,8 @@ public class FriendSelectSingleActivity extends ListActivity
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
+        KqPalette.apply(this);
         super.onCreate(savedInstanceState);
 
         Log.i(TAG, "onCreate:001");

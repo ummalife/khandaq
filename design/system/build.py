@@ -1064,8 +1064,98 @@ def android_resources(lines):
 
 
 def android_colors(tokens, scheme):
+    """Every colour, and the roles derive.py adds to them (accent, chat-ground), at their Air value."""
+    roles = {**tokens["color"], **tokens["derive"]["roles"]}
     return android_resources([f'    <color name="{android_name(name)}">{android_hex(spec[scheme])}</color>'
-                              for name, spec in tokens["color"].items()])
+                              for name, spec in roles.items()])
+
+
+# ---- Android: the palettes at run time (task 16, stage 2b) -------------------------------------------
+
+ANDROID_JAVA = ANDROID_RES.parent / "java" / "com" / "zoffcc" / "applications" / "trifa"
+
+
+def android_attr(name):
+    """The theme attribute of a colour role: kqBg, kqInk2, kqChatGround."""
+    identifier = camel(name)
+    return "kq" + identifier[:1].upper() + identifier[1:]
+
+
+def android_overlay(theme_id, side):
+    """ThemeOverlay.KQ.<Theme>.<Side>, the overlay of an authored palette."""
+    return f"ThemeOverlay.KQ.{camel(theme_id)[:1].upper() + camel(theme_id)[1:]}.{side.capitalize()}"
+
+
+def android_palettes(tokens):
+    """(roles, [(theme, side, palette)]): every colour role in the order of the palettes, and every authored theme on
+    each side, derived by tools/appearance/derive.py, in the order of tokens.json."""
+    derive, model = appearance_model(tokens)
+    roles = list(model.base["light"])
+    palettes = [(theme_id, side, model.theme_palette(theme_id, side)[0])
+                for theme_id in model.theme_ids() for side in derive.VARIANTS]
+    return roles, palettes
+
+
+# The side of an overlay: true on the dark and the black side. A context whose own resources are of the other side (a
+# screen made dark on purpose under a light theme) reads the colour resources instead (KqPalette.color).
+ANDROID_SIDE_ATTR = "kqPaletteNight"
+
+
+def android_attrs(roles):
+    lines = [f'    <attr name="{android_attr(name)}" format="color" />' for name in roles]
+    lines.append(f'    <attr name="{ANDROID_SIDE_ATTR}" format="boolean" />')
+    return android_resources(lines)
+
+
+def android_overlays(roles, palettes):
+    lines = []
+    for theme_id, side, palette in palettes:
+        lines.append(f'    <style name="{android_overlay(theme_id, side)}" parent="">')
+        lines.append(f'        <item name="{ANDROID_SIDE_ATTR}">{"false" if side == "light" else "true"}</item>')
+        lines += [f'        <item name="{android_attr(name)}">{android_hex(palette[name])}</item>' for name in roles]
+        lines.append("    </style>")
+    return android_resources(lines)
+
+
+def android_palette_java(roles, palettes):
+    themes = list(dict.fromkeys(theme_id for theme_id, _, _ in palettes))
+    sides = list(dict.fromkeys(side for _, side, _ in palettes))
+
+    def strings(values):
+        return "{" + ", ".join(f'"{value}"' for value in values) + "}"
+
+    out = [
+        f"// {NOTICE}",
+        "package com.zoffcc.applications.trifa;",
+        "",
+        "import org.khandaq.messenger.R;",
+        "",
+        "/**",
+        " * The colour roles and the authored palettes of the tokens (task 16, stage 2b, design/DESIGN.md \"Themes on the",
+        " * clients\"): each role with its colour resource, its value in Air, and its theme attribute, which the overlay of",
+        " * the palette in force sets (kq_palettes.xml, ThemeOverlay.KQ.<Theme>.<Side>). KqPalette reads them.",
+        " */",
+        "final class KqPaletteTokens",
+        "{",
+        "    /** The authored themes, in the order of tokens.json. */",
+        f"    static final String[] THEMES = {strings(themes)};",
+        "    /** The sides of a theme: light, dark, and black, the dark side for an OLED. */",
+        f"    static final String[] SIDES = {strings(sides)};",
+        "    /** Every colour role by its name in tokens.json: the colours, then the roles derive.py adds. */",
+        "    static final String[] ROLES = {",
+    ]
+    out += [f'            "{name}",' for name in roles]
+    out += ["    };", "    /** The colour resource of each role, its value in Air. */", "    static final int[] COLORS = {"]
+    out += [f"            R.color.{android_name(name)}," for name in roles]
+    out += ["    };", "    /** The theme attribute of each role. */", "    static final int[] ATTRS = {"]
+    out += [f"            R.attr.{android_attr(name)}," for name in roles]
+    out += ["    };", "    /** The overlay of each theme (THEMES) on each side (SIDES). */", "    static final int[][] OVERLAYS = {"]
+    for theme_id in themes:
+        out.append("            {")
+        out += [f"                    R.style.{android_overlay(theme_id, side).replace('.', '_')}," for side in sides]
+        out.append("            },")
+    out += ["    };", "", "    private KqPaletteTokens()", "    {", "    }", "}", ""]
+    return "\n".join(out)
 
 
 def android_dimens(tokens):
@@ -1185,9 +1275,13 @@ def stray_android_icons(files):
 
 
 def android_files(tokens, faces):
+    roles, palettes = android_palettes(tokens)
     files = {
         ANDROID_RES / "values" / "kq_colors.xml": android_colors(tokens, "light"),
         ANDROID_RES / "values-night" / "kq_colors.xml": android_colors(tokens, "dark"),
+        ANDROID_RES / "values" / "kq_attrs.xml": android_attrs(roles),
+        ANDROID_RES / "values" / "kq_palettes.xml": android_overlays(roles, palettes),
+        ANDROID_JAVA / "KqPaletteTokens.java": android_palette_java(roles, palettes),
         ANDROID_RES / "values" / "kq_dimens.xml": android_dimens(tokens),
         ANDROID_RES / "values" / "kq_type.xml": android_type(tokens, "latin"),
         ANDROID_RES / "values-ar" / "kq_type.xml": android_type(tokens, "arabic"),

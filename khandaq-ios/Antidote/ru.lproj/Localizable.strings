@@ -1262,6 +1262,12 @@
 "air_file_retry_incoming" = "Скачать снова";
 "air_file_retry_outgoing" = "Отправить снова";
 "air_file_left_format" = "Осталось %@";
+"air_long_send_title" = "Отправить в группу?";
+"air_long_send_about_format" = "Отправка в группу займёт около %@.";
+"air_long_send_more_than_day" = "Отправка в группу займёт больше суток.";
+"air_long_send_personal" = "Отправить в личный чат";
+"air_long_send_personal_cap_format" = "В личный чат можно отправить файл до %@.";
+"air_long_send_blocked_format" = "Контакт %@ заблокирован на этом устройстве: файлы не отправлены.";
 "air_file_moving_format" = "%1$@ из %2$@, %3$@/с, осталось %4$@";
 "air_eta_less_than_minute" = "меньше минуты";
 "air_eta_minutes_format" = "%d мин";

@@ -1249,6 +1249,12 @@
 "air_file_retry_incoming" = "重新下载";
 "air_file_retry_outgoing" = "重新发送";
 "air_file_left_format" = "剩余 %@";
+"air_long_send_title" = "发送到群组？";
+"air_long_send_about_format" = "发送到群组大约需要 %@。";
+"air_long_send_more_than_day" = "发送到群组需要超过一天。";
+"air_long_send_personal" = "在私聊中发送";
+"air_long_send_personal_cap_format" = "私聊可发送的文件最大为 %@。";
+"air_long_send_blocked_format" = "%@ 已在此设备上被屏蔽：文件未发送。";
 "air_file_moving_format" = "%1$@ / %2$@，%3$@/秒，剩余 %4$@";
 "air_eta_less_than_minute" = "不到一分钟";
 "air_eta_minutes_format" = "%d 分钟";

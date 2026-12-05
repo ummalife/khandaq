@@ -325,6 +325,16 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
 
 /**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the pace a file of ours goes at in `chat`, for the question
+ * before a long send, as the pace of the group's files counts it: the members a file goes to now (the peers but this
+ * device) and whether toxcore reaches one of them only through a TCP relay. Read on the tox queue, never on the main
+ * thread; `completion` runs on the main queue, with 0 members for a chat that is no group here.
+ */
+- (void)groupFilePaceForChat:(OCTChat *)chat
+                  completion:(void (^)(NSUInteger members, BOOL relayed))completion
+    NS_SWIFT_NAME(groupFilePace(for:completion:));
+
+/**
  * KHANDAQ (inbox #106, task 14): Decline on a file of a member that waits for a tap, or Cancel on one that comes: what
  * came of it goes, nothing more of it is kept or asked for, after a restart too, until a fetch; nothing is sent to the
  * group. Its row is cancelled by the person (OCTMessageFilePausedByUserCancel).

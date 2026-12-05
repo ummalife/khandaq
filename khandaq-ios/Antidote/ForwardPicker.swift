@@ -13,12 +13,15 @@ final class ForwardPicker: UIViewController {
     struct Choice {
         private(set) var chats: [ForwardTargets.Chat]
         let privateOf: String?
+        /// KHANDAQ (task 14, part 2): one chat at most: a tap on another row moves the mark there.
+        let oneChat: Bool
         private(set) var chosen: [String] = []
         var query = ""
 
-        init(chats: [ForwardTargets.Chat], privateOf: String?) {
+        init(chats: [ForwardTargets.Chat], privateOf: String?, oneChat: Bool = false) {
             self.chats = chats
             self.privateOf = privateOf
+            self.oneChat = oneChat
         }
 
         /// The rows shown now, for the search.
@@ -37,6 +40,10 @@ final class ForwardPicker: UIViewController {
         }
 
         mutating func tap(_ chat: ForwardTargets.Chat) -> ForwardTargets.Tap {
+            if oneChat, !chosen.isEmpty, !chosen.contains(chat.id), !chat.dimmed {
+                chosen = [chat.id]
+                return .marked
+            }
             return ForwardTargets.tap(&chosen, chat)
         }
 
@@ -69,15 +76,17 @@ final class ForwardPicker: UIViewController {
     private let sendButton = UIButton(type: .system)
     private var commentHeight: Constraint?
 
-    /// `summary`: a line under the title (what a share holds); `left` runs when it closes without Send.
+    /// `summary`: a line under the title (what a share holds); `left` runs when it closes without Send. `oneChat`: one
+    /// chat at most is marked, and nothing is written with it (Send in a personal chat).
     init(title: String,
          summary: String? = nil,
          chats: [ForwardTargets.Chat],
          tiles: [String: (style: AirTileView.Style, photo: UIImage?)],
          privateOf: String?,
+         oneChat: Bool = false,
          chosen: @escaping Chosen,
          left: (() -> Void)? = nil) {
-        choice = Choice(chats: chats, privateOf: privateOf)
+        choice = Choice(chats: chats, privateOf: privateOf, oneChat: oneChat)
         titleText = title
         self.summary = summary
         self.tiles = tiles
@@ -209,6 +218,8 @@ final class ForwardPicker: UIViewController {
         }
 
         counterLabel.isHidden = true
+        // KHANDAQ (task 14, part 2): one chat takes no comment.
+        commentView.isHidden = choice.oneChat
         sendButton.backgroundColor = KQColor.ink
         sendButton.setTitleColor(KQColor.onInk, for: .normal)
         sendButton.titleLabel?.font = KQFont.font(.label, weight: 600)
@@ -822,6 +833,64 @@ extension MessageForwarder {
             return
         }
         running.activeSessionCoordinator?.showChatAfterForward(chat)
+    }
+
+    /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): Send in a personal chat, from the question before a long
+    /// send to a group: a picker of people only (no group, no Khandaq Community, no Saved Messages), one of them; the files
+    /// at `paths` go to the one chosen, each refused as a person's file over the cap is, and their chat opens. To one who is
+    /// no friend of ours now, or whom this device blocked, nothing goes, and it says so. False when it did not open.
+    @discardableResult
+    static func presentPersonalSend(paths: [String], from controller: UIViewController) -> Bool {
+        guard let manager = toxManager, !paths.isEmpty else {
+            return false
+        }
+        let people = targets(manager: manager).filter { $0.chat.kind == .person }
+        var byId: [String: Target] = [:]
+        var tiles: [String: (style: AirTileView.Style, photo: UIImage?)] = [:]
+        for target in people {
+            byId[target.chat.id] = target
+            tiles[target.chat.id] = target.tile
+        }
+        let host = controller.view.window
+        let picker = ForwardPicker(title: String(localized: "air_long_send_personal"),
+                                   chats: people.map { $0.chat },
+                                   tiles: tiles,
+                                   privateOf: nil,
+                                   oneChat: true,
+                                   chosen: { chats, _ in
+                                       guard let chosen = chats.first, let target = byId[chosen.id] else {
+                                           return
+                                       }
+                                       sendPersonal(paths, to: target, manager: manager, in: host)
+                                   })
+        controller.present(picker, animated: true, completion: nil)
+        return true
+    }
+
+    /// The files of Send in a personal chat to the person of `target`.
+    private static func sendPersonal(_ paths: [String], to target: Target, manager: OCTManager, in host: UIView?) {
+        if let refusal = AirLongSend.personalRefusal(friend: target.friend, name: target.chat.title,
+                                                     isBlocked: { AirLocalStore.shared.isBlocked(publicKey: $0) }) {
+            if let host = host {
+                AirToast.show(refusal, actionTitle: String(localized: "alert_ok"), seconds: 24 * 3600, in: host, action: {})
+            }
+            return
+        }
+        guard let chat = resolve(target, manager: manager) else {
+            return
+        }
+        for path in paths {
+            if let refusal = AirFileLimits.personRefusal(forFileAt: path) {
+                UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal, retryBlock: nil)
+                continue
+            }
+            manager.files.sendFile(atPath: path, moveToUploads: true, to: chat, failureBlock: { error in
+                DispatchQueue.main.async {
+                    handleErrorWithType(.sendFileToFriend, error: error as NSError)
+                }
+            })
+        }
+        openChat(chat)
     }
 
     /// Forward from a chat: the picker over `controller` for `picked`, oldest first; Send goes to every chat chosen.

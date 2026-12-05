@@ -482,6 +482,18 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         fetchedGroupFiles.append(message)
     }
 
+    /// KHANDAQ (task 14, part 2): the pace the tests give.
+    var groupFilePaceMembers = 1
+    var groupFilePaceRelayed = false
+
+    func groupFilePace(for chat: OCTChat!, completion: @escaping (UInt, Bool) -> Void) {
+        let members = UInt(groupFilePaceMembers)
+        let relayed = groupFilePaceRelayed
+        DispatchQueue.main.async {
+            completion(members, relayed)
+        }
+    }
+
     func stopGroupFile(forMessage message: OCTMessageAbstract!) throws {
         stoppedGroupFiles.append(message)
     }

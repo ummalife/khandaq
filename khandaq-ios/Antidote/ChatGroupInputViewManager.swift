@@ -39,6 +39,11 @@ class ChatGroupInputViewManager: NSObject {
     /// KHANDAQ (28.11.2026): while a message of yours is edited in the field, the send button saves it and the draft
     /// of the group stays the one the field held before (ChatMessageEditor).
     weak var messageEditor: ChatMessageEditor?
+    /// KHANDAQ (task 14, part 2): the cap of a group file this device sends (LargeFileRules.groupSendCapBytes): 200 MiB
+    /// while v2 sending is off, so nothing asks before a long send yet. A test gives the one cap to reach the question.
+    var groupSendCapBytes = LargeFileRules.groupSendCapBytes()
+    /// KHANDAQ (task 14, part 2): told the question before a long send as it comes up, for a test.
+    var longSendAsked: ((AirLongSend.Question) -> Void)?
 
     init(inputView: ChatInputView,
          chat: OCTChat,
@@ -253,10 +258,45 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
         guard let source = (inputView as UIView?) ?? presentingViewController?.view else {
             return
         }
+        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of more than 500 MB the group takes asks first,
+        // with the time it takes, and may go to a person instead.
+        let plan = LargeFileRules.longSendPlan(sizes: [AirFileLimits.byteCount(atPath: url.path) ?? 0],
+                                               groupCapBytes: groupSendCapBytes)
+        if plan.asks {
+            askLongSend(of: url, plan: plan, source: source)
+            return
+        }
         let sheet = AirPickedFile.confirmation(for: url, source: source) { [weak self] in
             self?.sendPickedFile(at: url)
         }
         presentingViewController.present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (task 14, part 2): the question before a long send of the file picked at `url`, once the pace of the group
+    /// is read: Send, Send in a personal chat, Cancel.
+    func askLongSend(of url: URL, plan: LargeFileRules.LongSendPlan, source: UIView) {
+        guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
+            return
+        }
+        groups.groupFilePace(for: chat) { [weak self] members, relayed in
+            guard let self = self, let presenter = self.presentingViewController else {
+                return
+            }
+            let question = AirLongSend.question(plan: plan,
+                                                single: (url.lastPathComponent, plan.largestBytes),
+                                                members: max(1, Int(members)),
+                                                relayed: relayed)
+            let sheet = AirLongSend.sheet(question, source: source, send: { [weak self] in
+                self?.sendPickedFile(at: url)
+            }, personal: { [weak presenter] in
+                guard let presenter = presenter else {
+                    return
+                }
+                MessageForwarder.presentPersonalSend(paths: [url.path], from: presenter)
+            })
+            self.longSendAsked?(question)
+            presenter.present(sheet, animated: true, completion: nil)
+        }
     }
 
     /// The file picked with File, once Send was tapped under its name.

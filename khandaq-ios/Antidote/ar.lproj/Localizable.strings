@@ -1249,6 +1249,12 @@
 "air_file_retry_incoming" = "التنزيل مجددًا";
 "air_file_retry_outgoing" = "الإرسال مجددًا";
 "air_file_left_format" = "المتبقي %@";
+"air_long_send_title" = "إرسال إلى المجموعة؟";
+"air_long_send_about_format" = "سيستغرق الإرسال إلى المجموعة نحو %@.";
+"air_long_send_more_than_day" = "سيستغرق الإرسال إلى المجموعة أكثر من يوم.";
+"air_long_send_personal" = "أرسِل في محادثة خاصة";
+"air_long_send_personal_cap_format" = "تقبل المحادثة الخاصة ملفات حتى %@.";
+"air_long_send_blocked_format" = "%@ محظور على هذا الجهاز: لم تُرسَل الملفات.";
 "air_file_moving_format" = "%1$@ من %2$@، %3$@/ث، المتبقي %4$@";
 "air_eta_less_than_minute" = "أقل من دقيقة";
 "air_eta_minutes_format" = "%d دقيقة";

@@ -878,6 +878,15 @@
 "settings_theme_system" = "跟随系统";
 "settings_theme_light" = "浅色";
 "settings_theme_dark" = "深色";
+/* KHANDAQ (task 16, stage 2b): Settings > Appearance: the mode, the theme cards, black, the preview and Restore. */
+"settings_mode" = "模式";
+"settings_theme_card" = "主题：%@";
+"settings_black" = "深色主题使用纯黑背景";
+"settings_theme_apply" = "应用";
+"settings_restore_appearance" = "恢复默认外观";
+"settings_restore_appearance_question" = "恢复默认外观？";
+"settings_restore_appearance_message" = "主题、你的颜色、聊天背景和文字设置将恢复为 Khandaq 最初的样子。";
+"settings_restore_appearance_verb" = "恢复";
 "settings_choice_current" = "当前：%@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

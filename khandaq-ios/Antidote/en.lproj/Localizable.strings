@@ -889,6 +889,15 @@
 "settings_theme_system" = "Match system";
 "settings_theme_light" = "Light";
 "settings_theme_dark" = "Dark";
+/* KHANDAQ (task 16, stage 2b): Settings > Appearance: the mode, the theme cards, black, the preview and Restore. */
+"settings_mode" = "Mode";
+"settings_theme_card" = "Theme: %@";
+"settings_black" = "Black background in the dark theme";
+"settings_theme_apply" = "Apply";
+"settings_restore_appearance" = "Restore default appearance";
+"settings_restore_appearance_question" = "Restore default appearance?";
+"settings_restore_appearance_message" = "The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.";
+"settings_restore_appearance_verb" = "Restore";
 "settings_choice_current" = "Now: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

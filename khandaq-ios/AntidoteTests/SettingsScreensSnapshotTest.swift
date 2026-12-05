@@ -81,8 +81,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testAppearance() {
         let controller = AirAppearanceController()
         // Tall enough for the text settings, the interface size, the faces per script, the chat list and their preview
-        // (task 16, stage 4).
-        host(controller, size: CGSize(width: 390, height: 1380), style: .light)
+        // (task 16, stage 4), the theme cards, the black switch and Restore (stage 2b).
+        host(controller, size: CGSize(width: 390, height: 1640), style: .light)
         verifyView(controller.view)
     }
 
@@ -93,7 +93,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         text.interfaceSize = KQTypeScaleTokens.interfaceMax
         ThemeAppearance.chooseText(text, announce: false)
         let controller = AirAppearanceController()
-        host(controller, size: CGSize(width: 390, height: 1900), style: .light)
+        host(controller, size: CGSize(width: 390, height: 2260), style: .light)
         verifyView(controller.view)
         ThemeAppearance.closeProfile()
     }
@@ -101,7 +101,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 1480), style: .dark)
+        host(controller, size: CGSize(width: width, height: 1760), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")
@@ -109,6 +109,60 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         XCTAssertGreaterThanOrEqual(frame.minX, KQSpace.x16 - 0.5)
         XCTAssertLessThanOrEqual(frame.maxX, width - KQSpace.x16 + 0.5)
         FBSnapshotVerifyView(controller.view, identifier: "dark-320")
+    }
+
+    /// KHANDAQ (task 16, stage 2b): Appearance in every theme on every side, as the profile's theme draws it: the mode,
+    /// the cards with the ring on the theme in force, the black switch and the conversation of the text preview, drawn
+    /// by the real bubbles; in English left to right and in Arabic right to left. At one pixel a point, so the 36
+    /// pictures stay small in the repository; Air stands at full size in the tests above.
+    func testAppearanceInEveryThemeOnEverySide() {
+        defer {
+            ThemeAppearance.closeProfile()
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        }
+        for language in ["en", "ar"] {
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            for theme in KQPalette.themes {
+                for side in KQPalette.sides {
+                    let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": theme,
+                                                   "mode": side == "light" ? "light" : "dark", "black": side == "black"]
+                    guard let data = try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys]) else {
+                        XCTFail("\(document) is no JSON")
+                        continue
+                    }
+                    ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                    XCTAssertEqual(KQPalette.current, KQPalette(theme: theme, black: side == "black"))
+                    let controller = AirAppearanceController()
+                    host(controller, size: CGSize(width: 390, height: 820), style: side == "light" ? .light : .dark)
+                    if language == "ar" {
+                        controller.view.forceRightToLeft()
+                        controller.view.setNeedsLayout()
+                        controller.view.layoutIfNeeded()
+                    }
+                    verifyAtOnePixelAPoint(controller.view, identifier: "\(language)-\(theme)-\(side)")
+                    window?.isHidden = true
+                    window = nil
+                }
+            }
+        }
+    }
+
+    /// A picture of `view` at one pixel a point, compared as the snapshots are.
+    private func verifyAtOnePixelAPoint(_ view: UIView, identifier: String) {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        // As the snapshots draw a view: its layers as they are, in the colours its window resolved.
+        let picture = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            view.layer.render(in: context.cgContext)
+        }
+        let scale = UIScreen.main.scale
+        let frame = UIImageView(image: picture)
+        frame.frame = CGRect(x: 0, y: 0, width: picture.size.width / scale, height: picture.size.height / scale)
+        FBSnapshotVerifyView(frame, identifier: identifier)
     }
 
     /// KHANDAQ (task 16, stage 4): the preview of the text settings at the largest message size with the largest

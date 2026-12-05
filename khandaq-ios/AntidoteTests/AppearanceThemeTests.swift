@@ -1,0 +1,310 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (task 16, stage 2b, part 2, design/DESIGN.md "Themes on the clients"): the six themes and black in the
+/// profile. The palette in force is the open profile's theme on the side of the mode and the system, black when it
+/// asks; a preview writes nothing until Apply and Cancel puts the theme in force back; Restore makes the document a
+/// new profile's and keeps what a newer version wrote; the roles of the screens before Air follow the palette; the
+/// names are those of tokens.json; a card is drawn in its own theme. The profiles here are their stored text.
+final class AppearanceThemeTests: XCTestCase {
+    private let light = UITraitCollection(userInterfaceStyle: .light)
+    private let dark = UITraitCollection(userInterfaceStyle: .dark)
+
+    override func tearDown() {
+        ThemeAppearance.closeProfile()
+        KQPalette.current = KQPalette(theme: "air", black: false)
+        super.tearDown()
+    }
+
+    private func authored(_ key: String) throws -> [String: String] {
+        let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
+        let authored = try XCTUnwrap(vectors["authored"] as? [String: [String: String]], "no \"authored\"")
+        return try XCTUnwrap(authored[key], "no \(key)")
+    }
+
+    private func stored(_ object: [String: Any]) throws -> String {
+        var object = object
+        object["format"] = AppearanceDocument.format
+        let data = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private func object(_ json: String?) throws -> [String: Any] {
+        let data = try XCTUnwrap(json?.data(using: .utf8), "nothing stored")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    /// #RRGGBB of a colour as drawn at `traits`.
+    private func hex(_ color: UIColor, _ traits: UITraitCollection? = nil) -> String {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        (traits.map { color.resolvedColor(with: $0) } ?? color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return String(format: "#%02x%02x%02x", Int((red * 255).rounded()), Int((green * 255).rounded()),
+                      Int((blue * 255).rounded()))
+    }
+
+    // MARK: The document
+
+    func testAThemeAndBlackAreWrittenOnlyWhereTheyReadDifferently() throws {
+        var document = try XCTUnwrap(AppearanceDocument(json: try stored(["theme": "dusk", "black": "yes",
+                                                                         "x-newer": [1, 2]])))
+        XCTAssertEqual(document.themeChoice, "air", "a theme not known reads as Air")
+        XCTAssertFalse(document.black, "only JSON's true is black")
+        document.themeChoice = "air"
+        document.black = false
+        XCTAssertEqual(document.object["theme"] as? String, "dusk", "what reads the same is not written")
+        XCTAssertEqual(document.object["black"] as? String, "yes")
+        document.themeChoice = "sand"
+        document.black = true
+        XCTAssertEqual(document.object["theme"] as? String, "sand")
+        XCTAssertEqual(document.object["black"] as? Bool, true)
+        document.themeChoice = "dusk"
+        XCTAssertEqual(document.themeChoice, "sand", "a theme not known is not written")
+        XCTAssertEqual(document.object["x-newer"] as? [Int], [1, 2])
+        XCTAssertEqual(document.theme(systemDark: true), AppearanceTheme(theme: "sand", base: "sand", variant: "black",
+                                                                        custom: nil))
+
+        var empty = AppearanceDocument()
+        empty.themeChoice = "air"
+        empty.black = false
+        XCTAssertEqual(empty.object["theme"] as? String, "air", "a value missing is written")
+        XCTAssertEqual(empty.object["black"] as? Bool, false)
+    }
+
+    func testRestoreIsANewProfileWithWhatANewerVersionWroteKept() throws {
+        let full: [String: Any] = [
+            "version": 1, "mode": "dark", "theme": "custom", "black": true,
+            "custom": ["base": "rose", "accent": "#123456"], "background": ["kind": "pattern"], "chats": ["AB": [:]],
+            "density": "regular", "type": ["message": 1.5, "interface": 1.2, "weight": "heavier", "x-type": 1],
+            "x-newer": ["kept": true], "accent-sync": "on",
+        ]
+        let restored = try XCTUnwrap(AppearanceDocument(json: try stored(full))).restored()
+        var expected = AppearanceDocument.newProfile().object
+        expected["x-newer"] = ["kept": true]
+        expected["accent-sync"] = "on"
+        XCTAssertEqual(NSDictionary(dictionary: restored.object), NSDictionary(dictionary: expected))
+        XCTAssertEqual(restored.theme(systemDark: false), AppearanceTheme(theme: "air", base: "air", variant: "light",
+                                                                         custom: nil))
+        XCTAssertEqual(restored.mode, .system)
+        XCTAssertEqual(restored.density, .compact)
+        XCTAssertEqual(restored.text, AppearanceText())
+    }
+
+    // MARK: The palette in force
+
+    func testThePaletteInForceIsTheOpenProfilesThemeOnTheSideOfTheModeAndBlack() throws {
+        ThemeAppearance.openProfile(stored: try stored(["theme": "ink", "black": true]), before: .system) { _ in }
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "ink", black: true))
+        XCTAssertEqual(hex(KQColor.bg, light), try authored("ink-light")["bg"])
+        XCTAssertEqual(hex(KQColor.bg, dark), try authored("ink-black")["bg"])
+        XCTAssertEqual(hex(KQColor.bubbleOwn, dark), try authored("ink-black")["bubble-own"])
+
+        ThemeAppearance.openProfile(stored: try stored(["theme": "rose", "mode": "light"]), before: .system) { _ in }
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "rose", black: false))
+        XCTAssertEqual(hex(KQColor.bubbleOwn, dark), try authored("rose-dark")["bubble-own"])
+
+        // A theme not known draws as Air; so does the sign-in, whatever the profile drew.
+        ThemeAppearance.openProfile(stored: try stored(["theme": "dusk"]), before: .system) { _ in }
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false))
+        ThemeAppearance.openProfile(stored: try stored(["theme": "emerald"]), before: .system) { _ in }
+        ThemeAppearance.closeProfile()
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false))
+    }
+
+    func testEachProfileKeepsAThemeOfItsOwn() throws {
+        var first: String?
+        var second: String?
+        ThemeAppearance.startNewProfile { first = $0 }
+        ThemeAppearance.startNewProfile { second = $0 }
+
+        ThemeAppearance.openProfile(stored: first, before: .system) { first = $0 }
+        XCTAssertTrue(ThemeAppearance.preview("sand", announce: false))
+        XCTAssertTrue(ThemeAppearance.applyPreview(announce: false))
+        ThemeAppearance.openProfile(stored: second, before: .system) { second = $0 }
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false), "the other profile kept Air")
+        XCTAssertTrue(ThemeAppearance.preview("emerald", announce: false))
+        XCTAssertTrue(ThemeAppearance.applyPreview(announce: false))
+        ThemeAppearance.chooseBlack(true, announce: false)
+
+        ThemeAppearance.openProfile(stored: first, before: .system) { first = $0 }
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "sand", black: false))
+        ThemeAppearance.openProfile(stored: second, before: .system) { second = $0 }
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "emerald", black: true))
+        XCTAssertEqual(try object(first)["theme"] as? String, "sand")
+        XCTAssertEqual(try object(second)["theme"] as? String, "emerald")
+        XCTAssertEqual(try object(second)["black"] as? Bool, true)
+    }
+
+    func testAPreviewWritesNothingUntilApplyAndCancelPutsTheThemeInForceBack() throws {
+        var saves = 0
+        var kept: String? = try stored(["theme": "air", "x-newer": 7])
+        ThemeAppearance.openProfile(stored: kept, before: .system) { kept = $0; saves += 1 }
+
+        XCTAssertTrue(ThemeAppearance.preview("rose", announce: false))
+        XCTAssertEqual(saves, 0, "a preview writes nothing")
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "rose", black: false))
+        XCTAssertEqual(ThemeAppearance.theme, "air")
+        XCTAssertEqual(ThemeAppearance.shownTheme, "rose")
+        XCTAssertFalse(ThemeAppearance.preview("rose", announce: false), "the theme previewed is no change")
+        XCTAssertFalse(ThemeAppearance.preview("dusk", announce: false), "a theme not known is not previewed")
+
+        // The card of the theme in force is Cancel.
+        XCTAssertTrue(ThemeAppearance.preview("air", announce: false))
+        XCTAssertNil(ThemeAppearance.previewTheme)
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false))
+
+        XCTAssertTrue(ThemeAppearance.preview("ink", announce: false))
+        XCTAssertTrue(ThemeAppearance.cancelPreview(announce: false))
+        XCTAssertFalse(ThemeAppearance.cancelPreview(announce: false), "no preview is open")
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false))
+        XCTAssertEqual(saves, 0)
+
+        // Black applies at once and keeps the preview open.
+        XCTAssertTrue(ThemeAppearance.preview("ink", announce: false))
+        ThemeAppearance.chooseBlack(true, announce: false)
+        XCTAssertEqual(saves, 1)
+        XCTAssertEqual(ThemeAppearance.previewTheme, "ink")
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "ink", black: true))
+        XCTAssertEqual(try object(kept)["theme"] as? String, "air", "black wrote no theme")
+
+        XCTAssertTrue(ThemeAppearance.applyPreview(announce: false))
+        XCTAssertFalse(ThemeAppearance.applyPreview(announce: false), "nothing is previewed any more")
+        XCTAssertEqual(saves, 2)
+        XCTAssertNil(ThemeAppearance.previewTheme)
+        XCTAssertEqual(ThemeAppearance.theme, "ink")
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "ink", black: true))
+        XCTAssertEqual(try object(kept)["theme"] as? String, "ink")
+        XCTAssertEqual(try object(kept)["x-newer"] as? Int, 7)
+
+        // A preview left open is not carried into the next profile, nor into the sign-in.
+        XCTAssertTrue(ThemeAppearance.preview("sand", announce: false))
+        ThemeAppearance.closeProfile()
+        XCTAssertNil(ThemeAppearance.previewTheme)
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false))
+        XCTAssertFalse(ThemeAppearance.preview("sand", announce: false), "no profile, no preview")
+    }
+
+    func testRestorePutsWhatANewProfileStartsWithInForce() throws {
+        var kept: String? = try stored(["mode": "dark", "theme": "sand", "black": true, "density": "regular",
+                                        "type": ["message": 1.5, "interface": 1.2], "x-newer": "kept"])
+        ThemeAppearance.openProfile(stored: kept, before: .system) { kept = $0 }
+        XCTAssertTrue(ThemeAppearance.preview("rose", announce: false))
+        ThemeAppearance.restore(announce: false)
+
+        XCTAssertNil(ThemeAppearance.previewTheme)
+        XCTAssertEqual(KQPalette.current, KQPalette(theme: "air", black: false))
+        XCTAssertEqual(ThemeAppearance.text, AppearanceText())
+        XCTAssertEqual(KQFont.interfaceSize, 1)
+        XCTAssertEqual(ThemeAppearance.density, .compact)
+        if UserDefaultsManager().launchThemePreference == nil {
+            XCTAssertEqual(ThemeAppearance.preference, .system)
+        }
+        var expected = AppearanceDocument.newProfile().object
+        expected["x-newer"] = "kept"
+        XCTAssertEqual(NSDictionary(dictionary: try object(kept)), NSDictionary(dictionary: expected))
+    }
+
+    // MARK: The screens before Air, the names, the cards
+
+    /// The roles of the screens before Air come from the palette in force: with Air, the yaml build.py wrote, colour
+    /// for colour; with another theme, its colours.
+    func testTheOldRolesFollowThePaletteInForce() throws {
+        for (resource, isDark) in [("default-theme", false), ("dark-theme", true)] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: resource, ofType: "yaml"))
+            let yaml = try Theme(yamlString: try String(contentsOfFile: path, encoding: .utf8))
+            let drawn = try ThemeAppearance.loadTheme(dark: isDark)
+            for type in Theme.ColorType.allValues {
+                XCTAssertEqual(hex(drawn.colorForType(type)), hex(yaml.colorForType(type)), "\(resource) \(type.rawValue)")
+            }
+        }
+        KQPalette.current = KQPalette(theme: "sand", black: true)
+        let sandLight = try authored("sand-light")
+        let sandBlack = try authored("sand-black")
+        let day = try ThemeAppearance.loadTheme(dark: false)
+        let night = try ThemeAppearance.loadTheme(dark: true)
+        XCTAssertEqual(hex(day.colorForType(.NormalBackground)), sandLight["surface"])
+        XCTAssertEqual(hex(night.colorForType(.NormalBackground)), sandBlack["surface"])
+        XCTAssertEqual(hex(night.colorForType(.SettingsBackground)), sandBlack["bg"])
+        XCTAssertEqual(hex(day.colorForType(.NormalText)), sandLight["ink"])
+        // The lock and the placeholder before a profile stay Air (design/DESIGN.md, "Before a profile is open").
+        XCTAssertEqual(hex(ThemeAppearance.systemTheme().colorForType(.NormalBackground)),
+                       hex(Theme(palette: KQPalette(theme: "air", black: false),
+                                 dark: ThemeAppearance.systemIsDark).colorForType(.NormalBackground)))
+        XCTAssertEqual(hex(ThemeAppearance.placeholderBackgroundColor, light), try authored("air-light")["surface"])
+    }
+
+    func testTheNamesAreThoseOfTokens() throws {
+        let tokens = try AppearanceCascadeTests.json("design/system/tokens.json")
+        let themes = try XCTUnwrap(tokens["themes"] as? [String: Any])
+        let ids = themes.keys.filter { !$0.hasPrefix("$") }
+        XCTAssertEqual(Set(ids), Set(KQPalette.themes))
+        for id in ids {
+            let spec = try XCTUnwrap(themes[id] as? [String: Any])
+            let names = try XCTUnwrap(spec["names"] as? [String: String], id)
+            for language in AppLanguage.supportedCodes {
+                XCTAssertEqual(KQPalette.name(id, language: language), names[language], "\(id) \(language)")
+            }
+            XCTAssertEqual(KQPalette.name(id, language: "de"), names["en"], "\(id): another language reads English")
+        }
+        XCTAssertEqual(KQPalette.name("dusk", language: "en"), "dusk")
+    }
+
+    /// A card is said "Theme: <name>", the name in the app's language (design/DESIGN.md, "A card").
+    func testACardIsSaidByItsName() {
+        let card = AirThemeCard(theme: "sand")
+        let name = KQPalette.name("sand", language: AppLanguage.current)
+        XCTAssertEqual(card.accessibilityLabel, String(localized: "settings_theme_card", name))
+        XCTAssertTrue(card.accessibilityLabel?.hasSuffix(name) ?? false, card.accessibilityLabel ?? "no label")
+        XCTAssertFalse(card.accessibilityLabel?.contains("(null)") ?? true, card.accessibilityLabel ?? "no label")
+    }
+
+    /// A card is drawn in its own theme on the side asked, whatever the palette in force, which it leaves as it was.
+    func testACardIsDrawnInItsOwnTheme() throws {
+        KQPalette.current = KQPalette(theme: "ink", black: false)
+        for (side, isDark, black) in [("light", false, false), ("dark", true, false), ("black", true, true)] {
+            let image = AirThemeCardArt.image(theme: "rose", black: black, dark: isDark, rightToLeft: false)
+            XCTAssertEqual(image.size, CGSize(width: KQSize.themeCard, height: KQSize.themeCardHeight))
+            let colours = try authored("rose-\(side)")
+            // Bottom left: the ground (inside the round corner); top left, above the words: theirs; bottom right,
+            // under the words: ours.
+            XCTAssertEqual(pixel(image, at: CGPoint(x: 5, y: 74)), colours["chat-ground"], "\(side) ground")
+            XCTAssertEqual(pixel(image, at: CGPoint(x: 22, y: 10)), colours["bubble-other"], "\(side) theirs")
+            XCTAssertEqual(KQPalette.current, KQPalette(theme: "ink", black: false), "the palette in force is back")
+        }
+        let mirrored = AirThemeCardArt.image(theme: "rose", black: false, dark: false, rightToLeft: true)
+        XCTAssertEqual(pixel(mirrored, at: CGPoint(x: KQSize.themeCard - 22, y: 10)), try authored("rose-light")["bubble-other"],
+                       "right to left, theirs stands at the right")
+    }
+
+    /// #rrggbb of the pixel at `point` (in points) of `image`; "outside" off the picture.
+    private func pixel(_ image: UIImage, at point: CGPoint) -> String {
+        guard let cgImage = image.cgImage else {
+            return "no picture"
+        }
+        let x = Int(point.x * image.scale)
+        let y = Int(point.y * image.scale)
+        guard x >= 0, y >= 0, x < cgImage.width, y < cgImage.height else {
+            return "outside"
+        }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            return "no colour space"
+        }
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
+                                          bytesPerRow: 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            context.draw(cgImage, in: CGRect(x: -x, y: y - cgImage.height + 1, width: cgImage.width, height: cgImage.height))
+            return true
+        }
+        guard drawn else {
+            return "no context"
+        }
+        return String(format: "#%02x%02x%02x", bytes[0], bytes[1], bytes[2])
+    }
+}

@@ -928,6 +928,21 @@
 "settings_colours_accent_private" = "Looks like the colour of a private message";
 "settings_colours_accent_focus" = "Looks like the colour of the keyboard focus";
 "settings_colours_marks" = "Marks on this colour are hard to see";
+/* KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper. */
+"settings_chat_wallpaper" = "Chat wallpaper";
+"settings_wallpaper_none" = "None";
+"settings_wallpaper_gradient" = "Gradient";
+"settings_wallpaper_radial" = "Radial";
+"settings_wallpaper_solid" = "Solid colour";
+"settings_wallpaper_intensity" = "Intensity";
+"settings_wallpaper_scale" = "Scale";
+"settings_wallpaper_brightness" = "Brightness";
+"settings_wallpaper_moved" = "%1$@ moved to %2$@ so messages stand out";
+"settings_wallpaper_moved_light" = "%1$@ moved to %2$@ so messages stand out in the light theme";
+"settings_wallpaper_moved_dark" = "%1$@ moved to %2$@ so messages stand out in the dark theme";
+"settings_wallpaper_blends_light" = "Messages blend into the background in the light theme";
+"settings_wallpaper_blends_dark" = "Messages blend into the background in the dark theme";
+"settings_wallpaper_set_back" = "Set back";
 "settings_choice_current" = "Now: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

@@ -240,6 +240,25 @@ struct AppearanceDocument {
         object["theme"] = "custom"
     }
 
+    /// KHANDAQ (task 16, stage 3): the wallpaper of every chat, `background` of the document, as
+    /// derive.read_background reads it: none when nothing is stored, a kind not known or a pattern not in the set.
+    var background: KQBackground {
+        return KQBackgrounds.read(object["background"])
+    }
+
+    /// KHANDAQ (task 16, stage 3): Apply of Chat wallpaper (design/DESIGN.md, "Chat backgrounds"): `background` with
+    /// only the fields of its kind; a key of the entry this version does not know stays as a newer version wrote it.
+    mutating func setBackground(_ background: KQBackground) {
+        var entry = object["background"] as? [String: Any] ?? [:]
+        for key in KQBackground.knownFields {
+            entry.removeValue(forKey: key)
+        }
+        for (key, value) in background.fields {
+            entry[key] = value
+        }
+        object["background"] = entry
+    }
+
     private static func authored(_ theme: String?) -> String? {
         return theme.flatMap { KQPalette.themes.contains($0) ? $0 : nil }
     }
@@ -437,6 +456,31 @@ enum ThemeAppearance {
         KQPalette.current = shownPalette()
         if announce {
             NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        }
+        return true
+    }
+
+    /// KHANDAQ (task 16, stage 3): a new wallpaper of every chat applied: the app is made again under the cross-fade
+    /// (AppCoordinator), so every conversation and the corners of its pictures stand on it.
+    static let wallpaperDidChangeNotification = Notification.Name("KhandaqChatWallpaperDidChange")
+
+    /// KHANDAQ (task 16, stage 3): the wallpaper of every chat of the open profile; none before one opens.
+    static var background: KQBackground {
+        return profile?.document.background ?? .none
+    }
+
+    /// KHANDAQ (task 16, stage 3): Apply of Chat wallpaper: written into the open profile as `background`
+    /// (AppearanceDocument.setBackground); `announce` makes the app again on it.
+    @discardableResult
+    static func applyBackground(_ background: KQBackground, announce: Bool = true) -> Bool {
+        guard var open = profile else {
+            return false
+        }
+        open.document.setBackground(background)
+        profile = open
+        open.save(open.document.json)
+        if announce {
+            NotificationCenter.default.post(name: wallpaperDidChangeNotification, object: nil)
         }
         return true
     }

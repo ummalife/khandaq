@@ -917,6 +917,21 @@
 "settings_colours_accent_private" = "看起来像私密消息的颜色";
 "settings_colours_accent_focus" = "看起来像键盘焦点的颜色";
 "settings_colours_marks" = "此颜色上的标记难以看清";
+/* KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper. */
+"settings_chat_wallpaper" = "聊天壁纸";
+"settings_wallpaper_none" = "无";
+"settings_wallpaper_gradient" = "渐变";
+"settings_wallpaper_radial" = "径向";
+"settings_wallpaper_solid" = "纯色";
+"settings_wallpaper_intensity" = "强度";
+"settings_wallpaper_scale" = "缩放";
+"settings_wallpaper_brightness" = "亮度";
+"settings_wallpaper_moved" = "%1$@ 已调整为 %2$@，使消息更清晰";
+"settings_wallpaper_moved_light" = "%1$@ 已调整为 %2$@，使浅色主题中的消息更清晰";
+"settings_wallpaper_moved_dark" = "%1$@ 已调整为 %2$@，使深色主题中的消息更清晰";
+"settings_wallpaper_blends_light" = "浅色主题中的消息与背景融为一体";
+"settings_wallpaper_blends_dark" = "深色主题中的消息与背景融为一体";
+"settings_wallpaper_set_back" = "恢复原值";
 "settings_choice_current" = "当前：%@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

@@ -247,8 +247,7 @@ class ChatGroupController: PortraitChatController {
         tableView = UITableView()
         tableView.estimatedRowHeight = 44.0
         // KHANDAQ (owner, 01.12.2026, bubbles): the ground of the log, as in the conversation with one person
-        // (`chat-ground`, task 16).
-        tableView.backgroundColor = KQColor.chatGround
+        // (`chat-ground`, task 16), drawn by the wallpaper under it (task 16, stage 3).
         tableView.separatorStyle = .none
         // KHANDAQ (#37): Telegram-style — drag the message list toward the keyboard to dismiss it
         // (works on the y-flipped table; the interactive dismiss tracks the finger in window coords).
@@ -269,6 +268,7 @@ class ChatGroupController: PortraitChatController {
         tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
         tableView.register(AirSystemLineCell.self, forCellReuseIdentifier: AirSystemLineCell.reuseIdentifier)
         view.addSubview(tableView)
+        ChatWallpaperView.install(under: tableView, in: view)
 
         // KHANDAQ (#G5 reaction-row): custom Telegram-style long-press popup (reaction bar + action menu
         // together) for groups too — parity with 1:1. Replaces the system context menu (see

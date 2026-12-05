@@ -18,7 +18,8 @@ import UserNotifications
 /// KHANDAQ (task 16, stage 2b, design/DESIGN.md "Themes on the clients"): Mode, then Theme, the six cards and Black
 /// background in the dark theme under them, the text settings, and Restore default appearance at the bottom. A tap on
 /// a card previews its theme on the whole app with a bar of Cancel and Apply; nothing is written until Apply. KHANDAQ
-/// (task 16, stage 2b, part 3): Your colours under the black switch, "On" while a person's colours are the theme.
+/// (task 16, stage 2b, part 3): Your colours under the black switch, "On" while a person's colours are the theme. KHANDAQ
+/// (task 16, stage 3): Chat wallpaper under Your colours, its value the wallpaper of every chat.
 final class AirAppearanceController: AirScrollController {
     private let typeSettings = AirTypeSettings()
     /// The mode: Match system, Light, Dark (named Mode since the themes came).
@@ -33,6 +34,7 @@ final class AirAppearanceController: AirScrollController {
             ThemeAppearance.chooseBlack(on)
         }
     let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"))
+    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"))
     let restoreRow = AirSettingRow(title: String(localized: "settings_restore_appearance"), opens: false, danger: true)
     let previewBar = AirThemePreviewBar()
 
@@ -59,7 +61,9 @@ final class AirAppearanceController: AirScrollController {
         }
         yourColoursRow.accessibilityIdentifier = "settings.your-colours"
         yourColoursRow.addTarget(self, action: #selector(yourColoursChosen), for: .touchUpInside)
-        addSection(String(localized: "settings_theme"), views: [themeCards], rows: [blackRow, yourColoursRow])
+        wallpaperRow.accessibilityIdentifier = "settings.chat-wallpaper"
+        wallpaperRow.addTarget(self, action: #selector(wallpaperChosen), for: .touchUpInside)
+        addSection(String(localized: "settings_theme"), views: [themeCards], rows: [blackRow, yourColoursRow, wallpaperRow])
         // KHANDAQ (task 16, stage 4): the text settings over their preview.
         for section in typeSettings.sections {
             addSection(section.title, views: section.views)
@@ -118,6 +122,7 @@ final class AirAppearanceController: AirScrollController {
     func showThemes() {
         themeCards.showMarks()
         yourColoursRow.setValue(ThemeAppearance.isCustom ? String(localized: "settings_your_colours_on") : nil)
+        wallpaperRow.setValue(AirWallpaperTileKind.rowValue(ThemeAppearance.background))
         previewBar.isHidden = ThemeAppearance.previewTheme == nil
         view.setNeedsLayout()
     }
@@ -140,6 +145,15 @@ final class AirAppearanceController: AirScrollController {
     @objc private func yourColoursChosen() {
         let previewing = ThemeAppearance.previewTheme != nil
         navigationController?.pushViewController(AirYourColoursController(), animated: !previewing)
+        if previewing {
+            ThemeAppearance.cancelPreview()
+        }
+    }
+
+    /// Chat wallpaper opens on the theme in force, as Your colours does.
+    @objc private func wallpaperChosen() {
+        let previewing = ThemeAppearance.previewTheme != nil
+        navigationController?.pushViewController(AirChatWallpaperController(), animated: !previewing)
         if previewing {
             ThemeAppearance.cancelPreview()
         }

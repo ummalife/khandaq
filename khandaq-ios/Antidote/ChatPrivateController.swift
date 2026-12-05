@@ -2185,10 +2185,10 @@ private extension ChatPrivateController {
         tableView.scrollsToTop = false
         tableView.allowsSelection = false
         tableView.estimatedRowHeight = 44.0
-        // KHANDAQ (owner, 01.12.2026, bubbles): the log stands on the ground the bubbles are told by, with no wallpaper; the
-        // bars around it keep the surface of the screen. KHANDAQ (task 16, part 3): that ground is `chat-ground`, the
-        // theme's or the person's Chat background (Air's is `bg`).
-        tableView.backgroundColor = KQColor.chatGround
+        // KHANDAQ (owner, 01.12.2026, bubbles): the log stands on the ground the bubbles are told by; the bars around it
+        // keep the surface of the screen. KHANDAQ (task 16, part 3): that ground is `chat-ground`, the theme's or the
+        // person's Chat background (Air's is `bg`). KHANDAQ (task 16, stage 3): the wallpaper under the log draws it
+        // (ChatWallpaperView, installed below once the log is in the view), and the log itself is clear.
         tableView.allowsMultipleSelectionDuringEditing = true
         tableView.separatorStyle = .none
         // KHANDAQ (#37): Telegram-style — drag the message list toward the keyboard to dismiss it
@@ -2196,6 +2196,7 @@ private extension ChatPrivateController {
         tableView.keyboardDismissMode = .interactive
 
         view.addSubview(tableView)
+        ChatWallpaperView.install(under: tableView, in: view)
 
         tableView.register(ChatMovableDateCell.self, forCellReuseIdentifier: ChatMovableDateCell.staticReuseIdentifier)
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)

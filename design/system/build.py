@@ -812,6 +812,119 @@ def ios_derive_lines(tokens):
     return out
 
 
+def ios_background_lines(tokens):
+    """KQBackgroundTokens (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): what the wallpapers of the phone
+    (KQBackground, ChatWallpaperView) read: the patterns of the set in the order of the picker with their names in the
+    languages of the app, the constants of tokens.json "backgrounds" (the tile unit and stroke, the pattern ink, the
+    defaults, the ranges and the steps of the fit) and the geometry of tools/appearance/patterns.json."""
+    spec = tokens["backgrounds"]
+    order = spec["order"]
+    geometry = json.loads((APPEARANCE_DIR / "patterns.json").read_text(encoding="utf-8"))
+    if list(geometry) != order:
+        raise TokenError("patterns.json and backgrounds.order disagree: run tools/appearance/patterns.py")
+    languages = ["en", "ru", "ar", "zh"]
+    alpha = spec["ink-alpha"]
+    defaults = spec["defaults"]
+    ranges = spec["ranges"]
+    fit = spec["fit"]
+    draw = spec["draw"]
+    steps = spec["steps"]
+
+    def doubles(values):
+        return "[" + ", ".join(swift_double(value) for value in values) + "]"
+
+    def span(name):
+        low, high = ranges[name]
+        return f"(low: {swift_double(low)}, high: {swift_double(high)})"
+
+    out = [
+        "/// KHANDAQ (task 16, stage 3): what the chat wallpapers of the phone (KQBackground, ChatWallpaperView) read",
+        "/// (design/DESIGN.md, \"Chat backgrounds\"): the patterns of the set and their names, the constants of tokens.json",
+        "/// \"backgrounds\" and the geometry of tools/appearance/patterns.json.",
+        "enum KQBackgroundTokens {",
+        "    /// The patterns of the set, in the order of the picker.",
+        f"    static let order = {swift_list(order)}",
+        "    /// A tile unit is this many points at scale 1; strokes are this wide, in points, at every scale.",
+        f"    static let unit = {swift_double(spec['unit'])}",
+        f"    static let stroke = {swift_double(spec['stroke'])}",
+        "    /// The ink of a pattern: ink-3 at base + perIntensity times the intensity; the soft patterns' bands at `soft`",
+        "    /// of it.",
+        f"    static let inkAlpha = (base: {swift_double(alpha['base'])}, perIntensity: {swift_double(alpha['per-intensity'])}, "
+        f"soft: {swift_double(alpha['soft'])})",
+        "    /// What a setting left out reads as.",
+        f"    static let defaults = (intensity: {swift_double(defaults['intensity'])}, scale: {swift_double(defaults['scale'])}, "
+        f"brightness: {swift_double(defaults['brightness'])}, dimLight: {swift_double(defaults['dim']['light'])}, "
+        f"dimDark: {swift_double(defaults['dim']['dark'])}, blur: {swift_double(defaults['blur'])})",
+        "    /// Where each setting is clamped.",
+        f"    static let intensityRange = {span('intensity')}",
+        f"    static let scaleRange = {span('scale')}",
+        f"    static let brightnessRange = {span('brightness')}",
+        f"    static let dimRange = {span('dim')}",
+        f"    static let blurRange = {span('blur')}",
+        "    /// The steps of the fit that keeps the bubbles apart from a wallpaper, and the chroma of a gradient's stop.",
+        f"    static let fit = (intensityStep: {swift_double(fit['intensity-step'])}, dimStep: {swift_double(fit['dim-step'])}, "
+        f"brightnessStep: {swift_double(fit['brightness-step'])}, gradientChroma: {swift_double(fit['gradient-chroma'])}, "
+        f"gradientChromaStep: {swift_double(fit['gradient-chroma-step'])})",
+        "    /// How a wallpaper is drawn: a radial gradient from this point of the view (fractions of its width and height)",
+        "    /// to the stop at this share of its height; a wave of dunes through its value every `waveStep` points; aurora's",
+        "    /// mean over a shape as a share of its middle (a linear fade).",
+        f"    static let radialCentre = (x: {swift_double(draw['radial-centre'][0])}, y: {swift_double(draw['radial-centre'][1])})",
+        f"    static let radialRadius = {swift_double(draw['radial-radius'])}",
+        f"    static let waveStep = {swift_double(draw['wave-step'])}",
+        f"    static let blobMean = {swift_double(draw['blob-mean'])}",
+        "    /// The steps of the sliders of the screen.",
+        f"    static let steps = (intensity: {swift_double(steps['intensity'])}, scale: {swift_double(steps['scale'])}, "
+        f"brightness: {swift_double(steps['brightness'])}, dim: {swift_double(steps['dim'])}, blur: {swift_double(steps['blur'])})",
+        "",
+        "    /// The names of the patterns in the languages of the app (tokens.json backgrounds.names).",
+        "    static let names: [String: [String: String]] = [",
+    ]
+    for pattern in order:
+        names = spec["names"].get(pattern, {})
+        missing = [language for language in languages if not names.get(language)]
+        if missing:
+            raise TokenError(f"backgrounds.names.{pattern}: no name in {', '.join(missing)}")
+        pairs = ", ".join(f"{swift_string(language)}: {swift_text(names[language])}" for language in languages)
+        out.append(f"        {swift_string(pattern)}: [{pairs}],")
+    out += [
+        "    ]",
+        "",
+        "    /// The geometry of each pattern (tools/appearance/patterns.json), in tile units for a tile, in fractions of",
+        "    /// the view for blobs and bands.",
+        "    static let geometry: [String: KQPatternGeometry] = [",
+    ]
+    roles = {"own": "bubbleOwn", "seen": "markSeen"}
+    for pattern in order:
+        shape = geometry[pattern]
+        kind = shape["kind"]
+        if kind == "tile":
+            width, height = shape["tile"]
+            lines = "[" + ", ".join(doubles(line) for line in shape["lines"]) + "]"
+            dots = "[" + ", ".join(f"KQPatternDot(x: {swift_double(x)}, y: {swift_double(y)}, radius: {swift_double(r)})"
+                                   for x, y, r in shape["dots"]) + "]"
+            strokes, dot_share = shape["coverage"]
+            out.append(f"        {swift_string(pattern)}: .tile(KQPatternTile(width: {swift_double(width)}, "
+                       f"height: {swift_double(height)}, closed: {'true' if shape['closed'] else 'false'}, "
+                       f"lines: {lines}, dots: {dots}, "
+                       f"coverage: (strokes: {swift_double(strokes)}, dots: {swift_double(dot_share)}))),")
+        elif kind == "blobs":
+            blobs = []
+            for x, y, rx, ry, role in shape["blobs"]:
+                if role not in roles:
+                    raise TokenError(f"patterns.json {pattern}: a blob of a role the phone does not know: {role}")
+                blobs.append(f"KQPatternBlob(x: {swift_double(x)}, y: {swift_double(y)}, rx: {swift_double(rx)}, "
+                             f"ry: {swift_double(ry)}, role: .{roles[role]})")
+            out.append(f"        {swift_string(pattern)}: .blobs([{', '.join(blobs)}]),")
+        elif kind == "bands":
+            bands = [f"KQPatternBand(y: {swift_double(y)}, amplitude: {swift_double(a)}, period: {swift_double(p)}, "
+                     f"phase: {swift_double(f)})" for y, a, p, f in shape["bands"]]
+            out.append(f"        {swift_string(pattern)}: .bands([{', '.join(bands)}]),")
+        else:
+            raise TokenError(f"patterns.json {pattern}: a kind the phone does not draw: {kind}")
+    out += ["    ]", "}", ""]
+    return out
+
+
 def ios_swift(tokens, faces, legacy_roles):
     colors = tokens["color"]
     cascade = tokens["cascade"]
@@ -860,6 +973,7 @@ def ios_swift(tokens, faces, legacy_roles):
     ]
     out += ios_palette_lines(tokens, legacy_roles)
     out += ios_derive_lines(tokens)
+    out += ios_background_lines(tokens)
     out += [
         "enum KQSpace {",
     ]

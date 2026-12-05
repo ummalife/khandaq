@@ -155,8 +155,7 @@ class GroupPeerPrivateController: PortraitChatController {
         tableView.estimatedRowHeight = 44
         tableView.rowHeight = UITableViewAutomaticDimension
         tableView.separatorStyle = .none
-        // The ground of a conversation's log (`chat-ground`, task 16).
-        tableView.backgroundColor = KQColor.chatGround
+        // The ground of a conversation's log (`chat-ground`, task 16), drawn by the wallpaper under it (stage 3).
         tableView.keyboardDismissMode = .interactive
         tableView.dataSource = self
         tableView.delegate = self
@@ -164,6 +163,7 @@ class GroupPeerPrivateController: PortraitChatController {
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
         tableView.tableHeaderView = intro
         view.addSubview(tableView)
+        ChatWallpaperView.install(under: tableView, in: view)
 
         chatInputView = ChatInputView(theme: theme)
         chatInputView.useAirStyle()

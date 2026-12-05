@@ -81,8 +81,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testAppearance() {
         let controller = AirAppearanceController()
         // Tall enough for the text settings, the interface size, the faces per script, the chat list and their preview
-        // (task 16, stage 4), the theme cards, the black switch and Restore (stage 2b).
-        host(controller, size: CGSize(width: 390, height: 1640), style: .light)
+        // (task 16, stage 4), the theme cards, the black switch and Restore (stage 2b), and Chat wallpaper (stage 3).
+        host(controller, size: CGSize(width: 390, height: 1692), style: .light)
         verifyView(controller.view)
     }
 
@@ -93,7 +93,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         text.interfaceSize = KQTypeScaleTokens.interfaceMax
         ThemeAppearance.chooseText(text, announce: false)
         let controller = AirAppearanceController()
-        host(controller, size: CGSize(width: 390, height: 2260), style: .light)
+        host(controller, size: CGSize(width: 390, height: 2340), style: .light)
         verifyView(controller.view)
         ThemeAppearance.closeProfile()
     }
@@ -101,7 +101,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 1760), style: .dark)
+        host(controller, size: CGSize(width: width, height: 1812), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")
@@ -208,6 +208,108 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
                 controller.view.layoutIfNeeded()
                 controller.view.layoutIfNeeded()
                 FBSnapshotVerifyView(controller.view, identifier: "\(language)-\(dark ? "dark" : "light")")
+                window?.isHidden = true
+                window = nil
+            }
+        }
+    }
+
+    /// KHANDAQ (task 16, stage 3): Chat wallpaper at a line of the fit, in English left to right and in Arabic right to
+    /// left, on the light and the dark side of High contrast: honeycomb at full intensity and +20 % brightness, the
+    /// brightness moved to +4 % for the light theme with Set back beside it, the sliders of a pattern and the bar up.
+    func testChatWallpaperAtAFitLine() {
+        defer {
+            ThemeAppearance.closeProfile()
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        }
+        for language in ["en", "ar"] {
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            for dark in [false, true] {
+                let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": "contrast",
+                                               "mode": dark ? "dark" : "light"]
+                guard let data = try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys]) else {
+                    XCTFail("\(document) is no JSON")
+                    continue
+                }
+                ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                let controller = AirChatWallpaperController()
+                controller.announcesChanges = false
+                host(controller, size: CGSize(width: 390, height: 1440), style: dark ? .dark : .light)
+                if language == "ar" {
+                    controller.view.forceRightToLeft()
+                }
+                controller.choose(.pattern("honeycomb"))
+                controller.choose(.intensity, 1)
+                controller.choose(.brightness, 0.2)
+                XCTAssertEqual(controller.moves.map { $0.to }, [0.04], "the brightness moves")
+                let brightness = controller.sliders.first { $0.setting == .brightness }
+                XCTAssertEqual(AppLanguage.current, language)
+                XCTAssertEqual(brightness?.valueLabel.text, AirWallpaperSetting.brightness.words(0.04, language: language),
+                               "the value in the digits of the app's language")
+                if language == "ar" {
+                    XCTAssertEqual(brightness?.valueLabel.text?.contains("٤"), true, "Arabic-Indic digits in Arabic")
+                }
+                XCTAssertFalse(controller.bar.isHidden, "a warning never holds Apply")
+                controller.view.setNeedsLayout()
+                controller.view.layoutIfNeeded()
+                controller.view.layoutIfNeeded()
+                FBSnapshotVerifyView(controller.view, identifier: "\(language)-\(dark ? "dark" : "light")")
+                window?.isHidden = true
+                window = nil
+            }
+        }
+    }
+
+    /// KHANDAQ (task 16, stage 3): the conversation of the text settings, the real bubbles, on every wallpaper at its
+    /// default settings (None, Gradient, Radial, the nine patterns) in light, dark and black, in English and Arabic. At
+    /// one pixel a point, as the matrix of themes.
+    func testAConversationOnEveryWallpaper() {
+        defer {
+            ThemeAppearance.closeProfile()
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        }
+        let cell = CGSize(width: 220, height: 400)
+        let columns = 4
+        let kinds = AirWallpaperTileKind.all
+        let rows = (kinds.count + columns - 1) / columns
+        for language in ["en", "ar"] {
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            for side in KQPalette.sides {
+                let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1,
+                                               "mode": side == "light" ? "light" : "dark", "black": side == "black"]
+                guard let data = try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys]) else {
+                    XCTFail("\(document) is no JSON")
+                    continue
+                }
+                ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                let holder = UIViewController()
+                holder.loadViewIfNeeded()
+                holder.view.backgroundColor = KQColor.bg
+                for (index, kind) in kinds.enumerated() {
+                    let preview = AirWallpaperPreview()
+                    preview.wallpaper.shown = kind.background(AirWallpaperSettings())
+                    preview.frame = CGRect(x: CGFloat(index % columns) * (cell.width + KQSpace.x8),
+                                           y: CGFloat(index / columns) * (cell.height + KQSpace.x8),
+                                           width: cell.width, height: cell.height)
+                    holder.view.addSubview(preview)
+                }
+                let size = CGSize(width: CGFloat(columns) * (cell.width + KQSpace.x8) - KQSpace.x8,
+                                  height: CGFloat(rows) * (cell.height + KQSpace.x8) - KQSpace.x8)
+                host(holder, size: size, style: side == "light" ? .light : .dark)
+                if language == "ar" {
+                    holder.view.forceRightToLeft()
+                    holder.view.setNeedsLayout()
+                    holder.view.layoutIfNeeded()
+                }
+                verifyAtOnePixelAPoint(holder.view, identifier: "\(language)-\(side)")
                 window?.isHidden = true
                 window = nil
             }

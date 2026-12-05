@@ -45,6 +45,8 @@ private struct IphoneObjects {
         case appearance = 4
         /// KHANDAQ (task 16, stage 2b, part 3): Settings > Appearance > Your colours, whose Apply makes the app again.
         case yourColours = 5
+        /// KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper, whose Apply makes the app again.
+        case chatWallpaper = 6
     }
 
     let chatsCoordinator: ChatsTabCoordinator
@@ -56,6 +58,9 @@ private struct IphoneObjects {
         for controller in navigationController.viewControllers.reversed() {
             if controller is AirYourColoursController {
                 return .yourColours
+            }
+            if controller is AirChatWallpaperController {
+                return .chatWallpaper
             }
             if controller is AirAppearanceController {
                 return .appearance
@@ -1637,6 +1642,8 @@ private extension ActiveSessionCoordinator {
                 showSettings(options: SettingsTabCoordinator.appearanceOptions, animated: false)
             case .yourColours:
                 showSettings(options: SettingsTabCoordinator.yourColoursOptions, animated: false)
+            case .chatWallpaper:
+                showSettings(options: SettingsTabCoordinator.chatWallpaperOptions, animated: false)
         }
     }
 

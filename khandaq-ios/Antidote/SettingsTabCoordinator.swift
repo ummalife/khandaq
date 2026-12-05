@@ -13,6 +13,7 @@ private struct Options {
         case advancedSettings
         case appearance
         case yourColours
+        case chatWallpaper
     }
 }
 
@@ -63,6 +64,11 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     static var yourColoursOptions: CoordinatorOptions {
         return [Options.ToShowKey: Options.Controller.yourColours]
     }
+
+    /// The same for Settings > Appearance > Chat wallpaper, which Apply makes again on the wallpaper applied.
+    static var chatWallpaperOptions: CoordinatorOptions {
+        return [Options.ToShowKey: Options.Controller.chatWallpaper]
+    }
 }
 
 private extension SettingsTabCoordinator {
@@ -96,6 +102,11 @@ private extension SettingsTabCoordinator {
                 navigationController.pushViewController(appearance, animated: false)
                 appearance.navigationItem.backButtonDisplayMode = .minimal
                 navigationController.pushViewController(AirYourColoursController(), animated: false)
+            case .chatWallpaper:
+                let appearance = AirAppearanceController()
+                navigationController.pushViewController(appearance, animated: false)
+                appearance.navigationItem.backButtonDisplayMode = .minimal
+                navigationController.pushViewController(AirChatWallpaperController(), animated: false)
         }
     }
 }

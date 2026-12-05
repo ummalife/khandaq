@@ -930,6 +930,21 @@
 "settings_colours_accent_private" = "Похоже на цвет личного сообщения";
 "settings_colours_accent_focus" = "Похоже на цвет фокуса клавиатуры";
 "settings_colours_marks" = "Отметки на этом цвете плохо видны";
+/* KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper. */
+"settings_chat_wallpaper" = "Обои чата";
+"settings_wallpaper_none" = "Нет";
+"settings_wallpaper_gradient" = "Градиент";
+"settings_wallpaper_radial" = "Радиальный";
+"settings_wallpaper_solid" = "Сплошной цвет";
+"settings_wallpaper_intensity" = "Насыщенность";
+"settings_wallpaper_scale" = "Масштаб";
+"settings_wallpaper_brightness" = "Яркость";
+"settings_wallpaper_moved" = "%1$@: %2$@, чтобы сообщения не сливались с фоном";
+"settings_wallpaper_moved_light" = "%1$@: %2$@, чтобы сообщения не сливались с фоном в светлой теме";
+"settings_wallpaper_moved_dark" = "%1$@: %2$@, чтобы сообщения не сливались с фоном в тёмной теме";
+"settings_wallpaper_blends_light" = "Сообщения сливаются с фоном в светлой теме";
+"settings_wallpaper_blends_dark" = "Сообщения сливаются с фоном в тёмной теме";
+"settings_wallpaper_set_back" = "Вернуть";
 "settings_choice_current" = "Сейчас: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

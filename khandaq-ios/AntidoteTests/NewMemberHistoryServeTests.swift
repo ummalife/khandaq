@@ -25,10 +25,23 @@ final class NewMemberHistoryServeTests: XCTestCase {
 
     // MARK: - The serve
 
-    /// KHANDAQ (inbox #137): the tests run a Debug build, which serves; a Release or TestFlight build does not until
-    /// the check with two clients (KQ_SERVE_NEW_MEMBER_HISTORY, objcTox.podspec), and its handleRequest answers nothing.
-    func testThisDebugBuildServesTheHistoryOfNewMembers() {
+    /// KHANDAQ (#713, 5 December 2026): every build serves, Release and TestFlight as this one: nothing switches the serve
+    /// by configuration any more. Neither the pod's settings nor the server name a configuration or a macro of the serve,
+    /// so the build of any configuration is the one these tests run; they ran so in Release too (NewMemberHistoryServe
+    /// in the Release configuration, with testability, on 5 December).
+    func testEveryBuildServesTheHistoryOfNewMembers() throws {
         XCTAssertTrue(OCTNewMemberHistoryServer.servesInThisBuild())
+        let objcTox = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("local_pod_repo/objcTox")
+        let podspec = try String(contentsOf: objcTox.appendingPathComponent("objcTox.podspec"), encoding: .utf8)
+        XCTAssertFalse(podspec.contains("[config="), "a setting of the pod depends on the configuration")
+        XCTAssertFalse(podspec.contains("KQ_SERVE_NEW_MEMBER_HISTORY"))
+        let server = try String(contentsOf: objcTox
+            .appendingPathComponent("Classes/Private/Manager/Groups/OCTNewMemberHistoryServer.m"), encoding: .utf8)
+        XCTAssertFalse(server.contains("KQ_SERVE_NEW_MEMBER_HISTORY"))
+        XCTAssertFalse(server.contains("#if"), "the server compiles differently in some build")
     }
 
     func testAVisibleGroupIsServedOldestFirstThenTheEnd() throws {

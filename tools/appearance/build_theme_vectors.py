@@ -17,7 +17,8 @@ the samples it shows, each colour within "tolerance"; "fit" what the fit of one 
 and its warnings; "fit_both" the same for what Apply writes, the light side and the night side fitted at once. In
 both, "stored" is the entry as the document holds it and "background" what is drawn (and written) after the fit.
 "carry" (exactly): from what the screen shows (after the fit, or Set back), what it carries and the entry each tile
-then shows. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
+then shows. "gradients_by_brightness" the stops of every authored palette at each brightness of GRADIENT_BRIGHTNESS
+(within "tolerance"): at 0 the chroma stop is often the first or a round one, which a wrong chroma step still meets. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
 import json
@@ -263,6 +264,9 @@ BACKGROUND_FITS = [
 ]
 
 
+# Brightnesses at which every palette's gradient stops are written: the stop's chroma lands on each step of
+# gradient-chroma-step somewhere among them.
+GRADIENT_BRIGHTNESS = [-0.2, -0.1, -0.06, -0.04, -0.02, 0.02, 0.04, 0.1]
 # What Apply writes: (theme, the night side in force, the stored wallpaper, a photo's two samples).
 BACKGROUND_FIT_BOTH = [
     ("contrast", "dark", {"kind": "pattern", "pattern": "honeycomb", "intensity": 1, "brightness": 0.2}, None),
@@ -331,6 +335,9 @@ def background_vectors(model):
                                                                                                     chat)}
                       for document, chat in BACKGROUND_DOCUMENTS],
         "gradients": {key: derive.gradient_stops(model, palette) for key, palette in palettes.items()},
+        "gradients_by_brightness": {key: {str(b): derive.gradient_stops(model, palette, b)
+                                          for b in GRADIENT_BRIGHTNESS}
+                                    for key, palette in palettes.items()},
         "inks": inks,
         "fit": fits,
         "fit_both": both,

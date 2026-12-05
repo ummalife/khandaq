@@ -312,6 +312,46 @@ QString AirLockScreen::statusText() const
     return status->text();
 }
 
+bool AirLockScreen::holds(const QObject* object) const
+{
+    // The parents, not isAncestorOf: a menu of a field is a window of its own, and a dialog belongs to the window.
+    for (const QObject* step = object; step != nullptr; step = step->parent()) {
+        if (step == this) {
+            return true;
+        }
+        for (const QPointer<QWidget>& dialog : dialogs) {
+            if (dialog.data() == step) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+QVector<QWidget*> AirLockScreen::openDialogs() const
+{
+    QVector<QWidget*> open;
+    for (const QPointer<QWidget>& dialog : dialogs) {
+        if (dialog) {
+            open.append(dialog.data());
+        }
+    }
+    return open;
+}
+
+void AirLockScreen::keep(QWidget* dialog)
+{
+    if (!dialog) {
+        return;
+    }
+    for (int i = dialogs.size() - 1; i >= 0; --i) {
+        if (!dialogs.at(i)) {
+            dialogs.remove(i);
+        }
+    }
+    dialogs.append(dialog);
+}
+
 bool AirLockScreen::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == parentWidget() && event->type() == QEvent::Resize) {
@@ -525,6 +565,7 @@ void AirLockScreen::askForgot()
     AirDialog* const dialog =
         AirDialog::confirm(this, words(Text::LockForgotTitle), words(Text::LockForgotMessage),
                            words(Text::LockUseRecovery), AirDialog::Verb::Ink, [this] { askRecovery(); });
+    keep(dialog);
     if (dialog && profilePassword) {
         dialog->addChoice(words(Text::LockUseProfilePassword), [this] { askProfilePassword(); });
     }
@@ -546,8 +587,8 @@ void AirLockScreen::askRecovery()
                                                      const QString key = shown->text();
                                                      shown->clear();
                                                      if (!session.attemptRecovery(key)) {
-                                                         AirDialog::notice(this, words(Text::LockUseRecovery),
-                                                                           words(Text::LockNotRecovery));
+                                                         keep(AirDialog::notice(this, words(Text::LockUseRecovery),
+                                                                                words(Text::LockNotRecovery)));
                                                          return;
                                                      }
                                                      setTakesInput(false);
@@ -556,6 +597,7 @@ void AirLockScreen::askRecovery()
         delete edit;
         return;
     }
+    keep(dialog);
     dialog->setContent(edit);
     connect(edit, &QLineEdit::returnPressed, dialog, [dialog] { dialog->accept(); });
     edit->setFocus(Qt::OtherFocusReason);
@@ -588,6 +630,7 @@ void AirLockScreen::askProfilePassword()
         delete secret;
         return;
     }
+    keep(dialog);
     dialog->setContent(secret);
     connect(secret, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
     secret->edit()->setFocus(Qt::OtherFocusReason);

@@ -115,6 +115,7 @@ class GroupChatroom;
 class GroupInvite;
 class GroupInviteForm;
 class GroupWidget;
+class LockCover;
 class MaskablePixmapWidget;
 class ProfileInfo;
 class QActionGroup;
@@ -243,6 +244,12 @@ public:
     QRect frameForStart(const QRect& startWindow) const;
     /** Shows the window in frame, where the start window grew to; addFirstPerson opens New contact. */
     void showFromStart(const QRect& frame, bool addFirstPerson);
+    /**
+     * KHANDAQ (task 18, D2): locks now, over this window and the app's other windows: false, and nothing done,
+     * without a lock set on this device. The menu item, the shortcut and the automatic lock come with D3.
+     */
+    bool lockNow();
+    bool isLocked() const;
 
 public slots:
     void reloadTheme();
@@ -1201,4 +1208,5 @@ private:
      */
     std::unique_ptr<Air::FileSteps> fileOffers;
     std::unique_ptr<Air::FileSteps> groupFiles;
+    LockCover* lockCover = nullptr;
 };

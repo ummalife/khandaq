@@ -22,6 +22,7 @@
 #include <QPointer>
 #include <QString>
 #include <QTimer>
+#include <QVector>
 #include <QWidget>
 
 #include <functional>
@@ -62,6 +63,13 @@ public:
     int typedCount() const;
     /** The words under the field: the refusal or the wait. */
     QString statusText() const;
+    /**
+     * Whether object is the screen, a dialog it opened, or inside one of them (the menu of a field included): what
+     * the cover over the window lets take input (LockCover).
+     */
+    bool holds(const QObject* object) const;
+    /** The dialogs it opened that are still there, the oldest first. */
+    QVector<QWidget*> openDialogs() const;
 
 signals:
     /** A right PIN, password or recovery key opened slot (0 the main space). */
@@ -92,6 +100,7 @@ private:
     void askForgot();
     void askRecovery();
     void askProfilePassword();
+    void keep(QWidget* dialog);
 
     LockSession& session;
     PasswordCheck profilePassword;
@@ -110,4 +119,5 @@ private:
     AirButton* forgot = nullptr;
     QWidget* shaken = nullptr;
     QPointer<QVariantAnimation> shaking;
+    QVector<QPointer<QWidget>> dialogs;
 };

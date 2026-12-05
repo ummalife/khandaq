@@ -24,6 +24,7 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airwidgets.h"
+#include "test/widget/lockvaultkit.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -49,45 +50,6 @@ using namespace LockVault;
 
 const QString mainPin = QStringLiteral("482915");
 const QString profilePasswordText = QStringLiteral("the password 1");
-
-/** A vault in folder: the main space behind pin (format 6, or a password), and its recovery key. */
-QByteArray makeVault(const QString& folder, const QString& pin, Format format)
-{
-    Header header;
-    header.passes = 1;
-    header.memoryKib = 1024;
-    header.salt = randomBytes(saltSize);
-    header.format = format;
-    const QByteArray head = headerBytes(header);
-
-    QByteArray input;
-    normalizeInput(pin, format, input);
-    SecretKey x;
-    argon2id(input, header.salt, header.passes, header.memoryKib, x);
-    SecretKey y;
-    bind(x, Binding::None, QByteArray(), y);
-
-    SlotContents contents;
-    contents.kind = 1;
-    contents.level = 1;
-    contents.spaceId = QByteArray(spaceIdSize, '\0');
-    contents.sk = SecretKey::fromBytes(randomBytes(keySize));
-    const QByteArray unlockSlot = sealSlot(head, SlotKind::Unlock, 0, unlockKey(y, 0), randomBytes(nonceSize), contents);
-
-    const QByteArray recovery = randomBytes(recoveryKeySize);
-    SlotContents again;
-    again.kind = 1;
-    again.level = 1;
-    again.spaceId = QByteArray(spaceIdSize, '\0');
-    again.sk = SecretKey::fromBytes(contents.sk.toByteArray());
-    const QByteArray recoverySlot =
-        sealSlot(head, SlotKind::Recovery, 0, recoverySlotKey(recovery, 0), randomBytes(nonceSize), again);
-
-    QFile file(QDir(folder).filePath(LockSession::vaultFile));
-    file.open(QIODevice::WriteOnly);
-    file.write(buildVault(head, unlockSlot, randomBytes(slotSize), recoverySlot, randomBytes(slotSize)));
-    return recovery;
-}
 
 /** Waits for the first of the signals of spy, at most ms. */
 bool waitFor(QSignalSpy& spy, int ms = 5000)
@@ -150,7 +112,7 @@ void TestAirLockScreen::cleanup()
 
 LockSession* TestAirLockScreen::makeSession(Format format, const QString& pin)
 {
-    recovery = makeVault(folder->path(), pin, format);
+    recovery = LockVaultKit::makeVault(folder->path(), pin, format);
     session.reset(new LockSession(folder->path(), LockStore(folder->path(), LockStore::Place(), false)));
     return session.get();
 }

@@ -62,7 +62,10 @@ double messagePx(double basePx, double factor, double systemScale);
 /** Whether the accessibility layout of a conversation takes over. */
 bool accessibilityLayout(double factor, double systemScale);
 
-/** A role of the interface: its default times the size times the system scale, at most twice its default. */
+/**
+ * A role of the interface: its default times the size times the system scale, at most twice its default, unless the
+ * system's scale alone draws it larger: then never above that.
+ */
 double rolePx(double defaultPx, double factor, double systemScale);
 
 /** The line of a role drawn at px: grown with its size and with the spacing in proportion to Normal. */

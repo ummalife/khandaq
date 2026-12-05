@@ -40,10 +40,14 @@ final class AirRowDensityTests: CellSnapshotTest {
                                                system: CGFloat(try XCTUnwrap(spec["system"] as? Double)), spacing: spacing)
             XCTAssertEqual(Double(points), try XCTUnwrap(spec["px"] as? Double), accuracy: 0.01, "\(spec)")
         }
-        // The largest step: the cap of twice the default, at Normal.
+        // The largest step: iOS 26 draws the body 2.81 times (45 points), above the cap of twice the default, and the
+        // rows grow with the lines as the system draws them, at Normal.
         let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
-        XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: largest), 96)
-        XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: largest), 108)
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 16, compatibleWith: largest) / 16
+        let grown = (22 + 18) * (body - 1)
+        XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: largest), 56 + grown, accuracy: 0.01)
+        XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: largest), 68 + grown, accuracy: 0.01)
+        XCTAssertGreaterThan(AirRowCell.minimumHeight(.regular, traits: largest), 108, "never cut below the system's own size")
         let usual = UITraitCollection(preferredContentSizeCategory: .large)
         XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: usual), 56)
         XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: usual), 68)

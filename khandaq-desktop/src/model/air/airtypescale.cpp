@@ -102,7 +102,9 @@ bool accessibilityLayout(double factor, double systemScale)
 
 double rolePx(double defaultPx, double factor, double systemScale)
 {
-    return rounded(std::min(defaultPx * factor * systemScale, defaultPx * T::interfaceMaxFactor));
+    // Twice the default, unless the system's scale alone draws the role larger (derive.TypeScale.role_px).
+    const double ceiling = std::max(defaultPx * T::interfaceMaxFactor, defaultPx * systemScale);
+    return rounded(std::min(defaultPx * factor * systemScale, ceiling));
 }
 
 double linePx(double defaultLine, double defaultPx, double px, Spacing spacing)

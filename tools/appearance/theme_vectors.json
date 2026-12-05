@@ -2785,7 +2785,31 @@
     "default": 11,
     "factor": 1.25,
     "system": 3.12,
-    "px": 22.0
+    "px": 34.32
+   },
+   {
+    "default": 17,
+    "factor": 1.0,
+    "system": 3.12,
+    "px": 53.04
+   },
+   {
+    "default": 17,
+    "factor": 0.85,
+    "system": 3.12,
+    "px": 45.084
+   },
+   {
+    "default": 16,
+    "factor": 1.5,
+    "system": 2.81,
+    "px": 44.96
+   },
+   {
+    "default": 16,
+    "factor": 1.0,
+    "system": 2.81,
+    "px": 44.96
    }
   ],
   "line_px": [
@@ -2946,7 +2970,7 @@
     "factor": 1.5,
     "system": 3.12,
     "spacing": "normal",
-    "px": 108.0
+    "px": 152.8
    },
    {
     "row": "phone",
@@ -2964,7 +2988,7 @@
     "factor": 1.5,
     "system": 3.12,
     "spacing": "relaxed",
-    "px": 115.2727
+    "px": 164.1455
    },
    {
     "row": "phone-compact",
@@ -3072,7 +3096,7 @@
     "factor": 1.5,
     "system": 3.12,
     "spacing": "normal",
-    "px": 96.0
+    "px": 140.8
    },
    {
     "row": "phone-compact",
@@ -3090,7 +3114,7 @@
     "factor": 1.5,
     "system": 3.12,
     "spacing": "relaxed",
-    "px": 103.2727
+    "px": 152.1455
    }
   ],
   "heavier": [

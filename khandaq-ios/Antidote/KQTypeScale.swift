@@ -71,9 +71,12 @@ enum KQTypeScale {
         return factor * system >= KQTypeScaleTokens.accessibilityLayoutFrom - 1e-9
     }
 
-    /// A role of the interface: its default times the size times the system scale, at most twice its default.
+    /// A role of the interface: its default times the size times the system scale, at most twice its default, unless
+    /// the system's scale alone draws it larger: then never above that, so the interface size never cuts a role below
+    /// what the system's text size gives it (05.12.2026).
     static func rolePoints(default defaultPoints: CGFloat, factor: CGFloat, system: CGFloat) -> CGFloat {
-        return rounded(min(defaultPoints * factor * system, defaultPoints * KQTypeScaleTokens.interfaceMaxFactor))
+        let ceiling = max(defaultPoints * KQTypeScaleTokens.interfaceMaxFactor, defaultPoints * system)
+        return rounded(min(defaultPoints * factor * system, ceiling))
     }
 
     /// The line of a role drawn at points: grown with its size and with the spacing in proportion to Normal.

@@ -2086,17 +2086,17 @@ backed up, so the clients cannot drift apart.
   for `light` and `dark`; one set given once applies to both sides and is derived per side.
 - `background`: the background of every chat; `chats` maps a chat key (a person's public key or a group's chat
   id, upper case hex, as `docs/NAMES.md` keys them) to a background of its own.
-- `density`: the chat list, `regular` or `compact`. Regular is the row of today on the phones (`row-phone`) and
-  the desktop's `row-desk`; Compact is the desktop's `row-desk-compact` and, on the phones, `row-phone-compact`:
-  56, the height of `row-desk`, with the photo at `tile-phone` (40) and the same two lines, the name (`body` at 600)
-  and the last message (`label`) (04.12.2026). A row of the phones grows by what its two lines grew over their
-  height at M, at the interface size, the system's text size and the line spacing, and never goes below its token,
-  so it never clips them (`type-scale.rows`, `derive.TypeScale.row_px`, vectors `"type"` `row_px`): at the largest
-  step, the largest interface size with the cap of twice the default, Compact is 96 and Regular 108 at Normal, 103.27
-  and 115.27 at Relaxed. A client that offers the choice writes `compact` into a new profile. A profile without the key reads as
-  what its client drew before the choice: `regular` on the phones (Android's `compact_friendlist` was never read,
-  so it is not carried over), the desktop's `compactLayout` as it is. So no installation changes its look by
-  itself.
+- `density`: the chat list, `regular` or `compact`. Regular is the row of today on the phones (`row-phone`) and the
+  desktop's `row-desk`; Compact is the desktop's `row-desk-compact` and, on the phones, `row-phone-compact`: 56, the
+  height of `row-desk`, with the photo at `tile-phone` (40) and the same two lines, the name (`body` at 600) and the
+  last message (`label`) (04.12.2026). A row of the phones grows by what its two lines grew over their height at M, at
+  the interface size, the system's text size and the line spacing, and never goes below its token, so it never clips
+  them (`type-scale.rows`, `derive.TypeScale.row_px`, vectors `"type"` `row_px`): at the largest step, the largest
+  interface size at the largest system scale of the vectors (3.12, where the system's own size is above the cap of
+  twice the default), Compact is 140.8 and Regular 152.8 at Normal, 152.15 and 164.15 at Relaxed. A client that offers
+  the choice writes `compact` into a new profile. A profile without the key reads as what its client drew before the
+  choice: `regular` on the phones (Android's `compact_friendlist` was never read, so it is not carried over), the
+  desktop's `compactLayout` as it is. So no installation changes its look by itself.
 - Unknown keys are kept as they are, so a newer client's data survives an older one; a value out of range is
   clamped on reading, never refused.
 - Stored in the profile, with the settings each client keeps for one Tox profile (Android: `TRIFADatabaseGlobalsNew`
@@ -2429,9 +2429,12 @@ Chats (03.12.2026).
   Android) is the clamp itself: the vectors hold it, and each client keeps one snapshot of a conversation there, with
   a quote, a reply, the time and statuses and the composer, none of them cut. From an effective 1.3 the accessibility
   layout of #102 takes over (the whole column, no tile column). The interface is each role times its size times the
-  system scale, at most twice its default; controls keep their 44 and 48 point targets; glyphs keep their size and the
-  Large Content Viewer of iOS stays. Times, counters and meta never wrap inside themselves and never get cut: they
-  take the next line. Tested at both ends of every range, left to right and right to left.
+  system scale, at most twice its default, unless the system's scale alone draws the role larger: then never above
+  that, so the interface size never cuts a role below what the system's text size gives it (the lead, 05.12.2026; iOS
+  26 draws the body 2.81 times at its largest accessibility size, Android's fontScale is at most 2); controls keep
+  their 44 and 48 point targets; glyphs keep their size and the Large Content Viewer of iOS stays. Times, counters and
+  meta never wrap inside themselves and never get cut: they take the next line. Tested at both ends of every range,
+  left to right and right to left.
 - **iOS** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`; message text is the
   body role at its size and weight times the system's text size, at most 48 or the system's own size of it
   (`KQTypeScale.messageFont`). The line at Normal is the face's own, as before; Compact and Relaxed multiply it by
@@ -2443,14 +2446,15 @@ Chats (03.12.2026).
   them (`KQFont.chain`, `latin-system` of the cascade), our own words, the quote's name and the times stay Plex. `ui`
   is the system font of the weight with the faces of the chain in its cascade list. "Chat list", Regular or Compact,
   sets `density`; a profile made or imported on the phone starts Compact, one without the key reads as Regular. The
-  row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size, 108 or
-  96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines. The uses
-  of the message size around message text follow it as the text does (05.12.2026): the composer and its placeholder,
-  the author's name, a quote's name and words, the forward line and the time and statuses (`KQTypeScale.font` of a
-  `KQTypeUse`, which build.py writes from `use-role`); at M a use is its role as the system scales it, as before, and
-  follows the system's text size by itself; another size is exact (the system's own scaling rounds to whole points and
-  would lose the 5 % steps), and a new text size of the system makes the session again (`AppCoordinator`). The
-  interface keeps its roles.
+  row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size; 140.5 or
+  128.5 at iOS 26's largest, where the body is 2.81 times and its own size is above the cap of twice the default), its
+  tile `tile-phone` in both; the compact one keeps 6 points over and under its lines. The uses of the message size
+  around message text follow it as the text does (05.12.2026): the composer and its placeholder, the author's name, a
+  quote's name and words, the forward line and the time and statuses (`KQTypeScale.font` of a `KQTypeUse`, which
+  build.py writes from `use-role`); at M a use is its role as the system scales it, as before, and follows the
+  system's text size by itself; another size is exact (the system's own scaling rounds to whole points and would lose
+  the 5 % steps), and a new text size of the system makes the session again (`AppCoordinator`). The interface keeps
+  its roles.
 - **Desktop** (04.12.2026): `type` of the profile's document holds `message`, `weight` and `spacing`
   (`AppearanceDocument::Text`, `Settings::getMessageText`); message text is the body at its size, times the
   interface scale counted in the clamp of 48 screen pixels (`AirStyle::messageFont`), one step heavier with

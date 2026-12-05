@@ -18,7 +18,9 @@ import androidx.appcompat.app.AppCompatDelegate;
  * tell which space was opened last. The mode a profile chose comes in when it opens, before its main screen.
  * <p>
  * dark_mode_pref, the mode this phone kept for everyone before, is read once by a profile from before that holds no
- * document yet and is never written again; a profile made or moved in here takes nothing of it.
+ * document yet and is never written again; a profile made or moved in here takes nothing of it. So is global_font_size,
+ * the old text size of seven steps (stage 4): a profile from before whose document holds no message size yet takes
+ * it as `type.message` (tokens.json type-scale.android-steps), a new one starts at M.
  */
 final class ProfileAppearance
 {
@@ -28,6 +30,8 @@ final class ProfileAppearance
     static final String PROFILE_KEY = "appearance";
     /** The mode of every profile before stage 2, in the shared preferences: read once, never written. */
     static final String LEGACY_KEY = "dark_mode_pref";
+    /** The text size of every profile before stage 4, an index of the seven old sizes: read once, never written. */
+    static final String LEGACY_FONT_KEY = "global_font_size";
 
     static final String SYSTEM = "0";
     static final String DARK = "1";
@@ -58,10 +62,22 @@ final class ProfileAppearance
      * applied here (see {@link #apply}). Returns the choice of the profile.
      */
     @NonNull
+    static String open(@NonNull final Store profile, @Nullable final String legacyChoice, final boolean newProfile)
+    {
+        return open(profile, legacyChoice, null, newProfile);
+    }
+
+    /**
+     * As {@link #open(Store, String, boolean)}, with what global_font_size kept ({@code legacyFontStep}, null when
+     * nothing): a profile from before whose document holds no message size takes it once, written into the document;
+     * a new profile writes M, so it never takes the phone's later.
+     */
+    @NonNull
     static synchronized String open(@NonNull final Store profile, @Nullable final String legacyChoice,
-                                    final boolean newProfile)
+                                    @Nullable final String legacyFontStep, final boolean newProfile)
     {
         AppearanceDocument kept = AppearanceDocument.read(profile.read());
+        boolean write = false;
         if (kept == null)
         {
             kept = new AppearanceDocument();
@@ -72,11 +88,27 @@ final class ProfileAppearance
                 // from before reads as Regular, the row it showed.
                 kept.setDensity(AppearanceDocument.DENSITY_COMPACT);
             }
+            write = true;
+        }
+        if (!kept.hasMessageSize())
+        {
+            // KHANDAQ (task 16, stage 4): the old text size moves into the profile. What reads as M stays unwritten
+            // in a document from before, so opening one that shows the default writes nothing.
+            final float message = newProfile ? 1f : KqTypeScale.fromAndroidStep(legacyFontStep);
+            if (newProfile || message != 1f)
+            {
+                kept.setMessageSize(message);
+                write = true;
+            }
+        }
+        if (write)
+        {
             profile.write(kept.toJson());
         }
         document = kept;
         store = profile;
         generation++;
+        showText();
         return choiceOf(kept.mode());
     }
 
@@ -90,6 +122,7 @@ final class ProfileAppearance
         document = null;
         store = null;
         generation++;
+        showText();
     }
 
     static synchronized boolean isOpen()
@@ -150,10 +183,36 @@ final class ProfileAppearance
         return document == null ? AppearanceDocument.FACE_PLEX : document.arabic();
     }
 
+    /** KHANDAQ (task 16, stage 4): the message size of the open profile; M before a profile opens. */
+    static synchronized float messageSize()
+    {
+        return document == null ? 1f : document.messageSize();
+    }
+
+    /** Whether message text is one step heavier (Heavier); Regular before a profile opens. */
+    static synchronized boolean heavier()
+    {
+        return document != null && document.heavier();
+    }
+
+    /** The line spacing of message text; Normal before a profile opens. */
+    @NonNull
+    static synchronized KqTypeScale.Spacing spacing()
+    {
+        return document == null ? KqTypeScale.Spacing.NORMAL : document.spacing();
+    }
+
+    /** Whether the text settings are the defaults: the message size M, Regular, Normal, Plex for every script. */
+    static synchronized boolean textIsDefault()
+    {
+        return messageSize() == 1f && !heavier() && spacing() == KqTypeScale.Spacing.NORMAL
+               && AppearanceDocument.FACE_PLEX.equals(latin()) && AppearanceDocument.FACE_PLEX.equals(arabic());
+    }
+
     /**
-     * How many times a profile opened or closed, or the chat list or the faces were chosen, in this process: the
-     * list made before a choice binds its rows again when it comes back (AirFragment). Message text takes the faces
-     * on every bind (AirTranscript.bodySize).
+     * How many times a profile opened or closed, or the chat list, the faces or the text settings were chosen, in
+     * this process: the list made before a choice binds its rows again when it comes back (AirFragment). Message text
+     * takes the faces, its size, weight and spacing on every bind (AirTranscript.bodySize).
      */
     static synchronized int generation()
     {
@@ -187,6 +246,81 @@ final class ProfileAppearance
             document.setFaces(latin, arabic);
             keep();
         }
+    }
+
+    /** A choice of the message size (a preset or a size of the slider), written into the open profile. */
+    static void chooseMessageSize(final float factor)
+    {
+        final float size = KqTypeScale.size(factor, KqTypeScale.Kind.MESSAGE);
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || (document.hasMessageSize() && document.messageSize() == size))
+            {
+                return;
+            }
+            document.setMessageSize(size);
+            keep();
+            showText();
+        }
+    }
+
+    /** A choice of Heavier, written into the open profile. */
+    static void chooseHeavier(final boolean heavier)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || document.heavier() == heavier)
+            {
+                return;
+            }
+            document.setHeavier(heavier);
+            keep();
+        }
+    }
+
+    /** A choice of the line spacing, written into the open profile. */
+    static void chooseSpacing(@NonNull final KqTypeScale.Spacing spacing)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || document.spacing() == spacing)
+            {
+                return;
+            }
+            document.setSpacing(spacing);
+            keep();
+        }
+    }
+
+    /**
+     * Default of the text settings: the message size M, Regular, Normal and Plex for every script, written into the
+     * open profile (design/DESIGN.md, "Font settings": Default puts the section back). The chat list stays.
+     */
+    static void chooseDefaultText()
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || textIsDefault())
+            {
+                return;
+            }
+            document.setMessageSize(1f);
+            document.setHeavier(false);
+            document.setSpacing(KqTypeScale.Spacing.NORMAL);
+            document.setFaces(AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_PLEX);
+            keep();
+            showText();
+        }
+    }
+
+    /**
+     * The views of the older layouts size message text by the index of the old table (TRIFAGlobals.MESSAGE_TEXT_SIZE);
+     * it follows the message size in force, the nearest of the old sizes. Called holding the lock of the class.
+     */
+    private static void showText()
+    {
+        MainActivity.PREF__global_font_size = KqTypeScale.androidStep(document == null ? 1f
+                                                                                       : document.messageSize());
     }
 
     /** Writes the open document and counts the choice; called holding the lock of the class. */

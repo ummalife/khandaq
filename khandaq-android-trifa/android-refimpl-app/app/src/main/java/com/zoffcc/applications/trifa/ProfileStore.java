@@ -97,7 +97,8 @@ final class ProfileStore
         {
             final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             choice = ProfileAppearance.open(appearance != null ? appearance : ProfileAppearance.profileDatabase(),
-                                            prefs.getString(ProfileAppearance.LEGACY_KEY, null), newProfile);
+                                            prefs.getString(ProfileAppearance.LEGACY_KEY, null),
+                                            legacyFontStep(prefs), newProfile);
         }
         catch (RuntimeException e)
         {
@@ -105,6 +106,20 @@ final class ProfileStore
             Log.w(TAG, "appearance not read: " + e.getMessage());
         }
         return new Opened(key, newProfile, choice);
+    }
+
+    /** What global_font_size kept, the index of an old text size as a string; null when nothing or not a string. */
+    @Nullable
+    static String legacyFontStep(@NonNull final SharedPreferences prefs)
+    {
+        try
+        {
+            return prefs.getString(ProfileAppearance.LEGACY_FONT_KEY, null);
+        }
+        catch (ClassCastException e)
+        {
+            return null;
+        }
     }
 
     /**

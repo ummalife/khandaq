@@ -236,10 +236,122 @@ public class ProfileAppearanceTest
         ProfileAppearance.open(made, null, true);
         assertEquals("a new profile: Plex for both", AppearanceDocument.FACE_PLEX, ProfileAppearance.latin());
         assertEquals(AppearanceDocument.FACE_PLEX, ProfileAppearance.arabic());
-        assertFalse(made.json, new JSONObject(made.json).has("type"));
+        assertFalse(made.json, new JSONObject(made.json).getJSONObject("type").has("families"));
         ProfileAppearance.chooseFaces(AppearanceDocument.FACE_PLEX, AppearanceDocument.FACE_SYSTEM);
         assertEquals("system", new JSONObject(made.json).getJSONObject("type").getJSONObject("families")
                                                         .getString("arabic"));
+    }
+
+    @Test
+    public void a_profile_from_before_takes_the_old_text_size_once_and_a_new_one_nothing() throws Exception
+    {
+        assertEquals("before a profile opens", 1f, ProfileAppearance.messageSize(), 0f);
+        // A profile from before with no document: global_font_size 5 was 32 sp, which is 190 %.
+        prefs.edit().putString(ProfileAppearance.LEGACY_FONT_KEY, "5").commit();
+        final Row before = new Row(null);
+        ProfileAppearance.open(before, null, ProfileStore.legacyFontStep(prefs), false);
+        assertEquals(1.9f, ProfileAppearance.messageSize(), 0f);
+        assertEquals("written with the document, once", 1, before.writes);
+        assertEquals(1.9, new JSONObject(before.json).getJSONObject("type").getDouble("message"), 0d);
+        assertEquals("the older layouts take the old step", 5, MainActivity.PREF__global_font_size);
+        ProfileAppearance.close();
+        assertEquals(MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT, MainActivity.PREF__global_font_size);
+
+        // A document of stage 2 holds no message size yet: it takes the old one, once.
+        final Row stage2 = new Row("{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"dark\","
+                                   + "\"density\":\"compact\"}");
+        prefs.edit().putString(ProfileAppearance.LEGACY_FONT_KEY, "3").commit();
+        ProfileAppearance.open(stage2, null, ProfileStore.legacyFontStep(prefs), false);
+        assertEquals("21 sp is XL", 1.25f, ProfileAppearance.messageSize(), 0f);
+        assertEquals(1, stage2.writes);
+        assertEquals("dark", new JSONObject(stage2.json).getString("mode"));
+        ProfileAppearance.close();
+        prefs.edit().putString(ProfileAppearance.LEGACY_FONT_KEY, "6").commit();
+        ProfileAppearance.open(stage2, null, ProfileStore.legacyFontStep(prefs), false);
+        assertEquals("kept: the old key counts no more", 1.25f, ProfileAppearance.messageSize(), 0f);
+        assertEquals(1, stage2.writes);
+        ProfileAppearance.close();
+
+        // A profile from before that showed the default writes nothing for it.
+        prefs.edit().putString(ProfileAppearance.LEGACY_FONT_KEY, "2").commit();
+        final Row plain = new Row("{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"light\"}");
+        ProfileAppearance.open(plain, null, ProfileStore.legacyFontStep(prefs), false);
+        assertEquals(1f, ProfileAppearance.messageSize(), 0f);
+        assertEquals(0, plain.writes);
+        ProfileAppearance.close();
+
+        // A new profile takes nothing of the phone's, now or at its next open.
+        prefs.edit().putString(ProfileAppearance.LEGACY_FONT_KEY, "6").commit();
+        final Row made = new Row(null);
+        ProfileAppearance.open(made, null, ProfileStore.legacyFontStep(prefs), true);
+        assertEquals(1f, ProfileAppearance.messageSize(), 0f);
+        ProfileAppearance.close();
+        ProfileAppearance.open(made, null, ProfileStore.legacyFontStep(prefs), false);
+        assertEquals(1f, ProfileAppearance.messageSize(), 0f);
+        assertEquals(1, made.writes);
+        assertEquals("never written", "6", prefs.getString(ProfileAppearance.LEGACY_FONT_KEY, null));
+
+        // What the key held that is not one of the seven reads as M; a key of another type as nothing.
+        ProfileAppearance.close();
+        prefs.edit().putInt(ProfileAppearance.LEGACY_FONT_KEY, 4).commit();
+        assertNull(ProfileStore.legacyFontStep(prefs));
+        prefs.edit().putString(ProfileAppearance.LEGACY_FONT_KEY, "9").commit();
+        final Row odd = new Row(null);
+        ProfileAppearance.open(odd, null, ProfileStore.legacyFontStep(prefs), false);
+        assertEquals(1f, ProfileAppearance.messageSize(), 0f);
+    }
+
+    @Test
+    public void the_text_settings_go_into_the_profile_and_default_puts_them_back() throws Exception
+    {
+        ProfileAppearance.chooseMessageSize(1.25f);
+        assertEquals("nothing to keep it in", 1f, ProfileAppearance.messageSize(), 0f);
+        final String newer = "{\"format\":\"khandaq-appearance\",\"version\":2,\"type\":{\"message\":3.5,"
+                             + "\"weight\":\"black\",\"spacing\":\"airy\",\"tracking\":0.1,"
+                             + "\"families\":{\"latin\":\"plex\",\"arabic\":\"naskh\"}}}";
+        final Row row = new Row(newer);
+        ProfileAppearance.open(row, null, "6", false);
+        assertEquals("kept in its range on reading", 2f, ProfileAppearance.messageSize(), 0f);
+        assertFalse("a weight not known here reads as Regular", ProfileAppearance.heavier());
+        assertEquals(KqTypeScale.Spacing.NORMAL, ProfileAppearance.spacing());
+        assertEquals("read, not written", newer, row.json);
+        assertFalse(ProfileAppearance.textIsDefault());
+
+        final int generation = ProfileAppearance.generation();
+        ProfileAppearance.chooseMessageSize(1.32f);
+        assertEquals("a number takes the nearest step", 1.3f, ProfileAppearance.messageSize(), 0f);
+        assertTrue("message text is drawn again", ProfileAppearance.generation() > generation);
+        assertEquals("the older layouts take the nearest old step", 3, MainActivity.PREF__global_font_size);
+        ProfileAppearance.chooseHeavier(true);
+        ProfileAppearance.chooseSpacing(KqTypeScale.Spacing.RELAXED);
+        JSONObject type = new JSONObject(row.json).getJSONObject("type");
+        assertEquals(1.3, type.getDouble("message"), 0d);
+        assertEquals("heavier", type.getString("weight"));
+        assertEquals("relaxed", type.getString("spacing"));
+        assertEquals("what a newer version wrote stays", 0.1, type.getDouble("tracking"), 0d);
+        assertEquals("naskh", type.getJSONObject("families").getString("arabic"));
+        assertEquals(2, new JSONObject(row.json).getInt("version"));
+        final int writes = row.writes;
+        ProfileAppearance.chooseHeavier(true);
+        ProfileAppearance.chooseSpacing(KqTypeScale.Spacing.RELAXED);
+        ProfileAppearance.chooseMessageSize(1.3f);
+        assertEquals("the same choice writes nothing", writes, row.writes);
+        ProfileAppearance.close();
+
+        ProfileAppearance.open(row, null, null, false);
+        assertEquals(1.3f, ProfileAppearance.messageSize(), 0f);
+        assertTrue(ProfileAppearance.heavier());
+        assertEquals(KqTypeScale.Spacing.RELAXED, ProfileAppearance.spacing());
+        ProfileAppearance.chooseDensity(AppearanceDocument.DENSITY_COMPACT);
+        ProfileAppearance.chooseDefaultText();
+        assertTrue(ProfileAppearance.textIsDefault());
+        type = new JSONObject(row.json).getJSONObject("type");
+        assertEquals(1.0, type.getDouble("message"), 0d);
+        assertEquals("regular", type.getString("weight"));
+        assertEquals("normal", type.getString("spacing"));
+        assertEquals("plex", type.getJSONObject("families").getString("arabic"));
+        assertEquals("Default leaves the chat list", "compact", new JSONObject(row.json).getString("density"));
+        assertEquals(MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT, MainActivity.PREF__global_font_size);
     }
 
     @Test

@@ -51,10 +51,7 @@ import java.util.TimeZone;
 import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
-import static com.zoffcc.applications.trifa.MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
 import static com.zoffcc.applications.trifa.MessageListFragment.search_messages_text;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_TEXT_SIZE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 
@@ -291,7 +288,7 @@ final class AirTranscript
         final Context context = text.getContext();
         final int ink = AirUi.color(context, R.color.kq_ink);
         TextViewCompat.setTextAppearance(text, R.style.TextAppearance_KQ_Body);
-        KqType.applyMessage(text, KqType.REGULAR);
+        KqType.applyMessage(text, KqType.REGULAR); // one step heavier with Heavier (KqType.messageFace)
         text.setIncludeFontPadding(false);
         text.setPadding(0, 0, 0, 0);
         text.setLetterSpacing(0f);
@@ -308,8 +305,8 @@ final class AirTranscript
     }
 
     /**
-     * The body size and line of an entry's words: the size the user picked in the app's settings,
-     * relative to the design's body size. {@code emojiProbe} is the plain text whose emoji may take the
+     * The body size and line of an entry's words: the profile's message size, weight and line spacing (task 16,
+     * stage 4, design/DESIGN.md "Font settings"). {@code emojiProbe} is the plain text whose emoji may take the
      * sticker size, or null for the usual one.
      */
     static void bodySize(final EmojiTextViewLinks text, @Nullable final CharSequence emojiProbe)
@@ -318,22 +315,34 @@ final class AirTranscript
         // shows it; the same choice is the same typeface and lays nothing out again.
         KqType.applyMessage(text, KqType.REGULAR);
         textSize(text, R.dimen.kq_text_body, R.dimen.kq_line_body);
-        ChatBubbleUiHelper.configure_message_emoji_size(text, emojiProbe, PREF__global_font_size, false);
+        ChatBubbleUiHelper.configure_message_emoji_size(text, emojiProbe, textFactor());
     }
 
     private static void textSize(final TextView text, @DimenRes final int size, @DimenRes final int line)
     {
         final Resources res = text.getResources();
-        final float factor = textFactor();
-        final float asked = res.getDimension(size) * factor;
-        // Never above tokens.json type-scale.message-max-px, whatever the system's text size (task 16); the line
-        // shrinks with it.
-        final float shown = KqType.messagePx(res, asked);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, shown);
+        final float[] metrics = textMetrics(res.getDimension(size), res.getDimension(line),
+                                            res.getDisplayMetrics().density, textFactor(),
+                                            ProfileAppearance.spacing());
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, metrics[0]);
         // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
         text.setLineSpacing(0f, 1f);
+        TextViewCompat.setLineHeight(text, Math.round(metrics[1]));
+    }
+
+    /**
+     * The size and the line of a role of message text, in pixels: {@code px} and {@code line} are the role at M as the
+     * system's text size draws it, times the message size, never above tokens.json type-scale.message-max-px
+     * (KqType.cappedMessagePx); the line follows the size the text is shown at and the line spacing, in proportion
+     * to Normal (KqTypeScale.lineMultiple).
+     */
+    static float[] textMetrics(final float px, final float line, final float density, final float factor,
+                               final KqTypeScale.Spacing spacing)
+    {
+        final float asked = px * factor;
+        final float shown = KqType.cappedMessagePx(asked, density);
         final float kept = asked > 0f ? shown / asked : 1f;
-        TextViewCompat.setLineHeight(text, Math.round(res.getDimension(line) * factor * kept));
+        return new float[]{shown, line * factor * kept * KqTypeScale.lineMultiple(spacing)};
     }
 
     // ---- whose it is ----
@@ -1517,17 +1526,10 @@ final class AirTranscript
 
     // ---- sizes ----
 
-    /** The text size the user picked in the app's settings, relative to the default one. */
+    /** The message size of the open profile (task 16, stage 4): a factor of the body at M, 0.8 to 2. */
     static float textFactor()
     {
-        try
-        {
-            return MESSAGE_TEXT_SIZE[PREF__global_font_size] / (float) MESSAGE_TEXT_SIZE[PREF_GLOBAL_FONT_SIZE_DEFAULT];
-        }
-        catch (Exception e)
-        {
-            return 1f;
-        }
+        return ProfileAppearance.messageSize();
     }
 
     private static final Object WIDTH_LOCK = new Object();

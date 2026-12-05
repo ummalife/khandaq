@@ -376,6 +376,28 @@ final class ChatBubbleUiHelper
         return AirLargeEmoji.is(normalized) && EmojiUtils.isOnlyEmojis(normalized);
     }
 
+    /**
+     * KHANDAQ (task 16, stage 4): the emoji pictures of message text at the message size, a factor of M: the sizes
+     * of the old default step times it.
+     */
+    static void configure_message_emoji_size(final EmojiTextViewLinks textView, final CharSequence displayText,
+                                             final float messageSize)
+    {
+        if (textView == null)
+        {
+            return;
+        }
+        textView.applyEmojiSize((int) dp2px(emojiSizeDp(is_sticker_style_emoji_message(displayText), messageSize)));
+    }
+
+    /** The emoji of message text in dp at a message size: a large emoji or one among words. */
+    static int emojiSizeDp(final boolean large, final float messageSize)
+    {
+        final int atM = large ? MESSAGE_EMOJI_ONLY_EMOJI_SIZE[MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT]
+                              : MESSAGE_EMOJI_SIZE[MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT];
+        return Math.round(atM * messageSize);
+    }
+
     static void configure_message_emoji_size(final EmojiTextViewLinks textView, final CharSequence displayText,
                                              final int fontSizePrefIndex, final boolean forceLargeEmojiOnly)
     {

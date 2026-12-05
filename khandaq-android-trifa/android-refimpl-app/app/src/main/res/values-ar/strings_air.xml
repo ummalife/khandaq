@@ -255,6 +255,21 @@
     <string name="air_font_plex_spoken">IBM Plex</string>
     <string name="air_font_naskh_spoken">خط النسخ</string>
     <string name="air_font_system_spoken">خط النظام</string>
+    <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_message_size">حجم الرسائل</string>
+    <string name="air_settings_message_size_exact">الحجم بالضبط</string>
+    <string name="air_size_xs_spoken">صغير جدًا</string>
+    <string name="air_size_s_spoken">صغير</string>
+    <string name="air_size_m_spoken">متوسط</string>
+    <string name="air_size_l_spoken">كبير</string>
+    <string name="air_size_xl_spoken">كبير جدًا</string>
+    <string name="air_settings_heavier">خط أثقل</string>
+    <string name="air_settings_heavier_detail">«النص الغامق» في النظام يجعله أثقل أيضًا.</string>
+    <string name="air_settings_line_spacing">تباعد الأسطر</string>
+    <string name="air_line_compact">متقارب</string>
+    <string name="air_line_normal">عادي</string>
+    <string name="air_line_relaxed">واسع</string>
+    <string name="air_settings_text_default">الافتراضي</string>
     <string name="air_settings_notifications">الإشعارات</string>
     <string name="air_settings_transfer">نقل الملف الشخصي</string>
     <string name="air_settings_network">الشبكة</string>

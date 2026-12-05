@@ -290,13 +290,15 @@ public class SettingsActivity extends AppCompatPreferenceActivity
          * The rows by task, as Settings sorts its own (DESIGN.md, "Settings on the phone"). A key not listed
          * keeps its category of pref_general.xml, so a preference added there later still shows.
          */
-        private static final int[] SECTION_TITLES = {R.string.air_settings_appearance, R.string.air_privacy_title,
+        private static final int[] SECTION_TITLES = {R.string.air_privacy_title,
                                                      R.string.air_pref_section_chats, R.string.air_pref_section_files,
                                                      R.string.air_pref_section_call_sound,
                                                      R.string.air_pref_section_call_video,
                                                      R.string.air_settings_network, R.string.air_pref_section_system};
         private static final String[][] SECTION_KEYS = {
-                {"dark_mode_pref", "global_font_size", "compact_friendlist"},
+                // KHANDAQ (task 16, stage 4): Appearance draws no preference: the theme, the text size and the chat
+                // list are the profile's (SettingsTabFragment), and the old keys of the theme and the list stay
+                // undrawn (NOT_DRAWN_KEYS).
                 {"use_incognito_keyboard", "window_security"},
                 {"message_paging_num_msgs_per_page", "conference_show_system_messages"},
                 {"auto_accept_image", "auto_accept_video", "auto_accept_all_upto",
@@ -315,7 +317,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
          * KHANDAQ (task 19C, G-28): the section of Settings each plate above stands in, plate by plate. Advanced is
          * gone: each section's screen draws its own plates under the rows it builds itself.
          */
-        private static final SettingsSection[] SECTION_OF = {SettingsSection.APPEARANCE, SettingsSection.PRIVACY,
+        private static final SettingsSection[] SECTION_OF = {SettingsSection.PRIVACY,
                                                               SettingsSection.CHATS, SettingsSection.DATA_AND_STORAGE,
                                                               SettingsSection.CALLS, SettingsSection.CALLS,
                                                               SettingsSection.NETWORK, SettingsSection.STARTUP};
@@ -1418,7 +1420,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
          * A row whose preference is off (its dependency not met) takes no taps and its words turn to the
          * quiet ink: every text of the row gets that colour for its disabled state, once.
          */
-        private static void showEnabled(final View view, final boolean enabled)
+        static void showEnabled(final View view, final boolean enabled)
         {
             if (view instanceof TextView)
             {

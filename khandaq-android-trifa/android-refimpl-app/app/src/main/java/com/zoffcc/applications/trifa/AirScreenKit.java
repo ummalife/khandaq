@@ -237,6 +237,18 @@ final class AirScreenKit
     }
 
     /**
+     * Shows {@code index} chosen in a segment made by {@link #segment}, none for -1, without telling its listener: the
+     * value changed elsewhere (a size of the slider that is a preset, or none).
+     */
+    static void showSegment(final View segment, final int index)
+    {
+        if (segment instanceof SegmentChoice)
+        {
+            ((SegmentChoice) segment).show(index);
+        }
+    }
+
+    /**
      * One answer of a choice (kq-radio): a round mark, filled while chosen, then the title and, when given,
      * its consequence under it. sidePadding is the row's own inset at the start and the end.
      */

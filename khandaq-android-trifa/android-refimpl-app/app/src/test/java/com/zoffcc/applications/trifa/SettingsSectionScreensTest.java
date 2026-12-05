@@ -247,8 +247,9 @@ public class SettingsSectionScreensTest
         assertEquals(SettingsSection.NETWORK, SettingsActivity.GeneralPreferenceFragment.sectionOf("own_proxy_host"));
         assertEquals(SettingsSection.NETWORK,
                      SettingsActivity.GeneralPreferenceFragment.sectionOf("network_diagnostics"));
-        assertEquals(SettingsSection.APPEARANCE,
-                     SettingsActivity.GeneralPreferenceFragment.sectionOf("global_font_size"));
+        // KHANDAQ (task 16, stage 4): the text size is the profile's (AirTextSettings); Appearance draws no preference.
+        assertNull(SettingsActivity.GeneralPreferenceFragment.sectionOf("global_font_size"));
+        assertEquals(0, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.APPEARANCE));
         assertNull(SettingsActivity.GeneralPreferenceFragment.sectionOf("custom_bootstrap_nodes"));
         assertEquals(2, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.CALLS));
         assertEquals(1, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.NETWORK));

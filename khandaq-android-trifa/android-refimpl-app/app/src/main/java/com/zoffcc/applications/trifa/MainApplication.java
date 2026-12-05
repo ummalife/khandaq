@@ -600,19 +600,13 @@ public class MainApplication extends Application
     }
 
     private final SharedPreferences.OnSharedPreferenceChangeListener sp_change_listener = (sharedPreferences, key) -> {
-        // The key is null when the preferences are cleared (Android 11 and later).
-        if ("global_font_size".equals(key))
+        // The key is null when the preferences are cleared (Android 11 and later). KHANDAQ (task 16, stage 4): the
+        // text size is the profile's now (ProfileAppearance.chooseMessageSize); global_font_size is never written.
+        if (AutoDownloadPreference.KEY_PICTURES.equals(key))
         {
-            // KHANDAQ (redesign stage 5): the text size of conversations counts from the next message drawn.
-            // MainActivity reads it only in onCreate and onResume, and Advanced is shown inside MainActivity,
-            // so a chat opened right after the change still had the old size until the main screen came back.
-            MainActivity.PREF__global_font_size = globalFontSize(sharedPreferences);
-        }
-        else if (AutoDownloadPreference.KEY_PICTURES.equals(key))
-        {
-            // KHANDAQ (0.2.57, SPEC-network part 3): the file switches decide every 1:1 file now, and the same
-            // holds for them as for the text size: a switch turned in Advanced counted only once the main screen
-            // came back, so a file sent right after it still followed the old one.
+            // KHANDAQ (0.2.57, SPEC-network part 3): the file switches decide every 1:1 file now: a switch turned in
+            // Advanced counted only once the main screen came back, so a file sent right after it still followed the
+            // old one.
             MainActivity.PREF__auto_accept_image = autoDownloadSwitch(sharedPreferences, key);
         }
         else if (AutoDownloadPreference.KEY_VIDEOS.equals(key))
@@ -659,25 +653,6 @@ public class MainApplication extends Application
             Log.w(TAG, "autoDownloadSwitch:EE:" + e.getMessage());
             return AutoDownloadPreference.DEFAULT;
         }
-    }
-
-    /** The global_font_size preference as MainActivity reads it, kept inside the size table. */
-    private static int globalFontSize(final SharedPreferences sharedPreferences)
-    {
-        try
-        {
-            final int size = Integer.parseInt(sharedPreferences.getString(
-                    "global_font_size", "" + MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT));
-            if (size >= 0 && size < TRIFAGlobals.MESSAGE_TEXT_SIZE.length)
-            {
-                return size;
-            }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "global_font_size:EE:" + e.getMessage());
-        }
-        return MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT;
     }
 
     /**

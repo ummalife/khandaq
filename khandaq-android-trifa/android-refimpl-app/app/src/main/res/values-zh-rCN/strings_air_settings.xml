@@ -22,8 +22,6 @@
         <item quantity="other">将请 %1$d 位在线联系人让你加入。仅限公开群组。</item>
     </plurals>
     <!-- Advanced settings rows (stage 3b): titles and summaries in plain words, for the keys of pref_general.xml -->
-    <string name="air_pref_font_size_title">对话文字大小</string>
-    <string name="air_pref_font_size_summary">对话中消息文字的大小。Khandaq 的其他部分跟随手机设置的文字大小。</string>
     <string name="air_pref_incognito_title">无痕键盘</string>
     <string name="air_pref_incognito_summary">请求键盘不要从你在消息中输入的内容里学习。是否照做取决于键盘。</string>
     <string name="air_pref_screenshots_title">禁止截屏</string>
@@ -95,15 +93,6 @@
     <string name="air_pref_background_work_on">已允许：新消息会立即送达。</string>
     <string name="air_pref_background_work_off">为了省电，Android 可能会暂停 Khandaq，新消息会因此晚到。</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
-    <string-array name="air_pref_font_size_entries">
-        <item>最小</item>
-        <item>小</item>
-        <item>默认</item>
-        <item>大</item>
-        <item>较大</item>
-        <item>很大</item>
-        <item>最大</item>
-    </string-array>
     <string-array name="air_pref_call_quality_entries">
         <item>高</item>
         <item>中</item>

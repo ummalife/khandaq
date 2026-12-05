@@ -228,6 +228,21 @@
     <string name="air_font_plex_spoken">IBM Plex</string>
     <string name="air_font_naskh_spoken">Noto Naskh</string>
     <string name="air_font_system_spoken">System font</string>
+    <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_message_size">Message size</string>
+    <string name="air_settings_message_size_exact">Exact size</string>
+    <string name="air_size_xs_spoken">Extra small</string>
+    <string name="air_size_s_spoken">Small</string>
+    <string name="air_size_m_spoken">Medium</string>
+    <string name="air_size_l_spoken">Large</string>
+    <string name="air_size_xl_spoken">Extra large</string>
+    <string name="air_settings_heavier">Heavier text</string>
+    <string name="air_settings_heavier_detail">Bold text in the system makes it heavier too.</string>
+    <string name="air_settings_line_spacing">Line spacing</string>
+    <string name="air_line_compact">Compact</string>
+    <string name="air_line_normal">Normal</string>
+    <string name="air_line_relaxed">Relaxed</string>
+    <string name="air_settings_text_default">Default</string>
     <string name="air_settings_notifications">Notifications</string>
     <string name="air_settings_transfer">Profile transfer</string>
     <string name="air_settings_network">Network</string>

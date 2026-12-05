@@ -67,17 +67,6 @@
             android:summary="@string/air_pref_accept_files_summary"
             android:title="@string/air_pref_accept_files_title" />
 
-        <!-- set default value to PREF_GLOBAL_FONT_SIZE_DEFAULT -->
-        <ListPreference
-            android:defaultValue="2"
-            android:entries="@array/air_pref_font_size_entries"
-            android:entryValues="@array/pref_global_font_size_values"
-            android:key="global_font_size"
-            android:negativeButtonText="@null"
-            android:positiveButtonText="@null"
-            android:summary="@string/air_pref_font_size_summary"
-            android:title="@string/air_pref_font_size_title" />
-
         <SwitchPreference
             android:defaultValue="true"
             android:key="allow_file_sharing_to_trifa_via_intent"

@@ -220,6 +220,21 @@
     <string name="air_font_plex_spoken">IBM Plex</string>
     <string name="air_font_naskh_spoken">Noto Naskh</string>
     <string name="air_font_system_spoken">系统字体</string>
+    <!-- Task 16, stage 4: the text settings (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_message_size">消息字号</string>
+    <string name="air_settings_message_size_exact">精确大小</string>
+    <string name="air_size_xs_spoken">特小</string>
+    <string name="air_size_s_spoken">小</string>
+    <string name="air_size_m_spoken">中</string>
+    <string name="air_size_l_spoken">大</string>
+    <string name="air_size_xl_spoken">特大</string>
+    <string name="air_settings_heavier">加粗文字</string>
+    <string name="air_settings_heavier_detail">系统的“粗体文本”也会让它更粗。</string>
+    <string name="air_settings_line_spacing">行距</string>
+    <string name="air_line_compact">紧凑</string>
+    <string name="air_line_normal">标准</string>
+    <string name="air_line_relaxed">宽松</string>
+    <string name="air_settings_text_default">默认</string>
     <string name="air_settings_notifications">通知</string>
     <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>

@@ -115,13 +115,19 @@ public final class KqType
     }
 
     /**
-     * The face of message text at {@code weight}: the faces the profile chose per script; null with the system's
-     * Latin, so the view takes the system's interface face.
+     * The face of message text at {@code weight}: the faces the profile chose per script, one step heavier with
+     * Heavier (KqTypeScale.heavier); null with the system's Latin, so the view takes the system's interface face.
      */
     @Nullable
     public static Typeface messageFace(final Context context, final int weight)
     {
-        return face(context, messageChain(context), weight);
+        return face(context, messageChain(context), messageWeight(weight));
+    }
+
+    /** A weight of message text as the profile draws it: one step heavier with Heavier (task 16, stage 4). */
+    static int messageWeight(final int weight)
+    {
+        return ProfileAppearance.heavier() ? KqTypeScale.heavier(weight) : weight;
     }
 
     /** Puts {@link #face} on a view that shows people's words; its other style (a synthetic bold) stays. */
@@ -158,7 +164,7 @@ public final class KqType
     public static CharSequence messageScripted(final Context context, @Nullable final CharSequence text,
                                                final int weight)
     {
-        return scripted(context, text, messageChain(context), weight);
+        return scripted(context, text, messageChain(context), messageWeight(weight));
     }
 
     /**

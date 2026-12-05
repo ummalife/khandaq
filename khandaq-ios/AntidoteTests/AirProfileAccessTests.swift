@@ -259,6 +259,31 @@ class AirProfileAccessTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (05.12.2026): Log in tells VoiceOver once that the profile opens, and the name says it too, as on
+    /// Android and the desktop; a profile that did not open gives the name the page's words back. VoiceOver heard
+    /// nothing after Log in: it stays on the button, whose new words it does not read.
+    func testLogInSaysOnceThatTheProfileOpensAndAFailureGivesTheNameItsWordsBack() throws {
+        for profile in [AirSignInProfile(name: "Samir", needsPassword: true),
+                        AirSignInProfile(name: "Samir", needsPassword: false)] {
+            let controller = AirSignInController(profiles: [profile], selected: 0)
+            var said: [String] = []
+            controller.announce = { said.append($0) }
+            controller.loadViewIfNeeded()
+            let name = try XCTUnwrap(controller.view.descendants.compactMap { $0 as? UITextField }
+                                         .first { $0.accessibilityIdentifier == "air.signin.name" })
+            controller.setBusy(true)
+            controller.setBusy(true)
+            XCTAssertEqual(name.accessibilityLabel, "\u{2068}Samir\u{2069}. Opening the profile")
+            XCTAssertEqual(said, ["Opening the profile"])
+            controller.showFailure(.wrongPassword)
+            XCTAssertEqual(name.accessibilityLabel, profile.screenTitle)
+            XCTAssertEqual(name.text, "Samir")
+            // The next try is said again.
+            controller.setBusy(true)
+            XCTAssertEqual(said, ["Opening the profile", "Opening the profile"])
+        }
+    }
+
     // MARK: Helpers
 
     private func failure(_ code: OCTManagerInitError,

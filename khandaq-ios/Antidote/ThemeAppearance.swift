@@ -90,6 +90,9 @@ struct AppearanceDocument {
             if let message = type["message"] as? Double {
                 text.messageSize = KQTypeScale.size(CGFloat(message), .message)
             }
+            if let interface = type["interface"] as? Double {
+                text.interfaceSize = KQTypeScale.size(CGFloat(interface), .interface)
+            }
             text.heavier = type["weight"] as? String == "heavier"
             text.spacing = (type["spacing"] as? String).flatMap(KQTypeScale.Spacing.init(rawValue:)) ?? .normal
             let families = type["families"] as? [String: Any] ?? [:]
@@ -102,6 +105,9 @@ struct AppearanceDocument {
             let now = text
             if type["message"] == nil || now.messageSize != newValue.messageSize {
                 type["message"] = Double(newValue.messageSize)
+            }
+            if type["interface"] == nil || now.interfaceSize != newValue.interfaceSize {
+                type["interface"] = Double(newValue.interfaceSize)
             }
             if type["weight"] == nil || now.heavier != newValue.heavier {
                 type["weight"] = newValue.heavier ? "heavier" : "regular"
@@ -138,6 +144,8 @@ struct AppearanceText: Equatable {
     static let arabicFaces = ["plex", "naskh", "system"]
 
     var messageSize: CGFloat = 1
+    /// The size of the interface, every role of it (task 16, the profile's `type.interface`).
+    var interfaceSize: CGFloat = 1
     var heavier = false
     var spacing = KQTypeScale.Spacing.normal
     var latin = "plex"
@@ -171,6 +179,7 @@ enum ThemeAppearance {
         }
         open.document.text = newText
         profile = open
+        KQFont.interfaceSize = open.document.text.interfaceSize
         open.save(open.document.json)
         if announce {
             NotificationCenter.default.post(name: textDidChangeNotification, object: nil)
@@ -219,12 +228,14 @@ enum ThemeAppearance {
         }
         profile = (document, save)
         mode = UserDefaultsManager().launchThemePreference ?? document.mode
+        KQFont.interfaceSize = document.text.interfaceSize
     }
 
     /// The profile closed: the sign-in follows the system again. Tells nobody, as openProfile.
     static func closeProfile() {
         profile = nil
         mode = UserDefaultsManager().launchThemePreference ?? .system
+        KQFont.interfaceSize = 1
     }
 
     /// A profile made or imported on this phone starts with the defaults, not with what an older profile showed,

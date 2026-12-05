@@ -128,8 +128,8 @@ enum KQTypeScale {
     /// person's faces. At M a use is its role as the system scales it, as KQFont.font draws it, and follows the
     /// system's text size by itself; another size is exact (the system's scaling rounds to whole points, which would
     /// lose the 5 % steps), and the session is made again when the system's text size changes (AppCoordinator).
-    static func font(_ use: KQTypeUse, text: AppearanceText = ThemeAppearance.text, interfaceSize: CGFloat = 1,
-                     traits: UITraitCollection? = nil) -> UIFont {
+    static func font(_ use: KQTypeUse, text: AppearanceText = ThemeAppearance.text,
+                     interfaceSize: CGFloat = KQFont.interfaceSize, traits: UITraitCollection? = nil) -> UIFont {
         let heavy = use.scalesWithMessage && (text.heavier || boldText())
         let role = KQFont.unscaled(use.role, weight: heavy ? heavier(use.weight) : use.weight)
         let metrics = UIFontMetrics(forTextStyle: KQFont.textStyle(use.role))
@@ -148,7 +148,7 @@ enum KQTypeScale {
     /// Whether the fonts of the session are of a size the system's text size does not follow by itself, so a change
     /// of it makes the session again.
     static func sizesAreFixed(_ text: AppearanceText = ThemeAppearance.text) -> Bool {
-        return text.messageSize != 1
+        return text.messageSize != 1 || text.interfaceSize != 1
     }
 
     /// The line spacing as a multiple of the line a face draws by itself at its size, which is Normal: the line of

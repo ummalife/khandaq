@@ -848,6 +848,8 @@
 /* KHANDAQ (task 16, stage 4): the text settings in Settings > Appearance. */
 "settings_message_size" = "消息字号";
 "settings_message_size_exact" = "精确大小";
+"settings_interface_size" = "界面大小";
+"settings_interface_size_exact" = "精确界面大小";
 "settings_size_xs" = "特小";
 "settings_size_s" = "小";
 "settings_size_m" = "中";

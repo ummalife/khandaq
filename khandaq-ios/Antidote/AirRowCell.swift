@@ -147,7 +147,7 @@ final class AirRowCell: UITableViewCell {
         let row = density == .compact ? KQTypeScaleTokens.rowPhoneCompact : KQTypeScaleTokens.rowPhone
         let body = row.lines.first?.points ?? 16
         let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: body, compatibleWith: traits) / body
-        return KQTypeScale.rowPoints(height: row.height, lines: row.lines, factor: 1, system: system)
+        return KQTypeScale.rowPoints(height: row.height, lines: row.lines, factor: KQFont.interfaceSize, system: system)
     }
 
     /// The rows of the list in the profile's density: the compact one keeps 6 points over and under its lines,

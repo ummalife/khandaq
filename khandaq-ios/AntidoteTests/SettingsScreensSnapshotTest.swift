@@ -80,15 +80,28 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testAppearance() {
         let controller = AirAppearanceController()
-        // Tall enough for the text settings, the faces per script, the chat list and their preview (task 16, stage 4).
-        host(controller, size: CGSize(width: 390, height: 1200), style: .light)
+        // Tall enough for the text settings, the interface size, the faces per script, the chat list and their preview
+        // (task 16, stage 4).
+        host(controller, size: CGSize(width: 390, height: 1380), style: .light)
         verifyView(controller.view)
+    }
+
+    /// The largest interface size: every role of the screen at 150 %, the message size as it was.
+    func testAppearanceAtTheLargestInterfaceSize() {
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        var text = AppearanceText()
+        text.interfaceSize = KQTypeScaleTokens.interfaceMax
+        ThemeAppearance.chooseText(text, announce: false)
+        let controller = AirAppearanceController()
+        host(controller, size: CGSize(width: 390, height: 1900), style: .light)
+        verifyView(controller.view)
+        ThemeAppearance.closeProfile()
     }
 
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 1290), style: .dark)
+        host(controller, size: CGSize(width: width, height: 1480), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")

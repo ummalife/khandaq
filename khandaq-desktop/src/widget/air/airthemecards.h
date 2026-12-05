@@ -89,6 +89,8 @@ public:
 
     /** Marks the card of theme, and no other. */
     void mark(AirTokens::Theme theme);
+    /** KHANDAQ (task 16, stage 2b, part 3): marks no card, while a person's colours are the theme. */
+    void clearMark();
     AirThemeCard* card(AirTokens::Theme theme) const;
     void retranslate();
 

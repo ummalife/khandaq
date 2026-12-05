@@ -250,6 +250,13 @@ void AirThemeCards::mark(Theme theme)
     }
 }
 
+void AirThemeCards::clearMark()
+{
+    for (AirThemeCard* const card : cards) {
+        card->setMarked(false);
+    }
+}
+
 AirThemeCard* AirThemeCards::card(Theme theme) const
 {
     const int index = static_cast<int>(theme);

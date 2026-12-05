@@ -4805,6 +4805,156 @@
         <translation>Сбросить</translation>
     </message>
     <message>
+        <source>Your colours</source>
+        <comment>Settings, Appearance: the row under the black switch, and the title of its page</comment>
+        <translation>Ваши цвета</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <comment>Settings, Appearance: the value of the Your colours row while they are the theme</comment>
+        <translation>Вкл.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>Settings, Your colours: the button that goes back to Appearance</comment>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <comment>Settings, Your colours: the light side, named in a warning of one side</comment>
+        <translation>светлая</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <comment>Settings, Your colours: the dark side, named in a warning of one side</comment>
+        <translation>тёмная</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <comment>Settings, Your colours: group of the accent</comment>
+        <translation>Акцент</translation>
+    </message>
+    <message>
+        <source>Your messages</source>
+        <comment>Settings, Your colours: group of the fill of your messages</comment>
+        <translation>Ваши сообщения</translation>
+    </message>
+    <message>
+        <source>Their messages</source>
+        <comment>Settings, Your colours: group of the fill of their messages</comment>
+        <translation>Чужие сообщения</translation>
+    </message>
+    <message>
+        <source>Chat background</source>
+        <comment>Settings, Your colours: group of the ground of a conversation</comment>
+        <translation>Фон чата</translation>
+    </message>
+    <message>
+        <source>Theme&apos;s</source>
+        <comment>Settings, Your colours: the choice of the colour of the theme, no colour of yours</comment>
+        <translation>Как в теме</translation>
+    </message>
+    <message>
+        <source>Other colour</source>
+        <comment>Settings, Your colours: the choice that opens the colour picker</comment>
+        <translation>Другой цвет</translation>
+    </message>
+    <message>
+        <source>Reset colours</source>
+        <comment>Settings, Your colours: button, every group back to the theme&apos;s colour</comment>
+        <translation>Сбросить цвета</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>Settings, Your colours: a warning of both sides; %1 is the group, %2 the warning</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <comment>Settings, Your colours: a warning of one side; %1 is the group, %2 the side, %3 the warning</comment>
+        <translation>%1, %2: %3</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>Settings, Your colours: button of a warning, the nearest colour without it</comment>
+        <translation>Исправить</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <comment>Settings, Your colours: button of a warning, the colour stays and the warning goes</comment>
+        <translation>Оставить</translation>
+    </message>
+    <message>
+        <source>Fix the warning first</source>
+        <comment>Settings, Your colours: why Apply waits</comment>
+        <translation>Сначала исправьте предупреждение</translation>
+    </message>
+    <message>
+        <source>Text on this colour can&apos;t be read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Текст на этом цвете не прочитать</translation>
+    </message>
+    <message>
+        <source>Text on this colour is hard to read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Текст на этом цвете читается с трудом</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Сообщения сливаются с фоном</translation>
+    </message>
+    <message>
+        <source>Your messages look like theirs</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Ваши сообщения похожи на чужие</translation>
+    </message>
+    <message>
+        <source>Looks like a private message</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a private message</comment>
+        <translation>Похоже на личное сообщение</translation>
+    </message>
+    <message>
+        <source>Looks like a message on its way</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message on its way</comment>
+        <translation>Похоже на сообщение в пути</translation>
+    </message>
+    <message>
+        <source>Looks like a message that was not sent</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message that failed</comment>
+        <translation>Похоже на неотправленное сообщение</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of online</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of online</comment>
+        <translation>Похоже на цвет «в сети»</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a message on its way</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a message on its way</comment>
+        <translation>Похоже на цвет сообщения в пути</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of an error</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of an error</comment>
+        <translation>Похоже на цвет ошибки</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a private message</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a private message</comment>
+        <translation>Похоже на цвет личного сообщения</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of the keyboard focus</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of the keyboard focus</comment>
+        <translation>Похоже на цвет фокуса клавиатуры</translation>
+    </message>
+    <message>
+        <source>Marks on this colour are hard to see</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Отметки на этом цвете плохо видны</translation>
+    </message>
+    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>Открывать Khandaq при входе в систему</translation>

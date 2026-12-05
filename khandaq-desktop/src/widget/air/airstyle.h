@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/airderive.h"
 #include "src/widget/air/airtokens.h"
 
 #include <QColor>
@@ -79,6 +80,27 @@ public:
     void setPalette(AirTokens::Theme theme, bool black);
     AirTokens::Theme paletteTheme() const;
     bool paletteBlack() const;
+    /**
+     * KHANDAQ (task 16, stage 2b, part 3): whether a person's colours are drawn: the profile's theme is "custom"
+     * and no theme is previewed. paletteTheme() is then their base; color() reads the palette derived from them on
+     * the side in force, once per choice and side (design/DESIGN.md, "Your colours").
+     */
+    bool paletteCustom() const;
+    /**
+     * While one lives, color() reads palette instead of the palette in force: a part of the window drawn in other
+     * colours while it paints, the preview of Your colours. One at a time, on the thread of the interface.
+     */
+    class Drawing
+    {
+    public:
+        explicit Drawing(const Air::Derive::Palette* palette);
+        ~Drawing();
+        Drawing(const Drawing&) = delete;
+        Drawing& operator=(const Drawing&) = delete;
+
+    private:
+        const Air::Derive::Palette* before;
+    };
     /**
      * KHANDAQ (task 16, stage 2b, part 2): an authored theme by its id in tokens.json; Air for
      * any other.
@@ -189,9 +211,32 @@ private:
     void crossFade(const QPixmap& before);
     void pollSystem();
 
+    /** The palette of a person's colours for the side in force, derived once per choice and side. */
+    const Air::Derive::Palette* deriveCustom();
+
     bool dark = false;
     AirTokens::Theme theme = AirTokens::Theme::Air;
     bool blackSide = false;
+    /** The person's colours of the profile, drawn while custom is true and nothing is previewed. */
+    bool custom = false;
+    Air::Derive::Colours customLight = Air::Derive::Colours();
+    Air::Derive::Colours customDark = Air::Derive::Colours();
+    /**
+     * The palettes derived from them, by side (light, dark, black), each for the base and colours
+     * it was made of: made when a side is first drawn after a choice, never per draw.
+     */
+    struct Derived
+    {
+        bool made = false;
+        AirTokens::Theme base = AirTokens::Theme::Air;
+        Air::Derive::Colours colours = Air::Derive::Colours();
+        Air::Derive::Palette palette = Air::Derive::Palette();
+    };
+    Derived derived[AirTokens::sideCount];
+    /** The person's palette color() reads, or none while an authored theme is drawn. */
+    const Air::Derive::Palette* customInForce = nullptr;
+    /** The palette color() reads while a Drawing lives. */
+    const Air::Derive::Palette* drawing = nullptr;
     /** The theme previewed in Settings > Appearance, drawn while previewing is true. */
     bool previewing = false;
     AirTokens::Theme previewed = AirTokens::Theme::Air;

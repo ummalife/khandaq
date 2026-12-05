@@ -473,6 +473,8 @@ CLIENT_FILES=(
   khandaq-desktop/src/widget/air/airchatparts.h
   khandaq-desktop/src/widget/air/airchatpicker.cpp
   khandaq-desktop/src/widget/air/airchatpicker.h
+  khandaq-desktop/src/widget/air/aircolourspage.cpp
+  khandaq-desktop/src/widget/air/aircolourspage.h
   khandaq-desktop/src/widget/air/aircomposer.cpp
   khandaq-desktop/src/widget/air/aircomposer.h
   khandaq-desktop/src/widget/air/aircontroller.cpp
@@ -531,6 +533,8 @@ CLIENT_FILES=(
   khandaq-desktop/src/widget/air/airstyle.h
   khandaq-desktop/src/widget/air/airtextpreview.cpp
   khandaq-desktop/src/widget/air/airtextpreview.h
+  khandaq-desktop/src/widget/air/airthemecards.cpp
+  khandaq-desktop/src/widget/air/airthemecards.h
   khandaq-desktop/src/widget/air/airtokens.h
   khandaq-desktop/src/widget/air/airtray.cpp
   khandaq-desktop/src/widget/air/airtray.h

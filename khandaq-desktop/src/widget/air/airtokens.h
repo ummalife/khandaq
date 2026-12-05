@@ -1504,6 +1504,314 @@ constexpr LegacyColor legacyColors[legacyColorCount] = {
     {"selectText", Color::Selected},
 };
 
+// The derivation of a palette on the device (task 16, stage 2b, part 3): the constants of tokens.json "derive",
+// the contrast and separation rules and the seeds of the authored themes, which the port of
+// tools/appearance/derive.py (Air::Derive) reads, and the swatches of Your colours.
+namespace Derive {
+constexpr double step = 0.004;
+constexpr int rounds = 3;
+constexpr int fittedCount = 18;
+constexpr Color fitted[fittedCount] = {Color::Ink, Color::Ink2, Color::Ink3, Color::OnInk, Color::SwitchOn, Color::Live, Color::Transit, Color::Danger, Color::Private, Color::Focus, Color::Tone1, Color::Tone2, Color::Tone3, Color::Tone4, Color::Tone5, Color::Tone6, Color::MarkSeen, Color::Accent};
+
+/** A colour and a number of it: a weight of the neutral tint, a lightness of the black side. */
+struct Amount
+{
+    Color color;
+    double value;
+};
+constexpr int neutralWeightCount = 21;
+constexpr Amount neutralWeight[neutralWeightCount] = {
+    {Color::Bg, 1},
+    {Color::Surface, 0.6},
+    {Color::Raised, 0.6},
+    {Color::Sunken, 1},
+    {Color::Selected, 1},
+    {Color::Line, 0.8},
+    {Color::LineStrong, 0.7},
+    {Color::ServicePlate, 1},
+    {Color::BubbleOther, 0.6},
+    {Color::BubbleOtherPlate, 1},
+    {Color::BubbleOtherSelected, 1},
+    {Color::Ink, 0.25},
+    {Color::Ink2, 0.45},
+    {Color::Ink3, 0.45},
+    {Color::OnInk, 0.25},
+    {Color::SwitchOn, 0.3},
+    {Color::InkHover, 0.25},
+    {Color::InkPressed, 0.25},
+    {Color::InkBadge, 0.25},
+    {Color::LockTop, 0.5},
+    {Color::LockBottom, 0.5},
+};
+constexpr int blackLightnessCount = 18;
+constexpr Amount blackLightness[blackLightnessCount] = {
+    {Color::Bg, 0},
+    {Color::Surface, 0},
+    {Color::Raised, 0.14},
+    {Color::Sunken, 0.18},
+    {Color::Selected, 0.22},
+    {Color::Line, 0.21},
+    {Color::LineStrong, 0.31},
+    {Color::ServicePlate, 0.16},
+    {Color::BubbleOther, 0.2},
+    {Color::BubbleOtherPlate, 0.13},
+    {Color::BubbleOtherSelected, 0.27},
+    {Color::LockTop, 0},
+    {Color::LockBottom, 0.16},
+    {Color::TransitTray, 0.17},
+    {Color::LiveSoft, 0.19},
+    {Color::TransitSoft, 0.2},
+    {Color::DangerSoft, 0.19},
+    {Color::PrivateSoft, 0.19},
+};
+
+/** The own bubble a theme's accent makes on a side (light, dark, black): its lightness and chroma.
+ * The chroma is the accent's times chroma, within low and high. */
+struct OwnBubble
+{
+    double lightness;
+    double chroma;
+    double low;
+    double high;
+};
+constexpr OwnBubble ownBubble[sideCount] = {
+    {0.935, 0.24, 0.015, 0.045}, // light
+    {0.33, 0.35, 0.015, 0.065}, // dark
+    {0.27, 0.35, 0.015, 0.065}, // black
+};
+constexpr double seenLightness[2] = {0.5, 0.74}; // light, dark
+constexpr double seenChromaLow = 0.08;
+constexpr double seenChromaHigh = 0.13;
+constexpr double plateOnLight = 0.03;
+constexpr double plateOnDark = -0.055;
+constexpr double plateChroma = 0.7;
+constexpr double selectedOnLight = -0.055;
+constexpr double selectedOnDark = 0.06;
+constexpr double selectedChroma = 1.25;
+constexpr double bubbleInk = 7;
+constexpr double bubbleLink = 7;
+constexpr double metaTarget = 4.6;
+constexpr double metaChroma = 2.2;
+constexpr double metaChromaLow = 0.012;
+constexpr double metaChromaHigh = 0.06;
+constexpr int switchGroundCount = 4;
+constexpr Color switchGrounds[switchGroundCount] = {Color::Bg, Color::Surface, Color::Raised, Color::Sunken};
+constexpr double switchMin = 3;
+constexpr Color switchKnob = Color::FixedWhite;
+constexpr double switchKnobMin = 4.5;
+constexpr int fixLightnessSteps = 250;
+constexpr int fixHueSteps = 180;
+
+/** A contrast rule (tokens.json "contrast" and derive.contrast): fg at min or more on every ground. */
+constexpr int ruleGroundMax = 7;
+struct Rule
+{
+    Color fg;
+    int groundCount;
+    Color grounds[ruleGroundMax];
+    double min;
+};
+constexpr int ruleCount = 50;
+constexpr Rule rules[ruleCount] = {
+    {Color::Ink, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 7},
+    {Color::Ink2, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 4.5},
+    {Color::Ink3, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 4.5},
+    {Color::OnInk, 1, {Color::Ink}, 7},
+    {Color::OnInk, 3, {Color::InkHover, Color::InkPressed, Color::InkBadge}, 4.5},
+    {Color::Ink, 1, {Color::TransitTray}, 7},
+    {Color::Ink2, 1, {Color::TransitTray}, 4.5},
+    {Color::Ink3, 1, {Color::TransitTray}, 4.5},
+    {Color::Transit, 1, {Color::TransitTray}, 4.5},
+    {Color::Live, 4, {Color::Bg, Color::Surface, Color::Raised, Color::LiveSoft}, 4.5},
+    {Color::Live, 1, {Color::Selected}, 3},
+    {Color::Transit, 4, {Color::Bg, Color::Surface, Color::Raised, Color::TransitSoft}, 4.5},
+    {Color::Danger, 4, {Color::Bg, Color::Surface, Color::Raised, Color::DangerSoft}, 4.5},
+    {Color::Private, 4, {Color::Bg, Color::Surface, Color::Raised, Color::PrivateSoft}, 4.5},
+    {Color::Ink, 1, {Color::PrivateSoft}, 7},
+    {Color::Ink2, 1, {Color::PrivateSoft}, 4.5},
+    {Color::Ink3, 1, {Color::PrivateSoft}, 4.5},
+    {Color::Focus, 3, {Color::Bg, Color::Surface, Color::Raised}, 3},
+    {Color::Tone1, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
+    {Color::Tone2, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
+    {Color::Tone3, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
+    {Color::Tone4, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
+    {Color::Tone5, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
+    {Color::Tone6, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
+    {Color::BubbleOwnInk, 3, {Color::BubbleOwn, Color::BubbleOwnPlate, Color::BubbleOwnSelected}, 7},
+    {Color::BubbleOwnMeta, 3, {Color::BubbleOwn, Color::BubbleOwnPlate, Color::BubbleOwnSelected}, 4.5},
+    {Color::BubbleOwnLink, 3, {Color::BubbleOwn, Color::BubbleOwnPlate, Color::BubbleOwnSelected}, 4.5},
+    {Color::BubbleOtherInk, 5, {Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft}, 7},
+    {Color::BubbleOtherMeta, 5, {Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft}, 4.5},
+    {Color::BubbleOtherLink, 5, {Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft}, 4.5},
+    {Color::Tone1, 7, {Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft, Color::ServicePlate}, 4.5},
+    {Color::Tone2, 7, {Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft, Color::ServicePlate}, 4.5},
+    {Color::Tone3, 7, {Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft, Color::ServicePlate}, 4.5},
+    {Color::Tone4, 7, {Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft, Color::ServicePlate}, 4.5},
+    {Color::Tone5, 7, {Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft, Color::ServicePlate}, 4.5},
+    {Color::Tone6, 7, {Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate, Color::BubbleOtherSelected, Color::Selected, Color::PrivateSoft, Color::ServicePlate}, 4.5},
+    {Color::Danger, 4, {Color::BubbleOwn, Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate}, 4.5},
+    {Color::Danger, 3, {Color::BubbleOwnSelected, Color::BubbleOtherSelected, Color::ServicePlate}, 3},
+    {Color::Transit, 4, {Color::BubbleOwn, Color::BubbleOwnPlate, Color::BubbleOther, Color::BubbleOtherPlate}, 4.5},
+    {Color::Transit, 3, {Color::BubbleOwnSelected, Color::BubbleOtherSelected, Color::ServicePlate}, 3},
+    {Color::Private, 1, {Color::BubbleOtherSelected}, 4.5},
+    {Color::MarkSeen, 7, {Color::Bg, Color::Surface, Color::Raised, Color::Selected, Color::BubbleOwn, Color::BubbleOwnSelected, Color::ServicePlate}, 3},
+    {Color::Ink, 1, {Color::ServicePlate}, 7},
+    {Color::Ink2, 1, {Color::ServicePlate}, 4.5},
+    {Color::MediaSeen, 1, {Color::MediaShade}, 4.5},
+    {Color::MediaTransit, 1, {Color::MediaShade}, 4.5},
+    {Color::MediaDanger, 1, {Color::MediaShade}, 4.5},
+    {Color::SwitchOn, 4, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken}, 3},
+    {Color::FixedWhite, 6, {Color::LiveFill, Color::DangerFill, Color::MediaShade, Color::LockTop, Color::LockBottom, Color::SwitchOn}, 4.5},
+    {Color::Accent, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 4.5},
+};
+
+/** The warnings of a person's colours (design/DESIGN.md, "A person's own colours"). */
+enum class Warning : int
+{
+    Unreadable,
+    HardToRead,
+    Blends,
+    Sides,
+    Meaning,
+    AccentMeaning,
+    Marks,
+};
+constexpr int warningCount = 7;
+constexpr const char* warningNames[warningCount] = {
+    "unreadable",
+    "hard-to-read",
+    "blends",
+    "sides",
+    "meaning",
+    "accent-meaning",
+    "marks",
+};
+/** A separation rule: fill at least min from each colour, in OKLab or in colour alone (lightness left out). */
+constexpr int separationFromMax = 5;
+struct Separation
+{
+    Color fill;
+    int fromCount;
+    Color from[separationFromMax];
+    double min;
+    bool colourOnly;
+    Warning warning;
+};
+constexpr int separationCount = 6;
+constexpr Separation separation[separationCount] = {
+    {Color::BubbleOwn, 1, {Color::ChatGround}, 0.03, false, Warning::Blends},
+    {Color::BubbleOther, 1, {Color::ChatGround}, 0.03, false, Warning::Blends},
+    {Color::BubbleOwn, 1, {Color::BubbleOther}, 0.03, false, Warning::Sides},
+    {Color::BubbleOwn, 3, {Color::PrivateSoft, Color::TransitTray, Color::DangerSoft}, 0.03, false, Warning::Meaning},
+    {Color::Accent, 5, {Color::Live, Color::Transit, Color::Danger, Color::Private, Color::Focus}, 0.04, true, Warning::AccentMeaning},
+    {Color::MarkSeen, 5, {Color::Live, Color::Transit, Color::Danger, Color::Private, Color::Focus}, 0.04, true, Warning::AccentMeaning},
+};
+
+/** The colours a person sets in Your colours, in the order of derive.Model.CUSTOM. */
+enum class Seed : int
+{
+    Accent,
+    BubbleOwn,
+    BubbleOther,
+    Ground,
+};
+constexpr int seedCount = 4;
+constexpr const char* seedNames[seedCount] = {
+    "accent",
+    "bubble-own",
+    "bubble-other",
+    "ground",
+};
+
+/** The seeds of a side of a theme: the neutral tint when tinted, and the colours, 0 where none is set. */
+struct Seeds
+{
+    bool tinted;
+    double hue;
+    double chroma;
+    QRgb colors[seedCount];
+};
+constexpr Seeds themeSeeds[themeCount][2] = { // light, dark
+    {{false, 0, 0, {0, 0, 0, 0}}, {false, 0, 0, {0, 0, 0, 0}}}, // air
+    {{true, 80, 0.016, {0xff5f8466, 0, 0, 0}}, {true, 70, 0.02, {0xff86b48c, 0, 0, 0}}}, // sand
+    {{true, 165, 0.01, {0xff007961, 0, 0, 0}}, {true, 168, 0.026, {0xff00a786, 0, 0, 0}}}, // emerald
+    {{true, 245, 0.01, {0xff17699a, 0xffcfe2f3, 0, 0}}, {true, 258, 0.036, {0xff4594dd, 0, 0, 0}}}, // ink
+    {{true, 345, 0.008, {0xffb4547a, 0xfff1d6e5, 0, 0}}, {true, 350, 0.018, {0xffd27a9c, 0, 0, 0}}}, // rose
+    {{true, 250, 0, {0xff0b5c8a, 0xffcde2f2, 0xffffffff, 0xffe6e8ec}}, {true, 250, 0, {0xff6fb7e8, 0xff123a55, 0xff20242a, 0xff000000}}}, // contrast
+};
+
+/** The swatches of Your colours (derive.swatches): per seed, OKLCH of each side and the hues; a swatch is
+ * its light and dark colour at one hue, as derive.py makes them (vectors "swatches"). */
+struct SwatchSpec
+{
+    double lightLightness;
+    double lightChroma;
+    double darkLightness;
+    double darkChroma;
+    int first;
+    int count;
+};
+struct Swatch
+{
+    int hue;
+    QRgb light;
+    QRgb dark;
+};
+constexpr SwatchSpec swatchSpecs[seedCount] = {
+    {0.55, 0.13, 0.55, 0.13, 0, 8}, // accent
+    {0.925, 0.04, 0.32, 0.05, 8, 12}, // bubble-own
+    {0.87, 0.025, 0.22, 0.03, 20, 12}, // bubble-other
+    {0.965, 0.018, 0.15, 0.02, 32, 12}, // ground
+};
+constexpr int swatchCount = 44;
+constexpr Swatch swatches[swatchCount] = {
+    {5, 0xffae4c67, 0xffae4c67}, // accent
+    {100, 0xff817200, 0xff817200}, // accent
+    {130, 0xff588021, 0xff588021}, // accent
+    {180, 0xff008474, 0xff008474}, // accent
+    {205, 0xff00818c, 0xff00818c}, // accent
+    {235, 0xff007bab, 0xff007bab}, // accent
+    {320, 0xff9256a0, 0xff9256a0}, // accent
+    {345, 0xffa54f83, 0xffa54f83}, // accent
+    {70, 0xfff8e2ca, 0xff432e14}, // bubble-own
+    {95, 0xffeee7c9, 0xff3b3212}, // bubble-own
+    {120, 0xffe2ebcd, 0xff2f3718}, // bubble-own
+    {145, 0xffd6eed6, 0xff223a23}, // bubble-own
+    {170, 0xffcdefe2, 0xff133b2f}, // bubble-own
+    {195, 0xffc9efee, 0xff093b3b}, // bubble-own
+    {220, 0xffcaedf9, 0xff0e3944}, // bubble-own
+    {245, 0xffd2eaff, 0xff1b354b}, // bubble-own
+    {265, 0xffdbe6ff, 0xff26324d}, // bubble-own
+    {290, 0xffe5e2ff, 0xff322e4b}, // bubble-own
+    {315, 0xfff1dff9, 0xff3c2b44}, // bubble-own
+    {340, 0xfffadcef, 0xff44283b}, // bubble-own
+    {0, 0xffe3ced3, 0xff26151a}, // bubble-other
+    {30, 0xffe4cfcb, 0xff271512}, // bubble-other
+    {60, 0xffe1d1c4, 0xff25170c}, // bubble-other
+    {90, 0xffdad4c2, 0xff201a09}, // bubble-other
+    {120, 0xffd2d7c5, 0xff191d0c}, // bubble-other
+    {150, 0xffc9d9cc, 0xff101f13}, // bubble-other
+    {180, 0xffc4dad5, 0xff081f1b}, // bubble-other
+    {210, 0xffc2d9dd, 0xff071e22}, // bubble-other
+    {240, 0xffc6d7e3, 0xff0d1c27}, // bubble-other
+    {270, 0xffced4e5, 0xff151a29}, // bubble-other
+    {300, 0xffd6d1e3, 0xff1d1727}, // bubble-other
+    {330, 0xffdecfdc, 0xff231521}, // bubble-other
+    {0, 0xffffeff3, 0xff12080b}, // ground
+    {30, 0xffffefed, 0xff130807}, // ground
+    {60, 0xfffdf1e8, 0xff110904}, // ground
+    {90, 0xfff8f3e6, 0xff0e0b03}, // ground
+    {120, 0xfff2f5e8, 0xff0a0c04}, // ground
+    {150, 0xffebf7ed, 0xff060e07}, // ground
+    {180, 0xffe7f8f4, 0xff030e0b}, // ground
+    {210, 0xffe6f7fa, 0xff020d10}, // ground
+    {240, 0xffe9f5ff, 0xff040c13}, // ground
+    {270, 0xffeff3ff, 0xff080b14}, // ground
+    {300, 0xfff5f1fe, 0xff0c0912}, // ground
+    {330, 0xfffbeff9, 0xff10080f}, // ground
+};
+} // namespace Derive
+
 // Identity tones for initials on a tile, in index order.
 constexpr Color tones[] = {
     Color::Tone1,

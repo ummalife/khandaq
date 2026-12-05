@@ -100,13 +100,42 @@ QSize AirTextPreview::sizeHint() const
     return QSize(preferredWidth, height);
 }
 
+void AirTextPreview::drawIn(const Air::Derive::Palette* drawn)
+{
+    colours = drawn;
+    refill();
+    viewport()->update();
+}
+
+void AirTextPreview::paintEvent(QPaintEvent* event)
+{
+    const AirStyle::Drawing drawing(colours);
+    QGraphicsView::paintEvent(event);
+}
+
+void AirTextPreview::showEvent(QShowEvent* event)
+{
+    QGraphicsView::showEvent(event);
+    if (stale) {
+        refill();
+    }
+}
+
 void AirTextPreview::refill()
 {
+    if (!isVisible()) {
+        stale = true;
+        return;
+    }
+    stale = false;
+    // The entries take their colours as they are made and laid out: in the colours given, if any.
+    const AirStyle::Drawing drawing(colours);
     for (const ChatMessage::Ptr& entry : entries) {
         entry->removeFromScene();
     }
     entries.clear();
-    setBackgroundBrush(AirStyle::instance().color(Color::Bg));
+    // KHANDAQ (task 16, stage 2b, part 3): the ground of a conversation, which Your colours set.
+    setBackgroundBrush(AirStyle::instance().color(Color::ChatGround));
     setAccessibleName(AirStrings::text(AirStrings::Text::SettingsTextPreview));
     const QDate day = QDate::currentDate();
     const auto at = [day](int minute) { return QDateTime(day, QTime(10, minute)); };
@@ -138,6 +167,7 @@ void AirTextPreview::resizeEvent(QResizeEvent* event)
 
 void AirTextPreview::layOut()
 {
+    const AirStyle::Drawing drawing(colours);
     const qreal width = viewport()->width() > 0 ? viewport()->width() : preferredWidth;
     // As the log lays its lines out (ChatWidget::layout): the scale of the bubbles follows the
     // message size, and a line keeps its gap under the one before.

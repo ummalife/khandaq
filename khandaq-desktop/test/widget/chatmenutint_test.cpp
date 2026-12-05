@@ -305,6 +305,7 @@ private slots:
     void aSelectionTheTintWouldHideStaysWithoutIt();
     void theLightOfAJumpGivesWayToTheTint();
     void aThemeSwitchPaintsTheTintAgain();
+    void theLogStandsOnTheGroundOfAConversation();
     void theTintKeepsToItsMessageAsTheLinesMove();
     void linesDrawnAnewKeepTheTintToItsMessage();
     void aChatLeftOrClearedClosesItsMenu();
@@ -961,6 +962,44 @@ void TestChatMenuTint::aThemeSwitchPaintsTheTintAgain()
     QVERIFY(isOpen(menu));
     closeMenu(menu);
     QVERIFY(tintsOf(*view).isEmpty());
+}
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 3): the log stands on chat-ground, the ground of a conversation a theme or Your
+ * colours set, not on the ground of the window: High contrast has a ground of its own.
+ */
+void TestChatMenuTint::theLogStandsOnTheGroundOfAConversation()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open(6);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const AirStyle& air = AirStyle::instance();
+    QCOMPARE(view->backgroundBrush().color(), air.color(AirTokens::Color::ChatGround));
+    // Air again whatever happens below, so the next test finds the theme it expects.
+    struct AirAgain
+    {
+        Settings& held;
+        ~AirAgain()
+        {
+            held.setAppearanceTheme(QStringLiteral("air"));
+        }
+    } airAgain{*settings};
+    settings->setAppearanceTheme(QStringLiteral("contrast"));
+    QVERIFY(air.color(AirTokens::Color::ChatGround) != air.color(AirTokens::Color::Bg));
+    QCOMPARE(view->backgroundBrush().color(), air.color(AirTokens::Color::ChatGround));
+    AppearanceDocument::Colours colours;
+    colours.base = QStringLiteral("air");
+    colours.light.insert(QStringLiteral("ground"), QStringLiteral("#f6eef0"));
+    colours.dark.insert(QStringLiteral("ground"), QStringLiteral("#1b1214"));
+    settings->applyAppearanceColours(colours);
+    QCOMPARE(view->backgroundBrush().color().name(),
+             air.isDark() ? QStringLiteral("#1b1214") : QStringLiteral("#f6eef0"));
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    QCOMPARE(view->backgroundBrush().color(), air.color(AirTokens::Color::Bg));
 }
 
 /** A window that narrows, and a message that comes, move the bubble: the tint goes with it. */

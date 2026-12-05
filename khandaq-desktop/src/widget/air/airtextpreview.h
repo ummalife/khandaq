@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/airderive.h"
 #include "src/widget/style.h"
 
 #include <QGraphicsView>
@@ -47,11 +48,22 @@ public:
     ~AirTextPreview() override;
 
     QSize sizeHint() const override;
-    /** The entries made again in the settings in force, and laid out at the width of the view. */
+    /**
+     * The entries made again in the settings in force, and laid out at the width of the view; while the view is
+     * not shown, when it shows (KHANDAQ, task 16, stage 2b, part 3: two previews, Appearance's and Your colours',
+     * would otherwise both be made again on every switch of the mode or the theme).
+     */
     void refill();
+    /**
+     * KHANDAQ (task 16, stage 2b, part 3): the conversation in other colours than the palette in force, the
+     * colours of Your colours; none for the palette in force. The palette must live while it is drawn.
+     */
+    void drawIn(const Air::Derive::Palette* drawn);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     void layOut();
@@ -64,4 +76,7 @@ private:
     QGraphicsScene* scene = nullptr;
     std::vector<std::shared_ptr<ChatMessage>> entries;
     int height = 0;
+    const Air::Derive::Palette* colours = nullptr;
+    /** The entries are of settings or colours that changed while the view was not shown. */
+    bool stale = false;
 };

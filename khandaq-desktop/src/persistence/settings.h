@@ -252,7 +252,10 @@ signals:
     void groupchatPositionChanged(bool enabled);
     /** KHANDAQ (task 16, stage 4): the message size, Heavier or the line spacing changed. */
     void messageTextChanged();
-    /** KHANDAQ (task 16, stage 2b, part 2): the theme or black of the profile changed. */
+    /**
+     * KHANDAQ (task 16, stage 2b, part 2): the theme or black of the profile changed; from part 3
+     * the person's colours too, while they are drawn.
+     */
     void appearancePaletteChanged();
     void stylePreferenceChanged(StyleType type);
     void timestampFormatChanged(const QString& format);
@@ -609,6 +612,13 @@ public:
     bool getBlackBackground() const;
     void setBlackBackground(bool black);
     /**
+     * KHANDAQ (task 16, stage 2b, part 3): the person's colours as stored, `custom` of the
+     * document, whatever the theme; drawn while the theme is "custom".
+     */
+    AppearanceDocument::Colours getAppearanceColours() const;
+    /** Apply in Your colours: the theme becomes "custom" with these colours. */
+    void applyAppearanceColours(const AppearanceDocument::Colours& colours);
+    /**
      * Restore default appearance: the document becomes a new profile's, with the keys a newer
      * version wrote kept; the mode follows the system, the chat list is compact. The interface
      * size stays: it is the computer's.
@@ -782,6 +792,9 @@ private:
         /** The authored theme drawn and black (task 16, stage 2b, part 2). */
         QString base;
         bool black;
+        /** The person's colours, and whether they are drawn (part 3). */
+        bool custom;
+        AppearanceDocument::Colours colours;
     };
     AppearanceInForce appearanceInForce() const;
     void announceAppearance(const AppearanceInForce& before);

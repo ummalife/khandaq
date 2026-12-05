@@ -407,6 +407,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmodel.h
   src/model/air/airtypescale.cpp
   src/model/air/airtypescale.h
+  # KHANDAQ (task 16, stage 2b, part 3): the port of tools/appearance/derive.py.
+  src/model/air/airderive.cpp
+  src/model/air/airderive.h
   src/model/air/airnetwork.cpp
   src/model/air/airnetwork.h
   # KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members.
@@ -677,6 +680,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airpinnedbar.h
   src/widget/air/airsettings.cpp
   src/widget/air/airsettings.h
+  src/widget/air/aircolourspage.cpp
+  src/widget/air/aircolourspage.h
   src/widget/air/airsettingspage.cpp
   src/widget/air/airsettingspage.h
   src/widget/air/airsource.cpp

@@ -24,6 +24,8 @@
 #include "src/widget/air/airsettingspage.h"
 
 #include "src/core/toxid.h"
+#include "src/chatlog/chatlinecontent.h"
+#include "src/model/air/airderive.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
@@ -31,14 +33,15 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
-#include "src/widget/air/airstyle.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtextpreview.h"
 #include "src/widget/air/airthemecards.h"
 #include "src/widget/air/airwidgets.h"
-#include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/style.h"
+#include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 
 #include <QAbstractButton>
@@ -46,12 +49,15 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QGraphicsItem>
+#include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QImage>
 #include <QLabel>
 #include <QLayout>
 #include <QLocale>
 #include <QMenu>
+#include <QPointer>
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QSysInfo>
@@ -205,8 +211,20 @@ private slots:
     void restoreAsksAndPutsTheDefaultsBack();
     void themeShots();
     void aThemeSwitchTakesWhatAModeSwitchDoes();
+    void yourColoursIsARowUnderBlackAndAPageOfItsOwn();
+    void aSwatchWritesBothSidesAndOtherColourOne();
+    void fixKeepAndApplyWaitingOnUnreadable();
+    void cancelBackLeavingAndHidingWriteNothing();
+    void whileYourColoursAreTheThemeNoCardHasTheRing();
+    void yourColoursShots();
+    void aSwitchToYourColoursTakesWhatAModeSwitchDoes();
+    void aHiddenPreviewIsMadeAgainWhenItShows();
 
 private:
+    /** Your colours opened from its row in Appearance, once it stands in place. */
+    AirColoursPage* openColours();
+    /** Waits for the slide of a pane coming in to end. */
+    void settle(QWidget* pane) const;
     QStringList shownSections() const;
     QAbstractButton* languageRow() const;
     /** The choices of Language, the checked one marked " *"; then pick, or close for -1. */
@@ -1215,6 +1233,618 @@ void TestAirSettingsPage::aThemeSwitchTakesWhatAModeSwitchDoes()
                              .arg(themeMs, 0, 'f', 2)
                              .arg(rounds);
     QVERIFY2(themeMs <= 2 * modeMs + 20, qPrintable(QString::number(themeMs)));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+// ---- Your colours (task 16, stage 2b, part 3) ----
+
+namespace {
+using Air::Derive::Seed;
+
+AirColourGroup* groupOf(QWidget* holder, const char* seed)
+{
+    return holder->findChild<AirColourGroup*>(QStringLiteral("coloursGroup_") + QLatin1String(seed));
+}
+
+QRgb seedOf(const Air::Derive::Colours& colours, Seed seed)
+{
+    return colours[static_cast<size_t>(seed)];
+}
+
+QAbstractButton* barButton(QWidget* holder, const char* name)
+{
+    return holder->findChild<QAbstractButton*>(QLatin1String(name));
+}
+
+/** The Fix or Keep of the warning shown at index, or null. */
+QAbstractButton* warningButton(QWidget* holder, int index, const char* name)
+{
+    QWidget* const row = holder->findChild<QWidget*>(QStringLiteral("coloursWarning%1").arg(index));
+    return row ? row->findChild<QAbstractButton*>(QLatin1String(name)) : nullptr;
+}
+
+bool nearColour(QRgb a, QRgb b)
+{
+    return std::abs(qRed(a) - qRed(b)) <= 1 && std::abs(qGreen(a) - qGreen(b)) <= 1
+           && std::abs(qBlue(a) - qBlue(b)) <= 1;
+}
+} // namespace
+
+AirColoursPage* TestAirSettingsPage::openColours()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    auto* const row =
+        appearance ? appearance->findChild<QAbstractButton*>(QStringLiteral("settingsYourColours"))
+                   : nullptr;
+    if (!row) {
+        return nullptr;
+    }
+    row->click();
+    QCoreApplication::processEvents();
+    settle(page->yourColours());
+    return page->yourColours();
+}
+
+void TestAirSettingsPage::settle(QWidget* pane) const
+{
+    // The page slides in under a fade; a grab waits for it to stand.
+    QElapsedTimer clock;
+    clock.start();
+    while (pane && pane->graphicsEffect() && clock.elapsed() < 3000) {
+        QTest::qWait(20);
+    }
+}
+
+/**
+ * Your colours is a row of Appearance under the black switch, On while they are the theme; it opens a page in
+ * place of Appearance, with Back to it, the preview, the side, the four groups, Reset colours.
+ */
+void TestAirSettingsPage::yourColoursIsARowUnderBlackAndAPageOfItsOwn()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    auto* const row =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsYourColours"));
+    QVERIFY(row);
+    QCOMPARE(row->text(), QStringLiteral("Your colours"));
+    QVERIFY(row->accessibleDescription().isEmpty());
+    AirSwitch* black = nullptr;
+    for (AirSwitch* const toggle : appearance->findChildren<AirSwitch*>()) {
+        if (toggle->accessibleName() == QStringLiteral("Black background in the dark theme")) {
+            black = toggle;
+        }
+    }
+    QVERIFY(black);
+    auto* const preview = appearance->findChild<QWidget*>(QStringLiteral("settingsTextPreview"));
+    QVERIFY(preview);
+    const int rowAt = row->mapTo(appearance, QPoint()).y();
+    QVERIFY(rowAt > black->mapTo(appearance, QPoint()).y());
+    QVERIFY(rowAt < preview->mapTo(appearance, QPoint()).y());
+
+    AirColoursPage* const colours = openColours();
+    QVERIFY(colours);
+    QVERIFY(colours->isVisible());
+    QVERIFY(!appearance->isVisible());
+    QCOMPARE(page->currentSection(), AirSettingsPage::Section::Appearance);
+    QCOMPARE(colours->base(), AirTokens::Theme::Air);
+    // The side in force first, whatever the computer's.
+    QCOMPARE(colours->editsDark(), air.isDark());
+    QStringList shown;
+    for (const QLabel* const label : colours->findChildren<QLabel*>()) {
+        if (label->isVisibleTo(colours)) {
+            shown.append(label->text());
+        }
+    }
+    for (const QAbstractButton* const button : colours->findChildren<QAbstractButton*>()) {
+        shown.append(button->text());
+    }
+    for (const QString& words :
+         {QStringLiteral("Back"), QStringLiteral("Your colours"), QStringLiteral("Accent"),
+          QStringLiteral("Your messages"), QStringLiteral("Their messages"),
+          QStringLiteral("Chat background"), QStringLiteral("Theme's"), QStringLiteral("Other colour"),
+          QStringLiteral("Reset colours"), QStringLiteral("Light"), QStringLiteral("Dark")}) {
+        QVERIFY2(shown.contains(words), qPrintable(words));
+    }
+    const std::pair<const char*, int> counts[] = {{"accent", 8},
+                                                  {"bubble-own", 12},
+                                                  {"bubble-other", 12},
+                                                  {"ground", 12}};
+    for (const auto& count : counts) {
+        AirColourGroup* const group = groupOf(colours, count.first);
+        QVERIFY2(group, count.first);
+        QCOMPARE(group->swatchCount(), count.second);
+        // Nothing chosen: Theme's has the ring, and shows the base's colour.
+        QVERIFY(group->themesChip()->isMarked());
+        QVERIFY(!group->otherChip()->isMarked());
+    }
+    QCOMPARE(groupOf(colours, "bubble-own")->themesChip()->colour(),
+             air.color(AirTokens::Color::BubbleOwn).rgba());
+    // The groups stand in their order, the preview over them.
+    QVERIFY(groupOf(colours, "accent")->mapTo(colours, QPoint()).y()
+            < groupOf(colours, "ground")->mapTo(colours, QPoint()).y());
+    QVERIFY(colours->findChild<QWidget*>(QStringLiteral("coloursPreview"))->mapTo(colours, QPoint()).y()
+            < groupOf(colours, "accent")->mapTo(colours, QPoint()).y());
+    QVERIFY(!colours->findChild<QWidget*>(QStringLiteral("coloursBar"))->isVisible());
+
+    barButton(colours, "coloursBack")->click();
+    QVERIFY(appearance->isVisible());
+    QVERIFY(!colours->isVisible());
+    // Arabic.
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(row->text(), QStringLiteral("ألوانك"));
+    QCOMPARE(groupOf(colours, "accent")->themesChip()->text(), QStringLiteral("من السمة"));
+}
+
+/** A swatch writes both sides, Other colour the side edited, Theme's takes the seed out of both; Apply writes. */
+void TestAirSettingsPage::aSwatchWritesBothSidesAndOtherColourOne()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirColoursPage* const colours = openColours();
+    QVERIFY(colours);
+    QVERIFY(!colours->editsDark());
+    QWidget* const bar = colours->findChild<QWidget*>(QStringLiteral("coloursBar"));
+    QVERIFY(bar);
+    QSignalSpy written(settings.get(), &Settings::appearancePaletteChanged);
+    AirColourGroup* const own = groupOf(colours, "bubble-own");
+    QVERIFY(own);
+    const AirTokens::Derive::Swatch swatch = Air::Derive::swatchesOf(Seed::BubbleOwn).at(3);
+
+    own->swatchChip(3)->click();
+    QCOMPARE(seedOf(colours->chosen(false), Seed::BubbleOwn), swatch.light);
+    QCOMPARE(seedOf(colours->chosen(true), Seed::BubbleOwn), swatch.dark);
+    QVERIFY(own->swatchChip(3)->isMarked());
+    QVERIFY(!own->themesChip()->isMarked());
+    QCOMPARE(own->swatchChip(3)->accessibleName(),
+             QStringLiteral("#%1").arg(swatch.light & 0xffffffu, 6, 16, QLatin1Char('0')));
+    QCOMPARE(colours->previewPalette()[static_cast<size_t>(AirTokens::Color::BubbleOwn)], swatch.light);
+    QVERIFY(bar->isVisible());
+    QCOMPARE(written.count(), 0);
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+    // The dark side: the segment changes what is shown, not the mode.
+    colours->findChild<AirSegment*>(QStringLiteral("coloursSides"))->choice(1)->click();
+    QVERIFY(colours->editsDark());
+    QVERIFY(!air.isDark());
+    QCOMPARE(colours->previewPalette()[static_cast<size_t>(AirTokens::Color::BubbleOwn)], swatch.dark);
+    QCOMPARE(own->swatchChip(3)->colour(), swatch.dark);
+    QVERIFY(own->swatchChip(3)->isMarked());
+
+    // Other colour: the side edited only, without alpha; a picker closed chooses nothing.
+    QColor asked;
+    colours->pickColour = [&asked](const QColor& initial, QWidget*) {
+        asked = initial;
+        return QColor(0x3a, 0x2f, 0x4b, 100);
+    };
+    own->otherChip()->click();
+    QCOMPARE(asked.rgb(), swatch.dark);
+    QCOMPARE(seedOf(colours->chosen(true), Seed::BubbleOwn), qRgb(0x3a, 0x2f, 0x4b));
+    QCOMPARE(seedOf(colours->chosen(false), Seed::BubbleOwn), swatch.light);
+    QVERIFY(own->otherChip()->isMarked());
+    QCOMPARE(own->otherChip()->colour(), qRgb(0x3a, 0x2f, 0x4b));
+    QVERIFY(!own->swatchChip(3)->isMarked());
+    colours->pickColour = [](const QColor&, QWidget*) { return QColor(); };
+    own->otherChip()->click();
+    QCOMPARE(seedOf(colours->chosen(true), Seed::BubbleOwn), qRgb(0x3a, 0x2f, 0x4b));
+
+    // Theme's: the seed out of both sides; nothing chosen is no change, and the bar goes.
+    own->themesChip()->click();
+    QCOMPARE(seedOf(colours->chosen(false), Seed::BubbleOwn), 0u);
+    QCOMPARE(seedOf(colours->chosen(true), Seed::BubbleOwn), 0u);
+    QVERIFY(!bar->isVisible());
+
+    // Apply writes theme custom with both sides; the palette in force follows, and the row says On.
+    const AirTokens::Derive::Swatch accent = Air::Derive::swatchesOf(Seed::Accent).at(5);
+    groupOf(colours, "accent")->swatchChip(5)->click();
+    own->swatchChip(3)->click();
+    barButton(colours, "coloursApply")->click();
+    QCOMPARE(written.count(), 1);
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("custom"));
+    const AppearanceDocument::Colours stored = settings->getAppearanceColours();
+    QCOMPARE(stored.base, QStringLiteral("air"));
+    const QString accentHex =
+        QStringLiteral("#%1").arg(accent.light & 0xffffffu, 6, 16, QLatin1Char('0'));
+    QCOMPARE(stored.light.value(QStringLiteral("accent")), accentHex);
+    QCOMPARE(stored.dark.value(QStringLiteral("accent")), accentHex);
+    QCOMPARE(stored.light.value(QStringLiteral("bubble-own")),
+             QStringLiteral("#%1").arg(swatch.light & 0xffffffu, 6, 16, QLatin1Char('0')));
+    QCOMPARE(stored.dark.value(QStringLiteral("bubble-own")),
+             QStringLiteral("#%1").arg(swatch.dark & 0xffffffu, 6, 16, QLatin1Char('0')));
+    QCOMPARE(stored.light.size(), 2);
+    QVERIFY(air.paletteCustom());
+    // The palette in force is the colours derived on the light side: ours is the swatch, the accent
+    // fitted to its rules.
+    Air::Derive::Colours light = Air::Derive::Colours();
+    light[static_cast<size_t>(Seed::Accent)] = accent.light;
+    light[static_cast<size_t>(Seed::BubbleOwn)] = swatch.light;
+    const Air::Derive::Palette inForce =
+        Air::Derive::customColours(AirTokens::Theme::Air, light, AirTokens::Side::Light);
+    for (int index = 0; index < AirTokens::colorCount; ++index) {
+        QCOMPARE(air.color(static_cast<AirTokens::Color>(index)).rgba(),
+                 inForce[static_cast<size_t>(index)]);
+    }
+    QCOMPARE(air.color(AirTokens::Color::BubbleOwn).rgba(), swatch.light);
+    QVERIFY(!bar->isVisible());
+    QVERIFY(colours->isVisible());
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    auto* const row =
+        appearance->findChild<QAbstractButton*>(QStringLiteral("settingsYourColours"));
+    page->refresh();
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("On"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * The warnings of both sides under the preview, the colour first and the side when only one has it; Fix puts the
+ * fix of the vectors, Keep hides it until the colour changes; Apply waits while text is unreadable, and says why.
+ */
+void TestAirSettingsPage::fixKeepAndApplyWaitingOnUnreadable()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirColoursPage* const colours = openColours();
+    QVERIFY(colours);
+    colours->editDark(false);
+    QSignalSpy written(settings.get(), &Settings::appearancePaletteChanged);
+    QColor next;
+    colours->pickColour = [&next](const QColor&, QWidget*) { return next; };
+    auto* const apply = barButton(colours, "coloursApply");
+    auto* const waits = colours->findChild<QLabel*>(QStringLiteral("coloursWaits"));
+    QVERIFY(apply && waits);
+
+    // Unreadable on the light side: Fix only, and Apply waits.
+    next = QColor(0x77, 0x77, 0x77);
+    groupOf(colours, "bubble-own")->otherChip()->click();
+    QCOMPARE(colours->warningLines(),
+             QStringList{
+                 QStringLiteral("Your messages, light: Text on this colour can't be read")});
+    QVERIFY(colours->applyWaits());
+    QVERIFY(!apply->isEnabled());
+    QVERIFY(waits->isVisible());
+    QCOMPARE(waits->text(), QStringLiteral("Fix the warning first"));
+    QCOMPARE(apply->accessibleDescription(), QStringLiteral("Fix the warning first"));
+    QVERIFY(warningButton(colours, 0, "coloursFix"));
+    QVERIFY(!warningButton(colours, 0, "coloursKeep"));
+    apply->click();
+    colours->apply();
+    QCOMPARE(written.count(), 0);
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+    QAbstractButton* fixButton = warningButton(colours, 0, "coloursFix");
+    QVERIFY(fixButton);
+    fixButton->click();
+    QCoreApplication::processEvents();
+    QVERIFY(nearColour(seedOf(colours->chosen(false), Seed::BubbleOwn), qRgb(0xa6, 0xa6, 0xa6)));
+    QVERIFY(colours->warningLines().isEmpty());
+    QVERIFY(!colours->applyWaits());
+    QVERIFY(apply->isEnabled());
+    QVERIFY(!waits->isVisible());
+
+    // A warning of one side with Keep: it goes until that colour changes. Ours back to the theme's
+    // first, so the accent stands alone as in the vectors.
+    groupOf(colours, "bubble-own")->themesChip()->click();
+    next = QColor(0x2a, 0x6f, 0xdb);
+    groupOf(colours, "accent")->otherChip()->click();
+    QCOMPARE(colours->warningLines(),
+             QStringList{
+                 QStringLiteral("Accent, light: Looks like the colour of the keyboard focus")});
+    QAbstractButton* const keepButton = warningButton(colours, 0, "coloursKeep");
+    QVERIFY(keepButton);
+    keepButton->click();
+    QCoreApplication::processEvents();
+    QVERIFY(colours->warningLines().isEmpty());
+    QCOMPARE(seedOf(colours->chosen(false), Seed::Accent), qRgb(0x2a, 0x6f, 0xdb));
+    groupOf(colours, "accent")->otherChip()->click();
+    QVERIFY(colours->warningLines().isEmpty());
+
+    // The same warning of both sides is one line; its Fix gives each side its own fix.
+    next = QColor(0xc0, 0x39, 0x2b);
+    groupOf(colours, "accent")->otherChip()->click();
+    colours->editDark(true);
+    groupOf(colours, "accent")->otherChip()->click();
+    QCOMPARE(colours->warningLines(),
+             QStringList{QStringLiteral("Accent: Looks like the colour of an error")});
+    fixButton = warningButton(colours, 0, "coloursFix");
+    QVERIFY(fixButton);
+    fixButton->click();
+    QCoreApplication::processEvents();
+    QVERIFY(nearColour(seedOf(colours->chosen(false), Seed::Accent), qRgb(0xba, 0x44, 0x00)));
+    QVERIFY(nearColour(seedOf(colours->chosen(true), Seed::Accent), qRgb(0xb7, 0x48, 0x00)));
+    QVERIFY(colours->warningLines().isEmpty());
+
+    // Russian: the side by the word of the segment, in lower case.
+    barButton(colours, "coloursReset")->click();
+    next = QColor(0x77, 0x77, 0x77);
+    colours->editDark(false);
+    groupOf(colours, "bubble-other")->otherChip()->click();
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(colours->warningLines(),
+             QStringList{
+                 QStringLiteral("Чужие сообщения, светлая: Текст на этом цвете не прочитать")});
+    QCOMPARE(written.count(), 0);
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/** Cancel, Back, another section and the window hidden write nothing; the page opens on what is stored. */
+void TestAirSettingsPage::cancelBackLeavingAndHidingWriteNothing()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QSignalSpy written(settings.get(), &Settings::appearancePaletteChanged);
+    AirColoursPage* colours = openColours();
+    QVERIFY(colours);
+    const Air::Derive::Colours none = Air::Derive::Colours();
+    const auto pick = [&colours] { groupOf(colours, "ground")->swatchChip(2)->click(); };
+
+    pick();
+    QVERIFY(colours->hasChanges());
+    barButton(colours, "coloursCancel")->click();
+    QVERIFY(!colours->hasChanges());
+    QVERIFY(colours->chosen(false) == none && colours->chosen(true) == none);
+    QVERIFY(colours->isVisible());
+
+    pick();
+    page->hide();
+    QVERIFY(!colours->hasChanges());
+    page->show();
+    QVERIFY(colours->isVisible());
+
+    pick();
+    barButton(colours, "coloursBack")->click();
+    QVERIFY(pane(QStringLiteral("appearance"))->isVisible());
+    colours = openColours();
+    QVERIFY(!colours->hasChanges());
+    QVERIFY(colours->chosen(false) == none);
+
+    pick();
+    page->showSection(AirSettingsPage::Section::Notifications);
+    QVERIFY(!colours->isVisible());
+    page->showSection(AirSettingsPage::Section::Appearance);
+    QVERIFY(pane(QStringLiteral("appearance"))->isVisible());
+    colours = openColours();
+    QVERIFY(!colours->hasChanges());
+    QCOMPARE(written.count(), 0);
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("air"));
+
+    // What is stored is where the page starts, when its base is the theme in force; else nothing.
+    AppearanceDocument::Colours stored;
+    stored.base = QStringLiteral("sand");
+    stored.light.insert(QStringLiteral("ground"), QStringLiteral("#fff7f0"));
+    stored.dark.insert(QStringLiteral("ground"), QStringLiteral("#1a1410"));
+    settings->applyAppearanceColours(stored);
+    colours = openColours();
+    QCOMPARE(colours->base(), AirTokens::Theme::Sand);
+    QCOMPARE(seedOf(colours->chosen(false), Seed::Ground), qRgb(0xff, 0xf7, 0xf0));
+    QCOMPARE(seedOf(colours->chosen(true), Seed::Ground), qRgb(0x1a, 0x14, 0x10));
+    QVERIFY(!colours->hasChanges());
+    settings->setAppearanceTheme(QStringLiteral("rose"));
+    colours = openColours();
+    QCOMPARE(colours->base(), AirTokens::Theme::Rose);
+    QVERIFY(colours->chosen(false) == none && colours->chosen(true) == none);
+    settings->setAppearanceTheme(QStringLiteral("sand"));
+    colours = openColours();
+    QCOMPARE(seedOf(colours->chosen(false), Seed::Ground), qRgb(0xff, 0xf7, 0xf0));
+}
+
+/**
+ * While the theme is "custom" no card has the ring; a card, the base's too, previews its authored
+ * theme and Apply writes its id; the colours stay for Your colours.
+ */
+void TestAirSettingsPage::whileYourColoursAreTheThemeNoCardHasTheRing()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    AppearanceDocument::Colours stored;
+    stored.base = QStringLiteral("ink");
+    stored.light.insert(QStringLiteral("accent"), QStringLiteral("#9256a0"));
+    stored.dark.insert(QStringLiteral("accent"), QStringLiteral("#9256a0"));
+    settings->applyAppearanceColours(stored);
+    QCoreApplication::processEvents();
+    QVERIFY(air.paletteCustom());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Ink);
+    // Nothing names the base as the theme in force: no card is ringed, nor said selected; the row says On.
+    for (int index = 0; index < AirTokens::themeCount; ++index) {
+        QVERIFY(!cardOf(appearance, static_cast<AirTokens::Theme>(index))->isMarked());
+        QVERIFY(!cardOf(appearance, static_cast<AirTokens::Theme>(index))->isChecked());
+    }
+    page->refresh();
+    QCOMPARE(appearance->findChild<QAbstractButton*>(QStringLiteral("settingsYourColours"))
+                 ->accessibleDescription(),
+             QStringLiteral("On"));
+    Air::Derive::Colours chosen = Air::Derive::Colours();
+    chosen[static_cast<size_t>(Seed::Accent)] = qRgb(0x92, 0x56, 0xa0);
+    const AirTokens::Side side = air.isDark() ? AirTokens::Side::Dark : AirTokens::Side::Light;
+    QCOMPARE(air.color(AirTokens::Color::Accent).rgba(),
+             Air::Derive::customColours(AirTokens::Theme::Ink, chosen,
+                                        side)[static_cast<size_t>(AirTokens::Color::Accent)]);
+
+    cardOf(appearance, AirTokens::Theme::Ink)->click();
+    QVERIFY(air.isPreviewing());
+    QVERIFY(!air.paletteCustom());
+    QCOMPARE(air.paletteTheme(), AirTokens::Theme::Ink);
+    QCOMPARE(air.color(AirTokens::Color::Accent),
+             AirStyle::paletteColor(AirTokens::Theme::Ink, air.isDark(), false,
+                                    AirTokens::Color::Accent));
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Ink)->isMarked());
+    // Cancel: the colours again, no ring.
+    appearance->findChild<QAbstractButton*>(QStringLiteral("settingsThemeCancel"))->click();
+    QVERIFY(air.paletteCustom());
+    QVERIFY(!cardOf(appearance, AirTokens::Theme::Ink)->isMarked());
+    cardOf(appearance, AirTokens::Theme::Ink)->click();
+    appearance->findChild<QAbstractButton*>(QStringLiteral("settingsThemeApply"))->click();
+    QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("ink"));
+    QVERIFY(!air.paletteCustom());
+    QVERIFY(cardOf(appearance, AirTokens::Theme::Ink)->isMarked());
+    QVERIFY(settings->getAppearanceColours() == stored);
+}
+
+/**
+ * Your colours drawn offscreen into the folder KHANDAQ_THEME_SHOTS names: English and Arabic, the
+ * light and the dark side, with an unreadable colour (Fix only, Apply waiting) and a warning of one
+ * side that may be kept; then Appearance with the row On and no card ringed.
+ */
+void TestAirSettingsPage::yourColoursShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings->setUseEmoticons(false);
+    AirStyle::installFonts();
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    page->resize(1100, 1700);
+    const QDir into(folder);
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        page->setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                : Qt::LeftToRight);
+        for (const bool dark : {false, true}) {
+            settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+            settings->setAppearanceTheme(QStringLiteral("air"));
+            page->showSection(AirSettingsPage::Section::Appearance);
+            AirColoursPage* const colours = openColours();
+            QVERIFY(colours);
+            QCOMPARE(colours->editsDark(), dark);
+            // A swatch for theirs, an unreadable fill of ours, an accent near the keyboard focus.
+            groupOf(colours, "bubble-other")->swatchChip(7)->click();
+            QColor next(0x77, 0x77, 0x77);
+            colours->pickColour = [&next](const QColor&, QWidget*) { return next; };
+            groupOf(colours, "bubble-own")->otherChip()->click();
+            next = QColor(0x2a, 0x6f, 0xdb);
+            groupOf(colours, "accent")->otherChip()->click();
+            QCoreApplication::processEvents();
+            const QString name =
+                QStringLiteral("%1-%2").arg(QLatin1String(language),
+                                            dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            QVERIFY(!colours->warningLines().isEmpty());
+            QVERIFY(page->grab().save(into.filePath(QStringLiteral("colours-%1.png").arg(name))));
+            // Fixed: Apply, then Appearance with the row On.
+            for (int round = 0; round < 3 && colours->applyWaits(); ++round) {
+                QAbstractButton* const fixButton = warningButton(colours, 0, "coloursFix");
+                QVERIFY(fixButton);
+                fixButton->click();
+                QCoreApplication::processEvents();
+            }
+            QVERIFY(!colours->applyWaits());
+            QVERIFY(page->grab().save(into.filePath(QStringLiteral("colours-fixed-%1.png").arg(name))));
+            barButton(colours, "coloursApply")->click();
+            QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("custom"));
+            barButton(colours, "coloursBack")->click();
+            settle(pane(QStringLiteral("appearance")));
+            QVERIFY(page->grab().save(
+                into.filePath(QStringLiteral("appearance-custom-%1.png").arg(name))));
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+    page->setLayoutDirection(Qt::LeftToRight);
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * design/DESIGN.md, "Performance": a switch to a person's colours takes at most what a mode switch
+ * does plus 10 %, on one build; the colours differ each round, so each is derived (once per choice
+ * and side). Logged; the bound asserted is loose, as for a theme switch.
+ */
+void TestAirSettingsPage::aSwitchToYourColoursTakesWhatAModeSwitchDoes()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, page.get());
+    QVERIFY(QTest::qWaitForWindowExposed(page.get()));
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    QCoreApplication::processEvents();
+    constexpr int rounds = 10;
+    const QVector<AirTokens::Derive::Swatch> swatches = Air::Derive::swatchesOf(Seed::BubbleOwn);
+    QElapsedTimer clock;
+    qint64 mode = 0;
+    qint64 theme = 0;
+    for (int round = 0; round < rounds; ++round) {
+        clock.start();
+        settings->setThemeMode(round % 2 ? Settings::ThemeMode::Light : Settings::ThemeMode::Dark);
+        QCoreApplication::processEvents();
+        mode += clock.nsecsElapsed();
+        AppearanceDocument::Colours colours;
+        colours.base = QStringLiteral("air");
+        const AirTokens::Derive::Swatch& swatch = swatches.at(round % swatches.size());
+        colours.light.insert(QStringLiteral("bubble-own"),
+                             QStringLiteral("#%1").arg(swatch.light & 0xffffffu, 6, 16,
+                                                       QLatin1Char('0')));
+        colours.dark.insert(QStringLiteral("bubble-own"),
+                            QStringLiteral("#%1").arg(swatch.dark & 0xffffffu, 6, 16, QLatin1Char('0')));
+        clock.start();
+        if (round % 2) {
+            settings->setAppearanceTheme(QStringLiteral("air"));
+        } else {
+            settings->applyAppearanceColours(colours);
+        }
+        QCoreApplication::processEvents();
+        theme += clock.nsecsElapsed();
+    }
+    const double modeMs = mode / 1e6 / rounds;
+    const double coloursMs = theme / 1e6 / rounds;
+    qInfo().noquote() << QStringLiteral("switch: mode %1 ms, your colours %2 ms (mean of %3)")
+                             .arg(modeMs, 0, 'f', 2)
+                             .arg(coloursMs, 0, 'f', 2)
+                             .arg(rounds);
+    QVERIFY2(coloursMs <= 2 * modeMs + 20, qPrintable(QString::number(coloursMs)));
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * The preview of Your colours, hidden behind Appearance, is not made again on every switch of the mode or the theme:
+ * it is made when it shows, in what changed.
+ */
+void TestAirSettingsPage::aHiddenPreviewIsMadeAgainWhenItShows()
+{
+    Style style;
+    AirStyle& air = AirStyle::instance();
+    air.follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirColoursPage* const colours = openColours();
+    QVERIFY(colours);
+    auto* const preview = colours->findChild<QGraphicsView*>(QStringLiteral("coloursPreview"));
+    QVERIFY(preview && preview->scene());
+    barButton(colours, "coloursBack")->click();
+    QVERIFY(!preview->isVisible());
+    // The entries of the log, followed until they go.
+    QList<QPointer<QObject>> made;
+    for (QGraphicsItem* const item : preview->scene()->items()) {
+        if (item->type() == ChatLineContent::ChatLineContentType) {
+            made.append(static_cast<ChatLineContent*>(item));
+        }
+    }
+    QVERIFY(!made.isEmpty());
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    settings->setAppearanceTheme(QStringLiteral("sand"));
+    QCoreApplication::processEvents();
+    for (const QPointer<QObject>& entry : made) {
+        QVERIFY(entry);
+    }
+    // Shown, it is made again: on the dark side now, the side in force.
+    openColours();
+    QVERIFY(preview->isVisible());
+    for (const QPointer<QObject>& entry : made) {
+        QVERIFY(!entry);
+    }
+    QVERIFY(colours->editsDark());
+    QCOMPARE(preview->backgroundBrush().color().rgba(),
+             colours->previewPalette()[static_cast<size_t>(AirTokens::Color::ChatGround)]);
+    settings->setAppearanceTheme(QStringLiteral("air"));
     settings->setThemeMode(Settings::ThemeMode::System);
 }
 

@@ -42,6 +42,7 @@
 #include "src/platform/traynotify.h"
 #endif
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
@@ -565,6 +566,83 @@ protected:
 
 private:
     QString shown;
+};
+
+/**
+ * KHANDAQ (task 16, stage 2b, part 3): a row that opens a page of its own, Your colours: its words
+ * at the start, its value and a chevron towards the page at the end; the row is the button.
+ */
+class ForwardRow : public QAbstractButton
+{
+public:
+    ForwardRow(std::function<QString()> value_, QWidget* parent)
+        : QAbstractButton(parent)
+        , value{std::move(value_)}
+    {
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setAttribute(Qt::WA_Hover);
+        AirPaint::followTheme(this);
+    }
+
+    QSize sizeHint() const override
+    {
+        const QFont font = air().font(TextRole::Body);
+        return QSize(textWidth(font, text()) + textWidth(font, value()) + 2 * Space::s12 + Size::iconSmall,
+                     Size::field);
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return QSize(Size::iconSmall + 2 * Space::s12, Size::field);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        const QFont font = air().font(TextRole::Body);
+        painter.setFont(font);
+        const QFontMetrics metrics(font);
+        const int chevron = Size::iconSmall;
+        const QString shown = value();
+        const int valueWidth = std::min(textWidth(font, shown), width() / 3);
+        const QRect room = rect().adjusted(0, 0, 0, 0);
+        const int end = rtl ? room.left() : room.right() + 1;
+        const QRect chevronBox(rtl ? end : end - chevron, (height() - chevron) / 2, chevron, chevron);
+        const QRect valueBox(rtl ? chevronBox.right() + 1 + Space::s8
+                                 : chevronBox.left() - Space::s8 - valueWidth,
+                             0, valueWidth, height());
+        const QRect wordsBox = rtl ? QRect(valueBox.right() + 1 + Space::s12, 0,
+                                           room.right() - valueBox.right() - Space::s12, height())
+                                   : QRect(0, 0, valueBox.left() - Space::s12, height());
+        const int start = static_cast<int>(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+        const int toEnd = static_cast<int>(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignRight | Qt::AlignVCenter));
+        painter.setPen(air().color(Color::Ink));
+        painter.drawText(wordsBox, start, metrics.elidedText(text(), Qt::ElideRight, wordsBox.width()));
+        painter.setPen(air().color(underMouse() ? Color::Ink2 : Color::Ink3));
+        painter.drawText(valueBox, toEnd, metrics.elidedText(shown, Qt::ElideRight, valueBox.width()));
+        // The chevron of the set points down: turned, it points towards the page, with the reading direction.
+        const QPixmap icon = air().icon(QStringLiteral("chevron-down"),
+                                        air().color(underMouse() ? Color::Ink : Color::Ink2),
+                                        chevron, devicePixelRatioF());
+        painter.save();
+        painter.translate(QRectF(chevronBox).center());
+        painter.rotate(rtl ? 90.0 : -90.0);
+        painter.drawPixmap(QPointF(-chevron / 2.0, -chevron / 2.0), icon);
+        painter.restore();
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, QRectF(rect()), Radius::control);
+        }
+    }
+
+private:
+    std::function<QString()> value;
 };
 
 /** The row that holds a segment: it tells the segment how much room it has. */
@@ -1275,6 +1353,32 @@ void AirSettingsPage::buildThemes(Page& page)
         themes, words(Text::SettingsBlackBackground), nullptr,
         [this] { return settings.getBlackBackground(); },
         [this](bool on) { settings.setBlackBackground(on); });
+    // KHANDAQ (task 16, stage 2b, part 3): Your colours, On while they are the theme; a page of its own.
+    auto* const colours = new ForwardRow(
+        [this] {
+            return settings.getAppearanceTheme() == QLatin1String("custom")
+                       ? AirStrings::text(Text::SettingsYourColoursOn)
+                       : QString();
+        },
+        themes->parentWidget());
+    colours->setObjectName(QStringLiteral("settingsYourColours"));
+    themes->addWidget(colours);
+    wordings.push_back([colours] {
+        colours->setText(AirStrings::text(Text::SettingsYourColours));
+        colours->setAccessibleName(colours->text());
+        colours->updateGeometry();
+    });
+    readers.push_back([this, colours] {
+        colours->setAccessibleDescription(settings.getAppearanceTheme() == QLatin1String("custom")
+                                              ? AirStrings::text(Text::SettingsYourColoursOn)
+                                              : QString());
+        colours->update();
+    });
+    connect(colours, &QAbstractButton::clicked, this, &AirSettingsPage::openColours);
+    coloursPage = new AirColoursPage(settings, stack);
+    stack->addWidget(coloursPage);
+    wordings.push_back([this] { coloursPage->retranslate(); });
+    connect(coloursPage, &AirColoursPage::backRequested, this, &AirSettingsPage::closeColours);
 
     // The bar of a theme previewed, over the bottom of Appearance: Cancel at the start, Apply,
     // the primary button, at the end.
@@ -1303,8 +1407,9 @@ void AirSettingsPage::buildThemes(Page& page)
 
 void AirSettingsPage::pickTheme(AirTokens::Theme theme)
 {
-    // The card of the profile's theme puts it back: Cancel during a preview, nothing otherwise.
-    if (theme == AirStyle::themeOf(settings.getAppearanceBase())) {
+    // The card of the profile's theme puts it back: Cancel during a preview, nothing otherwise. While a person's
+    // colours are the theme no card is, and the card of their base previews the theme without them.
+    if (settings.getAppearanceTheme() == QLatin1String(AirTokens::themeIds[static_cast<int>(theme)])) {
         cancelTheme();
         return;
     }
@@ -1337,7 +1442,12 @@ void AirSettingsPage::showThemeState()
         return;
     }
     const AirStyle& style = AirStyle::instance();
-    themeCards->mark(style.paletteTheme());
+    // While a person's colours are the theme, no card has the ring (design/DESIGN.md, "Your colours").
+    if (style.paletteCustom()) {
+        themeCards->clearMark();
+    } else {
+        themeCards->mark(style.paletteTheme());
+    }
     const bool previewing = style.isPreviewing();
     previewRoom->setFixedHeight(previewBar->sizeHint().height());
     previewRoom->setVisible(previewing);
@@ -1354,6 +1464,32 @@ void AirSettingsPage::placePreviewBar()
     const QRect area = appearanceScroller->rect();
     previewBar->setGeometry(area.left(), area.bottom() + 1 - height, area.width(), height);
     previewBar->raise();
+}
+
+void AirSettingsPage::openColours()
+{
+    // The base is the theme in force, not one previewed.
+    cancelTheme();
+    coloursPage->open();
+    stack->setCurrentWidget(coloursPage);
+    if (isVisible()) {
+        slideIn(coloursPage, true);
+    }
+}
+
+void AirSettingsPage::closeColours()
+{
+    coloursPage->cancel();
+    stack->setCurrentWidget(appearanceScroller);
+    if (isVisible()) {
+        slideIn(appearanceScroller, false);
+    }
+    refresh();
+}
+
+AirColoursPage* AirSettingsPage::yourColours() const
+{
+    return coloursPage;
 }
 
 void AirSettingsPage::askRestoreAppearance()
@@ -2911,6 +3047,10 @@ bool AirSettingsPage::isShown() const
 void AirSettingsPage::showSection(Section section)
 {
     const QWidget* const before = stack->currentWidget();
+    // KHANDAQ (task 16, stage 2b, part 3): leaving Your colours for a section writes nothing.
+    if (coloursPage && before == coloursPage) {
+        coloursPage->cancel();
+    }
     if (section != currentSection()) {
         emit soundPreviewStopped();
         // KHANDAQ (task 16, stage 2b, part 2): leaving Appearance cancels a theme previewed.
@@ -3077,6 +3217,9 @@ void AirSettingsPage::restyle()
     for (const Page& page : pages) {
         page.column->setContentsMargins(Space::s32, top, Space::s32, Space::s48);
     }
+    if (coloursPage) {
+        coloursPage->setMargins(QMargins(Space::s32, top, Space::s32, Space::s48));
+    }
     arrangeNavigation();
     update();
 }
@@ -3147,8 +3290,11 @@ void AirSettingsPage::hideEvent(QHideEvent* event)
     // KHANDAQ (sounds v2, 30.11.2026): leaving the screen stops a preview of a set (rule 9).
     emit soundPreviewStopped();
     // KHANDAQ (task 16, stage 2b, part 2): and a theme previewed goes back: the settings close, the
-    // window is hidden or minimised.
+    // window is hidden or minimised. Your colours lose what was chosen and stay (part 3).
     cancelTheme();
+    if (coloursPage) {
+        coloursPage->cancel();
+    }
     QWidget::hideEvent(event);
 }
 

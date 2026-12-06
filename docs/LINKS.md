@@ -121,12 +121,23 @@ https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3
 |---|---|---|
 | `u` | a person: add to contacts | v1 |
 | `g` | a group: join | v1 |
+| `a` | an appearance: the import preview (task 16, stage 5) | v1 |
 | `m` | a message | reserved |
 | `c` | a call | reserved |
 | `s` | a section of the app (settings, …) | reserved |
 
 Reserved letters parse exactly like unknown ones (`unsupported_kind`); the list only keeps them from
-being given to something else. Paths `/<kind>/<anything>` are reserved for short aliases (§12) and
+being given to something else.
+
+**Version 1 of `a`** (06.12.2026, design/DESIGN.md "Export and import, in detail"): one field, the look in compact
+JSON as unpadded canonical base64url (RFC 4648 §5), at most 1500 bytes decoded; never a name, a key or a picture.
+Example (Sand, dark, black, Khatam, every text setting):
+`https://khandaq.org/a#1.eyJtb2RlIjoiZGFyayIs....B6162A` (417 characters; the whole link is in the vectors). Its
+reference is `tools/appearance/exchange.py` (`link_of`, `read_link`), its vectors
+`tools/appearance/exchange_vectors.json` ("exports", "links"); this document's reference and `link_vectors.json`
+keep `a` out of their kinds and stop at `unsupported_kind`, where `read_link` goes on, so the clients' link vectors
+do not change. A client that knows `a` gives its body to the same reading; the refusals of the look are `damaged`
+(said as `damaged`) and `newer` (said as `update`). Paths `/<kind>/<anything>` are reserved for short aliases (§12) and
 parse as `unsupported_form`.
 
 ## 3. Hosts, schemes and what the operating systems are told
@@ -282,6 +293,7 @@ paste button; the QR scanner. `route(text, state)` (reference) decides:
 | refusal | ready | error screen (§4.1) |
 | ok, `u` | ready | contact card, by the relation below |
 | ok, `g` | ready | group card |
+| ok, `a` | ready | the import preview of Appearance (design/DESIGN.md "Export and import, in detail"); never applied by itself |
 
 A picture may hold several codes. `tools/links/qr_vectors.json` says what one gives: the first code
 that says something, which is a link (`find_link`), or a text of nothing but a whole Tox ID whose

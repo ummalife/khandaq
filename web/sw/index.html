@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Khandaq Messenger: gumzo la faragha kwenye Tox, bila nambari ya simu</title>
+  <meta name="description" content="Programu ya ujumbe ya chanzo huria kwa Android, iPhone, Windows, macOS na Linux. Imesimbwa kwa njia fiche kutoka mwanzo hadi mwisho kupitia mtandao wa Tox. Bila nambari ya simu, akaunti wala seva ya ujumbe.">
+  <link rel="canonical" href="https://khandaq.org/sw/">
+  <!-- KHANDAQ-LANGS-HEAD-BEGIN: written by scripts/build-site-languages.py, do not edit -->
+  <link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/">
+  <link rel="alternate" hreflang="en" href="https://khandaq.org/">
+  <link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/">
+  <link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/">
+  <link rel="alternate" hreflang="id" href="https://khandaq.org/id/">
+  <link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/">
+  <link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/">
+  <link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/">
+  <link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/">
+  <link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/">
+  <link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/">
+  <link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/">
+  <link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/">
+  <link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/">
+  <link rel="alternate" hreflang="az" href="https://khandaq.org/az/">
+  <link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/">
+  <link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/">
+  <link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/">
+  <link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/">
+  <link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/">
+  <link rel="alternate" hreflang="de" href="https://khandaq.org/de/">
+  <link rel="alternate" hreflang="es" href="https://khandaq.org/es/">
+  <link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/">
+  <link rel="alternate" hreflang="it" href="https://khandaq.org/it/">
+  <link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/">
+  <link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/">
+  <link rel="alternate" hreflang="am" href="https://khandaq.org/am/">
+  <link rel="alternate" hreflang="so" href="https://khandaq.org/so/">
+  <link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/">
+  <link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/">
+  <link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
+  <script type="application/json" id="kq-text">{"changelog":{"page":"/sw/changelog.html","level":{"critical":"Muhimu sana","important":"Muhimu","medium":"Wastani","low":"Chini"},"filter":{"critical":"Muhimu sana","important":"Muhimu","medium":"Wastani","low":"Chini","all":"Zote"},"partLevel":{"critical":"muhimu sana","important":"muhimu","medium":"wastani","low":"chini"},"platform":{"desktop":"Kompyuta","web":"Tovuti","network":"Mtandao","infra":"Miundombinu"},"filterGroup":"Onyesha mabadiliko kwa kiwango","commits":"Mabadiliko ya msimbo","nothing":"Hakuna toleo lenye mabadiliko ya kiwango hiki.","failed":"Orodha ya mabadiliko haikuweza kupakiwa kwa sasa.","fallback":"Matoleo kwenye GitHub","count":"Mabadiliko: {total}","countParts":"Mabadiliko: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Matoleo yanayoonyeshwa: {n}.","generated":"Imetolewa kutoka kwenye hazina ya msimbo tarehe {date}."},"stats":{"label":"Takwimu za ziara","before":"Tunahesabu ziara kwenye tovuti hii kwa Yandex Metrica na Google Analytics, lakini ikiwa tu unaruhusu. Hili halihusu programu. Maelezo zaidi yako kwenye ","link":"sera ya faragha","after":".","brief":"Je, unaruhusu Yandex Metrica na Google Analytics kwenye tovuti hii? ","briefLink":"Maelezo","accept":"Kubali","decline":"Kataa","href":"/sw/privacy.html#website"}}</script>
+  <!-- KHANDAQ-LANGS-HEAD-END -->
+  <meta name="robots" content="index, follow">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://khandaq.org/sw/">
+  <meta property="og:title" content="Khandaq Messenger: bila nambari ya simu, bila seva ya ujumbe">
+  <meta property="og:description" content="Jumbe husafiri zikiwa zimesimbwa kwa njia fiche kutoka mwanzo hadi mwisho, moja kwa moja kutoka kifaa chako hadi kifaa cha mtu mwingine, kupitia mtandao wazi wa Tox. Android, iPhone, Windows, macOS, Linux.">
+  <meta property="og:image" content="https://khandaq.org/assets/pwa-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Aikoni ya programu ya Khandaq">
+  <meta property="og:site_name" content="Khandaq Messenger">
+  <meta property="og:locale" content="sw_TZ">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Khandaq Messenger">
+  <meta name="twitter:description" content="Programu ya ujumbe ya chanzo huria kwenye mtandao wa Tox: bila nambari ya simu, bila seva ya ujumbe.">
+  <meta name="twitter:image" content="https://khandaq.org/assets/pwa-512.png">
+
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="/assets/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
+  <link rel="stylesheet" href="/style.css?v=1319a515de">
+  <script src="/assets/site.js?v=2a6c24dd28" defer></script>
+  <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ruka hadi maudhui</a>
+
+  <svg class="visually-hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-double" viewBox="0 0 24 24"><path d="M2.5 12.5L7 17l9.5-9.5"/><path d="M12.6 16.2l.8.8 8.6-9"/></symbol>
+  </svg>
+
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="/sw/">
+        <img src="/assets/app-icon-64.png" srcset="/assets/app-icon-64.png 2x, /assets/app-icon-96.png 3x" width="32" height="32" alt="Khandaq" aria-hidden="true">
+        <span>Khandaq</span>
+      </a>
+      <nav class="nav" aria-label="Menyu kuu">
+        <a class="nav-wide" href="#how">Jinsi inavyofanya kazi</a>
+        <a class="nav-mid" href="#download">Pakua</a>
+        <a class="nav-mid" href="/sw/changelog.html">Mabadiliko</a>
+        <a class="nav-wide" href="#source">Msimbo chanzo</a>
+        <!-- KHANDAQ-LANGS-PICK-BEGIN: written by scripts/build-site-languages.py, do not edit -->
+        <details class="lang-pick" data-lang-pick>
+          <summary class="nav-lang" aria-label="Lugha: Kiswahili"><svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/></svg><span lang="sw" data-lang-current>Kiswahili</span></summary>
+          <div class="lang-panel">
+            <input class="lang-search" type="search" placeholder="Поиск / Search / بحث" aria-label="Tafuta lugha" autocomplete="off" spellcheck="false" data-lang-search hidden>
+            <ul class="lang-grid" data-lang-list>
+              <li><a href="/ru/" hreflang="ru" data-lang="ru" data-names="ru russian русский"><span class="lang-flag" aria-hidden="true">🇷🇺</span><span class="lang-name"><span lang="en">Russian</span> <span class="lang-native">(<bdi lang="ru">Русский</bdi>)</span></span></a></li>
+              <li><a href="/" hreflang="en" data-lang="en" data-names="en english"><span class="lang-flag" aria-hidden="true">🇬🇧</span><span class="lang-name"><span lang="en">English</span></span></a></li>
+              <li><a href="/ar/" hreflang="ar" data-lang="ar" data-names="ar arabic العربية"><span class="lang-flag" aria-hidden="true">🇸🇦</span><span class="lang-name"><span lang="en">Arabic</span> <span class="lang-native">(<bdi lang="ar">العربية</bdi>)</span></span></a></li>
+              <li><a href="/tr/" hreflang="tr" data-lang="tr" data-names="tr turkish türkçe"><span class="lang-flag" aria-hidden="true">🇹🇷</span><span class="lang-name"><span lang="en">Turkish</span> <span class="lang-native">(<bdi lang="tr">Türkçe</bdi>)</span></span></a></li>
+              <li><a href="/id/" hreflang="id" data-lang="id" data-names="bahasa indonesia id indonesian"><span class="lang-flag" aria-hidden="true">🇮🇩</span><span class="lang-name"><span lang="en">Indonesian</span> <span class="lang-native">(<bdi lang="id">Bahasa Indonesia</bdi>)</span></span></a></li>
+              <li><a href="/ms/" hreflang="ms" data-lang="ms" data-names="bahasa melayu malay ms"><span class="lang-flag" aria-hidden="true">🇲🇾</span><span class="lang-name"><span lang="en">Malay</span> <span class="lang-native">(<bdi lang="ms">Bahasa Melayu</bdi>)</span></span></a></li>
+              <li><a href="/ur/" hreflang="ur" data-lang="ur" data-names="ur urdu اردو"><span class="lang-flag" aria-hidden="true">🇵🇰</span><span class="lang-name"><span lang="en">Urdu</span> <span class="lang-native">(<bdi lang="ur">اردو</bdi>)</span></span></a></li>
+              <li><a href="/fa/" hreflang="fa" data-lang="fa" data-names="fa persian فارسی"><span class="lang-flag" aria-hidden="true">🇮🇷</span><span class="lang-name"><span lang="en">Persian</span> <span class="lang-native">(<bdi lang="fa">فارسی</bdi>)</span></span></a></li>
+              <li><a href="/hi/" hreflang="hi" data-lang="hi" data-names="hi hindi हिन्दी"><span class="lang-flag" aria-hidden="true">🇮🇳</span><span class="lang-name"><span lang="en">Hindi</span> <span class="lang-native">(<bdi lang="hi">हिन्दी</bdi>)</span></span></a></li>
+              <li><a href="/bn/" hreflang="bn" data-lang="bn" data-names="bengali bn বাংলা"><span class="lang-flag" aria-hidden="true">🇧🇩</span><span class="lang-name"><span lang="en">Bengali</span> <span class="lang-native">(<bdi lang="bn">বাংলা</bdi>)</span></span></a></li>
+              <li><a href="/uz/" hreflang="uz" data-lang="uz" data-names="oʻzbekcha uz uzbek"><span class="lang-flag" aria-hidden="true">🇺🇿</span><span class="lang-name"><span lang="en">Uzbek</span> <span class="lang-native">(<bdi lang="uz">Oʻzbekcha</bdi>)</span></span></a></li>
+              <li><a href="/kk/" hreflang="kk" data-lang="kk" data-names="kazakh kk қазақша"><span class="lang-flag" aria-hidden="true">🇰🇿</span><span class="lang-name"><span lang="en">Kazakh</span> <span class="lang-native">(<bdi lang="kk">Қазақша</bdi>)</span></span></a></li>
+              <li><a href="/ky/" hreflang="ky" data-lang="ky" data-names="ky kyrgyz кыргызча"><span class="lang-flag" aria-hidden="true">🇰🇬</span><span class="lang-name"><span lang="en">Kyrgyz</span> <span class="lang-native">(<bdi lang="ky">Кыргызча</bdi>)</span></span></a></li>
+              <li><a href="/tg/" hreflang="tg" data-lang="tg" data-names="tajik tg тоҷикӣ"><span class="lang-flag" aria-hidden="true">🇹🇯</span><span class="lang-name"><span lang="en">Tajik</span> <span class="lang-native">(<bdi lang="tg">Тоҷикӣ</bdi>)</span></span></a></li>
+              <li><a href="/az/" hreflang="az" data-lang="az" data-names="az azerbaijani azərbaycanca"><span class="lang-flag" aria-hidden="true">🇦🇿</span><span class="lang-name"><span lang="en">Azerbaijani</span> <span class="lang-native">(<bdi lang="az">Azərbaycanca</bdi>)</span></span></a></li>
+              <li><a href="/tk/" hreflang="tk" data-lang="tk" data-names="tk turkmen türkmençe"><span class="lang-flag" aria-hidden="true">🇹🇲</span><span class="lang-name"><span lang="en">Turkmen</span> <span class="lang-native">(<bdi lang="tk">Türkmençe</bdi>)</span></span></a></li>
+              <li><a href="/uk/" hreflang="uk" data-lang="uk" data-names="uk ukrainian українська"><span class="lang-flag" aria-hidden="true">🇺🇦</span><span class="lang-name"><span lang="en">Ukrainian</span> <span class="lang-native">(<bdi lang="uk">Українська</bdi>)</span></span></a></li>
+              <li><a href="/bs/" hreflang="bs" data-lang="bs" data-names="bosanski bosnian bs"><span class="lang-flag" aria-hidden="true">🇧🇦</span><span class="lang-name"><span lang="en">Bosnian</span> <span class="lang-native">(<bdi lang="bs">Bosanski</bdi>)</span></span></a></li>
+              <li><a href="/sq/" hreflang="sq" data-lang="sq" data-names="albanian shqip sq"><span class="lang-flag" aria-hidden="true">🇦🇱</span><span class="lang-name"><span lang="en">Albanian</span> <span class="lang-native">(<bdi lang="sq">Shqip</bdi>)</span></span></a></li>
+              <li><a href="/fr/" hreflang="fr" data-lang="fr" data-names="fr français french"><span class="lang-flag" aria-hidden="true">🇫🇷</span><span class="lang-name"><span lang="en">French</span> <span class="lang-native">(<bdi lang="fr">Français</bdi>)</span></span></a></li>
+              <li><a href="/de/" hreflang="de" data-lang="de" data-names="de deutsch german"><span class="lang-flag" aria-hidden="true">🇩🇪</span><span class="lang-name"><span lang="en">German</span> <span class="lang-native">(<bdi lang="de">Deutsch</bdi>)</span></span></a></li>
+              <li><a href="/es/" hreflang="es" data-lang="es" data-names="es español spanish"><span class="lang-flag" aria-hidden="true">🇪🇸</span><span class="lang-name"><span lang="en">Spanish</span> <span class="lang-native">(<bdi lang="es">Español</bdi>)</span></span></a></li>
+              <li><a href="/pt/" hreflang="pt" data-lang="pt" data-names="portuguese português pt"><span class="lang-flag" aria-hidden="true">🇧🇷</span><span class="lang-name"><span lang="en">Portuguese</span> <span class="lang-native">(<bdi lang="pt">Português</bdi>)</span></span></a></li>
+              <li><a href="/it/" hreflang="it" data-lang="it" data-names="it italian italiano"><span class="lang-flag" aria-hidden="true">🇮🇹</span><span class="lang-name"><span lang="en">Italian</span> <span class="lang-native">(<bdi lang="it">Italiano</bdi>)</span></span></a></li>
+              <li><a href="/nl/" hreflang="nl" data-lang="nl" data-names="dutch nederlands nl"><span class="lang-flag" aria-hidden="true">🇳🇱</span><span class="lang-name"><span lang="en">Dutch</span> <span class="lang-native">(<bdi lang="nl">Nederlands</bdi>)</span></span></a></li>
+              <li><a href="/sw/" hreflang="sw" data-lang="sw" data-names="kiswahili sw swahili" aria-current="true"><span class="lang-flag" aria-hidden="true">🇹🇿</span><span class="lang-name"><span lang="en">Swahili</span> <span class="lang-native">(<bdi lang="sw">Kiswahili</bdi>)</span></span></a></li>
+              <li><a href="/am/" hreflang="am" data-lang="am" data-names="am amharic አማርኛ"><span class="lang-flag" aria-hidden="true">🇪🇹</span><span class="lang-name"><span lang="en">Amharic</span> <span class="lang-native">(<bdi lang="am">አማርኛ</bdi>)</span></span></a></li>
+              <li><a href="/so/" hreflang="so" data-lang="so" data-names="so somali soomaali"><span class="lang-flag" aria-hidden="true">🇸🇴</span><span class="lang-name"><span lang="en">Somali</span> <span class="lang-native">(<bdi lang="so">Soomaali</bdi>)</span></span></a></li>
+              <li><a href="/ha/" hreflang="ha" data-lang="ha" data-names="ha hausa"><span class="lang-flag" aria-hidden="true">🇳🇬</span><span class="lang-name"><span lang="en">Hausa</span></span></a></li>
+              <li><a href="/ps/" hreflang="ps" data-lang="ps" data-names="pashto ps پښتو"><span class="lang-flag" aria-hidden="true">🇦🇫</span><span class="lang-name"><span lang="en">Pashto</span> <span class="lang-native">(<bdi lang="ps">پښتو</bdi>)</span></span></a></li>
+              <li><a href="/zh/" hreflang="zh-Hans" data-lang="zh" data-names="chinese zh 简体中文"><span class="lang-flag" aria-hidden="true">🇨🇳</span><span class="lang-name"><span lang="en">Chinese</span> <span class="lang-native">(<bdi lang="zh-Hans">简体中文</bdi>)</span></span></a></li>
+              <li><a href="/ja/" hreflang="ja" data-lang="ja" data-names="ja japanese 日本語"><span class="lang-flag" aria-hidden="true">🇯🇵</span><span class="lang-name"><span lang="en">Japanese</span> <span class="lang-native">(<bdi lang="ja">日本語</bdi>)</span></span></a></li>
+            </ul>
+            <p class="lang-none small" data-lang-none hidden>Hakuna lugha yenye jina hilo.</p>
+          </div>
+        </details>
+        <!-- KHANDAQ-LANGS-PICK-END -->
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-text">
+          <h1 class="hero-title" id="hero-title">Programu ya ujumbe isiyo na nambari ya simu wala seva</h1>
+          <p class="hero-lead">Hakuna seva ya Khandaq kati yenu: ujumbe husafiri ukiwa umesimbwa kwa njia fiche kutoka mwanzo hadi mwisho, moja kwa moja kutoka kifaa chako hadi kifaa cha mtu mwingine, kupitia mtandao wazi wa Tox. Ikiwa yuko nje ya mtandao, ujumbe husubiri kwenye kifaa chako na huondoka wenyewe anapoingia mtandaoni.</p>
+          <div class="hero-actions">
+            <a class="btn btn-ink" href="#download" data-hero-cta>Pakua Khandaq</a>
+            <a class="btn-quiet" href="#how">Jinsi inavyofanya kazi</a>
+          </div>
+          <p class="hero-facts" data-hero-facts>Bure na ya chanzo huria, kwa Android, iPhone, Windows, macOS na Linux.</p>
+        </div>
+
+        <figure class="air" data-air>
+          <div class="air-window" aria-hidden="true">
+            <div class="air-list">
+              <div class="air-swap is-cover" data-swap="reached">
+                <div class="is-before">
+                  <p class="kq-sec-head" data-k="live">Mtandaoni sasa <b>2</b></p>
+                  <div class="kq-row" data-k="yusuf"><span class="kq-tile tone-1">YK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Yusuf Karimov</span><span class="kq-reach is-live">mtandaoni</span></span><span class="kq-row-last">Na jiko pia, kama lako liko kwa fundi</span></span></div>
+                  <div class="kq-row" data-k="omar"><span class="kq-tile tone-2">OK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Omar Khasanov</span><span class="kq-reach is-live">mtandaoni, kupitia kituo</span></span><span class="kq-row-last">Ujumbe wa sauti, 0:42</span></span></div>
+                  <p class="kq-sec-head" data-k="away">Nje ya mtandao <b>2</b></p>
+                  <div class="kq-row is-current" data-k="amina"><span class="kq-tile tone-3">AS</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Amina Safina</span><span class="kq-reach">dak. 25 zilizopita</span></span><span class="kq-row-last is-wait">2 njiani</span></span></div>
+                  <div class="kq-row" data-k="khadija"><span class="kq-tile tone-4">KY</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Khadija Yunusova</span><span class="kq-reach">siku 3 zilizopita</span></span><span class="kq-row-last">bado hakuna ujumbe</span></span></div>
+                </div>
+                <div class="is-after">
+                  <p class="kq-sec-head" data-k="live">Mtandaoni sasa <b>3</b></p>
+                  <div class="kq-row" data-k="yusuf"><span class="kq-tile tone-1">YK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Yusuf Karimov</span><span class="kq-reach is-live">mtandaoni</span></span><span class="kq-row-last">Na jiko pia, kama lako liko kwa fundi</span></span></div>
+                  <div class="kq-row" data-k="omar"><span class="kq-tile tone-2">OK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Omar Khasanov</span><span class="kq-reach is-live">mtandaoni, kupitia kituo</span></span><span class="kq-row-last">Ujumbe wa sauti, 0:42</span></span></div>
+                  <div class="kq-row is-current" data-k="amina"><span class="kq-tile tone-3">AS</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Amina Safina</span><span class="kq-reach is-live">mtandaoni</span></span><span class="kq-row-last">Na unikumbushe tubebe maji kiasi gani</span></span></div>
+                  <p class="kq-sec-head" data-k="away">Nje ya mtandao <b>1</b></p>
+                  <div class="kq-row" data-k="khadija"><span class="kq-tile tone-4">KY</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Khadija Yunusova</span><span class="kq-reach">siku 3 zilizopita</span></span><span class="kq-row-last">bado hakuna ujumbe</span></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="air-chat">
+              <div class="air-chat-head">
+                <span class="kq-tile tone-3">AS</span>
+                <span class="air-chat-who">
+                  <b>Amina Safina</b>
+                  <span class="air-swap" data-swap="reached">
+                    <span class="kq-hint is-before"><svg class="kq-lm" viewBox="0 0 30 10"><circle cx="4" cy="5" r="3"/><path class="gap" d="M10 5h10"/><circle class="far" cx="26" cy="5" r="3"/></svg>nje ya mtandao kwa dakika 25</span>
+                    <span class="kq-hint is-after"><svg class="kq-lm is-live" viewBox="0 0 30 10"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>mtandaoni, moja kwa moja</span>
+                  </span>
+                </span>
+              </div>
+
+              <div class="air-chat-body">
+                <div class="air-swap is-cover" data-swap="delivered">
+                  <div class="is-before">
+                    <div class="kq-log">
+                      <p class="kq-day" data-k="day1">Jana</p>
+                      <div class="kq-entry" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">Amina</span><span class="kq-entry-text">Nitatuma orodha ya vitu vya kubeba leo jioni</span></span><span></span></div>
+                      <div class="kq-entry" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">Wewe</span><span class="kq-entry-text">Sawa, asante!</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                    </div>
+                    <div class="kq-queue">
+                      <span class="kq-queue-ground"></span>
+                      <div class="kq-queue-head"><b>Njiani: ujumbe 2</b><span>Jumbe zinamsubiri Amina. Simu yake itapata ishara ya kuamsha isiyo na maandishi yako, na itazichukua yenyewe.</span></div>
+                      <div class="kq-entry" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">Amina, orodha bado ipo? Nataka kupita dukani baada ya kazi</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">Na unikumbushe tubebe maji kiasi gani</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                    </div>
+                  </div>
+                  <div class="is-after">
+                    <div class="kq-log">
+                      <p class="kq-day" data-k="day1">Jana</p>
+                      <div class="kq-entry" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">Amina</span><span class="kq-entry-text">Nitatuma orodha ya vitu vya kubeba leo jioni</span></span><span></span></div>
+                      <div class="kq-entry" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">Wewe</span><span class="kq-entry-text">Sawa, asante!</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <p class="kq-day">Leo</p>
+                      <div class="kq-entry" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">Amina, orodha bado ipo? Nataka kupita dukani baada ya kazi</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">Na unikumbushe tubebe maji kiasi gani</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="air-composer">
+                <div class="air-compose"><span>Ujumbe</span><span class="air-send">Tuma</span></div>
+                <div class="air-swap" data-swap="reached">
+                  <span class="kq-hint is-before"><span class="kq-dot is-wait"></span>Ujumbe utasubiri njiani: Amina yuko nje ya mtandao. Utaondoka wenyewe muunganisho ukipatikana</span>
+                  <span class="kq-hint is-after"><span class="kq-dot is-live"></span>Ujumbe unaondoka mara moja: Amina yuko mtandaoni</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Mfano wa gumzo, uliochorwa kwa vipengele halisi vya programu; watu waliomo ni wa kubuni. Wakati Amina yuko nje ya mtandao, jumbe mbili zinasubiri kwenye sehemu ya Njiani kwenye kifaa chako. Anapoingia mtandaoni, zinaondoka zenyewe, moja baada ya nyingine, na kupata alama ya kuwasilishwa.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band band-surface" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="band-head" id="features">
+          <h2 class="title" id="how-title">Jinsi inavyofanya kazi bila seva</h2>
+          <p class="lead">Pale ambapo programu nyingine za ujumbe zina nambari ya simu na seva, Khandaq ina ID na njia kati ya vifaa viwili.</p>
+        </div>
+
+        <div class="chapters">
+          <article class="chapter" aria-labelledby="ch-id">
+            <div class="chapter-text">
+              <h3 id="ch-id">ID badala ya nambari ya simu</h3>
+              <p>Hakuna anayekuomba nambari yako, barua pepe wala jina. Unapoifungua kwa mara ya kwanza, programu huunda jozi ya funguo kwenye kifaa chako; nusu ya umma ndiyo sehemu ya kwanza ya ID yako, na nusu ya siri haitoki kamwe kwenye kifaa. Unawapa ID yako watu unaotaka wawasiliane nawe, kama maandishi au kama msimbo wa QR.</p>
+              <figure class="id">
+                <dl class="id-parts">
+                  <div class="id-part">
+                    <dt><span>F610</span> <span>617C</span> <span>CC60</span> <span>B3AA</span> <span>6703</span> <span>9463</span> <span>B622</span> <span>30D6</span> <span>717F</span> <span>C3A1</span> <span>3586</span> <span>2473</span> <span>5A49</span> <span>5F21</span> <span>C365</span> <span>CD47</span></dt>
+                    <dd><b>Ufunguo</b>, herufi 64. Watu huulinganisha ili kuhakikisha kuwa ni wewe kweli.</dd>
+                  </div>
+                  <div class="id-part">
+                    <dt><span>B209</span> <span>C87B</span></dt>
+                    <dd><b>Kizuia taka</b>, herufi 8. Ukizibadilisha, ID yako ya zamani huacha kupokea maombi mapya.</dd>
+                  </div>
+                  <div class="id-part">
+                    <dt><span>4F21</span></dt>
+                    <dd><b>Jumla ya ukaguzi</b>, herufi 4. Huonyesha kosa la kuandika.</dd>
+                  </div>
+                </dl>
+                <div class="id-ruler" aria-hidden="true" data-ruler><i></i><i></i><i></i></div>
+                <figcaption class="id-note">Mfano wa ID. Herufi zake nne za mwisho kweli ni jumla yake ya ukaguzi, iliyokokotolewa kutoka herufi 72 za kwanza.</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>Sakinisha Khandaq na uunde wasifu. Nenosiri si lazima: bila nenosiri, wasifu hufunguka tu kwenye kifaa hiki. Ukiweka nenosiri, liandike: hakuna anayeweza kuliweka upya, hata sisi.</li>
+                <li>Tuma ID yako kwa mtu unayemwamini, au mwache achanganue msimbo wako wa QR.</li>
+                <li>Yeye huibandika kwenye mstari ulio juu na kutuma ombi. Ukikubali, mnakuwa waasiliani.</li>
+              </ol>
+            </div>
+            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Utafutaji kwenye iPhone: hakuna kinacholingana na zzqx, maelezo kwamba ID kamili ina herufi 76, na kitufe kinachoonyesha gumzo zote tena.">
+                </picture>
+                <figcaption>Mstari mmoja ulio juu hutafuta kwenye gumzo zako na pia hupokea ID. Kusipokuwa na kinacholingana, hukukumbusha kwamba ID kamili ina herufi 76.</figcaption>
+              </figure>
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Orodha ya gumzo kwenye iPhone ikiwa na kichujio cha Vipendwa kimewashwa: Amina na Klabu ya Matembezi wako mtandaoni sasa, na Ujumbe Uliohifadhiwa uko chini, kwa ajili yako tu.">
+                </picture>
+                <figcaption>Vichujio juu ya orodha: Maombi, Njiani, Vipendwa. Chini, kwenye Kwa ajili yako tu, kuna Ujumbe Uliohifadhiwa.</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="chapter is-flipped" aria-labelledby="ch-path">
+            <div class="chapter-text">
+              <h3 id="ch-path">Njia badala ya seva</h3>
+              <p>Hakuna seva ya Khandaq inayopokea au kuhifadhi jumbe zako. Vifaa hutafutana kupitia mtandao wa umma wa Tox, unaoendeshwa na watu wa kujitolea, kisha huwasiliana moja kwa moja. Programu huonyesha ujumbe una njia ipi kati ya tatu kwa sasa.</p>
+              <ul class="paths">
+                <li class="path is-live">
+                  <svg class="kq-lm is-live" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>
+                  <b>Moja kwa moja</b>
+                  <p>Kifaa chako na kifaa chake, bila chochote katikati.</p>
+                </li>
+                <li class="path is-live">
+                  <svg class="kq-lm is-relay" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h5M18 5h5"/><rect x="12.5" y="2.5" width="5" height="5" rx="1"/><circle cx="26" cy="5" r="3"/></svg>
+                  <b>Kupitia kituo cha kupitisha</b>
+                  <p>Muunganisho wa moja kwa moja usipowezekana, kituo cha mtu wa kujitolea hupitisha data iliyosimbwa. Kinaweza kuona kwamba vifaa viwili vinawasiliana, lakini si kile kinachosemwa.</p>
+                </li>
+                <li class="path is-off">
+                  <svg class="kq-lm" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path class="gap" d="M10 5h10"/><circle class="far" cx="26" cy="5" r="3"/></svg>
+                  <b>Nje ya mtandao</b>
+                  <p>Bado hakuna njia. Jumbe zinasubiri njiani kwenye kifaa chako na huondoka zenyewe mtu huyo anapoingia mtandaoni.</p>
+                </li>
+              </ul>
+              <p>Ili kufikia simu iliyolala, Khandaq huendesha huduma moja ndogo, huduma ya kuamsha iliyoko push.khandaq.org. Hutuma ishara isiyo na maandishi ya ujumbe; simu huamka na kuchukua ujumbe kutoka kwa mtumaji. <a href="/sw/privacy.html#push">Sera ya faragha</a> inaorodhesha hasa kile ambacho huduma hii huona.</p>
+            </div>
+            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Sehemu ya juu ya orodha ya gumzo kwenye iPhone: muunganisho wako mwenyewe unaonyesha mtandaoni, kupitia kituo cha kupitisha, na kichujio cha Njiani kinaonyesha jumbe nne zinazomsubiri Yusuf, aliye nje ya mtandao.">
+                </picture>
+                <figcaption>Muunganisho wako mwenyewe, juu kabisa: mtandaoni, kupitia kituo cha kupitisha. Yusuf yuko nje ya mtandao, kwa hiyo jumbe nne zinasubiri njiani.</figcaption>
+              </figure>
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Orodha ileile ya gumzo katika mandhari meusi: kichujio cha Njiani, zote zikiwa zimewasilishwa.">
+                </picture>
+                <figcaption>Njiani, mandhari meusi: zote zimewasilishwa.</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="chapter" aria-labelledby="ch-device">
+            <div class="chapter-text">
+              <h3 id="ch-device">Wasifu wako uko kwenye kifaa chako</h3>
+              <p>Wasifu wako, waasiliani, historia na faili ulizopokea huhifadhiwa kwenye hifadhidata iliyo kwenye kifaa chako, na unaweza kuifunga kwa nenosiri. Hakuna nakala mahali pengine popote.</p>
+              <p>Hili lina pande mbili. Nenosiri lililosahaulika haliwezi kuwekwa upya na mtu yeyote. Na kuhamia simu mpya kunamaanisha kuhamisha wasifu kama faili na kuuleta kwenye simu hiyo: ID na waasiliani huhamia pamoja nao, historia ya gumzo hubaki nyuma. Wasifu mmoja hufanya kazi kwenye kifaa kimoja kwa wakati mmoja.</p>
+            </div>
+            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Uhamishaji wa wasifu katika mipangilio ya iPhone: kuhamisha na kuleta wasifu, na maelezo kwamba faili ina ID yako na waasiliani huku historia ya gumzo ikibaki kwenye kifaa.">
+                </picture>
+                <figcaption>Uhamishaji wa wasifu katika Mipangilio: kuhamisha na kuleta.</figcaption>
+              </figure>
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Mwonekano katika mipangilio ya iPhone, kwenye mandhari meusi: mandhari hufuata mfumo au huwekwa kuwa meupe au meusi, kisha lugha na jumbe za mfumo za vikundi.">
+                </picture>
+                <figcaption>Mandhari meusi hufuata mfumo au chaguo lako.</figcaption>
+              </figure>
+            </div>
+          </article>
+        </div>
+        <p class="shots-note">Skrini zote sita ni za programu ya iPhone; watu waliomo ni wa kubuni.</p>
+      </div>
+    </section>
+
+    <section class="band" id="download" aria-labelledby="download-title">
+      <div class="wrap dl">
+        <div class="band-head" id="start">
+          <h2 class="title" id="download-title">Pakua Khandaq</h2>
+          <p class="lead">Bure kwenye kila jukwaa. Kwenye simu, isakinishe kutoka Google Play au TestFlight; kwenye kompyuta, ipakue kutoka GitHub, pamoja na sahihi unayoweza kuikagua.</p>
+          <p class="small">Kila faili ya kompyuta inapatikana pia kwenye <a href="/sw/downloads/">nakala iliyo khandaq.org</a>.</p>
+        </div>
+        <div>
+          <ul class="dl-list" data-dl-list>
+            <li class="dl-row" id="dl-android" data-platform="android" data-cta="Sakinisha kutoka Google Play" data-note="Android 8 au mpya zaidi, kutoka Google Play. Majukwaa mengine yako hapa chini.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Kifaa chako</p>
+                <h3>Android</h3>
+                <p>Kutoka Google Play, ambayo pia huisasisha. Android 8+. Kifurushi <code>com.khandaq.messenger</code>.</p>
+                <span class="meta">v0.2.100, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Fungua Google Play</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Sakinisha kupitia TestFlight" data-note="Toleo la majaribio la umma kwenye TestFlight: sakinisha TestFlight kwanza, kisha fungua mwaliko.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Kifaa chako</p>
+                <h3>iPhone na iPad</h3>
+                <p>Toleo la majaribio la umma kupitia Apple TestFlight. Sakinisha TestFlight kutoka App Store, kisha fungua mwaliko kwenye simu yako. iOS 15 au mpya zaidi.</p>
+                <span class="meta">1.4.34, muundo 143033 wa TestFlight, MPL-2.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="https://testflight.apple.com/join/4ppS8ZN5" data-primary>Fungua TestFlight</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Pakua kwa Windows" data-note="Windows 10 na 11, x64. Kisakinishi bado hakijatiwa sahihi ya Authenticode: kagua sahihi yake kama inavyoonyeshwa hapa chini.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Kifaa chako</p>
+                <h3>Windows</h3>
+                <p>Windows 10 na 11, x64. Kisakinishi huweka Khandaq kwenye menyu ya Anza, na Mipangilio &gt; Programu huiondoa. Zip ya kubebeka haisakinishi chochote: ifungue na uendeshe <code>Khandaq.exe</code>.</p>
+                <span class="meta">Toleo v0.2.100 kwenye GitHub, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="/downloads/khandaq-windows-installer.exe" data-asset="khandaq-windows-installer.exe" data-primary>Pakua kisakinishi (.exe)</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-windows-x86_64.zip" data-asset="khandaq-windows-x86_64.zip">.zip ya kubebeka</a>
+                <a class="btn-quiet" href="/sw/downloads/">Nakala kwenye khandaq.org</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-macos" data-platform="macos" data-cta="Pakua kwa macOS" data-note="Kwa Mac zenye Apple Silicon na macOS 11 au mpya zaidi. Bado haijathibitishwa na Apple (notarization): kuifungua mara ya kwanza kunahitaji hatua moja zaidi.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Kifaa chako</p>
+                <h3>macOS</h3>
+                <p><code>khandaq.app</code> ndani ya faili ya zip, kwa Mac zenye Apple Silicon na macOS 11 au mpya zaidi. Imejaribiwa kwenye macOS 26.</p>
+                <span class="meta">Toleo v0.2.100 kwenye GitHub, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="/downloads/khandaq-macos.zip" data-asset="khandaq-macos.zip" data-primary>Pakua .zip</a>
+                <a class="btn-quiet" href="/downloads/khandaq-macos.zip">Nakala kwenye khandaq.org</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-linux" data-platform="linux" data-cta="Pakua kwa Linux" data-cta-href="#dl-linux" data-note="Kifurushi cha .deb kwa Debian 13 na Ubuntu 24.04 au mpya zaidi, faili iliyobanwa ya kubebeka kwa mifumo mingine ya Linux.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Kifaa chako</p>
+                <h3>Linux</h3>
+                <p>Debian 13 na Ubuntu 24.04 au mpya zaidi: kifurushi cha <code>.deb</code>. Mifumo mingine ya Linux yenye glibc 2.38 au mpya zaidi: faili iliyobanwa ya kubebeka yenye maktaba zake yenyewe. amd64.</p>
+                <span class="meta">Toleo v0.2.100 kwenye GitHub, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="/downloads/khandaq-messenger_amd64.deb" data-asset="khandaq-messenger_amd64.deb" data-primary>Pakua .deb</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-linux-x86_64-portable.tar.gz" data-asset="khandaq-linux-x86_64-portable.tar.gz">.tar.gz ya kubebeka</a>
+                <a class="btn-quiet" href="/sw/downloads/">Nakala kwenye khandaq.org</a>
+              </div>
+            </li>
+          </ul>
+
+          <div class="verify" id="verify">
+            <h3 id="sha-github">Kagua faili uliyopakua kabla ya kuiendesha</h3>
+            <p>Kila faili ya kompyuta imetiwa sahihi kwa ufunguo uliochapishwa kwenye hazina ya msimbo chanzo, mahali tofauti na tovuti hii. Jumla ya ukaguzi pekee haiwezi kusaidia hapa: yeyote ambaye angeweza kubadilisha faili ya kupakua angeweza pia kubadilisha jumla ya ukaguzi iliyo kando yake. Sahihi iliyowekwa kwa ufunguo ambao seva hii haina inaweza kusaidia.</p>
+            <ol>
+              <li>Pata orodha ya watia sahihi kutoka kwenye hazina, si kutoka kwenye ukurasa huu:
+                <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
+              <li>Pakua faili na <code>.sig</code> yake, kisha uzikague:
+                <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
+              <li><code>Good "khandaq-release" signature</code> inamaanisha kwamba faili ndiyo ile tuliyoiunda. Jibu lingine lolote linamaanisha: usiiendeshe, na tafadhali utujulishe.</li>
+            </ol>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> tayari iko kwenye macOS na Linux, na huja pamoja na Git for Windows. <code>SHA256SUMS.txt</code> bado inachapishwa, <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">kwenye GitHub</a> na <a href="/downloads/SHA256SUMS.txt">kwenye tovuti hii</a>, kama ukaguzi wa ukamilifu wa faili badala ya msingi wa uaminifu: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+          </div>
+
+          <div class="notes">
+            <h3>Maelezo ya usakinishaji</h3>
+            <details class="qa">
+              <summary>Android: Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Fungua <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq kwenye Google Play</a>.</li>
+                  <li>Gusa Sakinisha. Masasisho huja kupitia Google Play.</li>
+                  <li>Unatoka kwenye toleo la zamani ulilosakinisha nje ya Google Play au toleo la utatuzi (debug)? Hamisha wasifu wako, ondoa programu ya zamani, sakinisha kutoka Google Play kisha uulete wasifu. Ufunguo wa kutia sahihi ni tofauti, kwa hiyo programu mpya haiwezi kusasisha ile ya zamani pale ilipo.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Windows: kisakinishi, zip ya kubebeka na onyo la mchapishaji asiyejulikana</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Pakua kisakinishi na sahihi yake, <code>khandaq-windows-installer.exe.sig</code>, kisha ukikague kama inavyoonyeshwa hapo juu, ndani ya Git Bash: <code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-windows-installer.exe.sig &lt; khandaq-windows-installer.exe</code>. Kisha kiendeshe. Kinaomba haki za msimamizi, husakinisha Khandaq ndani ya Program Files na kuiongeza kwenye menyu ya Anza; ukurasa wake wa mwisho una kisanduku cha kuweka njia ya mkato kwenye eneo-kazi. Ili kuondoa Khandaq, tumia Mipangilio &gt; Programu.</li>
+                  <li>Huna haki za msimamizi, au hupendi kusakinisha chochote? Chukua zip ya kubebeka: kagua sahihi yake kwa njia ileile, ifungue na uendeshe <code>Khandaq.exe</code>. Inafungua wasifu uleule wa programu iliyosakinishwa, isipokuwa kama uliwasha <strong>Weka wasifu kando ya programu</strong> katika mipangilio yake.</li>
+                  <li>Windows itaonya kwamba mchapishaji hajulikani: toleo la kompyuta <strong>bado halijatiwa sahihi ya Authenticode</strong>, na hatutajifanya kwamba hilo ni sawa. Kukagua sahihi ndiko kunakokuambia kwamba faili ni halisi; onyo la Windows linasema jambo la kweli, yaani kwamba Windows haiwezi kukukagulia hilo.</li>
+                  <li>Hatukuombi uongeze vighairi kwenye kingavirusi. Ikiwa kingavirusi chako kinapinga faili ambayo sahihi yake imethibitishwa, tafadhali utujulishe: hiyo ni kengele ya uongo inayostahili kufuatiliwa, si kitu cha kuzima.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>macOS: programu ambayo haijathibitishwa na Apple (notarization)</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Kagua sahihi kama inavyoonyeshwa hapo juu, kisha fungua zip na uhamishe <code>khandaq.app</code> kwenye Applications.</li>
+                  <li>Toleo hili <strong>bado halijathibitishwa na Apple (notarization)</strong>, kwa hiyo Gatekeeper haitalifungua unapolibofya mara mbili kwa mara ya kwanza. Kwenye macOS 15 na mpya zaidi, jaribu kulifungua mara moja, kisha nenda kwenye <strong>System Settings &gt; Privacy &amp; Security</strong> (Mipangilio ya Mfumo &gt; Faragha na Usalama), bofya <strong>Open Anyway</strong> (Fungua Hata Hivyo) na uthibitishe. Kwenye macOS 14 na za zamani zaidi, bofya programu kwa kitufe cha kulia, chagua <strong>Open</strong> (Fungua) na uthibitishe. Hizi ndizo njia ambazo Apple imeziandika rasmi za kuendesha programu ambayo Gatekeeper haiwezi kuithibitisha, na zinaacha sehemu nyingine ya Gatekeeper ikiendelea kufanya kazi.</li>
+                  <li>Matoleo ya awali ya ukurasa huu yalipendekeza <code>xattr -cr</code>. Haipendekezwi tena: huondoa alama ya karantini kwenye kila kitu kilichomo ndani ya kifurushi cha programu na huzima ukaguzi uleule ambao ungeuhitaji siku ambayo faili uliyopakua si halisi.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Debian na Ubuntu: kifurushi cha .deb</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Pakua <code>khandaq-messenger_amd64.deb</code> na ukague sahihi yake.</li>
+                  <li><code>sudo apt install ./khandaq-messenger_amd64.deb</code></li>
+                  <li>Zindua <strong>Khandaq</strong> kutoka kwenye menyu ya programu au endesha <code>khandaq</code>.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Linux nyingine: faili iliyobanwa ya kubebeka</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>tar -xzf khandaq-linux-x86_64-portable.tar.gz</code></li>
+                  <li>Weka <code>khandaq</code>, <code>khandaq.bin</code>, <code>lib/</code> na <code>plugins/</code> pamoja; <code>INSTALL.txt</code> iliyo ndani ya faili iliyobanwa inaeleza kwa nini.</li>
+                  <li>Inapendekezwa: sakinisha ndani ya <code>~/.local/share/khandaq/</code> na uunde kiungo <code>~/.local/bin/khandaq</code> kinachoelekeza huko.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>iPhone na iPad: TestFlight</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Sakinisha <strong>TestFlight</strong> kutoka App Store.</li>
+                  <li>Fungua <a href="https://testflight.apple.com/join/4ppS8ZN5">kiungo cha umma cha TestFlight</a> kwenye iPhone au iPad yako.</li>
+                  <li>Kubali mwaliko na usakinishe Khandaq. Masasisho huja kupitia TestFlight.</li>
+                </ol>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-surface" id="changes" aria-labelledby="changes-title">
+      <div class="wrap">
+        <div class="band-head">
+          <h2 class="title" id="changes-title">Matoleo ya karibuni</h2>
+          <p class="lead">Kila toleo limeandikwa pamoja na tarehe yake: nini kilikuwa kimeharibika, nini kilibadilika na kwenye majukwaa gani.</p>
+        </div>
+        <ol class="recent-list" data-recent hidden></ol>
+        <p class="recent-more"><a class="btn btn-plain" href="/sw/changelog.html">Fungua orodha ya mabadiliko</a></p>
+      </div>
+    </section>
+
+    <section class="band" id="source" aria-labelledby="source-title">
+      <div class="wrap source">
+        <div class="source-text" id="open-source">
+          <h2 class="title" id="source-title">Chanzo huria</h2>
+          <p>Programu za Android, iPhone na kompyuta, huduma ya kuamsha na tovuti hii zote ziko kwenye GitHub. Khandaq hutumia itifaki wazi ya Tox na inaendana na mtandao wa umma wa Tox. Inaongeza gumzo za vikundi, kuhariri na kufuta ujumbe kwa pande zote mbili, miitikio, jumbe za sauti, historia ya kikundi iliyotiwa sahihi na huduma ya kuamsha isiyobeba maudhui ya ujumbe.</p>
+          <ul class="link-list">
+            <li><a href="https://github.com/ummalife/khandaq">Msimbo chanzo kwenye GitHub</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases/latest">Toleo jipya zaidi</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Sera ya usalama</a></li>
+          </ul>
+        </div>
+        <div class="source-text">
+          <h3 class="sub">Miundombinu ya umma</h3>
+          <ul class="link-list">
+            <li>Kuanzisha muunganisho: DHT ya umma ya Tox (nodes.tox.chat), bila vituo vyetu wenyewe vya kuanzishia</li>
+            <li><a href="https://push.khandaq.org">push.khandaq.org</a>: huduma ya push ya kuamsha tu, bila maudhui ya ujumbe</li>
+            <li>Misingi ya chanzo huria: qTox (kompyuta), TRIfA (Android), Antidote (iOS)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-surface" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <div class="band-head">
+          <h2 class="title" id="questions-title">Maswali</h2>
+        </div>
+        <div class="faq-cols">
+          <div>
+            <details class="qa">
+              <summary>Je, ninahitaji nambari ya simu au barua pepe ili kujisajili?</summary>
+              <div class="qa-body"><p>Hapana. Hakuna akaunti wala usajili. Unaunda wasifu kwenye kifaa chako na kupata ID; ishiriki na watu unaowaamini ili muunganishwe. Hakuna nambari ya simu, barua pepe wala taarifa nyingine binafsi inayoombwa au kukusanywa.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Je, mnahifadhi jumbe zangu?</summary>
+              <div class="qa-body"><p>Hapana. Maudhui ya jumbe hubaki kwenye vifaa vyako. Huduma pekee inayoendeshwa na Khandaq ni huduma ya kuamsha kwa push, iliyoelezwa kwenye <a href="https://github.com/ummalife/khandaq/blob/master/docs/PUSH_RELAY.md">hazina ya msimbo</a> na kwenye <a href="/sw/privacy.html">sera ya faragha</a>. Kuanzisha muunganisho na kutafuta vifaa hufanyika kwenye DHT ya umma ya Tox, ambayo hatuiendeshi.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Je, kweli imesimbwa kwa njia fiche kutoka mwanzo hadi mwisho?</summary>
+              <div class="qa-body"><p>Ndiyo. Kila ujumbe, faili na simu husimbwa kwa njia fiche kutoka mwanzo hadi mwisho na itifaki ya <a href="https://tox.chat">Tox</a> (kriptografia ya NaCl), moja kwa moja kati ya vifaa. Hakuna aliye katikati, hata sisi, anayeweza kusoma jumbe zako au kuona waasiliani wako.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Nimetuma ujumbe lakini haukuwasilishwa. Kwa nini?</summary>
+              <div class="qa-body"><p>Hakuna seva kuu inayoshikilia jumbe zako. Ujumbe huwasilishwa pale kifaa cha mwasiliani wako kinapofikika. Ikiwa yuko nje ya mtandao, ujumbe husubiri njiani na hutumwa kiotomatiki mmoja wenu anapounganishwa tena, kwa hiyo ujumbe unaweza kuchukua muda ikiwa mtu mwingine hajafungua programu. Kuiacha programu wazi, au kuruhusu kazi za chinichini na push, hufanya uwasilishaji uwe karibu papo hapo.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Kwa nini sipati arifa programu ikiwa imefungwa?</summary>
+              <div class="qa-body"><p>Kwa kuwa Khandaq ni ya rika kwa rika (peer-to-peer), programu iliyofungwa haina muunganisho hai. Huduma ndogo ya kuamsha kwa push hukishtua kifaa chako ili kiunganishwe tena na kuchukua ujumbe; haibebi kamwe maudhui ya ujumbe, bali ishara ya kuamsha tu. Hakikisha arifa za Khandaq zimeruhusiwa kwenye mipangilio ya mfumo, na kwamba programu haijalazimishwa kusimama wala kuwekewa vikwazo vya betri. Kwenye Android, matoleo ya Google Play hupokea ishara hizi za kuamsha kiotomatiki.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Je, simu za sauti na video zinafanya kazi kati ya Android na iPhone?</summary>
+              <div class="qa-body"><p>Ndiyo. Simu za sauti na video za mtu mmoja kwa mmoja zinafanya kazi kati ya Android na iOS: pande zote mbili zinaona kamera ya kila mmoja, ikiwa wima na kwenye skrini nzima. Simu ni za rika kwa rika na zimesimbwa kwa njia fiche kutoka mwanzo hadi mwisho kama jumbe.</p></div>
+            </details>
+          </div>
+          <div>
+            <details class="qa">
+              <summary>Nimesahau nenosiri la wasifu wangu. Mnaweza kuliweka upya?</summary>
+              <div class="qa-body"><p>Hapana, na hakuna mtu anayeweza. Funguo za usimbaji fiche za wasifu wako hutokana na nenosiri hilo, na hakuna seva inayolihifadhi, kwa hiyo haliwezi kuwekwa upya. Likipotea, utahitaji wasifu mpya na ID mpya. Andika nenosiri mahali salama unapounda wasifu.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Ninahamishaje wasifu wangu kwenda simu mpya?</summary>
+              <div class="qa-body"><p>Hamisha wasifu wako kwenye kifaa cha zamani na uulete kwenye kifaa kipya, ili ubaki na ID na waasiliani walewale. Wasifu mmoja umekusudiwa kifaa kimoja kinachotumika kwa wakati mmoja: itifaki ya Tox haiwezeshi kuendesha wasifu uleule kwenye vifaa viwili kwa wakati mmoja.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Ninapakua Khandaq wapi?</summary>
+              <div class="qa-body"><p><strong>Android:</strong> ukurasa rasmi kwenye <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ambao pia huisasisha programu. <strong>iPhone na iPad:</strong> <a href="https://testflight.apple.com/join/4ppS8ZN5">TestFlight</a>, wakati iOS bado iko kwenye majaribio. <strong>Windows, macOS, Linux:</strong> sehemu ya <a href="#download">Pakua</a> iliyo hapo juu.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Ninaripotije hitilafu?</summary>
+              <div class="qa-body"><p>Andika kwa <a href="mailto:support@khandaq.org">support@khandaq.org</a> au fungua suala kwenye <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Kwa udhaifu wa kiusalama, tumia <a href="https://github.com/ummalife/khandaq/security/advisories/new">fomu ya faragha ya kuripoti masuala ya usalama</a>.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Je, Khandaq ni sawa na Matrix au Element?</summary>
+              <div class="qa-body"><p>Hapana. Khandaq hutumia itifaki ya <strong>Tox</strong>: rika kwa rika, bila seva mama (homeserver). Tovuti hii sasa ina ukurasa wa kupakua Khandaq Messenger.</p></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="thumb-bar" data-thumb-bar>
+      <a class="btn btn-ink" href="#download" data-thumb-cta>Pakua Khandaq</a>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-cols">
+        <div>
+          <h2>Khandaq Messenger</h2>
+          <p>Ujumbe uliosimbwa kwa njia fiche kwenye mtandao wa Tox. Bure na chanzo huria.</p>
+        </div>
+        <div>
+          <h2>Pakua</h2>
+          <ul>
+            <li><a href="#download">Majukwaa yote</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android kwenye Google Play</a></li>
+            <li><a href="https://testflight.apple.com/join/4ppS8ZN5">iPhone kwenye TestFlight</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Mradi</h2>
+          <ul>
+            <li><a href="https://github.com/ummalife/khandaq">Msimbo chanzo</a></li>
+            <li><a href="/sw/changelog.html">Mabadiliko</a></li>
+            <li><a href="/sw/privacy.html">Sera ya faragha</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Usalama</a></li>
+            <li><a href="https://tox.chat">Itifaki ya Tox</a></li>
+            <li><a href="https://t.me/khandaq_messenger">Chaneli ya Telegram</a></li>
+            <li><a href="https://vk.com/khandaq_messenger">Jumuiya ya VK</a></li>
+          </ul>
+        </div>
+        <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
+             that address to carry working contact information, so the address stays visible here. -->
+        <div>
+          <h2>Msaada</h2>
+          <ul>
+            <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/issues">Ripoti tatizo</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">Ripoti udhaifu wa kiusalama</a></li>
+            <li><a href="/sw/privacy.html">Maswali kuhusu faragha</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-base">
+        <!-- KHANDAQ (18.08): the owner and developer credit lives on the copyright strip, the one line every page shares, so attribution stays identical site-wide. -->
+        <p class="copyright">© Khandaq, <a href="https://khandaq.org/">khandaq.org</a>. Chanzo huria, inaendana na Tox. <span class="credit">Mmiliki na msanidi programu: <a href="https://1sa.me/" target="_blank" rel="noopener">Isa Dagestani</a></span></p>
+        <fieldset class="seg" data-theme-control hidden>
+          <legend>Mandhari</legend>
+          <span class="seg-options">
+            <label><input type="radio" name="theme" value="system">Fuata mfumo</label>
+            <label><input type="radio" name="theme" value="light">Meupe</label>
+            <label><input type="radio" name="theme" value="dark">Meusi</label>
+          </span>
+        </fieldset>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var release = 'v0.2.100';
+      var gh = 'https://github.com/ummalife/khandaq/releases/download/' + release + '/';
+      // The files a release publishes. A link names its file in data-asset, and only a name on this list
+      // becomes a GitHub address, so nothing read from the page goes into an href as it is.
+      var files = ['khandaq-windows-installer.exe', 'khandaq-windows-x86_64.zip', 'khandaq-macos.zip',
+        'khandaq-messenger_amd64.deb', 'khandaq-linux-x86_64-portable.tar.gz', 'SHA256SUMS.txt'];
+      var links = document.querySelectorAll('[data-asset]');
+      for (var i = 0; i < links.length; i++) {
+        var wanted = links[i].getAttribute('data-asset');
+        for (var j = 0; j < files.length; j++) {
+          if (files[j] === wanted) {
+            links[i].href = gh + files[j];
+          }
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

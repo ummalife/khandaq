@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Khandaq Messenger: chat pribadi di Tox, tanpa nomor telepon</title>
+  <meta name="description" content="Messenger sumber terbuka untuk Android, iPhone, Windows, macOS, dan Linux. Terenkripsi end-to-end di jaringan Tox. Tanpa nomor telepon, akun, atau server pesan.">
+  <link rel="canonical" href="https://khandaq.org/id/">
+  <!-- KHANDAQ-LANGS-HEAD-BEGIN: written by scripts/build-site-languages.py, do not edit -->
+  <link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/">
+  <link rel="alternate" hreflang="en" href="https://khandaq.org/">
+  <link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/">
+  <link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/">
+  <link rel="alternate" hreflang="id" href="https://khandaq.org/id/">
+  <link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/">
+  <link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/">
+  <link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/">
+  <link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/">
+  <link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/">
+  <link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/">
+  <link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/">
+  <link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/">
+  <link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/">
+  <link rel="alternate" hreflang="az" href="https://khandaq.org/az/">
+  <link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/">
+  <link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/">
+  <link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/">
+  <link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/">
+  <link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/">
+  <link rel="alternate" hreflang="de" href="https://khandaq.org/de/">
+  <link rel="alternate" hreflang="es" href="https://khandaq.org/es/">
+  <link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/">
+  <link rel="alternate" hreflang="it" href="https://khandaq.org/it/">
+  <link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/">
+  <link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/">
+  <link rel="alternate" hreflang="am" href="https://khandaq.org/am/">
+  <link rel="alternate" hreflang="so" href="https://khandaq.org/so/">
+  <link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/">
+  <link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/">
+  <link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
+  <script type="application/json" id="kq-text">{"changelog":{"page":"/id/changelog.html","level":{"critical":"Kritis","important":"Penting","medium":"Sedang","low":"Rendah"},"filter":{"critical":"Kritis","important":"Penting","medium":"Sedang","low":"Rendah","all":"Semua"},"partLevel":{"critical":"kritis","important":"penting","medium":"sedang","low":"rendah"},"platform":{"desktop":"Desktop","web":"Situs web","network":"Jaringan","infra":"Infrastruktur"},"filterGroup":"Tampilkan perubahan menurut tingkat","commits":"Commit","nothing":"Tidak ada rilis dengan perubahan pada tingkat ini.","failed":"Catatan perubahan tidak dapat dimuat saat ini.","fallback":"Rilis di GitHub","count":"Perubahan: {total}","countParts":"Perubahan: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Rilis yang ditampilkan: {n}.","generated":"Diambil dari repositori pada {date}."},"stats":{"label":"Statistik kunjungan","before":"Kami menghitung kunjungan ke situs web ini dengan Yandex Metrica dan Google Analytics, tetapi hanya jika Anda mengizinkannya. Ini tidak berkaitan dengan aplikasi. Detailnya ada di ","link":"kebijakan privasi","after":".","brief":"Izinkan Yandex Metrica dan Google Analytics di situs ini? ","briefLink":"Detail","accept":"Terima","decline":"Tolak","href":"/id/privacy.html#website"}}</script>
+  <!-- KHANDAQ-LANGS-HEAD-END -->
+  <meta name="robots" content="index, follow">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://khandaq.org/id/">
+  <meta property="og:title" content="Khandaq Messenger: tanpa nomor telepon, tanpa server pesan">
+  <meta property="og:description" content="Pesan berpindah dengan enkripsi end-to-end langsung dari perangkat Anda ke perangkat lawan bicara, melalui jaringan Tox yang terbuka. Android, iPhone, Windows, macOS, Linux.">
+  <meta property="og:image" content="https://khandaq.org/assets/pwa-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Ikon aplikasi Khandaq">
+  <meta property="og:site_name" content="Khandaq Messenger">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Khandaq Messenger">
+  <meta name="twitter:description" content="Messenger sumber terbuka di jaringan Tox: tanpa nomor telepon, tanpa server pesan.">
+  <meta name="twitter:image" content="https://khandaq.org/assets/pwa-512.png">
+
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="/assets/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="/assets/tokens.css?v=4e83da0b8e">
+  <link rel="stylesheet" href="/style.css?v=1319a515de">
+  <script src="/assets/site.js?v=2a6c24dd28" defer></script>
+  <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Langsung ke konten</a>
+
+  <svg class="visually-hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-double" viewBox="0 0 24 24"><path d="M2.5 12.5L7 17l9.5-9.5"/><path d="M12.6 16.2l.8.8 8.6-9"/></symbol>
+  </svg>
+
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="/id/">
+        <img src="/assets/app-icon-64.png" srcset="/assets/app-icon-64.png 2x, /assets/app-icon-96.png 3x" width="32" height="32" alt="Khandaq" aria-hidden="true">
+        <span>Khandaq</span>
+      </a>
+      <nav class="nav" aria-label="Utama">
+        <a class="nav-wide" href="#how">Cara kerja</a>
+        <a class="nav-mid" href="#download">Unduh</a>
+        <a class="nav-mid" href="/id/changelog.html">Catatan perubahan</a>
+        <a class="nav-wide" href="#source">Kode sumber</a>
+        <!-- KHANDAQ-LANGS-PICK-BEGIN: written by scripts/build-site-languages.py, do not edit -->
+        <details class="lang-pick" data-lang-pick>
+          <summary class="nav-lang" aria-label="Bahasa: Bahasa Indonesia"><svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/></svg><span lang="id" data-lang-current>Bahasa Indonesia</span></summary>
+          <div class="lang-panel">
+            <input class="lang-search" type="search" placeholder="Поиск / Search / بحث" aria-label="Cari bahasa" autocomplete="off" spellcheck="false" data-lang-search hidden>
+            <ul class="lang-grid" data-lang-list>
+              <li><a href="/ru/" hreflang="ru" data-lang="ru" data-names="ru russian русский"><span class="lang-flag" aria-hidden="true">🇷🇺</span><span class="lang-name"><span lang="en">Russian</span> <span class="lang-native">(<bdi lang="ru">Русский</bdi>)</span></span></a></li>
+              <li><a href="/" hreflang="en" data-lang="en" data-names="en english"><span class="lang-flag" aria-hidden="true">🇬🇧</span><span class="lang-name"><span lang="en">English</span></span></a></li>
+              <li><a href="/ar/" hreflang="ar" data-lang="ar" data-names="ar arabic العربية"><span class="lang-flag" aria-hidden="true">🇸🇦</span><span class="lang-name"><span lang="en">Arabic</span> <span class="lang-native">(<bdi lang="ar">العربية</bdi>)</span></span></a></li>
+              <li><a href="/tr/" hreflang="tr" data-lang="tr" data-names="tr turkish türkçe"><span class="lang-flag" aria-hidden="true">🇹🇷</span><span class="lang-name"><span lang="en">Turkish</span> <span class="lang-native">(<bdi lang="tr">Türkçe</bdi>)</span></span></a></li>
+              <li><a href="/id/" hreflang="id" data-lang="id" data-names="bahasa indonesia id indonesian" aria-current="true"><span class="lang-flag" aria-hidden="true">🇮🇩</span><span class="lang-name"><span lang="en">Indonesian</span> <span class="lang-native">(<bdi lang="id">Bahasa Indonesia</bdi>)</span></span></a></li>
+              <li><a href="/ms/" hreflang="ms" data-lang="ms" data-names="bahasa melayu malay ms"><span class="lang-flag" aria-hidden="true">🇲🇾</span><span class="lang-name"><span lang="en">Malay</span> <span class="lang-native">(<bdi lang="ms">Bahasa Melayu</bdi>)</span></span></a></li>
+              <li><a href="/ur/" hreflang="ur" data-lang="ur" data-names="ur urdu اردو"><span class="lang-flag" aria-hidden="true">🇵🇰</span><span class="lang-name"><span lang="en">Urdu</span> <span class="lang-native">(<bdi lang="ur">اردو</bdi>)</span></span></a></li>
+              <li><a href="/fa/" hreflang="fa" data-lang="fa" data-names="fa persian فارسی"><span class="lang-flag" aria-hidden="true">🇮🇷</span><span class="lang-name"><span lang="en">Persian</span> <span class="lang-native">(<bdi lang="fa">فارسی</bdi>)</span></span></a></li>
+              <li><a href="/hi/" hreflang="hi" data-lang="hi" data-names="hi hindi हिन्दी"><span class="lang-flag" aria-hidden="true">🇮🇳</span><span class="lang-name"><span lang="en">Hindi</span> <span class="lang-native">(<bdi lang="hi">हिन्दी</bdi>)</span></span></a></li>
+              <li><a href="/bn/" hreflang="bn" data-lang="bn" data-names="bengali bn বাংলা"><span class="lang-flag" aria-hidden="true">🇧🇩</span><span class="lang-name"><span lang="en">Bengali</span> <span class="lang-native">(<bdi lang="bn">বাংলা</bdi>)</span></span></a></li>
+              <li><a href="/uz/" hreflang="uz" data-lang="uz" data-names="oʻzbekcha uz uzbek"><span class="lang-flag" aria-hidden="true">🇺🇿</span><span class="lang-name"><span lang="en">Uzbek</span> <span class="lang-native">(<bdi lang="uz">Oʻzbekcha</bdi>)</span></span></a></li>
+              <li><a href="/kk/" hreflang="kk" data-lang="kk" data-names="kazakh kk қазақша"><span class="lang-flag" aria-hidden="true">🇰🇿</span><span class="lang-name"><span lang="en">Kazakh</span> <span class="lang-native">(<bdi lang="kk">Қазақша</bdi>)</span></span></a></li>
+              <li><a href="/ky/" hreflang="ky" data-lang="ky" data-names="ky kyrgyz кыргызча"><span class="lang-flag" aria-hidden="true">🇰🇬</span><span class="lang-name"><span lang="en">Kyrgyz</span> <span class="lang-native">(<bdi lang="ky">Кыргызча</bdi>)</span></span></a></li>
+              <li><a href="/tg/" hreflang="tg" data-lang="tg" data-names="tajik tg тоҷикӣ"><span class="lang-flag" aria-hidden="true">🇹🇯</span><span class="lang-name"><span lang="en">Tajik</span> <span class="lang-native">(<bdi lang="tg">Тоҷикӣ</bdi>)</span></span></a></li>
+              <li><a href="/az/" hreflang="az" data-lang="az" data-names="az azerbaijani azərbaycanca"><span class="lang-flag" aria-hidden="true">🇦🇿</span><span class="lang-name"><span lang="en">Azerbaijani</span> <span class="lang-native">(<bdi lang="az">Azərbaycanca</bdi>)</span></span></a></li>
+              <li><a href="/tk/" hreflang="tk" data-lang="tk" data-names="tk turkmen türkmençe"><span class="lang-flag" aria-hidden="true">🇹🇲</span><span class="lang-name"><span lang="en">Turkmen</span> <span class="lang-native">(<bdi lang="tk">Türkmençe</bdi>)</span></span></a></li>
+              <li><a href="/uk/" hreflang="uk" data-lang="uk" data-names="uk ukrainian українська"><span class="lang-flag" aria-hidden="true">🇺🇦</span><span class="lang-name"><span lang="en">Ukrainian</span> <span class="lang-native">(<bdi lang="uk">Українська</bdi>)</span></span></a></li>
+              <li><a href="/bs/" hreflang="bs" data-lang="bs" data-names="bosanski bosnian bs"><span class="lang-flag" aria-hidden="true">🇧🇦</span><span class="lang-name"><span lang="en">Bosnian</span> <span class="lang-native">(<bdi lang="bs">Bosanski</bdi>)</span></span></a></li>
+              <li><a href="/sq/" hreflang="sq" data-lang="sq" data-names="albanian shqip sq"><span class="lang-flag" aria-hidden="true">🇦🇱</span><span class="lang-name"><span lang="en">Albanian</span> <span class="lang-native">(<bdi lang="sq">Shqip</bdi>)</span></span></a></li>
+              <li><a href="/fr/" hreflang="fr" data-lang="fr" data-names="fr français french"><span class="lang-flag" aria-hidden="true">🇫🇷</span><span class="lang-name"><span lang="en">French</span> <span class="lang-native">(<bdi lang="fr">Français</bdi>)</span></span></a></li>
+              <li><a href="/de/" hreflang="de" data-lang="de" data-names="de deutsch german"><span class="lang-flag" aria-hidden="true">🇩🇪</span><span class="lang-name"><span lang="en">German</span> <span class="lang-native">(<bdi lang="de">Deutsch</bdi>)</span></span></a></li>
+              <li><a href="/es/" hreflang="es" data-lang="es" data-names="es español spanish"><span class="lang-flag" aria-hidden="true">🇪🇸</span><span class="lang-name"><span lang="en">Spanish</span> <span class="lang-native">(<bdi lang="es">Español</bdi>)</span></span></a></li>
+              <li><a href="/pt/" hreflang="pt" data-lang="pt" data-names="portuguese português pt"><span class="lang-flag" aria-hidden="true">🇧🇷</span><span class="lang-name"><span lang="en">Portuguese</span> <span class="lang-native">(<bdi lang="pt">Português</bdi>)</span></span></a></li>
+              <li><a href="/it/" hreflang="it" data-lang="it" data-names="it italian italiano"><span class="lang-flag" aria-hidden="true">🇮🇹</span><span class="lang-name"><span lang="en">Italian</span> <span class="lang-native">(<bdi lang="it">Italiano</bdi>)</span></span></a></li>
+              <li><a href="/nl/" hreflang="nl" data-lang="nl" data-names="dutch nederlands nl"><span class="lang-flag" aria-hidden="true">🇳🇱</span><span class="lang-name"><span lang="en">Dutch</span> <span class="lang-native">(<bdi lang="nl">Nederlands</bdi>)</span></span></a></li>
+              <li><a href="/sw/" hreflang="sw" data-lang="sw" data-names="kiswahili sw swahili"><span class="lang-flag" aria-hidden="true">🇹🇿</span><span class="lang-name"><span lang="en">Swahili</span> <span class="lang-native">(<bdi lang="sw">Kiswahili</bdi>)</span></span></a></li>
+              <li><a href="/am/" hreflang="am" data-lang="am" data-names="am amharic አማርኛ"><span class="lang-flag" aria-hidden="true">🇪🇹</span><span class="lang-name"><span lang="en">Amharic</span> <span class="lang-native">(<bdi lang="am">አማርኛ</bdi>)</span></span></a></li>
+              <li><a href="/so/" hreflang="so" data-lang="so" data-names="so somali soomaali"><span class="lang-flag" aria-hidden="true">🇸🇴</span><span class="lang-name"><span lang="en">Somali</span> <span class="lang-native">(<bdi lang="so">Soomaali</bdi>)</span></span></a></li>
+              <li><a href="/ha/" hreflang="ha" data-lang="ha" data-names="ha hausa"><span class="lang-flag" aria-hidden="true">🇳🇬</span><span class="lang-name"><span lang="en">Hausa</span></span></a></li>
+              <li><a href="/ps/" hreflang="ps" data-lang="ps" data-names="pashto ps پښتو"><span class="lang-flag" aria-hidden="true">🇦🇫</span><span class="lang-name"><span lang="en">Pashto</span> <span class="lang-native">(<bdi lang="ps">پښتو</bdi>)</span></span></a></li>
+              <li><a href="/zh/" hreflang="zh-Hans" data-lang="zh" data-names="chinese zh 简体中文"><span class="lang-flag" aria-hidden="true">🇨🇳</span><span class="lang-name"><span lang="en">Chinese</span> <span class="lang-native">(<bdi lang="zh-Hans">简体中文</bdi>)</span></span></a></li>
+              <li><a href="/ja/" hreflang="ja" data-lang="ja" data-names="ja japanese 日本語"><span class="lang-flag" aria-hidden="true">🇯🇵</span><span class="lang-name"><span lang="en">Japanese</span> <span class="lang-native">(<bdi lang="ja">日本語</bdi>)</span></span></a></li>
+            </ul>
+            <p class="lang-none small" data-lang-none hidden>Tidak ada bahasa dengan nama itu.</p>
+          </div>
+        </details>
+        <!-- KHANDAQ-LANGS-PICK-END -->
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-text">
+          <h1 class="hero-title" id="hero-title">Messenger tanpa nomor telepon dan tanpa server</h1>
+          <p class="hero-lead">Tidak ada server Khandaq di antara Anda: pesan berpindah dengan enkripsi end-to-end langsung dari perangkat Anda ke perangkat lawan bicara, melalui jaringan Tox yang terbuka. Jika ia sedang offline, pesan menunggu di perangkat Anda dan terkirim dengan sendirinya begitu ia online.</p>
+          <div class="hero-actions">
+            <a class="btn btn-ink" href="#download" data-hero-cta>Unduh Khandaq</a>
+            <a class="btn-quiet" href="#how">Cara kerja</a>
+          </div>
+          <p class="hero-facts" data-hero-facts>Gratis dan bersumber terbuka, untuk Android, iPhone, Windows, macOS, dan Linux.</p>
+        </div>
+
+        <figure class="air" data-air>
+          <div class="air-window" aria-hidden="true">
+            <div class="air-list">
+              <div class="air-swap is-cover" data-swap="reached">
+                <div class="is-before">
+                  <p class="kq-sec-head" data-k="live">Sedang online <b>2</b></p>
+                  <div class="kq-row" data-k="yusuf"><span class="kq-tile tone-1">YK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Yusuf Karimov</span><span class="kq-reach is-live">online</span></span><span class="kq-row-last">Kompor juga, kalau punyamu masih diservis</span></span></div>
+                  <div class="kq-row" data-k="omar"><span class="kq-tile tone-2">UK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Umar Khasanov</span><span class="kq-reach is-live">online, lewat relay</span></span><span class="kq-row-last">Pesan suara, 0:42</span></span></div>
+                  <p class="kq-sec-head" data-k="away">Offline <b>2</b></p>
+                  <div class="kq-row is-current" data-k="amina"><span class="kq-tile tone-3">AS</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Aminah Safina</span><span class="kq-reach">25 mnt lalu</span></span><span class="kq-row-last is-wait">2 dalam pengiriman</span></span></div>
+                  <div class="kq-row" data-k="khadija"><span class="kq-tile tone-4">KY</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Khadijah Yunusova</span><span class="kq-reach">3 hr lalu</span></span><span class="kq-row-last">belum ada pesan</span></span></div>
+                </div>
+                <div class="is-after">
+                  <p class="kq-sec-head" data-k="live">Sedang online <b>3</b></p>
+                  <div class="kq-row" data-k="yusuf"><span class="kq-tile tone-1">YK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Yusuf Karimov</span><span class="kq-reach is-live">online</span></span><span class="kq-row-last">Kompor juga, kalau punyamu masih diservis</span></span></div>
+                  <div class="kq-row" data-k="omar"><span class="kq-tile tone-2">UK</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Umar Khasanov</span><span class="kq-reach is-live">online, lewat relay</span></span><span class="kq-row-last">Pesan suara, 0:42</span></span></div>
+                  <div class="kq-row is-current" data-k="amina"><span class="kq-tile tone-3">AS</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Aminah Safina</span><span class="kq-reach is-live">online</span></span><span class="kq-row-last">Sekalian ingatkan berapa banyak air yang perlu dibawa</span></span></div>
+                  <p class="kq-sec-head" data-k="away">Offline <b>1</b></p>
+                  <div class="kq-row" data-k="khadija"><span class="kq-tile tone-4">KY</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">Khadijah Yunusova</span><span class="kq-reach">3 hr lalu</span></span><span class="kq-row-last">belum ada pesan</span></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="air-chat">
+              <div class="air-chat-head">
+                <span class="kq-tile tone-3">AS</span>
+                <span class="air-chat-who">
+                  <b>Aminah Safina</b>
+                  <span class="air-swap" data-swap="reached">
+                    <span class="kq-hint is-before"><svg class="kq-lm" viewBox="0 0 30 10"><circle cx="4" cy="5" r="3"/><path class="gap" d="M10 5h10"/><circle class="far" cx="26" cy="5" r="3"/></svg>offline sejak 25 menit lalu</span>
+                    <span class="kq-hint is-after"><svg class="kq-lm is-live" viewBox="0 0 30 10"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>online, langsung</span>
+                  </span>
+                </span>
+              </div>
+
+              <div class="air-chat-body">
+                <div class="air-swap is-cover" data-swap="delivered">
+                  <div class="is-before">
+                    <div class="kq-log">
+                      <p class="kq-day" data-k="day1">Kemarin</p>
+                      <div class="kq-entry" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">Aminah</span><span class="kq-entry-text">Daftar barang bawaannya kukirim nanti malam</span></span><span></span></div>
+                      <div class="kq-entry" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">Anda</span><span class="kq-entry-text">Oke, makasih!</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                    </div>
+                    <div class="kq-queue">
+                      <span class="kq-queue-ground"></span>
+                      <div class="kq-queue-head"><b>Dalam pengiriman: 2 pesan</b><span>Menunggu Aminah. Ponselnya akan menerima sinyal bangun tanpa teks Anda, lalu mengambil pesan-pesan itu sendiri.</span></div>
+                      <div class="kq-entry" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">Aminah, daftarnya masih jadi? Aku mau mampir ke toko sepulang kerja</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">Sekalian ingatkan berapa banyak air yang perlu dibawa</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                    </div>
+                  </div>
+                  <div class="is-after">
+                    <div class="kq-log">
+                      <p class="kq-day" data-k="day1">Kemarin</p>
+                      <div class="kq-entry" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">Aminah</span><span class="kq-entry-text">Daftar barang bawaannya kukirim nanti malam</span></span><span></span></div>
+                      <div class="kq-entry" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">Anda</span><span class="kq-entry-text">Oke, makasih!</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <p class="kq-day">Hari ini</p>
+                      <div class="kq-entry" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">Aminah, daftarnya masih jadi? Aku mau mampir ke toko sepulang kerja</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">Sekalian ingatkan berapa banyak air yang perlu dibawa</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="air-composer">
+                <div class="air-compose"><span>Pesan</span><span class="air-send">Kirim</span></div>
+                <div class="air-swap" data-swap="reached">
+                  <span class="kq-hint is-before"><span class="kq-dot is-wait"></span>Akan menunggu dalam pengiriman: Aminah sedang offline. Pesan terkirim dengan sendirinya begitu ada koneksi</span>
+                  <span class="kq-hint is-after"><span class="kq-dot is-live"></span>Langsung terkirim: Aminah sedang online</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Contoh chat, digambar dengan komponen aplikasi itu sendiri; orang-orang di dalamnya fiktif. Selama Aminah offline, dua pesan menunggu di bagian Dalam pengiriman pada perangkat Anda. Begitu ia online, pesan-pesan itu terkirim dengan sendirinya, satu per satu, dan mendapat tanda terkirim.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band band-surface" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="band-head" id="features">
+          <h2 class="title" id="how-title">Cara kerjanya tanpa server</h2>
+          <p class="lead">Messenger lain memakai nomor telepon dan server; Khandaq memakai ID dan jalur antara dua perangkat.</p>
+        </div>
+
+        <div class="chapters">
+          <article class="chapter" aria-labelledby="ch-id">
+            <div class="chapter-text">
+              <h3 id="ch-id">ID, bukan nomor telepon</h3>
+              <p>Tidak ada yang meminta nomor, email, atau nama Anda. Saat pertama kali dijalankan, aplikasi membuat sepasang kunci di perangkat Anda; bagian publiknya menjadi bagian pertama ID Anda, dan bagian rahasianya tidak pernah meninggalkan perangkat. Anda memberikan ID itu kepada orang yang boleh menghubungi Anda, dalam bentuk teks atau kode QR.</p>
+              <figure class="id">
+                <dl class="id-parts">
+                  <div class="id-part">
+                    <dt><span>F610</span> <span>617C</span> <span>CC60</span> <span>B3AA</span> <span>6703</span> <span>9463</span> <span>B622</span> <span>30D6</span> <span>717F</span> <span>C3A1</span> <span>3586</span> <span>2473</span> <span>5A49</span> <span>5F21</span> <span>C365</span> <span>CD47</span></dt>
+                    <dd><b>Kunci</b>, 64 karakter. Orang mencocokkannya untuk memastikan bahwa itu benar-benar Anda.</dd>
+                  </div>
+                  <div class="id-part">
+                    <dt><span>B209</span> <span>C87B</span></dt>
+                    <dd><b>Anti-spam</b>, 8 karakter. Jika Anda menggantinya, ID lama Anda berhenti menerima permintaan baru.</dd>
+                  </div>
+                  <div class="id-part">
+                    <dt><span>4F21</span></dt>
+                    <dd><b>Checksum</b>, 4 karakter. Bagian ini menunjukkan adanya salah ketik.</dd>
+                  </div>
+                </dl>
+                <div class="id-ruler" aria-hidden="true" data-ruler><i></i><i></i><i></i></div>
+                <figcaption class="id-note">Contoh ID. Empat karakter terakhirnya memang checksum-nya, dihitung dari 72 karakter pertama.</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>Instal Khandaq dan buat profil. Kata sandi bersifat opsional: tanpa kata sandi, profil langsung terbuka di perangkat ini. Jika Anda memasangnya, catatlah: tidak ada yang bisa meresetnya, termasuk kami.</li>
+                <li>Kirim ID Anda kepada orang yang Anda percaya, atau biarkan ia memindai kode QR Anda.</li>
+                <li>Ia menempelkannya di kolom paling atas dan mengirim permintaan. Setelah Anda menerimanya, Anda berdua menjadi kontak.</li>
+              </ol>
+            </div>
+            <div class="shots" role="region" aria-labelledby="ch-id" tabindex="0">
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/search-id-en-360.webp 360w, /assets/shots/search-id-en-540.webp 540w, /assets/shots/search-id-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/search-id-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Pencarian di iPhone: tidak ada hasil untuk zzqx, catatan bahwa ID lengkap terdiri dari 76 karakter, dan tombol untuk menampilkan semua chat lagi.">
+                </picture>
+                <figcaption>Satu kolom di bagian atas mencari di chat Anda sekaligus menerima ID. Jika tidak ada yang cocok, kolom itu mengingatkan bahwa ID lengkap terdiri dari 76 karakter.</figcaption>
+              </figure>
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/favorites-en-360.webp 360w, /assets/shots/favorites-en-540.webp 540w, /assets/shots/favorites-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/favorites-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Daftar chat di iPhone dengan filter Favorit aktif: Aminah dan klub pendakian sedang online, dan Pesan Tersimpan berada di bawah, khusus untuk Anda.">
+                </picture>
+                <figcaption>Filter di atas daftar: Permintaan, Dalam pengiriman, Favorit. Di bawahnya, pada Khusus untuk Anda, ada Pesan Tersimpan.</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="chapter is-flipped" aria-labelledby="ch-path">
+            <div class="chapter-text">
+              <h3 id="ch-path">Jalur, bukan server</h3>
+              <p>Tidak ada server Khandaq yang menerima atau menyimpan pesan Anda. Perangkat saling menemukan melalui jaringan Tox publik yang dijalankan para relawan, lalu berkomunikasi secara langsung. Aplikasi menunjukkan jalur mana, dari tiga kemungkinan, yang sedang dimiliki sebuah pesan.</p>
+              <ul class="paths">
+                <li class="path is-live">
+                  <svg class="kq-lm is-live" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>
+                  <b>Langsung</b>
+                  <p>Perangkat Anda dan perangkatnya, tanpa apa pun di antaranya.</p>
+                </li>
+                <li class="path is-live">
+                  <svg class="kq-lm is-relay" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h5M18 5h5"/><rect x="12.5" y="2.5" width="5" height="5" rx="1"/><circle cx="26" cy="5" r="3"/></svg>
+                  <b>Lewat relay</b>
+                  <p>Jika koneksi langsung tidak bisa dibuat, node milik relawan meneruskan lalu lintas yang terenkripsi. Node itu bisa melihat bahwa dua perangkat sedang berkomunikasi, tetapi tidak bisa melihat isinya.</p>
+                </li>
+                <li class="path is-off">
+                  <svg class="kq-lm" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path class="gap" d="M10 5h10"/><circle class="far" cx="26" cy="5" r="3"/></svg>
+                  <b>Offline</b>
+                  <p>Belum ada jalur. Pesan menunggu dalam pengiriman di perangkat Anda dan terkirim dengan sendirinya begitu orang tersebut online.</p>
+                </li>
+              </ul>
+              <p>Untuk menjangkau ponsel yang sedang tidur, Khandaq menjalankan satu layanan kecil, yaitu relay sinyal bangun di push.khandaq.org. Layanan ini mengirim sinyal tanpa teks pesan; ponsel terbangun dan mengambil pesan dari pengirimnya. <a href="/id/privacy.html#push">Kebijakan privasi</a> menjelaskan dengan tepat apa saja yang dilihatnya.</p>
+            </div>
+            <div class="shots" role="region" aria-labelledby="ch-path" tabindex="0">
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/transit-light-en-360.webp 360w, /assets/shots/transit-light-en-540.webp 540w, /assets/shots/transit-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/transit-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Bagian atas daftar chat di iPhone: koneksi Anda sendiri tertulis online, lewat relay, dan filter Dalam pengiriman menampilkan empat pesan yang menunggu Yusuf, yang sedang offline.">
+                </picture>
+                <figcaption>Koneksi Anda sendiri, di bagian atas: online, lewat relay. Yusuf sedang offline, jadi empat pesan menunggu dalam pengiriman.</figcaption>
+              </figure>
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/transit-dark-en-360.webp 360w, /assets/shots/transit-dark-en-540.webp 540w, /assets/shots/transit-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/transit-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Daftar chat yang sama dalam tema gelap: filter Dalam pengiriman dengan semua pesan sudah terkirim.">
+                </picture>
+                <figcaption>Dalam pengiriman, tema gelap: semuanya sudah terkirim.</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="chapter" aria-labelledby="ch-device">
+            <div class="chapter-text">
+              <h3 id="ch-device">Profil Anda tersimpan di perangkat Anda</h3>
+              <p>Profil, kontak, riwayat, dan file yang Anda terima disimpan dalam database di perangkat Anda, dan Anda bisa menguncinya dengan kata sandi. Tidak ada salinannya di tempat lain.</p>
+              <p>Hal ini punya dua sisi. Kata sandi yang terlupa tidak bisa direset oleh siapa pun. Selain itu, pindah ke ponsel baru berarti mengekspor profil sebagai file lalu mengimpornya di sana: ID dan kontak ikut pindah, riwayat chat tertinggal. Satu profil hanya berjalan di satu perangkat dalam satu waktu.</p>
+            </div>
+            <div class="shots" role="region" aria-labelledby="ch-device" tabindex="0">
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/settings-light-en-360.webp 360w, /assets/shots/settings-light-en-540.webp 540w, /assets/shots/settings-light-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/settings-light-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Transfer profil di pengaturan iPhone: ekspor dan impor profil, serta catatan bahwa file berisi ID dan kontak Anda, sementara riwayat chat tetap di perangkat.">
+                </picture>
+                <figcaption>Transfer profil di Pengaturan: ekspor dan impor.</figcaption>
+              </figure>
+              <figure class="shot">
+                <picture>
+                  <source type="image/webp" srcset="/assets/shots/settings-dark-en-360.webp 360w, /assets/shots/settings-dark-en-540.webp 540w, /assets/shots/settings-dark-en-720.webp 720w" sizes="(max-width: 760px) 240px, 300px">
+                  <img src="/assets/shots/settings-dark-en-720.jpg" width="720" height="1040" loading="lazy" decoding="async" alt="Tampilan di pengaturan iPhone, dalam tema gelap: tema mengikuti sistem atau diatur ke terang atau gelap, lalu bahasa dan pesan sistem grup.">
+                </picture>
+                <figcaption>Tema gelap mengikuti sistem atau pilihan Anda.</figcaption>
+              </figure>
+            </div>
+          </article>
+        </div>
+        <p class="shots-note">Keenam layar ini diambil dari aplikasi iPhone; orang-orang di dalamnya fiktif.</p>
+      </div>
+    </section>
+
+    <section class="band" id="download" aria-labelledby="download-title">
+      <div class="wrap dl">
+        <div class="band-head" id="start">
+          <h2 class="title" id="download-title">Unduh Khandaq</h2>
+          <p class="lead">Gratis di semua platform. Di ponsel, instal dari Google Play atau TestFlight; di komputer, unduh dari GitHub, dengan tanda tangan yang bisa Anda periksa.</p>
+          <p class="small">Semua file desktop juga tersedia di <a href="/id/downloads/">mirror khandaq.org</a>.</p>
+        </div>
+        <div>
+          <ul class="dl-list" data-dl-list>
+            <li class="dl-row" id="dl-android" data-platform="android" data-cta="Instal dari Google Play" data-note="Android 8 atau lebih baru, dari Google Play. Platform lainnya ada di bawah.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Perangkat Anda</p>
+                <h3>Android</h3>
+                <p>Dari Google Play, yang juga menjaganya tetap terbaru. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
+                <span class="meta">v0.2.100, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Buka Google Play</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Instal lewat TestFlight" data-note="Beta publik di TestFlight: instal TestFlight dulu, lalu buka undangannya.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Perangkat Anda</p>
+                <h3>iPhone dan iPad</h3>
+                <p>Beta publik melalui Apple TestFlight. Instal TestFlight dari App Store, lalu buka undangannya di ponsel Anda. iOS 15 atau lebih baru.</p>
+                <span class="meta">1.4.34, build TestFlight 143033, MPL-2.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="https://testflight.apple.com/join/4ppS8ZN5" data-primary>Buka TestFlight</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Unduh untuk Windows" data-note="Windows 10 dan 11, x64. Penginstal belum ditandatangani dengan Authenticode: periksa tanda tangannya seperti dijelaskan di bawah.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Perangkat Anda</p>
+                <h3>Windows</h3>
+                <p>Windows 10 dan 11, x64. Penginstal menaruh Khandaq di menu Mulai, dan Khandaq bisa dihapus lewat Pengaturan &gt; Aplikasi. Zip portabel tidak menginstal apa pun: ekstrak lalu jalankan <code>Khandaq.exe</code>.</p>
+                <span class="meta">Rilis v0.2.100 di GitHub, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="/downloads/khandaq-windows-installer.exe" data-asset="khandaq-windows-installer.exe" data-primary>Unduh penginstal (.exe)</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-windows-x86_64.zip" data-asset="khandaq-windows-x86_64.zip">.zip portabel</a>
+                <a class="btn-quiet" href="/id/downloads/">Mirror di khandaq.org</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-macos" data-platform="macos" data-cta="Unduh untuk macOS" data-note="Untuk Mac dengan Apple Silicon dan macOS 11 atau lebih baru. Belum dinotarisasi: peluncuran pertama memerlukan satu langkah tambahan.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Perangkat Anda</p>
+                <h3>macOS</h3>
+                <p><code>khandaq.app</code> dalam arsip zip, untuk Mac dengan Apple Silicon dan macOS 11 atau lebih baru. Diuji di macOS 26.</p>
+                <span class="meta">Rilis v0.2.100 di GitHub, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="/downloads/khandaq-macos.zip" data-asset="khandaq-macos.zip" data-primary>Unduh .zip</a>
+                <a class="btn-quiet" href="/downloads/khandaq-macos.zip">Mirror di khandaq.org</a>
+              </div>
+            </li>
+            <li class="dl-row" id="dl-linux" data-platform="linux" data-cta="Unduh untuk Linux" data-cta-href="#dl-linux" data-note="Paket .deb untuk Debian 13 dan Ubuntu 24.04 atau lebih baru, arsip portabel untuk distribusi lainnya.">
+              <div class="dl-info">
+                <p class="dl-yours" hidden>Perangkat Anda</p>
+                <h3>Linux</h3>
+                <p>Debian 13 dan Ubuntu 24.04 atau lebih baru: paket <code>.deb</code>. Distribusi lain dengan glibc 2.38 atau lebih baru: arsip portabel dengan pustakanya sendiri. amd64.</p>
+                <span class="meta">Rilis v0.2.100 di GitHub, GPL-3.0</span>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-ink" href="/downloads/khandaq-messenger_amd64.deb" data-asset="khandaq-messenger_amd64.deb" data-primary>Unduh .deb</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-linux-x86_64-portable.tar.gz" data-asset="khandaq-linux-x86_64-portable.tar.gz">.tar.gz portabel</a>
+                <a class="btn-quiet" href="/id/downloads/">Mirror di khandaq.org</a>
+              </div>
+            </li>
+          </ul>
+
+          <div class="verify" id="verify">
+            <h3 id="sha-github">Periksa unduhan sebelum menjalankannya</h3>
+            <p>Setiap file desktop ditandatangani dengan kunci yang dipublikasikan di repositori kode sumber, tempat yang berbeda dari situs web ini. Checksum saja tidak cukup di sini: siapa pun yang bisa mengganti file unduhan juga bisa mengganti checksum di sebelahnya. Yang bisa membantu adalah tanda tangan yang dibuat dengan kunci yang tidak dimiliki server ini.</p>
+            <ol>
+              <li>Ambil daftar penanda tangan dari repositori, bukan dari halaman ini:
+                <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
+              <li>Unduh file beserta <code>.sig</code>-nya, lalu periksa keduanya:
+                <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
+              <li><code>Good "khandaq-release" signature</code> berarti file itu memang yang kami buat. Hasil lain berarti: jangan jalankan, dan mohon beri tahu kami.</li>
+            </ol>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> sudah tersedia di macOS dan Linux, dan disertakan dalam Git for Windows. <code>SHA256SUMS.txt</code> masih dipublikasikan, <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">di GitHub</a> dan <a href="/downloads/SHA256SUMS.txt">di situs ini</a>, sebagai pemeriksaan integritas, bukan dasar kepercayaan: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+          </div>
+
+          <div class="notes">
+            <h3>Catatan instalasi</h3>
+            <details class="qa">
+              <summary>Android: Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Buka <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq di Google Play</a>.</li>
+                  <li>Ketuk Instal. Pembaruan datang melalui Google Play.</li>
+                  <li>Sebelumnya memakai build lama yang dipasang manual (sideload) atau build debug? Ekspor profil Anda, uninstal aplikasi lama, instal dari Google Play, lalu impor profilnya. Kunci penandatanganannya berbeda, jadi aplikasi baru tidak bisa memperbarui aplikasi lama secara langsung.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Windows: penginstal, zip portabel, dan peringatan penerbit tidak dikenal</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Unduh penginstal beserta tanda tangannya, <code>khandaq-windows-installer.exe.sig</code>, lalu periksa seperti dijelaskan di atas, di Git Bash: <code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-windows-installer.exe.sig &lt; khandaq-windows-installer.exe</code>. Setelah itu jalankan. Penginstal meminta hak administrator, memasang Khandaq ke Program Files, dan menambahkannya ke menu Mulai; halaman terakhirnya punya kotak centang untuk pintasan desktop. Untuk menghapus Khandaq, gunakan Pengaturan &gt; Aplikasi.</li>
+                  <li>Tidak punya hak administrator, atau lebih suka tidak menginstal apa pun? Gunakan zip portabel: periksa tanda tangannya dengan cara yang sama, ekstrak, lalu jalankan <code>Khandaq.exe</code>. Versi ini membuka profil yang sama dengan aplikasi yang terinstal, kecuali Anda mengaktifkan <strong>Simpan profil di sebelah aplikasi</strong> di pengaturannya.</li>
+                  <li>Windows akan memperingatkan bahwa penerbitnya tidak dikenal: build desktop <strong>belum ditandatangani dengan Authenticode</strong>, dan kami tidak akan berpura-pura bahwa itu tidak masalah. Pemeriksaan tanda tanganlah yang memastikan file itu asli; peringatan Windows menyatakan sesuatu yang benar, yaitu bahwa Windows tidak bisa memeriksanya untuk Anda.</li>
+                  <li>Kami tidak meminta Anda menambahkan pengecualian antivirus. Jika antivirus Anda mempermasalahkan file yang tanda tangannya valid, mohon beri tahu kami: itu positif palsu yang layak ditelusuri, bukan sesuatu yang perlu dimatikan.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>macOS: aplikasi yang belum dinotarisasi</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Periksa tanda tangan seperti dijelaskan di atas, lalu ekstrak dan pindahkan <code>khandaq.app</code> ke folder Applications (Aplikasi).</li>
+                  <li>Build ini <strong>belum dinotarisasi oleh Apple</strong>, sehingga Gatekeeper tidak akan membukanya saat klik ganda pertama. Di macOS 15 dan yang lebih baru, coba buka sekali, lalu buka <strong>Pengaturan Sistem &gt; Privasi &amp; Keamanan</strong>, klik <strong>Tetap Buka</strong>, dan konfirmasikan. Di macOS 14 dan sebelumnya, klik kanan aplikasinya, pilih <strong>Buka</strong>, dan konfirmasikan. Inilah cara yang didokumentasikan Apple untuk menjalankan aplikasi yang tidak bisa dijamin oleh Gatekeeper, dan cara ini membiarkan fungsi Gatekeeper lainnya tetap bekerja.</li>
+                  <li>Versi lama halaman ini menyarankan <code>xattr -cr</code>. Cara itu tidak lagi direkomendasikan: perintah tersebut menghapus tanda karantina dari seluruh isi bundel dan mematikan justru pemeriksaan yang Anda butuhkan pada hari ketika unduhan ternyata tidak asli.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Debian dan Ubuntu: paket .deb</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Unduh <code>khandaq-messenger_amd64.deb</code> dan periksa tanda tangannya.</li>
+                  <li><code>sudo apt install ./khandaq-messenger_amd64.deb</code></li>
+                  <li>Buka <strong>Khandaq</strong> dari menu aplikasi atau jalankan <code>khandaq</code>.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Linux lain: arsip portabel</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>tar -xzf khandaq-linux-x86_64-portable.tar.gz</code></li>
+                  <li>Jangan pisahkan <code>khandaq</code>, <code>khandaq.bin</code>, <code>lib/</code>, dan <code>plugins/</code>; <code>INSTALL.txt</code> di dalam arsip menjelaskan alasannya.</li>
+                  <li>Disarankan: instal di <code>~/.local/share/khandaq/</code> dan buat tautan <code>~/.local/bin/khandaq</code> ke sana.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>iPhone dan iPad: TestFlight</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Instal <strong>TestFlight</strong> dari App Store.</li>
+                  <li>Buka <a href="https://testflight.apple.com/join/4ppS8ZN5">tautan TestFlight publik</a> di iPhone atau iPad Anda.</li>
+                  <li>Terima undangannya dan instal Khandaq. Pembaruan datang melalui TestFlight.</li>
+                </ol>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-surface" id="changes" aria-labelledby="changes-title">
+      <div class="wrap">
+        <div class="band-head">
+          <h2 class="title" id="changes-title">Rilis terkini</h2>
+          <p class="lead">Setiap rilis dicatat beserta tanggalnya: apa yang rusak, apa yang berubah, dan di platform mana.</p>
+        </div>
+        <ol class="recent-list" data-recent hidden></ol>
+        <p class="recent-more"><a class="btn btn-plain" href="/id/changelog.html">Buka catatan perubahan</a></p>
+      </div>
+    </section>
+
+    <section class="band" id="source" aria-labelledby="source-title">
+      <div class="wrap source">
+        <div class="source-text" id="open-source">
+          <h2 class="title" id="source-title">Sumber terbuka</h2>
+          <p>Aplikasi Android, iPhone, dan desktop, relay sinyal bangun, serta situs web ini semuanya ada di GitHub. Khandaq menggunakan protokol Tox yang terbuka dan tetap kompatibel dengan jaringan Tox publik. Khandaq menambahkan chat grup, pengeditan dan penghapusan pesan untuk kedua pihak, reaksi, pesan suara, riwayat grup yang ditandatangani, dan relay sinyal bangun yang tidak membawa isi pesan.</p>
+          <ul class="link-list">
+            <li><a href="https://github.com/ummalife/khandaq">Kode sumber di GitHub</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases/latest">Rilis terbaru</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Kebijakan keamanan</a></li>
+          </ul>
+        </div>
+        <div class="source-text">
+          <h3 class="sub">Infrastruktur publik</h3>
+          <ul class="link-list">
+            <li>Bootstrap: DHT Tox publik (nodes.tox.chat), tanpa node bootstrap milik kami sendiri</li>
+            <li><a href="https://push.khandaq.org">push.khandaq.org</a>: relay push yang hanya membangunkan perangkat, tanpa isi pesan</li>
+            <li>Fondasi sumber terbuka: qTox (desktop), TRIfA (Android), Antidote (iOS)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-surface" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <div class="band-head">
+          <h2 class="title" id="questions-title">Pertanyaan</h2>
+        </div>
+        <div class="faq-cols">
+          <div>
+            <details class="qa">
+              <summary>Apakah saya perlu nomor telepon atau email untuk mendaftar?</summary>
+              <div class="qa-body"><p>Tidak. Tidak ada akun dan tidak ada pendaftaran. Anda membuat profil di perangkat Anda dan mendapatkan ID; bagikan ID itu kepada orang yang Anda percaya untuk saling terhubung. Nomor telepon, email, atau data pribadi lainnya tidak diminta dan tidak dikumpulkan.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Apakah Khandaq menyimpan pesan saya?</summary>
+              <div class="qa-body"><p>Tidak. Isi pesan tetap berada di perangkat Anda. Satu-satunya layanan yang dijalankan Khandaq adalah relay sinyal bangun untuk push, yang dijelaskan di <a href="https://github.com/ummalife/khandaq/blob/master/docs/PUSH_RELAY.md">repositori</a> dan dalam <a href="/id/privacy.html">kebijakan privasi</a>. Penemuan bootstrap berjalan di DHT Tox publik, yang tidak kami operasikan.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Apakah benar-benar terenkripsi end-to-end?</summary>
+              <div class="qa-body"><p>Ya. Setiap pesan, file, dan panggilan dienkripsi end-to-end oleh protokol <a href="https://tox.chat">Tox</a> (kriptografi NaCl), langsung antarperangkat. Tidak ada pihak di tengah, termasuk kami, yang bisa membaca pesan atau melihat kontak Anda.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Saya sudah mengirim pesan, tetapi pesannya tidak sampai. Mengapa?</summary>
+              <div class="qa-body"><p>Tidak ada server pusat yang menyimpan pesan Anda. Pesan sampai saat perangkat kontak Anda bisa dijangkau. Jika ia offline, pesan menunggu dalam pengiriman dan dikirim otomatis begitu salah satu dari Anda berdua tersambung kembali, jadi pesan bisa memakan waktu jika orang tersebut belum membuka aplikasi. Membiarkan aplikasi tetap terbuka, atau mengizinkan aktivitas latar belakang dan push, membuat pengiriman hampir seketika.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Mengapa saya tidak mendapat notifikasi saat aplikasi ditutup?</summary>
+              <div class="qa-body"><p>Karena Khandaq bersifat peer-to-peer, aplikasi yang ditutup tidak punya koneksi aktif. Layanan push kecil untuk sinyal bangun memberi isyarat kepada perangkat Anda agar tersambung kembali dan mengambil pesan; layanan ini tidak pernah membawa isi pesan, hanya sinyal bangun. Pastikan notifikasi untuk Khandaq diizinkan di pengaturan sistem, dan aplikasi tidak dihentikan paksa atau dibatasi penggunaan baterainya. Di Android, build dari Google Play menerima sinyal bangun ini secara otomatis.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Apakah panggilan suara dan video berfungsi antara Android dan iPhone?</summary>
+              <div class="qa-body"><p>Ya. Panggilan audio dan video satu lawan satu berfungsi lintas Android dan iOS: kedua pihak melihat kamera satu sama lain, tegak dan layar penuh. Panggilan bersifat peer-to-peer dan terenkripsi end-to-end, sama seperti pesan.</p></div>
+            </details>
+          </div>
+          <div>
+            <details class="qa">
+              <summary>Saya lupa kata sandi profil. Bisakah kata sandinya direset?</summary>
+              <div class="qa-body"><p>Tidak, dan tidak ada yang bisa. Kunci enkripsi profil Anda diturunkan dari kata sandi itu, dan tidak ada server yang menyimpannya, jadi tidak ada reset. Jika kata sandi hilang, Anda memerlukan profil baru dan ID baru. Catat kata sandi di tempat yang aman saat membuat profil.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Bagaimana cara memindahkan profil ke ponsel baru?</summary>
+              <div class="qa-body"><p>Ekspor profil di perangkat lama dan impor di perangkat baru, sehingga ID dan kontak Anda tetap sama. Satu profil dimaksudkan untuk satu perangkat aktif dalam satu waktu: menjalankan profil yang sama di dua perangkat sekaligus tidak didukung oleh protokol Tox.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Di mana saya bisa mengunduh Khandaq?</summary>
+              <div class="qa-body"><p><strong>Android:</strong> halaman resmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang juga menjaganya tetap terbaru. <strong>iPhone dan iPad:</strong> <a href="https://testflight.apple.com/join/4ppS8ZN5">TestFlight</a>, selama iOS masih beta. <strong>Windows, macOS, Linux:</strong> bagian <a href="#download">Unduh</a> di atas.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Bagaimana cara melaporkan bug?</summary>
+              <div class="qa-body"><p>Tulis ke <a href="mailto:support@khandaq.org">support@khandaq.org</a> atau buka issue di <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Untuk kerentanan keamanan, gunakan <a href="https://github.com/ummalife/khandaq/security/advisories/new">formulir laporan kerentanan privat</a>.</p></div>
+            </details>
+            <details class="qa">
+              <summary>Apakah Khandaq sama dengan Matrix atau Element?</summary>
+              <div class="qa-body"><p>Tidak. Khandaq menggunakan protokol <strong>Tox</strong>: peer-to-peer, tanpa homeserver. Situs web ini sekarang menjadi halaman unduhan Khandaq Messenger.</p></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="thumb-bar" data-thumb-bar>
+      <a class="btn btn-ink" href="#download" data-thumb-cta>Unduh Khandaq</a>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-cols">
+        <div>
+          <h2>Khandaq Messenger</h2>
+          <p>Pesan terenkripsi di jaringan Tox. Gratis dan bersumber terbuka.</p>
+        </div>
+        <div>
+          <h2>Unduh</h2>
+          <ul>
+            <li><a href="#download">Semua platform</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android di Google Play</a></li>
+            <li><a href="https://testflight.apple.com/join/4ppS8ZN5">iPhone di TestFlight</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Proyek</h2>
+          <ul>
+            <li><a href="https://github.com/ummalife/khandaq">Kode sumber</a></li>
+            <li><a href="/id/changelog.html">Catatan perubahan</a></li>
+            <li><a href="/id/privacy.html">Kebijakan privasi</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Keamanan</a></li>
+            <li><a href="https://tox.chat">Protokol Tox</a></li>
+            <li><a href="https://t.me/khandaq_messenger">Kanal Telegram</a></li>
+            <li><a href="https://vk.com/khandaq_messenger">Komunitas VK</a></li>
+          </ul>
+        </div>
+        <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
+             that address to carry working contact information, so the address stays visible here. -->
+        <div>
+          <h2>Dukungan</h2>
+          <ul>
+            <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/issues">Laporkan masalah</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">Laporkan kerentanan</a></li>
+            <li><a href="/id/privacy.html">Pertanyaan privasi</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-base">
+        <!-- KHANDAQ (18.08): the owner and developer credit lives on the copyright strip, the one line every page shares, so attribution stays identical site-wide. -->
+        <p class="copyright">© Khandaq, <a href="https://khandaq.org/">khandaq.org</a>. Sumber terbuka, kompatibel dengan Tox. <span class="credit">Pemilik dan pengembang: <a href="https://1sa.me/" target="_blank" rel="noopener">Isa Dagestani</a></span></p>
+        <fieldset class="seg" data-theme-control hidden>
+          <legend>Tema</legend>
+          <span class="seg-options">
+            <label><input type="radio" name="theme" value="system">Ikuti sistem</label>
+            <label><input type="radio" name="theme" value="light">Terang</label>
+            <label><input type="radio" name="theme" value="dark">Gelap</label>
+          </span>
+        </fieldset>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var release = 'v0.2.100';
+      var gh = 'https://github.com/ummalife/khandaq/releases/download/' + release + '/';
+      // The files a release publishes. A link names its file in data-asset, and only a name on this list
+      // becomes a GitHub address, so nothing read from the page goes into an href as it is.
+      var files = ['khandaq-windows-installer.exe', 'khandaq-windows-x86_64.zip', 'khandaq-macos.zip',
+        'khandaq-messenger_amd64.deb', 'khandaq-linux-x86_64-portable.tar.gz', 'SHA256SUMS.txt'];
+      var links = document.querySelectorAll('[data-asset]');
+      for (var i = 0; i < links.length; i++) {
+        var wanted = links[i].getAttribute('data-asset');
+        for (var j = 0; j < files.length; j++) {
+          if (files[j] === wanted) {
+            links[i].href = gh + files[j];
+          }
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

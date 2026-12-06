@@ -27,6 +27,10 @@ python3 -I "$ROOT/tools/emoji/build_emoji_vectors.py" --check
 # The tables each client embeds, generated from the same rules.
 python3 -I "$ROOT/tools/emoji/gen_emoji_tables.py" --check
 
+# The site in 32 languages (task 25): the generated pages are those of the English ones as they are now,
+# with every translation present and whole.
+python3 "$ROOT/scripts/build-site-languages.py" --check
+python3 -W error "$ROOT/scripts/test_build_site_languages.py"
 # The changelog (task 21): every release and change has its Russian text, and the generator's tests.
 python3 "$ROOT/scripts/generate-changelog.py" --check
 python3 -W error "$ROOT/scripts/test_generate_changelog.py"

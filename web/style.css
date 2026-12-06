@@ -86,6 +86,11 @@
   --site-action-min: 12em;
   --site-foot-col: 200px;
   --site-press: 0.97;
+  /* The language picker (task 25): the panel, its cells and the flags. */
+  --site-lang-panel: 760px;
+  --site-lang-panel-height: 640px;
+  --site-lang-cell: 216px;
+  --site-lang-flag: 20px;
 }
 
 @media (max-width: 760px) {
@@ -246,7 +251,7 @@ pre code {
 .skip {
   position: absolute;
   top: var(--kq-space-8);
-  left: var(--kq-space-8);
+  inset-inline-start: var(--kq-space-8);
   z-index: 40;
   padding: var(--kq-space-12) var(--kq-space-16);
   border-radius: var(--kq-radius-control);
@@ -399,6 +404,139 @@ pre code {
   border: var(--kq-stroke-hairline) solid var(--kq-line-strong);
 }
 
+/* ---- the language picker (task 25) ---------------------------------------------------------------- */
+
+/* A <details> in the header: without a script it opens and closes and its links work; site.js adds the
+   search, Escape and a click outside. Each language is "English name (native name)" with a flag. */
+.lang-pick {
+  position: relative;
+}
+
+.lang-pick > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kq-space-6);
+  min-height: var(--kq-size-target-ios);
+  padding-inline: var(--kq-space-10);
+  border-radius: var(--kq-radius-control);
+  color: var(--kq-ink);
+  font: var(--site-control);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.lang-pick > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lang-pick > summary:hover,
+.lang-pick[open] > summary {
+  background: var(--kq-sunken);
+}
+
+.lang-globe {
+  flex: none;
+  width: var(--kq-size-icon-small);
+  height: var(--kq-size-icon-small);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--kq-stroke-icon);
+}
+
+.lang-panel {
+  position: absolute;
+  z-index: 35;
+  inset-block-start: calc(100% + var(--kq-space-8));
+  inset-inline-end: 0;
+  width: min(var(--site-lang-panel), calc(100vw - 2 * var(--site-gutter)));
+  max-height: min(70vh, var(--site-lang-panel-height));
+  overflow: auto;
+  padding: var(--kq-space-16);
+  border: var(--kq-stroke-hairline) solid var(--kq-line);
+  border-radius: var(--kq-radius-card);
+  background: var(--kq-raised);
+  box-shadow: var(--kq-elevation-dialog);
+  overscroll-behavior: contain;
+}
+
+.lang-search {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--kq-size-field);
+  margin-block-end: var(--kq-space-12);
+  padding-inline: var(--kq-space-12);
+  border: var(--kq-stroke-hairline) solid var(--kq-line-strong);
+  border-radius: var(--kq-radius-field);
+  background: var(--kq-bg);
+  color: var(--kq-ink);
+  font: var(--site-small);
+}
+
+.lang-search::placeholder {
+  color: var(--kq-ink-3);
+}
+
+.lang-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--site-lang-cell), 1fr));
+  gap: var(--kq-space-2) var(--kq-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lang-grid a,
+.lang-grid button {
+  display: flex;
+  align-items: center;
+  gap: var(--kq-space-10);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--kq-size-target-ios);
+  padding: var(--kq-space-6) var(--kq-space-10);
+  border: 0;
+  border-radius: var(--kq-radius-control);
+  background: none;
+  color: var(--kq-ink);
+  font: var(--site-small);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lang-grid a:hover,
+.lang-grid button:hover {
+  background: var(--kq-sunken);
+}
+
+.lang-grid [aria-current="true"] {
+  background: var(--kq-selected);
+}
+
+.lang-flag {
+  flex: none;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--kq-font-text);
+  font-size: var(--site-lang-flag);
+  line-height: 1;
+}
+
+/* "English name (native name)" reads left to right on a right-to-left page too. */
+.lang-name {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.lang-native {
+  color: var(--kq-ink-2);
+}
+
+.lang-none {
+  margin: var(--kq-space-12) 0 0;
+  color: var(--kq-ink-2);
+}
+
 @media (max-width: 1100px) {
   .nav .nav-wide {
     display: none;
@@ -412,6 +550,20 @@ pre code {
 
   .nav .nav-lang {
     margin-inline-start: 0;
+  }
+
+  /* On a phone the panel takes the width under the header. */
+  .lang-pick {
+    position: static;
+  }
+
+  .site-head .wrap {
+    position: relative;
+  }
+
+  .lang-panel {
+    inset-inline: var(--site-gutter);
+    width: auto;
   }
 }
 
@@ -475,6 +627,50 @@ pre code {
   font-weight: 600;
   font-size: var(--site-hero-size);
   line-height: var(--site-hero-line);
+}
+
+/* KHANDAQ (task 25): the scripts IBM Plex Sans has no letters for are drawn by the system's own faces,
+   named here per language so that each gets a good one: Arabic script (Arabic, Persian, Urdu, Pashto),
+   Devanagari, Bengali, Ethiopic, and Chinese and Japanese, whose shared characters need the face of
+   their own language. Plex stays first for the Latin letters and digits inside the text. No font is
+   loaded from elsewhere. */
+:root:lang(ar),
+:root:lang(fa),
+:root:lang(ur),
+:root:lang(ps) {
+  --kq-font-text: "IBM Plex Sans", "IBM Plex Sans Arabic", "Segoe UI", "Geeza Pro", "Noto Naskh Arabic",
+    "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+}
+
+:root:lang(hi) {
+  --kq-font-text: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari",
+    "Noto Sans Devanagari", "Devanagari Sangam MN", system-ui, sans-serif;
+}
+
+:root:lang(bn) {
+  --kq-font-text: "IBM Plex Sans", "Nirmala UI", "Kohinoor Bangla", "Noto Sans Bengali", "Bangla Sangam MN",
+    system-ui, sans-serif;
+}
+
+:root:lang(am) {
+  --kq-font-text: "IBM Plex Sans", "Nyala", "Ebrima", "Kefa", "Noto Sans Ethiopic", system-ui, sans-serif;
+}
+
+:root:lang(zh) {
+  --kq-font-text: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC",
+    "Source Han Sans SC", system-ui, sans-serif;
+}
+
+:root:lang(ja) {
+  --kq-font-text: "IBM Plex Sans", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic",
+    "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+}
+
+/* An ID reads left to right in every language (design/DESIGN.md), and so does its ruler. */
+:root[dir="rtl"] .id-parts dt,
+:root[dir="rtl"] .id-ruler,
+:root[dir="rtl"] .kq-entry-time {
+  direction: ltr;
 }
 
 .hero-title:lang(ru) {
@@ -1689,7 +1885,7 @@ pre code {
 }
 
 .seg legend {
-  float: left;
+  float: inline-start;
   margin-inline-end: var(--kq-space-8);
   padding: 0;
   color: var(--kq-ink-2);

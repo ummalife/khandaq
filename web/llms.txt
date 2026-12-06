@@ -13,6 +13,7 @@ There is no Khandaq server between two people: messages go end-to-end encrypted 
 
 - [Khandaq Messenger](https://khandaq.org/): how it works without a server, downloads for every platform, installation notes, questions and answers
 - [Khandaq Messenger, in Russian](https://khandaq.org/ru/): the same page in Russian
+- The site is in 32 languages, each under its own folder: /ar/, /tr/, /fr/, /zh/ and the others listed in the hreflang links of every page and in https://khandaq.org/sitemap.xml
 - [Changelog](https://khandaq.org/changelog): what changed in each release, by platform
 - [Privacy policy](https://khandaq.org/privacy.html): what the apps keep on the device, how the network and push notifications work, and the visit statistics of this website
 

@@ -670,11 +670,27 @@
     return m ? parseInt(m[1], 10) : 0;
   }
 
-  function pickLanguage(nav) {
+  /* The site's languages (tools/site-i18n/languages.json; scripts/build-site-languages.py checks the
+     copy), those written right to left, and the language tags that are not the bare code. */
+  var LANGUAGES = ['ru', 'en', 'ar', 'tr', 'id', 'ms', 'ur', 'fa', 'hi', 'bn', 'uz', 'kk', 'ky', 'tg', 'az',
+    'tk', 'uk', 'bs', 'sq', 'fr', 'de', 'es', 'pt', 'it', 'nl', 'sw', 'am', 'so', 'ha', 'ps', 'zh', 'ja'];
+  var RIGHT_TO_LEFT = ['ar', 'ur', 'fa', 'ps'];
+  var LANGUAGE_TAGS = { zh: 'zh-Hans' };
+
+  /* The language of the page: the one the visitor chose on this site (saved), else the first of the
+     browser's languages the site has, else English. Traditional Chinese is not the site's Chinese. */
+  function pickLanguage(nav, saved) {
+    if (saved && LANGUAGES.indexOf(saved) !== -1) {
+      return saved;
+    }
     var list = nav && nav.languages && nav.languages.length ? nav.languages : [(nav && nav.language) || ''];
     for (var i = 0; i < list.length; i++) {
-      var primary = String(list[i]).toLowerCase().split('-')[0];
-      if (primary === 'ru' || primary === 'en') {
+      var tag = String(list[i]).toLowerCase();
+      var primary = tag.split('-')[0];
+      if (primary === 'zh' && /-(tw|hk|mo|hant)\b/.test(tag)) {
+        continue;
+      }
+      if (LANGUAGES.indexOf(primary) !== -1) {
         return primary;
       }
     }
@@ -798,8 +814,7 @@
       inAppNoButton: 'Ссылка открыта внутри {app}, а там Khandaq может не открыться сам. Откройте её в браузере ' +
         'через меню приложения (кнопка с тремя точками): «Открыть в браузере».',
       someApp: 'другого приложения',
-      langSwitch: 'English',
-      langSwitchLang: 'en'
+      pickLabel: 'Язык'
     },
     en: {
       titleUser: 'You’re invited to Khandaq',
@@ -840,8 +855,7 @@
       inAppNoButton: 'This link is open inside {app}, where Khandaq may not open by itself. Open it in your ' +
         'browser from the app’s menu (the three dots): “Open in browser”.',
       someApp: 'another app',
-      langSwitch: 'Русский',
-      langSwitchLang: 'ru'
+      pickLabel: 'Language'
     }
   };
 
@@ -852,7 +866,17 @@
     var root = doc.documentElement;
     var nav = win.navigator || {};
     var agent = nav.userAgent || '';
-    var lang = pickLanguage(nav);
+    var saved = null;
+    try {
+      saved = win.localStorage.getItem('kq-lang');
+    } catch (e) {
+      saved = null;
+    }
+    /* The language shown: English while the words of another one are on their way. */
+    var wanted = pickLanguage(nav, saved);
+    var lang = has(TEXT, wanted) ? wanted : 'en';
+    /* The page's own words of a generated language, by their English (web/<code>/link.json). */
+    var pageWords = {};
     /* What the current address says. 'checking' until the first parse answers; 'unchecked' when the
        browser cannot check a link at all. */
     var current = { state: 'checking', result: null, addresses: {} };
@@ -888,7 +912,7 @@
       browser: one('[data-inv-browser]'),
       more: one('[data-inv-more]'),
       list: one('[data-dl-list]'),
-      langSwitch: one('[data-lang-switch]')
+      picker: one('[data-lang-pick]')
     };
     if (!el.title || !el.list) {
       return;
@@ -1043,30 +1067,105 @@
 
     /* ---- language ---- */
 
+    /* The page's own words in the language shown: Russian as written, English from data-en, any other
+       from its link.json by the English, English where that has none. */
+    function inLanguage(english, russian) {
+      if (lang === 'ru') {
+        return russian;
+      }
+      if (lang === 'en') {
+        return english;
+      }
+      var words = pageWords[lang] || {};
+      return has(words, english) ? words[english] : english;
+    }
+
     function applyLanguage() {
-      root.lang = lang;
+      root.lang = has(LANGUAGE_TAGS, lang) ? LANGUAGE_TAGS[lang] : lang;
+      root.dir = RIGHT_TO_LEFT.indexOf(lang) !== -1 ? 'rtl' : 'ltr';
       all('[data-en]').forEach(function (node) {
         if (!node.hasAttribute('data-ru')) {
           node.setAttribute('data-ru', node.textContent);
         }
-        node.textContent = node.getAttribute(lang === 'en' ? 'data-en' : 'data-ru');
+        node.textContent = inLanguage(node.getAttribute('data-en'), node.getAttribute('data-ru'));
       });
       all('[data-en-href]').forEach(function (node) {
         if (!node.hasAttribute('data-ru-href')) {
           node.setAttribute('data-ru-href', node.getAttribute('href') || '');
         }
-        node.setAttribute('href', node.getAttribute(lang === 'en' ? 'data-en-href' : 'data-ru-href'));
+        var english = node.getAttribute('data-en-href');
+        node.setAttribute('href', lang === 'ru' ? node.getAttribute('data-ru-href')
+          : lang === 'en' ? english : '/' + lang + english);
       });
       all('[data-en-label]').forEach(function (node) {
         if (!node.hasAttribute('data-ru-label')) {
           node.setAttribute('data-ru-label', node.getAttribute('aria-label') || '');
         }
-        node.setAttribute('aria-label', node.getAttribute(lang === 'en' ? 'data-en-label' : 'data-ru-label'));
+        node.setAttribute('aria-label', inLanguage(node.getAttribute('data-en-label'), node.getAttribute('data-ru-label')));
       });
-      if (el.langSwitch) {
-        el.langSwitch.textContent = text().langSwitch;
-        el.langSwitch.lang = text().langSwitchLang;
+      paintPicker();
+    }
+
+    /* The picker in the header: the language shown, named as it names itself. */
+    function paintPicker() {
+      if (!el.picker) {
+        return;
       }
+      var current = null;
+      Array.prototype.forEach.call(el.picker.querySelectorAll('[data-lang]'), function (item) {
+        if (item.getAttribute('data-lang') === lang) {
+          item.setAttribute('aria-current', 'true');
+          current = item;
+        } else {
+          item.removeAttribute('aria-current');
+        }
+      });
+      var shown = el.picker.querySelector('[data-lang-current]');
+      var name = current && (current.querySelector('bdi') || current.querySelector('.lang-name span'));
+      if (shown && name) {
+        shown.textContent = name.textContent;
+        shown.lang = root.lang;
+        var summary = el.picker.querySelector('summary');
+        if (summary) {
+          summary.setAttribute('aria-label', text().pickLabel + ': ' + name.textContent);
+        }
+      }
+    }
+
+    /* Fetches the words of a generated language once (scripts/build-site-languages.py writes them). */
+    function loadLanguage(code) {
+      if (has(TEXT, code)) {
+        return Promise.resolve(true);
+      }
+      if (LANGUAGES.indexOf(code) === -1 || !win.fetch) {
+        return Promise.resolve(false);
+      }
+      return win.fetch('/' + code + '/link.json').then(function (response) {
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+        return response.json();
+      }).then(function (data) {
+        var words = {};
+        Object.keys(TEXT.en).forEach(function (key) {
+          words[key] = has(data.text || {}, key) ? data.text[key] : TEXT.en[key];
+        });
+        TEXT[code] = words;
+        pageWords[code] = data.page || {};
+        return true;
+      }).catch(function () {
+        return false;
+      });
+    }
+
+    function useLanguage(code) {
+      return loadLanguage(code).then(function (ready) {
+        if (ready) {
+          lang = code;
+          applyLanguage();
+          paint();
+        }
+      });
     }
 
     /* ---- what the address says ---- */
@@ -1106,6 +1205,13 @@
       });
     }
 
+    /* "Contact #A1B2C3": on a right-to-left page the label is isolated left to right, or its # would
+       land on the far side of the digits. */
+    function keyLabelLine(result, t) {
+      var label = RIGHT_TO_LEFT.indexOf(lang) !== -1 ? '\u2066' + result.label + '\u2069' : result.label;
+      return (result.kind === 'g' ? t.labelGroup : t.labelUser) + label;
+    }
+
     function paint() {
       var t = text();
       var state = current.state;
@@ -1122,7 +1228,7 @@
         el.lead.textContent = t.leadOpening;
         show(el.label, true);
         if (el.label) {
-          el.label.textContent = (result.kind === 'g' ? t.labelGroup : t.labelUser) + result.label;
+          el.label.textContent = keyLabelLine(result, t);
         }
         [el.steps, el.main, el.choose, el.open, el.copy, el.field, el.inApp].forEach(function (node) {
           show(node, false);
@@ -1143,7 +1249,7 @@
 
       show(el.label, ok);
       if (ok && el.label) {
-        el.label.textContent = (result.kind === 'g' ? t.labelGroup : t.labelUser) + result.label;
+        el.label.textContent = keyLabelLine(result, t);
       }
 
       show(el.steps, ok);
@@ -1154,7 +1260,7 @@
       /* The main button: the visitor's own platform, as on the home page. */
       var choose = !!(row && row.hasAttribute('data-choose'));
       var primary = row ? row.querySelector('[data-primary]') : null;
-      var label = row ? row.getAttribute(lang === 'en' ? 'data-cta-en' : 'data-cta') : '';
+      var label = row ? inLanguage(row.getAttribute('data-cta-en'), row.getAttribute('data-cta')) : '';
       show(el.main, !!(row && primary && !choose));
       show(el.choose, choose);
       if (row && primary && !choose && el.main) {
@@ -1309,12 +1415,19 @@
     all('[data-dl-list] [data-install]').forEach(function (anchor) {
       anchor.addEventListener('click', onInstallPress);
     });
-    if (el.langSwitch) {
-      el.langSwitch.hidden = false;
-      el.langSwitch.addEventListener('click', function () {
-        lang = lang === 'en' ? 'ru' : 'en';
-        applyLanguage();
-        paint();
+    if (el.picker) {
+      el.picker.hidden = false;
+      Array.prototype.forEach.call(el.picker.querySelectorAll('[data-lang]'), function (item) {
+        item.addEventListener('click', function () {
+          var code = item.getAttribute('data-lang');
+          try {
+            win.localStorage.setItem('kq-lang', code);
+          } catch (e) {
+            /* Storage is off: the choice holds on this page. */
+          }
+          el.picker.open = false;
+          useLanguage(code);
+        });
       });
     }
     win.addEventListener('hashchange', render);
@@ -1322,6 +1435,9 @@
     applyLanguage();
     paint();
     render();
+    if (wanted !== lang) {
+      useLanguage(wanted);
+    }
   }
 
   return {
@@ -1350,6 +1466,8 @@
     watchHandoff: watchHandoff,
     whenBack: whenBack,
     pickLanguage: pickLanguage,
+    languages: LANGUAGES,
+    rightToLeft: RIGHT_TO_LEFT,
     start: start
   };
 });

@@ -222,14 +222,17 @@ async function main() {
     }
     counts.page += 2;
   }
+  // Task 25: the 32 languages of the site, the visitor's saved choice first.
   const languages = [
-    [{ languages: ['ru-RU', 'en'] }, 'ru'], [{ languages: ['uk-UA', 'ru-RU'] }, 'ru'],
-    [{ languages: ['de-DE', 'en-GB'] }, 'en'], [{ languages: ['ar'] }, 'en'], [{ language: 'ru' }, 'ru'],
-    [{}, 'en'],
+    [{ languages: ['ru-RU', 'en'] }, null, 'ru'], [{ languages: ['uk-UA', 'ru-RU'] }, null, 'uk'],
+    [{ languages: ['de-DE', 'en-GB'] }, null, 'de'], [{ languages: ['ar'] }, null, 'ar'], [{ language: 'ru' }, null, 'ru'],
+    [{}, null, 'en'], [{ languages: ['hr-HR', 'sr', 'bs-BA'] }, null, 'bs'], [{ languages: ['zh-TW', 'ja-JP'] }, null, 'ja'],
+    [{ languages: ['zh-Hant-HK'] }, null, 'en'], [{ languages: ['zh-CN'] }, null, 'zh'], [{ languages: ['pt-PT'] }, null, 'pt'],
+    [{ languages: ['ru-RU'] }, 'tr', 'tr'], [{ languages: ['ru-RU'] }, 'xx', 'ru'], [{ languages: ['fil', 'en-US'] }, null, 'en'],
   ];
-  for (const [nav, want] of languages) {
-    if (api.pickLanguage(nav) !== want) {
-      failures.push(`pickLanguage(${show(nav)}) = ${api.pickLanguage(nav)}, expected ${want}`);
+  for (const [nav, saved, want] of languages) {
+    if (api.pickLanguage(nav, saved) !== want) {
+      failures.push(`pickLanguage(${show(nav)}, ${saved}) = ${api.pickLanguage(nav, saved)}, expected ${want}`);
     }
     counts.page += 1;
   }

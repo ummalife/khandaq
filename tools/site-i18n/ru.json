@@ -1,0 +1,7 @@
+{
+ "strings": {
+  "@pick.label": "Язык",
+  "@pick.search": "Найти язык",
+  "@pick.none": "Такого языка нет."
+ }
+}

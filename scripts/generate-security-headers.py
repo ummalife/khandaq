@@ -49,7 +49,9 @@ LINK_PAGE = WEB / "link.html"
 
 # Script types that only carry data. Kept to the one the site uses: any other type is still hashed,
 # which costs nothing if it turns out to be data too.
-DATA_SCRIPT_TYPES = ("application/ld+json",)
+# KHANDAQ (task 25): application/json too, the words a page in a generated language gives its scripts
+# (scripts/build-site-languages.py, id="kq-text").
+DATA_SCRIPT_TYPES = ("application/ld+json", "application/json")
 SCRIPT_TYPE = re.compile(r"(?:^|\s)type\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))", re.I)
 
 
@@ -106,8 +108,14 @@ def site_pages() -> list[Path]:
     # KHANDAQ (redesign E23, 2026-11-11): the Russian pages under web/ru/ are served with the same
     # header and carry the same kinds of inline block, so they are hashed exactly like the top level.
     # KHANDAQ (links, task 11): the invitation page is not among them; it has a snippet of its own.
-    return [page for page in sorted(WEB.glob("*.html")) + sorted((WEB / "ru").glob("*.html"))
-            if page != LINK_PAGE]
+    # KHANDAQ (task 25): so are the pages of every generated language (scripts/build-site-languages.py),
+    # whose data blocks for the scripts are JSON and so not hashed, like the home page's structured data.
+    languages = [lang["code"] for lang in json.loads((ROOT / "tools" / "site-i18n" / "languages.json")
+                                                     .read_text(encoding="utf-8"))["languages"] if lang["code"] != "en"]
+    pages = sorted(WEB.glob("*.html"))
+    for code in languages:
+        pages += sorted((WEB / code).rglob("*.html"))
+    return [page for page in pages if page != LINK_PAGE]
 
 
 def inline_hashes(pages: list[Path]) -> tuple[list[str], list[str], list[str], list[str]]:

@@ -239,12 +239,98 @@ enum AirCallStage {
     }
 }
 
+/// KHANDAQ (task 23, 06.12.2026): your camera's preview on the call screen, which the screen turns as it stands itself.
+/// The owner's iPhone showed the box on its side, upright on the screen, and after the app came back from the
+/// background an upright box with the picture inside on its side: objcTox turned the preview by the phone's own
+/// orientation (UIDevice), which a phone held on its side, lying flat or just back from the background reports while
+/// the call screen stays upright, and the box read its shape from that turn. The screen turns the preview now, by the
+/// orientation of the screen, and the box takes its shape from the same turn.
+protocol AirCallCameraPreview: AnyObject {
+    /// The camera's frames as its sensor gives them, unturned (landscape on every iPhone and iPad camera); nil while
+    /// no camera is attached.
+    var sensorFrame: CGSize? { get }
+    /// The turn the preview gives its frames now, clockwise in degrees; nil while it has no connection to a camera.
+    var shownRotationAngle: CGFloat? { get }
+    /// Turns the preview's frames by `angle` (clockwise, in degrees) where the connection takes it.
+    func turnPreview(to angle: CGFloat)
+}
+
+extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
+    var sensorFrame: CGSize? {
+        let devices = (session?.inputs ?? []).compactMap { ($0 as? AVCaptureDeviceInput)?.device }
+        guard let camera = devices.first(where: { $0.hasMediaType(.video) }) else {
+            return nil
+        }
+        let dimensions = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
+        guard dimensions.width > 0, dimensions.height > 0 else {
+            return nil
+        }
+        return CGSize(width: CGFloat(dimensions.width), height: CGFloat(dimensions.height))
+    }
+
+    var shownRotationAngle: CGFloat? {
+        guard let connection = connection else {
+            return nil
+        }
+        if #available(iOS 17.0, *) {
+            return connection.videoRotationAngle
+        }
+        return AirCallCamera.rotationAngle(of: connection.videoOrientation)
+    }
+
+    func turnPreview(to angle: CGFloat) {
+        guard let connection = connection else {
+            return
+        }
+        if #available(iOS 17.0, *) {
+            if connection.isVideoRotationAngleSupported(angle) {
+                connection.videoRotationAngle = angle
+            }
+        }
+        else if connection.isVideoOrientationSupported {
+            connection.videoOrientation = AirCallCamera.videoOrientation(forRotationAngle: angle)
+        }
+    }
+}
+
 /// KHANDAQ (calls stage, 26.11): the size of the frame a layer of a call shows (R2): your camera's
 /// format turned as its preview turns it, or the image a layer holds. Nil while nothing says.
 enum AirCallCamera {
-    static func shownFrame(of layer: CALayer) -> CGSize? {
-        if let preview = layer as? AVCaptureVideoPreviewLayer {
-            return shownFrame(ofPreview: preview)
+    /// The shape of a camera's frames while it has not said its own: Standard, 640x480 (CALL-05).
+    static let unknownSensorFrame = CGSize(width: 4, height: 3)
+
+    /// Task 23: the turn your preview takes on a screen standing in `orientation`, clockwise in degrees, by the
+    /// mapping of AVCaptureConnection (landscape right, the home button on the right, is the camera's own 0). It
+    /// follows the screen, never the phone: a preview turned by the phone stands on its side on an upright screen.
+    static func previewRotationAngle(for orientation: UIInterfaceOrientation) -> CGFloat {
+        switch orientation {
+            case .landscapeRight:
+                return 0
+            case .landscapeLeft:
+                return 180
+            case .portraitUpsideDown:
+                return 270
+            default:
+                return 90
+        }
+    }
+
+    /// Task 23: how the call screen stands: as its window's scene says; a window without a scene (a test's) by the
+    /// shape of the stage, upright unless it is wider than tall.
+    static func interfaceOrientation(scene: UIInterfaceOrientation?, stage: CGSize) -> UIInterfaceOrientation {
+        if let scene = scene, scene != .unknown {
+            return scene
+        }
+        return stage.width > stage.height ? .landscapeRight : .portrait
+    }
+
+    /// R2 and task 23: the shape of what a layer of your camera shows. A preview the screen turns shows its sensor's
+    /// frame turned by the turn it has, or by `angle`, the turn it is about to get, while it has no connection yet;
+    /// any other layer the image it holds.
+    static func shownFrame(of layer: CALayer, angle: CGFloat) -> CGSize? {
+        if let preview = layer as? AirCallCameraPreview {
+            let turn = preview.shownRotationAngle ?? angle
+            return AirCallStage.shownFrame(preview.sensorFrame ?? unknownSensorFrame, rotationAngle: turn)
         }
         guard let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else {
             return nil
@@ -256,29 +342,31 @@ enum AirCallCamera {
         return CGSize(width: image.width, height: image.height)
     }
 
-    private static func shownFrame(ofPreview preview: AVCaptureVideoPreviewLayer) -> CGSize? {
-        let devices = (preview.session?.inputs ?? []).compactMap { ($0 as? AVCaptureDeviceInput)?.device }
-        guard let camera = devices.first(where: { $0.hasMediaType(.video) }), let connection = preview.connection else {
-            return nil
-        }
-        let dimensions = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
-        guard dimensions.width > 0, dimensions.height > 0 else {
-            return nil
-        }
-        let frame = CGSize(width: CGFloat(dimensions.width), height: CGFloat(dimensions.height))
-        return AirCallStage.shownFrame(frame, rotationAngle: rotationAngle(of: connection))
-    }
-
-    /// The turn of the preview: its angle on iOS 17 and later, its orientation before.
-    private static func rotationAngle(of connection: AVCaptureConnection) -> CGFloat {
-        if #available(iOS 17.0, *) {
-            return connection.videoRotationAngle
-        }
-        switch connection.videoOrientation {
-            case .landscapeLeft, .landscapeRight:
+    /// The turn of an orientation of AVCaptureConnection before iOS 17.
+    static func rotationAngle(of orientation: AVCaptureVideoOrientation) -> CGFloat {
+        switch orientation {
+            case .landscapeRight:
                 return 0
+            case .landscapeLeft:
+                return 180
+            case .portraitUpsideDown:
+                return 270
             default:
                 return 90
+        }
+    }
+
+    /// The orientation of AVCaptureConnection before iOS 17 that turns by `angle`.
+    static func videoOrientation(forRotationAngle angle: CGFloat) -> AVCaptureVideoOrientation {
+        switch ((Int(angle.rounded()) % 360) + 360) % 360 {
+            case 0:
+                return .landscapeRight
+            case 180:
+                return .landscapeLeft
+            case 270:
+                return .portraitUpsideDown
+            default:
+                return .portrait
         }
     }
 }

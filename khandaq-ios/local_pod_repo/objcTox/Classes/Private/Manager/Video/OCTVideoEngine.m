@@ -27,6 +27,17 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 @property (strong, nonatomic) OCTPixelBufferPool *pixelPool;
 @property (nonatomic, assign) NSUInteger sizeOfChromaPlanes;
 @property (nonatomic, assign) NSUInteger sizeOfYPlane;
+// KHANDAQ (task 23): the turn the frames we send are to have, clockwise in degrees (AVCaptureConnection's
+// videoRotationAngle), and whether they come from the front camera. Written on the main thread, read on the
+// processing queue for every frame.
+@property (atomic, assign) CGFloat captureRotationAngle;
+@property (atomic, assign) BOOL captureFromFrontCamera;
+#if TARGET_OS_IPHONE
+// The last orientation of the phone that says how it is held (upright, upside down, on either side); main thread.
+@property (nonatomic, assign) UIDeviceOrientation lastHeldOrientation;
+// Whether this engine asked UIDevice for orientation notifications; main thread.
+@property (nonatomic, assign) BOOL generatesOrientationNotifications;
+#endif
 
 @end
 
@@ -53,6 +64,9 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     _dataOutput = [AVCaptureVideoDataOutput new];
     _processingQueue = dispatch_queue_create("me.dvor.objcTox.OCTVideoEngineQueue", NULL);
     _pixelPool = [[OCTPixelBufferPool alloc] initWithFormat:kPixelFormat];
+    // Upright, from the front camera, until the main thread has looked at the phone and the screen.
+    _captureRotationAngle = 90.0;
+    _captureFromFrontCamera = YES;
 
     return self;
 }
@@ -74,6 +88,13 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     }
 
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+#if TARGET_OS_IPHONE
+    if (_generatesOrientationNotifications) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
+        });
+    }
+#endif
 }
 
 #pragma mark - Public
@@ -109,8 +130,11 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     // on iOS 17+ it reports NO, so this whole block was skipped and orientationChanged() (which on
     // iOS 17+ applies videoRotationAngle) NEVER ran. The data-output connection then stayed at the
     // sensor-native LANDSCAPE default, so the video SENT to the remote peer was sideways while the
-    // local preview looked fine. Always register + apply; applyCaptureOrientation picks the right API
+    // local preview looked fine. Always register + apply; applyCaptureRotationAngle picks the right API
     // per iOS version (videoRotationAngle on 17+, videoOrientation below).
+#if TARGET_OS_IPHONE
+    self.captureFromFrontCamera = (videoCaptureDevice.position != AVCaptureDevicePositionBack);
+#endif
     [self registerOrientationNotification];
     [self orientationChanged];
 
@@ -178,6 +202,10 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 
     [self applyCapturePresetForDevice:dev];
 
+#if TARGET_OS_IPHONE
+    self.captureFromFrontCamera = (dev.position != AVCaptureDevicePositionBack);
+#endif
+    // A new input comes with a new connection to the data output, at the camera's own turn.
     [self orientationChanged];
 
     return YES;
@@ -235,6 +263,7 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
 - (void)startSendingVideo
 {
     OCTLogVerbose(@"startSendingVideo");
+    [self setGeneratesOrientationNotifications:YES];
 
     dispatch_async(self.processingQueue, ^{
         if ([self isSendingVideo]) {
@@ -247,6 +276,7 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
 - (void)stopSendingVideo
 {
     OCTLogVerbose(@"stopSendingVideo");
+    [self setGeneratesOrientationNotifications:NO];
 
     dispatch_async(self.processingQueue, ^{
 
@@ -415,11 +445,20 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     // KHANDAQ (#203 robust portrait fix): AVCaptureConnection.videoRotationAngle can silently be a no-op
     // on some iOS 17+ devices (isVideoRotationAngleSupported returns NO with no error), leaving the
     // delivered buffer at its sensor-native LANDSCAPE — so the remote peer saw our video on its side.
-    // The camera-connection rotation only affects the display preview reliably, not the data-output
-    // buffer on every device. Physically rotate a landscape buffer to portrait here. The guard inside
-    // (height >= width -> return NULL) means that if the connection DID already rotate to portrait we
-    // skip, so there is never a double rotation.
-    CVPixelBufferRef rotatedBuffer = [self portraitBufferIfLandscape:imageBuffer];
+    // Physically turn such a buffer here. KHANDAQ (task 23): only a buffer whose shape is not the one the
+    // turn asked for (a landscape buffer for an upright turn), by the turn and the camera; it turned every
+    // landscape buffer to portrait, so a phone held on its side sent itself sideways, and the back camera
+    // upside down. A buffer the connection did turn is sent as it is, so there is never a double turn.
+    CVPixelBufferRef rotatedBuffer = NULL;
+#if TARGET_OS_IPHONE
+    CGImagePropertyOrientation turn = [OCTVideoEngine softwareTurnForBufferWidth:CVPixelBufferGetWidth(imageBuffer)
+                                                                           height:CVPixelBufferGetHeight(imageBuffer)
+                                                                    rotationAngle:self.captureRotationAngle
+                                                                      frontCamera:self.captureFromFrontCamera];
+    if (turn != kCGImagePropertyOrientationUp) {
+        rotatedBuffer = [OCTVideoEngine copyPixelBuffer:imageBuffer turnedBy:turn];
+    }
+#endif
     BOOL usingRotatedBuffer = (rotatedBuffer != NULL);
     if (usingRotatedBuffer) {
         imageBuffer = rotatedBuffer;
@@ -515,32 +554,57 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
 
 #pragma mark - Private
 
-// KHANDAQ (#203): return a NEW portrait CVPixelBuffer (caller must release) when `src` is landscape
-// (width > height), else NULL. Used to physically rotate outgoing camera frames to portrait when the
-// AVCaptureConnection rotation was not honored, so the remote peer sees upright video. The height>=width
-// guard skips already-portrait buffers, so it never double-rotates a frame the connection DID rotate.
-- (CVPixelBufferRef)portraitBufferIfLandscape:(CVImageBufferRef)src
+#if TARGET_OS_IPHONE
+
+// KHANDAQ (task 23): the turn a captured buffer still needs before it is sent, for the turn the frames are to have
+// (`angle`, clockwise in degrees) and the camera; Up for none. Only a buffer the connection left at the sensor's own
+// landscape is turned, for an upright or upside-down turn: a buffer in the shape the turn asks for is sent as it is.
+// The front camera's buffer turns the other way from the back camera's: `Left` for upright was verified live on a
+// real call (`Right` sent the front camera upside down); the back camera's sensor needs `Right`, as the EXIF
+// orientation of an upright iPhone photo says.
++ (CGImagePropertyOrientation)softwareTurnForBufferWidth:(size_t)width
+                                                  height:(size_t)height
+                                           rotationAngle:(CGFloat)angle
+                                             frontCamera:(BOOL)front
+{
+    if (width <= height) {
+        return kCGImagePropertyOrientationUp;
+    }
+    NSInteger quarter = ((((NSInteger)lround(angle / 90.0)) % 4) + 4) % 4;
+    switch (quarter) {
+        case 1:
+            return front ? kCGImagePropertyOrientationLeft : kCGImagePropertyOrientationRight;
+        case 3:
+            return front ? kCGImagePropertyOrientationRight : kCGImagePropertyOrientationLeft;
+        default:
+            return kCGImagePropertyOrientationUp;
+    }
+}
+
+// KHANDAQ (#203, task 23): a NEW buffer (the caller releases it) holding `src` turned by `orientation`, its sides
+// swapped for a quarter turn; NULL when it cannot be made. Used to turn outgoing camera frames the connection left
+// at the sensor's landscape.
++ (CVPixelBufferRef)copyPixelBuffer:(CVPixelBufferRef)src turnedBy:(CGImagePropertyOrientation)orientation
 {
     size_t w = CVPixelBufferGetWidth(src);
     size_t h = CVPixelBufferGetHeight(src);
-    if (h >= w) {
-        return NULL;
-    }
+    BOOL quarter = (orientation == kCGImagePropertyOrientationLeft || orientation == kCGImagePropertyOrientationRight ||
+                    orientation == kCGImagePropertyOrientationLeftMirrored ||
+                    orientation == kCGImagePropertyOrientationRightMirrored);
+    size_t outWidth = quarter ? h : w;
+    size_t outHeight = quarter ? w : h;
 
     CVPixelBufferRef out = NULL;
     NSDictionary *attrs = @{(__bridge NSString *)kCVPixelBufferIOSurfacePropertiesKey: @{}};
-    if (CVPixelBufferCreate(kCFAllocatorDefault, (size_t)h, (size_t)w,
+    if (CVPixelBufferCreate(kCFAllocatorDefault, outWidth, outHeight,
                             kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
                             (__bridge CFDictionaryRef)attrs, &out) != kCVReturnSuccess) {
         return NULL;
     }
 
     CIImage *img = [CIImage imageWithCVPixelBuffer:src];
-    // Rotate the sensor-landscape frame 90° to portrait, then move its extent back to (0,0) so it
-    // renders into the new buffer from the origin. Front camera: `Right` produced an upside-down
-    // portrait on the remote (verified live on a real call), so use `Left` (90° the other way) for
-    // an upright portrait.
-    img = [img imageByApplyingCGOrientation:kCGImagePropertyOrientationLeft];
+    // Turn the frame, then move its extent back to (0,0) so it renders into the new buffer from the origin.
+    img = [img imageByApplyingCGOrientation:orientation];
     img = [img imageByApplyingTransform:CGAffineTransformMakeTranslation(-img.extent.origin.x, -img.extent.origin.y)];
 
     static CIContext *rotationContext;
@@ -552,6 +616,44 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     [rotationContext render:img toCVPixelBuffer:out];
     return out;
 }
+
+// KHANDAQ (task 23): the turn the frames we send are to have, clockwise in degrees, so the other person sees us
+// upright: by how the phone is held (portrait 90, on its left side 0, on its right side 180, upside down 270, the
+// mapping of AVCaptureConnection), else, lying flat or unknown, by how it was last held, else by how the screen
+// stands. The screen of a call is upright on a phone even when the phone is on its side; the frames we send follow
+// the phone, and our own preview, which the call screen turns, follows the screen.
++ (CGFloat)captureRotationAngleForDeviceOrientation:(UIDeviceOrientation)deviceOrientation
+                                lastHeldOrientation:(UIDeviceOrientation)lastHeld
+                               interfaceOrientation:(UIInterfaceOrientation)interfaceOrientation
+{
+    for (NSNumber *candidate in @[@(deviceOrientation), @(lastHeld)]) {
+        switch ((UIDeviceOrientation)candidate.integerValue) {
+            case UIDeviceOrientationPortrait:
+                return 90.0;
+            case UIDeviceOrientationPortraitUpsideDown:
+                return 270.0;
+            /* Landscapes are reversed: a phone turned to its left has the home button on the right */
+            case UIDeviceOrientationLandscapeLeft:
+                return 0.0;
+            case UIDeviceOrientationLandscapeRight:
+                return 180.0;
+            default:
+                break;
+        }
+    }
+    switch (interfaceOrientation) {
+        case UIInterfaceOrientationLandscapeRight:
+            return 0.0;
+        case UIInterfaceOrientationLandscapeLeft:
+            return 180.0;
+        case UIInterfaceOrientationPortraitUpsideDown:
+            return 270.0;
+        default:
+            return 90.0;
+    }
+}
+
+#endif
 
 - (AVCaptureDevice *)getDeviceForPosition:(AVCaptureDevicePosition)position
 {
@@ -580,63 +682,95 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
 - (void)orientationChanged
 {
 #if TARGET_OS_IPHONE
-    AVCaptureConnection *conn = [self.dataOutput connectionWithMediaType:AVMediaTypeVideo];
-    if (! conn) {
+    // UIDevice and the scenes are read on the main thread; the setup and a switch of camera may come from elsewhere.
+    if (! [NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self orientationChanged];
+        });
         return;
     }
 
     UIDeviceOrientation deviceOrientation = [UIDevice currentDevice].orientation;
-    AVCaptureVideoOrientation orientation;
-
-    switch (deviceOrientation) {
-        case UIDeviceOrientationPortraitUpsideDown:
-            orientation = AVCaptureVideoOrientationPortraitUpsideDown;
-            break;
-        /* Landscapes are reversed, otherwise for some reason the video will be upside down */
-        case UIDeviceOrientationLandscapeLeft:
-            orientation = AVCaptureVideoOrientationLandscapeRight;
-            break;
-        case UIDeviceOrientationLandscapeRight:
-            orientation = AVCaptureVideoOrientationLandscapeLeft;
-            break;
-        case UIDeviceOrientationPortrait:
-        default:
-            // KHANDAQ: the call UI is locked to portrait, and the device orientation is .unknown /
-            // .faceUp at call start — and we never call beginGeneratingDeviceOrientationNotifications,
-            // so it is effectively ALWAYS .unknown. The old `default: return` then left the capture
-            // connection at its sensor-native LANDSCAPE default, so the remote always saw a sideways
-            // video. Default to portrait to match the portrait-locked call UI.
-            orientation = AVCaptureVideoOrientationPortrait;
-            break;
+    if (UIDeviceOrientationIsPortrait(deviceOrientation) || UIDeviceOrientationIsLandscape(deviceOrientation)) {
+        self.lastHeldOrientation = deviceOrientation;
     }
+    // KHANDAQ: the device orientation is .unknown / .faceUp at call start. The old `default: return` left the capture
+    // connection at its sensor-native LANDSCAPE default, so the remote always saw a sideways video. Task 23: such an
+    // orientation takes how the phone was last held, else how the screen stands.
+    CGFloat angle = [OCTVideoEngine captureRotationAngleForDeviceOrientation:deviceOrientation
+                                                         lastHeldOrientation:self.lastHeldOrientation
+                                                        interfaceOrientation:[self screenOrientation]];
+    self.captureRotationAngle = angle;
 
-    [self applyCaptureOrientation:orientation toConnection:conn];
-    if (self.previewLayer.connection) {
-        [self applyCaptureOrientation:orientation toConnection:self.previewLayer.connection];
+    AVCaptureConnection *conn = [self.dataOutput connectionWithMediaType:AVMediaTypeVideo];
+    if (conn) {
+        [self applyCaptureRotationAngle:angle toConnection:conn];
     }
+    // KHANDAQ (task 23): the preview layer is not turned here any more. It turned with the phone, so on an upright
+    // call screen a phone held on its side, lying flat or back from the background showed our picture on its side,
+    // in a box of the wrong shape. The call screen turns the preview by how the screen stands (AirCallCameraPreview).
 #endif
 }
 
 #if TARGET_OS_IPHONE
-- (void)applyCaptureOrientation:(AVCaptureVideoOrientation)orientation toConnection:(AVCaptureConnection *)conn
+- (UIInterfaceOrientation)screenOrientation
+{
+    UIInterfaceOrientation found = UIInterfaceOrientationUnknown;
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (! [scene isKindOfClass:[UIWindowScene class]]) {
+            continue;
+        }
+        UIInterfaceOrientation orientation = ((UIWindowScene *)scene).interfaceOrientation;
+        if (scene.activationState == UISceneActivationStateForegroundActive) {
+            return orientation;
+        }
+        if (found == UIInterfaceOrientationUnknown) {
+            found = orientation;
+        }
+    }
+    return found;
+}
+
+// While video is sent the phone's orientation is followed: UIDevice reports it only between a begin and an end.
+- (void)setGeneratesOrientationNotifications:(BOOL)generates
+{
+    if (! [NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self setGeneratesOrientationNotifications:generates];
+        });
+        return;
+    }
+    if (generates == _generatesOrientationNotifications) {
+        return;
+    }
+    _generatesOrientationNotifications = generates;
+    if (generates) {
+        [[UIDevice currentDevice] beginGeneratingDeviceOrientationNotifications];
+        [self orientationChanged];
+    }
+    else {
+        [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
+    }
+}
+
+- (void)applyCaptureRotationAngle:(CGFloat)angle toConnection:(AVCaptureConnection *)conn
 {
     // KHANDAQ: AVCaptureConnection.videoOrientation is deprecated on iOS 17+ (and can be ignored there).
     // Use videoRotationAngle on iOS 17+ with Apple's documented orientation→angle mapping, and fall back
     // to videoOrientation on older systems. Without this the capture stayed landscape on iOS 17/18/26.
     if (@available(iOS 17.0, *)) {
-        CGFloat angle;
-        switch (orientation) {
-            case AVCaptureVideoOrientationPortrait:           angle = 90.0;  break;
-            case AVCaptureVideoOrientationPortraitUpsideDown: angle = 270.0; break;
-            case AVCaptureVideoOrientationLandscapeRight:     angle = 0.0;   break;
-            case AVCaptureVideoOrientationLandscapeLeft:      angle = 180.0; break;
-            default:                                          angle = 90.0;  break;
-        }
         if ([conn isVideoRotationAngleSupported:angle]) {
             conn.videoRotationAngle = angle;
         }
     }
     else if (conn.supportsVideoOrientation) {
+        AVCaptureVideoOrientation orientation;
+        switch (((NSInteger)lround(angle / 90.0) % 4 + 4) % 4) {
+            case 0:  orientation = AVCaptureVideoOrientationLandscapeRight;     break;
+            case 2:  orientation = AVCaptureVideoOrientationLandscapeLeft;      break;
+            case 3:  orientation = AVCaptureVideoOrientationPortraitUpsideDown; break;
+            default: orientation = AVCaptureVideoOrientationPortrait;           break;
+        }
         conn.videoOrientation = orientation;
     }
 }

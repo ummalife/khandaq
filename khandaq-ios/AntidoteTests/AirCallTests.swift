@@ -459,3 +459,282 @@ class AirCallStageTests: XCTestCase {
         return buffer!
     }
 }
+
+/**
+ KHANDAQ (task 23, 06.12.2026): your own picture on a call, as values. The owner's iPhone, upright, showed it in a box
+ on its side, and after the app came back from the background the picture on its side in an upright box. The call
+ screen turns the preview by how the screen stands and reads the box's shape from that same turn; the frames we send
+ turn by how the phone is held, and a buffer the connection left at the sensor's landscape is turned the way its
+ camera needs. No camera: made-up previews and made-up buffers.
+ */
+class AirCallSelfViewTests: XCTestCase {
+    private let sensor = CGSize(width: 640, height: 480)
+
+    func testThePreviewTurnsWithTheScreenAndNeverWithThePhone() {
+        XCTAssertEqual(AirCallCamera.previewRotationAngle(for: .portrait), 90)
+        XCTAssertEqual(AirCallCamera.previewRotationAngle(for: .landscapeRight), 0)
+        XCTAssertEqual(AirCallCamera.previewRotationAngle(for: .landscapeLeft), 180)
+        XCTAssertEqual(AirCallCamera.previewRotationAngle(for: .portraitUpsideDown), 270)
+        // A screen that has not said how it stands is taken as upright.
+        XCTAssertEqual(AirCallCamera.previewRotationAngle(for: .unknown), 90)
+    }
+
+    func testTheScreenStandsAsItsSceneSaysElseByItsShape() {
+        let upright = CGSize(width: 393, height: 852)
+        let turned = CGSize(width: 852, height: 393)
+        XCTAssertEqual(AirCallCamera.interfaceOrientation(scene: .landscapeLeft, stage: upright), .landscapeLeft)
+        XCTAssertEqual(AirCallCamera.interfaceOrientation(scene: .portrait, stage: turned), .portrait)
+        XCTAssertEqual(AirCallCamera.interfaceOrientation(scene: .unknown, stage: turned), .landscapeRight)
+        XCTAssertEqual(AirCallCamera.interfaceOrientation(scene: nil, stage: upright), .portrait)
+        XCTAssertEqual(AirCallCamera.interfaceOrientation(scene: nil, stage: .zero), .portrait)
+        XCTAssertEqual(AirCallCamera.interfaceOrientation(scene: nil, stage: CGSize(width: 600, height: 600)), .portrait)
+    }
+
+    func testTheBoxTakesTheShapeOfTheTurnThePreviewHas() {
+        // Turned upright: the 4:3 sensor stands 3:4.
+        let preview = MadeUpCameraPreview(sensor: sensor, angle: 90)
+        XCTAssertEqual(AirCallCamera.shownFrame(of: preview, angle: 90), CGSize(width: 480, height: 640))
+        // Still at the turn something else gave it, the shape it shows, not the one the screen is about to give.
+        preview.turnedElsewhere(to: 0)
+        XCTAssertEqual(AirCallCamera.shownFrame(of: preview, angle: 90), sensor)
+        preview.turnedElsewhere(to: 270)
+        XCTAssertEqual(AirCallCamera.shownFrame(of: preview, angle: 0), CGSize(width: 480, height: 640))
+        // No connection yet: the turn the screen will give it.
+        let unconnected = MadeUpCameraPreview(sensor: sensor, angle: nil)
+        XCTAssertEqual(AirCallCamera.shownFrame(of: unconnected, angle: 90), CGSize(width: 480, height: 640))
+        XCTAssertEqual(AirCallCamera.shownFrame(of: unconnected, angle: 180), sensor)
+        // No camera yet: Standard's 4:3, turned.
+        let noCamera = MadeUpCameraPreview(sensor: nil, angle: 90)
+        XCTAssertEqual(AirCallCamera.shownFrame(of: noCamera, angle: 90), CGSize(width: 3, height: 4))
+        // A layer that only holds an image is the image's shape.
+        let still = CALayer()
+        XCTAssertNil(AirCallCamera.shownFrame(of: still, angle: 90))
+    }
+
+    func testTheOrientationsOfTheOldConnectionTurnAsTheAngles() {
+        for angle: CGFloat in [0, 90, 180, 270] {
+            XCTAssertEqual(AirCallCamera.rotationAngle(of: AirCallCamera.videoOrientation(forRotationAngle: angle)), angle)
+        }
+        XCTAssertEqual(AirCallCamera.videoOrientation(forRotationAngle: -90), .portraitUpsideDown)
+        XCTAssertEqual(AirCallCamera.videoOrientation(forRotationAngle: 450), .portrait)
+    }
+
+    func testTheFramesWeSendTurnAsThePhoneIsHeld() {
+        func angle(_ device: UIDeviceOrientation, _ lastHeld: UIDeviceOrientation = .unknown,
+                   _ screen: UIInterfaceOrientation = .portrait) -> CGFloat {
+            return OCTVideoEngine.captureRotationAngle(device: device, lastHeld: lastHeld, interface: screen)
+        }
+        // Held: upright, upside down, on its left side (the home button on the right), on its right side.
+        XCTAssertEqual(angle(.portrait), 90)
+        XCTAssertEqual(angle(.portraitUpsideDown), 270)
+        XCTAssertEqual(angle(.landscapeLeft), 0)
+        XCTAssertEqual(angle(.landscapeRight), 180)
+        // An upright call screen does not turn a phone held on its side: the other person sees us upright.
+        XCTAssertEqual(angle(.landscapeLeft, .portrait, .portrait), 0)
+        // Lying flat or not known: as it was last held.
+        XCTAssertEqual(angle(.faceUp, .landscapeRight), 180)
+        XCTAssertEqual(angle(.faceDown, .landscapeLeft), 0)
+        XCTAssertEqual(angle(.unknown, .portrait, .landscapeRight), 90)
+        // Never held yet: as the screen stands.
+        XCTAssertEqual(angle(.faceUp, .faceUp, .landscapeRight), 0)
+        XCTAssertEqual(angle(.unknown, .unknown, .landscapeLeft), 180)
+        XCTAssertEqual(angle(.unknown, .unknown, .portraitUpsideDown), 270)
+        XCTAssertEqual(angle(.unknown, .unknown, .unknown), 90)
+    }
+
+    func testOnlyABufferLeftAtTheSensorsLandscapeIsTurnedAndByItsCamera() {
+        func turn(_ width: Int, _ height: Int, _ angle: CGFloat, front: Bool) -> CGImagePropertyOrientation {
+            return OCTVideoEngine.softwareTurn(bufferWidth: width, height: height, rotationAngle: angle, frontCamera: front)
+        }
+        // The connection turned it: sent as it is, upright or on its side.
+        XCTAssertEqual(turn(480, 640, 90, front: true), .up)
+        XCTAssertEqual(turn(480, 640, 270, front: false), .up)
+        XCTAssertEqual(turn(640, 480, 0, front: true), .up)
+        XCTAssertEqual(turn(640, 480, 180, front: false), .up)
+        // A phone on its side sends a landscape frame as it is; it was turned to portrait, on its side.
+        XCTAssertEqual(turn(1280, 720, 0, front: true), .up)
+        // Left at the sensor's landscape for an upright turn: the front camera's way was verified on a call, the
+        // back camera's sensor turns the other way.
+        XCTAssertEqual(turn(640, 480, 90, front: true), .left)
+        XCTAssertEqual(turn(640, 480, 90, front: false), .right)
+        XCTAssertEqual(turn(640, 480, 270, front: true), .right)
+        XCTAssertEqual(turn(640, 480, 270, front: false), .left)
+        XCTAssertEqual(turn(640, 480, -90, front: true), .right)
+        XCTAssertEqual(turn(640, 480, 450, front: false), .right)
+    }
+
+    func testATurnedBufferHasItsSidesSwappedAndItsCornerWhereTheTurnTakesIt() {
+        // A made-up NV12 frame of 64x48, its top left 16x12 bright.
+        let source = makeMarkedBuffer(width: 64, height: 48)
+        let cases: [(CGImagePropertyOrientation, CGSize, Corner)] = [
+            (.right, CGSize(width: 48, height: 64), .topRight),
+            (.left, CGSize(width: 48, height: 64), .bottomLeft),
+            (.down, CGSize(width: 64, height: 48), .bottomRight),
+        ]
+        for (orientation, size, corner) in cases {
+            guard let turned = OCTVideoEngine.copyPixelBuffer(source, turnedBy: orientation) else {
+                XCTFail("no buffer turned \(orientation.rawValue)")
+                continue
+            }
+            XCTAssertEqual(CGSize(width: CVPixelBufferGetWidth(turned), height: CVPixelBufferGetHeight(turned)), size,
+                           "turned \(orientation.rawValue)")
+            XCTAssertEqual(brightestCorner(of: turned), corner, "turned \(orientation.rawValue)")
+        }
+    }
+
+    // MARK: - Buffers
+
+    private enum Corner {
+        case topLeft
+        case topRight
+        case bottomLeft
+        case bottomRight
+    }
+
+    private func makeMarkedBuffer(width: Int, height: Int) -> CVPixelBuffer {
+        var buffer: CVPixelBuffer?
+        let attributes = [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()] as CFDictionary
+        XCTAssertEqual(CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                                           attributes, &buffer), kCVReturnSuccess)
+        let made = buffer!
+        CVPixelBufferLockBaseAddress(made, [])
+        let luma = CVPixelBufferGetBaseAddressOfPlane(made, 0)!.assumingMemoryBound(to: UInt8.self)
+        let lumaRow = CVPixelBufferGetBytesPerRowOfPlane(made, 0)
+        for y in 0..<height {
+            for x in 0..<width {
+                luma[y * lumaRow + x] = (x < width / 4 && y < height / 4) ? 235 : 16
+            }
+        }
+        let chroma = CVPixelBufferGetBaseAddressOfPlane(made, 1)!.assumingMemoryBound(to: UInt8.self)
+        let chromaRow = CVPixelBufferGetBytesPerRowOfPlane(made, 1)
+        for y in 0..<(height / 2) {
+            for x in 0..<width {
+                chroma[y * chromaRow + x] = 128
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(made, [])
+        return made
+    }
+
+    /// The corner whose eighth of the luma is the brightest.
+    private func brightestCorner(of buffer: CVPixelBuffer) -> Corner? {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer {
+            CVPixelBufferUnlockBaseAddress(buffer, .readOnly)
+        }
+        guard let base = CVPixelBufferGetBaseAddressOfPlane(buffer, 0) else {
+            return nil
+        }
+        let luma = base.assumingMemoryBound(to: UInt8.self)
+        let row = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)
+        let width = CVPixelBufferGetWidthOfPlane(buffer, 0)
+        let height = CVPixelBufferGetHeightOfPlane(buffer, 0)
+        let side = max(1, min(width, height) / 8)
+        func mean(_ left: Bool, _ top: Bool) -> Int {
+            let x0 = left ? 0 : width - side
+            let y0 = top ? 0 : height - side
+            var sum = 0
+            for y in y0..<(y0 + side) {
+                for x in x0..<(x0 + side) {
+                    sum += Int(luma[y * row + x])
+                }
+            }
+            return sum / (side * side)
+        }
+        let means: [(Corner, Int)] = [(.topLeft, mean(true, true)), (.topRight, mean(false, true)),
+                                      (.bottomLeft, mean(true, false)), (.bottomRight, mean(false, false))]
+        let best = means.max { $0.1 < $1.1 }!
+        // Bright in one corner only.
+        return means.filter { $0.1 > 128 }.count == 1 ? best.0 : nil
+    }
+}
+
+/// KHANDAQ (task 23): a made-up camera preview for the call screen. It shows a made-up picture of a person the way
+/// AVFoundation shows a camera: the sensor's frame turned clockwise by the turn its connection has, so the person stands
+/// upright only when that turn matches how the phone is held (`heldAngle`, 90 for upright). No camera is opened.
+final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
+    let sensorFrame: CGSize?
+    /// How the made-up phone is held, as the turn that would show the person upright.
+    var heldAngle: CGFloat = 90
+    /// Every turn the call screen asked for.
+    private(set) var turnsAsked: [CGFloat] = []
+    private var angle: CGFloat?
+
+    init(sensor: CGSize?, angle: CGFloat?) {
+        self.sensorFrame = sensor
+        self.angle = angle
+        super.init()
+        redraw()
+    }
+
+    override init(layer: Any) {
+        let other = layer as? MadeUpCameraPreview
+        sensorFrame = other?.sensorFrame
+        angle = other?.angle
+        heldAngle = other?.heldAngle ?? 90
+        super.init(layer: layer)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    var shownRotationAngle: CGFloat? {
+        return angle
+    }
+
+    func turnPreview(to angle: CGFloat) {
+        turnsAsked.append(angle)
+        guard self.angle != nil else {
+            return
+        }
+        self.angle = angle
+        redraw()
+    }
+
+    /// Something other than the call screen turns the preview: objcTox turned it by the phone before task 23.
+    func turnedElsewhere(to angle: CGFloat) {
+        self.angle = angle
+        redraw()
+    }
+
+    /// The picture as the turn shows it: the person, upright when the turn matches how the phone is held. Yellow over
+    /// the head, blue under the shoulders, so a test can read which way is up.
+    private func redraw() {
+        let sensor = sensorFrame ?? CGSize(width: 640, height: 480)
+        let turn = angle ?? heldAngle
+        let shown = AirCallStage.shownFrame(sensor, rotationAngle: turn)
+        // What the camera looks at: the person, in the shape the sensor has as the phone is held.
+        let upright = AirCallStage.shownFrame(sensor, rotationAngle: heldAngle)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: shown, format: format).image { context in
+            let cg = context.cgContext
+            cg.translateBy(x: shown.width / 2, y: shown.height / 2)
+            cg.rotate(by: (turn - heldAngle) * .pi / 180)
+            cg.translateBy(x: -upright.width / 2, y: -upright.height / 2)
+            MadeUpCameraPreview.drawPerson(in: CGRect(origin: .zero, size: upright), context: cg)
+        }
+        contents = image.cgImage
+    }
+
+    static func drawPerson(in rect: CGRect, context cg: CGContext) {
+        UIColor(red: 0.62, green: 0.33, blue: 0.12, alpha: 1).setFill()
+        cg.fill(rect)
+        UIColor.yellow.setFill()
+        cg.fill(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * 0.15))
+        UIColor.blue.setFill()
+        cg.fill(CGRect(x: rect.minX, y: rect.maxY - rect.height * 0.15, width: rect.width, height: rect.height * 0.15))
+        UIColor.white.setFill()
+        let head = rect.width * 0.4
+        cg.fillEllipse(in: CGRect(x: rect.midX - head / 2, y: rect.minY + rect.height * 0.22, width: head, height: head * 1.2))
+        cg.fill(CGRect(x: rect.midX - rect.width * 0.3, y: rect.minY + rect.height * 0.6, width: rect.width * 0.6,
+                       height: rect.height * 0.25))
+        let words = "UP" as NSString
+        words.draw(at: CGPoint(x: rect.minX + rect.width * 0.08, y: rect.minY + rect.height * 0.02), withAttributes: [
+            NSAttributedStringKey.font: UIFont.boldSystemFont(ofSize: rect.height * 0.09),
+            NSAttributedStringKey.foregroundColor: UIColor.black,
+        ])
+    }
+}

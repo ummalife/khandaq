@@ -754,6 +754,20 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
 // KHANDAQ (calls, CALL-05): the sizes of Camera resolution, Standard or HD.
 + (nonnull NSArray<NSString *> *)capturePresetsInOrderForHD:(BOOL)hd NS_SWIFT_NAME(capturePresetsInOrder(forHD:));
+// KHANDAQ (task 23): the turn the frames we send are to have, the turn a buffer the connection left at the sensor's
+// landscape still needs, and that turn applied, declared here so the tests can run them on made-up buffers.
++ (CGFloat)captureRotationAngleForDeviceOrientation:(UIDeviceOrientation)deviceOrientation
+                                lastHeldOrientation:(UIDeviceOrientation)lastHeld
+                               interfaceOrientation:(UIInterfaceOrientation)interfaceOrientation
+    NS_SWIFT_NAME(captureRotationAngle(device:lastHeld:interface:));
++ (CGImagePropertyOrientation)softwareTurnForBufferWidth:(size_t)width
+                                                  height:(size_t)height
+                                           rotationAngle:(CGFloat)angle
+                                             frontCamera:(BOOL)front
+    NS_SWIFT_NAME(softwareTurn(bufferWidth:height:rotationAngle:frontCamera:));
++ (nullable CVPixelBufferRef)copyPixelBuffer:(nonnull CVPixelBufferRef)src
+                                    turnedBy:(CGImagePropertyOrientation)orientation
+    CF_RETURNS_RETAINED NS_SWIFT_NAME(copyPixelBuffer(_:turnedBy:));
 @end
 
 // KHANDAQ (calls, CALL-05): the audio bit rate a call starts with, from Audio quality of Settings > Calls

@@ -8,7 +8,7 @@ import android.os.Bundle;
  * Started with adb, it hands the request to a background thread and closes at once; logcat tag
  * trifa.AirDemoWorld says "done" or why it refused. Extras: world (store, bulk or clear), lang (en or ru),
  * observer (false leaves out the group where you only read), contacts, thread and group_thread (the sizes of
- * the bulk world).
+ * the bulk world), files (true adds three files of members, none of their bytes here, to the group you founded).
  */
 public final class AirDemoWorldActivity extends Activity
 {

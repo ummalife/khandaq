@@ -71,6 +71,18 @@ final class AirDemoWorld
     static final String EXTRA_CONTACTS = "contacts";
     static final String EXTRA_THREAD = "thread";
     static final String EXTRA_GROUP_THREAD = "group_thread";
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): true adds three files of members, none of their bytes here, to
+     * the group you founded. Off by default: the store frames have none.
+     */
+    static final String EXTRA_FILES = "files";
+
+    /** Omar's video, on its way. */
+    static final String FILE_COMING = "hike-route-briefing.mp4";
+    /** Zaynab's photo, waiting for her: she is offline. */
+    static final String FILE_WAITING = "summit-at-dawn.jpg";
+    /** Yusuf's video, stopped part way when he went offline. */
+    static final String FILE_STOPPED = "river-crossing.mp4";
 
     private static final String PREFS = "air_demo_world";
     private static final String PREF_STATE = "state";
@@ -147,15 +159,16 @@ final class AirDemoWorld
         final int contacts = clamp(intent.getIntExtra(EXTRA_CONTACTS, 300), 1, 2000);
         final int thread = clamp(intent.getIntExtra(EXTRA_THREAD, 5000), 0, 50000);
         final int groupThread = clamp(intent.getIntExtra(EXTRA_GROUP_THREAD, 2000), 0, 50000);
+        final boolean files = intent.getBooleanExtra(EXTRA_FILES, false);
         final Context app = context.getApplicationContext();
         Log.i(TAG, "request: world=" + world.replaceAll("\\R", "_") + " lang=" + lang.replaceAll("\\R", "_")
                    + " observer=" + observer + " contacts=" + contacts + " thread=" + thread
-                   + " group_thread=" + groupThread);
-        WORKER.execute(() -> run(app, world, lang, observer, contacts, thread, groupThread));
+                   + " group_thread=" + groupThread + " files=" + files);
+        WORKER.execute(() -> run(app, world, lang, observer, contacts, thread, groupThread, files));
     }
 
     private static void run(final Context app, final String world, final String lang, final boolean observer,
-                            final int contacts, final int thread, final int groupThread)
+                            final int contacts, final int thread, final int groupThread, final boolean files)
     {
         final long started = System.currentTimeMillis();
         try
@@ -232,6 +245,10 @@ final class AirDemoWorld
 
             inserted = 0;
             insertStore(res, next, now);
+            if (files)
+            {
+                insertFiles(app, next, now);
+            }
             if (bulk)
             {
                 insertBulk(res, next, contacts, thread, groupThread, now);
@@ -412,6 +429,80 @@ final class AirDemoWorld
         // Amina's key was checked three days ago (the dossier's Key check). KHANDAQ (task 19A): this phone keeps no
         // history of when anyone was online.
         AirContactMarks.setVerified(KEY_AMINA, now - 3L * DAY);
+    }
+
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): three files of members in the group you founded, none of their
+     * bytes here, as a computer sends them: Omar's video on its way, Zaynab's photo waiting for her (she is offline),
+     * Yusuf's video stopped part way when he went offline. What toxcore would say of their transfers goes where the
+     * screens read it (HelperGroup); a start of the app forgets it, and the rows stay until "clear".
+     */
+    private static void insertFiles(final Context app, final State s, final long now)
+    {
+        final Group hiking = s.groups.get(GROUP_HIKING);
+        if (hiking == null)
+        {
+            return;
+        }
+        final long comingSize = 155_100_000L;
+        final long stoppedSize = 98_400_000L;
+        final String stopped = insertGroupFile(app, hiking, hiking.member(KEY_YUSUF), FILE_STOPPED, stoppedSize,
+                                               now - 30L * MINUTE);
+        final String coming = insertGroupFile(app, hiking, hiking.member(peerKey(HIKING_NUMBER, 6)), FILE_COMING,
+                                              comingSize, now - 8L * MINUTE);
+        insertGroupFile(app, hiking, hiking.member(peerKey(HIKING_NUMBER, 8)), FILE_WAITING, 4_200_000L,
+                        now - 4L * HOUR);
+        if (coming != null)
+        {
+            HelperGroup.notify_group_file_recv_progress_bytes(hiking.id, coming, 18_600_000L, comingSize);
+        }
+        if (stopped != null)
+        {
+            // Given up, then what had come of it: an entry with nothing here would wait for a tap instead.
+            HelperGroup.mark_ngc_file_transfer_failed(hiking.id, stopped);
+            HelperGroup.notify_group_file_recv_progress_bytes(hiking.id, stopped, 39_400_000L, stoppedSize);
+        }
+    }
+
+    /**
+     * A file of a member as the app writes one it heard of (HelperGroup, at its BEGIN), with nothing at its path; null
+     * for no member or for you.
+     */
+    @Nullable
+    private static String insertGroupFile(final Context app, final Group group, @Nullable final Member author,
+                                          final String name, final long size, final long timeMs)
+    {
+        if ((author == null) || author.self)
+        {
+            return null;
+        }
+        final GroupMessage m = new GroupMessage();
+        m.message_id_tox = "";
+        m.group_identifier = group.id;
+        m.tox_group_peer_pubkey = author.key;
+        m.tox_group_peer_role = author.role;
+        m.private_message = 0;
+        m.tox_group_peername = author.name;
+        m.direction = 0;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.sent_timestamp = timeMs;
+        m.rcvd_timestamp = timeMs;
+        m.read = false;
+        m.is_new = false;
+        m.text = HelperFiletransfer.buildOutgoingFileMessageText(app, name, size);
+        m.was_synced = false;
+        m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        m.sync_confirmations = 0;
+        m.path_name = TRIFAGlobals.VFS_PREFIX + TRIFAGlobals.VFS_FILE_DIR + "/" + group.id + "/";
+        m.file_name = name;
+        m.filename_fullpath = m.path_name + name;
+        m.storage_frame_work = false;
+        m.filesize = size;
+        m.msg_id_hash = randomHex(32);
+        inserted++;
+        db().insertIntoGroupMessage(m);
+        return m.msg_id_hash;
     }
 
     /** Hundreds of chats, one of thousands of messages, and thousands more in the group you founded. */

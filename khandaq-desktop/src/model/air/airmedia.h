@@ -232,6 +232,14 @@ enum class FileNote
      */
     DownloadStopped,
     /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why theirs stopped, by the first that
+     * holds: the person stopped or declined it here; its sender is offline now; nothing came from
+     * its sender for the time the transfer waits. Each is asked for again as DownloadStopped is.
+     */
+    StoppedByYou,
+    StoppedSenderOffline,
+    StoppedSilence,
+    /**
      * KHANDAQ (inbox #36): theirs, cancelled by its sender before the end. Nothing went wrong
      * here: it comes again only if they send it again.
      */
@@ -280,6 +288,11 @@ struct FileFacts
     bool waitsConnection = false;
     /** KHANDAQ (inbox #36): theirs, and its sender cancelled it (ToxFile::cancelledThere). */
     bool cancelledThere = false;
+    /**
+     * KHANDAQ (task 24, section 11.2): the sender of theirs is online now (a person, or a member of
+     * the group). Says why it stopped.
+     */
+    bool senderOnline = true;
     /**
      * KHANDAQ (0.2.57): a group file of someone else that came and waits for a tap to be written
      * (Air::Community::HeldFiles); only Khandaq Community holds its files. Its action is Show.

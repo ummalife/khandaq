@@ -176,6 +176,13 @@ public:
      * entries say so to a screen reader and in the viewer (rule 31).
      */
     void setPreviewFiles(std::function<bool(const QByteArray& fileId)> isPreview);
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): in a group, whether a member is online
+     * now, by their key: a file of theirs that stopped says why by its sender. refreshSenders asks
+     * again.
+     */
+    void setMemberOnline(std::function<bool(const ToxPk& member)> isOnline);
+    void refreshSenders();
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
@@ -591,6 +598,8 @@ private:
     void insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines, bool keepView);
     void renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colorizeNames_,
                     ChatLine::Ptr& chatMessage);
+    /** KHANDAQ (task 24): the member who sent the file a line draws (setMemberOnline). */
+    void tellSender(const ChatLogItem& item, const QString& name, const ChatLine::Ptr& line);
     void renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,
                     const Air::EntryMarks& marks, ChatLine::Ptr& chatMessage);
     /**
@@ -976,6 +985,7 @@ private:
     std::function<QString(const ChatLogItem& item)> ownNames;
     /** KHANDAQ (inbox #137): setPreviewFiles. */
     std::function<bool(const QByteArray& fileId)> previewFiles;
+    std::function<bool(const ToxPk& member)> memberOnline;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

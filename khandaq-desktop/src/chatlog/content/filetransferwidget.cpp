@@ -984,6 +984,9 @@ QString cellGlyphName(const Air::FileEntryState& state)
     case Air::FileNote::None:
     case Air::FileNote::Left:
     case Air::FileNote::DownloadStopped:
+    case Air::FileNote::StoppedByYou:
+    case Air::FileNote::StoppedSenderOffline:
+    case Air::FileNote::StoppedSilence:
     case Air::FileNote::CancelledThere:
     case Air::FileNote::NotSent:
         break;
@@ -1023,7 +1026,22 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
 
     preview = new Preview(this);
     preview->setObjectName(QStringLiteral("filePreview"));
-    preview->onClick = [this] { open(); };
+    preview->onClick = [this] {
+        // KHANDAQ (task 24, section 11.1): the box of one before its bytes does what it waits for.
+        if (boxBeforeBytes) {
+            const QVector<Air::FileAction> actions = offeredActions();
+            for (const Air::FileAction wanted :
+                 {Air::FileAction::Show, Air::FileAction::Accept, Air::FileAction::DownloadAgain,
+                  Air::FileAction::Cancel}) {
+                if (actions.contains(wanted)) {
+                    act(wanted);
+                    return;
+                }
+            }
+            return;
+        }
+        open();
+    };
     preview->hide();
 
     lines = new QWidget(this);
@@ -1053,6 +1071,7 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     column->addWidget(voice);
 
     bar = new AirProgressBar(lines);
+    bar->setObjectName(QStringLiteral("fileBar"));
     bar->hide();
     column->addWidget(bar);
 
@@ -1179,6 +1198,21 @@ void FileTransferWidget::setConversation(bool group_, const QString& personName_
     personOnline = personOnline_;
     network = network_;
     refresh();
+}
+
+void FileTransferWidget::setSender(const QString& name, bool online)
+{
+    if (senderName == name && senderOnline == online) {
+        return;
+    }
+    senderName = name;
+    senderOnline = online;
+    refresh();
+}
+
+bool FileTransferWidget::showsBoxBeforeBytes() const
+{
+    return boxBeforeBytes;
 }
 
 Air::EntryStatus FileTransferWidget::status() const
@@ -1474,6 +1508,8 @@ Air::FileFacts FileTransferWidget::facts() const
                           && (group ? fileInfo.status == ToxFile::BROKEN : personOnline);
     result.waitsConnection = fileInfo.connectionLost;
     result.cancelledThere = fileInfo.cancelledThere;
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): its sender, a person or a member.
+    result.senderOnline = group ? senderOnline : personOnline;
     // KHANDAQ (0.2.57): a group file that is not on this computer yet came and waits for Show.
     // KHANDAQ (inbox #106, task 14): the window says so (ToxFile::held); any other of a member that
     // waits does so for a tap that fetches it.
@@ -1541,6 +1577,46 @@ void FileTransferWidget::refresh()
     const bool picture = shown && previewFormat(fileInfo.filePath);
     const bool video = shown && !picture && videoFormat(fileInfo.filePath)
                        && AirVideoFrame::canRead();
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its
+    // bytes stands in the box of its kind, by its name, with the mark of what it waits for and
+    // nothing of the file; it stood as the line of a file until every byte was here.
+    const Air::LargeFiles::TheirKind before =
+        (now.incoming && !now.here && !now.voiceNote && !picture && !video && !cellSize.isValid()
+         && fileInfo.status != ToxFile::FINISHED)
+            ? Air::LargeFiles::kindBeforeBytes(fileInfo.fileName)
+            : Air::LargeFiles::TheirKind::File;
+    if (before != Air::LargeFiles::TheirKind::File) {
+        previewPath.clear();
+        boxBeforeBytes = true;
+        const QSize shape = Air::LargeFiles::boxBeforeShape(before);
+        // As wide as a bubble's measure; the entry takes it to its own width (pictureSize).
+        pictureBox =
+            QSize(Size::bubbleMeasure, Size::bubbleMeasure * shape.height() / shape.width());
+        preview->setFixedSize(pictureBox);
+        preview->setPicture(QImage());
+        preview->setLength(QString());
+        preview->setPlayMark(before == Air::LargeFiles::TheirKind::Video);
+        preview->setProgress(state.progress);
+        // Drawn as a cell of an album is: the glyph of what it waits for on a dark disc in its
+        // middle, the mark of its kind while nothing else is said, the bar along its foot.
+        preview->setCell(true);
+        QString glyph = cellGlyphName(state);
+        if (glyph.isEmpty()) {
+            glyph = before == Air::LargeFiles::TheirKind::Video ? QStringLiteral("video")
+                                                                : QStringLiteral("image");
+        }
+        preview->setGlyph(
+            air().icon(glyph, air().color(Color::FixedWhite), Size::icon, devicePixelRatioF()));
+        preview->show();
+        setPictureShape(shape);
+    } else if (boxBeforeBytes) {
+        boxBeforeBytes = false;
+        preview->setCell(false);
+        preview->setGlyph(QPixmap());
+        preview->setProgress(-1);
+        preview->hide();
+        setPictureShape(QSize());
+    }
     if ((picture || video) && previewPath != fileInfo.filePath) {
         previewPath = fileInfo.filePath;
         // KHANDAQ (0.2.91): the picture comes with the read of the file (readFile).
@@ -1553,7 +1629,8 @@ void FileTransferWidget::refresh()
 
     if (cellSize.isValid()) {
         // KHANDAQ (30.11.2026): a cell of an album, its box always there (setCell).
-        const QString words = AirStrings::fileNoteText(state, personName, Translator::locale());
+        const QString words = AirStrings::fileNoteText(state, group ? senderName : personName,
+                                                       Translator::locale());
         voice->hide();
         head->hide();
         bar->hide();
@@ -1611,12 +1688,18 @@ void FileTransferWidget::refresh()
     name->setText(now.voiceNote ? AirStrings::text(Text::VoiceNote) : shownFileName(fileInfo));
     size->setText(sizeText());
 
-    bar->setVisible(state.progress >= 0);
+    // KHANDAQ (task 24): the box of one of theirs before its bytes draws its bar along its foot; a
+    // second one under it stood as a dot while little had come.
+    bar->setVisible(state.progress >= 0 && !boxBeforeBytes);
     bar->setProgress(qMax(0.0, state.progress));
 
-    const QString words = AirStrings::fileNoteText(state, personName, Translator::locale());
-    note->setText(words);
-    note->setVisible(!words.isEmpty());
+    const QString words =
+        AirStrings::fileNoteText(state, group ? senderName : personName, Translator::locale());
+    // KHANDAQ (task 24, section 11.1): under the box its size stands where the line of a file was.
+    const QString shownWords =
+        (boxBeforeBytes && words.isEmpty() && state.progress < 0) ? sizeText() : words;
+    note->setText(shownWords);
+    note->setVisible(!shownWords.isEmpty());
     AirPaint::textColor(note, air().color(state.isProblem() ? inks.danger : inks.meta));
 
     setActions(state.actions);

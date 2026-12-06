@@ -25,6 +25,7 @@
 #include <QByteArray>
 #include <QHash>
 #include <QString>
+#include <QSize>
 #include <QStringList>
 #include <QVector>
 #include <QtGlobal>
@@ -487,6 +488,31 @@ struct LongSendPlan
 };
 
 LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 personCap);
+
+/** KHANDAQ (task 24, docs/LARGE-FILES.md 11.1): a file of theirs before its bytes, by its name. */
+enum class TheirKind
+{
+    Photo,
+    Video,
+    File,
+};
+
+/** By the letters after the last dot of the name, in any case (vectors: fileKind). */
+TheirKind kindBeforeBytes(const QString& name);
+
+/** The box of a photo or a video whose shape is not known yet, width by height; empty: a file. */
+QSize boxBeforeShape(TheirKind kind);
+
+/** KHANDAQ (task 24, section 11.2): why a file of theirs stopped coming (vectors: stoppedNote). */
+enum class StoppedNote
+{
+    ByYou,
+    AppClosed,
+    SenderOffline,
+    Silence,
+};
+
+StoppedNote stoppedNote(bool byYou, bool appClosed, bool senderOnline);
 
 } // namespace LargeFiles
 } // namespace Air

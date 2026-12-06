@@ -1065,7 +1065,9 @@ void TestChatReplyCaption::aReplyNamesThePictureAndSaysItsCaption()
     says(2, photoLabel);
     says(3, QStringLiteral("Good morning"));
     says(4, QStringLiteral("The dunes"));
-    says(7, photoLabel);
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo not here yet stands in its box,
+    // its caption under it, and a reply to it quotes its caption; it quoted "Photo".
+    says(7, QStringLiteral("Not here yet"));
     says(8, QStringLiteral("Not here yet"));
     // The words its caller gives it: the label of an album without a caption.
     saysGiven(4, QStringLiteral("Album: 2 photos"), QStringLiteral("Album: 2 photos"));
@@ -1074,8 +1076,8 @@ void TestChatReplyCaption::aReplyNamesThePictureAndSaysItsCaption()
 
 /**
  * The picture and its caption come to the middle together and are lit together, whichever of the
- * two a quote names; the next jump takes the light away from both. A photo that is not here stands
- * apart from its words.
+ * two a quote names; the next jump takes the light away from both. KHANDAQ (task 24): so are a
+ * photo that is not here yet, which stands in its box, and its words.
  */
 void TestChatReplyCaption::theWholeBubbleIsLit()
 {
@@ -1115,9 +1117,9 @@ void TestChatReplyCaption::theWholeBubbleIsLit()
                      qPrintable(QString::number(offCentre(bubble))));
     }
     view->showEntry(ChatLogIdx(static_cast<size_t>(laterAt)));
-    QTRY_COMPARE(lit(), QVector<int>{laterAt});
+    QTRY_COMPARE(lit(), (QVector<int>{laterAt, laterAt + 1}));
     view->showEntry(ChatLogIdx(static_cast<size_t>(laterAt + 1)));
-    QTRY_COMPARE(lit(), QVector<int>{laterAt + 1});
+    QTRY_COMPARE(lit(), (QVector<int>{laterAt, laterAt + 1}));
     view->showEntry(ChatLogIdx(size_t{10}));
     QTRY_COMPARE(lit(), QVector<int>{10});
 }

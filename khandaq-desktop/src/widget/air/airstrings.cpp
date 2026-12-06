@@ -622,6 +622,11 @@ const Source sources[] = {
     {Text::FileWaitsAccept, QT_TRANSLATE_NOOP3("Air", "Waits for %1 to accept it", "file entry of ours: %1 is the person who has to accept it")},
     {Text::FileWaitsMembers, QT_TRANSLATE_NOOP3("Air", "Waits for someone in the group to come online", "file entry of ours in a group where nobody else is online now: it goes when someone is")},
     {Text::FileDownloadStopped, QT_TRANSLATE_NOOP3("Air", "The download stopped", "file entry of theirs that broke or was cancelled")},
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming.
+    {Text::FileStoppedByYou, QT_TRANSLATE_NOOP3("Air", "You stopped the download.", "file entry of theirs the person stopped or declined")},
+    {Text::FileStoppedAppClosed, QT_TRANSLATE_NOOP3("Air", "The download stopped when Khandaq was closed.", "file entry of theirs that was under way as the app closed")},
+    {Text::FileStoppedSenderOffline, QT_TRANSLATE_NOOP3("Air", "%1 is offline. Download it again when they are back.", "file entry of theirs that stopped; %1 is its sender")},
+    {Text::FileStoppedSilence, QT_TRANSLATE_NOOP3("Air", "Nothing came from %1 for a minute.", "file entry of theirs that stopped; %1 is its sender")},
     {Text::FileCancelledThere, QT_TRANSLATE_NOOP3("Air", "The sender cancelled it", "file entry of theirs: the person who sent it cancelled the transfer before it was all here")},
     {Text::FileNotSent, QT_TRANSLATE_NOOP3("Air", "Not sent", "file entry of ours that broke or was cancelled")},
     {Text::FileWaitsConnection,
@@ -2844,6 +2849,13 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
                                                                 : Text::ComposeHintSelfConnecting);
     case Air::FileNote::DownloadStopped:
         return text(Text::FileDownloadStopped);
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): `person` is its sender here.
+    case Air::FileNote::StoppedByYou:
+        return text(Text::FileStoppedByYou);
+    case Air::FileNote::StoppedSenderOffline:
+        return text(Text::FileStoppedSenderOffline).arg(Names::isolate(person));
+    case Air::FileNote::StoppedSilence:
+        return text(Text::FileStoppedSilence).arg(Names::isolate(person));
     case Air::FileNote::CancelledThere:
         return text(Text::FileCancelledThere);
     case Air::FileNote::NotSent:

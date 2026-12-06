@@ -119,6 +119,7 @@ private slots:
     void aLongSendSaysItsTimeAsAnEstimate();
     void onlyTheSideThatPausedGoesOn();
     void aStoppedFileSaysWhichWayItWent();
+    void aFileOfTheirsThatStoppedSaysWhy();
     void aFileItsSenderCancelledSaysSo();
     void aFileThatIsHereOpens();
     void aGroupFileOfAMemberWaitsForATapAndStopsHere();
@@ -501,7 +502,10 @@ void TestAirMedia::aStoppedFileSaysWhichWayItWent()
 {
     for (const ToxFile::FileStatus status : {ToxFile::BROKEN, ToxFile::CANCELED}) {
         Air::FileEntryState theirs = Air::fileEntryState(facts(status, true));
-        QCOMPARE(theirs.note, FileNote::DownloadStopped);
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why: one cancelled here was stopped
+        // by the person, one that broke got nothing from its sender for a while.
+        QCOMPARE(theirs.note,
+                 status == ToxFile::CANCELED ? FileNote::StoppedByYou : FileNote::StoppedSilence);
         // KHANDAQ (inbox #106, task 14): its sender is asked to offer it again (packet 164).
         QCOMPARE(theirs.actions, QVector<FileAction>{FileAction::DownloadAgain});
         QVERIFY(theirs.isProblem());
@@ -512,6 +516,39 @@ void TestAirMedia::aStoppedFileSaysWhichWayItWent()
         ours.canSendAgain = true;
         QCOMPARE(Air::fileEntryState(ours).actions, QVector<FileAction>{FileAction::SendAgain});
         QVERIFY(Air::fileEntryState(ours).isProblem());
+    }
+}
+
+/**
+ * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): a file of theirs that stopped says why, by
+ * the first that holds, in a person's chat and in a group, its sender named, and is asked for
+ * again.
+ */
+void TestAirMedia::aFileOfTheirsThatStoppedSaysWhy()
+{
+    for (const bool group : {false, true}) {
+        Air::FileFacts theirs = facts(ToxFile::BROKEN, true);
+        theirs.group = group;
+        theirs.senderOnline = false;
+        Air::FileEntryState state = Air::fileEntryState(theirs);
+        QCOMPARE(state.note, FileNote::StoppedSenderOffline);
+        QCOMPARE(state.actions, QVector<FileAction>{FileAction::DownloadAgain});
+        QVERIFY(state.isProblem());
+        QCOMPARE(AirStrings::fileNoteText(state, QStringLiteral("CyberNattor Win"), QLocale::c()),
+                 QStringLiteral("\u2068CyberNattor Win\u2069 is offline. Download it again when "
+                                "they are back."));
+        theirs.senderOnline = true;
+        state = Air::fileEntryState(theirs);
+        QCOMPARE(state.note, FileNote::StoppedSilence);
+        QCOMPARE(AirStrings::fileNoteText(state, QStringLiteral("CyberNattor Win"), QLocale::c()),
+                 QStringLiteral("Nothing came from \u2068CyberNattor Win\u2069 for a minute."));
+        theirs.status = ToxFile::CANCELED;
+        theirs.senderOnline = false;
+        state = Air::fileEntryState(theirs);
+        QCOMPARE(state.note, FileNote::StoppedByYou);
+        QCOMPARE(AirStrings::fileNoteText(state, QStringLiteral("CyberNattor Win"), QLocale::c()),
+                 QStringLiteral("You stopped the download."));
+        QCOMPARE(state.actions, QVector<FileAction>{FileAction::DownloadAgain});
     }
 }
 
@@ -531,7 +568,7 @@ void TestAirMedia::aFileItsSenderCancelledSaysSo()
 
     // A transfer that broke was cancelled by nobody, and a file of ours says how it went for us.
     theirs.status = ToxFile::BROKEN;
-    QCOMPARE(Air::fileEntryState(theirs).note, FileNote::DownloadStopped);
+    QCOMPARE(Air::fileEntryState(theirs).note, FileNote::StoppedSilence);
     // KHANDAQ (inbox #106, task 14): so it is asked for again; one its sender cancelled is not.
     QCOMPARE(Air::fileEntryState(theirs).actions, QVector<FileAction>{FileAction::DownloadAgain});
     Air::FileFacts ours = facts(ToxFile::CANCELED, false);
@@ -612,7 +649,7 @@ void TestAirMedia::aHeldGroupFileOffersShowAlone()
              (QVector<FileAction>{FileAction::Open, FileAction::ShowInFolder}));
     held.status = ToxFile::BROKEN;
     held.here = false;
-    QCOMPARE(Air::fileEntryState(held).note, FileNote::DownloadStopped);
+    QCOMPARE(Air::fileEntryState(held).note, FileNote::StoppedSilence);
     // KHANDAQ (inbox #106, task 14): and is asked for again from its sender.
     QCOMPARE(Air::fileEntryState(held).actions, QVector<FileAction>{FileAction::DownloadAgain});
 }

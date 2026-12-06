@@ -616,3 +616,55 @@ LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 
 
 } // namespace LargeFiles
 } // namespace Air
+
+namespace Air {
+namespace LargeFiles {
+
+TheirKind kindBeforeBytes(const QString& name)
+{
+    static const QStringList photos{QStringLiteral("jpg"),  QStringLiteral("jpeg"),
+                                    QStringLiteral("png"),  QStringLiteral("gif"),
+                                    QStringLiteral("webp"), QStringLiteral("heic"),
+                                    QStringLiteral("heif")};
+    static const QStringList videos{QStringLiteral("mp4"),  QStringLiteral("mov"),
+                                    QStringLiteral("m4v"),  QStringLiteral("3gp"),
+                                    QStringLiteral("3gpp"), QStringLiteral("webm"),
+                                    QStringLiteral("mkv"),  QStringLiteral("avi")};
+    const QString trimmed = name.trimmed();
+    const int dot = trimmed.lastIndexOf(QLatin1Char('.'));
+    if (dot <= 0) {
+        return TheirKind::File;
+    }
+    const QString ext = trimmed.mid(dot + 1).toLower();
+    if (photos.contains(ext)) {
+        return TheirKind::Photo;
+    }
+    return videos.contains(ext) ? TheirKind::Video : TheirKind::File;
+}
+
+QSize boxBeforeShape(TheirKind kind)
+{
+    switch (kind) {
+    case TheirKind::Photo:
+        return QSize(4, 3);
+    case TheirKind::Video:
+        return QSize(16, 9);
+    case TheirKind::File:
+        break;
+    }
+    return QSize();
+}
+
+StoppedNote stoppedNote(bool byYou, bool appClosed, bool senderOnline)
+{
+    if (byYou) {
+        return StoppedNote::ByYou;
+    }
+    if (appClosed) {
+        return StoppedNote::AppClosed;
+    }
+    return senderOnline ? StoppedNote::Silence : StoppedNote::SenderOffline;
+}
+
+} // namespace LargeFiles
+} // namespace Air

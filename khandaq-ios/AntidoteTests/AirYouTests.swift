@@ -95,6 +95,48 @@ class AirYouTests: XCTestCase {
         XCTAssertFalse(UserDefaultsManager().loggedOutByUser)
     }
 
+    // MARK: - The host of the tests
+
+    /// A profile folder of the test's own whose save is not encrypted: one that opens by itself.
+    private func savedProfile() throws -> String {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("autologin-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let configuration = try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path))
+        try Data(repeating: 0x5A, count: 64).write(to: URL(fileURLWithPath: configuration.fileStorage.pathForToxSaveFile))
+        return folder.path
+    }
+
+    /// The host of the tests never opens a saved profile by itself, though the last profile is there and would open
+    /// (a profile made by hand on the simulator logged in to the network in the middle of the runs and replaced the
+    /// appearance the tests had set up); a normal start opens it, and a logout on You still keeps it waiting.
+    func testTheTestHostOpensNoSavedProfileAndANormalStartDoes() throws {
+        let path = try savedProfile()
+        let normal = SessionAutoLogin.Launch(isTestHost: false, loggedOutByUser: false, lastProfilePath: path)
+        XCTAssertTrue(SessionAutoLogin.canAttemptAutoLogin(in: normal), "a normal start opens the last profile")
+        var host = normal
+        host.isTestHost = true
+        XCTAssertFalse(SessionAutoLogin.canAttemptAutoLogin(in: host), "the test host opens none")
+        var loggedOut = normal
+        loggedOut.loggedOutByUser = true
+        XCTAssertFalse(SessionAutoLogin.canAttemptAutoLogin(in: loggedOut), "a logout on You keeps it waiting")
+        var none = normal
+        none.lastProfilePath = nil
+        XCTAssertFalse(SessionAutoLogin.canAttemptAutoLogin(in: none), "no last profile, nothing to open")
+    }
+
+    /// This process is the host of the tests: the scheme's argument and XCTest's variable both say so, and a start of
+    /// it opens no profile the simulator keeps.
+    func testThisProcessIsTheTestHostAndOpensNoProfile() {
+        XCTAssertTrue(ProcessInfo.processInfo.arguments.contains(SessionAutoLogin.testHostArgument), "the scheme's argument")
+        XCTAssertNotNil(ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"])
+        XCTAssertTrue(SessionAutoLogin.Launch.current.isTestHost)
+        XCTAssertFalse(SessionAutoLogin.canAttemptAutoLogin())
+    }
+
     // MARK: - The code (task 20, docs/DESIGN-my-profile.md section 4)
 
     /// The fixed ID of the desktop's and Android's tests of the page: a key, the antispam 297A3343, its check 5908.

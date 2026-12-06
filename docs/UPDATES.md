@@ -54,7 +54,8 @@ The lead's answers are in section 17.
     `ru-RU`, up to 500 characters each.
   - `khandaq-ios/scripts/appstore-metadata.json` `locales[*].whatsNew`: `en-US`, `ru` and `ar-SA`,
     for the App Store version in `versionString`.
-  - `changelog/releases/*-vX.Y.Z.json`: English only, with `changes[].platforms`.
+  - `changelog/releases/*-vX.Y.Z.json`: English, with `changes[].platforms`, and since 06.12.2026 a `ru`
+    object with the same fields in Russian (changelog/README.md); the manifest reads the English.
   - TestFlight has no notes source.
 - **Strings:**
   - Desktop: `AirStrings` plus Qt `.ts` (`ru`, `ar`, `zh_CN`).

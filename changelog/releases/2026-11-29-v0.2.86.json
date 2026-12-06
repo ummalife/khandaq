@@ -3,12 +3,20 @@
   "date": "2026-11-29",
   "title": "The tap on a quote under the chat's search, and what the search marks, on Android",
   "summary": "On Android a tap on a reply's quote while the chat's search is open closes the search and takes you to the message it answers, and the search marks exactly what you typed. Android gets 0.2.86; the desktop stays at 0.2.85 and the iPhone at TestFlight build 143019 (1.4.34).",
+  "ru": {
+    "title": "На Android: нажатие на цитату при открытом поиске по чату и то, что подсвечивает поиск",
+    "summary": "На Android нажатие на цитату в ответе при открытом поиске по чату закрывает поиск и ведёт к сообщению, на которое дан ответ, а поиск подсвечивает именно то, что вы ввели. Для Android выходит 0.2.86; версия для компьютера остаётся на 0.2.85, приложение для iPhone на сборке 143019 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "medium",
       "title": "Android: a quote tapped under the chat's search finds its message",
       "description": "With the chat's search open, the list holds only the messages the search found, so a tap on a reply's quote whose message the search had left out said that the message was not in the chat. The tap now closes the search, waits for the whole chat and takes you to the message, which glows; the hint comes only when the chat does not hold the message.",
+      "ru": {
+        "title": "Android: цитата, нажатая при открытом поиске по чату, находит своё сообщение",
+        "description": "Пока открыт поиск по чату, в списке остаются только найденные сообщения, поэтому нажатие на цитату в ответе, исходное сообщение которого поиск не нашёл, выдавало подсказку, что этого сообщения нет в чате. Теперь нажатие закрывает поиск, ждёт, пока загрузится весь чат, и переводит к сообщению, которое подсвечивается; подсказка появляется, только если этого сообщения в чате нет."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "low",
       "title": "Android: the chat's search marks what you typed",
       "description": "When a longer query found the same messages as the shorter one before it, the chat kept marking the shorter one: typing beta marked bet. A search closed after it had found every message also left its marks on. The chat now marks the query you typed last, and nothing once the search is closed.",
+      "ru": {
+        "title": "Android: поиск по чату подсвечивает то, что вы ввели",
+        "description": "Если более длинный запрос находил те же сообщения, что и предыдущий, более короткий, чат продолжал подсвечивать короткий: при вводе beta подсвечивалось bet. Поиск, закрытый после того, как он нашёл все сообщения, тоже оставлял подсветку. Теперь чат подсвечивает последний введённый запрос, а после закрытия поиска не подсвечивает ничего."
+      },
       "platforms": [
         "android"
       ]

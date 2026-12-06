@@ -3,12 +3,20 @@
   "date": "2026-11-28",
   "title": "A shared place is where you are, on Android",
   "summary": "On Android a shared place is where you are: the app sends the most accurate fresh fix of every location source that is on, and asks once for the exact place when only the approximate one is allowed. Quotes, the chat list and notifications call a place a location. Android gets 0.2.78; the desktop stays at 0.2.77 and the iPhone at TestFlight build 143017 (1.4.34).",
+  "ru": {
+    "title": "На Android отправленное место там, где вы находитесь",
+    "summary": "На Android отправленное место теперь там, где вы находитесь: приложение отправляет самые точные свежие координаты из всех включённых источников геопозиции и один раз запрашивает точное местоположение, если разрешено только приблизительное. В цитатах, списке чатов и уведомлениях место подписано «Геопозиция». Для Android выходит 0.2.78; версия для компьютера остаётся на 0.2.77, приложение для iPhone на сборке 143017 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android: a shared place is where you are",
       "description": "A place shared from Android could be kilometres off: the app took the newest fix the phone had, from whichever source and however rough, and after 15 seconds without one it sent any fix at all, however old. It now listens to every location source that is on and sends the most accurate fresh fix: at once within 20 metres, within 65 metres after two and a half seconds, otherwise the best one when the 15 seconds end, or one the phone had in the last two minutes. With only the approximate location allowed (Android 12 and newer), a share asks once to allow the exact one; a no sends the approximate place, as allowed.",
+      "ru": {
+        "title": "Android: отправленное место там, где вы находитесь",
+        "description": "Место, отправленное с Android, могло отстоять от настоящего на километры: приложение брало самые новые координаты, какие были у телефона, из любого источника и сколь угодно грубые, а если за 15 секунд их не появлялось, отправляло любые, какими бы старыми они ни были. Теперь оно слушает все включённые источники геопозиции и отправляет самые точные свежие координаты: сразу, если точность в пределах 20 метров, через две с половиной секунды, если в пределах 65 метров, иначе лучшие из полученных по истечении 15 секунд или те, что были у телефона за последние две минуты. Если разрешена только приблизительная геопозиция (Android 12 и новее), при отправке приложение один раз просит разрешить точную; при отказе отправляется приблизительное место, как и разрешено."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "medium",
       "title": "Android: a place is called a location",
       "description": "A reply to a place, the reply bar and TalkBack say Location and the coordinates, no longer the text khandaq-location:; the chat list, notifications and in-app bands say Location, and a reaction to a place says it was to your location.",
+      "ru": {
+        "title": "Android: место называется геопозицией",
+        "description": "В ответе на место и в панели ответа теперь стоят «Геопозиция» и координаты, и TalkBack произносит то же, а не текст khandaq-location:; в списке чатов, уведомлениях и всплывающих плашках в приложении написано «Геопозиция», а реакция на место подписана как реакция на вашу геопозицию."
+      },
       "platforms": [
         "android"
       ]

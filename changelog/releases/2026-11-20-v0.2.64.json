@@ -3,12 +3,20 @@
   "date": "2026-11-20",
   "title": "A reaction wakes the phone; the notification says what came",
   "summary": "A reaction to your message now wakes your phone the way a new message does, in a chat with a person and in a group. The notification of either says what came: the text, a voice message, a video, a photo, a file, or which reaction to which message. It is sealed on the sender's phone with a key only your phone can work out, so the push relay, Google and Apple carry it unread. The desktop tells you when someone reacts to your message.",
+  "ru": {
+    "title": "Реакция будит телефон; уведомление показывает, что пришло",
+    "summary": "Реакция на ваше сообщение теперь будит телефон так же, как новое сообщение, и в личном чате, и в группе. Уведомление о том и другом показывает, что пришло: текст, голосовое сообщение, видео, фото, файл или какая реакция поставлена на какое сообщение. Оно шифруется на телефоне отправителя ключом, который может вычислить только ваш телефон, поэтому push-ретранслятор, Google и Apple передают его, не читая. Версия для компьютера сообщает, когда кто-то ставит реакцию на ваше сообщение."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A reaction wakes the phone",
       "description": "A reaction to your message did not wake your phone: you saw it only the next time the app was open. Now a reaction to a contact's message wakes their phone when they are offline, as a new message does: in a chat with a person, and in a group when the author of the message is one of your contacts. It works once both phones have this update. Taking a reaction back never wakes anyone.",
+      "ru": {
+        "title": "Реакция будит телефон",
+        "description": "Реакция на ваше сообщение не будила телефон: вы видели её, только когда в следующий раз открывали приложение. Теперь реакция на сообщение контакта будит его телефон, когда он не в сети, так же, как новое сообщение: в личном чате, а в группе, если автор сообщения есть у вас в контактах. Это работает, когда обновление установлено на обоих телефонах. Снятие реакции никогда никого не будит."
+      },
       "platforms": [
         "android",
         "ios"
@@ -18,6 +26,10 @@
       "severity": "important",
       "title": "The notification says what came",
       "description": "A push said only \"New message\". It now shows the text, or that a voice message, a video, a photo or a file came, or which reaction was set to which of your messages, in chats with a person and in groups. The preview is sealed on the sender's phone with a key that only the receiving phone can work out, and only a contact you still have can send one; the push relay, Google and Apple carry it unread. With message text turned off in the settings, a notification says only who it is from and \"New message\" or \"New reaction\". A voice message is one recorded in the app; another sound file is a file with its name.",
+      "ru": {
+        "title": "Уведомление показывает, что пришло",
+        "description": "Push-уведомление сообщало только «Новое сообщение». Теперь в нём виден текст, или что пришло голосовое сообщение, видео, фото или файл, или какая реакция поставлена на какое из ваших сообщений, в личных чатах и в группах. Предпросмотр шифруется на телефоне отправителя ключом, который может вычислить только телефон получателя, и прислать его может только контакт, который по-прежнему есть у вас в контактах; push-ретранслятор, Google и Apple передают его, не читая. Если в настройках отключён текст сообщений, уведомление показывает только отправителя и «Новое сообщение» или «Новая реакция». Голосовым сообщением считается только записанное в приложении; любой другой звуковой файл показывается как файл со своим именем."
+      },
       "platforms": [
         "android",
         "ios"
@@ -27,6 +39,10 @@
       "severity": "medium",
       "title": "Android: two wakeups close together no longer close the app",
       "description": "When the phone was woken twice within 20 seconds, by two pushes or by a push and the app's own timer, the app closed in the background 20 seconds after the second. With a push for every message and reaction since this release, that would have been common. Each wakeup now keeps the phone awake and lets it sleep again on its own.",
+      "ru": {
+        "title": "Android: два пробуждения подряд больше не закрывают приложение",
+        "description": "Если телефон пробуждался дважды в течение 20 с, двумя push-уведомлениями или push-уведомлением и собственным таймером приложения, приложение закрывалось в фоне через 20 с после второго пробуждения. Раз с этой версии push приходит на каждое сообщение и реакцию, это случалось бы часто. Теперь каждое пробуждение удерживает телефон активным и само позволяет ему снова уснуть."
+      },
       "platforms": [
         "android"
       ]
@@ -35,6 +51,10 @@
       "severity": "medium",
       "title": "Desktop: notifications of reactions",
       "description": "When someone reacts to your message, in a chat with a person or in a group, the desktop says who it was, which reaction and to what: \"Reacted 👍 to “See you at six”\", or to your voice message, video, photo or file. A muted chat stays quiet, and in a group that notifies only of mentions, a reaction to your message counts as one. With message text hidden in the notification settings, it says only that a reaction came. A notification of a file names a voice message, a video or a photo as such, with its size, and any other file by its name.",
+      "ru": {
+        "title": "Компьютер: уведомления о реакциях",
+        "description": "Когда кто-то ставит реакцию на ваше сообщение в личном чате или в группе, версия для компьютера сообщает, кто это, какая реакция и на что: «Реакция 👍 на „До встречи в шесть“» или на ваше голосовое сообщение, видео, фото или файл. Чат без звука остаётся беззвучным, а в группе, где включены уведомления только об упоминаниях, реакция на ваше сообщение считается упоминанием. Если в настройках уведомлений скрыт текст сообщений, уведомление сообщает только о том, что пришла реакция. Уведомление о файле прямо называет голосовое сообщение, видео или фото и указывает размер, а любой другой файл называет по имени."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -45,6 +65,10 @@
       "severity": "low",
       "title": "Push relay: sealed previews",
       "description": "The relay passes a sealed preview on as it came: to Android as data, to iPhone as an alert the phone opens before it shows it. Each event gives one alert, a repeat of it stays silent, and past the per-device limit a wake goes out plain. Older apps and their wakes are unchanged. A failed send is written to the log as one line.",
+      "ru": {
+        "title": "Push-ретранслятор: зашифрованные предпросмотры",
+        "description": "Ретранслятор передаёт зашифрованный предпросмотр в том виде, в каком получил: на Android как данные, на iPhone как оповещение, которое телефон расшифровывает перед показом. На каждое событие приходит одно оповещение, повтор приходит беззвучно, а сверх лимита на устройство уходит обычное пробуждение, без предпросмотра. Для старых версий приложения и их пробуждений ничего не меняется. Неудачная отправка записывается в журнал одной строкой."
+      },
       "platforms": [
         "infra"
       ]

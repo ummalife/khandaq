@@ -3,12 +3,20 @@
   "date": "2026-11-17",
   "title": "Two teal checks when a message is seen, files that go on after the network drops, and Khandaq Community",
   "summary": "In a chat with one person, the second check turns teal once they have seen your message. A file between two people goes on from where it stopped when the network changes or drops for a moment, and files from your contacts download by themselves up to 200 MB. Every Khandaq app joins Khandaq Community, the shared group of Khandaq users, once and muted; you can leave it. Group files ask for the parts they miss, groups are found by their ID, and group files reach phones on IPv6 networks. The fixes are in Khandaq for the computer 0.2.57, Android 0.2.57 and iPhone build 143001.",
+  "ru": {
+    "title": "Две бирюзовые галочки для просмотренных сообщений, файлы, которые докачиваются после обрыва сети, и Khandaq Community",
+    "summary": "В личном чате вторая галочка становится бирюзовой, как только собеседник увидел ваше сообщение. Файл между двумя людьми продолжает передаваться с того места, где остановился, если сеть сменилась или на мгновение пропала, а файлы от ваших контактов размером до 200 МБ загружаются сами. Каждое приложение Khandaq один раз вступает в Khandaq Community, общую группу пользователей Khandaq, с выключенным звуком; из неё можно выйти. Файлы в группах запрашивают недостающие части, группы находятся по своему ID, а групповые файлы доходят до телефонов в сетях IPv6. Исправления вошли в Khandaq для компьютера 0.2.57, Android 0.2.57 и сборку 143001 для iPhone."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Two teal checks once your message is seen",
       "description": "In a chat with one person, the second check now turns teal once they have opened the chat and seen your message or file. Grey checks still mean sent and delivered. Groups keep their marks as before. A contact on 0.2.56 or older sends no read receipts, so their checks stay grey.",
+      "ru": {
+        "title": "Две бирюзовые галочки, когда ваше сообщение увидели",
+        "description": "В личном чате вторая галочка теперь становится бирюзовой, как только собеседник открыл чат и увидел ваше сообщение или файл. Серые галочки по-прежнему означают «отправлено» и «доставлено». В группах отметки остаются прежними. Контакт с версией 0.2.56 или более старой не отправляет отчёты о прочтении, поэтому в чате с ним галочки остаются серыми."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -21,6 +29,10 @@
       "severity": "important",
       "title": "A file goes on after the network drops",
       "description": "A file between two people that stopped because the network changed, or because one of you was offline for a moment, now goes on from where it stopped once you are both back. Before, it failed or started again from the beginning. On iPhone it waits with its bar instead of saying Not sent.",
+      "ru": {
+        "title": "Передача файла продолжается после обрыва сети",
+        "description": "Если передача файла между двумя людьми остановилась из-за смены сети или потому, что один из вас ненадолго пропал из сети, теперь она продолжится с того же места, как только вы оба снова будете в сети. Раньше передача обрывалась с ошибкой или начиналась заново. На iPhone файл ждёт со своей полосой прогресса, а не показывает «Не отправлено»."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -33,6 +45,10 @@
       "severity": "important",
       "title": "Files from your contacts download by themselves",
       "description": "Files and photos from your contacts now download as they come, up to 200 MB each, so they are there when you open the chat. Bigger files still wait for a tap.",
+      "ru": {
+        "title": "Файлы от ваших контактов загружаются сами",
+        "description": "Файлы и фото от ваших контактов размером до 200 МБ каждый теперь загружаются сразу по мере поступления, так что к моменту, когда вы открываете чат, они уже на месте. Файлы побольше по-прежнему ждут вашего касания."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -45,6 +61,10 @@
       "severity": "important",
       "title": "Khandaq Community",
       "description": "Every Khandaq app joins Khandaq Community, the shared group of Khandaq users, once by itself. It is muted, stays at the top of your chats and is always called Khandaq Community. You can leave it like any other group, and it does not join again by itself. Files that others post there wait for your tap.",
+      "ru": {
+        "title": "Группа Khandaq Community",
+        "description": "Каждое приложение Khandaq один раз само вступает в Khandaq Community, общую группу пользователей Khandaq. Звук в ней выключен, она держится вверху списка чатов и всегда называется Khandaq Community. Из неё можно выйти, как из любой другой группы, и сама она после этого не добавится снова. Файлы, которые туда выкладывают другие, ждут вашего касания."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -57,6 +77,10 @@
       "severity": "important",
       "title": "Group files ask for the parts they miss",
       "description": "A member who missed parts of a group file now asks the sender for just those parts and gets them, between every pair of Khandaq apps. Members reached through a relay get the file at a pace the relay can carry, instead of losing most of it.",
+      "ru": {
+        "title": "Файлы в группах дозапрашивают недостающие части",
+        "description": "Участник, к которому не дошли некоторые части группового файла, теперь запрашивает у отправителя только эти части и получает их, причём между любыми двумя приложениями Khandaq. Участники, связь с которыми идёт через ретранслятор, получают файл в том темпе, который ретранслятор способен выдержать, и больше не теряют большую его часть."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -69,6 +93,10 @@
       "severity": "important",
       "title": "Groups are found by their ID",
       "description": "A group joined by its ID is now looked up on the network by that ID, so it is found even when its only member online is the founder. Before, members looked for each other in different places and often met only through an invitation.",
+      "ru": {
+        "title": "Группы находятся по своему ID",
+        "description": "Группа, в которую вступают по ID, теперь ищется в сети именно по этому ID, поэтому она находится, даже если из её участников в сети только основатель. Раньше участники искали друг друга в разных местах и часто встречались только благодаря приглашению."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -81,6 +109,10 @@
       "severity": "important",
       "title": "Group files reach phones on IPv6 networks",
       "description": "On a direct IPv6 path, every full part of a group file was a few bytes too big and was lost on the way, so the file never arrived while the group looked connected. Group packets now fit every IPv6 path. A member still on 0.2.56 sends the old size, so they need the update too.",
+      "ru": {
+        "title": "Групповые файлы доходят до телефонов в сетях IPv6",
+        "description": "На прямом пути через IPv6 каждая полная часть группового файла была на несколько байт больше допустимого и терялась по дороге, поэтому файл так и не приходил, хотя группа выглядела подключённой. Теперь групповые пакеты проходят по любому пути IPv6. Участник, который ещё на 0.2.56, отправляет пакеты старого размера, поэтому ему тоже нужно обновиться."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -93,6 +125,10 @@
       "severity": "important",
       "title": "iPhone: group settings no longer close the app",
       "description": "Opening the settings of a public group closed Khandaq on iPhone. Photos and files of groups also stay when the app starts again, and a group you joined by invitation is still there after a restart.",
+      "ru": {
+        "title": "iPhone: настройки группы больше не закрывают приложение",
+        "description": "Если открыть настройки открытой группы, Khandaq на iPhone закрывался. Кроме того, фото и файлы групп теперь сохраняются при повторном запуске приложения, а группа, в которую вы вступили по приглашению, остаётся на месте после перезапуска."
+      },
       "platforms": [
         "ios"
       ]
@@ -101,6 +137,10 @@
       "severity": "important",
       "title": "The Mac app stays online in the background",
       "description": "macOS put Khandaq to sleep (App Nap) while its window was hidden, so it went offline after a while. It now stays online.",
+      "ru": {
+        "title": "Приложение для Mac остаётся в сети в фоне",
+        "description": "Пока окно Khandaq было скрыто, macOS усыпляла приложение (App Nap), и через некоторое время оно выходило из сети. Теперь оно остаётся в сети."
+      },
       "platforms": [
         "macos"
       ]
@@ -109,6 +149,10 @@
       "severity": "medium",
       "title": "A calm No network band",
       "description": "When the device has had no network for 3 seconds, a band at the top says No network, then Connecting and Back online.",
+      "ru": {
+        "title": "Спокойная полоса «Нет сети»",
+        "description": "Когда у устройства нет сети уже 3 с, вверху появляется полоса с надписью «Нет сети», затем «Подключаемся» и «Снова в сети»."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -121,6 +165,10 @@
       "severity": "medium",
       "title": "Report a message in a group",
       "description": "A message someone else wrote in a group can be reported: Report opens a mail to Khandaq support with the message, its author and the time it was written.",
+      "ru": {
+        "title": "Жалоба на сообщение в группе",
+        "description": "На чужое сообщение в группе можно пожаловаться: «Пожаловаться» открывает письмо в поддержку Khandaq с самим сообщением, его автором и временем написания."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -133,6 +181,10 @@
       "severity": "medium",
       "title": "A file you declined comes again only by your tap",
       "description": "A file you declined or cancelled is no longer downloaded again by itself when it is offered again. Before, a refused file could be sent again in full in the background.",
+      "ru": {
+        "title": "Отклонённый файл загружается снова только по вашему касанию",
+        "description": "Файл, который вы отклонили или отменили, больше не загружается сам, когда его предлагают повторно. Раньше отклонённый файл мог заново целиком передаваться в фоне."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -145,6 +197,10 @@
       "severity": "medium",
       "title": "A file warning no longer locks the window",
       "description": "On the computer, a folder Khandaq could not save to showed its warning inside the file card, cut off and catching every click. The warning now covers the window, OK asks for another folder, and the save question opens in Downloads when the saved folder is gone.",
+      "ru": {
+        "title": "Предупреждение о файле больше не блокирует окно",
+        "description": "На компьютере предупреждение о папке, в которую Khandaq не смог сохранить файл, показывалось внутри карточки файла, обрезанным и перехватывающим каждый щелчок. Теперь предупреждение открывается поверх окна, «ОК» предлагает выбрать другую папку, а окно сохранения открывается в папке «Загрузки», если запомненной папки больше нет."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -155,6 +211,10 @@
       "severity": "low",
       "title": "Quieter lists",
       "description": "On Android, your photo no longer blinks in the chat list when a contact comes online, and the scrollbar shows only while you scroll. On iPhone, a muted group adds nothing to the badges, and a file name in Cyrillic, Arabic or Chinese stays as it was.",
+      "ru": {
+        "title": "Более спокойные списки",
+        "description": "На Android ваше фото профиля больше не мигает в списке чатов, когда контакт появляется в сети, а полоса прокрутки видна только во время прокрутки. На iPhone группа без звука ничего не добавляет к счётчикам на значках, а имя файла на кириллице, арабском или китайском остаётся без изменений."
+      },
       "platforms": [
         "android",
         "ios"

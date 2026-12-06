@@ -6,7 +6,8 @@
    - The bar under the thumb on a phone steps aside while the download list is on screen.
    - The live screen in the first band: the delivery moment, played once when it comes into view.
    - The ruler under the example ID fills once.
-   - Recent releases on the home page and the whole changelog page, drawn from /changelog.json.
+   - Recent releases on the home page and the whole changelog page, drawn from /changelog.json, or
+     from the page language's own copy where the release notes are written in it (/ru/changelog.json).
 
    Only transform and opacity move, and under prefers-reduced-motion nothing moves at all: the
    stylesheet then shows the final state of the live screen by itself. */
@@ -431,10 +432,18 @@
     return parseInt(parts[3], 10) + '\u00a0' + text.months[parseInt(parts[2], 10) - 1] + '\u00a0' + parts[1];
   }
 
-  function english(node) {
-    if (lang !== 'en') {
+  /* The release notes in the page's language, where they are written in it (scripts/generate-changelog.py
+     writes those files); every other page reads the English ones. */
+  var FEEDS = { ru: '/ru/changelog.json' };
+
+  /* A text field of a release or a change, marked lang="en" when it is still in English: the whole
+     feed is English, or the generator left this one field in English (its "untranslated" list). */
+  function field(data, item, name, node) {
+    var untranslated = item.untranslated || [];
+    if (lang !== 'en' && (data.lang !== lang || untranslated.indexOf(name) !== -1)) {
       node.lang = 'en';
     }
+    node.textContent = plain(item[name]);
     return node;
   }
 
@@ -470,7 +479,7 @@
   }
 
   function loadChangelog() {
-    return fetch('/changelog.json', { cache: 'no-cache' }).then(function (response) {
+    return fetch(FEEDS[lang] || '/changelog.json', { cache: 'no-cache' }).then(function (response) {
       if (!response.ok) {
         throw new Error('HTTP ' + response.status);
       }
@@ -478,7 +487,7 @@
     });
   }
 
-  function renderEntry(change) {
+  function renderEntry(data, change) {
     var item = make('li', 'cl-entry');
     var meta = make('p', 'cl-entry-meta');
     meta.appendChild(make('b', null, text.level[change.severity] || change.severity));
@@ -487,14 +496,14 @@
       meta.appendChild(document.createTextNode(', ' + platforms.join(', ')));
     }
     item.appendChild(meta);
-    item.appendChild(english(make('h3', 'cl-entry-title', plain(change.title))));
+    item.appendChild(field(data, change, 'title', make('h3', 'cl-entry-title')));
     if (change.description) {
-      item.appendChild(english(make('p', 'cl-entry-text', plain(change.description))));
+      item.appendChild(field(data, change, 'description', make('p', 'cl-entry-text')));
     }
     return item;
   }
 
-  function renderRelease(release, filter) {
+  function renderRelease(data, release, filter) {
     var changes = (release.changes || []).slice().sort(byLevel);
     var shown = changes.filter(function (change) {
       return filter === 'all' || change.severity === filter;
@@ -519,17 +528,17 @@
 
     var body = make('div', 'cl-body');
     if (release.title) {
-      body.appendChild(english(make('p', 'cl-title', plain(release.title))));
+      body.appendChild(field(data, release, 'title', make('p', 'cl-title')));
     }
     if (release.summary) {
-      body.appendChild(english(make('p', null, plain(release.summary))));
+      body.appendChild(field(data, release, 'summary', make('p')));
     }
     if (changes.length) {
       body.appendChild(make('p', 'cl-count', countLine(changes)));
     }
     var list = make('ol', 'cl-list');
     each(shown, function (change) {
-      list.appendChild(renderEntry(change));
+      list.appendChild(renderEntry(data, change));
     });
     if (list.children.length) {
       body.appendChild(list);
@@ -565,14 +574,14 @@
       var fragment = document.createDocumentFragment();
       var count = 0;
       each(data.releases || [], function (release) {
-        var node = renderRelease(release, filter);
+        var node = renderRelease(data, release, filter);
         if (node) {
           fragment.appendChild(node);
           count += 1;
         }
       });
       each(data.days || [], function (day) {
-        var node = renderRelease(day, filter);
+        var node = renderRelease(data, day, filter);
         if (node) {
           fragment.appendChild(node);
           count += 1;
@@ -656,7 +665,7 @@
           var item = make('li', 'recent-item');
           var time = make('time', null, formatDate(release.date));
           time.dateTime = release.date || '';
-          var link = english(make('a', 'recent-title', plain(release.title)));
+          var link = field(data, release, 'title', make('a', 'recent-title'));
           link.href = text.page + '#v' + release.version;
           var meta = ['v' + release.version].concat(platformsOf(release.changes || []));
           item.appendChild(time);

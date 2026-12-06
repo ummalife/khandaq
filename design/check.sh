@@ -22,6 +22,10 @@ python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py" --self-test
 
+# The changelog (task 21): every release and change has its Russian text, and the generator's tests.
+python3 "$ROOT/scripts/generate-changelog.py" --check
+python3 -W error "$ROOT/scripts/test_generate_changelog.py"
+
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"
 done

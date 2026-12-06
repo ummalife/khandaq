@@ -3,12 +3,20 @@
   "date": "2026-11-19",
   "title": "React from the desktop; groups keep relays of their own",
   "summary": "The desktop can react to a message, as the phones do, and when it comes back online it gets the messages a public group posted while it was away. Every group now keeps relays of its own, so members behind one router, or on a network that blocks UDP, can still reach each other. A message passed on from a group's history shows once, under its author's name. On iPhone a file shows that it is opening, and a reaction on a group file now reaches Android and the desktop.",
+  "ru": {
+    "title": "Реакции с компьютера; у групп появились собственные ретрансляторы",
+    "summary": "В версии для компьютера можно ставить реакции на сообщения, как на телефонах, а вернувшись в сеть, она получает сообщения, написанные в открытой группе за время её отсутствия. Теперь у каждой группы есть собственные ретрансляторы, поэтому участники за одним роутером или в сети, где блокируется UDP, всё равно могут связаться друг с другом. Сообщение, пересланное из истории группы, появляется один раз и под именем автора. На iPhone видно, что файл открывается, а реакция на файл в группе теперь доходит до Android и версии для компьютера."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Groups keep relays of their own",
       "description": "Two members behind one router, or on a network that blocks UDP, could stay apart in a group while both were online: a group used only the relays the app was already connected to, and often had none, above all in a group made or opened before the app was connected. Each group now keeps up to three relays of its own, and an invitation brings them to the new member, so members who cannot reach each other directly meet through a relay. It works best once everyone in the group has this update.",
+      "ru": {
+        "title": "У групп собственные ретрансляторы",
+        "description": "Два участника за одним роутером или в сети, где блокируется UDP, могли не связаться друг с другом в группе, хотя оба были в сети: группа пользовалась только теми ретрансляторами, к которым приложение уже было подключено, и часто оставалась без них, особенно если её создали или открыли до того, как приложение подключилось. Теперь каждая группа хранит до трёх собственных ретрансляторов, а приглашение передаёт их новому участнику, так что участники, которые не могут связаться напрямую, находят друг друга через ретранслятор. Лучше всего это работает, когда это обновление есть у всех в группе."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -21,6 +29,10 @@
       "severity": "medium",
       "title": "Desktop: react to a message",
       "description": "The message menu has React, with the seven emoji of the phones, in chats with a person and in groups, on texts and on files. The same emoji again takes your reaction back, another one replaces it. A person who is offline gets it when they connect.",
+      "ru": {
+        "title": "Компьютер: реакции на сообщения",
+        "description": "В меню сообщения есть пункт «Реакция» с теми же семью эмодзи, что и на телефонах, в личных чатах и в группах, для текста и для файлов. Повторный выбор того же эмодзи снимает реакцию, а другой эмодзи заменяет её. Человек не в сети получит реакцию, когда подключится."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -31,6 +43,10 @@
       "severity": "medium",
       "title": "Desktop: group messages posted while you were away",
       "description": "A message posted in a public group while the desktop was offline never reached it. When the desktop comes back, members who have the message pass it on, and it shows with the time it was written, without a notification. Until the group knows its author, the message is signed with the start of their key, then with their name.",
+      "ru": {
+        "title": "Компьютер: сообщения группы, написанные в ваше отсутствие",
+        "description": "Сообщение, написанное в открытой группе, пока версия для компьютера была не в сети, так до неё и не доходило. Теперь, когда она возвращается в сеть, участники, у которых есть это сообщение, пересылают его, и оно появляется со временем написания, без уведомления. Пока группа не знает автора, под сообщением стоит начало его ключа, а затем его имя."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -41,6 +57,10 @@
       "severity": "medium",
       "title": "Group history comes once, under its author's name",
       "description": "A message that members pass on from a group's history could show a second time on iPhone, signed with the end of a key instead of a name, when it had already come live. iPhone now knows every passed-on copy of a message it has, Android passes a message on under the name its author had, and iPhone passes on the message of a member who left under that member's own key and name, not under those of whoever joined after.",
+      "ru": {
+        "title": "История группы приходит один раз и под именем автора",
+        "description": "Сообщение, которое участники пересылают из истории группы, могло появиться на iPhone второй раз, подписанное концом ключа вместо имени, хотя оно уже пришло в реальном времени. Теперь iPhone узнаёт любую пересланную копию сообщения, которое у него уже есть, Android пересылает сообщение под тем именем, которое было у автора, а iPhone пересылает сообщение ушедшего участника под его собственными ключом и именем, а не под ключом и именем того, кто вошёл после него."
+      },
       "platforms": [
         "ios",
         "android"
@@ -50,6 +70,10 @@
       "severity": "low",
       "title": "Reactions on group files reach everyone",
       "description": "A reaction set on iPhone to a photo or file in a group did not show on Android or on the desktop. iPhone now says who reacted, and Android and the desktop accept such a reaction from an older iPhone too.",
+      "ru": {
+        "title": "Реакции на файлы в группах доходят до всех",
+        "description": "Реакция на фото или файл в группе, поставленная на iPhone, не отображалась на Android и в версии для компьютера. Теперь iPhone указывает, кто поставил реакцию, а Android и версия для компьютера принимают такую реакцию и от iPhone со старой версией приложения."
+      },
       "platforms": [
         "ios",
         "android",
@@ -62,6 +86,10 @@
       "severity": "low",
       "title": "iPhone: the name and the role over a message in a group",
       "description": "A member's message could show \"founder\" or another role that was not theirs, once someone else had come back to the group in their old place, and a chat opened before the group connected showed no role at all. The role next to a name is now always that member's own and shows as soon as the group knows its members. A member's name is also one colour on all their messages, the ones passed on from the group's history too.",
+      "ru": {
+        "title": "iPhone: имя и роль над сообщением в группе",
+        "description": "У сообщения участника могла стоять роль «основатель» или другая чужая роль, если кто-то другой вернулся в группу на его прежнее место, а в чате, открытом до подключения группы, роли не было вовсе. Теперь роль рядом с именем всегда принадлежит самому участнику и появляется, как только группа узнаёт своих участников. Кроме того, имя участника одного цвета во всех его сообщениях, включая пересланные из истории группы."
+      },
       "platforms": [
         "ios"
       ]
@@ -70,6 +98,10 @@
       "severity": "low",
       "title": "iPhone: the messages you pick in a group stay picked",
       "description": "In a group, the messages you picked to delete or copy could come unpicked when a member came or left or the group's history arrived, and Delete then did nothing. They now stay picked.",
+      "ru": {
+        "title": "iPhone: выбранные сообщения в группе остаются выбранными",
+        "description": "В группе сообщения, выбранные для удаления или копирования, могли сброситься, когда кто-то входил или выходил или приходила история группы, и тогда кнопка «Удалить» ничего не делала. Теперь выбор сохраняется."
+      },
       "platforms": [
         "ios"
       ]
@@ -78,6 +110,10 @@
       "severity": "low",
       "title": "iPhone: a file shows that it is opening",
       "description": "A PDF or another file took a few seconds to open with nothing on the screen. A spinner now shows until it opens, and its Cancel button is in the language of the app.",
+      "ru": {
+        "title": "iPhone: видно, что файл открывается",
+        "description": "PDF или другой файл открывался несколько секунд, а на экране в это время ничего не происходило. Теперь до открытия крутится индикатор загрузки, а кнопка отмены на нём написана на языке приложения."
+      },
       "platforms": [
         "ios"
       ]

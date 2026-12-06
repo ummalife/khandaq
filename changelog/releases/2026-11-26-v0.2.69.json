@@ -3,12 +3,20 @@
   "date": "2026-11-26",
   "title": "Groups: a member to contacts, private messages that stand out, @mentions; the testers' reports on every client",
   "summary": "A member of a group can be added to contacts from the group, a message to one member stands out in the feed and only the two of you see it, and @ opens a list of the members, in any script. With the app asleep, a group message now wakes the members who are away. A message deleted in a group stays deleted, your name in a group is kept, and the reports of the testers' group of 21 to 23 November are in on every client. The desktop is signed with a new release key: 0.2.68 and older need one download by hand.",
+  "ru": {
+    "title": "Группы: участник в контакты, заметные личные сообщения, @упоминания; отчёты тестировщиков учтены во всех приложениях",
+    "summary": "Участника группы можно добавить в контакты прямо из группы, сообщение одному участнику выделяется в ленте и видно только вам двоим, а @ открывает список участников с именами на любом алфавите. Когда приложение спит, сообщение в группе теперь будит отсутствующих участников. Удалённое в группе сообщение остаётся удалённым, ваше имя в группе сохраняется, а отчёты группы тестировщиков с 21 по 23 ноября учтены во всех приложениях. Версия для компьютера подписана новым ключом выпусков: с 0.2.68 и более ранних нужно один раз скачать обновление вручную."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A member of a group becomes a contact",
       "description": "In a group, “Add to contacts” on a member asks them over the group. When they accept, each of you is in the other's contacts. A member's key copied in a group is recognised in New contact and the search line, which used to say “12 characters missing”: that key is theirs in the group only and is not a Tox ID.",
+      "ru": {
+        "title": "Участник группы становится контактом",
+        "description": "В группе пункт «Добавить в контакты» у участника отправляет ему запрос через группу. Когда он примет запрос, вы окажетесь друг у друга в контактах. Ключ участника, скопированный в группе, распознаётся на экране «Новый контакт» и в строке поиска, где раньше появлялось «не хватает 12 знаков»: этот ключ принадлежит ему только в этой группе и не является Tox ID."
+      },
       "platforms": [
         "android",
         "ios",
@@ -21,6 +29,10 @@
       "severity": "important",
       "title": "Private messages stand out",
       "description": "A message written to one member of a group stands on its own ground with a lock and the note “Only you and Name: other members don't see this”. Reply on it answers privately instead of quoting it to the group, and the history of the group never hands it to anyone.",
+      "ru": {
+        "title": "Личные сообщения выделяются",
+        "description": "Сообщение, написанное одному участнику группы, выделяется собственным фоном с замком и пометкой «Только вы и Имя: другие участники этого не видят». Пункт «Ответить» на таком сообщении отвечает лично, а не цитирует его в группе, и история группы никогда никому его не передаёт."
+      },
       "platforms": [
         "android",
         "ios",
@@ -33,6 +45,10 @@
       "severity": "important",
       "title": "@mentions as in Telegram",
       "description": "Type @ in a group and pick a member from the list, online members first. Names in Cyrillic, Arabic or any other script work too. A mention is bold, opens the member, and notifies the member mentioned, also in a group that is muted.",
+      "ru": {
+        "title": "@упоминания, как в Telegram",
+        "description": "Наберите @ в группе и выберите участника из списка, где первыми идут те, кто в сети. Имена кириллицей, арабским или любым другим письмом тоже подходят. Упоминание выделено жирным, открывает участника и присылает упомянутому уведомление, даже если группа без звука."
+      },
       "platforms": [
         "android",
         "ios",
@@ -45,6 +61,10 @@
       "severity": "important",
       "title": "A group message wakes the phone",
       "description": "With the app asleep, a message to a group now wakes the members who are away and are the sender's contacts, with the group, the name and the text, as a contact's message does. When the message then comes over Tox, it does not alert a second time.",
+      "ru": {
+        "title": "Сообщение в группе будит телефон",
+        "description": "Когда приложение спит, сообщение в группе теперь будит отсутствующих участников, которые есть в контактах у отправителя, и показывает группу, имя и текст, как сообщение от контакта. Когда затем это сообщение приходит через Tox, повторного оповещения нет."
+      },
       "platforms": [
         "android",
         "ios"
@@ -54,6 +74,10 @@
       "severity": "important",
       "title": "A deleted group message stays deleted",
       "description": "A message deleted in a group no longer comes back when a member who missed the deletion relays the history of the group, also after a restart.",
+      "ru": {
+        "title": "Удалённое сообщение группы остаётся удалённым",
+        "description": "Удалённое в группе сообщение больше не возвращается, когда участник, пропустивший удаление, пересылает историю группы, в том числе после перезапуска."
+      },
       "platforms": [
         "android",
         "ios",
@@ -66,6 +90,10 @@
       "severity": "medium",
       "title": "Your name in a group is kept",
       "description": "A name set for one group stays after a restart. On the desktop the group's details have “Your name in the group”, and a new profile name reaches every group that has no name of its own.",
+      "ru": {
+        "title": "Ваше имя в группе сохраняется",
+        "description": "Имя, заданное для отдельной группы, сохраняется после перезапуска. В версии для компьютера в сведениях о группе есть пункт «Ваше имя в группе», а новое имя профиля доходит до всех групп, где не задано отдельное имя."
+      },
       "platforms": [
         "android",
         "ios",
@@ -78,6 +106,10 @@
       "severity": "medium",
       "title": "Group messages on iPhone count and notify as a contact's do",
       "description": "A message of a member who has left or is offline counts as unread, several messages that come at once notify for the newest, and a group's notification no longer clears the banner of a chat with a person.",
+      "ru": {
+        "title": "На iPhone сообщения групп учитываются и уведомляют так же, как сообщения контактов",
+        "description": "Сообщение участника, который вышел или не в сети, считается непрочитанным, при нескольких сообщениях, пришедших одновременно, уведомление приходит о самом новом, а уведомление группы больше не убирает баннер личного чата."
+      },
       "platforms": [
         "ios"
       ]
@@ -86,6 +118,10 @@
       "severity": "medium",
       "title": "Sender tiles beside group messages",
       "description": "Other members' messages in a group have the sender's tile beside the last message of a run, as in Telegram. A tap on it opens the member.",
+      "ru": {
+        "title": "Фото отправителя рядом с сообщениями в группе",
+        "description": "У сообщений других участников группы рядом с последним сообщением в серии стоит фото профиля отправителя, как в Telegram. Нажатие на него открывает участника."
+      },
       "platforms": [
         "android",
         "ios"
@@ -95,6 +131,10 @@
       "severity": "medium",
       "title": "Pause a voice message while recording",
       "description": "A recording has Pause and Resume. The message is sent as one, and its length leaves out the time paused.",
+      "ru": {
+        "title": "Пауза при записи голосового сообщения",
+        "description": "Во время записи есть кнопки «Пауза» и «Продолжить». Сообщение отправляется целиком, а время на паузе в его длительность не входит."
+      },
       "platforms": [
         "android",
         "ios",
@@ -107,6 +147,10 @@
       "severity": "medium",
       "title": "Add more before sending; draw and write on a photo",
       "description": "The screen before photos or files go has “+” or “Add more”, which adds to the list instead of starting again. On the phones, Edit offers Crop and rotate or Draw and write; the photo in your library is never changed.",
+      "ru": {
+        "title": "Добавление файлов перед отправкой; рисунки и текст на фото",
+        "description": "На экране перед отправкой фото или файлов есть «+» или «Добавить ещё»: они дополняют список, а не начинают выбор заново. На телефонах кнопка «Изменить» предлагает «Обрезать и повернуть» или «Рисовать и писать»; фото в вашей галерее при этом никогда не меняется."
+      },
       "platforms": [
         "android",
         "ios",
@@ -119,6 +163,10 @@
       "severity": "medium",
       "title": "Files open in the app",
       "description": "A PDF opens in Khandaq, and the viewers have Share. On iPhone audio files play in their message and a video opens in a full player.",
+      "ru": {
+        "title": "Файлы открываются в приложении",
+        "description": "PDF открывается прямо в Khandaq, а в окнах просмотра есть кнопка «Поделиться». На iPhone аудиофайлы воспроизводятся прямо в сообщении, а видео открывается в полноценном плеере."
+      },
       "platforms": [
         "android",
         "ios"
@@ -128,6 +176,10 @@
       "severity": "medium",
       "title": "The keyboard follows a drag",
       "description": "Dragging the messages down takes the keyboard down with the finger, and the long-press menu is never under the keyboard.",
+      "ru": {
+        "title": "Клавиатура следует за пальцем",
+        "description": "Если тянуть ленту сообщений вниз, клавиатура опускается вслед за пальцем, а меню долгого нажатия никогда не оказывается под клавиатурой."
+      },
       "platforms": [
         "android",
         "ios"
@@ -137,6 +189,10 @@
       "severity": "low",
       "title": "Notes in Saved Messages can be edited",
       "description": "Edit on a note changes it in place and marks it edited, whatever its length.",
+      "ru": {
+        "title": "Заметки в «Избранном» можно редактировать",
+        "description": "Пункт «Изменить» у заметки правит её прямо на месте и помечает как изменённую, какой бы длины она ни была."
+      },
       "platforms": [
         "android",
         "ios",
@@ -149,6 +205,10 @@
       "severity": "low",
       "title": "Smaller fixes from the testers",
       "description": "iPhone: the timer of a hands-free recording no longer stops while you scroll, a swipe on a chat row no longer switches the filter, and a long status wraps. Android: the attach sheet opens whole and Send stays in reach. Desktop: a message you send while scrolled up brings the conversation to its foot.",
+      "ru": {
+        "title": "Мелкие исправления по отчётам тестировщиков",
+        "description": "iPhone: таймер записи без рук больше не останавливается при прокрутке, свайп по строке чата больше не переключает фильтр, а длинный статус переносится на новую строку. Android: панель вложений открывается целиком, а кнопка «Отправить» остаётся под рукой. Компьютер: если отправить сообщение, пролистав переписку вверх, она прокручивается в самый низ."
+      },
       "platforms": [
         "android",
         "ios",
@@ -161,6 +221,10 @@
       "severity": "medium",
       "title": "The Windows installer",
       "description": "The site offers the installer first. The uninstaller removes the desktop shortcut, the installer carries Khandaq's icon, and tox: links and .tox files open when Khandaq is installed in a folder with spaces.",
+      "ru": {
+        "title": "Установщик для Windows",
+        "description": "Сайт в первую очередь предлагает установщик. Программа удаления убирает ярлык с рабочего стола, у установщика значок Khandaq, а ссылки tox: и файлы .tox открываются, даже если Khandaq установлен в папку с пробелами в названии."
+      },
       "platforms": [
         "windows"
       ]
@@ -169,6 +233,10 @@
       "severity": "important",
       "title": "A new release key for the desktop",
       "description": "Windows, macOS and Linux downloads and the desktop update are signed with a new key, SHA256:LGRvz7I3QsMDWMWGOiVccFADH+RB4h5q7eem1uLHKS0, published in web/downloads. Khandaq 0.2.68 and older trust only the old key, so they do not offer this version: download 0.2.69 once by hand, and it updates itself again from then on.",
+      "ru": {
+        "title": "Компьютер: новый ключ выпусков",
+        "description": "Загрузки для Windows, macOS и Linux и обновление версии для компьютера подписаны новым ключом SHA256:LGRvz7I3QsMDWMWGOiVccFADH+RB4h5q7eem1uLHKS0, опубликованным в web/downloads. Khandaq 0.2.68 и более ранние версии доверяют только старому ключу, поэтому эту версию не предлагают: один раз скачайте 0.2.69 вручную, а дальше приложение снова будет обновляться само."
+      },
       "platforms": [
         "windows",
         "macos",

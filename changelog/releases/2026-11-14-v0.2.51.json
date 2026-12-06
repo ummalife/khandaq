@@ -3,12 +3,20 @@
   "date": "2026-11-14",
   "title": "Mac notifications next to the iPhone app, and FFmpeg 8.1.3",
   "summary": "On a Mac that also has Khandaq for iPhone installed, macOS refused the Mac app's message notifications, because both apps carried the same identifier. The Mac app now has its own. The Windows, Mac and Linux apps carry FFmpeg 8.1.3, the newest release of the 8.1 line.",
+  "ru": {
+    "title": "Уведомления на Mac рядом с приложением для iPhone и FFmpeg 8.1.3",
+    "summary": "На Mac, где установлен ещё и Khandaq для iPhone, macOS не пропускала уведомления о сообщениях от приложения для Mac, потому что у обоих приложений был один и тот же идентификатор. Теперь у приложения для Mac свой. Приложения для Windows, Mac и Linux включают FFmpeg 8.1.3, самый новый выпуск ветки 8.1."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "New-message notifications show on a Mac that also has Khandaq for iPhone",
       "description": "Macs with Apple silicon can install the iPhone app, and it shares the identifier org.khandaq.messenger with the Mac app. On such a Mac, macOS took the Mac app for the iPhone app and refused its notifications without a word. The Mac app is now org.khandaq.desktop. Your profiles, settings and history stay where they are, but macOS meets the app as a new one once: it asks again before showing notifications, before the first call uses the microphone or the camera, and before you share your screen. If you let the app open your profile without asking for its password, macOS also asks once whether Khandaq may use the password it keeps in the keychain: enter your Mac password and choose Always Allow. If Khandaq for iPhone is in your Applications folder, it holds the name Khandaq there, so keep the Mac app in another folder, for example the Applications folder in your home folder, and do not let Finder replace one with the other.",
+      "ru": {
+        "title": "Уведомления о новых сообщениях появляются на Mac, где установлен и Khandaq для iPhone",
+        "description": "На Mac с Apple silicon можно установить приложение для iPhone, а у него тот же идентификатор org.khandaq.messenger, что и у приложения для Mac. На таком Mac macOS принимала приложение для Mac за приложение для iPhone и молча отклоняла его уведомления. Теперь идентификатор приложения для Mac: org.khandaq.desktop. Ваши профили, настройки и история остаются на месте, но macOS один раз воспримет приложение как новое: снова спросит разрешение перед показом уведомлений, перед тем как первый звонок задействует микрофон или камеру, и перед демонстрацией экрана. Если вы разрешили приложению открывать профиль без запроса пароля, macOS также один раз спросит, может ли Khandaq использовать пароль, который хранится в связке ключей: введите пароль от Mac и выберите «Всегда разрешать». Если Khandaq для iPhone лежит в папке «Программы», имя Khandaq там уже занято им, поэтому держите приложение для Mac в другой папке, например в папке «Программы» внутри вашей домашней папки, и не позволяйте Finder заменить одно приложение другим."
+      },
       "platforms": [
         "macos"
       ]
@@ -17,6 +25,10 @@
       "severity": "medium",
       "title": "FFmpeg 8.1.3 in the Windows, Mac and Linux apps",
       "description": "The three desktop apps read voice messages, the camera and video calls with FFmpeg 8.1.3, the newest release of the 8.1 line, built as before with only the parts the app uses. NVD lists 16 advisories against 8.1.3, down from 35 against 8.1.1. The MP4 reader still skips the kinds of boxes with known bugs and no fixed FFmpeg 8.1 release yet (CVE-2026-52297, CVE-2026-96611, CVE-2026-107678).",
+      "ru": {
+        "title": "FFmpeg 8.1.3 в приложениях для Windows, Mac и Linux",
+        "description": "Все три приложения для компьютера работают с голосовыми сообщениями, камерой и видеозвонками через FFmpeg 8.1.3, самый новый выпуск ветки 8.1, собранный, как и раньше, только с теми частями, что использует приложение. Для 8.1.3 в NVD значится 16 записей об уязвимостях, а для 8.1.1 их было 35. Модуль чтения MP4 по-прежнему пропускает виды блоков, в которых есть известные ошибки, а выпуска FFmpeg 8.1 с исправлениями пока нет (CVE-2026-52297, CVE-2026-96611, CVE-2026-107678)."
+      },
       "platforms": [
         "windows",
         "macos",

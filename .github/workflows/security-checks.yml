@@ -110,6 +110,9 @@ jobs:
       # KHANDAQ (network, RU 2026-11): the generator and the gate above have their own tests.
       - name: The bootstrap list generator and its gate are tested
         run: python3 -W error scripts/test_bootstrap_nodes.py
+      # KHANDAQ (task 21): the changelog generator refuses a release without its Russian text.
+      - name: The changelog generator and its Russian text are tested
+        run: python3 -W error scripts/test_generate_changelog.py
 
   compose-parses:
     # KHANDAQ (production deploy 2026-08-21): a compose file that docker cannot load is an outage with

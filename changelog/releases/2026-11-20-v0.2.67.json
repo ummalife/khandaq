@@ -3,12 +3,20 @@
   "date": "2026-11-20",
   "title": "Ideas from the testers: privacy switches, files that wait for Send, unread messages first",
   "summary": "The first batch of ideas from the testers' group, on Android and iPhone. Read receipts and typing can be turned off. A photo from the camera, a document or a file waits for Send instead of going at once. A chat or a group opens at the first message you have not read, under the line “Unread messages”. Voice messages play at 1.5x and 2x, Android gets a reaction bar, tox: links open New contact, and a new profile can take a photo on its first screen. The desktop gets its part of the batch in 0.2.68.",
+  "ru": {
+    "title": "Идеи тестировщиков: настройки приватности, файлы ждут кнопки «Отправить», сначала непрочитанное",
+    "summary": "Первая порция идей из группы тестировщиков, на Android и iPhone. Отчёты о прочтении и индикатор набора текста можно отключить. Фото с камеры, документ или файл теперь ждут нажатия «Отправить», а не уходят сразу. Чат или группа открывается на первом непрочитанном сообщении, под строкой «Непрочитанные сообщения». Голосовые сообщения можно слушать на скорости 1,5x и 2x, в Android появилась панель реакций, ссылки tox: открывают экран «Новый контакт», а новому профилю можно задать фото прямо на первом экране. Версия для компьютера получит свою часть этих идей в 0.2.68."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Read receipts and typing can be turned off",
       "description": "Settings › Privacy has “Send read receipts” and “Show that I'm typing”. Both are on until you turn them off. With read receipts off, your contacts don't see that you have read their messages; you still see that they have read yours. With typing off, nobody sees that you are typing.",
+      "ru": {
+        "title": "Отчёты о прочтении и индикатор набора можно отключить",
+        "description": "В «Настройках», в разделе «Приватность», есть пункты «Отправлять отчёты о прочтении» и «Показывать, что я печатаю». Оба включены, пока вы их не выключите. Если отключить отчёты о прочтении, контакты не увидят, что вы прочитали их сообщения, а вы по-прежнему будете видеть, что они прочитали ваши. Если отключить индикатор набора, никто не увидит, что вы печатаете."
+      },
       "platforms": [
         "android",
         "ios"
@@ -18,6 +26,10 @@
       "severity": "important",
       "title": "Nothing is sent by accident",
       "description": "A photo from the camera, a document or a file now waits for Send. Android shows a camera shot in the preview and asks before a document goes. iPhone asks with a sheet that names the file and its size, and the photo preview has one Send button instead of two. Cancel, Back and a swipe send nothing.",
+      "ru": {
+        "title": "Ничего не отправится случайно",
+        "description": "Фото с камеры, документ или файл теперь ждут нажатия «Отправить». Android показывает снимок с камеры в окне предпросмотра и спрашивает подтверждение, прежде чем отправить документ. iPhone спрашивает в отдельной панели, где указаны имя и размер файла, а в предпросмотре фото одна кнопка «Отправить» вместо двух. «Отмена», «Назад» и свайп ничего не отправляют."
+      },
       "platforms": [
         "android",
         "ios"
@@ -27,6 +39,10 @@
       "severity": "medium",
       "title": "Chats open at “Unread messages”",
       "description": "A chat or a group that got messages while it was closed opens at the first of them, under the line “Unread messages”. iPhone did this in chats with one person and now does it in groups too.",
+      "ru": {
+        "title": "Чаты открываются на строке «Непрочитанные сообщения»",
+        "description": "Чат или группа, куда пришли сообщения, пока они были закрыты, открываются на первом из них, под строкой «Непрочитанные сообщения». На iPhone так уже было в личных чатах, а теперь и в группах."
+      },
       "platforms": [
         "android",
         "ios"
@@ -36,6 +52,10 @@
       "severity": "medium",
       "title": "Voice messages at 1.5x and 2x",
       "description": "The voice message that plays has a pill that switches between 1x, 1.5x and 2x. The app keeps your choice for the next ones.",
+      "ru": {
+        "title": "Голосовые сообщения на скорости 1,5x и 2x",
+        "description": "У воспроизводимого голосового сообщения есть переключатель скорости: 1x, 1,5x и 2x. Приложение запоминает выбор для следующих сообщений."
+      },
       "platforms": [
         "android",
         "ios"
@@ -45,6 +65,10 @@
       "severity": "medium",
       "title": "Android: reactions in one tap",
       "description": "Hold a message and a bar of reactions appears over it; one tap reacts, as on iPhone.",
+      "ru": {
+        "title": "Android: реакция в одно касание",
+        "description": "Удерживайте сообщение, и над ним появится панель реакций; реакция ставится одним касанием, как на iPhone."
+      },
       "platforms": [
         "android"
       ]
@@ -53,6 +77,10 @@
       "severity": "medium",
       "title": "tox: links open New contact",
       "description": "A tox: link opened from a browser, another app or a QR code opens New contact with the ID filled in and checked; the request goes only when you send it. A link opened before you sign in waits until you are in. On Android a link with a group key opens Join group.",
+      "ru": {
+        "title": "Ссылки tox: открывают экран «Новый контакт»",
+        "description": "Ссылка tox:, открытая из браузера, другого приложения или по QR-коду, открывает экран «Новый контакт» с уже вставленным и проверенным ID; запрос уходит, только когда вы сами его отправите. Ссылка, открытая до входа в профиль, дожидается, пока вы войдёте. В Android ссылка с ключом группы открывает экран «Присоединиться к группе»."
+      },
       "platforms": [
         "android",
         "ios"
@@ -62,6 +90,10 @@
       "severity": "medium",
       "title": "A photo for a new profile",
       "description": "The first screen of a new profile, where you choose your name, has a place for a photo. It is optional and uses the same picker and crop as You.",
+      "ru": {
+        "title": "Фото для нового профиля",
+        "description": "На первом экране нового профиля, где вы выбираете имя, есть место для фото. Оно необязательно, а выбор и обрезка работают так же, как в разделе «Вы»."
+      },
       "platforms": [
         "android",
         "ios"
@@ -71,6 +103,10 @@
       "severity": "medium",
       "title": "iPhone: Language in Settings, and edits in groups",
       "description": "Language is now the second row of Settings. The app carries only the four languages it speaks, English, Russian, Arabic and Chinese, so the system no longer shows its own texts in German or French. Your own messages in a group can be edited from the menu, as in a chat with one person. An edit longer than one message can carry (1300 bytes, about 650 Cyrillic letters) used to change the text on your phone only; now the editor asks you to shorten it or to send it as a new message.",
+      "ru": {
+        "title": "iPhone: «Язык» в настройках и правка сообщений в группах",
+        "description": "Пункт «Язык» теперь вторая строка в «Настройках». В приложении есть только четыре языка, на которых оно говорит: английский, русский, арабский и китайский, поэтому система больше не показывает свои тексты на немецком или французском. Свои сообщения в группе можно изменить через меню, как в личном чате. Правка длиннее, чем вмещает одно сообщение (1300 байт, примерно 650 кириллических букв), раньше меняла текст только на вашем телефоне; теперь редактор предлагает сократить текст или отправить его новым сообщением."
+      },
       "platforms": [
         "ios"
       ]
@@ -79,6 +115,10 @@
       "severity": "low",
       "title": "Android: your language in calls and notifications",
       "description": "The call notification and its buttons, the crash screen and the lines a group writes (created, who can join, roles) are now in Russian, Arabic and Chinese too, and a group line names the group instead of “#G1”. Settings › Notifications has “Background notification”: it opens the phone's settings, where that notification can be hidden while messages still arrive.",
+      "ru": {
+        "title": "Android: ваш язык в звонках и уведомлениях",
+        "description": "Уведомление о звонке и его кнопки, экран сбоя и служебные строки группы (создание, кто может войти, роли) теперь есть и на русском, арабском и китайском, а в служебной строке группа называется по имени, а не «#G1». В «Настройках», в разделе «Уведомления», есть пункт «Фоновое уведомление»: он открывает настройки телефона, где это уведомление можно скрыть, а сообщения при этом продолжат приходить."
+      },
       "platforms": [
         "android"
       ]
@@ -87,6 +127,10 @@
       "severity": "low",
       "title": "The day strip says its hours are hours online",
       "description": "The hint beside a contact's day strip now says what its hours are: “online in the past day: 7:00 to 9:00”, “usually online 19:00 to 22:00”. On Android the line under your name, which says whether you are online, sits right under it again.",
+      "ru": {
+        "title": "Суточная шкала поясняет, что её часы показывают время в сети",
+        "description": "Подсказка рядом с суточной шкалой контакта теперь объясняет, что означают часы: «в сети за последние сутки: с 7:00 до 9:00», «обычно в сети с 19:00 до 22:00». В Android строка под вашим именем, показывающая, в сети ли вы, снова стоит прямо под ним."
+      },
       "platforms": [
         "android",
         "ios"

@@ -3,12 +3,20 @@
   "date": "2026-11-27",
   "title": "A deleted message is gone from the replies too",
   "summary": "The quote of a reply to a deleted message now says it was deleted, on Android and iPhone, instead of keeping the message's words. On Android, sheets open whole on a tablet in landscape and a theme switch fades once without flashing; on iPhone, a chat's unread count is exact to the second. The iPhone app gets TestFlight build 143013 (1.4.34); the desktop stays at 0.2.70.",
+  "ru": {
+    "title": "Удалённое сообщение исчезает и из ответов",
+    "summary": "На Android и iPhone цитата в ответе на удалённое сообщение теперь сообщает, что оно удалено, а не хранит его текст. На Android панели, выезжающие снизу, на планшете в горизонтальной ориентации открываются целиком, а смена темы проходит одним плавным переходом, без мигания; на iPhone счётчик непрочитанных в чате точен до секунды. Приложение для iPhone получает сборку 143013 (1.4.34) в TestFlight; версия для компьютера остаётся на 0.2.70."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A reply to a deleted message no longer shows its words",
       "description": "A reply carries the words it quotes, so deleting a message left them readable in the quote of every reply to it, in groups and in Saved Messages, as a tester found. Each device now remembers what it deletes, and the quote of a reply to such a message says \"Deleted message\", keeps the author's name and no longer leads to the message. A reply written on another device is matched by the message's date.",
+      "ru": {
+        "title": "Ответ на удалённое сообщение больше не показывает его текст",
+        "description": "Ответ хранит текст, который цитирует, поэтому после удаления сообщения его можно было прочитать в цитате каждого ответа на него, в группах и в «Избранном», как обнаружил тестировщик. Теперь каждое устройство запоминает удалённые на нём сообщения, и цитата в ответе на такое сообщение показывает «Удалённое сообщение», сохраняет имя автора и больше не ведёт к самому сообщению. Ответ, написанный на другом устройстве, сопоставляется с сообщением по его дате."
+      },
       "platforms": [
         "android",
         "ios"
@@ -18,6 +26,10 @@
       "severity": "medium",
       "title": "Android: sheets from below open whole on a tablet",
       "description": "On a tablet in landscape, sheets such as Create group and New contact, and the questions the app asks, opened only a strip at the bottom, as a tester wrote; they now open whole.",
+      "ru": {
+        "title": "Android: панели, выезжающие снизу, открываются на планшете целиком",
+        "description": "На планшете в горизонтальной ориентации такие панели, как «Создать группу» и «Новый контакт», а также вопросы, которые задаёт приложение, открывались лишь узкой полосой внизу, как написал тестировщик; теперь они открываются целиком."
+      },
       "platforms": [
         "android"
       ]
@@ -26,6 +38,10 @@
       "severity": "low",
       "title": "Android: a theme switch fades once",
       "description": "Switching between the light and the dark theme flashed the whole screen a few times; the old theme now fades into the new one once.",
+      "ru": {
+        "title": "Android: тема сменяется одним плавным переходом",
+        "description": "При переключении между светлой и тёмной темой весь экран несколько раз мигал; теперь старая тема один раз плавно перетекает в новую."
+      },
       "platforms": [
         "android"
       ]
@@ -34,6 +50,10 @@
       "severity": "low",
       "title": "iPhone: a chat's unread count is exact",
       "description": "The unread count of a chat in the list compared message dates with the moment the chat was read to only about two minutes, so a message just read could still count unread, or one that came right after it not; it is now exact to the second.",
+      "ru": {
+        "title": "iPhone: точный счётчик непрочитанных в чате",
+        "description": "Счётчик непрочитанных у чата в списке сравнивал время сообщений с моментом, когда чат был прочитан, с точностью лишь около двух минут, поэтому только что прочитанное сообщение могло всё ещё считаться непрочитанным, а пришедшее сразу после него, наоборот, не считаться; теперь сравнение точно до секунды."
+      },
       "platforms": [
         "ios"
       ]

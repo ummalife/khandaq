@@ -3,48 +3,80 @@
   "date": "2026-08-16",
   "title": "Relayed group history can no longer put words in someone else's mouth; four languages; a security audit closed out",
   "summary": "A single entry covering everything between 0.2.12 and 0.2.31 — the site's changelog had fallen behind while releases kept going out through Google Play and TestFlight. The headline is authorship in groups: when a member's messages reach you second-hand, relayed by another member who was online at the time, the network can only vouch for whoever passed the message on — never for the person it names. Those messages now carry a signature from their real author, and anything relayed without one is marked in the chat as «sender not verified» instead of quietly looking the same as a message you received first-hand. Alongside that: the app is fully translated into English, Russian, Arabic (right-to-left) and Chinese with an in-app language picker, a second external security audit was worked through, and a long tail of group defects was fixed — a member who stayed invisible until you restarted the app, a group file that got stuck when sent while offline, and group video that never started.",
+  "ru": {
+    "title": "Историей группы, полученной через других участников, больше нельзя приписать человеку чужие слова; четыре языка; закрыт аудит безопасности",
+    "summary": "Одна запись обо всём, что вышло между 0.2.12 и 0.2.31: журнал изменений на сайте отстал, а выпуски тем временем продолжали выходить через Google Play и TestFlight. Главное: авторство в группах. Когда сообщения участника доходят до вас не напрямую, а через другого участника, который в тот момент был в сети, сеть может поручиться только за того, кто передал сообщение, но никогда за того, кто в нём назван автором. Теперь такие сообщения несут подпись настоящего автора, а всё, что передано без неё, помечается в чате как «отправитель не подтверждён» и больше не выглядит так же, как сообщение, полученное напрямую. Кроме того: приложение полностью переведено на английский, русский, арабский (справа налево) и китайский, язык можно выбрать прямо в приложении; проработаны итоги второго внешнего аудита безопасности; исправлен длинный список ошибок в группах: участник, которого не было видно до перезапуска приложения, файл в группе, застревавший, если его отправили без сети, и групповое видео, которое так и не запускалось."
+  },
   "commits": ["b060e600", "451b1c6c", "1f88f4ed", "6282d7ec", "f3c58408", "f464d622", "0c95b669", "7dc4fdae", "a8d227a6"],
   "changes": [
     {
       "severity": "critical",
       "title": "Group history now proves who wrote it",
       "description": "Messages you were not online for arrive relayed by another member. Until now the app trusted the name that member attached to them — the encryption authenticates whoever relayed the message, never the author it claims. A member could therefore hand you a message that looks like it came from someone else in the group. Each author now signs their own messages with a signing key announced inside the group, receivers check that signature against the key they learned from that author directly, and the verdict is bound to the exact message — its author, its time and its text — so a genuine signature cannot be made to vouch for a different message.",
+      "ru": {
+        "title": "История группы теперь доказывает, кто автор",
+        "description": "Сообщения, отправленные, пока вас не было в сети, приходят через другого участника. До сих пор приложение доверяло имени, которое этот участник к ним прикладывал: шифрование удостоверяет того, кто передал сообщение, и никогда автора, которого оно называет. Поэтому участник мог передать вам сообщение, которое выглядело так, будто его написал кто-то другой из группы. Теперь каждый автор подписывает свои сообщения ключом подписи, объявленным внутри группы, получатели проверяют подпись по ключу, полученному напрямую от этого автора, а результат проверки привязан к конкретному сообщению (его автору, времени и тексту), так что настоящей подписью нельзя удостоверить другое сообщение."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "important",
       "title": "«Sender not verified» on relayed messages",
       "description": "A group message that reached you second-hand and carries no valid signature is now marked as such in the chat, so an unproved claim about who wrote something no longer looks identical to a message you received directly from its author. The mark disappears on its own the moment a signature for that message arrives. Most messages are unmarked in practice: anything you receive while online comes straight from its author and is authenticated by the connection itself.",
+      "ru": {
+        "title": "«Отправитель не подтверждён» на сообщениях, полученных через других участников",
+        "description": "Сообщение в группе, которое дошло до вас не напрямую и не имеет действительной подписи, теперь помечается в чате, так что недоказанное утверждение о том, кто его написал, больше не выглядит так же, как сообщение, полученное напрямую от автора. Пометка исчезает сама, как только приходит подпись к этому сообщению. На практике большинство сообщений без пометки: всё, что вы получаете, находясь в сети, приходит прямо от автора, и его подлинность подтверждает само соединение."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "important",
       "title": "Full localization: English, Russian, Arabic (RTL) and Chinese",
       "description": "The apps are translated into four languages, with a language picker in Settings that no longer depends on the phone's system language. Arabic lays out right-to-left throughout, including chat headers, which previously clipped.",
+      "ru": {
+        "title": "Полная локализация: английский, русский, арабский (справа налево) и китайский",
+        "description": "Приложения переведены на четыре языка, а в Настройках есть выбор языка, который больше не зависит от системного языка телефона. На арабском весь интерфейс выстраивается справа налево, включая заголовки чатов, которые раньше обрезались."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "important",
       "title": "Second external security audit worked through",
       "description": "An independent review of the code produced ten findings; they were triaged one by one and fixed or closed with evidence. Among them: private one-to-one messages could be pulled into a group's history sync, an encrypted backup is now the default when you export a profile (and the export dialog no longer describes it inaccurately), history sync is bounded per group so a peer cannot make you spend the day fetching it, and every dependency pin in the release build is verified against upstream instead of being silently re-pinned by the build itself.",
+      "ru": {
+        "title": "Проработаны итоги второго внешнего аудита безопасности",
+        "description": "Независимая проверка кода дала десять замечаний. Каждое разобрали по отдельности и исправили или закрыли с доказательствами. Среди них: личные сообщения один на один могли попадать в синхронизацию истории группы; при экспорте профиля теперь по умолчанию создаётся зашифрованная резервная копия (а окно экспорта больше не описывает её неточно); синхронизация истории ограничена для каждой группы, так что участник не может заставить вас загружать её целый день; каждая закреплённая версия зависимостей в релизной сборке сверяется с исходным проектом, а не тихо перезакрепляется самой сборкой."
+      },
       "platforms": ["android", "ios", "network"]
     },
     {
       "severity": "important",
       "title": "Group defects: an invisible member, a stuck file, video that never started",
       "description": "Three group problems that needed two devices to see at all. A member could stay invisible to you — with no way back short of restarting the app — after a one-way loss of visibility on the network. A file sent to a group while you were offline became a dead-end row: it could neither continue nor be cancelled. And group video could fail to start at all, silently. All three are fixed.",
+      "ru": {
+        "title": "Ошибки в группах: невидимый участник, застрявший файл, видео, которое не запускалось",
+        "description": "Три проблемы в группах, которые вообще можно было увидеть только на двух устройствах. Участник мог оставаться для вас невидимым (и вернуть его можно было только перезапуском приложения) после того, как в сети пропадала видимость в одну сторону. Файл, отправленный в группу, пока вы были не в сети, превращался в тупиковую строку: его нельзя было ни продолжить, ни отменить. А групповое видео могло молча вообще не запуститься. Все три проблемы исправлены."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "Importing a profile brings the app back online by itself",
       "description": "After importing a .tox profile the app used to sit unconnected until it was force-stopped, unless you pressed OK on the final dialog rather than leaving the screen. Worse, the imported profile was not being saved, so message edits, deletions and reactions quietly stopped arriving. The import now restarts the messaging engine on its own and the imported identity is stored properly. Note that only an unencrypted profile export can be imported — export from Settings rather than copying a file out of the app's storage.",
+      "ru": {
+        "title": "После импорта профиля приложение само выходит в сеть",
+        "description": "После импорта профиля .tox приложение оставалось без подключения, пока его не остановят принудительно, если только вы не нажали «ОК» в последнем окне вместо того, чтобы просто уйти с экрана. Хуже того, импортированный профиль не сохранялся, так что изменения сообщений, удаления и реакции тихо переставали приходить. Теперь импорт сам перезапускает движок обмена сообщениями, а импортированная личность сохраняется как положено. Учтите, что импортировать можно только незашифрованный экспорт профиля: экспортируйте его в Настройках, а не копируйте файл из хранилища приложения."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Long group messages keep their signature",
       "description": "The signed copy of a very long group message was assembled slightly over the size limit the receiver enforces, so it was discarded on arrival without a word and the message stayed unverified for no visible reason. The limit is now derived from the packet size rather than set independently of it.",
+      "ru": {
+        "title": "Длинные сообщения в группе сохраняют подпись",
+        "description": "Подписанная копия очень длинного сообщения в группе получалась чуть больше лимита размера, который проверяет получатель, поэтому при получении она молча отбрасывалась, и сообщение без видимой причины оставалось неподтверждённым. Теперь лимит вычисляется из размера пакета, а не задаётся отдельно от него."
+      },
       "platforms": ["android", "ios"]
     }
   ]

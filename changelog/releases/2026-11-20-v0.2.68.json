@@ -3,12 +3,20 @@
   "date": "2026-11-20",
   "title": "Ideas from the testers on the desktop: read receipts off, files that wait for Send",
   "summary": "The desktop part of the first batch of ideas from the testers' group; the phones got theirs in 0.2.67. Read receipts can be turned off. Files you pick, paste or drop wait for Send. A chat opens at the first message you have not read, under the line “Unread messages”. A chat with words typed and not sent shows them as a draft in the list, a new profile can take a photo on its first screen, and on a Mac tox: links and .tox profile files reach the app.",
+  "ru": {
+    "title": "Идеи тестировщиков в версии для компьютера: отключаемые отчёты о прочтении, файлы ждут кнопки «Отправить»",
+    "summary": "Первая порция идей из группы тестировщиков, теперь в версии для компьютера; телефоны получили свою часть в 0.2.67. Отчёты о прочтении можно отключить. Выбранные, вставленные или перетащенные файлы ждут нажатия «Отправить». Чат открывается на первом непрочитанном сообщении, под строкой «Непрочитанные сообщения». Если в чате набран и не отправлен текст, в списке он отображается как черновик, новому профилю можно задать фото на первом экране, а на Mac ссылки tox: и файлы профиля .tox попадают в приложение."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Read receipts can be turned off",
       "description": "Settings › Privacy has “Send read receipts” under “Show that I'm typing”. It is on until you turn it off. With it off, your contacts don't see that you have read their messages; you still see that they have read yours.",
+      "ru": {
+        "title": "Отчёты о прочтении можно отключить",
+        "description": "В «Настройках», в разделе «Приватность», под пунктом «Показывать, что я печатаю» есть пункт «Отправлять отчёты о прочтении». Он включён, пока вы его не выключите. Если его выключить, контакты не увидят, что вы прочитали их сообщения, а вы по-прежнему будете видеть, что они прочитали ваши."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -19,6 +27,10 @@
       "severity": "important",
       "title": "Files wait for Send",
       "description": "Files you pick with the paperclip, paste or drop are listed first, with a thumbnail for photos, the name and the size. Enter sends them, Esc or Cancel keeps them back, in chats and in groups. A web address dropped on a conversation goes into the field instead of being sent.",
+      "ru": {
+        "title": "Файлы ждут нажатия «Отправить»",
+        "description": "Файлы, выбранные скрепкой, вставленные или перетащенные, сначала показываются списком: у фото миниатюра, а также имя и размер. Enter отправляет их, а Esc или кнопка отмены придерживает отправку, и в чатах, и в группах. Веб-адрес, перетащенный в переписку, попадает в поле ввода, а не отправляется."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -29,6 +41,10 @@
       "severity": "medium",
       "title": "Chats open at “Unread messages”",
       "description": "A chat or a group that got messages while it was not in front opens at the first of them, under the line “Unread messages”. The line stays while the conversation is open.",
+      "ru": {
+        "title": "Чаты открываются на строке «Непрочитанные сообщения»",
+        "description": "Чат или группа, куда пришли сообщения, пока они были не на виду, открываются на первом из них, под строкой «Непрочитанные сообщения». Строка остаётся, пока переписка открыта."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -39,6 +55,10 @@
       "severity": "medium",
       "title": "A photo for a new profile",
       "description": "The first screen of a new profile, where you choose your name, has an optional photo tile, with the same picker as You › photo.",
+      "ru": {
+        "title": "Фото для нового профиля",
+        "description": "На первом экране нового профиля, где вы выбираете имя, есть необязательная плитка для фото с тем же выбором файла, что и для фото в разделе «Вы»."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -49,6 +69,10 @@
       "severity": "medium",
       "title": "tox: links on macOS",
       "description": "A tox: link or a .tox profile file opened on a Mac now reaches the app, also the one it is started with.",
+      "ru": {
+        "title": "Ссылки tox: в macOS",
+        "description": "Ссылка tox: или файл профиля .tox, открытые на Mac, теперь попадают в приложение, даже если именно они его запускают."
+      },
       "platforms": [
         "macos"
       ]
@@ -57,6 +81,10 @@
       "severity": "low",
       "title": "Drafts in the list",
       "description": "A chat with words typed and not sent shows “Draft:” and the words in the list, until you send them, clear the field or close the app.",
+      "ru": {
+        "title": "Черновики в списке",
+        "description": "Если в чате набран и не отправлен текст, в списке у этого чата видно «Черновик:» и сам текст, пока вы его не отправите, не очистите поле или не закроете приложение."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -67,6 +95,10 @@
       "severity": "low",
       "title": "The day strip says its hours are hours online",
       "description": "The hint beside a contact's day strip now says what its hours are: “online in the past day: 7:00 to 9:00”, “usually online 19:00 to 22:00”.",
+      "ru": {
+        "title": "Суточная шкала поясняет, что её часы показывают время в сети",
+        "description": "Подсказка рядом с суточной шкалой контакта теперь объясняет, что означают часы: «в сети за последние сутки: с 7:00 до 9:00», «обычно в сети с 19:00 до 22:00»."
+      },
       "platforms": [
         "windows",
         "macos",

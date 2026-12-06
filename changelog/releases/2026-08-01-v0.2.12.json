@@ -3,60 +3,100 @@
   "date": "2026-08-01",
   "title": "Cross-platform video calls, Google Play release, iOS voice-note fix on older iPhones",
   "summary": "The big one: 1:1 video calls now work end-to-end between Android and iOS. Both sides see each other's camera, the picture is upright and full-screen, and it keeps working after you switch apps and come back — previously the remote camera could show black, sideways, or freeze. Android is now published on the official Google Play Store (install and auto-update from there; the website links to Play instead of a sideload APK). On iOS, voice notes that silently failed to send on older iPhones (e.g. iPhone 11) now record and send reliably. The Android incoming-call screen was redesigned with the correct ringtone and accept-from-notification, right-to-left (Arabic) chat headers no longer clip, and both apps gained editing sent messages, reactions and delete-for-everyone across all message types, and swipe-to-reply.",
+  "ru": {
+    "title": "Видеозвонки между платформами, выпуск в Google Play, исправление голосовых на старых iPhone",
+    "summary": "Главное: видеозвонки один на один теперь полностью работают между Android и iOS. Обе стороны видят камеру друг друга, изображение не перевёрнуто и занимает весь экран, и всё продолжает работать после переключения в другое приложение и возврата. Раньше камера собеседника могла показывать чёрный экран, изображение на боку или зависать. Android-версия теперь опубликована в официальном магазине Google Play: устанавливайте её и получайте автообновления оттуда, а сайт ведёт на Google Play вместо APK для ручной установки. На iOS голосовые сообщения, которые на старых iPhone (например, iPhone 11) молча не отправлялись, теперь надёжно записываются и отправляются. Экран входящего звонка на Android переработан: правильная мелодия звонка и ответ прямо из уведомления. Заголовки чатов справа налево (на арабском) больше не обрезаются. В обоих приложениях появились редактирование отправленных сообщений, реакции и удаление у всех для всех типов сообщений, а также ответ свайпом."
+  },
   "commits": ["13a483c3", "ce76a188", "185e14e8", "ecf7df90", "31cd0e8a", "c860d5bb"],
   "changes": [
     {
       "severity": "important",
       "title": "Cross-platform 1:1 video calls (Android ↔ iOS)",
       "description": "Video calls between Android and iPhone now work in both directions. Each side sees the other's camera (the remote view was showing black before), the image is upright instead of sideways or upside-down, it fills the screen without letterbox bars, and the camera resumes correctly after you switch to another app and return. Under the hood the two platforms now negotiate the same video codec (VP8) and iOS renders incoming frames on a modern display layer.",
+      "ru": {
+        "title": "Видеозвонки один на один между платформами (Android и iOS)",
+        "description": "Видеозвонки между Android и iPhone теперь работают в обе стороны. Каждая сторона видит камеру собеседника (раньше вместо неё был чёрный экран), изображение не лежит на боку и не перевёрнуто вверх ногами, заполняет экран без чёрных полос и правильно возобновляется после того, как вы переключились в другое приложение и вернулись. Внутри обе платформы теперь договариваются об одном и том же видеокодеке (VP8), а iOS выводит входящие кадры через современный слой отображения."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "important",
       "title": "Android is now on Google Play",
       "description": "Khandaq for Android is published on the official Google Play Store — install and get automatic updates from there. The website now links to the Play listing instead of hosting a sideload APK. If you are coming from an old sideloaded build, export your Tox profile first, then install from Play and import it (the app signing key is different).",
+      "ru": {
+        "title": "Android теперь в Google Play",
+        "description": "Khandaq для Android опубликован в официальном магазине Google Play: устанавливайте приложение и получайте автоматические обновления оттуда. Сайт теперь ведёт на страницу в Google Play вместо APK для ручной установки. Если у вас старая сборка, установленная вручную, сначала экспортируйте профиль Tox, затем установите приложение из Google Play и импортируйте профиль (ключ подписи приложения другой)."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "iOS — voice notes fixed on older iPhones",
       "description": "On older iPhones (such as iPhone 11) a voice note would record while you held the mic but silently fail to send when you released. Recording now uses the correct audio session and the device's real sample rate, so voice notes capture and send reliably across all iPhone models.",
+      "ru": {
+        "title": "iOS: исправлены голосовые сообщения на старых iPhone",
+        "description": "На старых iPhone (например, iPhone 11) голосовое сообщение записывалось, пока вы удерживали микрофон, но молча не отправлялось, когда вы его отпускали. Теперь запись использует правильную аудиосессию и реальную частоту дискретизации устройства, поэтому голосовые сообщения надёжно записываются и отправляются на всех моделях iPhone."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "Android — redesigned call screen and ringtone",
       "description": "The incoming-call screen was modernised: a proper ringtone that plays on the ringtone channel (instead of a mangled media sound), an Accept action directly from the call notification, a clean full-screen video layout, and the microphone/speaker routing is set up only once the call is accepted so early audio glitches are gone.",
+      "ru": {
+        "title": "Android: переработанный экран звонка и мелодия звонка",
+        "description": "Экран входящего звонка обновлён: нормальная мелодия, которая играет через канал звонков (а не искажённый звук мультимедиа), кнопка «Принять» прямо в уведомлении о звонке, аккуратный полноэкранный вид видео, а микрофон и динамик настраиваются только после принятия звонка, так что сбои звука в начале исчезли."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Edit sent messages",
       "description": "You can now edit a message you already sent — in 1:1 chats and groups. The recipient sees the updated text marked as edited. (Android already supported this; iOS now matches.)",
+      "ru": {
+        "title": "Редактирование отправленных сообщений",
+        "description": "Теперь можно изменить уже отправленное сообщение в личных чатах и группах. Получатель видит обновлённый текст с пометкой «изменено». (Android это уже умел, теперь умеет и iOS.)"
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "Reactions, delete-for-everyone and swipe-to-reply across all message types",
       "description": "Emoji reactions and delete-for-everyone now work on photos, videos, voice messages and files — not just text — in both 1:1 chats and groups. Swipe a message to reply to it. Deleting for everyone reliably removes the message on the other person's device too.",
+      "ru": {
+        "title": "Реакции, удаление у всех и ответ свайпом для всех типов сообщений",
+        "description": "Реакции эмодзи и «Удалить у всех» теперь работают для фото, видео, голосовых сообщений и файлов, а не только для текста, и в личных чатах, и в группах. Чтобы ответить на сообщение, проведите по нему пальцем. Удаление у всех надёжно удаляет сообщение и на устройстве собеседника."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "Android — right-to-left (Arabic) chat header no longer clips",
       "description": "With an Arabic contact name the chat header and the 'online' status were being clipped or misaligned. The header now lays out correctly in right-to-left, in both 1:1 and group chats.",
+      "ru": {
+        "title": "Android: заголовок чата справа налево (на арабском) больше не обрезается",
+        "description": "Если имя контакта на арабском, заголовок чата и статус «в сети» обрезались или съезжали. Теперь заголовок правильно выстраивается справа налево, и в личных, и в групповых чатах."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — targets Android 16 and keeps your Tox ID across updates",
       "description": "The app now targets Android 16 (API 36) for Google Play compliance, and updating the app no longer loses your Tox ID and contacts — the identity is recovered even if the encryption key drifted after a password change.",
+      "ru": {
+        "title": "Android: целевая версия Android 16, Tox ID сохраняется при обновлениях",
+        "description": "Приложение теперь нацелено на Android 16 (API 36), как требует Google Play, а обновление приложения больше не приводит к потере Tox ID и контактов: личность восстанавливается, даже если ключ шифрования разошёлся после смены пароля."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "Build, signing and website distribution hardening",
       "description": "Following an external security review: the Android build can no longer be signed with a debug key by mistake, published checksums no longer leak build-machine paths, CI actions are pinned to exact versions, and the sideload APK was removed from the website and the release downloads in favour of Google Play.",
+      "ru": {
+        "title": "Защита сборки, подписи и распространения через сайт",
+        "description": "По итогам внешней проверки безопасности: сборку для Android больше нельзя по ошибке подписать отладочным ключом, опубликованные контрольные суммы больше не раскрывают пути на сборочной машине, действия CI закреплены на точных версиях, а APK для ручной установки убран с сайта и из файлов релиза в пользу Google Play."
+      },
       "platforms": ["android"]
     }
   ]

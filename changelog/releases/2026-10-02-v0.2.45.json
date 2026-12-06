@@ -3,12 +3,20 @@
   "date": "2026-10-02",
   "title": "Six problems testers ran into in everyday chats",
   "summary": "Testers sent us six reports in one afternoon: a video that vanished once it was sent, a message that showed up twice, an Enter key that sent half-written text, a share sheet without Favorites, an English screen in the middle of a call, and an Edit action some people never saw. Each one was reproduced on a real phone before it was fixed, and checking the fixes turned up two more: a photo shared to a contact could quietly land in Favorites instead, and a caption written for a group photo never appeared in the sender's own chat.",
+  "ru": {
+    "title": "Шесть проблем, с которыми тестировщики столкнулись в обычной переписке",
+    "summary": "За полдня тестировщики прислали шесть сообщений о проблемах: видео пропадало сразу после отправки, сообщение показывалось дважды, клавиша Enter отправляла недописанный текст, в списке «Поделиться» не было «Избранного», посреди звонка появлялся экран на английском, а пункт «Изменить» некоторые вообще не видели. Каждую проблему воспроизвели на настоящем телефоне, прежде чем исправить, а при проверке исправлений нашлись ещё две: фото, отправленное контакту через «Поделиться», могло незаметно попасть в «Избранное», а подпись к фото в группе так и не появлялась в чате у самого отправителя."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A video you send no longer disappears once it has gone out",
       "description": "While a video was uploading it showed a progress bubble; the moment the upload finished, that bubble was replaced by one with no width at all, so only the time and the ticks were left. The other person received the video normally. The finished video now always gets a proper preview, and a video whose first frame cannot be decoded on the phone shows a dark tile with a play button instead of nothing.",
+      "ru": {
+        "title": "Отправленное видео больше не пропадает после отправки",
+        "description": "Пока видео загружалось, показывалось облачко с индикатором прогресса, а как только загрузка заканчивалась, его заменяло облачко нулевой ширины, и оставались только время и галочки. Собеседник при этом получал видео как обычно. Теперь у отправленного видео всегда есть нормальное превью, а если первый кадр не удаётся декодировать на телефоне, вместо пустоты показывается тёмная плитка с кнопкой воспроизведения."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "important",
       "title": "Text sent after a photo no longer appears twice",
       "description": "Khandaq shows a text sent right after a photo as that photo's caption. It decided this partly by when each message was received, and for your own messages that time is empty until the other side confirms delivery, so any text sent after a photo — even minutes later — counted as its caption. When the confirmation arrived the text became a separate message again, but the photo kept showing it too, until the chat was reopened. Your own captions are now matched only by when they were sent, and the photo and the text below it are always redrawn together, including when one of them is edited or deleted.",
+      "ru": {
+        "title": "Текст, отправленный после фото, больше не показывается дважды",
+        "description": "Khandaq показывает текст, отправленный сразу после фото, как подпись к этому фото. Решал он это в том числе по времени получения каждого сообщения, а у ваших собственных сообщений это время пустое, пока собеседник не подтвердит доставку. Поэтому любой текст, отправленный после фото, даже через несколько минут, считался подписью к нему. Когда приходило подтверждение, текст снова становился отдельным сообщением, но фото тоже продолжало его показывать, пока чат не открывали заново. Теперь ваши подписи сопоставляются с фото только по времени отправки, а фото и текст под ним всегда перерисовываются вместе, в том числе когда одно из них изменяют или удаляют."
+      },
       "platforms": [
         "android"
       ]
@@ -25,6 +37,10 @@
       "severity": "important",
       "title": "A photo shared to a contact could be saved to Favorites instead of being sent",
       "description": "When a photo was shared from the gallery to a contact while Favorites was the chat last opened in Khandaq, the app looked at the open chat rather than at the contact you picked, saved the photo to Favorites and never sent it. The contact you pick now always gets the file.",
+      "ru": {
+        "title": "Фото, которым поделились с контактом, могло сохраниться в «Избранное» вместо отправки",
+        "description": "Если поделиться фото из галереи с контактом, когда последним открытым в Khandaq чатом было «Избранное», приложение смотрело на открытый чат, а не на выбранный контакт, сохраняло фото в «Избранное» и не отправляло его. Теперь файл всегда получает тот контакт, которого вы выбрали."
+      },
       "platforms": [
         "android"
       ]
@@ -33,6 +49,10 @@
       "severity": "important",
       "title": "Your caption on a group photo now shows up for you too",
       "description": "A caption typed under a photo or video sent to a group is sent once the file has gone out. When it went out straight away it reached everyone in the group but was never written down on the sender's own phone, so the sender never saw their own caption, not even after reopening the chat. It is now kept like any other message and shown inside the photo it belongs to.",
+      "ru": {
+        "title": "Ваша подпись к фото в группе теперь видна и вам",
+        "description": "Подпись, набранная под фото или видео для группы, отправляется после того, как ушёл сам файл. Если она уходила сразу, её получали все в группе, но на телефоне отправителя она не сохранялась, поэтому отправитель так и не видел собственную подпись, даже открыв чат заново. Теперь она хранится как любое другое сообщение и показывается внутри фото, к которому относится."
+      },
       "platforms": [
         "android"
       ]
@@ -41,6 +61,10 @@
       "severity": "medium",
       "title": "Enter starts a new line",
       "description": "On Samsung Keyboard, and on any other keyboard that sends Enter as a key press, the Enter key sent the message, so a message could not be split into lines. Enter on the on-screen keyboard now starts a new line; the send button sends. A physical keyboard keeps Enter to send and Shift+Enter for a new line.",
+      "ru": {
+        "title": "Enter начинает новую строку",
+        "description": "На Samsung Keyboard и любой другой клавиатуре, которая передаёт Enter как нажатие клавиши, Enter отправлял сообщение, и разбить сообщение на строки было нельзя. Теперь Enter на экранной клавиатуре начинает новую строку, а отправляет сообщение кнопка отправки. На физической клавиатуре Enter по-прежнему отправляет, а Shift+Enter начинает новую строку."
+      },
       "platforms": [
         "android"
       ]
@@ -49,6 +73,10 @@
       "severity": "medium",
       "title": "Favorites in the share sheet",
       "description": "Sharing from the gallery or another app listed only contacts and groups. Favorites is now first in that list: files are saved straight into it and shared text opens there ready to send. Backing out of the list now closes it instead of leaving an empty screen behind, and a share that arrives before Khandaq is unlocked opens the app instead of an empty list.",
+      "ru": {
+        "title": "«Избранное» в списке «Поделиться»",
+        "description": "Когда вы делились чем-то из галереи или другого приложения, в списке были только контакты и группы. Теперь первым в этом списке стоит «Избранное»: файлы сохраняются прямо туда, а текст открывается там, готовый к отправке. Если вернуться назад, список теперь закрывается, а не оставляет после себя пустой экран, а если поделиться чем-то до того, как Khandaq разблокирован, откроется приложение, а не пустой список."
+      },
       "platforms": [
         "android"
       ]
@@ -57,6 +85,10 @@
       "severity": "medium",
       "title": "Edit is always there for your own messages",
       "description": "The Edit action was hidden whenever a particular message could not be edited — still waiting to be delivered, sent to an app without edit support, a long message sent in parts, a reply, or older than 48 hours — which looked as if editing did not exist on some phones. It is now a pencil in the selection bar for every message of yours, and when an edit is not possible it says why. Call entries in the chat are not messages and do not offer it. The selection bar shows just the number of selected messages instead of English text.",
+      "ru": {
+        "title": "Пункт «Изменить» всегда есть у ваших сообщений",
+        "description": "Пункт «Изменить» скрывался, если конкретное сообщение нельзя было изменить: оно ещё ждёт доставки, отправлено в приложение без поддержки правок, это длинное сообщение, отправленное частями, это ответ или оно отправлено больше 48 ч назад. Из-за этого казалось, что на некоторых телефонах редактирования просто нет. Теперь для каждого вашего сообщения на панели выделения есть карандаш, а если изменить сообщение нельзя, приложение объясняет почему. Записи о звонках в чате не являются сообщениями, и для них этого пункта нет. На панели выделения теперь показывается только число выбранных сообщений, а не текст на английском."
+      },
       "platforms": [
         "android"
       ]
@@ -65,6 +97,10 @@
       "severity": "low",
       "title": "The call waiting screen is translated",
       "description": "Calling a contact who is offline showed \"waiting for friend … to come online\" in English whatever the app language. It now reads in Russian, Arabic and Chinese as well.",
+      "ru": {
+        "title": "Экран ожидания звонка переведён",
+        "description": "При звонке контакту, который не в сети, надпись «waiting for friend ... to come online» показывалась на английском независимо от языка приложения. Теперь она есть также на русском, арабском и китайском."
+      },
       "platforms": [
         "android"
       ]
@@ -73,6 +109,10 @@
       "severity": "low",
       "title": "Two more waits on the audio engine have a time limit",
       "description": "The 0.2.44 freeze fix bounded the wait for the device's audio engine in the recording path. Two other places waited for the same signal with no limit at all; they now share the same deadline. Nothing changes when the audio engine starts normally.",
+      "ru": {
+        "title": "Ещё два ожидания аудиодвижка получили ограничение по времени",
+        "description": "Исправление зависания в 0.2.44 ограничило по времени ожидание аудиодвижка устройства при записи. Ещё два места ждали того же сигнала вообще без ограничения, теперь для них действует тот же срок. Если аудиодвижок запускается нормально, ничего не меняется."
+      },
       "platforms": [
         "android"
       ]

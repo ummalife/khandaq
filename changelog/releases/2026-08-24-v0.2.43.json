@@ -3,36 +3,60 @@
   "date": "2026-08-24",
   "title": "A filename could point somewhere it had no business pointing",
   "summary": "Two of the fixes below share a shape: a check that existed, written down and working, applied to one code path and not to its neighbour. The filename rule was on every 1:1 transfer and missing from one kind of group transfer. The audio length check was in all three copies of the source and in none of the Android builds, because Android does not build from that source. Neither gap was visible by reading the fix; both are now held by tests that fail when a path stops being covered.",
+  "ru": {
+    "title": "Имя файла могло указывать туда, куда ему указывать не положено",
+    "summary": "У двух исправлений ниже общая природа: проверка существовала, была описана и работала, но применялась к одному пути в коде и не применялась к соседнему. Правило для имён файлов действовало при каждой передаче в личном чате и отсутствовало у одного вида передачи в группе. Проверка длины аудио была во всех трёх копиях исходного кода и ни в одной сборке для Android, потому что Android собирается не из этого кода. Ни один из пробелов не был заметен при чтении исправления. Теперь оба закрыты тестами, которые падают, если какой-то путь перестаёт быть покрыт."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A file sent to a group can no longer name a file somewhere else",
       "description": "Whoever sends a file picks its name, and for one kind of group transfer that name was stored exactly as it arrived. The file itself was saved safely — but the stored name was later joined to a folder, and one of the places doing that reads the file and sends its contents to whoever asked for the group's history. A name pointing up and out of the group's folder therefore read an unrelated file and handed it over: attachments from other conversations, avatars, anything small enough to fit in one packet. The same name was also used as both source and destination when saving a file out of the app. Names are now cleaned before they are stored, the name shown in the chat is still the one the sender chose, and the three places that pass a file's contents onward refuse any path that leaves its own folder. Records already saved by older versions are covered by that refusal. The other two clients were never affected: they keep the display name and the path apart.",
+      "ru": {
+        "title": "Файл, отправленный в группу, больше не может ссылаться на файл в другом месте",
+        "description": "Имя файла выбирает отправитель, и при одном виде передачи в группе это имя сохранялось ровно в том виде, в каком пришло. Сам файл сохранялся безопасно, но сохранённое имя потом присоединялось к пути папки, и одно из мест, где это происходит, читает файл и отправляет его содержимое тому, кто запросил историю группы. Поэтому имя, ведущее вверх и за пределы папки группы, приводило к чтению постороннего файла и его передаче: вложений из других переписок, фото профиля, всего, что помещается в один пакет. Кроме того, то же имя использовалось и как источник, и как место назначения при сохранении файла из приложения. Теперь имена очищаются до сохранения, в чате по-прежнему показывается имя, выбранное отправителем, а три места, которые передают содержимое файла дальше, отклоняют любой путь, выходящий за пределы своей папки. Это ограничение распространяется и на записи, уже сохранённые старыми версиями. Двух других клиентов проблема никогда не касалась: в них отображаемое имя и путь хранятся раздельно."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android calls now actually carry the audio length check",
       "description": "An earlier release added a check that an audio packet is long enough before its first four bytes are read. It went into all three copies of the underlying library — and Android kept shipping without it, because the Android build does not use those copies: it fetches the library fresh from upstream and compiles that. Editing the source in this repository could not reach the file that ships. The check is now applied during the build itself, for every processor type, and the native library has been rebuilt so the shipped one carries it.",
+      "ru": {
+        "title": "В звонках на Android проверка длины аудио теперь действительно есть",
+        "description": "В одном из прошлых выпусков добавили проверку того, что аудиопакет достаточно длинный, прежде чем читать его первые четыре байта. Она попала во все три копии базовой библиотеки, но Android продолжал выходить без неё: сборка для Android не использует эти копии, а заново скачивает библиотеку из исходного проекта (upstream) и компилирует её. Правки исходного кода в этом репозитории не могли дойти до файла, который попадает к пользователям. Теперь проверка вносится во время самой сборки, для каждого типа процессора, а нативная библиотека пересобрана, так что в выпущенной версии проверка есть."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "A password with a quote in it no longer locks you out of your own database",
       "description": "When changing the password that protects the local database, the new password was placed into a database command without escaping, while the command that opens the database escaped it. For a password containing a quote character the two disagreed: the database could be re-encrypted under a shortened form of the password, and the app would then try to open it with the full one and fail. Both commands now escape identically, and a check keeps them that way.",
+      "ru": {
+        "title": "Пароль с кавычкой больше не закрывает вам доступ к собственной базе данных",
+        "description": "При смене пароля, защищающего локальную базу данных, новый пароль подставлялся в команду базы данных без экранирования, а команда, открывающая базу, его экранировала. Если в пароле была кавычка, команды расходились: база могла быть перешифрована под укороченный вариант пароля, а приложение потом пыталось открыть её полным паролем и не могло. Теперь обе команды экранируют пароль одинаково, и за этим следит отдельная проверка."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Private groups no longer announce their identifier to every friend",
       "description": "While reconnecting to a group, the app asks friends who are in it to invite it back. Since the previous release the receiving side refuses that request for private groups — knowing a private group's identifier is not the same as being a member. The sending side kept asking anyway, which handed that identifier to every online friend, including those not in the group, every thirty seconds, in exchange for a request that could no longer succeed. Both clients now skip it for private groups. Public groups, where this mechanism does work, are unchanged.",
+      "ru": {
+        "title": "Частные группы больше не сообщают свой идентификатор всем контактам",
+        "description": "При повторном подключении к группе приложение просит контакты, которые в ней состоят, снова его пригласить. С прошлого выпуска принимающая сторона отклоняет такой запрос для частных групп: знать идентификатор частной группы ещё не значит быть её участником. Но отправляющая сторона продолжала просить, и каждые тридцать секунд идентификатор уходил всем контактам в сети, в том числе тем, кто в группе не состоит, ради запроса, который уже не мог сработать. Теперь оба клиента для частных групп этот запрос не отправляют. Для открытых групп, где этот механизм действительно работает, ничего не изменилось."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "low",
       "title": "Notification relay: an address header is checked to be an address",
       "description": "The relay takes the caller's address from a header set by its front-end proxy, and used it both as the per-caller rate-limit key and in its own logs without checking it was an address at all. It is now parsed as one and ignored when it is not, so a value chosen by a caller cannot buy a separate rate-limit budget or place text of its choosing into the log an operator reads.",
+      "ru": {
+        "title": "Ретранслятор уведомлений: заголовок с адресом проверяется на то, что это действительно адрес",
+        "description": "Ретранслятор берёт адрес обратившегося из заголовка, который выставляет стоящий перед ним прокси, и использовал его как ключ для ограничения частоты запросов и в своих журналах, вообще не проверяя, адрес ли это. Теперь значение разбирается как адрес и игнорируется, если адресом не является. Так обращающийся не может подставить своё значение, чтобы получить отдельный лимит запросов или записать произвольный текст в журнал, который читает оператор."
+      },
       "platforms": ["android", "ios"]
     }
   ]

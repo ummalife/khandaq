@@ -3,12 +3,20 @@
   "date": "2026-11-28",
   "title": "Edit replies and mentions, and a file keeps its reply",
   "summary": "On every platform you can edit a message of yours that is a reply or holds mentions, and the desktop can now edit the messages you sent. A voice note, photo, video or file sent as a reply keeps its quote. In Russian, lines about another person name both genders. Android and the desktop get 0.2.83; the iPhone gets TestFlight build 143019 (1.4.34).",
+  "ru": {
+    "title": "Редактирование ответов и упоминаний, а файл сохраняет ответ",
+    "summary": "На всех платформах можно редактировать свои сообщения, которые являются ответами или содержат упоминания, а в версии для компьютера теперь можно редактировать отправленные сообщения. Голосовое сообщение, фото, видео или файл, отправленные в ответ, сохраняют цитату. В русском интерфейсе строки о другом человеке указывают оба рода. Для Android и компьютера выходит 0.2.83; приложение для iPhone получает сборку 143019 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Edit replies and messages with mentions",
       "description": "A message of yours that answers another one or mentions people can now be edited, in a chat with one person and in groups: the quote and the mentions stay as they were, only the words change, and everyone sees the mark edited. The usual limits of an edit hold: messages up to 48 hours old, the length of one message, and the same or empty words save nothing. On the iPhone the edit now happens in the message field, under an Editing bar.",
+      "ru": {
+        "title": "Редактирование ответов и сообщений с упоминаниями",
+        "description": "Теперь можно редактировать своё сообщение, которое отвечает на другое или упоминает людей, и в личном чате, и в группах: цитата и упоминания остаются прежними, меняется только текст, и все видят пометку «изменено». Действуют обычные ограничения редактирования: только сообщения не старше 48 часов, длина не больше одного сообщения, а тот же самый или пустой текст ничего не сохраняет. На iPhone редактирование теперь происходит в поле сообщения, под панелью «Редактирование»."
+      },
       "platforms": [
         "android",
         "desktop",
@@ -19,6 +27,10 @@
       "severity": "important",
       "title": "Desktop: edit the messages you sent",
       "description": "The desktop could only show edits made on other devices. Edit in the menu of a message of yours opens an Editing bar over the message field: Enter saves, Esc or the close button cancels and gives your draft back. It works in a chat with one person, in groups and in Saved Messages; an edit to a contact who is offline waits for them, also across a restart.",
+      "ru": {
+        "title": "Компьютер: редактирование отправленных сообщений",
+        "description": "Версия для компьютера умела только показывать правки, сделанные на других устройствах. Теперь пункт «Изменить» в меню вашего сообщения открывает над полем ввода панель «Редактирование»: Enter сохраняет, Esc или кнопка закрытия отменяет правку и возвращает ваш черновик. Это работает в личном чате, в группах и в «Избранном»; правка для контакта, который не в сети, дождётся его, в том числе после перезапуска."
+      },
       "platforms": [
         "desktop"
       ]
@@ -27,6 +39,10 @@
       "severity": "important",
       "title": "A file sent as a reply keeps the reply",
       "description": "A voice note, photo, video or document sent as a reply now carries its quote: it stands above the file, a tap goes to the message it answers, and screen readers say In reply to. The first file of a send takes the reply, and a caption sent with it goes as plain text. Versions before this one show such a file without the quote.",
+      "ru": {
+        "title": "Файл, отправленный в ответ, сохраняет ответ",
+        "description": "Голосовое сообщение, фото, видео или документ, отправленные в ответ, теперь несут цитату: она стоит над файлом, нажатие переходит к сообщению, на которое дан ответ, а программы чтения с экрана произносят «В ответ». Ответ достаётся первому файлу из отправки, а подпись, отправленная вместе с ним, уходит обычным текстом. Предыдущие версии показывают такой файл без цитаты."
+      },
       "platforms": [
         "android",
         "desktop",
@@ -37,6 +53,10 @@
       "severity": "low",
       "title": "Russian: lines about another person name both genders",
       "description": "In Russian, the lines where another person is the subject, such as joined the group, left the group or changed their name, now name both genders (вошёл(а), вышел(а), сменил(а)) instead of the masculine only.",
+      "ru": {
+        "title": "Русский язык: строки о другом человеке указывают оба рода",
+        "description": "В русском интерфейсе строки, где действует другой человек, например «вошёл(а) в группу», «вышел(а) из группы» или «сменил(а) имя», теперь указывают оба рода, а не только мужской."
+      },
       "platforms": [
         "android",
         "desktop",

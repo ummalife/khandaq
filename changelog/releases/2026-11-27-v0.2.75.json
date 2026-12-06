@@ -3,12 +3,20 @@
   "date": "2026-11-27",
   "title": "The first call goes through, and long messages open at once",
   "summary": "On Android the first audio call after the app starts reaches the other side again, and a chat with a very long message opens without freezing. Only the Android app changes in this release: the iPhone app stays at 1.4.34 (143014) and the desktop at 0.2.73.",
+  "ru": {
+    "title": "Первый звонок проходит, а длинные сообщения открываются сразу",
+    "summary": "На Android первый аудиозвонок после запуска приложения снова доходит до собеседника, а чат с очень длинным сообщением открывается без зависания. В этом выпуске меняется только приложение для Android: приложение для iPhone остаётся на версии 1.4.34 (143014), версия для компьютера на 0.2.73."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android: the first audio call after the app starts goes through",
       "description": "The first audio call placed after the app started never reached the other side: the call screen showed Calling, but the call was never sent, and only the next call went through. An audio call has no camera to wait for, so the call began before its screen existed, and the first update of the screen's text stopped the call before it was sent. The screen's text now waits for the screen, and nothing on the screen can stop the call itself.",
+      "ru": {
+        "title": "Android: первый аудиозвонок после запуска приложения проходит",
+        "description": "Первый аудиозвонок после запуска приложения так и не доходил до собеседника: на экране звонка было написано «Вызываем», но вызов не отправлялся, и проходил только следующий звонок. Аудиозвонку не нужно ждать камеру, поэтому звонок начинался раньше, чем появлялся его экран, и первое же обновление текста на экране останавливало звонок до отправки. Теперь текст ждёт появления экрана, и ничто на экране не может остановить сам звонок."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "important",
       "title": "Android: a chat with a very long message opens at once",
       "description": "A chat with a very long message still froze for up to a second and a half as it opened, longer on a slow phone, up to the system's \"isn't responding\" dialog: everything the list does to a message's words costs as much as they are long. A message now shows at most its first 3,000 characters in the chat, cut at the end of a line or a word, and Read more under it opens the whole text in a reader that lays it out in pieces as you scroll. Copy there takes the whole text, and a search shows the part of the message around the match.",
+      "ru": {
+        "title": "Android: чат с очень длинным сообщением открывается сразу",
+        "description": "Чат с очень длинным сообщением всё ещё зависал при открытии до полутора секунд, а на медленном телефоне и дольше, вплоть до системного окна «не отвечает»: всё, что список делает с текстом сообщения, занимает тем больше времени, чем длиннее текст. Теперь сообщение показывает в чате не больше первых 3000 символов, обрезанных по концу строки или слова, а «Читать полностью» под ним открывает весь текст в окне чтения, которое раскладывает его по частям по мере прокрутки. «Копировать» там берёт весь текст, а поиск показывает часть сообщения вокруг найденного."
+      },
       "platforms": [
         "android"
       ]

@@ -3,12 +3,20 @@
   "date": "2026-11-29",
   "title": "A steadier connection, in Russia above all",
   "summary": "Android and the desktop try nodes in Russia first and never stop trying; when nothing gets through for 3 minutes, they say so and keep trying at a calmer pace. Both can copy a network diagnostic without addresses or names, and Android can connect through your own SOCKS5 proxy. Android and the desktop get 0.2.85; the iPhone stays at TestFlight build 143019 (1.4.34).",
+  "ru": {
+    "title": "Более устойчивое подключение, прежде всего в России",
+    "summary": "Android и версия для компьютера сначала пробуют узлы в России и никогда не прекращают попыток; если за 3 минуты ничего не проходит, они сообщают об этом и продолжают пробовать в более спокойном темпе. Обе версии умеют копировать диагностику сети без адресов и имён, а Android может подключаться через ваш собственный SOCKS5-прокси. Для Android и компьютера выходит 0.2.85; приложение для iPhone остаётся на сборке 143019 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Connection: nodes in Russia first, and no end to trying",
       "description": "Android and the desktop take the nodes they connect through from one shared list, in tiers: nodes in Russia first, then other networks, then large hosting providers, which Russian filtering often slows or blocks. They change ports and address families from one try to the next, take at most two relays of one provider in a pass, let a relay that failed twice rest for 5 minutes, and never stop trying while there is internet. On a network with IPv6 only they use the nodes' IPv6 addresses, and the desktop no longer looks up node names on its core thread.",
+      "ru": {
+        "title": "Подключение: сначала узлы в России, и попытки не прекращаются",
+        "description": "Android и версия для компьютера берут узлы для подключения из одного общего списка, разбитого на уровни: сначала узлы в России, затем другие сети, затем крупные хостинг-провайдеры, которые российская фильтрация часто замедляет или блокирует. От попытки к попытке они меняют порты и семейства адресов, за один проход берут не больше двух ретрансляторов одного провайдера, дают ретранслятору, с которым дважды не получилось, отдохнуть 5 минут и не прекращают попыток, пока есть интернет. В сети только с IPv6 они используют IPv6-адреса узлов, а версия для компьютера больше не ищет имена узлов в своём основном потоке."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -18,6 +26,10 @@
       "severity": "important",
       "title": "No connection through this internet: the app says so",
       "description": "When the device has internet but Khandaq has not connected for 3 minutes, the line under your name says there is no connection through this internet, and the Network screen explains once that on mobile internet in Russia this usually means restrictions. Khandaq keeps trying every 2 to 5 minutes and goes back to full speed when the network changes or you connect again. While a proxy is set, this mode is off.",
+      "ru": {
+        "title": "Нет связи через этот интернет: приложение сообщает об этом",
+        "description": "Если интернет на устройстве есть, но Khandaq не удаётся подключиться 3 минуты, строка под вашим именем сообщает «нет связи через этот интернет», а экран «Сеть» один раз объясняет, что в мобильном интернете в России это обычно означает ограничения. Khandaq продолжает пробовать каждые 2-5 минут и возвращается к полной скорости, когда меняется сеть или вы подключаетесь заново. Пока задан прокси, этот режим выключен."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -27,6 +39,10 @@
       "severity": "medium",
       "title": "Copy diagnostics on the Network screen",
       "description": "Android's Network screen and the desktop's Settings, Network can copy a network diagnostic for support: states and counts only, never an address, a key or a name. It goes to the clipboard and nowhere else. The logs no longer hold the addresses of relays or proxies, and the desktop's support log no longer holds the addresses of group members.",
+      "ru": {
+        "title": "Копирование диагностики на экране «Сеть»",
+        "description": "Экран «Сеть» на Android и раздел «Настройки», «Сеть» в версии для компьютера умеют копировать диагностику сети для поддержки: только состояния и счётчики, без адресов, ключей и имён. Она попадает в буфер обмена и больше никуда. В журналах больше нет адресов ретрансляторов и прокси, а в журнале для поддержки на компьютере больше нет адресов участников групп."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -36,6 +52,10 @@
       "severity": "medium",
       "title": "Android: connect through your own SOCKS5 proxy",
       "description": "In the settings, next to Tor, you can set your own SOCKS5 proxy by IP address and port, such as the local port of v2rayNG, NekoBox or Hiddify. The Network screen shows whether it answers, and from the next start Khandaq connects through it, by relays only. The proxy must not ask for a password; Tor, your own proxy and Direct connections only exclude one another, each saying why.",
+      "ru": {
+        "title": "Android: подключение через собственный SOCKS5-прокси",
+        "description": "В настройках рядом с Tor можно указать собственный SOCKS5-прокси по IP-адресу и порту, например локальный порт v2rayNG, NekoBox или Hiddify. Экран «Сеть» показывает, отвечает ли он, а со следующего запуска Khandaq подключается через него, только через ретрансляторы. Прокси не должен запрашивать пароль; Tor, собственный прокси и «Только прямые соединения» исключают друг друга, и каждый из этих вариантов объясняет почему."
+      },
       "platforms": [
         "android"
       ]

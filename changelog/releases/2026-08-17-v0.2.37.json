@@ -3,18 +3,30 @@
   "date": "2026-08-17",
   "title": "Group chats get the same attachment folders as personal ones",
   "summary": "The documents / audio / voice-notes split shipped for one-to-one chats earlier today now works in group chats too. Along the way the group chat stopped keeping three separate copies of the same database query — the reason a filter added in one place had no effect in the other two.",
+  "ru": {
+    "title": "В групповых чатах появились те же разделы вложений, что и в личных",
+    "summary": "Разделение на документы, аудио и голосовые сообщения, которое сегодня чуть раньше вышло для личных чатов, теперь работает и в групповых. Заодно групповой чат перестал хранить три отдельные копии одного и того же запроса к базе данных: именно из-за них фильтр, добавленный в одном месте, не действовал в двух других."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Documents, audio and voice notes listed separately in a group",
       "description": "The group chat's ⋮ menu now narrows the conversation to documents, to audio files, or to voice notes, and back to everything — the same four entries as a personal chat. Voice notes stay out of the audio list so the two are separate places to look. Verified on a phone: with a photo, a voice note and an mp3 in one group, each filter shows exactly its own kind.",
+      "ru": {
+        "title": "Документы, аудио и голосовые сообщения в группе показываются по отдельности",
+        "description": "В меню группового чата (значок с тремя точками) теперь можно оставить в переписке только документы, только аудиофайлы или только голосовые сообщения, а потом снова показать всё: те же четыре пункта, что и в личном чате. Голосовые сообщения не попадают в список аудио, так что это два отдельных места для поиска. Проверено на телефоне: если в группе есть фото, голосовое сообщение и mp3, каждый фильтр показывает ровно свой тип."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "One query instead of three copies",
       "description": "Opening a group, refreshing it and searching in it each ran their own copy of the same query. They now share one, so a change to what a group list shows cannot silently apply to one path and not the others.",
+      "ru": {
+        "title": "Один запрос вместо трёх копий",
+        "description": "Открытие группы, её обновление и поиск по ней выполняли каждый свою копию одного и того же запроса. Теперь запрос у них общий, так что изменение того, что показывает список в группе, уже не может незаметно применяться в одном случае и не применяться в остальных."
+      },
       "platforms": ["android"]
     }
   ]

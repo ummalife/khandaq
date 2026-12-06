@@ -227,6 +227,36 @@ def check_csp_covers_inline(base: str, path: str, expect: int = 200) -> None:
         ok(f"{path}: все инлайновые блоки покрыты хешами CSP")
 
 
+def check_translated_changelog(base: str) -> None:
+    """Does /ru/changelog.json answer as JSON in Russian, with the releases of /changelog.json?"""
+    feeds = {}
+    for path in ("/changelog.json", "/ru/changelog.json"):
+        status, headers, body = get(f"{base}{path}")
+        if status != 200:
+            fail(f"{path} answers {status}")
+            return
+        if "gzip" in headers.get("content-encoding", ""):
+            body = gzip.decompress(body)
+        try:
+            feeds[path] = json.loads(body.decode("utf-8"))
+        except ValueError:
+            fail(f"{path} is not valid JSON")
+            return
+    english, russian = feeds["/changelog.json"], feeds["/ru/changelog.json"]
+    if russian.get("lang") != "ru":
+        fail(f"/ru/changelog.json says lang {russian.get('lang')!r}, not 'ru'")
+        return
+    versions = [r.get("version") for r in english.get("releases", [])]
+    if [r.get("version") for r in russian.get("releases", [])] != versions:
+        fail("/ru/changelog.json does not list the releases of /changelog.json")
+        return
+    left = sum(1 for r in russian["releases"] for item in [r, *r.get("changes", [])] if item.get("untranslated"))
+    if left:
+        fail(f"/ru/changelog.json has {left} release(s) or change(s) left in English")
+    else:
+        ok(f"/ru/changelog.json: {len(versions)} releases, every one in Russian")
+
+
 def check_versioned_assets(base: str) -> None:
     """Does every long-cached file a page links arrive as the bytes its ?v= stamp names?
 
@@ -698,6 +728,12 @@ def main() -> int:
             ok(f"the Russian home page /ru/ names iOS {ios_ver}/{ios_build}")
         else:
             fail(f"the Russian home page /ru/ does not name iOS build {ios_build} from the manifest")
+
+    # KHANDAQ (task 21, 06.12.2026): the Russian pages draw the release notes in Russian from
+    # /ru/changelog.json, which scripts/generate-changelog.py writes beside /changelog.json. A deploy
+    # that leaves it out shows the Russian changelog as "could not be loaded".
+    print("-- the changelog in Russian")
+    check_translated_changelog(base)
 
     # 3. header baseline across the five response classes nginx handles differently
     print("-- заголовки безопасности")

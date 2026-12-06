@@ -3,102 +3,170 @@
   "date": "2026-06-13",
   "title": "Android UX polish — chat media, favorites, profile tab",
   "summary": "Android v0.2.7 (build 10299): Telegram-style media/file bubbles in groups, favorites tab fix, profile avatar on bottom nav, navigation and drawer cleanup. Desktop builds refreshed on mirrors. iOS unchanged — use TestFlight build 142825.",
+  "ru": {
+    "title": "Android: доработка интерфейса, медиа в чатах, «Избранные», вкладка профиля",
+    "summary": "Android v0.2.7 (сборка 10299): медиа и файлы в группах оформлены как в Telegram, исправлена вкладка «Избранные», фото профиля в нижней навигации, упорядочены навигация и боковое меню. Сборки для компьютера обновлены на зеркалах. iOS без изменений: используйте сборку TestFlight 142825."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android — group media bubbles (Telegram-style)",
       "description": "Removed thick green/blue containers around photos, videos and files in group chats. Images and videos render edge-to-edge with rounded corners; videos show play overlay and size label on the thumbnail; documents use a compact single-row card.",
+      "ru": {
+        "title": "Android: медиа в группах как в Telegram",
+        "description": "Вокруг фото, видео и файлов в групповых чатах больше нет толстых зелёных и синих рамок. Изображения и видео показываются от края до края со скруглёнными углами, на превью видео есть кнопка воспроизведения и размер файла, а документы показываются компактной карточкой в одну строку."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android — Favorites tab shows only pinned chats",
       "description": "Adding one contact or group to Favorites no longer pulls unrelated chats into the tab after background connection updates.",
+      "ru": {
+        "title": "Android: во вкладке «Избранные» только закреплённые чаты",
+        "description": "Если добавить в «Избранные» один контакт или группу, после фоновых обновлений подключения во вкладку больше не попадают посторонние чаты."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — profile photo on Profile tab",
       "description": "Bottom navigation Profile tab shows your real avatar (like Telegram), with connection dot on top; falls back to default icon when no photo is set.",
+      "ru": {
+        "title": "Android: фото профиля на вкладке «Профиль»",
+        "description": "Вкладка «Профиль» в нижней навигации показывает ваше настоящее фото профиля (как в Telegram) с точкой статуса подключения поверх него. Если фото не задано, показывается стандартный значок."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — four-tab navigation and cleaner menu",
       "description": "Contacts, Chats, Settings and Profile open directly without extra screens. Removed Close app and Connect/Disconnect from the drawer; connection is automatic.",
+      "ru": {
+        "title": "Android: четыре вкладки и упрощённое меню",
+        "description": "«Контакты», «Чаты», «Настройки» и «Профиль» открываются сразу, без промежуточных экранов. Из бокового меню убраны пункты «Закрыть приложение» и «Подключиться»/«Отключиться»: подключение происходит автоматически."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — group chat stability and attachments",
       "description": "Lock/unlock no longer drops you from a group; history loads immediately; photos and videos send via paperclip; participant names and avatars from contacts.",
+      "ru": {
+        "title": "Android: стабильность групповых чатов и вложения",
+        "description": "Блокировка и разблокировка больше не выкидывают из группы; история загружается сразу; фото и видео отправляются через скрепку; имена и фото профиля участников берутся из контактов."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — contacts and ID UX",
       "description": "QR scan from gallery when adding a contact; add yourself to contacts (saved messages); UI uses ID instead of Tox ID/My ID; Tox ID 64/76 normalization.",
+      "ru": {
+        "title": "Android: контакты и работа с ID",
+        "description": "При добавлении контакта можно отсканировать QR-код из галереи; можно добавить в контакты самого себя («Избранное»); в интерфейсе вместо «Tox ID» и «Мой ID» теперь просто «ID»; Tox ID длиной 64 и 76 символов приводятся к единому виду."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — themes, status, and notifications",
       "description": "Readable dark/light themes; delivery/read checkmarks; human-readable online status; notifications when chat is open; push settings removed from UI (off by default).",
+      "ru": {
+        "title": "Android: темы, статусы и уведомления",
+        "description": "Читаемые тёмная и светлая темы; галочки доставки и прочтения; понятный статус в сети; уведомления приходят, даже когда чат открыт; настройки push убраны из интерфейса (по умолчанию выключены)."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — Khandaq Community and rebrand cleanup",
       "description": "No auto-join to test group; TRIfA Community renamed to Khandaq Community; old TRIfA profile names migrate to Khandaq; crash screen and strings updated.",
+      "ru": {
+        "title": "Android: «Сообщество Khandaq» и чистка после ребрендинга",
+        "description": "Больше нет автоматического вступления в тестовую группу; TRIfA Community переименовано в «Сообщество Khandaq»; старые имена профилей TRIfA меняются на Khandaq; обновлены экран сбоя и строки интерфейса."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "Android — media send preview",
       "description": "Photo and video picks show a confirmation preview with cancel before upload.",
+      "ru": {
+        "title": "Android: предпросмотр медиа перед отправкой",
+        "description": "Выбранные фото и видео перед отправкой показываются на экране подтверждения, где отправку можно отменить."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "Android — localization and NGC settings text",
       "description": "Remaining hardcoded toasts moved to string resources; group chat (NGC) preference description clarified.",
+      "ru": {
+        "title": "Android: локализация и описание настройки NGC",
+        "description": "Оставшиеся жёстко прописанные всплывающие сообщения перенесены в строковые ресурсы; уточнено описание настройки групповых чатов (NGC)."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "iOS — add contact screen crash fix",
       "description": "Contact ID field visible again; app no longer crashes on input (iOS 26 placeholder fix). Available on TestFlight build 142825.",
+      "ru": {
+        "title": "iOS: исправлен сбой на экране добавления контакта",
+        "description": "Поле ID контакта снова видно, приложение больше не падает при вводе (исправлен placeholder для iOS 26). Доступно в сборке TestFlight 142825."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "iOS — private chat input and video send",
       "description": "Text input no longer blocks after autocorrect/emoji; message text not cleared before send confirmation; video compression moved off main thread.",
+      "ru": {
+        "title": "iOS: ввод в личном чате и отправка видео",
+        "description": "Поле ввода больше не блокируется после автозамены или эмодзи; текст сообщения не стирается до подтверждения отправки; сжатие видео вынесено из главного потока."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — Khandaq rebrand and TestFlight",
       "description": "Bundle org.khandaq.messenger, Khandaq branding, Khandaq Community menu entry, bootstrap list update. Public beta via TestFlight.",
+      "ru": {
+        "title": "iOS: ребрендинг Khandaq и TestFlight",
+        "description": "Bundle ID org.khandaq.messenger, оформление Khandaq, пункт меню «Сообщество Khandaq», обновлён список узлов начальной загрузки. Открытая бета через TestFlight."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "Desktop — Linux↔macOS message delivery",
       "description": "Outgoing delivery indicators clear correctly; cross-platform replies work. Always-dark Khandaq theme on Windows.",
+      "ru": {
+        "title": "Компьютер: доставка сообщений между Linux и macOS",
+        "description": "Индикаторы доставки исходящих сообщений исчезают как положено, ответы между платформами доходят. На Windows всегда тёмная тема Khandaq."
+      },
       "platforms": ["desktop", "windows", "macos", "linux"]
     },
     {
       "severity": "medium",
       "title": "Network — bootstrap and reconnect",
       "description": "Updated bootstrap node lists; faster reconnect after Wi‑Fi, cellular or VPN changes on mobile and desktop.",
+      "ru": {
+        "title": "Сеть: начальная загрузка и переподключение",
+        "description": "Обновлены списки узлов начальной загрузки; на телефонах и компьютерах переподключение после смены Wi-Fi, мобильной сети или VPN происходит быстрее."
+      },
       "platforms": ["android", "ios", "desktop", "infra"]
     },
     {
       "severity": "low",
       "title": "Release v0.2.7 mirrors",
       "description": "Fresh Android APK (10299), desktop installers and checksums on khandaq.org and GitHub Releases.",
+      "ru": {
+        "title": "Зеркала релиза v0.2.7",
+        "description": "Свежий APK для Android (10299), установщики для компьютера и контрольные суммы на khandaq.org и в GitHub Releases."
+      },
       "platforms": ["infra"]
     }
   ]

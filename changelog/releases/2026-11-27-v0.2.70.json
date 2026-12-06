@@ -3,48 +3,80 @@
   "date": "2026-11-27",
   "title": "Calls: every video in its own shape, your picture to drag and swap, on every client",
   "summary": "The call screen is redone on Android, iPhone and iPad, and the desktop. Neither video is ever stretched: the other person's fills the screen when it is turned the same way and otherwise shows whole on black. Your own picture keeps your camera's shape, stays clear of the edges, the name and the buttons, goes to the corner you throw it to, and a tap swaps it with the big one. The buttons are even circles with one-line words, and an audio call puts the person in the middle. Also: the attach sheet in the dark theme, a group header when only you are online, and Android 16 screens below the status bar.",
+  "ru": {
+    "title": "Звонки: каждое видео в своих пропорциях, своё изображение можно перетаскивать и менять местами, во всех приложениях",
+    "summary": "Экран звонка переделан на Android, iPhone и iPad и в версии для компьютера. Ни одно видео больше не растягивается: видео собеседника заполняет экран, если ориентация совпадает, а иначе показывается целиком на чёрном фоне. Ваше изображение сохраняет пропорции камеры, не заходит на края экрана, имя и кнопки, уходит в тот угол, куда вы его бросили, а касание меняет его местами с большим. Кнопки стали одинаковыми кругами с подписями в одну строку, а при аудиозвонке собеседник показан в центре. Кроме того: панель вложений в тёмной теме, заголовок группы, когда в сети только вы, и экраны в Android 16 ниже строки состояния."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Video on a call is never stretched",
       "description": "The other person's video fills the screen when it is turned the same way as the screen, and shows whole on black when it is not. It is laid out again when either of you turns the phone or the window changes size. On Android, a green strip no longer runs down the edge of the video.",
+      "ru": {
+        "title": "Видео в звонке никогда не растягивается",
+        "description": "Видео собеседника заполняет экран, если его ориентация совпадает с ориентацией экрана, а если нет, показывается целиком на чёрном фоне. Раскладка пересчитывается, когда кто-то из вас поворачивает телефон или меняется размер окна. На Android вдоль края видео больше не тянется зелёная полоса."
+      },
       "platforms": ["android", "ios", "windows", "macos", "linux"]
     },
     {
       "severity": "important",
       "title": "Your own picture: your camera's shape, drag it, swap it",
       "description": "Your picture in the corner keeps the shape of your camera instead of being squashed into a fixed box. It has rounded corners and stays 16 points clear of the screen's edges, the name and the buttons. Drag it and it goes to the corner you throw it to; tap it and it swaps with the big picture. On Android a long press still makes it bigger, as far as the room between the name and the buttons allows.",
+      "ru": {
+        "title": "Ваше изображение: пропорции камеры, перетаскивание, смена местами",
+        "description": "Ваше изображение в углу сохраняет пропорции камеры, а не втискивается в рамку фиксированного размера. У него скруглённые углы, и оно держится в 16 точках от краёв экрана, имени и кнопок. Перетащите его, и оно уйдёт в тот угол, куда вы его бросили; коснитесь, и оно поменяется местами с большим изображением. На Android долгое нажатие по-прежнему увеличивает его, насколько позволяет место между именем и кнопками."
+      },
       "platforms": ["android", "ios", "windows", "macos", "linux"]
     },
     {
       "severity": "medium",
       "title": "The call buttons in one even row",
       "description": "Equal circles, each with its word on one line: Flip instead of Switch camera, which wrapped to two lines. The camera and the microphone are crossed out while off. On tablets and the desktop the row stays centred.",
+      "ru": {
+        "title": "Кнопки звонка в один ровный ряд",
+        "description": "Одинаковые круги, у каждого подпись в одну строку: «Перевернуть» вместо «Сменить камеру», которая переносилась на две строки. Камера и микрофон зачёркнуты, пока выключены. На планшетах и в версии для компьютера ряд остаётся по центру."
+      },
       "platforms": ["android", "ios", "windows", "macos", "linux"]
     },
     {
       "severity": "medium",
       "title": "An audio call puts the person in the middle",
       "description": "The avatar, the name, the time and the connection stand together in the middle of the screen. The connection, direct or through a relay, is a small dark label under the time on every call. The call screen is dark in the light theme too.",
+      "ru": {
+        "title": "При аудиозвонке собеседник в центре",
+        "description": "Фото профиля, имя, время и тип соединения собраны вместе в центре экрана. Тип соединения («Прямая связь» или «Через ретранслятор») на любом звонке показан небольшой тёмной плашкой под временем. Экран звонка тёмный и в светлой теме."
+      },
       "platforms": ["android", "ios", "windows", "macos", "linux"]
     },
     {
       "severity": "medium",
       "title": "Screens stay below the status bar on Android 16",
       "description": "Network diagnostics, search, the ringtone and the other screens that went under the clock and the status bar icons on Android 16 now start below them, and their bottoms stay above the gesture bar.",
+      "ru": {
+        "title": "В Android 16 экраны не заходят под строку состояния",
+        "description": "«Диагностика сети», поиск, мелодия звонка и другие экраны, которые в Android 16 заезжали под часы и значки строки состояния, теперь начинаются ниже них, а их нижний край остаётся выше панели жестов."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "A group says when only you are online",
       "description": "The header of a group said nobody was online when you were the only one. It now says only you are online.",
+      "ru": {
+        "title": "Группа показывает, когда в сети только вы",
+        "description": "Когда в сети были только вы, заголовок группы сообщал, что в сети никого нет. Теперь там написано «в сети только вы»."
+      },
       "platforms": ["android", "ios", "windows", "macos", "linux"]
     },
     {
       "severity": "low",
       "title": "The attach sheet in the dark theme",
       "description": "Its top corners show the dimmed chat behind them, not white.",
+      "ru": {
+        "title": "Панель вложений в тёмной теме",
+        "description": "В её верхних углах виден затемнённый чат, а не белый фон."
+      },
       "platforms": ["android"]
     }
   ]

@@ -3,12 +3,20 @@
   "date": "2026-08-17",
   "title": "On smaller phones the keyboard covered the buttons — creating a group looked like it did nothing",
   "summary": "A long-standing report finally reproduced: on a Samsung SM-A075F, creating a group did nothing at all — no error, no group. The cause was not group creation. On a 720x1600 screen the keyboard covers the bottom of the form, and the Cancel / Create buttons sat underneath it: you typed a name and there was simply nothing left to press. The same applied to creating a private group, joining a public group by id, and adding a contact. On taller phones the buttons stayed visible, which is why it never reproduced anywhere else.",
+  "ru": {
+    "title": "На небольших телефонах клавиатура закрывала кнопки, и казалось, что создание группы ни к чему не приводит",
+    "summary": "Наконец удалось воспроизвести давнюю жалобу: на Samsung SM-A075F создание группы не делало вообще ничего, не было ни ошибки, ни группы. Дело было не в создании группы. На экране 720x1600 клавиатура закрывает нижнюю часть формы, и кнопки «Отмена» и «Создать группу» оказывались под ней: вы вводили название, а нажимать было просто нечего. То же самое происходило при создании частной группы, при входе в открытую группу по ID и при добавлении контакта. На более высоких телефонах кнопки оставались видны, поэтому больше нигде проблема не воспроизводилась."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "critical",
       "title": "Create group, add contact and join group are usable on small screens again",
       "description": "Since the app began targeting Android 15 the window is drawn edge to edge, and the old request to resize for the keyboard no longer has any effect — the layout keeps its full height and the on-screen keyboard is simply drawn over the bottom of it. The four form screens now lift their content by the height of the keyboard, so the buttons stay above it. Verified on the phone the report came from: both a public and a private group are created where nothing happened before.",
+      "ru": {
+        "title": "Создание группы, добавление контакта и вход в группу снова работают на небольших экранах",
+        "description": "С тех пор как приложение собирается с целевой версией Android 15, окно рисуется от края до края, и старый запрос на изменение размера под клавиатуру больше ничего не делает: макет сохраняет полную высоту, а экранная клавиатура просто рисуется поверх его нижней части. Теперь эти четыре экрана с формами поднимают содержимое на высоту клавиатуры, и кнопки остаются над ней. Проверено на том самом телефоне, с которого пришла жалоба: там, где раньше ничего не происходило, теперь создаются и открытая, и частная группы."
+      },
       "platforms": ["android"]
     }
   ]

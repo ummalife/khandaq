@@ -3,102 +3,170 @@
   "date": "2026-06-10",
   "title": "Security audit remediation",
   "summary": "16 vulnerabilities from the external security audit fixed in code. v0.2.5 builds for Android, iOS, Desktop, and an updated push relay.",
+  "ru": {
+    "title": "Исправления по итогам аудита безопасности",
+    "summary": "16 уязвимостей, найденных внешним аудитом безопасности, исправлены в коде. Выпущены сборки v0.2.5 для Android, iOS и компьютера, а также обновлён push-ретранслятор."
+  },
   "commits": ["48cf534", "146bc56", "d3b7c7d"],
   "changes": [
     {
       "severity": "critical",
       "title": "Android unlock crash after password",
       "description": "The unlock screen silently blocked login due to isPasswordValid(). Validation now works correctly and errors are shown in the UI.",
+      "ru": {
+        "title": "Сбой разблокировки на Android после ввода пароля",
+        "description": "Экран разблокировки молча не пускал в приложение из-за isPasswordValid(). Теперь проверка работает правильно, а ошибки показываются в интерфейсе."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "critical",
       "title": "Push token hijack via exported receiver",
       "description": "Any app could replace the FCM token via broadcast. Receiver is now closed (exported=false); token is applied only from inside the app.",
+      "ru": {
+        "title": "Перехват push-токена через экспортированный приёмник",
+        "description": "Любое приложение могло подменить токен FCM через broadcast. Теперь приёмник закрыт (exported=false), а токен принимается только изнутри приложения."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "critical",
       "title": "IP leak via automatic OpenStreetMap tile load",
       "description": "Incoming location messages automatically requested tile.openstreetmap.org. Map tiles load only after an explicit user tap.",
+      "ru": {
+        "title": "Утечка IP-адреса из-за автоматической загрузки тайлов OpenStreetMap",
+        "description": "Входящие сообщения с геолокацией автоматически запрашивали tile.openstreetmap.org. Теперь тайлы карты загружаются только после явного нажатия пользователя."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "critical",
       "title": "iOS buffer over-read in push packet",
       "description": "Lossless packets without a null terminator caused over-read and crash. Strings are read via initWithBytes:length: with explicit length.",
+      "ru": {
+        "title": "Чтение за пределами буфера в push-пакете на iOS",
+        "description": "Lossless-пакеты без завершающего нулевого байта приводили к чтению за пределами буфера и сбою. Теперь строки читаются через initWithBytes:length: с явно заданной длиной."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "critical",
       "title": "iOS path traversal when saving files from contacts",
       "description": "Filenames like ../../Library/evil could escape the downloads directory. Uses lastPathComponent and filters .. segments.",
+      "ru": {
+        "title": "Обход пути (path traversal) при сохранении файлов от контактов на iOS",
+        "description": "Имена файлов вроде ../../Library/evil позволяли выйти за пределы папки загрузок. Теперь используется lastPathComponent, а сегменты .. отбрасываются."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "critical",
       "title": "Android IOCipherContentProvider path traversal",
       "description": "A neighbouring app could read foreign files via content:// paths with ... Provider is closed; unsafe paths are rejected.",
+      "ru": {
+        "title": "Обход пути в IOCipherContentProvider на Android",
+        "description": "Через пути content:// с сегментами .. соседнее приложение могло читать чужие файлы. Провайдер закрыт, небезопасные пути отклоняются."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Command injection in bootstrap scripts",
       "description": "A malicious host in the registry could run arbitrary commands. Host validation added; bash -c removed; ssh uses -- separator.",
+      "ru": {
+        "title": "Внедрение команд в скриптах начальной загрузки",
+        "description": "Вредоносный хост в реестре мог выполнить произвольные команды. Добавлена проверка хостов, bash -c убран, ssh вызывается с разделителем --."
+      },
       "platforms": ["infra"]
     },
     {
       "severity": "important",
       "title": "Open push wake endpoint and flood",
       "description": "Anyone could send wake requests to push.khandaq.org. Rate limits added, optional HMAC auth, proper codes on FCM timeout.",
+      "ru": {
+        "title": "Открытый эндпоинт push-пробуждения и флуд",
+        "description": "Кто угодно мог отправлять запросы на пробуждение на push.khandaq.org. Добавлены ограничения частоты запросов, необязательная аутентификация HMAC и корректные коды ответа при тайм-ауте FCM."
+      },
       "platforms": ["infra", "android", "ios"]
     },
     {
       "severity": "important",
       "title": "Weak Android database encryption key storage",
       "description": "DB key was stored in plaintext in SharedPreferences. Skip mode uses Android Keystore; new passwords use PBKDF2 + salt.",
+      "ru": {
+        "title": "Ненадёжное хранение ключа шифрования базы данных на Android",
+        "description": "Ключ базы данных хранился в открытом виде в SharedPreferences. В режиме без пароля теперь используется Android Keystore, а для новых паролей применяется PBKDF2 с солью."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Weak push URL whitelist",
       "description": "A contact could supply a push URL to a third-party server (ntfy.sh, etc.). Only push.khandaq.org and tox.zoff.xyz are accepted.",
+      "ru": {
+        "title": "Слабый белый список push-адресов",
+        "description": "Контакт мог указать push-адрес стороннего сервера (ntfy.sh и т. п.). Теперь принимаются только push.khandaq.org и tox.zoff.xyz."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "Desktop hang on long markdown messages",
       "description": "Messages 20k+ with unclosed ``` blocks froze the UI. Markdown limited to 16k; multiline code blocks to 8k.",
+      "ru": {
+        "title": "Зависание версии для компьютера на длинных сообщениях с Markdown",
+        "description": "Сообщения длиной от 20 тыс. символов с незакрытыми блоками ``` замораживали интерфейс. Введены лимиты: 16 тыс. символов для Markdown и 8 тыс. для многострочных блоков кода."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "medium",
       "title": "Bootstrap nodes imported without validation",
       "description": "Arbitrary JSON with invalid hosts could enter the database. BootstrapHostValidator added on import.",
+      "ru": {
+        "title": "Импорт узлов начальной загрузки без проверки",
+        "description": "В базу данных мог попасть произвольный JSON с некорректными хостами. При импорте добавлена проверка BootstrapHostValidator."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "nginx rate limit missing on push endpoint",
       "description": "Flooding push.khandaq.org was not limited at nginx level. limit_req and limit_conn added.",
+      "ru": {
+        "title": "Нет ограничения частоты запросов в nginx для push-эндпоинта",
+        "description": "Флуд на push.khandaq.org не ограничивался на уровне nginx. Добавлены limit_req и limit_conn."
+      },
       "platforms": ["infra"]
     },
     {
       "severity": "medium",
       "title": "Predictable nospam on registration",
       "description": "nospam was generated with a weak PRNG. Replaced with SecureRandom.",
+      "ru": {
+        "title": "Предсказуемый nospam при регистрации",
+        "description": "Значение nospam генерировалось слабым генератором псевдослучайных чисел. Теперь используется SecureRandom."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "Unpinned toxcore in bootstrap Docker image",
       "description": "Bootstrap build could pull an arbitrary toxcore revision. Pinned to TOXCORE_TAG=v0.2.20.",
+      "ru": {
+        "title": "Незакреплённая версия toxcore в Docker-образе узла начальной загрузки",
+        "description": "Сборка узла начальной загрузки могла подтянуть произвольную ревизию toxcore. Версия закреплена: TOXCORE_TAG=v0.2.20."
+      },
       "platforms": ["infra"]
     },
     {
       "severity": "low",
       "title": "iOS KhandaqPush incompatible with iOS 12",
       "description": "CryptoKit required iOS 13+, breaking TestFlight builds. HMAC moved to CommonCrypto.",
+      "ru": {
+        "title": "Несовместимость KhandaqPush на iOS с iOS 12",
+        "description": "CryptoKit требовал iOS 13 или новее, из-за чего ломались сборки для TestFlight. HMAC перенесён на CommonCrypto."
+      },
       "platforms": ["ios"]
     }
   ]

@@ -3,12 +3,20 @@
   "date": "2026-06-20",
   "title": "Stability, security & UX — crash fixes, accurate group counts, faster on old phones",
   "summary": "Big round across all platforms: fixed a real-device iOS crash on group media, hardened security (Windows deps bumped past CVE-2023-5217, DB key never stored in plaintext, several pentest findings closed), made group member/online counts accurate and consistent across clients, auto-recovering and faster group/1:1 file transfers, full-length messages via chunking, Telegram-style single voice playback, camera-from-attach, and a performance pass that removes freezes on older Android phones. iOS via TestFlight (build 142852); Android and Desktop on the mirrors and GitHub.",
+  "ru": {
+    "title": "Стабильность, безопасность и удобство: исправления сбоев, точные счётчики в группах, быстрая работа на старых телефонах",
+    "summary": "Большой цикл исправлений на всех платформах. Исправлен сбой iOS при работе с медиа в группах на реальных устройствах. Усилена безопасность: зависимости для Windows обновлены до версий, где исправлена CVE-2023-5217, ключ базы данных больше никогда не хранится в открытом виде, закрыт ряд находок пентеста. Число участников группы и участников в сети стало точным и одинаковым во всех клиентах. Передача файлов в группах и личных чатах восстанавливается сама и стала быстрее. Длинные сообщения отправляются целиком благодаря разбиению на части. Голосовые сообщения воспроизводятся по одному, как в Telegram. Камера доступна прямо из меню вложений. Оптимизация производительности убрала зависания на старых телефонах Android. iOS через TestFlight (сборка 142852); Android и версия для компьютера на зеркалах и в GitHub."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "critical",
       "title": "iOS — crash on sending/receiving group media fixed",
       "description": "Sending a group photo or voice message, or retrying a photo, crashed on real devices (iPhone 16/17 Pro Max, iOS 26.6). Root cause: legacy group-file helpers queried the default (unencrypted) Realm, which became unmigratable after a schema bump and threw on every group file transfer. The default Realm config now self-heals. Confirmed fixed.",
+      "ru": {
+        "title": "iOS: исправлен сбой при отправке и получении медиа в группах",
+        "description": "Отправка фото или голосового сообщения в группу, а также повторная отправка фото приводили к сбою на реальных устройствах (iPhone 16/17 Pro Max, iOS 26.6). Причина: устаревшие вспомогательные функции для файлов в группах обращались к стандартной (незашифрованной) базе Realm, которую после изменения схемы стало невозможно мигрировать, и при каждой передаче файла в группе возникало исключение. Теперь конфигурация стандартной базы Realm восстанавливается сама. Исправление подтверждено."
+      },
       "platforms": [
         "ios"
       ]
@@ -17,6 +25,10 @@
       "severity": "critical",
       "title": "Desktop (Windows) — bundled media/crypto libraries updated past known CVEs",
       "description": "libvpx 1.11.0 → 1.14.0 (fixes CVE-2023-5217, a VP8 heap overflow), OpenSSL → 1.1.1w, FFmpeg → 4.4.5. The Windows cross-build was repaired end-to-end (libvpx mingw link, x264 build step, WinRT api-set false-positive) so these patched libraries actually ship.",
+      "ru": {
+        "title": "Версия для компьютера (Windows): встроенные библиотеки для медиа и шифрования обновлены до версий без известных CVE",
+        "description": "libvpx обновлена с 1.11.0 до 1.14.0 (исправлена CVE-2023-5217, переполнение кучи в VP8), OpenSSL до 1.1.1w, FFmpeg до 4.4.5. Кросс-сборка для Windows исправлена от начала до конца (линковка libvpx под mingw, шаг сборки x264, ложное срабатывание на api-set WinRT), чтобы эти исправленные библиотеки действительно попадали в поставку."
+      },
       "platforms": [
         "desktop"
       ]
@@ -25,6 +37,10 @@
       "severity": "critical",
       "title": "Security audit fixes (pentest findings closed)",
       "description": "DB encryption key is no longer written to disk in plaintext — recovery uses a device-bound encrypted backup (NEW-3). Push-relay trusted-proxy handling so a client can't spoof its source IP (NEW-4). UnifiedPush URL validation tightened (NEW-1). Desktop image preview rejects decode-bombs and drops SVG (D-2). Filename/path-traversal hardening (D-3). NGC incoming-video bounds checks, ~30fps rate-limit and thread-safe peer map (D-4/5/6). Windows credential store NUL-terminates the user name (buffer over-read).",
+      "ru": {
+        "title": "Исправления по аудиту безопасности (закрыты находки пентеста)",
+        "description": "Ключ шифрования базы данных больше не записывается на диск в открытом виде: для восстановления используется зашифрованная резервная копия, привязанная к устройству (NEW-3). Push-ретранслятор правильно обрабатывает доверенные прокси, так что клиент не может подделать свой IP-адрес (NEW-4). Ужесточена проверка URL UnifiedPush (NEW-1). Предпросмотр изображений в версии для компьютера отклоняет «бомбы» при декодировании и больше не открывает SVG (D-2). Усилена защита от обхода пути через имена файлов (D-3). Для входящего видео NGC добавлены проверки границ, ограничение около 30 кадров/с и потокобезопасная таблица участников (D-4/5/6). Хранилище учётных данных Windows теперь завершает имя пользователя символом NUL (чтение за пределами буфера)."
+      },
       "platforms": [
         "android",
         "ios",
@@ -35,6 +51,10 @@
       "severity": "important",
       "title": "iOS — sending video to a group fixed",
       "description": "Videos picked for a group silently never sent: the file was copied on a background queue after the picker's temporary URL had already been deleted. The copy now happens synchronously while the URL is valid (photos were unaffected).",
+      "ru": {
+        "title": "iOS: исправлена отправка видео в группу",
+        "description": "Выбранные для группы видео молча не отправлялись: файл копировался в фоновой очереди уже после того, как временный URL из окна выбора был удалён. Теперь копирование происходит синхронно, пока URL действителен (фото это не затрагивало)."
+      },
       "platforms": [
         "ios"
       ]
@@ -43,6 +63,10 @@
       "severity": "important",
       "title": "Group member & online counts are now accurate and consistent",
       "description": "Different clients showed different participant/online numbers for the same group. Both Android and iOS now read the counts straight from toxcore's NGC-synced group state (online peers incl. self + saved offline members), so clients converge on the same 'N members · M online'. The group-info screen and the in-group header also now agree.",
+      "ru": {
+        "title": "Число участников группы и участников в сети теперь точное и одинаковое",
+        "description": "Разные клиенты показывали для одной группы разное число участников и участников в сети. Теперь и Android, и iOS берут эти числа прямо из состояния группы, синхронизированного через NGC в toxcore (участники в сети, включая вас, плюс сохранённые участники не в сети), поэтому клиенты показывают одно и то же: «N участников, M в сети». Экран информации о группе и заголовок внутри группы тоже больше не расходятся."
+      },
       "platforms": [
         "android",
         "ios"
@@ -52,6 +76,10 @@
       "severity": "important",
       "title": "Group file transfers auto-recover (no more manual retry)",
       "description": "A single dropped chunk left a group file stuck until the user tapped a retry circle. The receiver now re-requests missing chunks every few seconds (parity with iOS) instead of once per 30s, so transfers self-heal.",
+      "ru": {
+        "title": "Передача файлов в группах восстанавливается сама (повторять вручную больше не нужно)",
+        "description": "Один потерянный фрагмент оставлял файл в группе зависшим, пока пользователь не нажимал на кружок повтора. Теперь получатель повторно запрашивает недостающие фрагменты каждые несколько секунд (как на iOS), а не раз в 30 с, так что передача восстанавливается сама."
+      },
       "platforms": [
         "android"
       ]
@@ -60,6 +88,10 @@
       "severity": "important",
       "title": "Long messages send in full instead of being truncated",
       "description": "Messages over ~1.3 KB were silently cut off. Long messages to an online friend are now split into chunks and reassembled on the other side; Saved Messages keep the full text. Pasting a very long message no longer freezes the input either.",
+      "ru": {
+        "title": "Длинные сообщения отправляются целиком, а не обрезаются",
+        "description": "Сообщения длиннее примерно 1,3 КБ молча обрезались. Теперь длинные сообщения контакту, который в сети, разбиваются на части и собираются обратно на другой стороне, а в «Избранном» сохраняется полный текст. Вставка очень длинного сообщения тоже больше не подвешивает поле ввода."
+      },
       "platforms": [
         "android"
       ]
@@ -68,6 +100,10 @@
       "severity": "important",
       "title": "iOS — private (in-group direct) messages are surfaced",
       "description": "A private message sent to you inside a group used to land silently with no alert. It now notifies like any message, titled '🔒 <sender> (private)', so you can tell it was addressed to you personally.",
+      "ru": {
+        "title": "iOS: личные сообщения внутри группы больше не проходят незаметно",
+        "description": "Личное сообщение, отправленное вам внутри группы, раньше приходило молча, без уведомления. Теперь о нём приходит уведомление, как о любом сообщении, с заголовком «🔒 <отправитель> (личное)», чтобы было видно, что оно адресовано лично вам."
+      },
       "platforms": [
         "ios"
       ]
@@ -76,6 +112,10 @@
       "severity": "important",
       "title": "Android — no more freezes on older phones",
       "description": "Switching tabs/groups and opening busy chats could freeze the UI. Chat history now loads off the UI thread (1:1 and groups); per-row work in the chat/group lists (member counts, unread badges, icon drawables) is cached. Noticeably smoother on low-end devices.",
+      "ru": {
+        "title": "Android: больше никаких зависаний на старых телефонах",
+        "description": "Переключение вкладок и групп и открытие активных чатов могли подвешивать интерфейс. Теперь история чата загружается вне потока интерфейса (в личных чатах и группах), а данные для каждой строки в списках чатов и групп (число участников, счётчики непрочитанных, изображения значков) кэшируются. На слабых устройствах стало заметно плавнее."
+      },
       "platforms": [
         "android"
       ]
@@ -84,6 +124,10 @@
       "severity": "important",
       "title": "1:1 files are accepted automatically",
       "description": "Incoming files in a direct chat no longer show an accept/decline prompt — they download immediately, in both directions.",
+      "ru": {
+        "title": "Файлы в личных чатах принимаются автоматически",
+        "description": "Входящие файлы в личном чате больше не требуют выбора «принять» или «отклонить»: они сразу загружаются, в обе стороны."
+      },
       "platforms": [
         "android"
       ]
@@ -92,6 +136,10 @@
       "severity": "medium",
       "title": "Voice messages — only one plays at a time",
       "description": "Starting a voice message now pauses whichever one was playing (Telegram-style), in both 1:1 and group chats.",
+      "ru": {
+        "title": "Голосовые сообщения: одновременно играет только одно",
+        "description": "Когда вы включаете голосовое сообщение, то, которое играло до этого, ставится на паузу (как в Telegram), и в личных, и в групповых чатах."
+      },
       "platforms": [
         "android"
       ]
@@ -100,6 +148,10 @@
       "severity": "medium",
       "title": "Message a group member privately",
       "description": "Tapping a member opens their info with a clear 'Send private message' field and button (previously a hidden debug field that only sent on exit).",
+      "ru": {
+        "title": "Личное сообщение участнику группы",
+        "description": "Нажатие на участника открывает его карточку с понятным полем и кнопкой «Отправить личное сообщение» (раньше это было скрытое отладочное поле, которое отправляло сообщение только при выходе с экрана)."
+      },
       "platforms": [
         "android"
       ]
@@ -108,6 +160,10 @@
       "severity": "medium",
       "title": "Camera straight from the attach button",
       "description": "The attach (paperclip) action now offers Camera (photo) / Record video / Gallery, so you can shoot and send media without leaving the chat.",
+      "ru": {
+        "title": "Камера прямо из кнопки вложений",
+        "description": "Кнопка «Прикрепить» (скрепка) теперь предлагает «Камера (фото)», «Снять видео» и «Галерея», так что можно снять и отправить медиа, не выходя из чата."
+      },
       "platforms": [
         "android"
       ]
@@ -116,6 +172,10 @@
       "severity": "medium",
       "title": "Send time shown for media in private/saved chats",
       "description": "Voice messages, photos and videos in 1:1 and Saved Messages now show their send time, like text messages.",
+      "ru": {
+        "title": "Время отправки у медиа в личных чатах и «Избранном»",
+        "description": "Голосовые сообщения, фото и видео в личных чатах и «Избранном» теперь показывают время отправки, как текстовые сообщения."
+      },
       "platforms": [
         "android"
       ]
@@ -124,6 +184,10 @@
       "severity": "medium",
       "title": "Add-contact screen — Android-style on iOS, 'Paste ID' hint",
       "description": "The iOS add-contact page now matches Android: 'Paste ID' field, 'Scan QR code' and a new 'Scan QR code from gallery' (decode a saved photo), plus a help line. Android ID hint renamed to 'Вставьте ID'.",
+      "ru": {
+        "title": "Экран добавления контакта на iOS как на Android, подсказка «Вставьте ID»",
+        "description": "Страница добавления контакта на iOS теперь такая же, как на Android: поле «Вставьте ID», кнопки «Сканировать QR-код» и новая «Сканировать QR-код из галереи» (распознаёт сохранённое фото), а также строка подсказки. Подсказка в поле ID на Android переименована в «Вставьте ID»."
+      },
       "platforms": [
         "android",
         "ios"
@@ -133,6 +197,10 @@
       "severity": "medium",
       "title": "Connection-type diagnostic for group peers",
       "description": "A peer's info now shows whether you reach them directly (UDP) or via a relay (TCP) — helpful for understanding transfer speed.",
+      "ru": {
+        "title": "Тип соединения с участником группы",
+        "description": "В карточке участника теперь видно, связаны ли вы с ним напрямую (UDP) или через ретранслятор (TCP): это помогает понять скорость передачи."
+      },
       "platforms": [
         "android"
       ]
@@ -141,6 +209,10 @@
       "severity": "medium",
       "title": "Bootstrap from public Tox DHT nodes",
       "description": "Both Android and iOS now bootstrap from the proven public Tox DHT (tox.abilinski.com, mf-net.eu, tox.initramfs.io, …) instead of self-hosted bootstrap nodes, so joining no longer depends on our own infra being reachable. The push.khandaq.org wake relay (FCM/APNs) is a separate role and is unchanged.",
+      "ru": {
+        "title": "Начальная загрузка через публичные узлы Tox DHT",
+        "description": "Android и iOS теперь подключаются через проверенные публичные узлы Tox DHT (tox.abilinski.com, mf-net.eu, tox.initramfs.io и другие), а не через собственные узлы начальной загрузки, так что вход в сеть больше не зависит от доступности нашей инфраструктуры. Ретранслятор push-пробуждений push.khandaq.org (FCM/APNs) выполняет отдельную роль и не изменился."
+      },
       "platforms": [
         "android",
         "ios",
@@ -151,6 +223,10 @@
       "severity": "medium",
       "title": "Android — delivery status (checkmarks) on photos, videos, voice & files",
       "description": "Outgoing media now shows the same status indicator as text: a clock while queued/awaiting the peer, a single check while transferring, and a double check once the recipient has pulled the whole file (real delivery for P2P transfers). Canceled transfers show no indicator.",
+      "ru": {
+        "title": "Android: статус доставки (галочки) у фото, видео, голосовых и файлов",
+        "description": "Исходящие медиа теперь показывают тот же индикатор статуса, что и текст: часы, пока файл в очереди или ждёт собеседника, одна галочка во время передачи и две галочки, когда получатель загрузил файл целиком (это реальная доставка при P2P-передаче). У отменённых передач индикатора нет."
+      },
       "platforms": [
         "android"
       ]
@@ -159,6 +235,10 @@
       "severity": "medium",
       "title": "Android — faster group connect / reconnect",
       "description": "Opening a group chat now forces an immediate reconnect of a stalled group instead of waiting out the back-off, and the automatic retry of a stuck announce starts at 6s instead of 15s. Rate-limited and connecting-safe, so it never interrupts an announce already in progress. Less time stuck on \"Connecting…\".",
+      "ru": {
+        "title": "Android: быстрее подключение и переподключение к группе",
+        "description": "При открытии группового чата зависшая группа теперь сразу переподключается, а не ждёт окончания паузы между попытками, а автоматический повтор зависшего анонса начинается через 6 с вместо 15 с. Частота таких попыток ограничена, и они безопасны во время подключения: уже идущий анонс никогда не прерывается. Меньше времени в состоянии «Подключаемся»."
+      },
       "platforms": [
         "android"
       ]
@@ -167,6 +247,10 @@
       "severity": "critical",
       "title": "Groups — messages, voice and files no longer show the wrong sender/name",
       "description": "In NGC group chats a peer's voice/file/message could appear under another person's name (or your own), and 'X joined' notices showed wrong names — because the sender was resolved from a volatile peer id that NGC reuses when members leave and rejoin. The sender pubkey is now captured at the moment of receipt and all names resolve by stable pubkey, on both Android and iOS.",
+      "ru": {
+        "title": "Группы: сообщения, голосовые и файлы больше не показываются от чужого имени",
+        "description": "В групповых чатах NGC голосовое, файл или сообщение участника могли оказаться под именем другого человека (или под вашим), а уведомления «X вошёл(а) в группу» показывали не те имена: отправитель определялся по временному идентификатору участника, который NGC переиспользует, когда участники выходят и снова входят. Теперь открытый ключ отправителя фиксируется в момент получения, а все имена определяются по постоянному открытому ключу, и на Android, и на iOS."
+      },
       "platforms": [
         "android",
         "ios"
@@ -176,6 +260,10 @@
       "severity": "important",
       "title": "Groups — photos and videos send and arrive reliably",
       "description": "Group media could sit at 0% and end as 'Upload Failed', or (briefly) be blocked from sending. Sending now waits only for the group to be connected (the transfer broadcasts over the group mesh) and re-queues with auto-retry until the group is ready, instead of failing.",
+      "ru": {
+        "title": "Группы: фото и видео надёжно отправляются и доходят",
+        "description": "Медиа в группе могли застрять на 0% и закончиться ошибкой «Не удалось отправить», а какое-то время их отправка и вовсе была заблокирована. Теперь отправка ждёт только подключения к группе (передача идёт по сети участников группы) и, пока группа не готова, снова ставится в очередь с автоповтором, а не завершается ошибкой."
+      },
       "platforms": [
         "android",
         "ios"
@@ -185,6 +273,10 @@
       "severity": "important",
       "title": "Android — encrypted password-protected backup & restore",
       "description": "New in Maintenance: create an encrypted .kbk backup of your whole profile (messages, media, contacts and identity) under a password (PBKDF2-SHA256 + AES-256-GCM), and restore it on a reinstall or a new device. The on-disk database/media stay encrypted; only the key and identity are wrapped under your password. Verified end-to-end on-device.",
+      "ru": {
+        "title": "Android: зашифрованная резервная копия с паролем и восстановление",
+        "description": "Новое в разделе «Техническое обслуживание»: можно создать зашифрованную резервную копию .kbk всего профиля (сообщения, медиа, контакты и личность) под паролем (PBKDF2-SHA256 + AES-256-GCM) и восстановить её после переустановки или на новом устройстве. База данных и медиа на диске остаются зашифрованными, паролем защищаются только ключ и личность. Проверено на устройстве от начала до конца."
+      },
       "platforms": [
         "android"
       ]
@@ -193,6 +285,10 @@
       "severity": "medium",
       "title": "Android — private (in-group direct) messages show as sent",
       "description": "NGC private messages addressed to one group member used to sit on a clock forever (no delivery receipt exists for them). They now show as sent once delivered to the network.",
+      "ru": {
+        "title": "Android: личные сообщения внутри группы показываются как отправленные",
+        "description": "Личные сообщения NGC, адресованные одному участнику группы, раньше вечно висели с часами (подтверждений доставки для них не бывает). Теперь они показываются как отправленные, как только доставлены в сеть."
+      },
       "platforms": [
         "android"
       ]
@@ -201,6 +297,10 @@
       "severity": "medium",
       "title": "iOS — no more repeated 'joined the group' spam",
       "description": "A peer reconnecting (or the app re-syncing the roster) no longer posts a fresh 'X joined the group' notice every time — only a genuine first join is announced.",
+      "ru": {
+        "title": "iOS: больше нет повторяющихся уведомлений «вошёл(а) в группу»",
+        "description": "Когда участник переподключается (или приложение заново синхронизирует список участников), уведомление «X вошёл(а) в группу» больше не появляется каждый раз: сообщается только о действительно первом входе."
+      },
       "platforms": [
         "ios"
       ]
@@ -209,6 +309,10 @@
       "severity": "medium",
       "title": "Android — profile import no longer freezes and fully replaces old data",
       "description": "Importing a .tox profile used to block the UI thread while waiting for the network to stop (it felt frozen / \"very slow\") and, worse, only partly wiped the previous profile — old messages, files, transfers and relays were left behind and mixed into the imported account. Import now runs in the background behind a progress dialog and clears every table, so the imported profile comes in clean. Combined with the earlier fix, contacts keep their real names instead of becoming \"friend #N\".",
+      "ru": {
+        "title": "Android: импорт профиля больше не подвисает и полностью заменяет старые данные",
+        "description": "Импорт профиля .tox раньше блокировал поток интерфейса, пока ждал остановки сети (казалось, что приложение зависло или «очень тормозит»), и, что хуже, лишь частично стирал прежний профиль: старые сообщения, файлы, передачи и ретрансляторы оставались и смешивались с импортированным профилем. Теперь импорт выполняется в фоне с окном прогресса и очищает все таблицы, так что импортированный профиль приходит чистым. Вместе с прежним исправлением контакты сохраняют свои настоящие имена, а не превращаются в «друг #N»."
+      },
       "platforms": [
         "android"
       ]

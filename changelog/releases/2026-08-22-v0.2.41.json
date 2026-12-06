@@ -3,54 +3,90 @@
   "date": "2026-08-22",
   "title": "Who a message came from, and who may wake your phone",
   "summary": "The largest security release so far, and most of it is about attribution: two places where the app showed a name it could not vouch for, and one where anyone holding your notification address could use it. Found by an outside review and a second, adversarial pass over the same code — every finding below had to survive somebody actively trying to disprove it.",
+  "ru": {
+    "title": "От кого пришло сообщение и кто может разбудить ваш телефон",
+    "summary": "Самый крупный на сегодня выпуск по безопасности, и большая его часть о том, от кого что исходит: в двух местах приложение показывало имя, за которое не могло поручиться, а ещё в одном вашим адресом для уведомлений мог воспользоваться любой, кто его знал. Проблемы нашла внешняя проверка, а затем вторая, состязательная проверка того же кода: каждая находка ниже выдержала активную попытку её опровергнуть."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A relayed message can no longer carry an absent person's name",
       "description": "When you join a group, other members send you the messages you missed. Each one names its author — and until now the app displayed that name on trust. If the author had been away long enough for the app to lose track of their signing key, whoever relayed the history could put their name on text they never wrote, and it appeared in the chat exactly as if they had. The rule is now the same for text and for files: if the relaying peer is not the author and the author's key cannot be checked, the message is kept but shown as relayed content of unknown authorship rather than as them. Nothing is silently dropped — losing real history is its own harm — but nothing borrows a name it has not earned.",
+      "ru": {
+        "title": "Пересланное сообщение больше не может прийти от имени отсутствующего участника",
+        "description": "Когда вы входите в группу, другие участники присылают вам пропущенные сообщения. В каждом указан автор, и до сих пор приложение показывало это имя на веру. Если автора не было так долго, что приложение перестало отслеживать его ключ подписи, тот, кто пересылал историю, мог подписать именем автора текст, которого тот не писал, и в чате это выглядело ровно так, будто его написал автор. Теперь для текста и файлов действует одно правило: если пересылающий участник не автор, а ключ автора проверить нельзя, сообщение сохраняется, но показывается как пересланная история с неподтверждённым автором, а не от его имени. Ничего не удаляется молча (потеря настоящей истории сама по себе вред), но и ни одно сообщение не получает имя, на которое у него нет права."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "important",
       "title": "Your notification address no longer carries your token in the URL",
       "description": "To be woken for a message while offline, your device gives each contact an address that the sender's app calls. That address used to carry your notification token as part of the web address itself, which meant it appeared in ordinary server logs. It now travels inside the request instead, where a web server does not write it down. Older installations still use the previous form and keep working; the retirement date for it is published in the project repository rather than decided quietly.",
+      "ru": {
+        "title": "Ваш адрес для уведомлений больше не содержит токен в URL",
+        "description": "Чтобы ваше устройство можно было разбудить ради сообщения, пока вы не в сети, оно передаёт каждому контакту адрес, к которому обращается приложение отправителя. Раньше ваш токен уведомлений был частью самого веб-адреса и поэтому попадал в обычные журналы сервера. Теперь он передаётся внутри запроса, где веб-сервер его не записывает. Старые установки по-прежнему используют прежний формат и продолжают работать, а дата его отключения опубликована в репозитории проекта, а не назначена втихую."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "important",
       "title": "Each contact gets its own key to wake you, and you can revoke one",
       "description": "Knowing your notification address was previously enough to wake your device. Now each contact is given a separate per-contact credential, registered by your device after proving it holds the notification registration — a proof a contact cannot produce. Revoking one contact's credential stops that relationship and leaves every other one working. During the changeover the relay accepts both forms, so nobody's notifications break while the update spreads.",
+      "ru": {
+        "title": "У каждого контакта свой ключ, чтобы разбудить ваш телефон, и его можно отозвать",
+        "description": "Раньше, чтобы разбудить ваше устройство, достаточно было знать ваш адрес для уведомлений. Теперь каждый контакт получает собственные учётные данные. Их регистрирует ваше устройство, предварительно доказав, что регистрация уведомлений принадлежит ему, а такое доказательство контакт предъявить не может. Если отозвать учётные данные одного контакта, перестаёт действовать только эта связь, а все остальные продолжают работать. На время перехода ретранслятор уведомлений принимает обе формы, чтобы ни у кого не сломались уведомления, пока обновление расходится."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "iOS: per-contact credentials moved into the Keychain",
       "description": "They were kept in the app's preferences file, which is included in an unencrypted device backup. They are now Keychain items marked as available only after the first unlock and only on this device, so they do not travel to a restored backup on different hardware. Existing installations move their stored values across once, on first launch after the update.",
+      "ru": {
+        "title": "iOS: учётные данные контактов перенесены в Keychain",
+        "description": "Раньше они хранились в файле настроек приложения, который попадает в незашифрованную резервную копию устройства. Теперь это элементы Keychain, доступные только после первой разблокировки и только на этом устройстве, поэтому при восстановлении резервной копии на другом устройстве они туда не переносятся. Уже установленные приложения один раз переносят сохранённые значения при первом запуске после обновления."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "Android: three permissions removed, two more bounded",
       "description": "The app declared permission to draw over other apps, to dismiss the lock screen, and a vendor-specific thread-priority permission — and called none of them. A permission that grants nothing is still one an attacker inherits if the app is ever compromised, so they are gone. The two legacy storage permissions that remain are now limited to the Android versions that actually need them. Every permission the app requests is now listed in the repository with what asks for it, and the build fails if the two disagree.",
+      "ru": {
+        "title": "Android: три разрешения убраны, ещё два ограничены",
+        "description": "Приложение объявляло разрешения на показ поверх других приложений, на снятие экрана блокировки и особое разрешение производителя на приоритет потоков, но ни одним из них не пользовалось. Даже разрешение, которое ничего не даёт, достаётся атакующему, если приложение когда-нибудь будет взломано, поэтому они убраны. Два оставшихся устаревших разрешения на доступ к хранилищу теперь ограничены теми версиями Android, которым они действительно нужны. Каждое разрешение, которое запрашивает приложение, теперь перечислено в репозитории вместе с тем, что его использует, и сборка завершается с ошибкой, если этот список и разрешения приложения расходятся."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android 8 is now the minimum",
       "description": "The app declared support back to Android 5 while depending on platform behaviour that arrived in Android 8 — so on those versions parts of it never worked correctly, quietly. Google Play will no longer offer updates to devices below Android 8. Installed copies keep running; they simply stop receiving new versions.",
+      "ru": {
+        "title": "Минимальная версия теперь Android 8",
+        "description": "Приложение заявляло поддержку вплоть до Android 5, хотя зависело от поведения системы, появившегося только в Android 8, поэтому на более старых версиях часть функций никогда не работала правильно, и об этом ничего не сообщалось. Google Play больше не будет предлагать обновления на устройства с версией ниже Android 8. Уже установленные копии продолжат работать, просто перестанут получать новые версии."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Desktop downloads are signed, and the page says how to check",
       "description": "The Windows and macOS builds were unsigned, and the download page explained how to click past the operating system's warnings — which are the defence a substituted binary would have to get past. Each download now has a detached signature beside it, made with a key whose public half lives in the project's git repository rather than on the web server, so the file and the means of checking it travel by different routes. The verification command uses ssh-keygen, which is already present on macOS, Linux and Git for Windows.",
+      "ru": {
+        "title": "Файлы для компьютера подписаны, а на странице сказано, как это проверить",
+        "description": "Сборки для Windows и macOS не были подписаны, а страница загрузки объясняла, как пройти мимо предупреждений операционной системы, хотя именно эти предупреждения и есть защита, которую пришлось бы обойти подменённому файлу. Теперь рядом с каждым файлом лежит отдельная подпись, сделанная ключом, открытая часть которого хранится в git-репозитории проекта, а не на веб-сервере. Так файл и средство его проверки приходят разными путями. Для проверки используется ssh-keygen, который уже есть в macOS, Linux и Git for Windows."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "low",
       "title": "Website: stricter headers, and a check that they stay that way",
       "description": "The site now sends a hash-based content policy, refuses to be framed, and declares a restrictive permissions policy. More usefully, an external check runs on a schedule and asserts all of it against the live site — the previous arrangement could only tell you what the configuration said, not what the server actually sent.",
+      "ru": {
+        "title": "Сайт: более строгие заголовки и проверка, что они такими и остаются",
+        "description": "Сайт теперь отправляет политику безопасности контента на основе хешей, запрещает встраивать себя во фреймы и объявляет строгую политику разрешений. Что ещё полезнее, внешняя проверка по расписанию сверяет всё это с работающим сайтом. Раньше можно было узнать только то, что написано в конфигурации, но не то, что сервер отправлял на самом деле."
+      },
       "platforms": ["web"]
     }
   ]

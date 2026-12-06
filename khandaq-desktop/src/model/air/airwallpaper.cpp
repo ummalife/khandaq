@@ -19,6 +19,7 @@
 
 #include "airwallpaper.h"
 
+#include <QJsonArray>
 #include <QLatin1String>
 
 #include <algorithm>
@@ -306,6 +307,7 @@ Entry read(const QJsonValue& stored)
         out.dimDark = rounded(numberOf(dark, Spec::dimMin, Spec::dimMax, Spec::defaultDimDark));
         out.blur = static_cast<int>(std::nearbyint(
             numberOf(entry.value(blurKey), Spec::blurMin, Spec::blurMax, Spec::defaultBlur)));
+        out.samples = storedSamples(entry);
     }
     return out;
 }
@@ -353,8 +355,9 @@ QJsonObject write(const Entry& entry, const QJsonObject& kept)
 {
     QJsonObject out = kept;
     for (const char* const field : knownFields) {
-        // A photo's samples belong to its picture: they stay while it stays a photo.
-        if (entry.kind == Kind::Photo && QLatin1String(field) == samplesKey) {
+        // A photo's samples belong to its picture: without two of its own it keeps those stored.
+        if (entry.kind == Kind::Photo && entry.samples.size() != 2
+            && QLatin1String(field) == samplesKey) {
             continue;
         }
         out.remove(QLatin1String(field));
@@ -362,6 +365,28 @@ QJsonObject write(const Entry& entry, const QJsonObject& kept)
     const QJsonObject fields = toJson(entry);
     for (auto field = fields.constBegin(); field != fields.constEnd(); ++field) {
         out.insert(field.key(), field.value());
+    }
+    if (entry.kind == Kind::Photo && entry.samples.size() == 2) {
+        out.insert(samplesKey, QJsonArray{hexOf(entry.samples.at(0)), hexOf(entry.samples.at(1))});
+    }
+    return out;
+}
+
+QVector<QRgb> storedSamples(const QJsonValue& stored)
+{
+    // Exactly two well formed colours, else none: the screen takes them again from the file.
+    const QJsonValue value = stored.toObject().value(samplesKey);
+    const QJsonArray list = value.toArray();
+    if (!value.isArray() || list.size() != 2) {
+        return {};
+    }
+    QVector<QRgb> out;
+    for (const QJsonValue& one : list) {
+        QRgb colour = 0;
+        if (!colourOf(one, &colour)) {
+            return {};
+        }
+        out.append(colour);
     }
     return out;
 }

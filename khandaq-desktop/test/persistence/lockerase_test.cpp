@@ -101,6 +101,7 @@ private slots:
     void aStopAfterTheMarkerIsFinishedAtTheNextStart();
     void whatCouldNotGoKeepsTheMarker();
     void aPortableCopyKeepsItsProgramAndStaysPortable();
+    void anEraseLeavesNoPhoto();
     void aFolderNotSurelyTheAppsLosesOnlyWhatTheAppMade();
     void aHomeNamedKhandaqMakesNoFolderUnderItTheApps();
     void theAppComesBackToItsFirstStart();
@@ -294,6 +295,36 @@ void TestLockErase::aPortableCopyKeepsItsProgramAndStaysPortable()
     QSettings kept(QDir(program).filePath(QStringLiteral("khandaq.ini")), QSettings::IniFormat);
     QCOMPARE(kept.allKeys(), QStringList{QStringLiteral("Advanced/makeToxPortable")});
     QVERIFY(kept.value(QStringLiteral("Advanced/makeToxPortable")).toBool());
+}
+
+/**
+ * KHANDAQ (task 16, stage 3, part 3): every profile's photos go, from the local application data, which on Windows and
+ * in a portable copy lies outside the settings, the data and the cache; a folder not surely the app's stays.
+ */
+void TestLockErase::anEraseLeavesNoPhoto()
+{
+    for (const bool portable : {false, true}) {
+        const QString photos = root->filePath(portable ? QStringLiteral("local/Khandaq/Khandaq/wallpapers-portable")
+                                                       : QStringLiteral("local/Khandaq/Khandaq/wallpapers"));
+        const QString key = QStringLiteral("A1B2C3D4").repeated(8);
+        write(QDir(photos).filePath(key + QStringLiteral("/0123456789abcdef.jpg")), "a photo");
+        write(QDir(photos).filePath(key + QStringLiteral(".owner")), "Amina.tox\n");
+        fill();
+        LockErase::Folders made = folders();
+        made.wallpapers = photos;
+        made.portable = portable;
+        QVERIFY(LockErase::begin(made));
+        QVERIFY(LockErase::finish(made).isEmpty());
+        QVERIFY2(!QFileInfo::exists(photos), portable ? "portable" : "installed");
+    }
+    // A folder no part of which is named for the app is never taken whole.
+    const QString elsewhere = root->filePath(QStringLiteral("elsewhere/wallpapers"));
+    write(QDir(elsewhere).filePath(QStringLiteral("keep.txt")));
+    LockErase::Folders made = folders();
+    made.wallpapers = elsewhere;
+    QVERIFY(LockErase::begin(made));
+    QVERIFY(LockErase::finish(made).isEmpty());
+    QCOMPARE(entries(elsewhere), QStringList{QStringLiteral("keep.txt")});
 }
 
 void TestLockErase::aFolderNotSurelyTheAppsLosesOnlyWhatTheAppMade()

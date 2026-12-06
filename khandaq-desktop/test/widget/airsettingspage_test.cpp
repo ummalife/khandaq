@@ -26,6 +26,7 @@
 #include "src/chatlog/chatlinecontent.h"
 #include "src/core/toxid.h"
 #include "src/model/air/airderive.h"
+#include "src/model/air/airphoto.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
@@ -47,6 +48,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QBuffer>
 #include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
@@ -54,6 +56,7 @@
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QImage>
+#include <QImageWriter>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -61,7 +64,10 @@
 #include <QLocale>
 #include <QMenu>
 #include <QPointer>
+#include <QPainter>
+#include <QPainterPath>
 #include <QScrollArea>
+#include <QSignalSpy>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
@@ -70,7 +76,11 @@
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
+#include <QtGlobal>
 #include <QtTest/QtTest>
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+#include <QColorSpace>
+#endif
 
 #include <memory>
 #include <utility>
@@ -237,6 +247,13 @@ private slots:
     void aSwatchWritesBothSidesOtherColourTheSideInForce();
     void aSolidColourThatBlendsOffersFixForItsSide();
     void chatWallpaperShots();
+    void yourPhotoIsTheLastTileAndOpensThePicker();
+    void aPictureThatDoesNotOpenSaysSoAndChangesNothing();
+    void applyWritesThePhotoCleanThenTheDocument();
+    void dimMovesOneSideAndAnotherPhotoKeepsIt();
+    void theFitMovesTheDimOfTheSideThatBlends();
+    void aPhotoWhoseFileIsGoneOpensOnNone();
+    void photoShots();
 
 private:
     /** Your colours opened from its row in Appearance, once it stands in place. */
@@ -2764,6 +2781,638 @@ void TestAirSettingsPage::chatWallpaperShots()
     }
     settings->setAppearanceTheme(QStringLiteral("air"));
     Translator::translate(QStringLiteral("en"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+// ---- Your photo (task 16, stage 3, part 3) ----
+
+namespace {
+namespace Photo = Air::Photo;
+namespace Spec = AirTokens::Backgrounds;
+
+/** A picture the test paints: a gradient between two colours, top left to bottom right. */
+QImage gradientPicture(const QSize& size, const QColor& from, const QColor& to)
+{
+    QImage picture(size, QImage::Format_RGB32);
+    QPainter painter(&picture);
+    QLinearGradient fill(0, 0, size.width(), size.height());
+    fill.setColorAt(0.0, from);
+    fill.setColorAt(1.0, to);
+    painter.fillRect(picture.rect(), fill);
+    return picture;
+}
+
+/** A pale photo the test paints: sand over cream, the darker half near our bubble on the light side. */
+QImage palePicture()
+{
+    QImage picture(1200, 800, QImage::Format_RGB32);
+    picture.fill(QColor(0xfb, 0xf6, 0xec));
+    QPainter painter(&picture);
+    painter.fillRect(QRect(0, 0, 1200, 400), QColor(0xe8, 0xdc, 0xc8));
+    painter.end();
+    return picture;
+}
+
+/** A dusk the test paints: a sky from teal to sand, the sun low on the left, hills on the right. */
+QImage duskPicture()
+{
+    QImage picture(1600, 1000, QImage::Format_RGB32);
+    QPainter painter(&picture);
+    painter.setRenderHint(QPainter::Antialiasing);
+    QLinearGradient sky(0, 0, 0, 1000);
+    sky.setColorAt(0.0, QColor(28, 92, 110));
+    sky.setColorAt(0.6, QColor(214, 160, 110));
+    sky.setColorAt(1.0, QColor(240, 214, 170));
+    painter.fillRect(picture.rect(), sky);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(250, 226, 120));
+    painter.drawEllipse(QPointF(380, 560), 130, 130);
+    QPainterPath hills(QPointF(600, 1000));
+    hills.cubicTo(QPointF(900, 620), QPointF(1200, 700), QPointF(1600, 560));
+    hills.lineTo(1600, 1000);
+    hills.closeSubpath();
+    painter.setBrush(QColor(52, 70, 60));
+    painter.drawPath(hills);
+    painter.end();
+    return picture;
+}
+
+QByteArray segmentOf(uchar marker, const QByteArray& body)
+{
+    QByteArray segment;
+    segment.append(static_cast<char>(0xFF));
+    segment.append(static_cast<char>(marker));
+    segment.append(static_cast<char>(((body.size() + 2) >> 8) & 0xFF));
+    segment.append(static_cast<char>((body.size() + 2) & 0xFF));
+    return segment + body;
+}
+
+/** EXIF written by the test, big endian: a camera and a GPS place, 21 degrees north. */
+QByteArray exifWithPlace()
+{
+    QByteArray tiff("MM\x00\x2a\x00\x00\x00\x08", 8);
+    const auto add16 = [&tiff](quint16 value) {
+        tiff.append(static_cast<char>(value >> 8));
+        tiff.append(static_cast<char>(value & 0xff));
+    };
+    const auto add32 = [&tiff](quint32 value) {
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            tiff.append(static_cast<char>((value >> shift) & 0xff));
+        }
+    };
+    // IFD0 at 8: Make, then the GPS IFD.
+    const quint32 make = 8 + 2 + 2 * 12 + 4;
+    const quint32 gps = make + 8;
+    add16(2);
+    add16(0x010F); add16(2); add32(8); add32(make);
+    add16(0x8825); add16(4); add32(1); add32(gps);
+    add32(0);
+    tiff.append(QByteArray("TestCam\0", 8));
+    const quint32 latitude = gps + 2 + 2 * 12 + 4;
+    add16(2);
+    add16(0x0001); add16(2); add32(2); add32(0x4e000000u);
+    add16(0x0002); add16(5); add32(3); add32(latitude);
+    add32(0);
+    for (const quint32 part : {21u, 1u, 25u, 1u, 0u, 1u}) {
+        add32(part);
+    }
+    return segmentOf(0xE1, QByteArray("Exif\0\0", 6) + tiff);
+}
+
+/** A JPEG of picture carrying EXIF with a place, a Display P3 profile and a comment. */
+QByteArray jpegWithPlace(const QImage& picture)
+{
+    QByteArray plain;
+    QBuffer buffer(&plain);
+    buffer.open(QIODevice::WriteOnly);
+    QImageWriter writer(&buffer, QByteArrayLiteral("jpg"));
+    writer.setQuality(92);
+    writer.write(picture);
+    const int app0 = 4 + ((static_cast<uchar>(plain.at(4)) << 8) | static_cast<uchar>(plain.at(5)));
+    QByteArray extra = exifWithPlace();
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    const QByteArray icc = QColorSpace(QColorSpace::DisplayP3).iccProfile();
+    if (!icc.isEmpty()) {
+        extra += segmentOf(0xE2, QByteArray("ICC_PROFILE\0\x01\x01", 14) + icc);
+    }
+#endif
+    extra += segmentOf(0xFE, QByteArrayLiteral("written by the camera"));
+    return plain.left(app0) + extra + plain.mid(app0);
+}
+
+QString saveFile(const QDir& folder, const QString& name, const QByteArray& bytes)
+{
+    QFile file(folder.filePath(name));
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size()) {
+        return QString();
+    }
+    return file.fileName();
+}
+
+QString savePicture(const QDir& folder, const QString& name, const QImage& picture)
+{
+    const QString path = folder.filePath(name);
+    return picture.save(path) ? path : QString();
+}
+
+/** The names in the photos' folder. */
+QStringList photoNames(const QString& folder)
+{
+    return QDir(folder).entryList(QDir::Files | QDir::Hidden, QDir::Name);
+}
+
+/** Waits for the photo's work of a page to end. */
+bool settled(AirWallpaperPage* page)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (page->photoBusy() && clock.elapsed() < 15000) {
+        QTest::qWait(20);
+    }
+    QCoreApplication::processEvents();
+    return !page->photoBusy();
+}
+
+} // namespace
+
+/**
+ * Your photo is the last tile (after Solid colour on a chat's page): empty, sunken with the plus, until a photo; a tap
+ * opens the picker, cancelling it changes nothing; a picture is decoded off the main thread with the ring on the tile,
+ * then shown at blur 0 with its Dim, Blur and Choose another photo, nothing written; Cancel puts back what was.
+ */
+void TestAirSettingsPage::yourPhotoIsTheLastTileAndOpensThePicker()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    const QString folder = photos.filePath(QStringLiteral("wallpapers/") + aminaKey);
+    settings->openWallpaperPhotos(folder, QStringLiteral("test.tox"));
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    AirWallpaperTile* const photoTile = wallpaper->tile(QStringLiteral("photo"));
+    QVERIFY(photoTile);
+    QCOMPARE(photoTile->text(), QStringLiteral("Your photo"));
+    const QPoint brand = wallpaper->tile(QStringLiteral("brand"))->mapTo(wallpaper, QPoint());
+    const QPoint at = photoTile->mapTo(wallpaper, QPoint());
+    QVERIFY(at.y() > brand.y() || (at.y() == brand.y() && at.x() > brand.x()));
+    QCOMPARE(photoTile->look().entry.kind, Wallpaper::Kind::None);
+    QVERIFY(!photoTile->isMarked());
+
+    int asked = 0;
+    QString given;
+    wallpaper->pickPhoto = [&asked, &given](QWidget*) {
+        ++asked;
+        return given;
+    };
+    photoTile->click();
+    QCOMPARE(asked, 1);
+    QCOMPARE(wallpaper->shown().kind, Wallpaper::Kind::None);
+    QVERIFY(!wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(wallpaper->noticeLines().isEmpty());
+
+    given = savePicture(QDir(photos.path()), QStringLiteral("chosen.png"),
+                        gradientPicture(QSize(1600, 1000), QColor(0xc4, 0x8a, 0x5a), QColor(0x8f, 0xb3, 0xd9)));
+    QVERIFY(!given.isEmpty());
+    photoTile->click();
+    QVERIFY(photoTile->isBusy());
+    QVERIFY(settled(wallpaper));
+    QVERIFY(!photoTile->isBusy());
+    const Wallpaper::Entry shown = wallpaper->shown();
+    QCOMPARE(shown.kind, Wallpaper::Kind::Photo);
+    QVERIFY(Photo::isId(shown.photo));
+    QCOMPARE(shown.dimLight, Spec::defaultDimLight);
+    QCOMPARE(shown.dimDark, Spec::defaultDimDark);
+    QCOMPARE(shown.blur, 0);
+    QCOMPARE(shown.samples.size(), 2);
+    QVERIFY(photoTile->isMarked());
+    QVERIFY(!photoTile->look().picture.isNull());
+    // Decoded at the kept size: the screen the window is on, in pixels.
+    QCOMPARE(previewedOf(wallpaper)->picture.size(),
+             Photo::keptSize(QSize(1600, 1000), 1, wallpaper->screenLongest()));
+    // At blur 0 the scaled picture is its preview: one picture held.
+    QCOMPARE(wallpaper->heldPictures(), 1);
+    QVERIFY(sliderOf(wallpaper, "wallpaperDim")->isVisible());
+    QVERIFY(sliderOf(wallpaper, "wallpaperBlur")->isVisible());
+    QCOMPARE(valueOf(wallpaper, "wallpaperDim"), QStringLiteral("0%"));
+    QCOMPARE(valueOf(wallpaper, "wallpaperBlur"), QStringLiteral("0"));
+    QVERIFY(!wallpaper->findChild<QLabel*>(QStringLiteral("wallpaperBlurAgain"))->isVisible());
+    QVERIFY(barButton(wallpaper, "wallpaperChooseAnother")->isVisible());
+    QVERIFY(wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    // Nothing is written before Apply.
+    QVERIFY(storedBackground(*settings).isEmpty());
+    QVERIFY(photoNames(folder).isEmpty());
+
+    // Cancel: none again, the tile empty, the pictures gone.
+    barButton(wallpaper, "wallpaperCancel")->click();
+    QCOMPARE(wallpaper->shown().kind, Wallpaper::Kind::None);
+    QCOMPARE(wallpaper->heldPictures(), 0);
+    QCOMPARE(photoTile->look().entry.kind, Wallpaper::Kind::None);
+    QVERIFY(photoNames(folder).isEmpty());
+    barButton(wallpaper, "wallpaperBack")->click();
+
+    // On a chat's page it comes after Solid colour.
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    const QPoint solidAt = chat->tile(QStringLiteral("solid"))->mapTo(chat.get(), QPoint());
+    const QPoint photoAt = chat->tile(QStringLiteral("photo"))->mapTo(chat.get(), QPoint());
+    QVERIFY(photoAt.y() > solidAt.y() || (photoAt.y() == solidAt.y() && photoAt.x() > solidAt.x()));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * A file that does not decode says "This picture could not be opened" in the page's line, in the app's language, and
+ * the page stays as it was; nothing logged names the file.
+ */
+void TestAirSettingsPage::aPictureThatDoesNotOpenSaysSoAndChangesNothing()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    settings->openWallpaperPhotos(photos.filePath(QStringLiteral("wallpapers/") + aminaKey),
+                                  QStringLiteral("test.tox"));
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    wallpaper->tile(QStringLiteral("dots"))->click();
+    const Wallpaper::Entry before = wallpaper->shown();
+    const QString broken =
+        saveFile(QDir(photos.path()), QStringLiteral("holiday-in-mecca.heic"), QByteArrayLiteral("not a picture"));
+    wallpaper->pickPhoto = [&broken](QWidget*) { return broken; };
+    static QStringList heard;
+    heard.clear();
+    const QtMessageHandler previous = qInstallMessageHandler(
+        [](QtMsgType, const QMessageLogContext&, const QString& message) { heard.append(message); });
+    wallpaper->tile(QStringLiteral("photo"))->click();
+    const bool done = settled(wallpaper);
+    qInstallMessageHandler(previous);
+    QVERIFY(done);
+    QCOMPARE(wallpaper->noticeLines(), QStringList{QStringLiteral("This picture could not be opened")});
+    QVERIFY(wallpaper->shown() == before);
+    QCOMPARE(wallpaper->tile(QStringLiteral("photo"))->look().entry.kind, Wallpaper::Kind::None);
+    QVERIFY(!heard.isEmpty());
+    for (const QString& message : heard) {
+        QVERIFY2(!message.contains(QStringLiteral("holiday")) && !message.contains(photos.path()),
+                 qPrintable(message.left(30)));
+    }
+    const std::pair<const char*, const char*> words[] = {
+        {"ru", "Не удалось открыть это изображение"},
+        {"ar", "تعذّر فتح هذه الصورة"},
+        {"zh_CN", "无法打开此图片"}};
+    for (const auto& word : words) {
+        Translator::translate(QLatin1String(word.first));
+        QCOMPARE(wallpaper->noticeLines(), QStringList{QString::fromUtf8(word.second)});
+    }
+    Translator::translate(QStringLiteral("en"));
+    // The next choice takes the line away.
+    wallpaper->tile(QStringLiteral("none"))->click();
+    QVERIFY(wallpaper->noticeLines().isEmpty());
+}
+
+/**
+ * Apply of a photo chosen from a picture with EXIF and a place, an ICC profile and a comment, blurred: the bar stays
+ * while the file is made; the file is nothing but its pixels, under 1.5 MB, at the kept size; then the document names
+ * it with its samples; Blur gives way to its line, and the row says Your photo.
+ */
+void TestAirSettingsPage::applyWritesThePhotoCleanThenTheDocument()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    const QString folder = photos.filePath(QStringLiteral("wallpapers/") + aminaKey);
+    settings->openWallpaperPhotos(folder, QStringLiteral("test.tox"));
+    AirWallpaperPage* wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    const QImage picture = gradientPicture(QSize(1600, 1200), QColor(0xc4, 0x8a, 0x5a), QColor(0x8f, 0xb3, 0xd9));
+    const QString given = saveFile(QDir(photos.path()), QStringLiteral("camera.jpg"), jpegWithPlace(picture));
+    wallpaper->pickPhoto = [&given](QWidget*) { return given; };
+    wallpaper->tile(QStringLiteral("photo"))->click();
+    QVERIFY(settled(wallpaper));
+    const QString id = wallpaper->shown().photo;
+    const QVector<QRgb> sharp = wallpaper->shown().samples;
+    // Blur, let go: blurred again off the main thread, its samples taken again.
+    QSlider* const blur = sliderOf(wallpaper, "wallpaperBlur");
+    blur->setValue(12);
+    QVERIFY(settled(wallpaper));
+    QCOMPARE(wallpaper->shown().blur, 12);
+    QCOMPARE(valueOf(wallpaper, "wallpaperBlur"), QStringLiteral("12"));
+    QCOMPARE(wallpaper->shown().photo, id);
+    QVERIFY(wallpaper->shown().samples != sharp);
+    QCOMPARE(wallpaper->heldPictures(), 2);
+
+    barButton(wallpaper, "wallpaperApply")->click();
+    // The bar stays, Apply waiting, the ring on the tile, until the file is written.
+    QVERIFY(wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(!barButton(wallpaper, "wallpaperApply")->isEnabled());
+    QVERIFY(wallpaper->tile(QStringLiteral("photo"))->isBusy());
+    QVERIFY(settled(wallpaper));
+    QTRY_VERIFY(!wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+
+    const QJsonObject stored = storedBackground(*settings);
+    QCOMPARE(stored.value(QStringLiteral("kind")).toString(), QStringLiteral("photo"));
+    QCOMPARE(stored.value(QStringLiteral("photo")).toString(), id);
+    QCOMPARE(stored.value(QStringLiteral("blur")).toInt(), 12);
+    QCOMPARE(stored.value(QStringLiteral("samples")).toArray().size(), 2);
+    QCOMPARE(Wallpaper::storedSamples(stored), wallpaper->shown().samples);
+    QTRY_COMPARE(photoNames(folder), QStringList{Photo::fileName(id)});
+    QFile file(QDir(folder).filePath(Photo::fileName(id)));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray bytes = file.readAll();
+    QVERIFY(bytes.size() <= Spec::photoMostBytes);
+    QVERIFY2(Photo::jpegIsClean(bytes), qPrintable(Photo::jpegMarkers(bytes).join(QLatin1Char(' '))));
+    QVERIFY(!bytes.contains("Exif"));
+    QVERIFY(!bytes.contains("TestCam"));
+    QVERIFY(!bytes.contains("ICC_PROFILE"));
+    QVERIFY(!bytes.contains("written by the camera"));
+    QImage back;
+    QVERIFY(back.loadFromData(bytes));
+    QCOMPARE(back.size(), Photo::keptSize(QSize(1600, 1200), 1, wallpaper->screenLongest()));
+    // Written: Blur gives way to its line; the preview stays as the stored photo's, the scaled picture goes.
+    QVERIFY(!sliderOf(wallpaper, "wallpaperBlur")->isVisible());
+    QLabel* const again = wallpaper->findChild<QLabel*>(QStringLiteral("wallpaperBlurAgain"));
+    QVERIFY(again->isVisible());
+    QCOMPARE(again->text(), QStringLiteral("To change the blur, choose the photo again"));
+    QCOMPARE(wallpaper->heldPictures(), 1);
+    QVERIFY(!wallpaper->hasChanges());
+    // The row of Appearance says Your photo; the page opens on it, its picture read from the file.
+    barButton(wallpaper, "wallpaperBack")->click();
+    QCOMPARE(pane(QStringLiteral("appearance"))
+                 ->findChild<QAbstractButton*>(QStringLiteral("settingsChatWallpaper"))
+                 ->accessibleDescription(),
+             QStringLiteral("Your photo"));
+    wallpaper = openWallpaper();
+    QVERIFY(settled(wallpaper));
+    QCOMPARE(wallpaper->shown().photo, id);
+    QVERIFY(wallpaper->tile(QStringLiteral("photo"))->isMarked());
+    QVERIFY(!wallpaper->tile(QStringLiteral("photo"))->look().picture.isNull());
+    QVERIFY(again->isVisible());
+    QVERIFY(!sliderOf(wallpaper, "wallpaperBlur")->isVisible());
+    // Leaving drops its picture, and the work that would have read it again.
+    barButton(wallpaper, "wallpaperBack")->click();
+    QTest::qWait(400);
+    QVERIFY(!wallpaper->photoBusy());
+    QCOMPARE(wallpaper->heldPictures(), 0);
+    settings->setChatWallpaper(Wallpaper::Entry());
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * Dim is one slider for the side in force: by day it moves the light side, by night the dark one, and Apply writes
+ * both, the file and its id kept. Choose another photo starts the new one at the dim of the one it replaces, blur 0,
+ * with a new id; once it is applied the file it replaced goes.
+ */
+void TestAirSettingsPage::dimMovesOneSideAndAnotherPhotoKeepsIt()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    const QString folder = photos.filePath(QStringLiteral("wallpapers/") + aminaKey);
+    settings->openWallpaperPhotos(folder, QStringLiteral("test.tox"));
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    QString given = savePicture(QDir(photos.path()), QStringLiteral("first.png"),
+                                gradientPicture(QSize(1200, 900), QColor(0xc4, 0x8a, 0x5a),
+                                                QColor(0x8f, 0xb3, 0xd9)));
+    wallpaper->pickPhoto = [&given](QWidget*) { return given; };
+    wallpaper->tile(QStringLiteral("photo"))->click();
+    QVERIFY(settled(wallpaper));
+    barButton(wallpaper, "wallpaperApply")->click();
+    QVERIFY(settled(wallpaper));
+    const QString first = wallpaper->shown().photo;
+    QTRY_COMPARE(photoNames(folder), QStringList{Photo::fileName(first)});
+
+    sliderOf(wallpaper, "wallpaperDim")->setValue(4);
+    QCOMPARE(wallpaper->shown().dimLight, 0.2);
+    QCOMPARE(wallpaper->shown().dimDark, Spec::defaultDimDark);
+    QCOMPARE(valueOf(wallpaper, "wallpaperDim"), QStringLiteral("20%"));
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    QCoreApplication::processEvents();
+    QCOMPARE(valueOf(wallpaper, "wallpaperDim"), QStringLiteral("35%"));
+    sliderOf(wallpaper, "wallpaperDim")->setValue(10);
+    QCOMPARE(wallpaper->shown().dimDark, 0.5);
+    QCOMPARE(wallpaper->shown().dimLight, 0.2);
+    barButton(wallpaper, "wallpaperApply")->click();
+    QTRY_VERIFY(!wallpaper->hasChanges());
+    const QJsonObject dim = storedBackground(*settings).value(QStringLiteral("dim")).toObject();
+    QCOMPARE(dim.value(QStringLiteral("light")).toDouble(), 0.2);
+    QCOMPARE(dim.value(QStringLiteral("dark")).toDouble(), 0.5);
+    QCOMPARE(storedBackground(*settings).value(QStringLiteral("photo")).toString(), first);
+    QTRY_COMPARE(photoNames(folder), QStringList{Photo::fileName(first)});
+
+    // Choose another photo: a new id, the dim of the one it replaces, blur 0.
+    given = savePicture(QDir(photos.path()), QStringLiteral("second.png"),
+                        gradientPicture(QSize(900, 1200), QColor(0x8f, 0xb3, 0xd9), QColor(0xc4, 0x8a, 0x5a)));
+    barButton(wallpaper, "wallpaperChooseAnother")->click();
+    QVERIFY(settled(wallpaper));
+    const QString second = wallpaper->shown().photo;
+    QVERIFY(second != first);
+    QCOMPARE(wallpaper->shown().dimLight, 0.2);
+    QCOMPARE(wallpaper->shown().dimDark, 0.5);
+    QCOMPARE(wallpaper->shown().blur, 0);
+    QCOMPARE(photoNames(folder), QStringList{Photo::fileName(first)});
+    barButton(wallpaper, "wallpaperApply")->click();
+    QVERIFY(settled(wallpaper));
+    QTRY_COMPARE(photoNames(folder), QStringList{Photo::fileName(second)});
+    // Another kind applied over it: its file goes too.
+    wallpaper->tile(QStringLiteral("dots"))->click();
+    barButton(wallpaper, "wallpaperApply")->click();
+    QTRY_VERIFY(photoNames(folder).isEmpty());
+    QCOMPARE(wallpaper->tile(QStringLiteral("photo"))->look().entry.kind, Wallpaper::Kind::None);
+    settings->setChatWallpaper(Wallpaper::Entry());
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * The fit moves a photo's dim on each side by itself, with its samples: a light photo seen in the dark theme moves the
+ * light side's, and the line names that side; Set back keeps the person's value and its warning.
+ */
+void TestAirSettingsPage::theFitMovesTheDimOfTheSideThatBlends()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    settings->openWallpaperPhotos(photos.filePath(QStringLiteral("wallpapers/") + aminaKey),
+                                  QStringLiteral("test.tox"));
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    const QString given = savePicture(QDir(photos.path()), QStringLiteral("pale.png"), palePicture());
+    wallpaper->pickPhoto = [&given](QWidget*) { return given; };
+    wallpaper->tile(QStringLiteral("photo"))->click();
+    QVERIFY(settled(wallpaper));
+    QCOMPARE(wallpaper->chosen().dimLight, 0.0);
+    QVERIFY(wallpaper->shown().dimLight > 0.0);
+    QCOMPARE(wallpaper->shown().dimDark, Spec::defaultDimDark);
+    const QStringList lines = wallpaper->noticeLines();
+    QVERIFY(!lines.isEmpty());
+    QCOMPARE(lines.first(), QStringLiteral("Dim moved to %1% so messages stand out in the light theme")
+                                .arg(qRound(wallpaper->shown().dimLight * 100)));
+    // Dim shows the side in force, the dark one, untouched.
+    QCOMPARE(valueOf(wallpaper, "wallpaperDim"), QStringLiteral("35%"));
+    QAbstractButton* const setBack = wallpaper->findChild<QAbstractButton*>(QStringLiteral("wallpaperSetBack"));
+    QVERIFY(setBack);
+    setBack->click();
+    QCoreApplication::processEvents();
+    QCOMPARE(wallpaper->shown().dimLight, 0.0);
+    QCOMPARE(wallpaper->noticeLines(),
+             QStringList{QStringLiteral("Messages blend into the background in the light theme")});
+    // Set back at the end of its line, Cancel at the start of the bar and Apply at its end, in both directions.
+    wallpaper->tile(QStringLiteral("photo"))->click();
+    QWidget* const line = wallpaper->findChild<QWidget*>(QStringLiteral("wallpaperNotice0"));
+    QVERIFY(line);
+    QAbstractButton* const again = line->findChild<QAbstractButton*>(QStringLiteral("wallpaperSetBack"));
+    QVERIFY(again);
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        page->setLayoutDirection(direction);
+        QCoreApplication::processEvents();
+        const bool rtl = direction == Qt::RightToLeft;
+        const QLabel* const words = line->findChild<QLabel*>();
+        QVERIFY(words);
+        QCOMPARE(again->geometry().center().x() > words->geometry().center().x(), !rtl);
+        QCOMPARE(barButton(wallpaper, "wallpaperApply")->geometry().center().x()
+                     > barButton(wallpaper, "wallpaperCancel")->geometry().center().x(),
+                 !rtl);
+    }
+    page->setLayoutDirection(Qt::LeftToRight);
+    barButton(wallpaper, "wallpaperCancel")->click();
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * A photo entry whose file is not on this device: the row says None, the page opens with None marked and the tile
+ * empty, and the entry stays as written until another is applied.
+ */
+void TestAirSettingsPage::aPhotoWhoseFileIsGoneOpensOnNone()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    settings->openWallpaperPhotos(photos.filePath(QStringLiteral("wallpapers/") + aminaKey),
+                                  QStringLiteral("test.tox"));
+    settings->setChatWallpaper(Wallpaper::read(QJsonDocument::fromJson(
+        R"({"kind":"photo","photo":"00000000000000aa","dim":{"light":0.1,"dark":0.4},"blur":3})").object()));
+    page->refresh();
+    QCOMPARE(pane(QStringLiteral("appearance"))
+                 ->findChild<QAbstractButton*>(QStringLiteral("settingsChatWallpaper"))
+                 ->accessibleDescription(),
+             QStringLiteral("None"));
+    AirWallpaperPage* const wallpaper = openWallpaper();
+    QVERIFY(wallpaper);
+    QVERIFY(wallpaper->tile(QStringLiteral("none"))->isMarked());
+    QCOMPARE(wallpaper->tile(QStringLiteral("photo"))->look().entry.kind, Wallpaper::Kind::None);
+    QVERIFY(!wallpaper->hasChanges());
+    QCOMPARE(storedBackground(*settings).value(QStringLiteral("photo")).toString(),
+             QStringLiteral("00000000000000aa"));
+    // The chat's dossier says it the same way.
+    settings->setChatWallpaperOf(aminaKey, settings->getChatWallpaper());
+    QCOMPARE(AirWallpaperPage::chatValueOf(settings->getDrawnChatWallpaperOf(aminaKey)), QStringLiteral("None"));
+    settings->resetChatWallpaperOf(aminaKey);
+    settings->setChatWallpaper(Wallpaper::Entry());
+}
+
+/**
+ * Your photo drawn offscreen into the folder KHANDAQ_THEME_SHOTS names, English and Arabic, light and dark: the page
+ * of every chat and a chat's page with the empty tile, then with a photo chosen at blur 0 and at blur 12 with the bar,
+ * Dim, Choose another photo; the fit's line on a light photo in the dark theme with Set back; the page once Apply
+ * wrote it; "This picture could not be opened"; and Appearance whose photo's file is gone, its row None.
+ */
+void TestAirSettingsPage::photoShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings->setUseEmoticons(false);
+    AirStyle::installFonts();
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    settings->openWallpaperPhotos(photos.filePath(QStringLiteral("wallpapers/") + aminaKey),
+                                  QStringLiteral("test.tox"));
+    const QString dusk = savePicture(QDir(photos.path()), QStringLiteral("dusk.png"), duskPicture());
+    const QString pale = savePicture(QDir(photos.path()), QStringLiteral("pale.png"), palePicture());
+    const QString broken = saveFile(QDir(photos.path()), QStringLiteral("broken.jpg"), QByteArrayLiteral("no"));
+    page->resize(1100, 1500);
+    const QDir into(folder);
+    const auto save = [&into](QWidget* widget, const QString& name) {
+        QCoreApplication::processEvents();
+        return widget->grab().save(into.filePath(name));
+    };
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        const Qt::LayoutDirection direction =
+            QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft : Qt::LeftToRight;
+        page->setLayoutDirection(direction);
+        for (const bool dark : {false, true}) {
+            const QString name = QStringLiteral("%1-%2").arg(QLatin1String(language),
+                                                             dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+            page->showSection(AirSettingsPage::Section::Appearance);
+            settle(pane(QStringLiteral("appearance")));
+            AirWallpaperPage* const wallpaper = openWallpaper();
+            QVERIFY(wallpaper);
+            QString given = dusk;
+            wallpaper->pickPhoto = [&given](QWidget*) { return given; };
+            QVERIFY(save(page.get(), QStringLiteral("photo-empty-%1.png").arg(name)));
+            wallpaper->tile(QStringLiteral("photo"))->click();
+            QVERIFY(settled(wallpaper));
+            QVERIFY(save(page.get(), QStringLiteral("photo-blur0-%1.png").arg(name)));
+            sliderOf(wallpaper, "wallpaperBlur")->setValue(12);
+            QVERIFY(settled(wallpaper));
+            sliderOf(wallpaper, "wallpaperDim")->setValue(dark ? 9 : 2);
+            QVERIFY(save(page.get(), QStringLiteral("photo-blur12-%1.png").arg(name)));
+            barButton(wallpaper, "wallpaperApply")->click();
+            QVERIFY(settled(wallpaper));
+            QTRY_VERIFY(!wallpaper->hasChanges());
+            QVERIFY(save(page.get(), QStringLiteral("photo-applied-%1.png").arg(name)));
+            if (dark) {
+                // A light photo seen in the dark theme: the light side's dim moved, the line says so, Set back.
+                given = pale;
+                barButton(wallpaper, "wallpaperChooseAnother")->click();
+                QVERIFY(settled(wallpaper));
+                QVERIFY(save(page.get(), QStringLiteral("photo-fit-%1.png").arg(name)));
+                barButton(wallpaper, "wallpaperCancel")->click();
+            } else {
+                given = broken;
+                barButton(wallpaper, "wallpaperChooseAnother")->click();
+                QVERIFY(settled(wallpaper));
+                QVERIFY(save(page.get(), QStringLiteral("photo-unreadable-%1.png").arg(name)));
+            }
+            barButton(wallpaper, "wallpaperBack")->click();
+            settle(pane(QStringLiteral("appearance")));
+            // A chat's page: the empty tile after Solid colour, then a photo of its own.
+            settings->setChatWallpaper(Wallpaper::Entry());
+            std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+            chat->setLayoutDirection(direction);
+            given = dusk;
+            chat->pickPhoto = [&given](QWidget*) { return given; };
+            QVERIFY(save(chat.get(), QStringLiteral("chat-photo-empty-%1.png").arg(name)));
+            chat->tile(QStringLiteral("photo"))->click();
+            QVERIFY(settled(chat.get()));
+            auto* const scroller = chat->findChild<QScrollArea*>(QStringLiteral("wallpaperScroller"));
+            scroller->ensureWidgetVisible(barButton(chat.get(), "wallpaperChooseAnother"));
+            QVERIFY(save(chat.get(), QStringLiteral("chat-photo-%1.png").arg(name)));
+        }
+    }
+    // Appearance with a photo whose file is gone: the row says None.
+    Translator::translate(QStringLiteral("en"));
+    page->setLayoutDirection(Qt::LeftToRight);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setChatWallpaper(Wallpaper::read(QJsonDocument::fromJson(
+        R"({"kind":"photo","photo":"00000000000000aa","dim":0.2})").object()));
+    page->showSection(AirSettingsPage::Section::Appearance);
+    settle(pane(QStringLiteral("appearance")));
+    page->refresh();
+    QVERIFY(save(page.get(), QStringLiteral("photo-gone-appearance-en-light.png")));
+    settings->setChatWallpaper(Wallpaper::Entry());
     settings->setThemeMode(Settings::ThemeMode::System);
 }
 

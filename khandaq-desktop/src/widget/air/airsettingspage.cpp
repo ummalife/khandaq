@@ -1401,18 +1401,18 @@ void AirSettingsPage::buildThemes(Page& page)
     // KHANDAQ (task 16, stage 3): Chat wallpaper under Your colours, its value the wallpaper of
     // every chat (design/DESIGN.md, "Chat backgrounds"); a page of its own.
     auto* const wallpaper =
-        new ForwardRow([this] { return AirWallpaperPage::nameOf(settings.getChatWallpaper()); },
+        new ForwardRow([this] { return AirWallpaperPage::nameOf(settings.getDrawnChatWallpaper()); },
                        themes->parentWidget());
     wallpaper->setObjectName(QStringLiteral("settingsChatWallpaper"));
     themes->addWidget(wallpaper);
     wordings.push_back([this, wallpaper] {
         wallpaper->setText(AirStrings::text(Text::SettingsChatWallpaper));
         wallpaper->setAccessibleName(wallpaper->text());
-        wallpaper->setAccessibleDescription(AirWallpaperPage::nameOf(settings.getChatWallpaper()));
+        wallpaper->setAccessibleDescription(AirWallpaperPage::nameOf(settings.getDrawnChatWallpaper()));
         wallpaper->updateGeometry();
     });
     readers.push_back([this, wallpaper] {
-        wallpaper->setAccessibleDescription(AirWallpaperPage::nameOf(settings.getChatWallpaper()));
+        wallpaper->setAccessibleDescription(AirWallpaperPage::nameOf(settings.getDrawnChatWallpaper()));
         wallpaper->updateGeometry();
         wallpaper->update();
     });

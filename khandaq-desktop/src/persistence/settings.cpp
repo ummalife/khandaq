@@ -21,6 +21,7 @@
 #include "settings.h"
 #include "src/core/core.h"
 #include "src/core/corefile.h"
+#include "src/model/air/airphoto.h"
 #include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
@@ -52,10 +53,12 @@
 #include <QFile>
 #include <QFont>
 #include <QFontInfo>
+#include <QJsonObject>
 #include <QList>
 #include <QLocale>
 #include <QMutexLocker>
 #include <QNetworkProxy>
+#include <QSet>
 #include <QStandardPaths>
 #include <QStyleFactory>
 #include <QThread>
@@ -829,6 +832,8 @@ void Settings::unloadPersonal(const Profile& profile)
         }
         loadedProfile = nullptr;
     }
+    // KHANDAQ (task 16, stage 3, part 3): no folder of photos until the next profile opens.
+    wallpaperPhotos.close();
     leaveProfileAppearance();
 }
 
@@ -1983,6 +1988,7 @@ void Settings::setChatWallpaper(const Air::Wallpaper::Entry& wallpaper)
         appearance.setBackground(wallpaper);
     }
     announceAppearance(before);
+    wallpapersWritten();
 }
 
 Air::Wallpaper::Resolved Settings::getChatWallpaperOf(const QString& chatKey) const
@@ -2002,6 +2008,7 @@ void Settings::setChatWallpaperOf(const QString& chatKey, const Air::Wallpaper::
         appearance.setChatBackground(chatKey, wallpaper);
     }
     announceAppearance(before);
+    wallpapersWritten();
 }
 
 void Settings::resetChatWallpaperOf(const QString& chatKey)
@@ -2017,6 +2024,7 @@ void Settings::resetChatWallpaperOf(const QString& chatKey)
         }
     }
     announceAppearance(before);
+    wallpapersWritten();
 }
 
 QByteArray Settings::getAppearanceDocument() const
@@ -2036,6 +2044,105 @@ void Settings::restoreDefaultAppearance()
         compactLayout = true;
     }
     announceAppearance(before);
+    // Every photo goes with the backgrounds.
+    wallpapersWritten();
+}
+
+void Settings::openWallpaperPhotos(const QString& folder, const QString& toxFile)
+{
+    wallpaperPhotos.open(folder, toxFile);
+    // At each opening of the profile: a file no entry names, a partial write included, goes.
+    sweepWallpaperPhotos();
+}
+
+void Settings::renameWallpaperPhotos(const QString& toxFile)
+{
+    wallpaperPhotos.rename(toxFile);
+}
+
+QString Settings::getWallpaperPhotoFolder() const
+{
+    return wallpaperPhotos.folder();
+}
+
+QString Settings::getWallpaperPhotoPath(const QString& id) const
+{
+    return wallpaperPhotos.pathOf(id);
+}
+
+bool Settings::hasWallpaperPhoto(const QString& id) const
+{
+    return wallpaperPhotos.has(id);
+}
+
+Air::Wallpaper::Entry Settings::getDrawnChatWallpaper() const
+{
+    QJsonObject document;
+    {
+        QMutexLocker locker(&bigLock);
+        document = appearance.json();
+    }
+    // Not under bigLock: the folder is never taken after it.
+    const Air::Wallpaper::Entry stored = Air::Wallpaper::read(document.value(QStringLiteral("background")));
+    QSet<QString> present;
+    if (stored.kind == Air::Wallpaper::Kind::Photo && wallpaperPhotos.has(stored.photo)) {
+        present.insert(stored.photo);
+    }
+    return Air::Photo::drawn(document, QString(), present).entry;
+}
+
+Air::Wallpaper::Resolved Settings::getDrawnChatWallpaperOf(const QString& chatKey) const
+{
+    QJsonObject document;
+    {
+        QMutexLocker locker(&bigLock);
+        document = appearance.json();
+    }
+    const Air::Wallpaper::Resolved stored = Air::Wallpaper::resolve(document, chatKey);
+    QSet<QString> present;
+    if (stored.entry.kind == Air::Wallpaper::Kind::Photo && wallpaperPhotos.has(stored.entry.photo)) {
+        present.insert(stored.entry.photo);
+    }
+    return Air::Photo::drawn(document, chatKey, present);
+}
+
+bool Settings::setChatWallpaperPhoto(const QString& chatKey, const Air::Wallpaper::Entry& wallpaper,
+                                     const QByteArray& jpeg)
+{
+    if (wallpaper.kind != Air::Wallpaper::Kind::Photo) {
+        return false;
+    }
+    const AppearanceInForce before = appearanceInForce();
+    // The file, then the document, while the folder is held: no sweep comes between them.
+    const bool stored = wallpaperPhotos.store(wallpaper.photo, jpeg, [this, &chatKey, &wallpaper] {
+        QMutexLocker locker(&bigLock);
+        if (chatKey.isEmpty()) {
+            appearance.setBackground(wallpaper);
+        } else {
+            appearance.setChatBackground(chatKey, wallpaper);
+        }
+    });
+    if (!stored) {
+        return false;
+    }
+    announceAppearance(before);
+    wallpapersWritten();
+    return true;
+}
+
+void Settings::wallpapersWritten()
+{
+    savePersonal();
+    // Queued after the save (savePersonal runs on this object's thread, in order), even when called on that thread.
+    QMetaObject::invokeMethod(this, [this] { sweepWallpaperPhotos(); }, Qt::QueuedConnection);
+}
+
+void Settings::sweepWallpaperPhotos()
+{
+    wallpaperPhotos.sweep([this] {
+        QMutexLocker locker(&bigLock);
+        return appearance.json();
+    });
 }
 
 /**

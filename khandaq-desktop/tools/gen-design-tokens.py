@@ -375,6 +375,35 @@ def derive_lines(tokens, names):
     return lines
 
 
+def photo_lines(photo):
+    """Your photo (task 16, stage 3, part 3, design/DESIGN.md "Your photo"): the kept size, the JPEG ladder, the
+    samples, the blur and the markers a written file may carry, from tokens.json "backgrounds.photo"."""
+    whole = {"longest-side": "photoLongestSide", "quality": "photoQuality", "least-quality": "photoLeastQuality",
+             "quality-step": "photoQualityStep", "most-bytes": "photoMostBytes", "least-side": "photoLeastSide",
+             "most-source-pixels": "photoMostSourcePixels", "sample-side": "photoSampleSide"}
+    lines = ["// Your photo (part 3): its kept size, the JPEG ladder, its samples, its blur, the markers of its file."]
+    for key, name in whole.items():
+        value = photo[key]
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise TokenError(f"backgrounds.photo.{key} {value!r} is not a whole number above 0")
+        lines.append(f"constexpr int {name} = {value};")
+    low, high = photo["samples"]
+    lines += [
+        f"constexpr double photoShrink = {number(photo['shrink'])};",
+        f"constexpr double photoDarkestShare = {number(low)};",
+        f"constexpr double photoLightestShare = {number(high)};",
+        f"constexpr double photoBlurPerMille = {number(photo['blur-per-mille'])};",
+    ]
+    markers = photo["markers"]
+    if not markers or not all(isinstance(m, str) and re.fullmatch(r"[A-Z0-9]+", m) for m in markers):
+        raise TokenError(f"backgrounds.photo.markers {markers!r} are not marker names")
+    lines += [f"constexpr int photoMarkerCount = {len(markers)};",
+              "constexpr const char* photoMarkers[photoMarkerCount] = {"]
+    lines += [f'    "{m}",' for m in markers]
+    lines.append("};")
+    return lines
+
+
 def backgrounds_lines(tokens, languages):
     """The chat wallpapers (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): the constants of tokens.json
     "backgrounds" (the tile unit and stroke, the pattern ink, the defaults, ranges and fit steps), the names of the
@@ -428,6 +457,7 @@ def backgrounds_lines(tokens, languages):
     ]
     for name in ("intensity", "scale", "brightness", "dim", "blur"):
         lines.append(f"constexpr double {name}SliderStep = {number(steps[name])};")
+    lines += photo_lines(spec["photo"])
     lines += [
         "",
         "enum class Pattern : int",

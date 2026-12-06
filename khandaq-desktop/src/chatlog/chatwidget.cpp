@@ -47,6 +47,8 @@
 #include "src/widget/translator.h"
 #include "src/widget/style.h"
 #include "src/persistence/settings.h"
+#include "src/model/air/airfilesteps.h"
+#include "src/model/air/airphoto.h"
 #include "src/chatlog/chatlinestorage.h"
 #include <iostream>
 
@@ -57,6 +59,7 @@
 #include <QContextMenuEvent>
 #include <QDebug>
 #include <QExposeEvent>
+#include <QFutureWatcher>
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
@@ -65,6 +68,7 @@
 #include <QTimer>
 #include <QVariantAnimation>
 #include <QWindow>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
 #include <cassert>
@@ -2567,6 +2571,9 @@ void ChatWidget::hideEvent(QHideEvent* event)
     }
     // KHANDAQ (power, 01.12.2026): the release of a button held as the chat went may never come.
     setSelectionScroll(AutoScrollDirection::NoDirection);
+    // KHANDAQ (task 16, stage 3, part 3): a closed conversation keeps nothing of its photo (design/DESIGN.md,
+    // "Performance"); it is cut again when it shows.
+    dropWallpaperCut();
     watchWindow(nullptr);
     noteAbsence();
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" stays while the conversation is open:
@@ -2620,15 +2627,108 @@ void ChatWidget::followWallpaper()
     // Once per choice and palette, never per draw (design/DESIGN.md, "Performance"). The log draws
     // the entry as it is written: the fit is the screen's (design/DESIGN.md, "Chat backgrounds").
     // KHANDAQ (task 16, stage 3, part 2): the chat's own entry, else the wallpaper of every chat.
-    const AirWallpaper::Look look =
-        AirWallpaper::lookOf(settings.getChatWallpaperOf(wallpaperChat).entry,
-                             AirWallpaper::paletteInForce(), AirStyle::instance().isDark());
+    // KHANDAQ (task 16, stage 3, part 3): a photo whose file is not in the folder draws as none (drawn_background).
+    const Air::Wallpaper::Entry entry = settings.getDrawnChatWallpaperOf(wallpaperChat).entry;
+    AirWallpaper::Look look =
+        AirWallpaper::lookOf(entry, AirWallpaper::paletteInForce(), AirStyle::instance().isDark());
+    const QString file = entry.kind == Air::Wallpaper::Kind::Photo
+                             ? settings.getWallpaperPhotoPath(entry.photo)
+                             : QString();
+    if (file != wallpaperFile) {
+        // Another photo, or none: the cut of the one before goes at once.
+        dropWallpaperCut();
+        wallpaperFile = file;
+    }
+    look.picture = wallpaperPicture;
     wallpaperLook = look;
     setBackgroundBrush(QColor::fromRgb(look.ground));
     viewport()->update();
     if (QWidget* const plate = wallpaperPlate.data()) {
         plate->update();
     }
+}
+
+QImage ChatWidget::wallpaperCut() const
+{
+    return wallpaperPicture;
+}
+
+void ChatWidget::wantWallpaperCut()
+{
+    if (wallpaperFile.isEmpty() || !isVisible()) {
+        return;
+    }
+    const qreal ratio = devicePixelRatioF();
+    const QSize area = wallpaperArea().size();
+    const QSize wanted(qRound(area.width() * ratio), qRound(area.height() * ratio));
+    if (wanted.isEmpty() || wanted == wallpaperPicture.size()) {
+        return;
+    }
+    if (wallpaperPicture.isNull()) {
+        // None yet: at once, so the photo shows as the conversation opens.
+        cutWallpaper();
+        return;
+    }
+    // A new size: the cut before is drawn aspect-filled meanwhile, and cut again once the size settles.
+    if (!wallpaperCutTimer) {
+        wallpaperCutTimer = new QTimer(this);
+        wallpaperCutTimer->setSingleShot(true);
+        wallpaperCutTimer->setInterval(120);
+        connect(wallpaperCutTimer, &QTimer::timeout, this, &ChatWidget::cutWallpaper);
+    }
+    if (!wallpaperCutTimer->isActive()) {
+        wallpaperCutTimer->start();
+    }
+}
+
+void ChatWidget::cutWallpaper()
+{
+    if (wallpaperFile.isEmpty() || !isVisible() || wallpaperCutting) {
+        return;
+    }
+    const qreal ratio = devicePixelRatioF();
+    const QSize area = wallpaperArea().size();
+    const QSize wanted(qRound(area.width() * ratio), qRound(area.height() * ratio));
+    if (wanted.isEmpty() || wanted == wallpaperPicture.size()) {
+        return;
+    }
+    // Off the main thread, from the stored file at that size and no other: one picture of the view.
+    wallpaperCutting = true;
+    const quint64 round = ++wallpaperCutRound;
+    const QString file = wallpaperFile;
+    auto* const watcher = new QFutureWatcher<QImage>(this);
+    connect(watcher, &QFutureWatcher<QImage>::finished, this, [this, watcher, round, file] {
+        watcher->deleteLater();
+        wallpaperCutting = false;
+        if (round != wallpaperCutRound || file != wallpaperFile || !isVisible()) {
+            return;
+        }
+        const QImage cut = watcher->result();
+        if (cut.isNull()) {
+            qWarning() << "Wallpaper photo: the stored picture could not be decoded";
+            return;
+        }
+        wallpaperPicture = cut;
+        wallpaperLook.picture = wallpaperPicture;
+        viewport()->update();
+        if (QWidget* const plate = wallpaperPlate.data()) {
+            plate->update();
+        }
+        // The area moved on while it was cut: once more.
+        wantWallpaperCut();
+    });
+    watcher->setFuture(
+        QtConcurrent::run(&Air::fileReads(), [file, wanted] { return Air::Photo::cut(file, wanted); }));
+}
+
+void ChatWidget::dropWallpaperCut()
+{
+    ++wallpaperCutRound;
+    if (wallpaperCutTimer) {
+        wallpaperCutTimer->stop();
+    }
+    wallpaperPicture = QImage();
+    wallpaperLook.picture = QImage();
 }
 
 QRect ChatWidget::wallpaperArea() const
@@ -2649,6 +2749,8 @@ void ChatWidget::paintWallpaper(QPainter& painter, const QWidget* widget, const 
 
 void ChatWidget::drawBackground(QPainter* painter, const QRectF& rect)
 {
+    // KHANDAQ (task 16, stage 3, part 3): a photo is cut from its file to the size of the area it fills.
+    wantWallpaperCut();
     if (wallpaperLook.plain()) {
         QGraphicsView::drawBackground(painter, rect);
         return;

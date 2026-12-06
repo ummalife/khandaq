@@ -26,6 +26,7 @@
 #include "src/core/toxfile.h"
 #include "src/persistence/appearancedocument.h"
 #include "src/persistence/paths.h"
+#include "src/persistence/wallpaperphotos.h"
 #include "src/persistence/ifriendsettings.h"
 #include "src/persistence/igroupsettings.h"
 #include "src/persistence/inotificationsettings.h"
@@ -652,6 +653,34 @@ public:
      * size stays: it is the computer's.
      */
     void restoreDefaultAppearance();
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): Your photo (design/DESIGN.md, "Your photo"). The profile opens with the
+     * folder of its photos (WallpaperPhotos::folderOf) and the name of its .tox file, which the folder's owner file
+     * names; the sweep runs then, as it runs after every write of a wallpaper.
+     */
+    void openWallpaperPhotos(const QString& folder, const QString& toxFile);
+    /** The profile open was renamed: the owner file of its folder names its new .tox file. */
+    void renameWallpaperPhotos(const QString& toxFile);
+    /** The folder of the profile's photos; empty before a profile opens. */
+    QString getWallpaperPhotoFolder() const;
+    /** The file of a photo's id in that folder; empty when there is no folder or the id is not one. */
+    QString getWallpaperPhotoPath(const QString& id) const;
+    /** Whether the file of a photo's id is in the folder. */
+    bool hasWallpaperPhoto(const QString& id) const;
+    /**
+     * What the wallpaper of every chat draws (derive.drawn_background): getChatWallpaper, with a photo whose file is
+     * not in the folder drawn as none; the entry stays as written.
+     */
+    Air::Wallpaper::Entry getDrawnChatWallpaper() const;
+    /** What a conversation draws (derive.drawn_background): getChatWallpaperOf, a photo without its file as none. */
+    Air::Wallpaper::Resolved getDrawnChatWallpaperOf(const QString& chatKey) const;
+    /**
+     * Apply of a new photo: its file written (<id>.jpg.part, then renamed), then the wallpaper written for every
+     * chat (chatKey empty) or for one, while the folder is held, then the save and the sweep. False, with nothing
+     * written, when the file could not be.
+     */
+    bool setChatWallpaperPhoto(const QString& chatKey, const Air::Wallpaper::Entry& wallpaper,
+                               const QByteArray& jpeg);
 
     const QString& getTimestampFormat() const;
     void setTimestampFormat(const QString& format);
@@ -835,6 +864,14 @@ private slots:
     void savePersonal(QString profileName, const ToxEncrypt* passkey);
     void loadPersonal(QString profileName, const ToxEncrypt* passkey, bool newProfile);
     void leaveProfileAppearance();
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): after every write of a wallpaper (Apply, Reset for this chat, a chat that
+     * goes, Restore default appearance): the profile is saved, then the sweep runs on the thread of the settings after
+     * that save, so a file goes only once the document that no longer names it is written.
+     */
+    void wallpapersWritten();
+    /** The sweep of the folder of the profile's photos, against the document as it is now. */
+    void sweepWallpaperPhotos();
 
 private:
     bool loaded;
@@ -995,6 +1032,9 @@ private:
     // the message font khandaq.ini held for every profile before, written back as they were read
     // for the profiles that take them when they first open.
     AppearanceDocument appearance;
+    // KHANDAQ (task 16, stage 3, part 3): the folder of the open profile's photos. It is held before bigLock, never
+    // after: the sweep and a photo's write take it, then the document.
+    WallpaperPhotos wallpaperPhotos;
     QVariant legacyThemeMode;
     QVariant legacyChatMessageFont;
     int interfaceScale = 100;

@@ -414,6 +414,11 @@ QJsonValue AppearanceDocument::chatBackgrounds() const
     return object.value(chatsKey);
 }
 
+QJsonObject AppearanceDocument::json() const
+{
+    return object;
+}
+
 AppearanceDocument AppearanceDocument::restored() const
 {
     AppearanceDocument fresh;

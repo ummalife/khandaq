@@ -675,7 +675,7 @@ AirDossierInfo ChatForm::dossierInfo() const
     info.link = Air::linkState(reach);
     info.network = airSource ? airSource->networkState() : Air::NetworkState::Direct;
     info.muted = airLocal && airLocal->isMuted(friendPk);
-    info.wallpaper = AirWallpaperPage::chatValueOf(settings.getChatWallpaperOf(wallpaperKey()));
+    info.wallpaper = AirWallpaperPage::chatValueOf(settings.getDrawnChatWallpaperOf(wallpaperKey()));
     info.waiting = queueLog ? static_cast<int>(queueLog->queuedMessages().size()) : 0;
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
     if (verified.isValid()) {

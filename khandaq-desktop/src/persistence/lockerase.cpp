@@ -22,6 +22,7 @@
 #include "credentialstore.h"
 #include "locksession.h"
 #include "paths.h"
+#include "wallpaperphotos.h"
 
 #include <QDir>
 #include <QFile>
@@ -169,6 +170,7 @@ Folders foldersOf(Paths& paths)
     folders.settings = paths.getSettingsDirPath();
     folders.appData = paths.getAppDataDirPath();
     folders.appCache = paths.getAppCacheDirPath();
+    folders.wallpapers = WallpaperPhotos::root();
     folders.portable = paths.isPortable();
     folders.forgetCredential = [](const QString& name) {
         if (CredentialStore::isSupported()) {
@@ -233,6 +235,11 @@ QStringList finish(const Folders& folders)
         } else {
             eraseByName(folder, names, left);
         }
+    }
+    // KHANDAQ (task 16, stage 3, part 3): every profile's photos, wherever the local application data is; a photo
+    // that outlived the erase would break its promise.
+    if (ownFolder(folders.wallpapers)) {
+        removeInto(folders.wallpapers, left);
     }
     if (folders.portable) {
         stayPortable(folders.settings);

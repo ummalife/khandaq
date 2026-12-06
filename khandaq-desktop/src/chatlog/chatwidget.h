@@ -446,6 +446,12 @@ public:
     void setWallpaperChat(const QString& chatKey);
     /** What the log stands on: the chat's own wallpaper, else that of every chat, over the palette in force. */
     const AirWallpaper::Look& wallpaper() const;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): the picture of a photo the log stands on, cut from its stored file to the
+     * size of the wallpaper's area in device pixels (aspect-filled and centred), the one bitmap a conversation keeps;
+     * none while it is hidden or stands on no photo.
+     */
+    QImage wallpaperCut() const;
 
 signals:
     void selectionChanged();
@@ -870,6 +876,14 @@ private:
     void followWallpaper();
     /** The area the wallpaper stands on, in global coordinates: the log, and over it the plate while it shows. */
     QRect wallpaperArea() const;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): a photo's picture is cut again from its file when the area changes size
+     * (now, when there is none yet; else once the size settles), off the main thread, one cut at a time.
+     */
+    void wantWallpaperCut();
+    void cutWallpaper();
+    /** The cut goes (the conversation hidden, another wallpaper): nothing of the photo is kept. */
+    void dropWallpaperCut();
 
     enum class SelectionMode
     {
@@ -888,6 +902,12 @@ private:
     AirWallpaper::Look wallpaperLook;
     QPointer<QWidget> wallpaperPlate;
     QString wallpaperChat;
+    /** KHANDAQ (task 16, stage 3, part 3): the stored file of the photo drawn, its cut, and the cut under way. */
+    QString wallpaperFile;
+    QImage wallpaperPicture;
+    QTimer* wallpaperCutTimer = nullptr;
+    bool wallpaperCutting = false;
+    quint64 wallpaperCutRound = 0;
     QAction* copyAction = nullptr;
     QAction* selectAllAction = nullptr;
     QGraphicsScene* scene = nullptr;

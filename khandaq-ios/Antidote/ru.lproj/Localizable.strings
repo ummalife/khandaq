@@ -1727,7 +1727,7 @@
 "air_export_needs_password_title" = "Сначала задайте пароль";
 "air_export_needs_password_message" = "Профиль без пароля открывается только ключом этого iPhone, и на другом устройстве его файл не откроется. Задайте пароль: файл откроется им.";
 "air_you_logout_message_device" = "Профиль останется на этом устройстве и откроется снова без пароля, только на этом iPhone.";
-"air_pin_set_note" = "PIN не восстановить. После десяти неверных попыток ввод закрывается на время, и каждый раз дольше.";
+"air_pin_set_note" = "PIN не восстановить. После пяти неверных попыток подряд ввод ждёт, и каждый раз дольше.";
 "air_pin_entered_format" = "Введено %1$ld из %2$ld";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1857,3 +1857,16 @@
 "air_forward_deleted" = "Удалённое сообщение не переслано";
 "air_forward_read_only" = "Только чтение";
 "air_forward_files_away" = "Файлы, которых ещё нет на этом устройстве, переслать нельзя";
+
+/* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
+"air_lock_enter_password" = "Введите пароль";
+"air_lock_wrong_password" = "Неверный пароль.";
+"air_lock_wait" = "Слишком много попыток. Повторите через %@.";
+"air_lock_no_answer" = "Хранилище ключей телефона не ответило. Попробуйте ещё раз.";
+"air_lock_cannot_use_pin" = "Этот PIN-код нельзя использовать. Выберите другой.";
+"air_lock_cannot_use_password" = "Этот пароль нельзя использовать. Выберите другой.";
+"air_lock_not_written" = "Ничего не записано. Попробуйте ещё раз.";
+"air_lock_change_pin" = "Сменить PIN-код";
+"air_lock_current_pin" = "Введите текущий PIN-код";
+"air_lock_new_pin" = "Новый PIN-код";
+"air_lock_changed" = "Блокировка изменена.";

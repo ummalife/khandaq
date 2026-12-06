@@ -726,13 +726,18 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   loses would leave the person nothing but erasing the app's data: some phones invalidate Keystore keys when the screen
   lock is removed or changed, and restores and bugs of the phone lose them too. So the vault, the move above, new
   vaults and Change the PIN are behind a switch of the build, off by default, as the sending of large group files is
-  (`LargeFileRules.GROUP_V2_SEND`): Android `AppLockHelper.LOCK_VAULT` since A3. With it off, the old PIN works as
-  before. A11 turns it on together with the recovery path, and I11 does the same on iOS; the device tests run with it
+  (`LargeFileRules.GROUP_V2_SEND`): Android `AppLockHelper.LOCK_VAULT` since A3, iOS `LockSession.lockVault` since I3.
+  With it off, the old PIN works as before. A11 turns it on together with the recovery path, and I11 does the same on iOS; the device tests run with it
   on. The waits of section 6 apply before the vault: the old PIN waits too, since lock/state can cost a wait at most,
   never the lock, and a 4-digit PIN without waits is tried through in an afternoon.
 - iOS with a PIN: the same at the first right PIN; the old PIN record is removed; the old attempt counters are
   carried into `lock/state`; intervals 30 s and 2 min map to immediately and 1 min; Face ID asks
-  once to be bound.
+  once to be bound. Since I3 the old counters go into `lock/state` at its first record whether the vault is on or off:
+  the attempts of the current batch of ten as n, and what was left of the old lockout as the wait. The lockout of the
+  builds before (a wall-clock deadline after each ten wrong PINs, and a log out) gives way to the waits of section 6.
+  The vault counts by its file being there, not by reading it: with the file protection Complete it cannot be read
+  while the phone is locked, and a start in the background must still find the lock. `lock/state` is readable from the
+  first unlock on, so that a record kept from the app is never taken for one that failed.
 - Desktop: no lock exists; nothing to move.
 - The main space's data stays where it is, with its key as today (level 1). Level 2 is a separate choice with its
   own warning (5.6).

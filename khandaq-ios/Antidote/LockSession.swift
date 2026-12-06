@@ -1,0 +1,342 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import Foundation
+
+/// The PIN record of the builds before the vault (ProfileSettings.unlockPinCode): only to be moved (14).
+protocol LockOldPin {
+    var has: Bool { get }
+    func verify(_ typed: String) -> Bool
+    func clear()
+}
+
+/// No PIN record: for taking a lock away where the caller handles the profile's settings itself.
+struct LockNoOldPin: LockOldPin {
+    var has: Bool {
+        return false
+    }
+
+    func verify(_ typed: String) -> Bool {
+        return false
+    }
+
+    func clear() {
+    }
+}
+
+/// The binding's key (5.1, 5.3): the Secure Enclave's on the phone, a software one in the tests.
+protocol LockSessionBinding {
+    var binder: LockVaultBinder { get }
+    /// The key made when there is none; false when the Secure Enclave or the Keychain cannot.
+    func ensureKey() -> Bool
+    func deleteKey()
+}
+
+/// The device's clocks (section 6): the boot, its monotonic seconds with sleep, the wall clock's seconds.
+protocol LockSessionClock {
+    var boot: String { get }
+    var monotonic: Int64 { get }
+    var wall: Int64 { get }
+}
+
+/**
+ KHANDAQ (task 18, I3; docs/DESIGN-spaces.md 5.4, 5.5, 6, 7.2, 13.3, 14): the lock of this phone as the PIN screen uses
+ it, as Android's LockSession: the vault in `Application Support/lock/vault.bin`, the wrong tries of lock/state, the
+ binding's key in the Secure Enclave, and the PIN of the builds before the vault until its first right entry moves it
+ into one.
+
+ Its work runs off the main thread: Argon2id takes a large part of a second. Every way in and out is given, so that the
+ tests run it on folders of their own with a software binding and a clock they set.
+
+ The vault is behind a switch of the build (`lockVault`), off until I11 brings the recovery key and Forgot PIN: before
+ them, a binding key the Keychain loses (a restore, a new phone, a bug) would leave the person nothing but deleting the
+ app's data. Without the vault the PIN record of the builds before is the lock: it is never moved, no vault is made or
+ read and no key is used, and its tries still wait as section 6 says, since lock/state can cost a wait at most, never
+ the lock (14).
+ */
+final class LockSession {
+    /// Whether this build uses the lock vault: new locks, the move of the old PIN, Change the PIN. A constant of the
+    /// build, not a setting; I11 turns it on.
+    static let lockVault = false
+    /// `lockVault`, which only the tests change, for their own process.
+    static var vaultOn = lockVault
+
+    /// What an attempt gave.
+    struct Result {
+        /// The space that opened, or nil; nil too for a right PIN of the builds before whose vault was not made.
+        let opened: LockVault.Slot?
+        /// The PIN was right.
+        let right: Bool
+        /// A wait refused the try before it was read: it counts for nothing.
+        let refusedByWait: Bool
+        /// The binding gave no answer, or the vault is one it cannot read: nothing was checked or counted.
+        let noAnswer: Bool
+        /// The wait now, in seconds; 0 when there is none.
+        let wait: Int64
+        /// Tries left before Erase everything, or -1 when nothing is to be said of it.
+        let remaining: Int
+        let erase: Bool
+    }
+
+    let vaultURL: URL
+    let state: LockStateStore
+    let primitives: LockVaultPrimitives
+    let binding: LockSessionBinding
+    let clock: LockSessionClock
+    let oldPin: LockOldPin
+    let vaultOn: Bool
+    /// The KDF's parameters of a vault made here (5.2): the vault's defaults, smaller in the tests.
+    let passes: UInt32
+    let memoryKiB: UInt32
+
+    init(vaultURL: URL, state: LockStateStore, primitives: LockVaultPrimitives, binding: LockSessionBinding,
+         clock: LockSessionClock, oldPin: LockOldPin, vaultOn: Bool, passes: UInt32 = LockVault.defaultPasses,
+         memoryKiB: UInt32 = LockVault.defaultMemoryKiB) {
+        self.vaultURL = vaultURL
+        self.state = state
+        self.primitives = primitives
+        self.binding = binding
+        self.clock = clock
+        self.oldPin = oldPin
+        self.vaultOn = vaultOn
+        self.passes = passes
+        self.memoryKiB = memoryKiB
+    }
+
+    /// The folder of the vault and lock/state: `Application Support/lock`.
+    static func lockFolder() -> URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent("lock", isDirectory: true)
+    }
+
+    /// The lock of this phone, with the PIN record of the profile that is open.
+    static func app(oldPin: LockOldPin) -> LockSession {
+        return LockSession(vaultURL: lockFolder().appendingPathComponent("vault.bin"),
+                           state: LockStateStore.app(eraseOn: false), primitives: SodiumLockPrimitives(),
+                           binding: EnclaveSessionBinding(), clock: DeviceLockClock(), oldPin: oldPin,
+                           vaultOn: vaultOn)
+    }
+
+    /// A vault this version reads, or nil; nil too without the vault.
+    func vault() -> Data? {
+        guard vaultOn, let bytes = try? Data(contentsOf: vaultURL), LockVault.readHeader(bytes) != nil else {
+            return nil
+        }
+        return bytes
+    }
+
+    /**
+     A lock to open: the vault, or the PIN of the builds before it. The vault counts by its file being there, not by
+     reading it: with the file protection Complete it cannot be read while the phone is locked, and a start in the
+     background (a push) must still find the lock. A vault this version cannot read is found out when the lock shows.
+     */
+    var hasLock: Bool {
+        return (vaultOn && FileManager.default.fileExists(atPath: vaultURL.path)) || oldPin.has
+    }
+
+    /// The input of the lock: the vault's, or 4 digits for the PIN of the builds before it (14); nil without a lock.
+    var format: UInt8? {
+        if let vault = vault(), let header = LockVault.readHeader(vault) {
+            return header.format
+        }
+        return oldPin.has ? LockVault.formatFour : nil
+    }
+
+    /// What is left of a wait, in seconds, the lock screen shown or left (section 6: the running clock written).
+    func waitLeft() -> Int64 {
+        var lock = state.load()
+        let left = lock.show(boot: clock.boot, mono: clock.monotonic, wall: clock.wall)
+        state.save(lock)
+        return left
+    }
+
+    /**
+     One try with what was typed: refused by a wait before it is read; else the vault (or the old PIN) asked, and the
+     answer counted on the running clock. A right old PIN makes the vault, format 4 and level 1, and removes the old
+     record (14). The work up to the answer is the same for every input of the format.
+     */
+    func attempt(_ typed: String) -> Result {
+        var lock = state.load()
+        let left = lock.show(boot: clock.boot, mono: clock.monotonic, wall: clock.wall)
+        if left > 0 {
+            state.save(lock)
+            return Result(opened: nil, right: false, refusedByWait: true, noAnswer: false, wait: left, remaining: -1,
+                          erase: false)
+        }
+        let vault = self.vault()
+        var opened: LockVault.Slot?
+        let right: Bool
+        if let vault = vault {
+            let opening = open(vault, typed: typed)
+            if opening.noAnswer {
+                state.save(lock)
+                return Result(opened: nil, right: false, refusedByWait: false, noAnswer: true, wait: 0, remaining: -1,
+                              erase: false)
+            }
+            opened = opening.slot
+            right = opened != nil
+        } else {
+            right = oldPin.has && oldPin.verify(typed)
+        }
+        let counted = lock.attempt(boot: clock.boot, mono: clock.monotonic, wall: clock.wall, right: right)
+        state.save(lock)
+        if right && vault == nil && vaultOn {
+            // The first right PIN after the update: the vault of 14, then the old record goes. When the vault cannot
+            // be made now, the PIN still opens, and the old record stays for the next try.
+            opened = make(typed, format: LockVault.formatFour)
+            if opened != nil {
+                oldPin.clear()
+            }
+        }
+        return Result(opened: opened, right: right, refusedByWait: false, noAnswer: false, wait: counted.wait,
+                      remaining: counted.remaining, erase: counted.erase)
+    }
+
+    /**
+     A new lock for the main space, level 1: its space key, a salt, the binding's key, the main unlock slot under typed;
+     the other slots random. The slot that opened, or nil when the input is not one of the format, or the Secure Enclave
+     or the file refuses, or the vault is off.
+     */
+    func make(_ typed: String, format: UInt8) -> LockVault.Slot? {
+        guard vaultOn, let input = LockVault.normalizeInput(typed, format: format), binding.ensureKey() else {
+            return nil
+        }
+        let binder = binding.binder
+        let header = LockVault.headerBytes(LockVault.Header(passes: passes, memoryKiB: memoryKiB,
+                                                            salt: primitives.random(LockVault.saltSize),
+                                                            binding: binder.binding, format: format))
+        let sk = primitives.random(LockVault.keySize)
+        guard let slot = sealMain(header: header, input: input, binder: binder, sk: sk),
+              write(LockVault.buildVault(primitives, header: header, slots: [slot, nil, nil, nil])) else {
+            return nil
+        }
+        return LockVault.Slot(index: 0, kind: LockVault.kindMain, level: 1, spaceId: Data(count: LockVault.spaceIdSize),
+                              sk: sk)
+    }
+
+    /**
+     Why next may not become the PIN of the open main space (7.2): "weak" for a PIN of the weak list or a password the
+     rule refuses, "opens_other" for one that opens the other slot; nil when it may. The same words for all.
+     */
+    func changeRefusal(_ next: String) -> String? {
+        guard let vault = vault(), let header = LockVault.readHeader(vault) else {
+            return nil
+        }
+        if header.format == LockVault.formatPassword && LockVault.passwordProblem(next) != nil {
+            return "weak"
+        }
+        return LockVault.setRefusal(primitives, binder: binding.binder, vault: vault, typed: next, slotIndex: 0)
+    }
+
+    /**
+     The main space's PIN changed to next, the main space open (13.3: its slot sealed again under the same salt and
+     the same key). Until the second space (I9) and the recovery keys (I11) the vault holds the main slot alone; those
+     steps pass in the slots that hold something. False when the vault, the Secure Enclave or the file refuses.
+     */
+    func changePin(_ main: LockVault.Slot, to next: String) -> Bool {
+        guard let vault = vault(), let header = LockVault.readHeader(vault), main.index == 0,
+              main.kind == LockVault.kindMain, let input = LockVault.normalizeInput(next, format: header.format) else {
+            return false
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: main.sk) else {
+            return false
+        }
+        // The main slot sealed again; the other slots drawn anew, so the file changes the same way whatever it holds.
+        return write(LockVault.buildVault(primitives, header: head, slots: [slot, nil, nil, nil]))
+    }
+
+    /**
+     The lock taken away: the vault, the wrong tries, the binding's key and the old record; without the vault, the
+     record and its wrong tries.
+     */
+    func remove() {
+        if vaultOn {
+            try? FileManager.default.removeItem(at: vaultURL)
+            binding.deleteKey()
+        }
+        state.delete()
+        oldPin.clear()
+    }
+
+    // MARK: - Private
+
+    /// LockVault.unlock, telling a binding that gives no answer from a wrong input: then nothing was checked.
+    private func open(_ vault: Data, typed: String) -> (slot: LockVault.Slot?, noAnswer: Bool) {
+        guard let header = LockVault.readHeader(vault) else {
+            return (nil, true)
+        }
+        guard let input = LockVault.normalizeInput(typed, format: header.format) else {
+            // Not an input of the format: wrong, as every input the vault does not open.
+            return (nil, false)
+        }
+        let binder = binding.binder
+        guard binder.binding == header.binding,
+              let x = primitives.argon2id(password: input, salt: header.salt, passes: header.passes,
+                                          memoryKiB: header.memoryKiB),
+              let y = binder.bind(x) else {
+            return (nil, true)
+        }
+        return (LockVault.unlockWithY(primitives, vault: vault, y: y), false)
+    }
+
+    private func sealMain(header: Data, input: Data, binder: LockVaultBinder, sk: Data) -> Data? {
+        var full = header
+        full.append(Data(count: LockVault.vaultSize - header.count))
+        guard let read = LockVault.readHeader(full),
+              let x = primitives.argon2id(password: input, salt: read.salt, passes: read.passes,
+                                          memoryKiB: read.memoryKiB),
+              let y = binder.bind(x) else {
+            return nil
+        }
+        let key = LockVault.unlockKey(y, index: 0)
+        let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: 1, spaceId: Data(count: LockVault.spaceIdSize),
+                                        sk: sk)
+        return LockVault.sealSlot(primitives, header: header, kind: LockVault.unlock, index: 0, key: key,
+                                  nonce: primitives.random(LockVault.nonceSize), plain: plain)
+    }
+
+    /// Written beside and moved over, with the file protection Complete: the old vault or the new one, never half.
+    private func write(_ bytes: Data) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: vaultURL.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true,
+                                                    attributes: [.protectionKey: FileProtectionType.complete])
+            try bytes.write(to: vaultURL, options: [.atomic, .completeFileProtection])
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
+/// The binding of the app: the Secure Enclave key of I2.
+struct EnclaveSessionBinding: LockSessionBinding {
+    var binder: LockVaultBinder {
+        return LockEnclaveBinding.secureEnclave()
+    }
+
+    func ensureKey() -> Bool {
+        return LockEnclaveBinding.ensureKey()
+    }
+
+    func deleteKey() {
+        LockEnclaveBinding.deleteKey()
+    }
+}
+
+/// The phone's clocks: kern.bootsessionuuid, mach_continuous_time and the wall clock.
+struct DeviceLockClock: LockSessionClock {
+    var boot: String {
+        return LockStateStore.bootId()
+    }
+
+    var monotonic: Int64 {
+        return LockStateStore.monotonicSeconds()
+    }
+
+    var wall: Int64 {
+        return Int64(Date().timeIntervalSince1970)
+    }
+}

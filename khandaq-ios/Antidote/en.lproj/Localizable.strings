@@ -1725,7 +1725,7 @@
 "air_export_needs_password_title" = "Set a password first";
 "air_export_needs_password_message" = "A profile without a password opens only with this iPhone's key, so its file would not open on another device. Set a password, and the file opens with it.";
 "air_you_logout_message_device" = "The profile stays on this device and opens again without a password, on this iPhone only.";
-"air_pin_set_note" = "A PIN cannot be recovered. After ten wrong tries, entry is closed for a while, longer each time.";
+"air_pin_set_note" = "A PIN cannot be recovered. After five wrong tries in a row, entry waits, longer each time.";
 "air_pin_entered_format" = "%1$ld of %2$ld entered";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1855,3 +1855,16 @@
 "air_forward_deleted" = "A deleted message was not forwarded";
 "air_forward_read_only" = "Read only";
 "air_forward_files_away" = "Files that are not on this device yet can't be forwarded";
+
+/* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
+"air_lock_enter_password" = "Enter your password";
+"air_lock_wrong_password" = "Wrong password.";
+"air_lock_wait" = "Too many tries. Try again in %@.";
+"air_lock_no_answer" = "The phone's key store did not answer. Try again.";
+"air_lock_cannot_use_pin" = "This PIN cannot be used. Choose another.";
+"air_lock_cannot_use_password" = "This password cannot be used. Choose another.";
+"air_lock_not_written" = "Nothing was written. Try again.";
+"air_lock_change_pin" = "Change the PIN";
+"air_lock_current_pin" = "Enter the current PIN";
+"air_lock_new_pin" = "New PIN";
+"air_lock_changed" = "The lock was changed.";

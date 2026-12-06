@@ -7,6 +7,8 @@ import LocalAuthentication
 
 protocol ProfileDetailsControllerDelegate: class {
     func profileDetailsControllerSetPin(_ controller: ProfileDetailsController)
+    /// KHANDAQ (task 18, I3): Change the PIN, with the lock vault on (LockSession.vaultOn).
+    func profileDetailsControllerChangePin(_ controller: ProfileDetailsController)
     func profileDetailsControllerChangeLockTimeout(_ controller: ProfileDetailsController)
     func profileDetailsControllerChangePassword(_ controller: ProfileDetailsController)
 }
@@ -23,6 +25,7 @@ final class ProfileDetailsController: AirScrollController, UIDocumentInteraction
     private let pinSwitch = UISwitch()
     private let biometricSwitch = UISwitch()
     private var lockRow: AirSettingRow!
+    private var changePinRow: AirSettingRow!
     private var biometricRow: AirSettingRow?
     private var passwordRow: AirSettingRow!
     private var passwordNote: UILabel!
@@ -54,7 +57,10 @@ final class ProfileDetailsController: AirScrollController, UIDocumentInteraction
         lockRow = AirSettingRow(title: String(localized: "air_security_lock"))
         lockRow.accessibilityIdentifier = "air.security.lock"
         lockRow.addTarget(self, action: #selector(lockTapped), for: .touchUpInside)
-        var pinRows: [UIView] = [pinRow, lockRow]
+        changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"))
+        changePinRow.accessibilityIdentifier = "air.security.change_pin"
+        changePinRow.addTarget(self, action: #selector(changePinTapped), for: .touchUpInside)
+        var pinRows: [UIView] = [pinRow, lockRow, changePinRow]
         if let title = AirBiometrics.toggleTitle() {
             let row = makeToggleRow(title: title, detail: String(localized: "air_security_biometrics_note"), toggle: biometricSwitch,
                                     identifier: "air.security.biometrics", action: #selector(biometricsChanged))
@@ -102,10 +108,14 @@ final class ProfileDetailsController: AirScrollController, UIDocumentInteraction
             return
         }
         let settings = toxManager.objects.getProfileSettings()
-        let isPinEnabled = settings.unlockPinCode != nil
+        // KHANDAQ (task 18, I3): the lock is the vault, or the PIN record of the builds before it (LockSession).
+        let session = LockSession.app(oldPin: ProfileOldPin(objects: toxManager.objects))
+        let isPinEnabled = session.hasLock
         pinSwitch.setOn(isPinEnabled, animated: pinSwitch.window != nil)
         // When it locks and the face or the finger mean something only with a PIN.
         lockRow.isHidden = !isPinEnabled
+        // Changing the PIN comes with the vault (13.3), off until I11.
+        changePinRow.isHidden = !(LockSession.vaultOn && isPinEnabled)
         lockRow.setValue(AirLockTimeoutText.title(settings.lockTimeout))
         biometricRow?.isHidden = !isPinEnabled
         biometricSwitch.setOn(isPinEnabled && settings.useTouchID, animated: biometricSwitch.window != nil)
@@ -146,6 +156,8 @@ final class ProfileDetailsController: AirScrollController, UIDocumentInteraction
             delegate?.profileDetailsControllerSetPin(self)
             return
         }
+        // KHANDAQ (task 18, I3): the lock taken away with it: the vault and its key (with the vault on), the wrong tries.
+        LockSession.app(oldPin: LockNoOldPin()).remove()
         let settings = toxManager.objects.getProfileSettings()
         settings.unlockPinCode = nil
         settings.useTouchID = false
@@ -157,9 +169,13 @@ final class ProfileDetailsController: AirScrollController, UIDocumentInteraction
         delegate?.profileDetailsControllerChangeLockTimeout(self)
     }
 
+    @objc private func changePinTapped() {
+        delegate?.profileDetailsControllerChangePin(self)
+    }
+
     @objc private func biometricsChanged() {
         let settings = toxManager.objects.getProfileSettings()
-        guard settings.unlockPinCode != nil else {
+        guard LockSession.app(oldPin: ProfileOldPin(objects: toxManager.objects)).hasLock else {
             notifyProfileSettingsDidChange()
             return
         }

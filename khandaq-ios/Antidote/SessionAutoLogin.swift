@@ -19,16 +19,50 @@ enum SessionAutoLogin {
         }
     }
 
+    /// What a start of the app knows when it decides whether to open the last profile by itself.
+    struct Launch {
+        /// The process hosts the unit tests: it never opens a saved profile by itself, so a profile left on the
+        /// simulator (a person's, made by hand) neither logs in to the network in the middle of a run nor replaces the
+        /// state the tests set up.
+        var isTestHost: Bool
+        var loggedOutByUser: Bool
+        /// The folder of the last active profile; nil when there is none.
+        var lastProfilePath: String?
+
+        /// This start: the test scheme passes `testHostArgument`, and XCTest sets XCTestConfigurationFilePath in the
+        /// host; either makes it the test host. A normal start has neither.
+        static var current: Launch {
+            let process = ProcessInfo.processInfo
+            let isTestHost = process.arguments.contains(SessionAutoLogin.testHostArgument)
+                || process.environment["XCTestConfigurationFilePath"] != nil
+            return Launch(isTestHost: isTestHost,
+                          loggedOutByUser: SessionAutoLogin.isLoggedOutByUser,
+                          lastProfilePath: UserDefaultsManager().lastActiveProfile.map {
+                              ProfileManager().pathForProfileWithName($0)
+                          })
+        }
+    }
+
+    /// The argument the scheme's test action launches the host app with (Antidote.xcscheme).
+    static let testHostArgument = "KHANDAQ_TEST_HOST"
+
     static func canAttemptAutoLogin() -> Bool {
-        guard !isLoggedOutByUser else {
+        return canAttemptAutoLogin(in: Launch.current)
+    }
+
+    static func canAttemptAutoLogin(in launch: Launch) -> Bool {
+        guard !launch.isTestHost else {
             return false
         }
 
-        guard let profileName = UserDefaultsManager().lastActiveProfile else {
+        guard !launch.loggedOutByUser else {
             return false
         }
 
-        let profilePath = ProfileManager().pathForProfileWithName(profileName)
+        guard let profilePath = launch.lastProfilePath else {
+            return false
+        }
+
         guard let configuration = OCTManagerConfiguration.configurationWithBaseDirectory(profilePath) else {
             return false
         }

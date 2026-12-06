@@ -101,6 +101,17 @@ accepts font files only.
 
 ---
 
+## Flags (the site)
+
+| Component | License | Copies |
+|-----------|---------|--------|
+| The flags of `intl_phone_number_input` 0.7.4, `assets/flags/` (Copyright (c) 2019 Ogunye Nathaniel Oluwatobiloba) | MIT | site `web/assets/flags/*.png`, 32 of them, unchanged |
+
+The license text ships next to them in `web/assets/flags/LICENSE.txt`. The site's language picker shows
+them; no client uses them.
+
+---
+
 ## Sounds (all clients)
 
 | Component | License | Copies |

@@ -90,7 +90,7 @@
   --site-lang-panel: 760px;
   --site-lang-panel-height: 640px;
   --site-lang-cell: 216px;
-  --site-lang-flag: 20px;
+  --site-lang-flag: 24px;
 }
 
 @media (max-width: 760px) {
@@ -515,11 +515,14 @@ pre code {
   background: var(--kq-selected);
 }
 
+/* The flags are images (web/assets/flags): Windows has no flag emoji and drew two letters. A hairline
+   keeps a white flag (Japan, Indonesia) from melting into the panel. */
 .lang-flag {
   flex: none;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--kq-font-text);
-  font-size: var(--site-lang-flag);
-  line-height: 1;
+  width: var(--site-lang-flag);
+  height: auto;
+  border-radius: var(--kq-radius-tick);
+  box-shadow: 0 0 0 var(--kq-stroke-hairline) var(--kq-line);
 }
 
 /* "English name (native name)" reads left to right on a right-to-left page too. */

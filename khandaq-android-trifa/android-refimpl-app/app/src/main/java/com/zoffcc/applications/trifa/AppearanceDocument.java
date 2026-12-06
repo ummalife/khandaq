@@ -467,7 +467,44 @@ final class AppearanceDocument
      */
     void setBackground(@NonNull final KqBackground.Background background)
     {
-        put(object, KEY_BACKGROUND, KqBackground.writeBackground(object, background).opt(KEY_BACKGROUND));
+        setBackground(background, null);
+    }
+
+    /** As {@link #setBackground(KqBackground.Background)}, a photo with its samples (part 3). */
+    void setBackground(@NonNull final KqBackground.Background background, @Nullable final String[] samples)
+    {
+        put(object, KEY_BACKGROUND, KqBackground.writeBackground(object, background, samples).opt(KEY_BACKGROUND));
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): the entry a chat draws as stored, its own or every chat's (null for none, and
+     * for one that is not an object): where a photo's samples are kept. A copy.
+     */
+    @Nullable
+    JSONObject entryOf(@Nullable final String chatKey)
+    {
+        final JSONObject entry = KqBackground.entryOf(object, chatKey);
+        return entry == null ? null : copy(entry);
+    }
+
+    /** The document as JSON, a copy: what the sweep reads. */
+    @NonNull
+    JSONObject json()
+    {
+        return copy(object);
+    }
+
+    @NonNull
+    private static JSONObject copy(@NonNull final JSONObject value)
+    {
+        try
+        {
+            return new JSONObject(value.toString());
+        }
+        catch (JSONException e)
+        {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
@@ -487,7 +524,14 @@ final class AppearanceDocument
      */
     void setChatBackground(@NonNull final String chatKey, @NonNull final KqBackground.Background background)
     {
-        put(object, KEY_CHATS, KqBackground.writeChatBackground(object, chatKey, background).opt(KEY_CHATS));
+        setChatBackground(chatKey, background, null);
+    }
+
+    /** As {@link #setChatBackground(String, KqBackground.Background)}, a photo with its samples (part 3). */
+    void setChatBackground(@NonNull final String chatKey, @NonNull final KqBackground.Background background,
+                           @Nullable final String[] samples)
+    {
+        put(object, KEY_CHATS, KqBackground.writeChatBackground(object, chatKey, background, samples).opt(KEY_CHATS));
     }
 
     /**

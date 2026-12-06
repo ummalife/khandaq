@@ -8,6 +8,9 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -62,6 +65,12 @@ final class ProfileAppearance
      */
     @Nullable
     private static String preview = null;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): the folder of the open profile's photos (KqPhotoFolder), set by whoever opens
+     * the profile before it opens; null without one (a photo then draws as none and nothing is swept).
+     */
+    @Nullable
+    private static KqPhotoFolder photos = null;
 
     private ProfileAppearance()
     {
@@ -122,7 +131,41 @@ final class ProfileAppearance
         preview = null;
         generation++;
         showText();
+        // KHANDAQ (task 16, stage 3, part 3): at each opening of the profile, every file of its folder no entry names
+        // goes (design/DESIGN.md "The sweep"): what a crash left, and every photo of a profile made or moved in here.
+        sweep();
         return choiceOf(kept.mode());
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): the folder of the photos of the profile about to open (KqPhotoFolder.of on the
+     * phone; a temporary folder in the tests). Before {@link #open}.
+     */
+    static synchronized void usePhotos(@Nullable final KqPhotoFolder folder)
+    {
+        photos = folder;
+    }
+
+    /** The sweep of the open profile's folder by its document; called holding the lock of the class. */
+    private static void sweep()
+    {
+        if (photos == null || document == null)
+        {
+            return;
+        }
+        try
+        {
+            final int gone = photos.sweep(document.json());
+            if (gone > 0)
+            {
+                // The count only: never a name, an id or a path (design/DESIGN.md "Nothing leaves the device").
+                Log.i(TAG, "sweep: " + gone + " removed");
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "sweep:EE");
+        }
     }
 
     /**
@@ -134,6 +177,7 @@ final class ProfileAppearance
     {
         document = null;
         store = null;
+        photos = null;
         preview = null;
         generation++;
         showText();
@@ -456,11 +500,14 @@ final class ProfileAppearance
     /** The authored palettes derived for the fit of a wallpaper, by theme and side: derived once per process. */
     private static final Map<String, int[]> authoredPalettes = new HashMap<>();
 
-    /** The wallpaper of every chat of the open profile, as it is read; none before a profile opens. */
+    /**
+     * The wallpaper of every chat of the open profile, as the conversations draw it: as it is read, a photo whose file
+     * is not on this phone as none (task 16, stage 3, part 3, derive.drawn_background); none before a profile opens.
+     */
     @NonNull
     static synchronized KqBackground.Background background()
     {
-        return document == null ? KqBackground.Background.none() : document.background();
+        return chatBackground(null).background;
     }
 
     /**
@@ -469,33 +516,48 @@ final class ProfileAppearance
      */
     static boolean applyBackground(@NonNull final KqBackground.Background background)
     {
-        synchronized (ProfileAppearance.class)
-        {
-            if (document == null || store == null)
-            {
-                return false;
-            }
-            final AppearanceDocument before = AppearanceDocument.read(document.toJson());
-            document.setBackground(background);
-            if (before != null && before.toJson().equals(document.toJson()))
-            {
-                return false;
-            }
-            keep();
-            return true;
-        }
+        return applyPhoto(null, background, null, null);
     }
 
     /**
      * KHANDAQ (task 16, stage 3, part 2): what the conversation of a chat draws (its key the person's public key or
      * the group's chat id): the chat's own entry, else the wallpaper of every chat; every chat's for a null key, and
-     * none before a profile opens.
+     * none before a profile opens. Part 3: a photo whose file is not in the profile's folder draws as none in the same
+     * scope, and its entry stays (derive.drawn_background); the row of Appearance and the dossier say None for it.
      */
     @NonNull
     static synchronized KqBackground.Resolved chatBackground(@Nullable final String chatKey)
     {
-        return document == null ? new KqBackground.Resolved(KqBackground.SCOPE_ALL, KqBackground.Background.none())
-                                : document.chatBackground(chatKey);
+        if (document == null)
+        {
+            return new KqBackground.Resolved(KqBackground.SCOPE_ALL, KqBackground.Background.none());
+        }
+        final KqBackground.Resolved resolved = document.chatBackground(chatKey);
+        if (!KqBackground.PHOTO.equals(resolved.background.kind))
+        {
+            return resolved;
+        }
+        final String id = resolved.background.photo;
+        return KqBackground.drawn(document.json(), chatKey,
+                                  photos != null && photos.has(id) ? Collections.singleton(id)
+                                                                   : Collections.<String>emptySet());
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): the samples kept in the entry a chat draws (its own, else every chat's;
+     * derive.stored_samples), or null when it keeps no two well formed colours and the screen takes them again.
+     */
+    @Nullable
+    static synchronized String[] storedSamples(@Nullable final String chatKey)
+    {
+        return document == null ? null : KqBackground.storedSamples(document.entryOf(chatKey));
+    }
+
+    /** The file of a photo of the open profile while it is in its folder; null otherwise. */
+    @Nullable
+    static synchronized File photoFile(@Nullable final String id)
+    {
+        return photos != null && photos.has(id) ? photos.file(id) : null;
     }
 
     /**
@@ -505,14 +567,53 @@ final class ProfileAppearance
     static boolean applyChatBackground(@NonNull final String chatKey,
                                        @NonNull final KqBackground.Background background)
     {
+        return applyPhoto(chatKey, background, null, null);
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 3, design/DESIGN.md "Its id and its way to the disk"): Apply of a wallpaper with
+     * a photo's samples and, for a newly chosen photo, its file: &lt;id&gt;.jpg.part written and renamed, then the
+     * document (the chat's entry for a key, else `background`), then the sweep, all under the lock of the class, so no
+     * other write sweeps the file between its rename and the document. {@code jpeg} null keeps the file there (a
+     * changed Dim) or writes none (another kind). False before a profile opens, when the file could not be written
+     * (nothing is written then), or when the stored document stays as it was. Any thread; not the main one with a
+     * file.
+     */
+    static boolean applyPhoto(@Nullable final String chatKey, @NonNull final KqBackground.Background background,
+                              @Nullable final String[] samples, @Nullable final byte[] jpeg)
+    {
         synchronized (ProfileAppearance.class)
         {
             if (document == null || store == null)
             {
                 return false;
             }
+            if (jpeg != null)
+            {
+                if (photos == null || !KqBackground.PHOTO.equals(background.kind) || background.photo == null)
+                {
+                    return false;
+                }
+                try
+                {
+                    photos.write(background.photo, jpeg);
+                }
+                catch (IOException e)
+                {
+                    // The step and the size only (design/DESIGN.md "Nothing leaves the device").
+                    Log.i(TAG, "photo: write failed, " + jpeg.length + " bytes");
+                    return false;
+                }
+            }
             final String before = document.toJson();
-            document.setChatBackground(chatKey, background);
+            if (chatKey != null)
+            {
+                document.setChatBackground(chatKey, background, samples);
+            }
+            else
+            {
+                document.setBackground(background, samples);
+            }
             if (before.equals(document.toJson()))
             {
                 return false;
@@ -745,7 +846,11 @@ final class ProfileAppearance
                                                                                        : document.messageSize());
     }
 
-    /** Writes the open document and counts the choice; called holding the lock of the class. */
+    /**
+     * Writes the open document and counts the choice, then sweeps the folder of its photos (task 16, stage 3, part 3:
+     * after each write of the document, a replaced, reset or restored photo and a gone chat's go); called holding the
+     * lock of the class.
+     */
     private static void keep()
     {
         generation++;
@@ -755,9 +860,12 @@ final class ProfileAppearance
         }
         catch (RuntimeException e)
         {
-            // In force for this session all the same; the next open reads what was kept before.
+            // In force for this session all the same; the next open reads what was kept before. Nothing is swept: the
+            // kept document may still name a photo this one does not.
             Log.i(TAG, "keep:EE:" + e.getMessage());
+            return;
         }
+        sweep();
     }
 
     /**

@@ -32,6 +32,11 @@ import java.util.Map;
  * chat draws, its own entry or the wallpaper of every chat; it has a Solid colour tile after the patterns (the ground
  * swatches of Your colours, a swatch for both sides, Other colour for the side in force only), Apply writes the chat's
  * entry, and Reset for this chat takes it away at once.
+ * <p>
+ * Part 3 ("Your photo"): the Your photo tile last; the photo the screen holds (the one its scope draws, its file on this
+ * phone, or one chosen on the screen) with its samples, which the fit of its dim per side reads; a newly chosen photo
+ * starts as derive.photo_entry says, at blur 0 with the dim of the photo it replaces; Dim moves the side in force, Blur
+ * is set before Apply only. The pixels are the screen's (KqPhotoWork); this holds what is written.
  */
 final class AirWallpapers
 {
@@ -84,6 +89,22 @@ final class AirWallpapers
      */
     @Nullable
     private String[] solid;
+    /**
+     * The photo the screen holds, as its tile shows it: the one the scope draws (its file on this phone) or the last one
+     * chosen on the screen; null for none (the tile then holds the plus).
+     */
+    @Nullable
+    private KqBackground.Background photo;
+    /** Its samples ({darkest, lightest}); null while they are being taken. */
+    @Nullable
+    private int[] photoSamples;
+    /** Whether its file is written: the photo the screen opened with, or one applied. */
+    private boolean photoStored;
+    /** The photo the screen opened with and its samples, which Cancel puts back. */
+    @Nullable
+    private KqBackground.Background openingPhoto;
+    @Nullable
+    private int[] openingSamples;
     /** What the fit makes of the choice: drawn by the preview, written by Apply. */
     @NonNull
     private KqBackground.Background written;
@@ -117,8 +138,32 @@ final class AirWallpapers
         chosen = stored;
         written = stored;
         solid = solidOf(stored);
+        holdOpening(stored, null);
         carry(stored);
         derive();
+    }
+
+    /**
+     * The photo the screen opens with (its file on this phone) and its samples: those its entry keeps
+     * (derive.stored_samples), else null until they are taken again from the file (photoReady).
+     */
+    private void holdOpening(@NonNull final KqBackground.Background background, @Nullable final String[] samples)
+    {
+        openingPhoto = KqBackground.PHOTO.equals(background.kind) ? background : null;
+        openingSamples = openingPhoto != null && samples != null ? parse(samples) : null;
+        photo = openingPhoto;
+        photoSamples = openingSamples;
+        photoStored = openingPhoto != null;
+    }
+
+    @Nullable
+    private static int[] parse(@Nullable final String[] samples)
+    {
+        if (samples == null || samples.length != 2)
+        {
+            return null;
+        }
+        return new int[]{KqDerive.parse(samples[0]), KqDerive.parse(samples[1])};
     }
 
     /** The screen of every chat opening on the open profile: its wallpaper of every chat and its palettes. */
@@ -143,9 +188,13 @@ final class AirWallpapers
                                                ? new KqBackground.Resolved(KqBackground.SCOPE_ALL,
                                                                            ProfileAppearance.background())
                                                : ProfileAppearance.chatBackground(chatKey);
-        return new AirWallpapers(chatKey, KqBackground.SCOPE_CHAT.equals(resolved.scope), resolved.background,
-                                 ProfileAppearance.palette(AppearanceDocument.VARIANT_LIGHT),
-                                 ProfileAppearance.palette(dark), dark, night, seeds);
+        final AirWallpapers made = new AirWallpapers(chatKey, KqBackground.SCOPE_CHAT.equals(resolved.scope),
+                                                     resolved.background,
+                                                     ProfileAppearance.palette(AppearanceDocument.VARIANT_LIGHT),
+                                                     ProfileAppearance.palette(dark), dark, night, seeds);
+        made.holdOpening(resolved.background, ProfileAppearance.storedSamples(chatKey));
+        made.derive();
+        return made;
     }
 
     /** The key of a person's own wallpaper: their public key in upper case; none for Saved messages. */
@@ -320,7 +369,7 @@ final class AirWallpapers
     {
         if (fitted && !setBack)
         {
-            final KqBackground.Fit fit = KqBackground.fitBoth(palettes(), chosen, null, seeds);
+            final KqBackground.Fit fit = KqBackground.fitBoth(palettes(), chosen, samplesOf(chosen), seeds);
             written = fit.background;
             moved = fit.moved;
         }
@@ -329,27 +378,54 @@ final class AirWallpapers
             written = chosen;
             moved = Collections.emptyList();
         }
-        blends = Collections.unmodifiableList(KqBackground.blending(palettes(), written, null, null));
+        blends = Collections.unmodifiableList(KqBackground.blending(palettes(), written, samplesOf(written), null));
         carry(written);
         if (solidOf(written) != null)
         {
             solid = solidOf(written);
         }
+        if (photo != null && KqBackground.PHOTO.equals(written.kind) && written.photo != null
+            && written.photo.equals(photo.photo))
+        {
+            // The tile shows the photo as the preview draws it: its dim as moved, its blur.
+            photo = written;
+        }
+    }
+
+    /** The samples of a photo the screen holds (none for another kind, nor while they are being taken). */
+    @Nullable
+    private int[] samplesOf(@NonNull final KqBackground.Background background)
+    {
+        return KqBackground.PHOTO.equals(background.kind) && photo != null && background.photo != null
+               && background.photo.equals(photo.photo) ? photoSamples : null;
     }
 
     // ---- the tiles ----
 
-    /** How many tiles the screen shows: twelve, and Solid colour on a chat's screen. */
+    /** How many tiles the screen shows: twelve, Solid colour on a chat's screen, and Your photo last. */
     int tileCount()
     {
-        return TILE_FIRST_PATTERN + KqBackgroundTokens.ORDER.length + (chatKey != null ? 1 : 0);
+        return TILE_FIRST_PATTERN + KqBackgroundTokens.ORDER.length + (chatKey != null ? 1 : 0) + 1;
     }
 
-    /** The wallpaper a tile chooses, with the settings carried from the tile before. */
+    /** The place of the Your photo tile: the last (after Solid colour on a chat's screen). */
+    int photoTile()
+    {
+        return tileCount() - 1;
+    }
+
+    /**
+     * The wallpaper a tile chooses, with the settings carried from the tile before; the Your photo tile the photo the
+     * screen holds (none while it holds none: a tap then opens the picker).
+     */
     @NonNull
     KqBackground.Background tile(final int index)
     {
-        if (index == TILE_SOLID)
+        if (index == photoTile())
+        {
+            return photo != null ? photo : KqBackground.Background.none();
+        }
+        if (chatKey != null && index == TILE_SOLID)
         {
             return tileEntry(carried, KqBackground.SOLID, null, null, solid);
         }
@@ -386,14 +462,29 @@ final class AirWallpapers
         }
     }
 
-    /** The tile of a wallpaper on this screen: Solid colour too on a chat's; -1 for a photo. */
+    /** The tile of a wallpaper on this screen: Solid colour too on a chat's, and Your photo. */
     int tileIndex(@NonNull final KqBackground.Background background)
     {
         if (chatKey != null && KqBackground.SOLID.equals(background.kind))
         {
             return TILE_SOLID;
         }
+        if (KqBackground.PHOTO.equals(background.kind))
+        {
+            return photoTile();
+        }
         return tileOf(background);
+    }
+
+    /** The words of a tile of this screen: those of {@link #tileName}, Your photo for the last. */
+    @NonNull
+    String name(@NonNull final Context context, final int index)
+    {
+        if (index == photoTile())
+        {
+            return context.getString(R.string.air_wallpaper_photo);
+        }
+        return tileName(context, index);
     }
 
     /** The words of a tile: None, Gradient, Radial, the pattern's name or Solid colour. */
@@ -419,7 +510,8 @@ final class AirWallpapers
 
     /**
      * The value of the Chat wallpaper row of Appearance, the same on every client: the name of the tile of the
-     * wallpaper; Solid colour for a solid, None for a photo.
+     * wallpaper; Solid colour for a solid, Your photo for a photo. A photo whose file is not on this phone is drawn as
+     * none and given here as none by its callers (ProfileAppearance.background and chatBackground), so it says None.
      */
     @NonNull
     static String value(@NonNull final Context context, @NonNull final KqBackground.Background background)
@@ -428,7 +520,10 @@ final class AirWallpapers
         {
             return context.getString(R.string.air_wallpaper_solid);
         }
-        // A photo draws as none on a phone without its file (part 1 has no photos), and is said so.
+        if (KqBackground.PHOTO.equals(background.kind))
+        {
+            return context.getString(R.string.air_wallpaper_photo);
+        }
         final int tile = tileOf(background);
         return tileName(context, tile < 0 ? TILE_NONE : tile);
     }
@@ -566,6 +661,148 @@ final class AirWallpapers
         }
     }
 
+    // ---- your photo ----
+
+    /** The photo the screen holds, as its tile shows it; null for none. */
+    @Nullable
+    KqBackground.Background photo()
+    {
+        return photo;
+    }
+
+    /** Whether the screen holds a photo (its tile shows it; Choose another photo stands while it is the one chosen). */
+    boolean hasPhoto()
+    {
+        return photo != null;
+    }
+
+    /** Its samples, {darkest, lightest}; null while they are being taken. */
+    @Nullable
+    int[] photoSamples()
+    {
+        return photoSamples == null ? null : photoSamples.clone();
+    }
+
+    /** Whether the photo held has its file written: the one the screen opened with, or one applied. */
+    boolean photoStored()
+    {
+        return photoStored;
+    }
+
+    /** Whether the photo chosen is the one the screen holds and its blur may still change (before Apply). */
+    boolean canBlur()
+    {
+        return KqBackground.PHOTO.equals(written.kind) && photo != null && !photoStored;
+    }
+
+    /**
+     * A picture chosen through the picker, decoded and sampled: a new photo with a new id, as derive.photo_entry says
+     * (the dim of the photo it replaces on this screen, else the defaults; blur 0), chosen and fitted; nothing written.
+     */
+    void pickPhoto(@NonNull final String id, @NonNull final int[] samples)
+    {
+        final KqBackground.Background replaced = photo;
+        photo = KqBackground.photoEntry(id, replaced);
+        photoSamples = samples.clone();
+        photoStored = false;
+        choose(photo);
+    }
+
+    /** A tap on the Your photo tile while it holds a photo: it is chosen, as it shows. */
+    void pickHeldPhoto()
+    {
+        if (photo != null)
+        {
+            choose(photo);
+        }
+    }
+
+    /** Dim of the photo chosen, on the side in force only; the other side keeps its value. */
+    void pickDim(final double value)
+    {
+        if (KqBackground.PHOTO.equals(written.kind))
+        {
+            choose(written.withDim(sideInForce(), KqBackground.round4(value)));
+        }
+    }
+
+    /**
+     * Blur of a photo chosen and not yet applied (0 to 24): its samples are taken again from the picture blurred so
+     * (photoReady), and the fit runs on them then.
+     */
+    void pickBlur(final int value)
+    {
+        if (canBlur())
+        {
+            choose(written.withBlur(value));
+        }
+    }
+
+    /**
+     * The samples of a photo taken (from the preview, again when its blur changed, or from its file when the screen
+     * opens without them in its entry): the fit and the warnings read them. Passed over when the photo is no longer
+     * the one held.
+     */
+    void photoReady(@NonNull final String id, @NonNull final int[] samples)
+    {
+        if (photo == null || !id.equals(photo.photo))
+        {
+            return;
+        }
+        photoSamples = samples.clone();
+        if (photoStored && openingPhoto != null && id.equals(openingPhoto.photo))
+        {
+            openingSamples = samples.clone();
+        }
+        derive();
+    }
+
+    /**
+     * Whether Apply writes a file first: the photo chosen is a new one, its file not written yet (the encoding runs
+     * off the main thread, and the document waits for the file).
+     */
+    boolean needsFile()
+    {
+        return KqBackground.PHOTO.equals(written.kind) && photo != null && !photoStored && written.photo != null
+               && written.photo.equals(photo.photo);
+    }
+
+    /** What Apply writes: the scope (a chat's key, else every chat), the wallpaper, a photo's samples. */
+    static final class Pending
+    {
+        @Nullable
+        final String chatKey;
+        @NonNull
+        final KqBackground.Background background;
+        @Nullable
+        final String[] samples;
+
+        Pending(@Nullable final String chatKey, @NonNull final KqBackground.Background background,
+                @Nullable final String[] samples)
+        {
+            this.chatKey = chatKey;
+            this.background = background;
+            this.samples = samples;
+        }
+    }
+
+    /** What Apply would write now: what the preview draws, with the samples of a photo. */
+    @NonNull
+    Pending pending()
+    {
+        final int[] samples = samplesOf(written);
+        return new Pending(chatKey, written, samples != null ? KqPhoto.sampleWords(samples) : null);
+    }
+
+    /**
+     * Apply's write (any thread; not the main one with a file): the file of a new photo, the document, the sweep
+     * (ProfileAppearance.applyPhoto). False when nothing could be written.
+     */
+    static boolean write(@NonNull final Pending pending, @Nullable final byte[] jpeg)
+    {
+        return ProfileAppearance.applyPhoto(pending.chatKey, pending.background, pending.samples, jpeg);
+    }
+
     /** Set back: the person's value is drawn and will be written as it is; the warning stays. */
     void setBack()
     {
@@ -630,6 +867,10 @@ final class AirWallpapers
         chosen = opening;
         carried = Collections.emptyMap();
         solid = solidOf(opening);
+        // The photo held goes back to the one the screen opened with (or none): a photo chosen since is dropped.
+        photo = openingPhoto;
+        photoSamples = openingSamples == null ? null : openingSamples.clone();
+        photoStored = openingPhoto != null;
         carry(opening);
         fitted = false;
         setBack = false;
@@ -642,18 +883,25 @@ final class AirWallpapers
      */
     boolean apply()
     {
-        final KqBackground.Background value = written;
-        final boolean wrote;
+        final Pending pending = pending();
+        return applied(pending, write(pending, null));
+    }
+
+    /**
+     * After Apply's write (on the main thread): what was written is what the screen opened with now, a photo's file
+     * written ("To change the blur, choose the photo again"). False when nothing is stored as it was meant.
+     */
+    boolean applied(@NonNull final Pending pending, final boolean wrote)
+    {
+        final KqBackground.Background value = pending.background;
         final boolean stored;
         if (chatKey != null)
         {
-            wrote = ProfileAppearance.applyChatBackground(chatKey, value);
             final KqBackground.Resolved now = ProfileAppearance.chatBackground(chatKey);
             stored = KqBackground.SCOPE_CHAT.equals(now.scope) && now.background.equals(value);
         }
         else
         {
-            wrote = ProfileAppearance.applyBackground(value);
             stored = ProfileAppearance.background().equals(value);
         }
         if (wrote || stored)
@@ -663,6 +911,18 @@ final class AirWallpapers
             own = chatKey != null;
             fitted = false;
             setBack = false;
+            if (KqBackground.PHOTO.equals(value.kind) && photo != null && value.photo != null
+                && value.photo.equals(photo.photo))
+            {
+                photoStored = true;
+                openingPhoto = value;
+                openingSamples = photoSamples == null ? null : photoSamples.clone();
+            }
+            else
+            {
+                openingPhoto = null;
+                openingSamples = null;
+            }
             derive();
             return true;
         }
@@ -685,6 +945,7 @@ final class AirWallpapers
         chosen = opening;
         carried = Collections.emptyMap();
         solid = solidOf(opening);
+        holdOpening(opening, ProfileAppearance.storedSamples(chatKey));
         carry(opening);
         fitted = false;
         setBack = false;
@@ -699,6 +960,31 @@ final class AirWallpapers
     void restore(@NonNull final KqBackground.Background person, @NonNull final Map<String, Double> wasCarried,
                  @Nullable final String[] solidColours, final boolean wasFitted, final boolean keptBack)
     {
+        restore(person, wasCarried, solidColours, wasFitted, keptBack, null, null, false);
+    }
+
+    /**
+     * As {@link #restore(KqBackground.Background, Map, String[], boolean, boolean)}, with the photo the screen held
+     * (its entry, its samples, whether its file was written). A photo chosen and not applied whose pixels did not
+     * outlive the screen ({@code heldPhoto} null) is dropped: what the screen opened with is chosen again.
+     */
+    void restore(@NonNull final KqBackground.Background person, @NonNull final Map<String, Double> wasCarried,
+                 @Nullable final String[] solidColours, final boolean wasFitted, final boolean keptBack,
+                 @Nullable final KqBackground.Background heldPhoto, @Nullable final int[] heldSamples,
+                 final boolean heldStored)
+    {
+        if (heldPhoto != null && KqBackground.PHOTO.equals(heldPhoto.kind))
+        {
+            photo = heldPhoto;
+            photoSamples = heldSamples == null ? null : heldSamples.clone();
+            photoStored = heldStored;
+        }
+        if (KqBackground.PHOTO.equals(person.kind)
+            && (photo == null || person.photo == null || !person.photo.equals(photo.photo)))
+        {
+            cancel();
+            return;
+        }
         chosen = person;
         carried = Collections.unmodifiableMap(new LinkedHashMap<>(wasCarried));
         if (solidColours != null && solidColours.length == 2)
@@ -722,7 +1008,7 @@ final class AirWallpapers
 
     // ---- words ----
 
-    /** The name of a setting: Intensity, Scale or Brightness. */
+    /** The name of a setting: Intensity, Scale, Brightness, Dim or Blur. */
     @StringRes
     static int settingName(@NonNull final String setting)
     {
@@ -732,6 +1018,10 @@ final class AirWallpapers
                 return R.string.air_wallpaper_intensity;
             case KqBackground.KEY_SCALE:
                 return R.string.air_wallpaper_scale;
+            case KqBackground.SETTING_DIM:
+                return R.string.air_wallpaper_dim;
+            case KqBackground.KEY_BLUR:
+                return R.string.air_wallpaper_blur;
             default:
                 return R.string.air_wallpaper_brightness;
         }
@@ -744,6 +1034,11 @@ final class AirWallpapers
     @NonNull
     static String number(@NonNull final Context context, @NonNull final String setting, final double value)
     {
+        if (KqBackground.KEY_BLUR.equals(setting))
+        {
+            // The blur in points, a whole number in the digits of the app's language (06.12.2026).
+            return NumberFormat.getIntegerInstance(AirUi.locale(context)).format(Math.round(value));
+        }
         final NumberFormat format = NumberFormat.getPercentInstance(AirUi.locale(context));
         format.setMaximumFractionDigits(0);
         final double shown = Math.abs(value) < 0.005 ? 0.0 : value;
@@ -786,7 +1081,8 @@ final class AirWallpapers
 
     /**
      * The settings of the choice on the screen: a pattern Intensity, Scale and Brightness; a gradient and a solid
-     * colour Brightness (a solid colour's swatches and Other colour stand over it).
+     * colour Brightness (a solid colour's swatches and Other colour stand over it); a photo Dim (the side in force)
+     * and, before Apply, Blur.
      */
     @NonNull
     static String[] settingsOf(@Nullable final KqBackground.Background background)
@@ -794,6 +1090,10 @@ final class AirWallpapers
         if (background == null)
         {
             return new String[0];
+        }
+        if (KqBackground.PHOTO.equals(background.kind))
+        {
+            return new String[]{KqBackground.SETTING_DIM, KqBackground.KEY_BLUR};
         }
         if (KqBackground.PATTERN.equals(background.kind))
         {

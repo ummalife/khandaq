@@ -259,7 +259,7 @@ public class KqWallpaperTest
         final int cell = 150;
         final int high = 260;
         final String[][] sides = {{"air", "light"}, {"air", "dark"}, {"air", "black"}, {"contrast", "light"}};
-        // A chat's screen: the twelve tiles and Solid colour after them.
+        // A chat's screen: the twelve tiles, Solid colour after them, and Your photo (none held: drawn as none).
         final AirWallpapers tiles = new AirWallpapers("A1B2", false, KqBackground.Background.none(),
                                                       palette("air", "light"), palette("air", "dark"), "dark", false,
                                                       null);
@@ -285,7 +285,71 @@ public class KqWallpaperTest
                 sheet.compress(Bitmap.CompressFormat.PNG, 100, out);
             }
         }
-        assertEquals(13, tiles.tileCount());
+        assertEquals("the twelve, Solid colour and Your photo", 14, tiles.tileCount());
+    }
+
+    // ---- part 3: a photo ----
+
+    /** A picture made by the test: 100 by 50, red, with a blue stripe 20 wide in its middle. */
+    private static Bitmap stripe()
+    {
+        final Bitmap picture = Bitmap.createBitmap(100, 50, Bitmap.Config.ARGB_8888);
+        picture.eraseColor(0xffe02020);
+        final Paint blue = new Paint();
+        blue.setColor(0xff2040c0);
+        new Canvas(picture).drawRect(40, 0, 60, 50, blue);
+        return picture;
+    }
+
+    @Test
+    public void a_photo_is_aspect_filled_centred_never_stretched_and_veiled_at_the_dim_of_its_side()
+    {
+        final KqBackground.Background photo = KqBackground.Background.photo("0123456789abcdef", 0.0, 0.5, 0);
+        final int[] light = palette("air", "light");
+        // 100 by 50 into 100 by 100: scaled by 2 on both ways, cut to its middle; the stripe 40 wide in the middle.
+        final Bitmap day = draw(new KqWallpaper(photo, light, "light", DENSITY, stripe()), 100, 100);
+        assertEquals("dim 0 by day: the picture itself", 0xffe02020, day.getPixel(10, 50));
+        assertEquals("the stripe scaled by 2, centred", 0xff2040c0, day.getPixel(32, 50));
+        assertEquals(0xff2040c0, day.getPixel(67, 50));
+        assertEquals(0xffe02020, day.getPixel(27, 50));
+        assertEquals("from the top to the bottom", 0xffe02020, day.getPixel(10, 1));
+        assertEquals(0xffe02020, day.getPixel(10, 98));
+        // By night chat-ground lies over it at the dark side's dim.
+        final int[] dark = palette("air", "dark");
+        final Bitmap night = draw(new KqWallpaper(photo, dark, "dark", DENSITY, stripe()), 100, 100);
+        final int veiled = KqContrast.composite(KqBackground.withAlpha(dark[KqDerive.index("chat-ground")], 0.5),
+                                                0xffe02020);
+        KqBackgroundTest.assertNear("the veil at 0.5", veiled, night.getPixel(10, 50), 2);
+        // Never mirrored: the same pixels from right to left.
+        final KqWallpaper rtl = new KqWallpaper(photo, light, "light", DENSITY, stripe());
+        rtl.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        assertTrue(day.sameAs(draw(rtl, 100, 100)));
+        // Without its picture a photo stands on its plain ground.
+        final Bitmap bare = draw(new KqWallpaper(photo, light, "light", DENSITY, null), 20, 20);
+        assertEquals(light[KqDerive.index("chat-ground")], bare.getPixel(10, 10));
+    }
+
+    @Test
+    public void a_conversation_lays_its_photo_with_the_picture_it_holds_and_keeps_one_bitmap()
+    {
+        final int[] light = palette("air", "light");
+        final View log = new View(ApplicationProvider.getApplicationContext());
+        final KqBackground.Background photo = KqBackground.Background.photo("0123456789abcdef", 0.0, 0.35, 0);
+        assertFalse("no picture yet: the plain ground stands",
+                    KqWallpaper.layPhoto(log, photo, light, "light", DENSITY, null));
+        assertEquals(light[KqDerive.index("chat-ground")],
+                     ((android.graphics.drawable.ColorDrawable) log.getBackground()).getColor());
+        final Bitmap picture = stripe();
+        assertTrue(KqWallpaper.layPhoto(log, photo, light, "light", DENSITY, picture));
+        final KqWallpaper laid = (KqWallpaper) log.getBackground();
+        assertSame(picture, laid.picture);
+        assertTrue("the same again: nothing made", KqWallpaper.layPhoto(log, photo, light, "light", DENSITY, null));
+        assertSame(laid, log.getBackground());
+        // Another dim of the same photo keeps its one bitmap.
+        assertTrue(KqWallpaper.layPhoto(log, KqBackground.Background.photo("0123456789abcdef", 0.2, 0.35, 0), light,
+                                        "light", DENSITY, null));
+        assertSame(picture, ((KqWallpaper) log.getBackground()).picture);
+        assertNotSame(laid, log.getBackground());
     }
 
     // ---- part 2: aurora's soft share, a solid colour per side ----

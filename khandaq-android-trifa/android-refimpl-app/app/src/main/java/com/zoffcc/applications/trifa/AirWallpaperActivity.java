@@ -39,8 +39,17 @@ import org.khandaq.messenger.R;
  * what the chat draws, with Solid colour after the patterns (the ground swatches of Your colours, Other colour and
  * Brightness; a warning of each side that blends with its Fix) and Reset for this chat at the bottom while the chat has
  * its own entry.
+ * <p>
+ * Part 3 (design/DESIGN.md "Your photo"): the Your photo tile last: before a photo, or without its file, sunken with the
+ * plus in ink-3, and a tap opens the system's picker (ACTION_OPEN_DOCUMENT of images, as the avatar's; no permission is
+ * asked, no grant kept); with a photo, the picture aspect-filled, blurred and dimmed as the side in force draws it, a
+ * tap choosing it. The decoding, the blur and the JPEG run off the main thread (KqPhotoWork), the tile's ring standing
+ * meanwhile and Apply waiting for the file. A photo's settings are Dim (the side in force) and, before Apply, Blur;
+ * after Apply "To change the blur, choose the photo again" stands in its place. Choose another photo comes under the
+ * controls. A picture that does not open says "This picture could not be opened" in the screen's line, and the screen
+ * stays as it was; Cancel of the picker changes nothing.
  */
-public final class AirWallpaperActivity extends AirScreenActivity
+public final class AirWallpaperActivity extends AirScreenActivity implements KqPhotoWork.Listener
 {
     /** The chat whose own wallpaper the screen sets (its key, the person's public key or the group's chat id). */
     static final String EXTRA_CHAT_KEY = "kq_wallpaper_chat_key";
@@ -52,6 +61,10 @@ public final class AirWallpaperActivity extends AirScreenActivity
     private static final String STATE_SET_BACK = "kq_wallpaper_set_back";
     private static final String STATE_FITTED = "kq_wallpaper_fitted";
     private static final String STATE_SOLID = "kq_wallpaper_solid";
+    private static final String STATE_PHOTO = "kq_wallpaper_photo";
+    private static final String STATE_PHOTO_SAMPLES = "kq_wallpaper_photo_samples";
+    private static final String STATE_PHOTO_STORED = "kq_wallpaper_photo_stored";
+    private static final String STATE_PHOTO_FAILED = "kq_wallpaper_photo_failed";
 
     private AirWallpapers model;
     private LinearLayout bar;
@@ -61,6 +74,27 @@ public final class AirWallpaperActivity extends AirScreenActivity
     private FrameLayout tiles;
     /** The sliders of the settings shown, by setting: they follow what the fit moved. */
     private final java.util.Map<String, SeekBar> sliders = new java.util.HashMap<>();
+    /** The photo's pixels and the worker that makes them (outlives a screen made again). */
+    private KqPhotoWork work;
+    /** Whether the system's picker is over the screen: its stop is not the app going to the background. */
+    private boolean picking = false;
+    /** Whether the last picture chosen did not open: the screen's line says so until the next choice. */
+    private boolean photoFailed = false;
+    /** Whether Apply was pressed while the photo's work was under way: it goes on when the work is done. */
+    private boolean applyWaits = false;
+    /** The system's picker of images, as the avatar's (ProfileContentFragment.avatar_picker_intent). */
+    private final androidx.activity.result.ActivityResultLauncher<Intent> picker = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                picking = false;
+                final android.net.Uri uri = result.getData() != null ? result.getData().getData() : null;
+                if (result.getResultCode() != RESULT_OK || uri == null)
+                {
+                    // Cancelling the picker changes nothing.
+                    return;
+                }
+                work.pick(getContentResolver(), uri, KqPhotoPictures.screenLongest(this));
+                build();
+            });
 
     @Override
     protected int screenTitle()
@@ -89,6 +123,8 @@ public final class AirWallpaperActivity extends AirScreenActivity
         {
             actionBar.setTitle(name);
         }
+        work = new androidx.lifecycle.ViewModelProvider(this).get(KqPhotoWork.class);
+        work.listen(this);
         if (savedInstanceState != null && savedInstanceState.containsKey(STATE_CHOSEN))
         {
             final org.json.JSONObject carried = json(savedInstanceState.getString(STATE_CARRIED));
@@ -104,13 +140,35 @@ public final class AirWallpaperActivity extends AirScreenActivity
                     }
                 }
             }
+            // The photo the screen held: a new one only while its pixels outlived the screen (not a new process).
+            KqBackground.Background held = KqBackground.read(json(savedInstanceState.getString(STATE_PHOTO)));
+            final boolean heldStored = savedInstanceState.getBoolean(STATE_PHOTO_STORED, false);
+            if (!KqBackground.PHOTO.equals(held.kind) || (!heldStored && !work.holds(held.photo)))
+            {
+                held = null;
+            }
+            final String[] heldSamples = savedInstanceState.getStringArray(STATE_PHOTO_SAMPLES);
             model.restore(KqBackground.read(json(savedInstanceState.getString(STATE_CHOSEN))), settings,
                           savedInstanceState.getStringArray(STATE_SOLID),
                           savedInstanceState.getBoolean(STATE_FITTED, false),
-                          savedInstanceState.getBoolean(STATE_SET_BACK, false));
+                          savedInstanceState.getBoolean(STATE_SET_BACK, false), held,
+                          heldSamples != null && heldSamples.length == 2
+                          ? new int[]{KqDerive.parse(heldSamples[0]), KqDerive.parse(heldSamples[1])} : null,
+                          heldStored);
+            photoFailed = savedInstanceState.getBoolean(STATE_PHOTO_FAILED, false);
         }
         buildBar();
         build();
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        if (work != null)
+        {
+            work.listen(null);
+        }
+        super.onDestroy();
     }
 
     @Nullable
@@ -139,18 +197,152 @@ public final class AirWallpaperActivity extends AirScreenActivity
         outState.putBoolean(STATE_SET_BACK, model.isSetBack());
         outState.putBoolean(STATE_FITTED, model.isFitted());
         outState.putStringArray(STATE_SOLID, model.solidColours());
+        final KqBackground.Background held = model.photo();
+        if (held != null)
+        {
+            outState.putString(STATE_PHOTO, new org.json.JSONObject(held.fields()).toString());
+            final int[] samples = model.photoSamples();
+            outState.putStringArray(STATE_PHOTO_SAMPLES, samples != null ? KqPhoto.sampleWords(samples) : null);
+            outState.putBoolean(STATE_PHOTO_STORED, model.photoStored());
+        }
+        outState.putBoolean(STATE_PHOTO_FAILED, photoFailed);
     }
 
-    /** The app going to the background is Cancel: the changes go, the screen stays. */
+    /**
+     * The app going to the background is Cancel: the changes go, the screen stays. The system's picker over the screen
+     * is not: it was opened from here, and what it gives comes back to the screen.
+     */
     @Override
     protected void onStop()
     {
         if (!isChangingConfigurations() && model.changed())
         {
-            model.cancel();
-            build();
+            if (!picking)
+            {
+                cancelChoice();
+                build();
+            }
         }
         super.onStop();
+    }
+
+    // ---- your photo ----
+
+    /**
+     * Cancel (the bar's, and the app going to the background): what the screen opened with; the work of an Apply
+     * pressed meanwhile is dropped and writes nothing.
+     */
+    private void cancelChoice()
+    {
+        applyWaits = false;
+        work.cancelApply();
+        model.cancel();
+    }
+
+    /** Opens the system's picker of images; the app lock lets it pass, as the avatar's picker does. */
+    private void openPicker()
+    {
+        photoFailed = false;
+        picking = true;
+        AppLockHelper.suppressNextLock();
+        try
+        {
+            picker.launch(ProfileContentFragment.avatar_picker_intent());
+        }
+        catch (android.content.ActivityNotFoundException e)
+        {
+            picking = false;
+            photoFailed = true;
+            build();
+        }
+    }
+
+    /**
+     * The pixels follow the photo the screen holds: its stored file decoded for its tile and preview (its samples
+     * taken again when its entry keeps none) when they are not here, as the screen opens, after Cancel or Reset for
+     * this chat; none kept when it holds none.
+     */
+    private void syncPixels()
+    {
+        final KqBackground.Background held = model.photo();
+        if (held == null)
+        {
+            if (!work.busy())
+            {
+                work.drop();
+            }
+            return;
+        }
+        if (!model.photoStored() || work.holds(held.photo) || work.loading(held.photo))
+        {
+            return;
+        }
+        final java.io.File file = ProfileAppearance.photoFile(held.photo);
+        if (file != null)
+        {
+            work.load(held.photo, file, KqPhotoPictures.screenLongest(this), model.photoSamples() == null);
+        }
+    }
+
+    @Override
+    public void picked(@NonNull final String id, @NonNull final int[] samples)
+    {
+        photoFailed = false;
+        model.pickPhoto(id, samples);
+        build();
+    }
+
+    @Override
+    public void failed()
+    {
+        // The screen stays as it was; its line says the picture did not open.
+        photoFailed = true;
+        build();
+    }
+
+    @Override
+    public void sampled(@NonNull final String id, @NonNull final int[] samples)
+    {
+        model.photoReady(id, samples);
+        showChoice();
+    }
+
+    @Override
+    public void shown()
+    {
+        showChoice();
+        if (applyWaits && !work.busy())
+        {
+            applyWaits = false;
+            apply();
+        }
+    }
+
+    @Override
+    public void applied(@NonNull final AirWallpapers.Pending pending, final boolean wrote)
+    {
+        model.applied(pending, wrote);
+        build();
+    }
+
+    /**
+     * Apply: after the photo's work under way (the decoding, a blur and its samples), what the preview draws is
+     * written; a new photo's file first, off the main thread (the JPEG, the file, the document, the sweep).
+     */
+    private void apply()
+    {
+        if (work.busy())
+        {
+            applyWaits = true;
+            return;
+        }
+        if (model.needsFile())
+        {
+            work.apply(model.pending(), true);
+            build();
+            return;
+        }
+        changed(model::apply);
     }
 
     // ---- the screen ----
@@ -158,6 +350,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
     /** The whole column drawn again for the choice now made, where it was scrolled. */
     private void build()
     {
+        syncPixels();
         final ScrollView scroll = findViewById(R.id.air_screen_scroll);
         final int scrolled = scroll != null ? scroll.getScrollY() : 0;
         column.removeAllViews();
@@ -177,6 +370,14 @@ public final class AirWallpaperActivity extends AirScreenActivity
         if (settings != null)
         {
             AirScreenKit.addSection(column, null, null, settings);
+        }
+        if (KqBackground.PHOTO.equals(model.written().kind))
+        {
+            // Choose another photo, under the controls: the picker again.
+            final TextView another = AirScreenKit.button(this, getString(R.string.air_wallpaper_choose_another),
+                                                         false);
+            another.setOnClickListener(v -> openPicker());
+            AirScreenKit.addSection(column, null, null, AirScreenKit.leading(another));
         }
         if (model.canReset())
         {
@@ -201,7 +402,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
         // The sliders show what the preview draws: the value the fit moved, or after Set back the person's own.
         for (final java.util.Map.Entry<String, SeekBar> slider : sliders.entrySet())
         {
-            final int shown = progressOf(slider.getKey(), model.written());
+            final int shown = progressOf(slider.getKey(), model.written(), model.sideInForce());
             if (slider.getValue().getProgress() != shown)
             {
                 slider.getValue().setProgress(shown);
@@ -219,6 +420,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
     /** A choice made: the model changes, the screen is drawn again for it. */
     private void changed(@NonNull final Runnable choice)
     {
+        photoFailed = false;
         choice.run();
         build();
     }
@@ -228,8 +430,10 @@ public final class AirWallpaperActivity extends AirScreenActivity
     private View onWallpaper(@NonNull final View view, @NonNull final KqBackground.Background background)
     {
         final float radius = getResources().getDimension(R.dimen.kq_radius_card);
+        // A photo is drawn from the screen's pixels: its picture as it will be stored (none while it is being made).
         view.setBackground(new KqWallpaper(background, KqWallpaper.paletteOf(this), KqWallpaper.sideOf(this),
-                                           getResources().getDisplayMetrics().density));
+                                           getResources().getDisplayMetrics().density,
+                                           work.picture(background.photo)));
         view.setOutlineProvider(new ViewOutlineProvider()
         {
             @Override
@@ -262,6 +466,13 @@ public final class AirWallpaperActivity extends AirScreenActivity
     private void showFit(@NonNull final LinearLayout into)
     {
         final Resources res = getResources();
+        if (photoFailed)
+        {
+            final TextView failed = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
+            failed.setText(R.string.air_wallpaper_photo_failed);
+            failed.setPadding(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
+            into.addView(failed, AirScreenKit.matchWidth());
+        }
         boolean first = true;
         for (final KqBackground.Moved moved : model.moved())
         {
@@ -337,10 +548,74 @@ public final class AirWallpaperActivity extends AirScreenActivity
         for (int i = 0; i < model.tileCount(); i++)
         {
             final int index = i;
-            grid.addView(tile(AirWallpapers.tileName(this, i), model.tile(i), i == chosen,
+            if (index == model.photoTile())
+            {
+                grid.addView(photoTile(model.name(this, i), i == chosen));
+                continue;
+            }
+            grid.addView(tile(model.name(this, i), model.tile(i), i == chosen,
                               () -> changed(() -> model.pickTile(index))));
         }
         return grid;
+    }
+
+    /**
+     * The Your photo tile: with a photo, the picture as the side in force draws it, a tap choosing it; before one, or
+     * without its file, sunken with the plus in ink-3, a tap opening the picker. The ring of the work in its middle
+     * while the picture is being decoded, blurred or written.
+     */
+    @NonNull
+    private View photoTile(@NonNull final String name, final boolean marked)
+    {
+        final KqBackground.Background held = model.photo();
+        final View tile = held != null ? tile(name, held, marked, () -> changed(model::pickHeldPhoto))
+                                       : tile(name, KqBackground.Background.none(), false, this::openPicker);
+        final FrameLayout frame = (FrameLayout) ((LinearLayout) tile).getChildAt(0);
+        final View wallpaper = frame.getChildAt(0);
+        if (held == null)
+        {
+            final GradientDrawable sunken = new GradientDrawable();
+            sunken.setColor(AirUi.color(this, R.color.kq_sunken));
+            sunken.setCornerRadius(getResources().getDimension(R.dimen.kq_radius_card));
+            wallpaper.setBackground(sunken);
+            final android.widget.ImageView plus = new android.widget.ImageView(this);
+            plus.setImageResource(R.drawable.kq_ic_plus);
+            androidx.core.widget.ImageViewCompat.setImageTintList(
+                    plus, ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink_3)));
+            plus.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final int mark = getResources().getDimensionPixelSize(R.dimen.kq_space_24);
+            frame.addView(plus, new FrameLayout.LayoutParams(mark, mark, Gravity.CENTER));
+        }
+        if (work.busy())
+        {
+            frame.addView(workRing(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                   ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        }
+        return tile;
+    }
+
+    /**
+     * The ring of the photo's work: 24 dp, in ink on a round raised plate a ring's width wider, so it reads on any
+     * picture, dark or busy.
+     */
+    @NonNull
+    private View workRing()
+    {
+        final Resources res = getResources();
+        final FrameLayout plate = new FrameLayout(this);
+        final GradientDrawable round = new GradientDrawable();
+        round.setShape(GradientDrawable.OVAL);
+        round.setColor(AirUi.color(this, R.color.kq_raised));
+        plate.setBackground(round);
+        final int edge = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        plate.setPadding(edge, edge, edge, edge);
+        final android.widget.ProgressBar ring = new android.widget.ProgressBar(this);
+        ring.setIndeterminate(true);
+        ring.setIndeterminateTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink)));
+        final int size = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        plate.addView(ring, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        plate.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return plate;
     }
 
     /** The room of the ring of the cards around a tile: its gap and its stroke. */
@@ -443,9 +718,28 @@ public final class AirWallpaperActivity extends AirScreenActivity
         final View[] rows = new View[settings.length];
         for (int i = 0; i < settings.length; i++)
         {
+            if (KqBackground.KEY_BLUR.equals(settings[i]) && !model.canBlur())
+            {
+                // After Apply the blur is the file's: choosing the photo again is the way to change it.
+                rows[i] = blurAgain();
+                continue;
+            }
             rows[i] = sliderRow(settings[i], shown);
         }
         return AirScreenKit.plateOf(this, rows);
+    }
+
+    /** "To change the blur, choose the photo again", in the place of the Blur slider. */
+    @NonNull
+    private View blurAgain()
+    {
+        final Resources res = getResources();
+        final TextView line = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink_2);
+        line.setText(R.string.air_wallpaper_blur_again);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        line.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
+                                res.getDimensionPixelSize(R.dimen.kq_space_12));
+        return line;
     }
 
     /** A setting's range and its step (backgrounds.ranges, backgrounds.steps): low, high, step. */
@@ -454,6 +748,12 @@ public final class AirWallpaperActivity extends AirScreenActivity
     {
         switch (setting)
         {
+            case KqBackground.SETTING_DIM:
+                return new double[]{KqBackgroundTokens.DIM_RANGE[0], KqBackgroundTokens.DIM_RANGE[1],
+                                    KqBackgroundTokens.STEP_DIM};
+            case KqBackground.KEY_BLUR:
+                return new double[]{KqBackgroundTokens.BLUR_RANGE[0], KqBackgroundTokens.BLUR_RANGE[1],
+                                    KqBackgroundTokens.STEP_BLUR};
             case KqBackground.SETTING_INTENSITY:
                 return new double[]{KqBackgroundTokens.INTENSITY_RANGE[0], KqBackgroundTokens.INTENSITY_RANGE[1],
                                     KqBackgroundTokens.STEP_INTENSITY};
@@ -466,10 +766,15 @@ public final class AirWallpaperActivity extends AirScreenActivity
         }
     }
 
-    private static double valueOf(@NonNull final String setting, @NonNull final KqBackground.Background chosen)
+    private static double valueOf(@NonNull final String setting, @NonNull final KqBackground.Background chosen,
+                                  @NonNull final String side)
     {
         switch (setting)
         {
+            case KqBackground.SETTING_DIM:
+                return chosen.dim(side);
+            case KqBackground.KEY_BLUR:
+                return chosen.blur;
             case KqBackground.SETTING_INTENSITY:
                 return chosen.intensity;
             case KqBackground.KEY_SCALE:
@@ -482,14 +787,36 @@ public final class AirWallpaperActivity extends AirScreenActivity
     /** The place of a setting's slider for a wallpaper: its value in steps from the low end of its range. */
     static int progressOf(@NonNull final String setting, @NonNull final KqBackground.Background background)
     {
+        return progressOf(setting, background, AppearanceDocument.VARIANT_LIGHT);
+    }
+
+    /** As {@link #progressOf(String, KqBackground.Background)}, a photo's Dim on a side (the side in force). */
+    static int progressOf(@NonNull final String setting, @NonNull final KqBackground.Background background,
+                          @NonNull final String side)
+    {
         final double[] range = rangeOf(setting);
-        return (int) Math.round((valueOf(setting, background) - range[0]) / range[2]);
+        return (int) Math.round((valueOf(setting, background, side) - range[0]) / range[2]);
     }
 
     private void pick(@NonNull final String setting, final double value)
     {
         switch (setting)
         {
+            case KqBackground.SETTING_DIM:
+                model.pickDim(value);
+                break;
+            case KqBackground.KEY_BLUR:
+            {
+                final KqBackground.Background before = model.written();
+                model.pickBlur((int) Math.round(value));
+                if (before.photo != null && model.written().blur != before.blur)
+                {
+                    // The preview blurred again off the main thread, its samples taken again; the ring meanwhile
+                    // (showChoice draws the tile again after the pick).
+                    work.blur(before.photo, model.written().blur);
+                }
+                break;
+            }
             case KqBackground.SETTING_INTENSITY:
                 model.pickIntensity(value);
                 break;
@@ -529,7 +856,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
 
         final SeekBar slider = new SeekBar(this);
         slider.setMax(steps);
-        slider.setProgress(progressOf(setting, chosen));
+        slider.setProgress(progressOf(setting, chosen, model.sideInForce()));
         sliders.put(setting, slider);
         slider.setProgressTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_switch_on)));
         slider.setProgressBackgroundTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_line_strong)));
@@ -590,9 +917,9 @@ public final class AirWallpaperActivity extends AirScreenActivity
         bar.removeAllViews();
         bar.setBackgroundColor(AirUi.color(this, R.color.kq_raised));
         final TextView cancel = AirScreenKit.button(this, getString(R.string.cancel), false);
-        cancel.setOnClickListener(v -> changed(model::cancel));
+        cancel.setOnClickListener(v -> changed(this::cancelChoice));
         final TextView apply = AirScreenKit.button(this, getString(R.string.air_theme_apply), true);
-        apply.setOnClickListener(v -> changed(model::apply));
+        apply.setOnClickListener(v -> apply());
         bar.addView(AirScreenKit.buttonRow(this, cancel, apply), AirScreenKit.matchWidth());
     }
 

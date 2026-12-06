@@ -291,6 +291,12 @@
     <string name="air_wallpaper_chat">Обои</string>
     <string name="air_wallpaper_reset_chat">Сбросить для этого чата</string>
     <string name="air_wallpaper_same_as_all">Как у всех чатов</string>
+    <string name="air_wallpaper_photo">Ваше фото</string>
+    <string name="air_wallpaper_choose_another">Выбрать другое фото</string>
+    <string name="air_wallpaper_photo_failed">Не удалось открыть это изображение</string>
+    <string name="air_wallpaper_dim">Затемнение</string>
+    <string name="air_wallpaper_blur">Размытие</string>
+    <string name="air_wallpaper_blur_again">Чтобы изменить размытие, выберите фото снова</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Список чатов</string>
     <string name="air_chat_list_regular">Обычный</string>

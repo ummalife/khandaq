@@ -1826,7 +1826,7 @@ def android_backgrounds_java(tokens):
     if list(geometry) != order:
         raise TokenError(f"patterns.json and backgrounds.order disagree: {list(geometry)} against {order}")
     defaults, ranges, fit, ink = spec["defaults"], spec["ranges"], spec["fit"], spec["ink-alpha"]
-    draw, steps = spec["draw"], spec["steps"]
+    draw, steps, photo = spec["draw"], spec["steps"], spec["photo"]
     own_intensity = defaults.get("pattern-intensity", {})
     if set(own_intensity) - set(order):
         raise TokenError(f"backgrounds.defaults.pattern-intensity names patterns not in the set: {sorted(own_intensity)}")
@@ -1915,6 +1915,26 @@ def android_backgrounds_java(tokens):
         f"    static final double RADIAL_RADIUS = {java_double(draw['radial-radius'])};",
         f"    static final double WAVE_STEP = {java_double(draw['wave-step'])};",
         f"    static final double BLOB_MEAN = {java_double(draw['blob-mean'])};",
+        "    /**",
+        "     * Your photo (part 3, design/DESIGN.md \"Your photo\"): the longest side a picture is kept at; the JPEG ladder",
+        "     * (quality from PHOTO_QUALITY down by PHOTO_QUALITY_STEP to PHOTO_LEAST_QUALITY, then each side times",
+        "     * PHOTO_SHRINK while the longer stays at least PHOTO_LEAST_SIDE) until a file is at most PHOTO_MOST_BYTES; the",
+        "     * darkest and lightest shares of the samples, taken from the picture scaled by area to fit PHOTO_SAMPLE_SIDE; the",
+        "     * blur's standard deviation in thousandths of the longer side per step; the markers a written file may carry.",
+        "     */",
+        f"    static final int PHOTO_LONGEST_SIDE = {int(photo['longest-side'])};",
+        f"    static final int PHOTO_QUALITY = {int(photo['quality'])};",
+        f"    static final int PHOTO_LEAST_QUALITY = {int(photo['least-quality'])};",
+        f"    static final int PHOTO_QUALITY_STEP = {int(photo['quality-step'])};",
+        f"    static final int PHOTO_MOST_BYTES = {int(photo['most-bytes'])};",
+        f"    static final double PHOTO_SHRINK = {java_double(photo['shrink'])};",
+        f"    static final int PHOTO_LEAST_SIDE = {int(photo['least-side'])};",
+        "    /** The most pixels a picture may have where the decoder reads its format only whole (not Android's). */",
+        f"    static final long PHOTO_MOST_SOURCE_PIXELS = {int(photo['most-source-pixels'])}L;",
+        f"    static final double[] PHOTO_SAMPLES = {java_doubles(photo['samples'])};",
+        f"    static final int PHOTO_SAMPLE_SIDE = {int(photo['sample-side'])};",
+        f"    static final double PHOTO_BLUR_PER_MILLE = {java_double(photo['blur-per-mille'])};",
+        *java_field("static final String[] PHOTO_MARKERS", [java_string(marker) for marker in photo["markers"]]),
         "    /** The size of the tile of each pattern of kind tile (ORDER): width, height in tile units; empty otherwise. */",
         "    static final double[][] TILE = {",
         *[f"            {java_doubles(geometry[p]['tile']) if geometry[p]['kind'] == 'tile' else '{}'}," for p in order],

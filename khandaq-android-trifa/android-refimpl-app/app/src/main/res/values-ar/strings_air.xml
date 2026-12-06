@@ -305,6 +305,12 @@
     <string name="air_wallpaper_chat">الخلفية</string>
     <string name="air_wallpaper_reset_chat">إعادة تعيين لهذه الدردشة</string>
     <string name="air_wallpaper_same_as_all">مثل كل الدردشات</string>
+    <string name="air_wallpaper_photo">صورتك</string>
+    <string name="air_wallpaper_choose_another">اختر صورة أخرى</string>
+    <string name="air_wallpaper_photo_failed">تعذّر فتح هذه الصورة</string>
+    <string name="air_wallpaper_dim">التعتيم</string>
+    <string name="air_wallpaper_blur">التمويه</string>
+    <string name="air_wallpaper_blur_again">لتغيير التمويه، اختر الصورة مجددًا</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">قائمة المحادثات</string>
     <string name="air_chat_list_regular">عادية</string>

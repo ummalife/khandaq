@@ -343,16 +343,23 @@ public class AirBubbleLayoutTest
             // Round at the top start and the bottom end, inner at the other two.
             bubble.setCorners(16f, 6f, 16f, 6f);
             layOut(bubble);
-            final Bitmap drawn = draw(bubble);
-            // The tips are of the ground of the conversation; 3 inside them only the round ones still are.
+            // Task 16, stage 3: the log may stand on a wallpaper (a pattern, a gradient, a photo), so the tips of the
+            // corners are cut out of the picture, never painted in the conversation's ground: what lies under the
+            // bubble shows there. The bubble is drawn over a wallpaper of another colour than the ground.
+            final Bitmap drawn = drawOver(bubble, WALLPAPER);
             for (final int[] tip : new int[][]{{0, 0}, {199, 0}, {199, 149}, {0, 149}})
             {
-                assertEquals(GROUND, drawn.getPixel(tip[0], tip[1]));
+                assertEquals(WALLPAPER, drawn.getPixel(tip[0], tip[1]));
             }
-            assertEquals(rtl ? Color.RED : GROUND, drawn.getPixel(3, 3));
-            assertEquals(rtl ? GROUND : Color.RED, drawn.getPixel(196, 3));
-            assertEquals(rtl ? Color.RED : GROUND, drawn.getPixel(196, 146));
-            assertEquals(rtl ? GROUND : Color.RED, drawn.getPixel(3, 146));
+            // 3 inside the tips only the round corners still are cut.
+            assertEquals(rtl ? Color.RED : WALLPAPER, drawn.getPixel(3, 3));
+            assertEquals(rtl ? WALLPAPER : Color.RED, drawn.getPixel(196, 3));
+            assertEquals(rtl ? Color.RED : WALLPAPER, drawn.getPixel(196, 146));
+            assertEquals(rtl ? WALLPAPER : Color.RED, drawn.getPixel(3, 146));
+            // Over nothing the tips are clear, not the ground.
+            assertEquals(0, Color.alpha(draw(bubble).getPixel(0, 0)));
+            // The bubble of a picture draws in a hardware layer of its own, where the cut is made once per content.
+            assertEquals(View.LAYER_TYPE_HARDWARE, bubble.getLayerType());
             // All the rest is the picture.
             assertEquals(Color.RED, drawn.getPixel(100, 0));
             assertEquals(Color.RED, drawn.getPixel(100, 149));
@@ -383,6 +390,18 @@ public class AirBubbleLayoutTest
     private static Bitmap draw(final View view)
     {
         final Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    /** A wallpaper of the test's: a colour no ground of a theme has. */
+    private static final int WALLPAPER = 0xFF2E7D5B;
+
+    /** A view drawn over a wallpaper of one colour, as a log on a wallpaper draws it. */
+    private static Bitmap drawOver(final View view, final int wallpaper)
+    {
+        final Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(wallpaper);
         view.draw(new Canvas(bitmap));
         return bitmap;
     }

@@ -6610,6 +6610,44 @@
      ]
     }
    ],
+   "sources": [
+    {
+     "width": 8192,
+     "height": 8192,
+     "decodes_smaller": false,
+     "refused": false
+    },
+    {
+     "width": 8192,
+     "height": 8193,
+     "decodes_smaller": false,
+     "refused": true
+    },
+    {
+     "width": 8192,
+     "height": 8193,
+     "decodes_smaller": true,
+     "refused": false
+    },
+    {
+     "width": 12000,
+     "height": 9000,
+     "decodes_smaller": true,
+     "refused": false
+    },
+    {
+     "width": 12000,
+     "height": 9000,
+     "decodes_smaller": false,
+     "refused": true
+    },
+    {
+     "width": 4032,
+     "height": 3024,
+     "decodes_smaller": false,
+     "refused": false
+    }
+   ],
    "attempts": [
     {
      "width": 2532,

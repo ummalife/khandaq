@@ -2640,8 +2640,14 @@ with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.
   the desktop `QImageReader` with `setAutoTransform(true)` and `setScaledSize`. The kept size is
   `derive.photo_size`: upright by the EXIF orientation (5 to 8 swap the sides; any other value is 1), the longer side
   at most the screen's longer side in pixels (the screen the window is on, on the desktop) and never above
-  `photo.longest-side`, never enlarged, each side rounded half up (vectors `photo.sizes`). The decoding, the blur and
-  the encoding run off the main thread; the photo's tile shows a progress ring meanwhile.
+  `photo.longest-side`, never enlarged, each side rounded half up (vectors `photo.sizes`). Where the platform's
+  decoder reads a format only whole (Qt's PNG reader on the desktop), the client reads the picture's size from the
+  file's header first and refuses one above `photo.most-source-pixels` (64 Mi pixels, 256 MiB decoded) with "This
+  picture could not be opened" (`derive.photo_too_large`, vectors `photo.sources`); a decoder that reads at a smaller
+  size takes any picture. The decoding, the blur and the encoding run off the main thread; the photo's tile shows a
+  progress ring meanwhile. Where the platform cannot convert a wide-gamut picture to sRGB (the desktop on Qt before
+  5.14, which Windows builds with), the pixels are taken as sRGB: such a photo shows somewhat duller, nothing else
+  changes (its ICC profile is dropped either way), and PARITY says so.
 - **Blur.** A Gaussian whose standard deviation is `blur` thousandths of the picture's longer side
   (`derive.blur_sigma`, `photo.blur-per-mille`; vectors `photo.blurs`), so a blur looks the same on every screen and
   on the preview as on the stored picture; three box passes that approximate it are as good. The edges are clamped

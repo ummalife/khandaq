@@ -451,9 +451,8 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
 - **The tap** on the box does what the first action of the entry does: Accept (or Show in Khandaq Community, where the
   box shows nothing of the file before that tap), Cancel while it comes, Download again once it stopped; once it is
   here, it opens, as a picture does.
-- **Its picture and its length** come once its bytes are here, as today. Before that a client draws none: the picture
-  and the length of a video before its bytes need a field on the wire (D1, decided on 6 December 2026, a part of its
-  own: a tail after the 315 bytes of a BEGIN of v1).
+- **Its picture and its length** come once its bytes are here, as today. Before that a file of a group may bring a
+  poster, its shape and its length in the tail of its BEGIN (section 11.3); a file of a person brings none.
 
 ### 11.2 Why it stopped
 
@@ -480,3 +479,66 @@ Download again, as in any other group.
 
 **Not changed here (D2, the owner's to decide):** a send to a group asks first only for a file over 500 MB (section 3),
 whatever the time the pace takes; 155 MB to 186 members went without a question.
+
+### 11.3 The tail of a BEGIN: a poster, a shape and a length before the bytes (D1)
+
+Decided on 7 December 2026. A photo or a video sent to a group as v1 in chunks (`01 12`, up to 200 MiB) carries what it
+is after the 315 bytes of its BEGIN: its kind, the width and height of the original, the length of a video, and a small
+poster. The receiver draws the box of section 11.1 in the shape of the original, the poster blurred in it and the
+length on it, until the bytes come. A file to a person stays as it is: nothing is added to a Tox file transfer.
+
+**Room.** A custom packet of a group holds up to 40,000 bytes (`MAX_GC_CUSTOM_PACKET_SIZE`, `group_common.h` of the
+toxcore of every client); the 1,373 bytes of `TOX_MAX_CUSTOM_PACKET_SIZE` are those of a person's custom packets. A v1
+CHUNK is already a packet of 37,000 bytes. A BEGIN with its tail is at most 315 + 15 + 12,288 = 12,618 bytes.
+
+**Old clients ignore it.** Each takes a BEGIN of v1 when it holds at least its 315 bytes and reads nothing after them:
+Android `length < FILE_BEGIN_HEADER` (`NgcGroupFileTransfer`), iOS `data.length >= kOCTNgcFileBeginHeader`
+(`OCTNgcGroupFileTransfer.m`), the desktop `length < NGC_FILE_BEGIN_SIZE` (`core.cpp`). A BEGIN with a tail is a BEGIN
+to them, and the file comes as before.
+
+**The tail**, right after byte 315 of a BEGIN whose version is `01` and packet `12`; numbers big-endian:
+
+| Offset in the tail | Size | Field |
+|---|---|---|
+| 0 | 3 | magic `4B 51 4D` ("KQM") |
+| 3 | 1 | version `01` |
+| 4 | 1 | kind: `01` a photo, `02` a video |
+| 5 | 2 | width of the original in pixels, as it is shown (turned upright); 0 when not known |
+| 7 | 2 | height, the same; 0 exactly when the width is 0 |
+| 9 | 4 | length in milliseconds of a video, 0 when not known; 0 for a photo |
+| 13 | 2 | poster length in bytes, 0 to 12,288 |
+| 15 | n | the poster, a JPEG |
+
+Vectors: `beginTail` (every byte of a BEGIN of a video with its tail), `beginTailWrite` (what a sender may write).
+
+**Reading** (vectors `beginTailRead`). The whole tail is ignored, and the file is drawn as section 11.1 draws it, when:
+- the BEGIN is not of v1 (a BEGIN of v2 holds its hash and notice after byte 315 and is never read as a tail);
+- it holds 315 bytes or fewer (no tail), or fewer than 15 after them, or fewer than the poster length says;
+- the magic is another, or the version is not `01` (a later version comes with its rules), or the kind is not `01` or
+  `02`;
+- one side is 0 and the other is not, a photo has a length, or the poster length is over 12,288;
+- its kind is not the kind of the file's name (section 11.1, `fileKind`): the name decides, so a tail cannot make a
+  file of another kind look like a picture;
+- the file id is a circle's on an `.mp4` (docs/VIDEO-MESSAGES.md section 3) and the tail does not say the circle's
+  length and its side as width and height.
+
+Bytes after the poster are passed over.
+
+**The poster** (vectors `posterChecks`). The receiver checks it before any decoder sees it, and drops it without a word
+when a check fails; the box is drawn without it then, with the rest of the tail:
+- its markers, read as stage 3 reads them (`derive.jpeg_markers`), are only SOI, APP0 holding JFIF, DQT, SOF0, SOF1,
+  SOF2, DHT, DRI, SOS and EOI, and it ends with EOI: no EXIF, GPS or XMP, no ICC profile, no comment, no other APPn;
+- its SOF says a width and a height of 1 to 160 pixels each; the decoder is given that cap and refuses anything larger.
+
+**Sending.** Every client that has a picture of the file writes the tail, the phones and the desktop alike: a photo
+from the photo itself, a video from its first frame, a circle from its first frame with its tag's length and side.
+The poster is made from that picture only, never from anything else on the device: scaled so its longer side is at
+most 160 px, written as a JPEG with nothing but its pixels (as a photo of stage 3), at a quality that brings it within
+12,288 bytes, and left out (length 0) when it cannot. Without a picture (a video the client cannot read) the tail says
+the kind, and the shape and the length when known. Send again, a resend and every BEGIN of the same file carry the
+same tail. A voice note, a file and a file of v2 carry none.
+
+**Drawing.** The box takes the shape of the original when the tail gives it, the shape of section 11.1 otherwise. The
+poster fills it blurred under the mark of section 11.1, the length of a video stands on it as on a video that is here,
+until the bytes come; then the picture of the file takes its place. In Khandaq Community the poster is drawn only after
+Show, as everything of a file of another member there; its shape and length may stand before.

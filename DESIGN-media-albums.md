@@ -298,6 +298,11 @@ dedup already take this id as it is.
 The id is in every transport and in history sync, survives every resend because each resend passes the
 same id (§2.5), is already stored by every client (§3), and costs no byte on the wire.
 
+The bytes after the 315 of a BEGIN, ruled out above for the album tag because only chunked files carry them, are where
+a group file says what it is before its bytes: the tail of `docs/LARGE-FILES.md` section 11.3 (task 24, D1: kind,
+shape, length, a poster). It is a hint for drawing and never names an album; an item of an album that goes in chunks
+carries its own tail.
+
 ### 2.5 Sending
 
 1. The album gets its id (8 random bytes, not all zero), count, videos and flags when Send is

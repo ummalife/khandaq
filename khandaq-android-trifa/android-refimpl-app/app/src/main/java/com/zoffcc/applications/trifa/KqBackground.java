@@ -4,6 +4,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.math.BigDecimal;
@@ -19,8 +20,10 @@ import java.util.regex.Pattern;
 
 /**
  * KHANDAQ (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): the chat wallpapers as the reference
- * tools/appearance/derive.py has them (read_background, resolve_background, pattern_alpha, with_alpha, ground_of,
- * gradient_stops, background_samples, tile_coverage, fit_background, fit_both), checked against the vectors
+ * tools/appearance/derive.py has them (read_background with a solid colour per side, default_intensity,
+ * resolve_background, pattern_alpha, with_alpha, ground_of, gradient_stops, background_samples, tile_coverage,
+ * fit_background, fit_both, write_entry, write_background, write_chat_background, reset_chat_background; task 16,
+ * stage 3, parts 1 and 2), checked against the vectors
  * "backgrounds" of tools/appearance/theme_vectors.json (KqBackgroundTest). A palette is an int[] by role in the order of
  * KqPaletteTokens.ROLES; colours are ARGB ints rounded to 8 bits a channel at every step, as the reference rounds its
  * #rrggbb. The constants are KqBackgroundTokens, written by build.py from tokens.json and patterns.json.
@@ -91,9 +94,11 @@ final class KqBackground
         final double scale;
         /** The ground's OKLCH lightness moved by this (a solid, a gradient, a pattern). */
         final double brightness;
-        /** #rrggbb in lower case (a solid); null for the other kinds. */
+        /** A solid's colour on the light side and on the night side, #rrggbb in lower case; null for other kinds. */
         @Nullable
-        final String colour;
+        final String colourLight;
+        @Nullable
+        final String colourDark;
         /** 16 lower case hex digits (a photo); null for the other kinds. */
         @Nullable
         final String photo;
@@ -103,8 +108,8 @@ final class KqBackground
 
         private Background(@NonNull final String kind, @Nullable final String gradient, @Nullable final String pattern,
                            final double intensity, final double scale, final double brightness,
-                           @Nullable final String colour, @Nullable final String photo, final double dimLight,
-                           final double dimDark, final int blur)
+                           @Nullable final String colourLight, @Nullable final String colourDark,
+                           @Nullable final String photo, final double dimLight, final double dimDark, final int blur)
         {
             this.kind = kind;
             this.gradient = gradient;
@@ -112,7 +117,8 @@ final class KqBackground
             this.intensity = intensity;
             this.scale = scale;
             this.brightness = brightness;
-            this.colour = colour;
+            this.colourLight = colourLight;
+            this.colourDark = colourDark;
             this.photo = photo;
             this.dimLight = dimLight;
             this.dimDark = dimDark;
@@ -122,57 +128,66 @@ final class KqBackground
         @NonNull
         static Background none()
         {
-            return new Background(NONE, null, null, 0, 0, 0, null, null, 0, 0, 0);
+            return new Background(NONE, null, null, 0, 0, 0, null, null, null, 0, 0, 0);
         }
 
         @NonNull
         static Background gradient(@NonNull final String gradient, final double brightness)
         {
-            return new Background(GRADIENT, gradient, null, 0, 0, brightness, null, null, 0, 0, 0);
+            return new Background(GRADIENT, gradient, null, 0, 0, brightness, null, null, null, 0, 0, 0);
         }
 
         @NonNull
         static Background pattern(@NonNull final String pattern, final double intensity, final double scale,
                                   final double brightness)
         {
-            return new Background(PATTERN, null, pattern, intensity, scale, brightness, null, null, 0, 0, 0);
+            return new Background(PATTERN, null, pattern, intensity, scale, brightness, null, null, null, 0, 0, 0);
         }
 
+        /** A solid colour with one colour per side: light, and the night side's (dark and black). */
+        @NonNull
+        static Background solid(@NonNull final String light, @NonNull final String dark, final double brightness)
+        {
+            return new Background(SOLID, null, null, 0, 0, brightness, light.toLowerCase(Locale.ROOT),
+                                  dark.toLowerCase(Locale.ROOT), null, 0, 0, 0);
+        }
+
+        /** A solid colour with one colour for both sides. */
         @NonNull
         static Background solid(@NonNull final String colour, final double brightness)
         {
-            return new Background(SOLID, null, null, 0, 0, brightness, colour, null, 0, 0, 0);
+            return solid(colour, colour, brightness);
         }
 
         @NonNull
         static Background photo(@NonNull final String photo, final double dimLight, final double dimDark,
                                 final int blur)
         {
-            return new Background(PHOTO, null, null, 0, 0, 0, null, photo, dimLight, dimDark, blur);
+            return new Background(PHOTO, null, null, 0, 0, 0, null, null, photo, dimLight, dimDark, blur);
         }
 
         /** This wallpaper with another brightness (a solid, a gradient, a pattern). */
         @NonNull
         Background withBrightness(final double value)
         {
-            return new Background(kind, gradient, pattern, intensity, scale, value, colour, photo, dimLight, dimDark,
-                                  blur);
+            return new Background(kind, gradient, pattern, intensity, scale, value, colourLight, colourDark, photo,
+                                  dimLight, dimDark, blur);
         }
 
         /** This pattern with another intensity. */
         @NonNull
         Background withIntensity(final double value)
         {
-            return new Background(kind, gradient, pattern, value, scale, brightness, colour, photo, dimLight, dimDark,
-                                  blur);
+            return new Background(kind, gradient, pattern, value, scale, brightness, colourLight, colourDark, photo,
+                                  dimLight, dimDark, blur);
         }
 
         /** This pattern with another scale. */
         @NonNull
         Background withScale(final double value)
         {
-            return new Background(kind, gradient, pattern, intensity, value, brightness, colour, photo, dimLight,
-                                  dimDark, blur);
+            return new Background(kind, gradient, pattern, intensity, value, brightness, colourLight, colourDark,
+                                  photo, dimLight, dimDark, blur);
         }
 
         /** This photo with the dim of a side (light, or dark for the dark and the black side) moved. */
@@ -180,8 +195,28 @@ final class KqBackground
         Background withDim(@NonNull final String side, final double value)
         {
             final boolean light = AppearanceDocument.VARIANT_LIGHT.equals(side);
-            return new Background(kind, gradient, pattern, intensity, scale, brightness, colour, photo,
-                                  light ? value : dimLight, light ? dimDark : value, blur);
+            return new Background(kind, gradient, pattern, intensity, scale, brightness, colourLight, colourDark,
+                                  photo, light ? value : dimLight, light ? dimDark : value, blur);
+        }
+
+        /**
+         * This solid with the colour of a side (light, or dark for the dark and the black side) replaced, the other
+         * side's kept: Other colour writes the side in force only.
+         */
+        @NonNull
+        Background withColour(@NonNull final String side, @NonNull final String value)
+        {
+            final boolean light = AppearanceDocument.VARIANT_LIGHT.equals(side);
+            final String colour = value.toLowerCase(Locale.ROOT);
+            return new Background(kind, gradient, pattern, intensity, scale, brightness, light ? colour : colourLight,
+                                  light ? colourDark : colour, photo, dimLight, dimDark, blur);
+        }
+
+        /** A solid's colour on a side: light, or the night side's for dark and black; null for the other kinds. */
+        @Nullable
+        String colour(@NonNull final String side)
+        {
+            return AppearanceDocument.VARIANT_LIGHT.equals(side) ? colourLight : colourDark;
         }
 
         /** The dim of a side: light, or dark for the dark and the black side. */
@@ -207,9 +242,15 @@ final class KqBackground
             switch (kind)
             {
                 case SOLID:
+                {
+                    // Always one colour per side (design/DESIGN.md "A wallpaper for one chat, in detail").
+                    final Map<String, Object> colour = new LinkedHashMap<>();
+                    colour.put(AppearanceDocument.VARIANT_LIGHT, colourLight);
+                    colour.put(AppearanceDocument.VARIANT_DARK, colourDark);
                     out.put(KEY_COLOUR, colour);
                     out.put(KEY_BRIGHTNESS, brightness);
                     break;
+                }
                 case GRADIENT:
                     out.put(KEY_GRADIENT, gradient);
                     out.put(KEY_BRIGHTNESS, brightness);
@@ -333,12 +374,16 @@ final class KqBackground
         {
             case SOLID:
             {
+                // One colour for both sides, or one per side; a side without a well formed colour takes the other's.
                 final Object colour = entry.opt(KEY_COLOUR);
-                if (!(colour instanceof String) || !COLOUR.matcher((String) colour).matches())
+                final JSONObject sides = colour instanceof JSONObject ? (JSONObject) colour : null;
+                final String light = wellFormed(sides != null ? sides.opt(AppearanceDocument.VARIANT_LIGHT) : colour);
+                final String dark = wellFormed(sides != null ? sides.opt(AppearanceDocument.VARIANT_DARK) : colour);
+                if (light == null && dark == null)
                 {
                     return Background.none();
                 }
-                return Background.solid(((String) colour).toLowerCase(Locale.ROOT), brightness);
+                return Background.solid(light != null ? light : dark, dark != null ? dark : light, brightness);
             }
             case GRADIENT:
             {
@@ -354,7 +399,7 @@ final class KqBackground
                 }
                 return Background.pattern((String) pattern,
                                           round4(number(entry.opt(KEY_INTENSITY), KqBackgroundTokens.INTENSITY_RANGE,
-                                                        KqBackgroundTokens.DEFAULT_INTENSITY)),
+                                                        defaultIntensity((String) pattern))),
                                           round4(number(entry.opt(KEY_SCALE), KqBackgroundTokens.SCALE_RANGE,
                                                         KqBackgroundTokens.DEFAULT_SCALE)), brightness);
             }
@@ -382,6 +427,24 @@ final class KqBackground
         }
     }
 
+    /** A stored colour as #rrggbb in lower case, or null when it is not one. */
+    @Nullable
+    private static String wellFormed(@Nullable final Object colour)
+    {
+        return colour instanceof String && COLOUR.matcher((String) colour).matches()
+               ? ((String) colour).toLowerCase(Locale.ROOT) : null;
+    }
+
+    /**
+     * A pattern's intensity when none is set (default_intensity): its own (backgrounds.defaults.pattern-intensity:
+     * aurora's shapes cover the view, so they start fainter), else the default of every pattern.
+     */
+    static double defaultIntensity(@Nullable final String pattern)
+    {
+        final int at = indexOf(pattern);
+        return at >= 0 ? KqBackgroundTokens.DEFAULT_PATTERN_INTENSITY[at] : KqBackgroundTokens.DEFAULT_INTENSITY;
+    }
+
     /**
      * The wallpaper under a conversation (resolve_background): the chat's own entry in `chats` (its key the person's
      * public key or the group's chat id, upper case hex; a stored key matches in any case), else `background`, the
@@ -391,8 +454,8 @@ final class KqBackground
     static Resolved resolve(@Nullable final JSONObject document, @Nullable final String chatKey)
     {
         final JSONObject doc = document != null ? document : new JSONObject();
-        final JSONObject chats = doc.optJSONObject("chats");
-        if (chats != null && chatKey != null)
+        final JSONObject chats = doc.optJSONObject(DOC_CHATS);
+        if (chats != null && chatKey != null && !chatKey.isEmpty())
         {
             final String key = chatKey.toUpperCase(Locale.ROOT);
             final Iterator<String> stored = chats.keys();
@@ -406,7 +469,7 @@ final class KqBackground
                 }
             }
         }
-        return new Resolved(SCOPE_ALL, read(doc.opt("background")));
+        return new Resolved(SCOPE_ALL, read(doc.opt(DOC_BACKGROUND)));
     }
 
     // ---- the colours of a wallpaper ----
@@ -514,8 +577,8 @@ final class KqBackground
     /**
      * The colours a wallpaper shows under the log (background_samples), which the bubbles must stand apart from: the
      * ground of none and of a solid; the stops of a gradient; a pattern's ground and its ink laid over it (a tile's
-     * mean, the ink at its alpha times the share of the tile it covers; a third of a blob's middle; the bands where
-     * all of them stack); a photo's two samples under chat-ground at the dim of the side.
+     * mean, the ink at its alpha times the share of the tile it covers; a third of a blob's soft middle; the bands
+     * where all of them stack); a photo's two samples under chat-ground at the dim of the side.
      */
     @NonNull
     static int[] samples(@NonNull final int[] palette, @NonNull final Background background,
@@ -524,7 +587,7 @@ final class KqBackground
         switch (background.kind)
         {
             case SOLID:
-                return new int[]{groundOf(KqDerive.parse(background.colour), background.brightness)};
+                return new int[]{groundOf(KqDerive.parse(background.colour(side)), background.brightness)};
             case GRADIENT:
                 return gradientStops(palette, background.brightness);
             case PATTERN:
@@ -540,8 +603,9 @@ final class KqBackground
                 }
                 else if (BLOBS.equals(kind))
                 {
-                    // A shape fades linearly from its middle to its edge: its mean is a third of the middle.
-                    alpha *= KqBackgroundTokens.BLOB_MEAN;
+                    // A shape takes the soft share of the alpha, as the waves do, and fades linearly from its middle
+                    // to its edge: its mean is a third of the middle.
+                    alpha *= KqBackgroundTokens.INK_SOFT * KqBackgroundTokens.BLOB_MEAN;
                 }
                 else
                 {
@@ -715,14 +779,7 @@ final class KqBackground
         final List<Warning> warnings = new ArrayList<>();
         if (!apart(palette, samples(palette, drawn, side, photoSamples)))
         {
-            Integer fix = null;
-            if (SOLID.equals(drawn.kind))
-            {
-                final KqDerive.Seeds base = seeds != null ? seeds : KqDerive.Seeds.of(KqPaletteTokens.THEMES[0], side);
-                final Map<String, Integer> ground = new LinkedHashMap<>();
-                ground.put(KqDerive.SEED_GROUND, KqDerive.parse(drawn.colour));
-                fix = KqDerive.fix(base.with(ground), side, KqDerive.SEED_GROUND);
-            }
+            final Integer fix = SOLID.equals(drawn.kind) ? solidFix(drawn, side, seeds) : null;
             warnings.add(new Warning(BLENDS, fix, Collections.emptyList(), null));
         }
         return new Fit(drawn, moved, warnings);
@@ -855,17 +912,32 @@ final class KqBackground
                 fixes = new LinkedHashMap<>();
                 for (final String variant : left)
                 {
-                    final KqDerive.Seeds side = seeds != null && seeds.get(variant) != null
-                                                ? seeds.get(variant)
-                                                : KqDerive.Seeds.of(KqPaletteTokens.THEMES[0], variant);
-                    final Map<String, Integer> ground = new LinkedHashMap<>();
-                    ground.put(KqDerive.SEED_GROUND, KqDerive.parse(drawn[0].colour));
-                    fixes.put(variant, KqDerive.fix(side.with(ground), variant, KqDerive.SEED_GROUND));
+                    fixes.put(variant, solidFix(drawn[0], variant, seeds != null ? seeds.get(variant) : null));
                 }
             }
             warnings.add(new Warning(BLENDS, null, left, fixes));
         }
         return new Fit(drawn[0], moved, warnings);
+    }
+
+    /**
+     * The Fix of a solid colour on a side that blends (fit_background, fit_both): the fix of the ground seed of Your
+     * colours with the solid's colour of that side as the ground, over {@code seeds} (the seeds the side's palette was
+     * derived from; Air's of the side when null). Null when no lightness clears it.
+     */
+    @Nullable
+    static Integer solidFix(@NonNull final Background solid, @NonNull final String side,
+                            @Nullable final KqDerive.Seeds seeds)
+    {
+        final String colour = solid.colour(side);
+        if (colour == null)
+        {
+            return null;
+        }
+        final KqDerive.Seeds base = seeds != null ? seeds : KqDerive.Seeds.of(KqPaletteTokens.THEMES[0], side);
+        final Map<String, Integer> ground = new LinkedHashMap<>();
+        ground.put(KqDerive.SEED_GROUND, KqDerive.parse(colour));
+        return KqDerive.fix(base.with(ground), side, KqDerive.SEED_GROUND);
     }
 
     /** One shared setting moved towards {@code until} while a side of {@code only} (all when null) blends. */
@@ -885,6 +957,158 @@ final class KqBackground
         if (value != start)
         {
             moved.add(new Moved(name, start, value, sides));
+        }
+    }
+
+    // ---- what Apply and Reset for this chat write ----
+
+    /** The key of the wallpaper of every chat in the document, and of the map of the chats' own. */
+    static final String DOC_BACKGROUND = "background";
+    static final String DOC_CHATS = "chats";
+
+    /** Whether a key of an entry is one this version knows (derive.KNOWN_ENTRY_KEYS). */
+    static boolean isField(@NonNull final String key)
+    {
+        for (final String field : FIELDS)
+        {
+            if (field.equals(key))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * What Apply writes for a wallpaper (write_entry): the fields of the chosen kind, and every key of the stored entry
+     * this version does not know, as it was; the known fields of another kind go. A colour per side and a photo's dim
+     * are objects of light and dark.
+     */
+    @NonNull
+    static JSONObject writeEntry(@Nullable final Object stored, @NonNull final Background chosen)
+    {
+        final JSONObject out = new JSONObject();
+        if (stored instanceof JSONObject)
+        {
+            final JSONObject entry = (JSONObject) stored;
+            final Iterator<String> keys = entry.keys();
+            while (keys.hasNext())
+            {
+                final String key = keys.next();
+                if (!isField(key))
+                {
+                    put(out, key, entry.opt(key));
+                }
+            }
+        }
+        for (final Map.Entry<String, Object> field : chosen.fields().entrySet())
+        {
+            final Object value = field.getValue();
+            put(out, field.getKey(), value instanceof Map ? new JSONObject((Map<?, ?>) value) : value);
+        }
+        return out;
+    }
+
+    /** The screen of every chat applies (write_background): `background` as writeEntry says, the rest as it was. */
+    @NonNull
+    static JSONObject writeBackground(@Nullable final JSONObject document, @NonNull final Background chosen)
+    {
+        final JSONObject doc = copyOf(document);
+        put(doc, DOC_BACKGROUND, writeEntry(doc.opt(DOC_BACKGROUND), chosen));
+        return doc;
+    }
+
+    /**
+     * A chat's screen applies (write_chat_background): its entry in `chats` under the key in upper case, any other
+     * spelling of the key gone (the entry under the upper case spelling, else the first, gives the keys kept), the rest
+     * of the document as it was. A `chats` that is not an object becomes one.
+     */
+    @NonNull
+    static JSONObject writeChatBackground(@Nullable final JSONObject document, @NonNull final String chatKey,
+                                          @NonNull final Background chosen)
+    {
+        final JSONObject doc = copyOf(document);
+        final Object kept = doc.opt(DOC_CHATS);
+        final JSONObject chats = kept instanceof JSONObject ? (JSONObject) kept : new JSONObject();
+        final String key = chatKey.toUpperCase(Locale.ROOT);
+        Object stored = null;
+        for (final String name : spellings(chats, key))
+        {
+            final Object entry = chats.remove(name);
+            if (entry instanceof JSONObject && (stored == null || name.equals(key)))
+            {
+                stored = entry;
+            }
+        }
+        put(chats, key, writeEntry(stored, chosen));
+        put(doc, DOC_CHATS, chats);
+        return doc;
+    }
+
+    /**
+     * Reset for this chat (reset_chat_background): every spelling of the chat's key leaves `chats`; an empty `chats`
+     * stays an empty object, a document without one gets none.
+     */
+    @NonNull
+    static JSONObject resetChatBackground(@Nullable final JSONObject document, @NonNull final String chatKey)
+    {
+        final JSONObject doc = copyOf(document);
+        final Object kept = doc.opt(DOC_CHATS);
+        if (kept instanceof JSONObject)
+        {
+            final JSONObject chats = (JSONObject) kept;
+            for (final String name : spellings(chats, chatKey.toUpperCase(Locale.ROOT)))
+            {
+                chats.remove(name);
+            }
+        }
+        return doc;
+    }
+
+    /** The names of `chats` that are a spelling of a key in upper case, in their order. */
+    @NonNull
+    private static List<String> spellings(@NonNull final JSONObject chats, @NonNull final String key)
+    {
+        final List<String> out = new ArrayList<>();
+        final Iterator<String> names = chats.keys();
+        while (names.hasNext())
+        {
+            final String name = names.next();
+            if (name.toUpperCase(Locale.ROOT).equals(key))
+            {
+                out.add(name);
+            }
+        }
+        return out;
+    }
+
+    /** A deep copy of a document; an empty one for none. */
+    @NonNull
+    private static JSONObject copyOf(@Nullable final JSONObject document)
+    {
+        if (document == null)
+        {
+            return new JSONObject();
+        }
+        try
+        {
+            return new JSONObject(document.toString());
+        }
+        catch (JSONException e)
+        {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void put(@NonNull final JSONObject into, @NonNull final String key, @Nullable final Object value)
+    {
+        try
+        {
+            into.put(key, value);
+        }
+        catch (JSONException e)
+        {
+            throw new IllegalStateException(e);
         }
     }
 }

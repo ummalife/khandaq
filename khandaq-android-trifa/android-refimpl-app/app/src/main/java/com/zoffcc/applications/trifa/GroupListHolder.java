@@ -436,6 +436,8 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         NewMemberHistoryClient.onLeft(group_identifier);
         // KHANDAQ (inbox #123): and the place it was left at (DESIGN-resume-position.md section 5).
         ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier));
+        // KHANDAQ (task 16, stage 3, part 2): and the group's own wallpaper (design/DESIGN.md "Chat backgrounds").
+        ProfileAppearance.chatGone(group_identifier);
         if (group_identifier != null)
         {
             // KHANDAQ (0.2.57, SPEC-community item 3): a person who leaves Khandaq Community is never put back. Marked

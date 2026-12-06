@@ -556,6 +556,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             HelperMessageSeen.onChatShown(activity, publicKey);
         }
+        // KHANDAQ (task 16, stage 3, part 2): an open dossier says the wallpaper chosen while the screen was away.
+        if (dossier != null && dossier.isOpen() && shown != null)
+        {
+            dossier.bind(dossierContent(shown));
+        }
     }
 
     /**
@@ -2338,7 +2343,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
                                       linkText, notifications, s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
-                                      activity.getString(copy.label()), !copy.wholeId);
+                                      activity.getString(copy.label()), !copy.wholeId,
+                                      AirWallpapers.dossierValue(activity, ProfileAppearance.chatBackground(publicKey)));
     }
 
     /** The month in words, as the day marks write it: "11 November 2026" reads the same everywhere. */
@@ -2594,6 +2600,29 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     /** KHANDAQ (docs/NAMES.md §3.3): a Save that waits for a valid name, as the system draws a disabled button. */
     private static final float DISABLED_ALPHA = 0.38f;
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the row Wallpaper of the dossier opens the screen of this chat's own
+     * wallpaper; the dossier stays, and says the wallpaper again when the conversation comes back.
+     */
+    @Override
+    public void onDossierWallpaper()
+    {
+        openWallpaper();
+    }
+
+    /** The screen of this person's own wallpaper, titled with their name (the menu's Wallpaper and the dossier's). */
+    void openWallpaper()
+    {
+        final String key = AirWallpapers.personChat(publicKey);
+        if (key == null)
+        {
+            return;
+        }
+        final Snapshot s = shown;
+        activity.startActivity(AirWallpaperActivity.forChat(activity, key, (s == null) ? AirTranscript.personName
+                                                                                       : s.name));
+    }
 
     @Override
     public void onDossierFiles()

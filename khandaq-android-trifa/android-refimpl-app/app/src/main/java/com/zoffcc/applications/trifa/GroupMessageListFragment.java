@@ -98,8 +98,9 @@ public class GroupMessageListFragment extends Fragment
         View view = inflater.inflate(R.layout.group_message_list_layout, container, false);
         // KHANDAQ (task 16, stage 2b, part 3): the log stands on the ground of a conversation, chat-ground, the
         // person's Chat background of "Your colours" while their colours are the theme (KqPalette.CUSTOM_ROLES).
-        // KHANDAQ (task 16, stage 3): and on the wallpaper of every chat over it, which never moves with the list.
-        KqWallpaper.under(view);
+        // KHANDAQ (task 16, stage 3): and on the wallpaper of every chat over it, which never moves with the list; a
+        // group's own wins (part 2).
+        KqWallpaper.under(view, wallpaper_key());
         // KHANDAQ (Khandaq Testers 8251): the list dragged down takes the keyboard down with it. Over the emoji
         // panel the keyboard only goes down, and the panel closes with it.
         if (view instanceof ChatKeyboardPullLayout)
@@ -521,7 +522,7 @@ public class GroupMessageListFragment extends Fragment
         // KHANDAQ (task 16, stage 3): a wallpaper applied while the conversation was away is drawn when it comes back.
         if (getView() != null)
         {
-            KqWallpaper.under(getView());
+            KqWallpaper.under(getView(), wallpaper_key());
         }
 
         try
@@ -1086,6 +1087,14 @@ public class GroupMessageListFragment extends Fragment
         }
         // KHANDAQ (inbox #123): to the end, it says the new messages below too.
         resume_refresh();
+    }
+
+    /** KHANDAQ (task 16, stage 3, part 2): the key of this group's own wallpaper, its chat id. */
+    private String wallpaper_key()
+    {
+        final android.app.Activity host = getActivity();
+        return AirWallpapers.groupChat(host instanceof GroupMessageListActivity
+                                       ? ((GroupMessageListActivity) host).get_current_group_id() : null);
     }
 
     /** KHANDAQ (inbox #123): the key the group's place is kept by, as its pins are (MessagePins). */

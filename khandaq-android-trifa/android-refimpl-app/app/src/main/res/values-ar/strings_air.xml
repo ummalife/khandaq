@@ -301,6 +301,10 @@
     <string name="air_wallpaper_moved_dark">تغيّر %1$s إلى %2$s لتبقى الرسائل واضحة في السمة الداكنة</string>
     <string name="air_wallpaper_blends_light">تختلط الرسائل بالخلفية في السمة الفاتحة</string>
     <string name="air_wallpaper_blends_dark">تختلط الرسائل بالخلفية في السمة الداكنة</string>
+    <!-- Task 16, stage 3, part 2: a wallpaper for one chat (design/DESIGN.md "A wallpaper for one chat, in detail"). -->
+    <string name="air_wallpaper_chat">الخلفية</string>
+    <string name="air_wallpaper_reset_chat">إعادة تعيين لهذه الدردشة</string>
+    <string name="air_wallpaper_same_as_all">مثل كل الدردشات</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">قائمة المحادثات</string>
     <string name="air_chat_list_regular">عادية</string>

@@ -362,41 +362,42 @@ public final class AirColoursActivity extends AirScreenActivity
     {
         final Flow flow = new Flow(this);
         final int chosen = model.chosen(seed);
-        flow.addView(pill(getString(R.string.air_colours_themes), model.themes(seed), chosen == AirColours.CHOSEN_THEMES,
-                          () -> changed(() -> model.pickThemes(seed))));
+        flow.addView(pill(this, getString(R.string.air_colours_themes), model.themes(seed),
+                          chosen == AirColours.CHOSEN_THEMES, () -> changed(() -> model.pickThemes(seed))));
         final int[][] swatches = KqDerive.swatches(seed);
         for (int i = 0; i < swatches.length; i++)
         {
             final int index = i;
             final int colour = swatches[i][model.editingDark() ? 1 : 0];
-            flow.addView(swatch(colour, chosen == i, () -> changed(() -> model.pickSwatch(seed, index))));
+            flow.addView(swatch(this, colour, chosen == i, () -> changed(() -> model.pickSwatch(seed, index))));
         }
         final String other = model.seedOnEdited(seed);
-        flow.addView(pill(getString(R.string.air_colours_other_colour),
+        flow.addView(pill(this, getString(R.string.air_colours_other_colour),
                           chosen == AirColours.CHOSEN_OTHER && other != null ? KqDerive.parse(other) : null,
                           chosen == AirColours.CHOSEN_OTHER, () -> otherColour(seed)));
         return flow;
     }
 
     /** The room of the ring of the cards around a chip: its gap and its stroke. */
-    private int ringRoom()
+    private static int ringRoom(@NonNull final Context context)
     {
-        final Resources res = getResources();
+        final Resources res = context.getResources();
         return res.getDimensionPixelSize(R.dimen.kq_space_2) + res.getDimensionPixelSize(R.dimen.kq_stroke_focus);
     }
 
     /**
      * A chip in the ring of the cards when it is the one chosen, in a frame of the Android target's height; the chips
-     * touch, so the room of their rings keeps them apart.
+     * touch, so the room of their rings keeps them apart. The chips of a wallpaper's Solid colour are these too.
      */
     @NonNull
-    private View chip(@NonNull final View content, final int width, final boolean ringed, final boolean round,
-                      @NonNull final CharSequence said, @NonNull final Runnable onTap)
+    private static View chip(@NonNull final Context context, @NonNull final View content, final int width,
+                             final boolean ringed, final boolean round, @NonNull final CharSequence said,
+                             @NonNull final Runnable onTap)
     {
-        final Resources res = getResources();
+        final Resources res = context.getResources();
         final int chipSize = res.getDimensionPixelSize(R.dimen.kq_size_chip);
-        final int ring = ringRoom();
-        final FrameLayout holder = new FrameLayout(this);
+        final int ring = ringRoom(context);
+        final FrameLayout holder = new FrameLayout(context);
         holder.setPadding(ring, ring, ring, ring);
         if (ringed)
         {
@@ -410,11 +411,11 @@ public final class AirColoursActivity extends AirScreenActivity
             {
                 outline.setCornerRadius(res.getDimension(R.dimen.kq_radius_round));
             }
-            outline.setStroke(stroke, AirUi.color(this, R.color.kq_ink));
+            outline.setStroke(stroke, AirUi.color(context, R.color.kq_ink));
             holder.setBackground(outline);
         }
         holder.addView(content, new FrameLayout.LayoutParams(width, chipSize));
-        final FrameLayout target = new FrameLayout(this);
+        final FrameLayout target = new FrameLayout(context);
         final int extra = Math.max(0, (res.getDimensionPixelSize(R.dimen.kq_size_target_android) - chipSize) / 2 - ring);
         target.setPadding(extra, extra, extra, extra);
         target.addView(holder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -430,63 +431,64 @@ public final class AirColoursActivity extends AirScreenActivity
 
     /** A swatch: a circle of the chip's size in its colour on the side edited, said by its #rrggbb. */
     @NonNull
-    private View swatch(@ColorInt final int colour, final boolean ringed, @NonNull final Runnable onTap)
+    static View swatch(@NonNull final Context context, @ColorInt final int colour, final boolean ringed,
+                       @NonNull final Runnable onTap)
     {
-        final View circle = new View(this);
-        circle.setBackground(dot(colour));
+        final View circle = new View(context);
+        circle.setBackground(dot(context, colour));
         circle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        return chip(circle, getResources().getDimensionPixelSize(R.dimen.kq_size_chip), ringed, true,
+        return chip(context, circle, context.getResources().getDimensionPixelSize(R.dimen.kq_size_chip), ringed, true,
                     KqDerive.hex(colour), onTap);
     }
 
     /** A circle of a colour with a hairline, so a colour near the page still shows its edge. */
     @NonNull
-    private GradientDrawable dot(@ColorInt final int colour)
+    private static GradientDrawable dot(@NonNull final Context context, @ColorInt final int colour)
     {
         final GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(colour);
-        circle.setStroke(getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline),
-                         AirUi.color(this, R.color.kq_line_strong));
+        circle.setStroke(context.getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline),
+                         AirUi.color(context, R.color.kq_line_strong));
         return circle;
     }
 
     /** "Theme's" or "Other colour": a pill as high as a chip with a dot of its colour, or a plus while it holds none. */
     @NonNull
-    private View pill(@NonNull final CharSequence label, @Nullable final Integer colour, final boolean ringed,
-                      @NonNull final Runnable onTap)
+    static View pill(@NonNull final Context context, @NonNull final CharSequence label, @Nullable final Integer colour,
+                     final boolean ringed, @NonNull final Runnable onTap)
     {
-        final Resources res = getResources();
-        final LinearLayout pill = new LinearLayout(this);
+        final Resources res = context.getResources();
+        final LinearLayout pill = new LinearLayout(context);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
         pill.setPaddingRelative(res.getDimensionPixelSize(R.dimen.kq_space_8), 0, side, 0);
         final GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(res.getDimension(R.dimen.kq_radius_round));
-        fill.setColor(AirUi.color(this, R.color.kq_sunken));
+        fill.setColor(AirUi.color(context, R.color.kq_sunken));
         pill.setBackground(fill);
         final int mark = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
         if (colour != null)
         {
-            final View dot = new View(this);
-            dot.setBackground(dot(colour));
+            final View dot = new View(context);
+            dot.setBackground(dot(context, colour));
             pill.addView(dot, new LinearLayout.LayoutParams(mark, mark));
         }
         else
         {
-            final ImageView plus = new ImageView(this);
+            final ImageView plus = new ImageView(context);
             plus.setImageResource(R.drawable.kq_ic_plus);
-            ImageViewCompat.setImageTintList(plus, ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink)));
+            ImageViewCompat.setImageTintList(plus, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
             pill.addView(plus, new LinearLayout.LayoutParams(mark, mark));
         }
-        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
+        final TextView text = AirScreenKit.text(context, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
         text.setText(label);
         text.setSingleLine(true);
         final LinearLayout.LayoutParams textParams = wrap(res.getDimensionPixelSize(R.dimen.kq_space_6));
         pill.addView(text, textParams);
         pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        return chip(pill, ViewGroup.LayoutParams.WRAP_CONTENT, ringed, false, label, onTap);
+        return chip(context, pill, ViewGroup.LayoutParams.WRAP_CONTENT, ringed, false, label, onTap);
     }
 
     // ---- Other colour ----
@@ -497,15 +499,32 @@ public final class AirColoursActivity extends AirScreenActivity
      */
     private void otherColour(@NonNull final String seed)
     {
-        final AirSheet sheet = AirSheet.create(this, getString(R.string.air_colours_other_colour), null);
+        final String now = model.seedOnEdited(seed);
+        colourSheet(this, now != null ? KqDerive.parse(now) : model.themes(seed),
+                    picked -> changed(() -> model.pickOther(seed, picked)));
+    }
+
+    /** What the sheet of Other colour does with the colour its Apply takes. */
+    interface ColourPicked
+    {
+        void picked(@ColorInt int colour);
+    }
+
+    /**
+     * The sheet of Other colour, this phone's colour picker (Your colours, and a wallpaper's Solid colour): hue, colour
+     * and lightness in OKLCH and a #rrggbb field, starting at {@code start}; Apply hands the colour over.
+     */
+    static void colourSheet(@NonNull final Context host, @ColorInt final int start,
+                            @NonNull final ColourPicked onApply)
+    {
+        final AirSheet sheet = AirSheet.create(host, host.getString(R.string.air_colours_other_colour), null);
         if (sheet == null)
         {
             return;
         }
         final Context context = sheet.context;
         final Resources res = context.getResources();
-        final String now = model.seedOnEdited(seed);
-        final int[] colour = {now != null ? KqDerive.parse(now) : model.themes(seed)};
+        final int[] colour = {start};
         final double[] lch = KqDerive.oklch(colour[0]);
 
         final View sample = new View(context);
@@ -523,10 +542,11 @@ public final class AirColoursActivity extends AirScreenActivity
 
         final EditText field = new EditText(context);
         final boolean[] quiet = {false};
-        final SeekBar hue = slider(sheet, getString(R.string.air_colours_hue), 360, (int) Math.round(lch[2]) % 360);
-        final SeekBar chroma = slider(sheet, getString(R.string.air_colours_chroma), CHROMA_MAX,
+        final SeekBar hue = slider(sheet, host.getString(R.string.air_colours_hue), 360,
+                                   (int) Math.round(lch[2]) % 360);
+        final SeekBar chroma = slider(sheet, host.getString(R.string.air_colours_chroma), CHROMA_MAX,
                                       (int) Math.min(CHROMA_MAX, Math.round(lch[1] * 1000)));
-        final SeekBar lightness = slider(sheet, getString(R.string.air_colours_lightness), 1000,
+        final SeekBar lightness = slider(sheet, host.getString(R.string.air_colours_lightness), 1000,
                                          (int) Math.round(lch[0] * 1000));
         final Runnable fromSliders = () -> {
             colour[0] = KqDerive.fromOklch(lightness.getProgress() / 1000.0, chroma.getProgress() / 1000.0,
@@ -608,9 +628,9 @@ public final class AirColoursActivity extends AirScreenActivity
             }
         });
         sheet.add(field, R.dimen.kq_space_12);
-        sheet.verb(getString(R.string.air_theme_apply), false, v -> {
+        sheet.verb(host.getString(R.string.air_theme_apply), false, v -> {
             sheet.dismiss();
-            changed(() -> model.pickOther(seed, colour[0]));
+            onApply.picked(colour[0]);
         });
         sheet.cancel(null);
         sheet.withKeyboard().show();

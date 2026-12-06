@@ -72,6 +72,17 @@ public class MessageListFragment extends Fragment
     /** KHANDAQ (inbox #114): Nothing found over the empty log of a search (ChatSearchNothingFound). */
     private final Runnable nothing_found_refresh = this::refresh_nothing_found;
 
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the key of this chat's own wallpaper, the person's public key; none for Saved
+     * messages, which draws the wallpaper of every chat.
+     */
+    private String wallpaper_key()
+    {
+        final android.app.Activity host = getActivity();
+        return AirWallpapers.personChat(host instanceof MessageListActivity
+                                        ? ((MessageListActivity) host).get_friend_pubkey() : null);
+    }
+
     private String query_friend_pubkey()
     {
         if (mla != null)
@@ -200,8 +211,9 @@ public class MessageListFragment extends Fragment
         View view = inflater.inflate(R.layout.message_list_layout, container, false);
         // KHANDAQ (task 16, stage 2b, part 3): the log stands on the ground of a conversation, chat-ground, the
         // person's Chat background of "Your colours" while their colours are the theme (KqPalette.CUSTOM_ROLES).
-        // KHANDAQ (task 16, stage 3): and on the wallpaper of every chat over it, which never moves with the list.
-        KqWallpaper.under(view);
+        // KHANDAQ (task 16, stage 3): and on the wallpaper of every chat over it, which never moves with the list; a
+        // chat's own wins (part 2).
+        KqWallpaper.under(view, wallpaper_key());
         // KHANDAQ (Khandaq Testers 8251): the list dragged down takes the keyboard down with it. Over the emoji
         // panel the keyboard only goes down, and the panel closes with it.
         if (view instanceof ChatKeyboardPullLayout)
@@ -707,7 +719,7 @@ public class MessageListFragment extends Fragment
         // KHANDAQ (task 16, stage 3): a wallpaper applied while the conversation was away is drawn when it comes back.
         if (getView() != null)
         {
-            KqWallpaper.under(getView());
+            KqWallpaper.under(getView(), wallpaper_key());
         }
 
         if (mla != null)

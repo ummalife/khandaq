@@ -3685,6 +3685,12 @@ public class MessageListActivity extends KqActivity
             videoItem.setVisible(!FavoritesChatHelper.isFavoritesChat(get_friend_pubkey())
                                  && !getResources().getBoolean(R.bool.air_chat_video_in_header));
         }
+        // KHANDAQ (task 16, stage 3, part 2): a person's own wallpaper; Saved messages draws the wallpaper of every chat.
+        final MenuItem wallpaperItem = menu.findItem(R.id.action_chat_wallpaper);
+        if (wallpaperItem != null)
+        {
+            wallpaperItem.setVisible(AirWallpapers.personChat(get_friend_pubkey()) != null);
+        }
         return true;
     }
 
@@ -3752,6 +3758,14 @@ public class MessageListActivity extends KqActivity
         else if (id == R.id.action_chat_filter_voice)
         {
             apply_message_filter(MessageListFragment.ATTACH_VOICE);
+            return true;
+        }
+        else if (id == R.id.action_chat_wallpaper)
+        {
+            if (airPanel != null)
+            {
+                airPanel.openWallpaper();
+            }
             return true;
         }
         return super.onOptionsItemSelected(item);

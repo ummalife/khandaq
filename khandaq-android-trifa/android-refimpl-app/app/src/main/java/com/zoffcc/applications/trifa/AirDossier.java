@@ -40,6 +40,9 @@ final class AirDossier
         /** KHANDAQ (sounds v2, 30.11): the row Notifications was tapped (rule 11). */
         void onDossierNotifications(View anchor);
 
+        /** KHANDAQ (task 16, stage 3, part 2): the row Wallpaper was tapped: the screen of this chat's own. */
+        void onDossierWallpaper();
+
         void onDossierVerify();
 
         void onDossierUnverify();
@@ -84,12 +87,18 @@ final class AirDossier
         final String copyLabel;
         /** The line beside "Copy key": their whole ID comes when they are online with an up-to-date Khandaq. */
         final boolean idLater;
+        /**
+         * KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper: the chat's own wallpaper by the names of
+         * the row of Appearance, or Same as all chats.
+         */
+        final String wallpaper;
 
         Content(final String name, final String statusLines, final int tone, final ChatBubbleUiHelper.AvatarMeta photo,
                 final AirConversationModel.LinkState link, final String linkText, final String notifications,
                 final long mutedUntil,
                 final String chatSound, final String verification,
-                final boolean verified, final String key, final String copyLabel, final boolean idLater)
+                final boolean verified, final String key, final String copyLabel, final boolean idLater,
+                final String wallpaper)
         {
             this.name = name == null ? "" : name;
             this.statusLines = statusLines == null ? "" : statusLines;
@@ -106,6 +115,7 @@ final class AirDossier
             this.key = key == null ? "" : key;
             this.copyLabel = copyLabel == null ? "" : copyLabel;
             this.idLater = idLater;
+            this.wallpaper = wallpaper == null ? "" : wallpaper;
         }
     }
 
@@ -135,6 +145,9 @@ final class AirDossier
     /** KHANDAQ (sounds v2, 30.11): the value of the row Notifications, and its row. */
     private final TextView mute;
     private final View muteRow;
+    /** KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper, and its row. */
+    private final TextView wallpaper;
+    private final View wallpaperRow;
     /** The muted_until the row shows, read again when the time passes. */
     private long shownMutedUntil = 0L;
     private String shownChatSound = ChatSound.DEFAULT;
@@ -184,6 +197,8 @@ final class AirDossier
         push = activity.findViewById(R.id.air_dossier_push);
         mute = activity.findViewById(R.id.air_dossier_mute);
         muteRow = activity.findViewById(R.id.air_dossier_mute_row);
+        wallpaper = activity.findViewById(R.id.air_dossier_wallpaper);
+        wallpaperRow = activity.findViewById(R.id.air_dossier_wallpaper_row);
         verifyText = activity.findViewById(R.id.air_dossier_verify_text);
         verify = activity.findViewById(R.id.air_dossier_verify);
         unverify = activity.findViewById(R.id.air_dossier_unverify);
@@ -216,6 +231,8 @@ final class AirDossier
 
         // KHANDAQ (sounds v2, 30.11): the row Notifications says how things stand and opens Mute notifications.
         muteRow.setOnClickListener(v -> listener.onDossierNotifications(muteRow));
+        // KHANDAQ (task 16, stage 3, part 2): the row Wallpaper says this chat's wallpaper and opens its screen.
+        wallpaperRow.setOnClickListener(v -> listener.onDossierWallpaper());
 
         scrim.setOnClickListener(v -> listener.onDossierCloseRequested());
         scroll.setOnSwipeUpAtEnd(listener::onDossierCloseRequested);
@@ -282,6 +299,8 @@ final class AirDossier
         shownMutedUntil = content.mutedUntil;
         shownChatSound = content.chatSound;
         showMute();
+        wallpaper.setText(content.wallpaper);
+        wallpaperRow.setContentDescription(activity.getString(R.string.air_wallpaper_chat) + ", " + content.wallpaper);
 
         verifyText.setText(content.verification);
         verify.setVisibility(content.verified ? View.GONE : View.VISIBLE);

@@ -3606,6 +3606,12 @@ public class GroupMessageListActivity extends KqActivity
     public boolean onPrepareOptionsMenu(android.view.Menu menu)
     {
         ChatMuteMenu.refresh(this, menu, ChatMuteStore.Kind.GROUP, group_id);
+        // KHANDAQ (task 16, stage 3, part 2): a group this device left has no wallpaper of its own any more.
+        final android.view.MenuItem wallpaper = menu.findItem(R.id.action_group_wallpaper);
+        if (wallpaper != null)
+        {
+            wallpaper.setVisible(AirWallpapers.groupChat(group_id) != null && !HelperGroup.is_group_we_left(group_id));
+        }
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -3638,6 +3644,18 @@ public class GroupMessageListActivity extends KqActivity
         public void filter(final int kind)
         {
             apply_group_message_filter(kind);
+        }
+
+        @Override
+        public void wallpaper()
+        {
+            // KHANDAQ (task 16, stage 3, part 2): the screen of the group's own wallpaper, titled with its name.
+            final String key = AirWallpapers.groupChat(group_id);
+            if (key != null)
+            {
+                startActivity(AirWallpaperActivity.forChat(GroupMessageListActivity.this, key,
+                                                           (airPanel != null) ? airPanel.shownTitle() : null));
+            }
         }
     };
 

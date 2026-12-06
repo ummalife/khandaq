@@ -30,7 +30,8 @@ import static org.junit.Assert.assertTrue;
  * KqWallpaper, in Robolectric's native graphics. One tile mask per pattern, scale and screen density, two kept; where
  * strokes cross (the shared edges of the honeycomb) nothing grows darker than one stroke; the tile repeats from the
  * view's top left corner; none and a gradient on the black side are plain black; the layer is the same in Arabic as
- * in English (never mirrored). These are drawings of the drawable itself; the emulator shows the conversation.
+ * in English (never mirrored). Part 2: aurora's shapes at the soft share of the alpha, a solid colour drawn in the
+ * colour of its side. These are drawings of the drawable itself; the emulator shows the conversation.
  * KHANDAQ_SHOTS, when set, is the folder a sheet of every wallpaper on each side goes to.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -79,8 +80,8 @@ public class KqWallpaperTest
 
         // Two wallpapers of one pattern share its mask: the conversation and the screen's preview.
         final int[] air = palette("air", "light");
-        new KqWallpaper(KqBackground.Background.pattern("khatam", 0.5, 1.0, 0.0), air, DENSITY);
-        new KqWallpaper(KqBackground.Background.pattern("khatam", 1.0, 1.0, 0.2), air, DENSITY);
+        new KqWallpaper(KqBackground.Background.pattern("khatam", 0.5, 1.0, 0.0), air, "light", DENSITY);
+        new KqWallpaper(KqBackground.Background.pattern("khatam", 1.0, 1.0, 0.2), air, "light", DENSITY);
         assertEquals("the intensity and the brightness are not the mask's", before + 1, KqWallpaper.tilesDrawn());
 
         final Bitmap larger = KqWallpaper.tile("khatam", 1.5, DENSITY);
@@ -104,7 +105,7 @@ public class KqWallpaperTest
     {
         final int[] air = palette("air", "light");
         final KqBackground.Background honeycomb = KqBackground.Background.pattern("honeycomb", 1.0, 1.0, 0.0);
-        final Bitmap drawn = draw(new KqWallpaper(honeycomb, air, DENSITY), 300, 300);
+        final Bitmap drawn = draw(new KqWallpaper(honeycomb, air, "light", DENSITY), 300, 300);
         final int ground = air[KqDerive.index("chat-ground")];
         final int stroke = KqContrast.composite(KqBackground.withAlpha(air[KqDerive.index("ink-3")],
                                                                        KqBackground.patternAlpha(1.0)), ground);
@@ -156,7 +157,7 @@ public class KqWallpaperTest
     {
         final int[] dark = palette("air", "dark");
         final KqBackground.Background zellij = KqBackground.Background.pattern("zellij", 0.5, 1.0, 0.0);
-        final Bitmap drawn = draw(new KqWallpaper(zellij, dark, DENSITY), 400, 300);
+        final Bitmap drawn = draw(new KqWallpaper(zellij, dark, "dark", DENSITY), 400, 300);
         final Bitmap mask = KqWallpaper.tile("zellij", 1.0, DENSITY);
         final int ground = dark[KqDerive.index("chat-ground")];
         final int ink = KqBackground.withAlpha(dark[KqDerive.index("ink-3")], KqBackground.patternAlpha(0.5));
@@ -187,7 +188,7 @@ public class KqWallpaperTest
                     KqBackground.Background.none(), KqBackground.Background.gradient(KqBackground.LINEAR, 0.0),
                     KqBackground.Background.gradient(KqBackground.RADIAL, 0.0)})
             {
-                final Bitmap drawn = draw(new KqWallpaper(background, black, DENSITY), 120, 200);
+                final Bitmap drawn = draw(new KqWallpaper(background, black, "black", DENSITY), 120, 200);
                 for (int y = 0; y < drawn.getHeight(); y += 7)
                 {
                     for (int x = 0; x < drawn.getWidth(); x += 7)
@@ -205,11 +206,11 @@ public class KqWallpaperTest
         final int[] air = palette("air", "light");
         final int[] stops = KqBackground.gradientStops(air, 0.0);
         final Bitmap linear = draw(new KqWallpaper(KqBackground.Background.gradient(KqBackground.LINEAR, 0.0), air,
-                                                   DENSITY), 200, 400);
+                                                   "light", DENSITY), 200, 400);
         KqBackgroundTest.assertNear("linear, top", stops[0], linear.getPixel(100, 0), 2);
         KqBackgroundTest.assertNear("linear, bottom", stops[1], linear.getPixel(100, 399), 2);
         final Bitmap radial = draw(new KqWallpaper(KqBackground.Background.gradient(KqBackground.RADIAL, 0.0), air,
-                                                   DENSITY), 200, 400);
+                                                   "light", DENSITY), 200, 400);
         KqBackgroundTest.assertNear("radial, top middle", stops[0], radial.getPixel(100, 0), 2);
         KqBackgroundTest.assertNear("radial, beyond 0.9 of the height", stops[1], radial.getPixel(0, 399), 2);
         assertFalse("the stops differ in Air", stops[0] == stops[1]);
@@ -236,7 +237,7 @@ public class KqWallpaperTest
             {
                 final View log = new View(ApplicationProvider.getApplicationContext());
                 log.setLayoutDirection(rtl == 1 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-                log.setBackground(new KqWallpaper(background, air, DENSITY));
+                log.setBackground(new KqWallpaper(background, air, "light", DENSITY));
                 log.measure(View.MeasureSpec.makeMeasureSpec(333, View.MeasureSpec.EXACTLY),
                             View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY));
                 log.layout(0, 0, 333, 500);
@@ -258,17 +259,20 @@ public class KqWallpaperTest
         final int cell = 150;
         final int high = 260;
         final String[][] sides = {{"air", "light"}, {"air", "dark"}, {"air", "black"}, {"contrast", "light"}};
-        final Bitmap sheet = Bitmap.createBitmap(12 * (cell + 6), sides.length * (high + 6), Bitmap.Config.ARGB_8888);
+        // A chat's screen: the twelve tiles and Solid colour after them.
+        final AirWallpapers tiles = new AirWallpapers("A1B2", false, KqBackground.Background.none(),
+                                                      palette("air", "light"), palette("air", "dark"), "dark", false,
+                                                      null);
+        final Bitmap sheet = Bitmap.createBitmap(tiles.tileCount() * (cell + 6), sides.length * (high + 6),
+                                                 Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(sheet);
         canvas.drawColor(0xff808080);
-        final AirWallpapers tiles = new AirWallpapers(KqBackground.Background.none(), palette("air", "light"),
-                                                      palette("air", "dark"), "dark", false);
         for (int s = 0; s < sides.length; s++)
         {
             final int[] palette = palette(sides[s][0], sides[s][1]);
-            for (int t = 0; t < AirWallpapers.tileCount(); t++)
+            for (int t = 0; t < tiles.tileCount(); t++)
             {
-                final Bitmap one = draw(new KqWallpaper(tiles.tile(t), palette, DENSITY), cell, high);
+                final Bitmap one = draw(new KqWallpaper(tiles.tile(t), palette, sides[s][1], DENSITY), cell, high);
                 canvas.drawBitmap(one, t * (cell + 6), s * (high + 6), new Paint());
             }
         }
@@ -281,6 +285,54 @@ public class KqWallpaperTest
                 sheet.compress(Bitmap.CompressFormat.PNG, 100, out);
             }
         }
-        assertEquals(12, AirWallpapers.tileCount());
+        assertEquals(13, tiles.tileCount());
+    }
+
+    // ---- part 2: aurora's soft share, a solid colour per side ----
+
+    @Test
+    public void aurora_takes_the_soft_share_of_the_alpha_in_the_middle_of_its_shapes()
+    {
+        // design/DESIGN.md (06.12.2026): aurora's shapes fade from half of the ink's alpha in their middle, as the
+        // waves. At each shape's middle the pixel is the ground with every shape laid over it at its linear fade.
+        final int[] air = palette("air", "light");
+        final int at = KqBackground.indexOf("aurora");
+        final int width = 300;
+        final int height = 500;
+        final Bitmap drawn = draw(new KqWallpaper(KqBackground.Background.pattern("aurora", 1.0, 1.0, 0.0), air,
+                                                  "light", DENSITY), width, height);
+        final double middle = KqBackground.patternAlpha(1.0) * KqBackgroundTokens.INK_SOFT;
+        for (int i = 0; i < KqBackgroundTokens.BLOBS[at].length; i++)
+        {
+            final double[] blob = KqBackgroundTokens.BLOBS[at][i];
+            final int x = (int) Math.round(blob[0] * width);
+            final int y = (int) Math.round(blob[1] * height);
+            int expected = air[KqDerive.index("chat-ground")];
+            for (int j = 0; j < KqBackgroundTokens.BLOBS[at].length; j++)
+            {
+                final double[] shape = KqBackgroundTokens.BLOBS[at][j];
+                final double dx = (x - shape[0] * width) / (shape[2] * width);
+                final double dy = (y - shape[1] * height) / (shape[3] * height);
+                final double fade = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy));
+                final int colour = air[KqDerive.index("own".equals(KqBackgroundTokens.BLOB_ROLES[at][j])
+                                                      ? "bubble-own" : "mark-seen")];
+                expected = KqContrast.composite(KqBackground.withAlpha(colour, middle * fade), expected);
+            }
+            KqBackgroundTest.assertNear("the middle of shape " + i, expected, drawn.getPixel(x, y), 3);
+        }
+    }
+
+    @Test
+    public void a_solid_colour_draws_the_colour_of_the_side_it_is_drawn_on()
+    {
+        final KqBackground.Background solid = KqBackground.Background.solid("#f4e9dc", "#1e2622", 0.0);
+        for (final String[] side : new String[][]{{"light", "#f4e9dc"}, {"dark", "#1e2622"}, {"black", "#1e2622"}})
+        {
+            final Bitmap drawn = draw(new KqWallpaper(solid, palette("air", side[0]), side[0], DENSITY), 60, 60);
+            assertEquals(side[0], KqDerive.parse(side[1]), drawn.getPixel(30, 30));
+            assertEquals(side[0], KqDerive.parse(side[1]), KqWallpaper.groundOf(solid, palette("air", side[0]),
+                                                                                side[0]));
+        }
+        assertTrue("a solid colour is a plain ground: a colour under the log", KqWallpaper.plain(solid));
     }
 }

@@ -2,10 +2,10 @@
 <!--
     KHANDAQ (redesign, stage 2): the contact dossier (02-plan.md, screen 10), as AirDossierView on iOS. It
     unfolds from the chat header over the conversation, which dims under it: the person, the link, the
-    notifications, the key check and the key, the files, then "Block" and "Remove". One column that
-    scrolls once it is taller than the screen allows; a grip at the foot folds it back up. Push addresses
-    and the relay's own settings are not shown. KHANDAQ (task 19A, MSG-22): no "Last 24 hours"; the link
-    is the only place that says how the person is reached.
+    notifications and the chat's wallpaper (task 16, stage 3, part 2), the key check and the key, the files,
+    then "Block" and "Remove". One column that scrolls once it is taller than the screen allows; a grip at the
+    foot folds it back up. Push addresses and the relay's own settings are not shown. KHANDAQ (task 19A,
+    MSG-22): no "Last 24 hours"; the link is the only place that says how the person is reached.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -146,6 +146,40 @@
 
                 <TextView
                     android:id="@+id/air_dossier_mute"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_12"
+                    android:importantForAccessibility="no"
+                    android:textAlignment="viewEnd"
+                    android:textAppearance="@style/TextAppearance.KQ.Body"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/air_dossier_wallpaper_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/kq_size_target_android"
+                android:orientation="horizontal">
+
+                <!-- KHANDAQ (task 16, stage 3, part 2): the row Wallpaper under Notifications, its value this chat's
+                     own wallpaper or Same as all chats; it opens the screen of the chat's wallpaper. -->
+                <TextView
+                    android:id="@+id/air_dossier_wallpaper_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    android:text="@string/air_wallpaper_chat"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Body"
+                    android:textColor="?attr/kqInk" />
+
+                <TextView
+                    android:id="@+id/air_dossier_wallpaper"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/kq_space_12"

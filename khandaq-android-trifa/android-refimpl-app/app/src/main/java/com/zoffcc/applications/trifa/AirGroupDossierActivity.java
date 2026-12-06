@@ -144,6 +144,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private long shownMutedUntil = 0L;
     private String shownChatSound = ChatSound.DEFAULT;
     private final Runnable muteTick = this::showMute;
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, the group's own or Same as all chats, and its section
+     * (gone once this device left the group, which took the group's own wallpaper with it).
+     */
+    @Nullable
+    private AirSettingRow wallpaperRow = null;
+    @Nullable
+    private View wallpaperSection = null;
     private LinearLayout historyPlate;
     private int historySystemCount = -1;
     private View leaveSection;
@@ -269,6 +277,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             // anyone with its key: its key shows now, not at the next poll.
             refresh();
         }
+        // KHANDAQ (task 16, stage 3, part 2): back from the screen of the group's wallpaper, the row says it.
+        showWallpaper();
         // E21: the invite picker closes when there is nobody to invite; its words come back here.
         AirComposerNotice.deliverOnReturn(this::sayAtMembers);
     }
@@ -470,6 +480,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         fillHistory(s.systemCount);
         leaveSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
+        if (wallpaperSection != null)
+        {
+            wallpaperSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
+        }
         showMembers();
     }
 
@@ -557,6 +571,20 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         showMute();
         AirScreenKit.addSection(column, getString(R.string.air_dossier_notifications_title), null,
                                 AirScreenKit.plateOf(this, mute), muteNote);
+
+        // KHANDAQ (task 16, stage 3, part 2): the group's own wallpaper, a plate of its own under Notifications.
+        final AirSettingRow wallpaper = new AirSettingRow(this, getString(R.string.air_wallpaper_chat), true);
+        wallpaperRow = wallpaper;
+        wallpaper.setOnClickListener(v -> {
+            final String chat = AirWallpapers.groupChat(groupId);
+            final State now = shown;
+            if (chat != null)
+            {
+                startActivity(AirWallpaperActivity.forChat(this, chat, (now == null) ? null : now.group.title));
+            }
+        });
+        showWallpaper();
+        wallpaperSection = AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, wallpaper));
 
         // The history on this device.
         historyPlate = AirScreenKit.plate(this);
@@ -1038,6 +1066,16 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         if (next > 0L)
         {
             muteRow.postDelayed(muteTick, (next - now) * 1000L + 500L);
+        }
+    }
+
+    /** The row Wallpaper's value: the group's own wallpaper by the names of the row of Appearance, or Same as all. */
+    private void showWallpaper()
+    {
+        if (wallpaperRow != null)
+        {
+            wallpaperRow.setValue(AirWallpapers.dossierValue(this, ProfileAppearance.chatBackground(
+                    AirWallpapers.groupChat(groupId))));
         }
     }
 

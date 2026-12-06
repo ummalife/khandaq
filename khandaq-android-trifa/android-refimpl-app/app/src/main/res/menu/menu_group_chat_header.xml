@@ -3,7 +3,8 @@
      the overflow keeps the log filters, and the video below 400dp where the header has no room. Search
      joins them when the name would show fewer than about ten characters (AirHeaderFit). ChatMuteMenu adds
      Mute notifications. KHANDAQ (task 19A, APP-09): no Members and no Add: the group dossier has both
-     (GroupChatOverflow presses every item in its test). -->
+     (GroupChatOverflow presses every item in its test). KHANDAQ (task 16, stage 3, part 2): Wallpaper after the
+     filters, before Mute notifications. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
@@ -30,5 +31,9 @@
     <item
         android:id="@+id/action_group_filter_voice"
         android:title="@string/chat_filter_voice_only"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_group_wallpaper"
+        android:title="@string/air_wallpaper_chat"
         app:showAsAction="never" />
 </menu>

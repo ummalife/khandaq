@@ -829,6 +829,7 @@ def ios_background_lines(tokens):
     fit = spec["fit"]
     draw = spec["draw"]
     steps = spec["steps"]
+    photo = spec["photo"]
 
     def doubles(values):
         return "[" + ", ".join(swift_double(value) for value in values) + "]"
@@ -862,6 +863,18 @@ def ios_background_lines(tokens):
                      for pattern, value in sorted(defaults.get("pattern-intensity", {}).items())) or ":") + "]",
         "    /// The hue of the ground swatch of Your colours the Solid colour tile shows while a chat has no solid colour.",
         f"    static let solidHue = {swift_double(defaults['solid-hue'])}",
+        "    /// Your photo (part 3): the longest kept side, the JPEG ladder (quality down by a step to the least, then each",
+        "    /// side times shrink while the longer stays at least leastSide) to at most mostBytes, the most pixels a",
+        "    /// whole-only decoder may read, the darkest and lightest shares of the samples over a picture fitted to",
+        "    /// sampleSide, and the blur in thousandths of the longer side.",
+        f"    static let photo = (longestSide: {photo['longest-side']}, quality: {photo['quality']}, "
+        f"leastQuality: {photo['least-quality']}, qualityStep: {photo['quality-step']}, mostBytes: {photo['most-bytes']}, "
+        f"shrink: {swift_double(photo['shrink'])}, leastSide: {photo['least-side']}, "
+        f"mostSourcePixels: {photo['most-source-pixels']}, samplesLow: {swift_double(photo['samples'][0])}, "
+        f"samplesHigh: {swift_double(photo['samples'][1])}, sampleSide: {photo['sample-side']}, "
+        f"blurPerMille: {swift_double(photo['blur-per-mille'])})",
+        "    /// The only markers a written photo may carry (SOI, JFIF APP0, the tables, frame, scan and EOI).",
+        f"    static let photoMarkers = {swift_list(photo['markers'])}",
         "    /// Where each setting is clamped.",
         f"    static let intensityRange = {span('intensity')}",
         f"    static let scaleRange = {span('scale')}",

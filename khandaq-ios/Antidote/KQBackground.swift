@@ -96,10 +96,14 @@ struct KQBackground: Equatable {
     var dimLight: Double?
     var dimDark: Double?
     var blur: Int?
+    /// KHANDAQ (task 16, stage 3, part 3): a photo's two samples (#rrggbb), the darkest and the lightest of the picture
+    /// as stored, written with it at Apply. Not part of what draws, so equality passes over them.
+    var samples: [String]?
 
     init(kind: Kind = .none, gradient: String? = nil, pattern: String? = nil, intensity: Double? = nil,
          scale: Double? = nil, brightness: Double? = nil, colourLight: String? = nil, colourDark: String? = nil,
-         photo: String? = nil, dimLight: Double? = nil, dimDark: Double? = nil, blur: Int? = nil) {
+         photo: String? = nil, dimLight: Double? = nil, dimDark: Double? = nil, blur: Int? = nil,
+         samples: [String]? = nil) {
         self.kind = kind
         self.gradient = gradient
         self.pattern = pattern
@@ -112,6 +116,15 @@ struct KQBackground: Equatable {
         self.dimLight = dimLight
         self.dimDark = dimDark
         self.blur = blur
+        self.samples = samples
+    }
+
+    /// Two wallpapers draw the same: every field but the samples.
+    static func == (lhs: KQBackground, rhs: KQBackground) -> Bool {
+        return lhs.kind == rhs.kind && lhs.gradient == rhs.gradient && lhs.pattern == rhs.pattern
+            && lhs.intensity == rhs.intensity && lhs.scale == rhs.scale && lhs.brightness == rhs.brightness
+            && lhs.colourLight == rhs.colourLight && lhs.colourDark == rhs.colourDark && lhs.photo == rhs.photo
+            && lhs.dimLight == rhs.dimLight && lhs.dimDark == rhs.dimDark && lhs.blur == rhs.blur
     }
 
     /// The plain ground of the theme.
@@ -176,6 +189,10 @@ struct KQBackground: Equatable {
                 out["dim"] = ["light": dimLight ?? KQBackgroundTokens.defaults.dimLight,
                               "dark": dimDark ?? KQBackgroundTokens.defaults.dimDark]
                 out["blur"] = blur
+                // The samples go with the photo when the screen has them (derive.photo_entry).
+                if let samples = samples {
+                    out["samples"] = samples
+                }
         }
         return out
     }

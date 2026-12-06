@@ -331,7 +331,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         }
         let cell = CGSize(width: 220, height: 400)
         let columns = 4
-        let kinds = AirWallpaperTileKind.all
+        // Your photo draws a picture of the person's (ChatPhotoTests draws one made by the test).
+        let kinds = AirWallpaperTileKind.all.filter { $0 != .photo }
         let rows = (kinds.count + columns - 1) / columns
         for language in ["en", "ar"] {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))

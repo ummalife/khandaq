@@ -1815,6 +1815,13 @@ enum KQBackgroundTokens {
     static let patternIntensity: [String: Double] = ["aurora": 0.4]
     /// The hue of the ground swatch of Your colours the Solid colour tile shows while a chat has no solid colour.
     static let solidHue = 60.0
+    /// Your photo (part 3): the longest kept side, the JPEG ladder (quality down by a step to the least, then each
+    /// side times shrink while the longer stays at least leastSide) to at most mostBytes, the most pixels a
+    /// whole-only decoder may read, the darkest and lightest shares of the samples over a picture fitted to
+    /// sampleSide, and the blur in thousandths of the longer side.
+    static let photo = (longestSide: 2560, quality: 85, leastQuality: 60, qualityStep: 5, mostBytes: 1572864, shrink: 0.9, leastSide: 640, mostSourcePixels: 67108864, samplesLow: 0.05, samplesHigh: 0.95, sampleSide: 64, blurPerMille: 1.0)
+    /// The only markers a written photo may carry (SOI, JFIF APP0, the tables, frame, scan and EOI).
+    static let photoMarkers = ["SOI", "APP0", "DQT", "SOF0", "SOF1", "SOF2", "DHT", "DRI", "SOS", "EOI"]
     /// Where each setting is clamped.
     static let intensityRange = (low: 0.0, high: 1.0)
     static let scaleRange = (low: 0.75, high: 1.5)

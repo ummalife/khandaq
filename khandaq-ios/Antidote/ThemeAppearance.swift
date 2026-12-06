@@ -520,6 +520,31 @@ enum ThemeAppearance {
         return profile?.document.background(forChat: chat) ?? .none
     }
 
+    /// KHANDAQ (task 16, stage 3, part 3): the entry as stored that a chat draws: its own (the spelling in upper case
+    /// first), else the wallpaper of every chat; what a photo's kept samples are read from.
+    static func storedEntry(forChat chat: String?) -> Any? {
+        guard let object = profile?.document.object else {
+            return nil
+        }
+        if let key = chat?.uppercased(), !key.isEmpty, let chats = object["chats"] as? [String: Any] {
+            let spellings = chats.keys.filter { $0.uppercased() == key }
+                .sorted { ($0 == key ? 0 : 1, $0) < ($1 == key ? 0 : 1, $1) }
+            for name in spellings where chats[name] is [String: Any] {
+                return chats[name]
+            }
+        }
+        return object["background"]
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 3): what draws (KQPhotos.drawn): as background(forChat:), with a photo whose
+    /// file is not in the profile's folder drawn as none in its scope; its entry stays as written.
+    static func drawnBackground(forChat chat: String?) -> KQBackground {
+        guard let document = profile?.document else {
+            return .none
+        }
+        return KQPhotos.drawn(document.object, chat: chat, photos: ChatWallpaperPhotos.presentIds()).background
+    }
+
     /// Whether the chat has a wallpaper of its own in the open profile.
     static func hasOwnBackground(chat: String?) -> Bool {
         return profile?.document.hasOwnBackground(chat: chat) ?? false
@@ -654,7 +679,11 @@ enum ThemeAppearance {
     /// The appearance of a profile as it opens, before its first screen. A profile that holds none yet shows what
     /// this phone showed before the appearance moved into the profile (`before`, the old keys of UserDefaults) and
     /// keeps it from now on. Tells nobody: the caller builds what opens in it.
-    static func openProfile(stored: String?, before: ThemePreference, save: @escaping (String) -> Void) {
+    ///
+    /// KHANDAQ (task 16, stage 3, part 3): `wallpapers` is the folder of the profile's photos; every write of the
+    /// document is followed by the sweep of that folder, and so is the opening (design/DESIGN.md, "The sweep").
+    static func openProfile(stored: String?, before: ThemePreference, wallpapers: URL? = nil,
+                            save: @escaping (String) -> Void) {
         let document: AppearanceDocument
         if let stored = stored, let read = AppearanceDocument(json: stored) {
             document = read
@@ -664,7 +693,15 @@ enum ThemeAppearance {
             save(made.json)
             document = made
         }
-        profile = (document, save)
+        ChatWallpaperPhotos.folder = wallpapers
+        let sweeping: (String) -> Void = { json in
+            save(json)
+            if let written = AppearanceDocument(json: json) {
+                ChatWallpaperPhotos.sweep(written.object, in: wallpapers)
+            }
+        }
+        profile = (document, sweeping)
+        ChatWallpaperPhotos.sweep(document.object, in: wallpapers)
         mode = UserDefaultsManager().launchThemePreference ?? document.mode
         KQFont.interfaceSize = document.text.interfaceSize
         // KHANDAQ (task 16, stage 2b): and its theme, before its first screen.
@@ -672,9 +709,19 @@ enum ThemeAppearance {
         KQPalette.current = shownPalette()
     }
 
+    /// KHANDAQ (task 16, stage 3, part 3): the sweep of the open profile's folder against its document as it stands,
+    /// for a photo whose write was dropped (Cancel, the screen gone) after its file landed.
+    static func sweepPhotos() {
+        guard let document = profile?.document else {
+            return
+        }
+        ChatWallpaperPhotos.sweep(document.object, in: ChatWallpaperPhotos.folder)
+    }
+
     /// The profile closed: the sign-in follows the system again. Tells nobody, as openProfile.
     static func closeProfile() {
         profile = nil
+        ChatWallpaperPhotos.folder = nil
         mode = UserDefaultsManager().launchThemePreference ?? .system
         KQFont.interfaceSize = 1
         previewTheme = nil
@@ -790,10 +837,13 @@ enum ThemeAppearance {
 }
 
 extension ThemeAppearance {
-    /// openProfile with the profile's ProfileSettings and this phone's old keys.
-    static func openProfile(_ objects: OCTSubmanagerObjects) {
+    /// openProfile with the profile's ProfileSettings and this phone's old keys; `profileFolder` the profile's own
+    /// folder, which holds `wallpapers` (task 16, stage 3, part 3).
+    static func openProfile(_ objects: OCTSubmanagerObjects, profileFolder: String? = nil) {
         openProfile(stored: objects.getProfileSettings().appearance,
                     before: UserDefaultsManager().themePreference,
+                    wallpapers: profileFolder.map { URL(fileURLWithPath: $0, isDirectory: true)
+                        .appendingPathComponent("wallpapers", isDirectory: true) },
                     save: saving(into: objects))
     }
 

@@ -156,6 +156,27 @@ final class ChatWallpaperView: UIView {
     private var gradient: CAGradientLayer?
     private var softLayers: [CALayer] = []
 
+    /// KHANDAQ (task 16, stage 3, part 3): a photo's picture the screen holds (the chosen one, blurred as it will be
+    /// stored): drawn in place of the stored file.
+    var photoImage: CGImage? {
+        didSet {
+            if photoImage !== oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    /// Whether a photo without `photoImage` is decoded from its file: a conversation's view; not the wallpaper screen's,
+    /// which gives its views the picture it holds.
+    var loadsStoredPhoto = true
+
+    /// The one stored picture a conversation keeps, decoded at its size, and the work that decodes it.
+    private var loadedPhoto: (id: String, maxPixel: Int, image: CGImage)?
+    private var loadingPhoto: (id: String, maxPixel: Int)?
+
+    /// The picture of the photo drawn, for the tests: nil unless a photo is drawn.
+    private(set) var photoDrawn: CGImage?
+
     /// What the layers stand for, so they are made again only when it changes.
     private struct Drawn: Equatable {
         let background: KQBackground
@@ -163,6 +184,8 @@ final class ChatWallpaperView: UIView {
         let dark: Bool
         let size: CGSize
         let screenScale: CGFloat
+        /// The picture of a photo, by identity.
+        let picture: ObjectIdentifier?
     }
 
     private var drawn: Drawn?
@@ -192,7 +215,7 @@ final class ChatWallpaperView: UIView {
 
     /// The wallpaper this view draws.
     var background: KQBackground {
-        return shown ?? ThemeAppearance.background(forChat: chatKey)
+        return shown ?? ThemeAppearance.drawnBackground(forChat: chatKey)
     }
 
     /// The ground under every layer, on the side of this view's traits.
@@ -287,8 +310,11 @@ final class ChatWallpaperView: UIView {
     func refresh() {
         let size = canvasSize
         let screenScale = window?.screen.scale ?? traitCollection.displayScale
-        let now = Drawn(background: background, table: sideTable(), dark: traitCollection.userInterfaceStyle == .dark,
-                        size: size, screenScale: screenScale > 0 ? screenScale : UIScreen.main.scale)
+        let scale = screenScale > 0 ? screenScale : UIScreen.main.scale
+        let shownBackground = background
+        let picture = photoPicture(shownBackground, size: size, screenScale: scale)
+        let now = Drawn(background: shownBackground, table: sideTable(), dark: traitCollection.userInterfaceStyle == .dark,
+                        size: size, screenScale: scale, picture: picture.map { ObjectIdentifier($0) })
         guard now != drawn else {
             return
         }
@@ -311,14 +337,80 @@ final class ChatWallpaperView: UIView {
         patternView.isHidden = true
         patternView.backgroundColor = nil
         patternTile = nil
+        photoDrawn = nil
         switch now.background.kind {
             case .gradient:
                 drawGradient(table, now.background, size: size)
             case .pattern:
                 drawPattern(table, now.background, size: size, screenScale: now.screenScale)
-            case .none, .solid, .photo:
+            case .photo:
+                drawPhoto(table, now.background, picture: picture, size: size, dark: now.dark)
+            case .none, .solid:
                 break
         }
+    }
+
+    /// The picture of a photo wallpaper: the screen's, else the stored file decoded once at this view's size off the
+    /// main thread (the ground shows meanwhile); nil for another kind.
+    private func photoPicture(_ background: KQBackground, size: CGSize, screenScale: CGFloat) -> CGImage? {
+        guard background.kind == .photo else {
+            loadedPhoto = nil
+            return nil
+        }
+        if let image = photoImage {
+            loadedPhoto = nil
+            loadingPhoto = nil
+            return image
+        }
+        guard loadsStoredPhoto, let id = background.photo, size.width > 0, size.height > 0 else {
+            return nil
+        }
+        let maxPixel = Int((Swift.max(size.width, size.height) * screenScale).rounded(.up))
+        if let loaded = loadedPhoto, loaded.id == id, loaded.maxPixel >= maxPixel {
+            return loaded.image
+        }
+        if loadingPhoto?.id != id || (loadingPhoto?.maxPixel ?? 0) < maxPixel {
+            loadingPhoto = (id, maxPixel)
+            ChatWallpaperPhotos.queue.async { [weak self] in
+                let image = ChatWallpaperPhotos.load(id, maxPixel: maxPixel)
+                DispatchQueue.main.async {
+                    guard let self = self, self.loadingPhoto?.id == id else {
+                        return
+                    }
+                    self.loadingPhoto = nil
+                    if let image = image {
+                        // One kept: the previous picture goes.
+                        self.loadedPhoto = (id, maxPixel, image)
+                        self.setNeedsLayout()
+                    }
+                }
+            }
+        }
+        return loadedPhoto?.id == id ? loadedPhoto?.image : nil
+    }
+
+    /// A photo: aspect-filled and centred, never stretched or mirrored, under chat-ground at the dim of the side drawn,
+    /// so it fades towards the ground of the conversation.
+    private func drawPhoto(_ table: [UInt32], _ background: KQBackground, picture: CGImage?, size: CGSize, dark: Bool) {
+        guard let picture = picture, size.width > 0, size.height > 0 else {
+            return
+        }
+        let layer = CALayer()
+        layer.frame = CGRect(origin: .zero, size: size)
+        layer.contents = picture
+        layer.contentsGravity = kCAGravityResizeAspectFill
+        layer.masksToBounds = true
+        canvas.layer.addSublayer(layer)
+        softLayers.append(layer)
+        let dim = (dark ? background.dimDark : background.dimLight) ?? 0
+        if dim > 0 {
+            let veil = CALayer()
+            veil.frame = layer.frame
+            veil.backgroundColor = KQColor.rgba(KQBackgrounds.withAlpha(table[KQColorRole.chatGround.rawValue], dim)).cgColor
+            canvas.layer.addSublayer(veil)
+            softLayers.append(veil)
+        }
+        photoDrawn = picture
     }
 
     private func drawGradient(_ table: [UInt32], _ background: KQBackground, size: CGSize) {
@@ -421,7 +513,7 @@ final class ChatWallpaperView: UIView {
     /// KHANDAQ (task 16, stage 3): the ground of the log of every chat on the side the traits ask for: what the corners
     /// of a picture in a bubble are drawn in, so they stand on the ground the wallpaper moved.
     static var logGround: UIColor {
-        return logGround(of: ThemeAppearance.background)
+        return logGround(of: ThemeAppearance.drawnBackground(forChat: nil))
     }
 
     /// The ground of a wallpaper on the side the traits ask for, in the palette in force.
@@ -440,16 +532,34 @@ final class ChatWallpaperView: UIView {
     /// wallpaper installed under that log, which may be the chat's own; the ground of every chat's when the view is in
     /// no such log (yet).
     static func logGround(around view: UIView) -> UIColor {
+        return logGround(of: background(around: view) ?? ThemeAppearance.drawnBackground(forChat: nil))
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 3): whether what draws under the log `view` stands in is one flat colour (none, a
+    /// solid colour, a photo without its file): the corners over a picture may be painted in it rather than cut. A view
+    /// in no log (yet) stands over no wallpaper: flat.
+    static func isFlat(around view: UIView) -> Bool {
+        switch background(around: view)?.kind ?? .none {
+            case .none, .solid:
+                return true
+            case .gradient, .pattern, .photo:
+                return false
+        }
+    }
+
+    /// The wallpaper installed under the log `view` stands in, which may be the chat's own; nil when the view is in no
+    /// such log (yet).
+    private static func background(around view: UIView) -> KQBackground? {
         var node = view.superview
         while let current = node {
             if let host = current.superview {
                 for case let wallpaper as ChatWallpaperView in host.subviews where wallpaper.log === current {
-                    return logGround(of: wallpaper.background)
+                    return wallpaper.background
                 }
             }
             node = current.superview
         }
-        return logGround
+        return nil
     }
 }
 
@@ -531,7 +641,7 @@ struct ChatWallpaperTarget {
         guard ThemeAppearance.hasOwnBackground(chat: key) else {
             return String(localized: "settings_wallpaper_same_as_all")
         }
-        return AirWallpaperTileKind.rowValue(ThemeAppearance.background(forChat: key))
+        return AirWallpaperTileKind.rowValue(ThemeAppearance.drawnBackground(forChat: key))
     }
 }
 

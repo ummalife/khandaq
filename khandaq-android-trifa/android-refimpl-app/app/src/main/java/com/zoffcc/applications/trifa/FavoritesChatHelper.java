@@ -777,7 +777,13 @@ final class FavoritesChatHelper
         {
             // A line an older version kept in Saved Messages with the title of a group or a nickname of this device
             // alone says nobody when it goes to people (withoutGroupTitles).
-            final String said = !toSaved && from == AirForward.Where.SAVED ? withoutGroupTitles(text, nobody) : text;
+            // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji; words with nothing left go as none.
+            final String said = KhandaqEmojiShown.typed(
+                    !toSaved && from == AirForward.Where.SAVED ? withoutGroupTitles(text, nobody) : text);
+            if (KhandaqEmojiRules.isBlank(said))
+            {
+                return null;
+            }
             return AirForward.write(from, ours, ownName, confirmed, authorLabel, said, toSaved, groupTitle, nobody);
         }
     }

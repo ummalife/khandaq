@@ -219,7 +219,8 @@ final class MessageReplyHelper
             return bodyText == null ? "" : bodyText;
         }
 
-        final String preview = truncatePreview(meta.previewText);
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the quoted words travel without the removed emoji.
+        final String preview = truncatePreview(KhandaqEmojiRules.typed(meta.previewText == null ? "" : meta.previewText));
         final String safeName = sanitizeField(meta.senderName);
         final String tail = meta.senderPubkeyTail == null ? "" : meta.senderPubkeyTail.toUpperCase();
         final String header = HEADER_PREFIX + meta.localMessageId + "|" + tail + "|" + meta.sortTimestampMs + "|"
@@ -251,7 +252,9 @@ final class MessageReplyHelper
         {
             return previewForDisplay(context, context.getString(R.string.voice_message_label), maxLen);
         }
-        return HelperLocationMessage.quoteText(context, previewForDisplay(context, text, maxLen));
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, without the emoji the rules hide.
+        final String drawn = context == null ? KhandaqEmojiShown.drawn(text) : KhandaqEmojiShown.line(context, text);
+        return HelperLocationMessage.quoteText(context, previewForDisplay(context, drawn, maxLen));
     }
 
     /**

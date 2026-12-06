@@ -55,7 +55,8 @@ public class ChatReactionsUiHelper
                 final String emoji = entry.getString("e");
                 final JSONArray actors = entry.getJSONArray("p");
                 final int count = actors.length();
-                if (count < 1)
+                // KHANDAQ (task 27, docs/DESIGN-emoji.md): a reaction the rules hide is not drawn, nor counted.
+                if (count < 1 || !KhandaqEmojiShown.offered(emoji))
                 {
                     continue;
                 }

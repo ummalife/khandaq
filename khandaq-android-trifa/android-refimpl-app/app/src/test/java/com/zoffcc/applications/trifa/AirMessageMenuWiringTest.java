@@ -357,7 +357,7 @@ public class AirMessageMenuWiringTest
             assertTrue(file, holds(byId(layout, "@+id/layout_message_container"), "@+id/ft_caption_text"));
         }
         assertInOrder(bare(body(read(JAVA + "ChatCaptionHelper.java"),
-                                "static void show_caption(final View itemView, final String caption, "
+                                "static void show_caption(final View itemView, final String original, "
                                 + "final boolean edited)")),
                       "tv.setText(caption);",
                       "finalViewcontainer=itemView.findViewById(R.id.layout_message_container);",

@@ -1044,8 +1044,10 @@ final class AirMessagePopup
      * The whole text, without the reply's header or the mention block, as Copy of the selection copies; or a link of
      * it (owner task 1). {@code copied} is what the toast says.
      */
-    private static void copy(final Context context, final String text, @StringRes final int copied)
+    private static void copy(final Context context, final String original, @StringRes final int copied)
     {
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji: Khandaq never hands one on.
+        final String text = KhandaqEmojiShown.typed(original);
         if (TextUtils.isEmpty(text) || MainActivity.clipboard == null)
         {
             return;

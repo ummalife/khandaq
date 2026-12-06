@@ -59,16 +59,6 @@ public final class KhandaqGoogleEmojiProvider implements EmojiProvider, EmojiRep
     /** KHANDAQ (inbox #20, 27.11): what the set's search found in the windows it searched (putSetPictures). */
     private final FoundInWindows foundInWindows = new FoundInWindows();
 
-    /**
-     * Categories whose contents are, essentially in their entirety, depictions of living beings.
-     * Only dropped when the user asks for it — see {@link KhandaqEmojiFilter#hideLivingBeings()}.
-     */
-    private static boolean isLivingBeingCategory(final EmojiCategory category)
-    {
-        final String name = category.getClass().getSimpleName();
-        return name.startsWith("SmileysAndPeopleCategory") || name.startsWith("AnimalsAndNatureCategory");
-    }
-
     @Override
     public EmojiCategory[] getCategories()
     {
@@ -84,14 +74,16 @@ public final class KhandaqGoogleEmojiProvider implements EmojiProvider, EmojiRep
                 continue;
             }
 
-            // Dropping a whole category rather than emptying it: an EmojiCategory with zero emojis
-            // still gets a tab in the picker, and a tab that opens onto nothing reads as a bug.
-            if (hideLiving && isLivingBeingCategory(category))
+            // KHANDAQ (task 27, docs/DESIGN-emoji.md): each emoji the rules offer with the setting, never a whole
+            // category: hands, hearts and plants stay with the setting on. A category left empty is dropped: an
+            // EmojiCategory with zero emojis still gets a tab, and a tab that opens onto nothing reads as a bug. The
+            // skin-tone variants of an emoji the rules offer are offered too (KhandaqEmojiSurfacesTest).
+            final FilteredEmojiCategory filtered = new FilteredEmojiCategory(category,
+                    emoji -> !KhandaqEmojiRules.offered(emoji.getUnicode(), hideLiving));
+            if (filtered.getEmojis().length > 0)
             {
-                continue;
+                out.add(filtered);
             }
-
-            out.add(new FilteredEmojiCategory(category, KhandaqEmojiFilter::isBlocked));
         }
 
         return out.toArray(new EmojiCategory[0]);

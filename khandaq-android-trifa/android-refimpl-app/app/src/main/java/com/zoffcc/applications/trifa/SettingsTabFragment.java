@@ -1342,6 +1342,8 @@ public class SettingsTabFragment extends Fragment
         {
             prefs.edit().putBoolean("hide_living_being_emoji", isChecked).apply();
             MainActivity.PREF__hide_living_being_emoji = isChecked;
+            // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
+            KhandaqEmojiShown.setHidesLivingBeings(MainActivity.PREF__hide_living_being_emoji);
             try
             {
                 com.vanniktech.emoji.EmojiManager.install(new KhandaqGoogleEmojiProvider());

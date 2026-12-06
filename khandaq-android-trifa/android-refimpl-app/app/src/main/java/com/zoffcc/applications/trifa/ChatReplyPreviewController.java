@@ -219,7 +219,7 @@ final class ChatReplyPreviewController
             inputField.setText(body);
             try
             {
-                inputField.setSelection(body.length());
+                inputField.setSelection(Math.min(body.length(), inputField.length()));
             }
             catch (Exception ignored)
             {

@@ -392,8 +392,10 @@ public class ChatCaptionHelper
     }
 
     /** KHANDAQ (task 24): as above; {@code edited}, the caption was edited, and the time says so, as a text's does. */
-    static void show_caption(final View itemView, final String caption, final boolean edited)
+    static void show_caption(final View itemView, final String original, final boolean edited)
     {
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide; one with nothing left goes.
+        final String caption = original == null ? null : KhandaqEmojiShown.lineOrNothing(original);
         final boolean shown = (caption != null) && (caption.trim().length() > 0);
         final TextView editedView = itemView.findViewById(R.id.air_entry_edited);
         if (editedView != null)

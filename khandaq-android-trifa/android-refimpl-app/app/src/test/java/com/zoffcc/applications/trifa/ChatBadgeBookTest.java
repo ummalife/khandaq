@@ -286,8 +286,9 @@ public class ChatBadgeBookTest
     {
         final Map<String, String[]> calls = new HashMap<>();
         calls.put("HelperMessageReaction.java", new String[]{
-                "ChatBadgeBook.friendReactionChanged(m, actor, add ? emoji : null);",
-                "ChatBadgeBook.groupReactionChanged(gm, ours, actor, add ? emoji : null);"});
+                // KHANDAQ (task 27): a reaction the rules hide marks nothing (KhandaqEmojiShown).
+                "ChatBadgeBook.friendReactionChanged(m, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);",
+                "ChatBadgeBook.groupReactionChanged(gm, ours, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);"});
         calls.put("HelperGroup.java", new String[]{
                 "long row_id = orma.insertIntoGroupMessage(m);\n"
                 + "        // KHANDAQ (task 19 B): an unread mention of us, by our key, whichever way the message came.\n"

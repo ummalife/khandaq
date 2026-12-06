@@ -691,13 +691,18 @@ public class HelperMsgNotification
         return null;
     }
 
-    static String trim_message_preview(String text)
+    /**
+     * KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, without the emoji the rules hide; "Emoji hidden" when
+     * nothing visible is left of them.
+     */
+    static String trim_message_preview(final Context context, String text)
     {
         if (text == null)
         {
             return "";
         }
-        return ChatListUiHelper.truncate_preview(ChatListUiHelper.sanitize_preview_body(text));
+        return ChatListUiHelper.truncate_preview(
+                KhandaqEmojiShown.line(context, ChatListUiHelper.sanitize_preview_body(text)));
     }
 
     static boolean is_viewing_friend_chat(final String friend_pubkey)
@@ -1084,7 +1089,7 @@ public class HelperMsgNotification
 
                             if (PREF__notification_level != NotifyLevel.NO_TEXT)
                             {
-                                final String preview = trim_message_preview(nf_text);
+                                final String preview = trim_message_preview(context_s, nf_text);
                                 if (!preview.isEmpty())
                                 {
                                     final String said = with_group_member(context_s, group_member, preview);

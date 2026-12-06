@@ -89,7 +89,9 @@ public class HelperConference
                     }
                 }
 
-                MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText("", copy_text.toString()));
+                // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji.
+                MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText("",
+                        KhandaqEmojiShown.typed(copy_text.toString())));
                 Toast.makeText(c, R.string.text_copied_to_clipboard, Toast.LENGTH_SHORT).show();
                 MainActivity.selected_conference_messages.clear();
 
@@ -151,7 +153,9 @@ public class HelperConference
                     }
                 }
 
-                MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText("", copy_text.toString()));
+                // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji.
+                MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText("",
+                        KhandaqEmojiShown.typed(copy_text.toString())));
                 Toast.makeText(c, R.string.text_copied_to_clipboard, Toast.LENGTH_SHORT).show();
                 MainActivity.selected_group_messages.clear();
 

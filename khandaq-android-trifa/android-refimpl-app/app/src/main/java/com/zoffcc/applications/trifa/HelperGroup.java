@@ -4279,10 +4279,13 @@ public class HelperGroup
         return get_group_display_name(group_identifier, "");
     }
 
-    /** KHANDAQ (docs/NAMES.md §8): a group name or topic as it is shown, display-safe; stored as it arrived. */
+    /**
+     * KHANDAQ (docs/NAMES.md §8): a group name or topic as it is shown, display-safe; stored as it arrived.
+     * KHANDAQ (task 27, docs/DESIGN-emoji.md): without the emoji the rules hide.
+     */
     static String group_display_text(@Nullable final String raw)
     {
-        return NameRules.sanitizeDisplayText(raw);
+        return KhandaqEmojiShown.lineOrNothing(NameRules.sanitizeDisplayText(raw)).trim();
     }
 
     /**

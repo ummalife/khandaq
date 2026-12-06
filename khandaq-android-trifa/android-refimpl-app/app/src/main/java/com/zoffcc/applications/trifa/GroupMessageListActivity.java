@@ -584,7 +584,8 @@ public class GroupMessageListActivity extends KqActivity
                 if ((draft != null) && (!draft.isEmpty()))
                 {
                     ml_new_group_message.setText(draft);
-                    ml_new_group_message.setSelection(draft.length());
+                    // KHANDAQ (task 27): the field may keep less of a draft than it held (KhandaqEmojiShown).
+                    ml_new_group_message.setSelection(Math.min(draft.length(), ml_new_group_message.length()));
                 }
                 draft_reply = ChatDraftHelper.load_group_reply(group_id);
             }
@@ -2811,7 +2812,7 @@ public class GroupMessageListActivity extends KqActivity
                 // the input field AND the persisted draft.
                 final String restored = GroupMentionHelper.cleanForClipboard(wire.substring(unsent_start));
                 ml_new_group_message.setText(restored);
-                ml_new_group_message.setSelection(restored.length());
+                ml_new_group_message.setSelection(Math.min(restored.length(), ml_new_group_message.length()));
                 ChatDraftHelper.save_group_draft(send_group_id, restored);
             }
             catch (Exception ignored)
@@ -2836,7 +2837,9 @@ public class GroupMessageListActivity extends KqActivity
                 {
                     final com.zoffcc.applications.sorm.GroupMessage caption =
                             ChatReplyPreviewController.consumeEditGroup();
-                    if (caption != null)
+                    // KHANDAQ (task 27): one of removed emoji alone came into the field empty: saved so, it is
+                    // unchanged, never deleted for everyone (HelperMessageEdit.emptySaveRemoves).
+                    if (caption != null && HelperMessageEdit.emptySaveRemoves(HelperMessageEdit.groupEditBody(caption.text)))
                     {
                         HelperMessageEdit.removeGroupCaption(this, caption);
                     }

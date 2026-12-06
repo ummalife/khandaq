@@ -1072,7 +1072,8 @@
     <string name="settings_language_title">应用语言</string>
     <string name="group_msg_sender_unverified">来自历史转发，发送者未验证</string>
     <string name="settings_hide_living_emoji">隐藏含生物的表情符号</string>
-    <string name="settings_hide_living_emoji_hint">从表情面板中隐藏人脸、人物和动物，并从快捷回应中隐藏人脸。十字、星形、星座、恶魔和 LGBT 图案始终隐藏。</string>
+    <string name="settings_hide_living_emoji_hint">在表情面板、回应和消息中隐藏人脸、人物、动物和人形物品。手势、爱心和植物保留。酒类、偶像、巫术、恶魔、LGBT 符号和其他宗教的符号始终隐藏。</string>
+    <string name="emoji_hidden">表情已隐藏</string>
     <string name="files_export_failed">无法保存文件</string>
     <!-- KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the claimed author name
          when relayed history names an author whose signing key is stale and the relaying

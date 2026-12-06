@@ -136,8 +136,8 @@ because they share a category; the coordinator confirmed the change (9.5).
 
 | Surface | Removed | Living, while the setting is on |
 |---|---|---|
-| Android picker (vanniktech): categories and the skin-tone popup | Never offered (the filter of each emoji and variant) | Never offered; a category left empty is dropped, as today |
-| Android recents | Never shown: every recent passes `offered` before the tab is drawn | Same |
+| Android picker (vanniktech): categories and the skin-tone popup | Never offered: each emoji is filtered, never a whole category; the variants of an emoji the rules offer are offered too (the library's variants share their emoji's class, KhandaqEmojiSurfacesTest) | Never offered; a category left empty is dropped, as today |
+| Android recents | Never shown: the library finds a recent in the set it was installed with (`EmojiManager.findEmoji`), which holds only what the rules offer with the setting; an open chat's picker keeps its recents until it is made again | Same |
 | Desktop picker (smiley packs) | Never offered | Never offered |
 | Desktop shortcodes (`:tearsofjoy:`) and ASCII smileys (`:)` drawn as ☺) | Not turned into a picture | Not turned into a picture: the text stays |
 | iOS emoji panel (`EmojiKeyboardView`) | Never offered | Never offered |
@@ -181,6 +181,11 @@ The composer keeps `typed(text)`: a removed emoji typed with the system keyboard
 (the caret stays where the person typed), so Khandaq never sends one. Copy and Forward carry `typed(text)` of the
 message too, so Khandaq never hands one on. A text that is empty after `typed` is not forwarded. The living beings are
 the reader's choice: they are typed, sent, copied and forwarded as they are.
+
+An edit opens with `typed` of the words it edits, so its field shows no removed emoji either. Words saved as they came
+into the field are no edit, even when the message held removed emoji: nothing is sent. A caption saved empty is
+deleted for everyone (task 24); one that came in empty because its words were removed emoji alone is unchanged, never
+deleted.
 
 ### 6.4 Reactions
 

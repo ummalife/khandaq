@@ -55,7 +55,8 @@
     <string name="myid_not_ready">Загружаем ваш ID</string>
     <string name="settings_light_theme">Светлая тема</string>
     <string name="settings_hide_living_emoji">Скрыть эмодзи с изображением живого</string>
-    <string name="settings_hide_living_emoji_hint">Убирает из набора лица, людей и животных, а из быстрых реакций лица. Кресты, звёзды, знаки зодиака, черти и ЛГБТ-символика скрыты всегда.</string>
+    <string name="settings_hide_living_emoji_hint">Скрывает лица, людей, животных и фигуры в наборах эмодзи, реакциях и сообщениях. Руки, сердца и растения остаются. Алкоголь, идолы, колдовство, черти, ЛГБТ-символика и символы других религий скрыты всегда.</string>
+    <string name="emoji_hidden">Эмодзи скрыто</string>
     <string name="settings_group_system">Системные сообщения групп</string>
     <string name="settings_advanced">Расширенные настройки</string>
     <string name="settings_section_appearance">ОФОРМЛЕНИЕ</string>

@@ -811,6 +811,8 @@ public class MainActivity extends KqActivity
         // toggles the switch again (it looked like the setting had been forgotten across a restart).
         PREF__hide_living_being_emoji = PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("hide_living_being_emoji", false);
+        // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
+        KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
         EmojiManager.install(new KhandaqGoogleEmojiProvider());
         // EmojiManager.install(new com.vanniktech.emoji.twitter.TwitterEmojiProvider());
 
@@ -1002,6 +1004,8 @@ public class MainActivity extends KqActivity
         KhandaqVibration.load(settings);
         PREF__notification_level = NotificationPreference.level(settings);
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
+        // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
+        KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
         PREF__software_echo_cancel = settings.getBoolean("software_echo_cancel", false);
         PREF__fps_half = settings.getBoolean("fps_half", false);
@@ -3942,6 +3946,8 @@ public class MainActivity extends KqActivity
         KhandaqVibration.load(settings);
         PREF__notification_level = NotificationPreference.level(settings);
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
+        // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
+        KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
         if ((nmn3 != null) && (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O))
         {

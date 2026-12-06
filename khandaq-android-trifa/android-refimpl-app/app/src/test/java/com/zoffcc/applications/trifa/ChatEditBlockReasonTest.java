@@ -232,7 +232,8 @@ public class ChatEditBlockReasonTest
                                            java.nio.charset.StandardCharsets.UTF_8);
         final int from = activity.indexOf("public void send_text_message(final String friend_pubkey, "
                                           + "final String message, final boolean rawStandalone)");
-        final int to = activity.indexOf("ChatReplyPreviewController.consumeEditDirect();", from);
+        final int to = activity.indexOf("final com.zoffcc.applications.sorm.Message em = "
+                                        + "ChatReplyPreviewController.consumeEditDirect();", from);
         assertTrue((from > 0) && (to > from));
         final String editPath = activity.substring(from, to);
         // The whole text that travels, its reply header with the words (KHANDAQ, owner, 28.11).

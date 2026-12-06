@@ -2831,6 +2831,17 @@ public class GroupMessageListActivity extends KqActivity
                     HelperGeneric.normalize_chat_input_text(ml_new_group_message.getText().toString());
             if (newBody == null || newBody.trim().isEmpty())
             {
+                // KHANDAQ (task 24): a caption saved empty goes for everyone, as Delete takes a text of ours.
+                if (ChatReplyPreviewController.isCaptionEditActive())
+                {
+                    final com.zoffcc.applications.sorm.GroupMessage caption =
+                            ChatReplyPreviewController.consumeEditGroup();
+                    if (caption != null)
+                    {
+                        HelperMessageEdit.removeGroupCaption(this, caption);
+                    }
+                    HelperGeneric.clear_chat_input_field(ml_new_group_message);
+                }
                 return;
             }
             // KHANDAQ (owner, 28.11): replies and messages with mentions are corrected too. The words change, the reply

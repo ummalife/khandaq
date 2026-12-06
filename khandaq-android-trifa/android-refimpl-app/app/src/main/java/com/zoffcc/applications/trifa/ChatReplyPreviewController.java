@@ -32,6 +32,11 @@ final class ChatReplyPreviewController
     private static Message pendingEditDirect;
     @Nullable
     private static GroupMessage pendingEditGroup;
+    /**
+     * KHANDAQ (task 24): the text the open edit changes is the caption of a photo, a video, a file or an album, edited
+     * from the menu of its picture. Saved empty, the caption goes for everyone (HelperMessageEdit.removeDirectCaption).
+     */
+    private static boolean pendingEditIsCaption;
 
     @Nullable
     private static View bar;
@@ -67,6 +72,7 @@ final class ChatReplyPreviewController
         pendingReply = null;
         pendingEditDirect = null;
         pendingEditGroup = null;
+        pendingEditIsCaption = false;
         hideBar();
         // cancelling an edit must also drop the prefilled old text from the input
         if (wasEdit && inputField != null)
@@ -87,6 +93,7 @@ final class ChatReplyPreviewController
         pendingReply = null;
         pendingEditDirect = null;
         pendingEditGroup = null;
+        pendingEditIsCaption = false;
         bar = null;
         headerView = null;
         previewView = null;
@@ -100,12 +107,19 @@ final class ChatReplyPreviewController
         return (pendingEditDirect != null) || (pendingEditGroup != null);
     }
 
+    /** KHANDAQ (task 24): the open edit is of a caption, which is saved empty too: the caption then goes. */
+    static boolean isCaptionEditActive()
+    {
+        return pendingEditIsCaption && isEditActive();
+    }
+
     @Nullable
     static Message consumeEditDirect()
     {
         final Message m = pendingEditDirect;
         pendingEditDirect = null;
         pendingEditGroup = null;
+        pendingEditIsCaption = false;
         pendingReply = null;
         hideBar();
         return m;
@@ -117,6 +131,7 @@ final class ChatReplyPreviewController
         final GroupMessage m = pendingEditGroup;
         pendingEditDirect = null;
         pendingEditGroup = null;
+        pendingEditIsCaption = false;
         pendingReply = null;
         hideBar();
         return m;
@@ -151,6 +166,12 @@ final class ChatReplyPreviewController
 
     static void startEditDirectMessage(final Context context, final Message message)
     {
+        startEditDirectMessage(context, message, false);
+    }
+
+    /** KHANDAQ (task 24): {@code isCaption}, the text is the caption of a photo, a video, a file or an album. */
+    static void startEditDirectMessage(final Context context, final Message message, final boolean isCaption)
+    {
         if (message == null)
         {
             return;
@@ -158,10 +179,17 @@ final class ChatReplyPreviewController
         pendingReply = null;
         pendingEditGroup = null;
         pendingEditDirect = message;
+        pendingEditIsCaption = isCaption;
         showEditBar(context, MessageReplyHelper.parse(message.text == null ? "" : message.text).bodyText);
     }
 
     static void startEditGroupMessage(final Context context, final GroupMessage message)
+    {
+        startEditGroupMessage(context, message, false);
+    }
+
+    /** KHANDAQ (task 24): {@code isCaption}, the text is the caption of a photo, a video, a file or an album. */
+    static void startEditGroupMessage(final Context context, final GroupMessage message, final boolean isCaption)
     {
         if (message == null)
         {
@@ -170,6 +198,7 @@ final class ChatReplyPreviewController
         pendingReply = null;
         pendingEditDirect = null;
         pendingEditGroup = message;
+        pendingEditIsCaption = isCaption;
         // KHANDAQ (#T5): strip BOTH the reply header and the @mention block ([KQ|m|…][KQ/m]) so the edit
         // prefill shows only the visible text, never the raw wire markers.
         showEditBar(context, GroupMentionHelper.parse(message.text == null ? "" : message.text).bodyText);

@@ -138,6 +138,14 @@ public class ChatCaptionHelper
 
     static String caption_for_file(final Context c, final List<Message> items, final int pos)
     {
+        final Message caption = caption_message_for_file(c, items, pos);
+        return (caption == null) ? null : caption.text;
+    }
+
+    /** KHANDAQ (task 24): the text {@link #caption_for_file} shows, as its row; null for none. */
+    @Nullable
+    static Message caption_message_for_file(final Context c, final List<Message> items, final int pos)
+    {
         try
         {
             final Message file_msg = items.get(pos);
@@ -150,7 +158,7 @@ public class ChatCaptionHelper
                 return null;
             }
             final Message next = items.get(pos + 1);
-            return is_caption_pair(file_msg, next) ? next.text : null;
+            return is_caption_pair(file_msg, next) ? next : null;
         }
         catch (Exception e)
         {
@@ -207,7 +215,9 @@ public class ChatCaptionHelper
             final Message m = items.get(pos);
             if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
-                show_caption_in_file_row(holder, caption_for_file(c, items, pos));
+                final Message caption = caption_message_for_file(c, items, pos);
+                show_caption(holder.itemView, (caption == null) ? null : caption.text,
+                             (caption != null) && caption.edited);
             }
             else
             {
@@ -289,6 +299,14 @@ public class ChatCaptionHelper
 
     static String group_caption_for_file(final Context c, final List<GroupMessage> items, final int pos)
     {
+        final GroupMessage caption = group_caption_message_for_file(c, items, pos);
+        return (caption == null) ? null : caption.text;
+    }
+
+    /** KHANDAQ (task 24): the text {@link #group_caption_for_file} shows, as its row; null for none. */
+    @Nullable
+    static GroupMessage group_caption_message_for_file(final Context c, final List<GroupMessage> items, final int pos)
+    {
         try
         {
             final GroupMessage file_msg = items.get(pos);
@@ -301,7 +319,7 @@ public class ChatCaptionHelper
                 return null;
             }
             final GroupMessage next = items.get(pos + 1);
-            return is_group_caption_pair(file_msg, next) ? next.text : null;
+            return is_group_caption_pair(file_msg, next) ? next : null;
         }
         catch (Exception e)
         {
@@ -351,7 +369,9 @@ public class ChatCaptionHelper
             final GroupMessage m = items.get(pos);
             if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
-                show_caption_in_file_row(holder, group_caption_for_file(c, items, pos));
+                final GroupMessage caption = group_caption_message_for_file(c, items, pos);
+                show_caption(holder.itemView, (caption == null) ? null : caption.text,
+                             (caption != null) && caption.edited);
             }
             else
             {
@@ -365,20 +385,28 @@ public class ChatCaptionHelper
 
     // ---------------------------------- view plumbing ----------------------------------
 
-    private static void show_caption_in_file_row(final RecyclerView.ViewHolder holder, final String caption)
-    {
-        show_caption(holder.itemView, caption);
-    }
-
     /** The caption under a photo of this file row; none when null or blank. Also the caption of an album (MediaAlbumUi). */
     static void show_caption(final View itemView, final String caption)
     {
+        show_caption(itemView, caption, false);
+    }
+
+    /** KHANDAQ (task 24): as above; {@code edited}, the caption was edited, and the time says so, as a text's does. */
+    static void show_caption(final View itemView, final String caption, final boolean edited)
+    {
+        final boolean shown = (caption != null) && (caption.trim().length() > 0);
+        final TextView editedView = itemView.findViewById(R.id.air_entry_edited);
+        if (editedView != null)
+        {
+            // Its words are the layout's (message_edited_marker), as the time's place is.
+            editedView.setVisibility(shown && edited ? View.VISIBLE : View.GONE);
+        }
         final EmojiTextViewLinks tv = itemView.findViewById(R.id.ft_caption_text);
         if (tv == null)
         {
             return;
         }
-        if ((caption == null) || (caption.trim().length() == 0))
+        if (!shown)
         {
             tv.setVisibility(View.GONE);
             return;

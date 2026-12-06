@@ -20,6 +20,7 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatEditText;
 
 import org.khandaq.messenger.R;
@@ -329,15 +330,23 @@ final class ChatInputBarHelper
             @Override
             public void afterTextChanged(final Editable s)
             {
-                updateMicSendIcon(micSendButton, micIcon, sendIcon, HelperGeneric.has_sendable_chat_text(s));
+                updateMicSendIcon(micSendButton, micIcon, sendIcon, showsSend(s));
                 // KHANDAQ (01.12.2026, inbox #104): typed on a keyboard on the screen, which is no touch of the chat's.
                 AirUnreadMark.personAtWork();
             }
         };
 
         inputField.addTextChangedListener(watcher);
-        updateMicSendIcon(micSendButton, micIcon, sendIcon,
-                HelperGeneric.has_sendable_chat_text(inputField.getText()));
+        updateMicSendIcon(micSendButton, micIcon, sendIcon, showsSend(inputField.getText()));
+    }
+
+    /**
+     * KHANDAQ (task 24): the button sends (or saves) what the field holds; an edit of a caption is saved empty too, and
+     * the caption then goes, so the button saves it rather than record a voice note.
+     */
+    static boolean showsSend(@Nullable final CharSequence fieldText)
+    {
+        return HelperGeneric.has_sendable_chat_text(fieldText) || ChatReplyPreviewController.isCaptionEditActive();
     }
 
     static boolean isSendMode(final ImageButton micSendButton)

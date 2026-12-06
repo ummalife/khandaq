@@ -135,6 +135,13 @@ final class MediaAlbumUi
             return shownText(context, caption);
         }
 
+        /** KHANDAQ (task 24): its caption was edited. */
+        boolean captionEdited()
+        {
+            return (caption instanceof Message) ? ((Message) caption).edited
+                                                : (caption instanceof GroupMessage) && ((GroupMessage) caption).edited;
+        }
+
         /** The rows of the album: its items, its caption and the copies of its items. */
         List<Long> rowIds()
         {
@@ -879,7 +886,8 @@ final class MediaAlbumUi
 
         // Its caption, drawn as the caption of a photo is (emoji, size), or none.
         final String caption = album.captionText(context);
-        ChatCaptionHelper.show_caption(itemView, caption);
+        // KHANDAQ (task 24): an edited caption says so.
+        ChatCaptionHelper.show_caption(itemView, caption, album.captionEdited());
         // KHANDAQ (#102): the grid fills the bubble, its meta over the grid or at the end of the caption.
         AirFileEntry.albumDrawn(itemView);
 

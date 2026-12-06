@@ -177,7 +177,8 @@ public class MediaAlbumWiringTest
         assertFalse(media.contains("RoundedCorners"));
         assertTrue(java("AirFileEntry.java").contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
         // TalkBack says the album whole, on the entry it stands on, after the entry said its first photo.
-        assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption);", "finalStringspoken=MediaAlbum.spoken(",
+        assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption,album.captionEdited());",
+                      "finalStringspoken=MediaAlbum.spoken(",
                       "entry.setContentDescription(");
     }
 

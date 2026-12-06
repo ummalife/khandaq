@@ -89,7 +89,8 @@ public class AirMessageMenuWiringTest
     {
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
         assertTrue(popup.contains("caseREPLY:ToolbarActionMode.perform(activity,R.id.action_reply,end,end);break;"));
-        assertTrue(popup.contains("caseEDIT:ToolbarActionMode.perform(activity,R.id.action_edit,end,end);break;"));
+        // KHANDAQ (task 24): Edit of a picture's caption of ours first (CaptionEditTest), then the bar's Edit.
+        assertTrue(popup.contains("ToolbarActionMode.perform(activity,R.id.action_edit,end,end);break;caseDELETE:"));
         assertTrue(popup.contains("caseDELETE:ToolbarActionMode.perform(activity,R.id.action_delete,end,end);break;"));
 
         final String mode = read(JAVA + "ToolbarActionMode.java");
@@ -355,7 +356,9 @@ public class AirMessageMenuWiringTest
             assertEquals(file, "web", byId(layout, "@+id/ft_caption_text").getAttribute("android:autoLink"));
             assertTrue(file, holds(byId(layout, "@+id/layout_message_container"), "@+id/ft_caption_text"));
         }
-        assertInOrder(bare(body(read(JAVA + "ChatCaptionHelper.java"), "static void show_caption(")),
+        assertInOrder(bare(body(read(JAVA + "ChatCaptionHelper.java"),
+                                "static void show_caption(final View itemView, final String caption, "
+                                + "final boolean edited)")),
                       "tv.setText(caption);",
                       "finalViewcontainer=itemView.findViewById(R.id.layout_message_container);",
                       "if(container!=null&&tv.getMovementMethod()!=null){"

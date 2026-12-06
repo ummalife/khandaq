@@ -150,6 +150,9 @@ final class AirMessagePopup
         View row;
         /** The media album the message stands for (owner task 4), or null. */
         MediaAlbumUi.Album album;
+        /** KHANDAQ (task 24): the caption of ours Edit changes, of a picture or an album of ours; null for none. */
+        Message captionDirect;
+        GroupMessage captionGroup;
 
         /** The row a reaction anchors on: item 0 of an album (DESIGN-media-albums.md 5.4), else the message. */
         long reactedId()
@@ -196,7 +199,14 @@ final class AirMessagePopup
         // KHANDAQ (inbox #122): a file of its own whose bytes are here can be forwarded, as its album cell says.
         held.facts.fileHere = isFile && !callRow && (held.album == null) && MediaAlbumUi.Cell.hereDirect(m);
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
-        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection();
+        // KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours edits its caption, a text of its
+        // own that the chat draws under it.
+        if (isFile && !callRow)
+        {
+            held.captionDirect = HelperMessageEdit.ownDirectCaption((held.album != null) ? held.album.caption
+                                                                                         : directCaptionRow(m));
+        }
+        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection() || (held.captionDirect != null);
         held.status = isFile ? AirFileEntry.outgoingDirectStatus(m, AirTranscript.personOnline)
                              : AirTranscript.statusOf(m);
         held.footer = AirMessageMenu.footer(m.direction == 1, false, saved, held.status, HelperMessageSeen.seenAt(m),
@@ -238,7 +248,13 @@ final class AirMessagePopup
         held.facts = facts(context, m.direction == 1, true, isText, true, held);
         held.facts.fileHere = isFile && (held.album == null) && MediaAlbumUi.Cell.hereGroup(m);
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
-        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection();
+        // KHANDAQ (task 24): as in a chat with a person.
+        if (isFile)
+        {
+            held.captionGroup = HelperMessageEdit.ownGroupCaption((held.album != null) ? held.album.caption
+                                                                                       : groupCaptionRow(m));
+        }
+        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection() || (held.captionGroup != null);
         held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
         return open(activity, held);
     }
@@ -925,6 +941,19 @@ final class AirMessagePopup
                 ToolbarActionMode.perform(activity, R.id.action_reply, end, end);
                 break;
             case EDIT:
+                // KHANDAQ (task 24): the caption of a picture of ours, by the rules of a text.
+                if (held.captionDirect != null)
+                {
+                    HelperMessageEdit.editDirectCaption(activity, held.captionDirect);
+                    end.run();
+                    break;
+                }
+                if (held.captionGroup != null)
+                {
+                    HelperMessageEdit.editGroupCaption(activity, held.captionGroup);
+                    end.run();
+                    break;
+                }
                 ToolbarActionMode.perform(activity, R.id.action_edit, end, end);
                 break;
             case DELETE:
@@ -1098,25 +1127,39 @@ final class AirMessagePopup
     @Nullable
     private static String directCaption(final Message file)
     {
+        final Message caption = directCaptionRow(file);
+        return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption.text);
+    }
+
+    /** KHANDAQ (task 24): the row of the caption the chat draws under {@code file}; null when none. */
+    @Nullable
+    private static Message directCaptionRow(final Message file)
+    {
         final MessageListFragment log = MainActivity.message_list_fragment;
         if (log == null || log.adapter == null)
         {
             return null;
         }
-        final Message caption = log.adapter.captionOf(file);
-        return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption.text);
+        return log.adapter.captionOf(file);
     }
 
     /** The caption of a photo or video of the group on screen; null when none. */
     @Nullable
     private static String groupCaption(final GroupMessage file)
     {
+        final GroupMessage caption = groupCaptionRow(file);
+        return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption.text);
+    }
+
+    /** KHANDAQ (task 24): the row of the caption the group draws under {@code file}; null when none. */
+    @Nullable
+    private static GroupMessage groupCaptionRow(final GroupMessage file)
+    {
         final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
         if (log == null || log.adapter == null)
         {
             return null;
         }
-        final GroupMessage caption = log.adapter.captionOf(file);
-        return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption.text);
+        return log.adapter.captionOf(file);
     }
 }

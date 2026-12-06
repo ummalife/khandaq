@@ -192,12 +192,14 @@ public class AirTranscriptCompactTest
             final Element frame = byId(layout, "@+id/air_file_frame");
             assertEquals(name, META_LAYOUT, frame.getTagName());
             final List<Element> kids = children(frame);
-            assertEquals(name, 4, kids.size());
+            assertEquals(name, 5, kids.size());
             assertEquals(name, "@+id/ft_preview_container", kids.get(0).getAttribute("android:id"));
-            assertEquals(name, "@+id/date_time", kids.get(1).getAttribute("android:id"));
-            assertEquals(name, "@+id/m_icon", kids.get(2).getAttribute("android:id"));
+            // KHANDAQ (task 24): "edited" before the time, for an edited caption (CaptionEditTest).
+            assertEquals(name, "@+id/air_entry_edited", kids.get(1).getAttribute("android:id"));
+            assertEquals(name, "@+id/date_time", kids.get(2).getAttribute("android:id"));
+            assertEquals(name, "@+id/m_icon", kids.get(3).getAttribute("android:id"));
             // The length of a video, over its picture on the plate of the meta.
-            final Element length = kids.get(3);
+            final Element length = kids.get(4);
             assertEquals(name, "@id/air_media_length", length.getAttribute("android:id"));
             assertEquals(name, "@drawable/air_bg_media_plate", length.getAttribute("android:background"));
             assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:textColor"));

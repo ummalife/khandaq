@@ -1025,6 +1025,10 @@ final class AirFileEntry
         {
             v.time.setTextColor(AirUi.color(context, over ? R.color.kq_fixed_white : fill.meta));
         }
+        if (v.edited != null)
+        {
+            v.edited.setTextColor(AirUi.color(context, over ? R.color.kq_fixed_white : fill.meta));
+        }
         if (v.mark != null)
         {
             v.mark.setTag(R.id.air_entry_status, status);
@@ -1574,6 +1578,9 @@ final class AirFileEntry
         final View container;
         @Nullable
         final TextView time;
+        /** KHANDAQ (task 24): "edited" before the time, for an edited caption (ChatCaptionHelper.show_caption). */
+        @Nullable
+        final TextView edited;
         @Nullable
         final View dayRow;
         @Nullable
@@ -1639,6 +1646,7 @@ final class AirFileEntry
             this.root = root;
             container = root.findViewById(R.id.layout_message_container);
             time = root.findViewById(R.id.date_time);
+            edited = root.findViewById(R.id.air_entry_edited);
             dayRow = root.findViewById(R.id.message_text_date);
             dayLabel = root.findViewById(R.id.message_text_date_string);
             author = root.findViewById(R.id.air_file_author);

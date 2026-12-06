@@ -598,6 +598,11 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/personalsettingsupgrader.h
   src/persistence/smileypack.cpp
   src/persistence/smileypack.h
+  src/persistence/emojirules.cpp
+  src/persistence/emojirules.h
+  src/persistence/emojirulestables.h
+  src/persistence/emojishown.cpp
+  src/persistence/emojishown.h
   src/persistence/toxsave.cpp
   src/persistence/toxsave.h
   # KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos.

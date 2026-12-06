@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <QHash>
 #include <QIcon>
 #include <QMap>
 #include <QMutex>
@@ -47,8 +48,7 @@ public:
 
     QString smileyfied(const QString& msg);
     QList<QStringList> getEmoticons() const;
-    static bool isOfferedInPicker(const QStringList& emoticonSet);
-    static bool depictsLivingBeing(const QStringList& emoticonSet);
+    static bool isOfferedInPicker(const QStringList& emoticonSet, bool hideLiving);
     std::shared_ptr<QIcon> getAsIcon(const QString& emoticon) const;
     static QString getAsRichText(const QString& key);
     static QString getInEmojiFont(const QString& sequence, int pixelSize);
@@ -67,6 +67,8 @@ private:
     mutable std::map<QString, std::shared_ptr<QIcon>> cachedIcon;
     QHash<QString, QString> emoticonToPath;
     QList<QStringList> emoticons;
+    /** KHANDAQ (task 27): the place in emoticons of the set each key (a spelling) belongs to. */
+    QHash<QString, int> setOfKey;
     QString path;
     QTimer* cleanupTimer;
     QRegularExpression smilify;

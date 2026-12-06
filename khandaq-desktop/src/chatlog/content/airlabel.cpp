@@ -19,6 +19,7 @@
 
 #include "airlabel.h"
 
+#include "src/persistence/emojishown.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -1200,6 +1201,10 @@ bool AirEntryNotes::setNotes(const Air::EntryMarks& marks)
     reactions = marks.reactions;
     shown.clear();
     for (const Air::Reaction& reaction : reactions) {
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): a reaction the rules hide is not drawn, nor counted.
+        if (!EmojiShown::offered(reaction.emoji)) {
+            continue;
+        }
         const int people = reaction.actors.size();
         shown.append({reaction.emoji, pictureOf(reaction.emoji),
                       people > 1 ? AirStrings::appNumber(people) : QString(),
@@ -1384,7 +1389,12 @@ void AirEntryNotes::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
 QString AirEntryNotes::getSpokenText() const
 {
     Air::EntryMarks marks;
-    marks.reactions = reactions;
+    // KHANDAQ (task 27): the reactions drawn, never one the rules hide.
+    for (const Air::Reaction& reaction : reactions) {
+        if (EmojiShown::offered(reaction.emoji)) {
+            marks.reactions.append(reaction);
+        }
+    }
     return AirStrings::spokenNotes(edited, marks.reactionsText());
 }
 

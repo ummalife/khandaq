@@ -20,6 +20,7 @@
 #include "chathistory.h"
 #include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/emojishown.h"
 #include "src/core/chatid.h"
 #include "src/friendlist.h"
 #include "src/model/air/airconversation.h"
@@ -1564,7 +1565,8 @@ void ChatHistory::noteEffect(const ToxPk& sender, const Air::MessageEffect& effe
                             || (!selfKey.isEmpty() && sender == selfKey);
         const QString actor = Air::LocalStore::hashedKey(sender.toString());
         const QString emoji = result.marks.emojiOf(actor);
-        if (result.reactedToOwn && Air::reactionCounts(true, fromUs, false)) {
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): an emoji the rules hide is no mark of the list.
+        if (result.reactedToOwn && Air::reactionCounts(true, fromUs, false) && EmojiShown::offered(emoji)) {
             // An emoji of theirs that is new on a message of ours (r1, r6, r15).
             badgeBook->setReaction(chatKey(), key, result.timestamp.toMSecsSinceEpoch(), actor,
                                    emoji);

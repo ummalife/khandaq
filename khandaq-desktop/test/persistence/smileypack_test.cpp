@@ -38,6 +38,10 @@ Q_OBJECT
 public:
     QString getSmileyPack() const override;
     int getEmojiFontPointSize() const override;
+    // KHANDAQ (task 27): Settings, Chats, Hide emoji of living beings (ISmileySettings). Written without
+    // override so that the tests of the smileys also build on the code before it.
+    bool getHideLivingEmoji() const;
+    bool hiding = false;
     SIGNAL_IMPL(MockSettings, smileyPackChanged, const QString& name);
 };
 
@@ -52,6 +56,11 @@ constexpr int PICTURE_SIZE = 24;
 int MockSettings::getEmojiFontPointSize() const
 {
     return PICTURE_SIZE;
+}
+
+bool MockSettings::getHideLivingEmoji() const
+{
+    return hiding;
 }
 
 namespace {
@@ -119,7 +128,8 @@ private slots:
     void testSmilifyMixedScripts();
     void testPickerLeavesOutWhatAndroidDoesNotOffer();
     void testPickerOffersTheRestOfThePack();
-    void testLivingBeingsAreTheTwoGroupsAndroidDrops();
+    void testLivingBeingsAreThoseOfTheRules();
+    void testAShortcodeOrAnAsciiSmileyOfAHiddenEmojiStaysText();
     void testSequencesAreAsBigAsThePictures();
     void testEmojiFontRangesLeaveBlockedSequencesApart();
     void testPlainTextAsRichTextKeepsTheText();
@@ -446,35 +456,55 @@ void TestSmileyPack::testSmilifyMixedScripts()
 
 
 /**
- * @brief KHANDAQ (task 19C, SET-03): what Hide emoji of living beings takes out of the picker is
- * what Android's takes: faces, people with their skin tones and joined sequences, hands and hearts
- * (Smileys and People of its library), animals and plants (Animals and Nature); not food, places,
- * objects, symbols or flags, nor a text emoticon alone.
+ * @brief KHANDAQ (task 19C, SET-03; task 27, docs/DESIGN-emoji.md): what Hide emoji of living beings
+ * takes out of the picker is what the rules every client shares count as one: faces, people with their
+ * skin tones and joined sequences, animals, figures; never hands, hearts or plants, nor a text emoticon
+ * alone.
  */
-void TestSmileyPack::testLivingBeingsAreTheTwoGroupsAndroidDrops()
+void TestSmileyPack::testLivingBeingsAreThoseOfTheRules()
 {
     const QString family = QStringLiteral("👨") + ZERO_WIDTH_JOINER + QStringLiteral("👩")
                            + ZERO_WIDTH_JOINER + QStringLiteral("👧");
     const QString polarBear = QStringLiteral("🐻") + ZERO_WIDTH_JOINER + QStringLiteral("❄")
                               + EMOJI_PRESENTATION;
     const QStringList living = {
-        QStringLiteral("😀"), QStringLiteral("🙂"), QStringLiteral("👍🏽"), QStringLiteral("👋"),
-        family,               polarBear,            QStringLiteral("🐈"), QStringLiteral("🌸"),
-        QStringLiteral("❤") + EMOJI_PRESENTATION,  QStringLiteral("🦋"), QStringLiteral("🧕"),
+        QStringLiteral("😀"), QStringLiteral("🙂"), family, polarBear, QStringLiteral("🐈"),
+        QStringLiteral("🦋"), QStringLiteral("🧕"), QStringLiteral("🛐"), QStringLiteral("🧸"),
+        QStringLiteral("🌝"),
     };
     for (const QString& emoji : living) {
-        QVERIFY2(SmileyPack::depictsLivingBeing({emoji}), qPrintable(emoji));
+        QVERIFY2(SmileyPack::isOfferedInPicker({emoji}, false), qPrintable(emoji));
+        QVERIFY2(!SmileyPack::isOfferedInPicker({emoji}, true), qPrintable(emoji));
     }
     // A text spelling with the picture it stands for.
-    QVERIFY(SmileyPack::depictsLivingBeing({QStringLiteral(":)"), QStringLiteral("🙂")}));
+    QVERIFY(!SmileyPack::isOfferedInPicker({QStringLiteral(":)"), QStringLiteral("🙂")}, true));
     const QStringList kept = {
-        QStringLiteral("🕌"), QStringLiteral("🕋"), QStringLiteral("☪"), QStringLiteral("🍎"),
-        QStringLiteral("🚗"), QStringLiteral("⭐"), QStringLiteral("🔥"), QStringLiteral("📿"),
-        QStringLiteral("🇷🇺"), QStringLiteral(":)"), QString(),
+        QStringLiteral("🕌"),  QStringLiteral("🕋"), QStringLiteral("☪"), QStringLiteral("🍎"),
+        QStringLiteral("🚗"),  QStringLiteral("⭐"), QStringLiteral("🔥"), QStringLiteral("📿"),
+        QStringLiteral("🇷🇺"), QStringLiteral(":)"), QString(),            QStringLiteral("👍🏽"),
+        QStringLiteral("👋"),  QStringLiteral("🌸"), QStringLiteral("❤") + EMOJI_PRESENTATION,
     };
     for (const QString& emoji : kept) {
-        QVERIFY2(!SmileyPack::depictsLivingBeing({emoji}), qPrintable(emoji));
+        QVERIFY2(SmileyPack::isOfferedInPicker({emoji}, true), qPrintable(emoji));
     }
+}
+
+/**
+ * @brief KHANDAQ (task 27, docs/DESIGN-emoji.md): a shortcode or an ASCII smiley of a picture the rules
+ * hide stays the text it is: :beer: is no beer and 3:) no devil; :) is a face while living beings are
+ * hidden
+ */
+void TestSmileyPack::testAShortcodeOrAnAsciiSmileyOfAHiddenEmojiStaysText()
+{
+    SmileyPack smileyPack{*settings};
+    settings->hiding = false;
+    QCOMPARE(smileyPack.smileyfied(QStringLiteral(":beer:")), QStringLiteral(":beer:"));
+    QCOMPARE(smileyPack.smileyfied(QStringLiteral("3:)")), QStringLiteral("3:)"));
+    QCOMPARE(smileyPack.smileyfied(QStringLiteral(":)")), SmileyPack::getAsRichText(QStringLiteral(":)")));
+    settings->hiding = true;
+    QCOMPARE(smileyPack.smileyfied(QStringLiteral(":)")), QStringLiteral(":)"));
+    QCOMPARE(smileyPack.smileyfied(QStringLiteral("ok :tearsofjoy:")), QStringLiteral("ok :tearsofjoy:"));
+    settings->hiding = false;
 }
 
 /**
@@ -486,34 +516,35 @@ void TestSmileyPack::testPickerLeavesOutWhatAndroidDoesNotOffer()
         QStringLiteral("⛪"), QStringLiteral("♈"), QStringLiteral("♓"), QStringLiteral("⛎"),
         QStringLiteral("🔯"), QStringLiteral("✝"), QStringLiteral("☦"), QStringLiteral("✡"),
         QStringLiteral("🕎"), QStringLiteral("🕉"), QStringLiteral("☸"), QStringLiteral("☯"),
-        QStringLiteral("🛐"), QStringLiteral("🕍"), QStringLiteral("🛕"), QStringLiteral("⛩"),
+        QStringLiteral("🍺"), QStringLiteral("🕍"), QStringLiteral("🛕"), QStringLiteral("⛩"),
         QStringLiteral("👻"), QStringLiteral("👽"), QStringLiteral("👾"), QStringLiteral("👹"),
         QStringLiteral("👺"), QStringLiteral("😈"), QStringLiteral("👿"), QStringLiteral("👬"),
         QStringLiteral("👭"), QStringLiteral("⚧"),
     };
     for (const QString& single : singles) {
-        QVERIFY2(!SmileyPack::isOfferedInPicker({single}), qPrintable(single));
-        QVERIFY2(!SmileyPack::isOfferedInPicker({single + EMOJI_PRESENTATION}), qPrintable(single));
+        QVERIFY2(!SmileyPack::isOfferedInPicker({single}, false), qPrintable(single));
+        QVERIFY2(!SmileyPack::isOfferedInPicker({single + EMOJI_PRESENTATION}, false), qPrintable(single));
     }
     // Any skin tone, and every spelling of the emoticon: a text one among them.
-    QVERIFY(!SmileyPack::isOfferedInPicker({QStringLiteral("👬🏽")}));
-    QVERIFY(!SmileyPack::isOfferedInPicker({QStringLiteral(">:)"), QStringLiteral("😈")}));
+    QVERIFY(!SmileyPack::isOfferedInPicker({QStringLiteral("👬🏽")}, false));
+    QVERIFY(!SmileyPack::isOfferedInPicker({QStringLiteral(">:)"), QStringLiteral("😈")}, false));
     // The joined sequences the picker does not offer are left out as well.
     const QString rainbowFlag =
         QStringLiteral("🏳") + EMOJI_PRESENTATION + ZERO_WIDTH_JOINER + QStringLiteral("🌈");
-    QVERIFY(!SmileyPack::isOfferedInPicker({rainbowFlag}));
+    QVERIFY(!SmileyPack::isOfferedInPicker({rainbowFlag}, false));
 
     // The rest is offered: the mosque, the Kaaba, the star and crescent, a face, a skin tone, a
-    // text emoticon, the neighbours of the zodiac. A blocked emoji inside a longer text is not one.
+    // text emoticon, the neighbours of the zodiac.
+    // KHANDAQ (task 27): the place of worship too, which Muslims use for prayer (docs/DESIGN-emoji.md).
     const QStringList offered = {
         QStringLiteral("🕌"), QStringLiteral("🕋"), QStringLiteral("☪"), QStringLiteral("😊"),
         QStringLiteral("👍🏽"), QStringLiteral(":-)"), QStringLiteral("♻"), QStringLiteral("⛔"),
-        QStringLiteral("⛪⛪"),
+        QStringLiteral("🛐"),
     };
     for (const QString& emoticon : offered) {
-        QVERIFY2(SmileyPack::isOfferedInPicker({emoticon}), qPrintable(emoticon));
+        QVERIFY2(SmileyPack::isOfferedInPicker({emoticon}, false), qPrintable(emoticon));
     }
-    QVERIFY(SmileyPack::isOfferedInPicker({}));
+    QVERIFY(SmileyPack::isOfferedInPicker({}, false));
 }
 
 /**
@@ -521,12 +552,19 @@ void TestSmileyPack::testPickerLeavesOutWhatAndroidDoesNotOffer()
  */
 void TestSmileyPack::testPickerOffersTheRestOfThePack()
 {
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): what the rules remove, and with the setting on the living
+    // beings too, as the vectors class them (tools/emoji/emoji_vectors.json, every emoji of the pack).
     SmileyPack smileyPack{*settings};
     const QList<QStringList> all = smileyPack.getEmoticons();
-    const QString expected = QStringLiteral("⛪♈♉♊♋♌♍♎♏♐♑♒♓⛎🔯👻👽👾👹👺😈👿👬👭");
+    const QString expected = QStringLiteral("😈🍶🍷🍸🍹🍺🍻🎃🎄🎅🎋🎍🎰🏩🖕👙👬👭👹👺👻👽👾👿🔮🔯🗿"
+                                            "♈♉♊♋♌♍♎♏♐♑♒♓⛎⛪🚬");
     int leftOut = 0;
+    int leftOutHiding = 0;
     for (const QStringList& set : all) {
-        if (SmileyPack::isOfferedInPicker(set)) {
+        if (!SmileyPack::isOfferedInPicker(set, true)) {
+            ++leftOutHiding;
+        }
+        if (SmileyPack::isOfferedInPicker(set, false)) {
             continue;
         }
         ++leftOut;
@@ -534,8 +572,9 @@ void TestSmileyPack::testPickerOffersTheRestOfThePack()
         bare.remove(EMOJI_PRESENTATION);
         QVERIFY2(expected.contains(bare), qPrintable(set.join(QLatin1Char(' '))));
     }
-    // The 24 of them, eight signs of the zodiac twice: the pack has them with and without U+FE0F.
-    QCOMPARE(leftOut, 32);
+    // The 42 of them, eight signs of the zodiac twice: the pack has them with and without U+FE0F.
+    QCOMPARE(leftOut, 50);
+    QCOMPARE(leftOutHiding, 248);
     QCOMPARE(all.size(), 832);
 }
 

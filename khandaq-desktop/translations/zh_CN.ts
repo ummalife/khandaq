@@ -358,9 +358,14 @@
         <translation>隐藏含生物的表情符号</translation>
     </message>
     <message>
-        <source>Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</source>
+        <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
         <comment>Settings, Chats: under Hide emoji of living beings</comment>
-        <translation>从表情面板中隐藏人脸、人物和动物，并从快捷回应中隐藏人脸。十字、星形、星座、恶魔和 LGBT 图案始终隐藏。</translation>
+        <translation>在表情面板、回应和消息中隐藏人脸、人物、动物和人形物品。手势、爱心和植物保留。酒类、偶像、巫术、恶魔、LGBT 符号和其他宗教的符号始终隐藏。</translation>
+    </message>
+    <message>
+        <source>Emoji hidden</source>
+        <comment>A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)</comment>
+        <translation>表情已隐藏</translation>
     </message>
     <message>
         <source>You</source>

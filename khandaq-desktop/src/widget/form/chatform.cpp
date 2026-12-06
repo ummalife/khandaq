@@ -25,6 +25,7 @@
 #include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/content/text.h"
 #include "src/core/core.h"
+#include "src/persistence/emojishown.h"
 #include "src/core/coreav.h"
 #include "src/core/corefile.h"
 #include "src/grouplist.h"
@@ -664,7 +665,8 @@ AirDossierInfo ChatForm::dossierInfo() const
     AirDossierInfo info;
     info.locale = interfaceLocale();
     info.name = f->getDisplayedName();
-    info.statusMessage = f->getStatusMessage();
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): the status as drawn, without the emoji the rules hide.
+    info.statusMessage = EmojiShown::drawn(f->getStatusMessage()).trimmed();
     info.tone = Air::toneIndex(friendPk.toString());
     info.photo = photo;
     info.publicKey = friendPk.toString();

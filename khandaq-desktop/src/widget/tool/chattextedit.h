@@ -84,6 +84,12 @@ protected:
 private:
     void retranslateUi();
     void updateHeightForContent();
+    /**
+     * KHANDAQ (task 27, docs/DESIGN-emoji.md): a removed emoji typed with the system's emoji picker or
+     * pasted does not stay in the field: the text becomes EmojiRules::typed of it, the caret where it
+     * was. Not while an input method composes.
+     */
+    void keepTypedEmoji();
     bool tryHandlePaste(const QMimeData* mimeData);
 
 private:

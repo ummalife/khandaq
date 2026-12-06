@@ -87,6 +87,7 @@
 #include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
+#include "src/persistence/emojishown.h"
 #include "src/core/coreav.h"
 #include "src/core/corefile.h"
 #include "src/friendlist.h"
@@ -4372,7 +4373,8 @@ void Widget::onFriendMessageEffect(uint32_t friendnumber, const QByteArray& pack
     // Reactions come only live, from the packet of the friend; what the history loads takes its
     // marks without applyEffect (ChatHistory::loadHistoryIntoSessionChatLog), so nothing from
     // before alerts, and the same one sent again is no news (EffectResult::reactedToOwn).
-    if (result.reactedToOwn) {
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): a reaction the rules hide does not alert.
+    if (result.reactedToOwn && EmojiShown::offered(effect.emoji)) {
         friendReactionAlert(friendPk, reactionWords(effect, result));
     }
 }
@@ -4428,7 +4430,8 @@ void Widget::onGroupMessageEffect(int groupnumber, const ToxPk& sender, const QB
     // KHANDAQ (0.2.64): as between two people. A reaction comes only live, from the packet of the
     // member, whom toxcore vouches for; the history a member relays carries texts and files and
     // never a reaction, and none of ours either (Core drops a record that names us).
-    if (result.reactedToOwn) {
+    // KHANDAQ (task 27): a reaction the rules hide does not alert.
+    if (result.reactedToOwn && EmojiShown::offered(effect.emoji)) {
         groupReactionAlert(groupId, sender, reactionWords(effect, result));
     }
 }

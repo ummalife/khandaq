@@ -46,6 +46,7 @@
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
 #include "src/widget/style.h"
+#include "src/persistence/emojirules.h"
 #include "src/persistence/settings.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airphoto.h"
@@ -1646,7 +1647,11 @@ void ChatWidget::clear()
 
 void ChatWidget::copySelectedText(bool toSelectionBuffer) const
 {
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji: Khandaq never hands one on.
     QString text = getSelectedText();
+    if (!text.isNull()) {
+        text = EmojiRules::typed(text);
+    }
     QClipboard* clipboard = QApplication::clipboard();
 
     if (clipboard && !text.isNull())
@@ -5205,7 +5210,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     if (grid->caption >= 0) {
         const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(grid->caption)));
         if (words.getContentType() == ChatLogItem::ContentType::message) {
-            caption = AirStrings::transcriptWords(words.getContentAsMessage().message.content);
+            // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide.
+            caption = AirStrings::emojiLine(
+                AirStrings::transcriptWords(words.getContentAsMessage().message.content));
             marks.append(words.getContentAsMessage().marks);
             captionEdited = words.getContentAsMessage().marks.edited;
         }

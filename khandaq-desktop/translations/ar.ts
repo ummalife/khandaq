@@ -383,9 +383,14 @@
         <translation>إخفاء الرموز التعبيرية لذوات الأرواح</translation>
     </message>
     <message>
-        <source>Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</source>
+        <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
         <comment>Settings, Chats: under Hide emoji of living beings</comment>
-        <translation>تخفي الوجوه والأشخاص والحيوانات من لوحة الرموز، والوجوه من التفاعلات السريعة. أما الصلبان والنجوم وأبراج الفلك والشياطين ورموز المثلية فهي مخفية دائمًا.</translation>
+        <translation>تخفي الوجوه والأشخاص والحيوانات والمجسّمات في لوحات الرموز التعبيرية والتفاعلات والرسائل. تبقى الأيدي والقلوب والنباتات. أمّا الخمور والأصنام والسحر والشياطين ورموز المثلية ورموز الأديان الأخرى فهي مخفية دائمًا.</translation>
+    </message>
+    <message>
+        <source>Emoji hidden</source>
+        <comment>A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)</comment>
+        <translation>رمز تعبيري مخفي</translation>
     </message>
     <message>
         <source>You</source>

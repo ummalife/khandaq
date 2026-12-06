@@ -39,6 +39,7 @@
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/imessagedispatcher.h"
 #include "src/model/names/namerules.h"
+#include "src/persistence/emojirules.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airlocal.h"
@@ -208,7 +209,8 @@ void GenericChatForm::setUpMessageMenu()
                 words.append(AirStrings::transcriptWords(item.getContentAsMessage().message.content));
             }
         }
-        QGuiApplication::clipboard()->setText(ChatSelection::copiedText(words));
+        // KHANDAQ (task 27): without the removed emoji.
+        QGuiApplication::clipboard()->setText(EmojiRules::typed(ChatSelection::copiedText(words)));
         selection->end();
     });
     connect(selectionBar, &AirSelectionBar::cancelRequested, selection, &ChatSelection::end);
@@ -303,6 +305,10 @@ GenericChatForm::ForwardTaken GenericChatForm::takeForward(const QVector<Air::Fo
     for (const Air::ForwardPiece& piece : pieces) {
         switch (piece.kind) {
         case Air::ForwardPiece::Kind::Text:
+            // KHANDAQ (task 27): words with nothing left once the removed emoji went are not sent.
+            if (EmojiRules::isBlank(piece.text)) {
+                break;
+            }
             messageDispatcher.sendMessage(false, piece.text);
             forwardWent = true;
             break;
@@ -567,8 +573,9 @@ void GenericChatForm::copyEntryText(ChatLogIdx idx)
         || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
         return;
     }
-    QGuiApplication::clipboard()->setText(
-        AirStrings::transcriptWords(chatLog.at(idx).getContentAsMessage().message.content));
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji: Khandaq never hands one on.
+    QGuiApplication::clipboard()->setText(EmojiRules::typed(
+        AirStrings::transcriptWords(chatLog.at(idx).getContentAsMessage().message.content)));
 }
 
 void GenericChatForm::copyEntryPhoto(ChatLogIdx idx)
@@ -804,7 +811,9 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
             forwarded.filePath = file.filePath;
             withFiles = true;
         } else {
-            forwarded.row.text = AirStrings::quotedWords(item.getContentAsMessage().message.content);
+            // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji.
+            forwarded.row.text =
+                EmojiRules::typed(AirStrings::quotedWords(item.getContentAsMessage().message.content));
         }
         privateHere = privateHere || repliesElsewhere(idx);
         items.append(forwarded);
@@ -1039,7 +1048,10 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
             if (!caption.trimmed().isEmpty()) {
                 actions.append({QStringLiteral("copy"), 0,
                                 AirStrings::text(AirText::AlbumCopyCaption), false, false,
-                                [caption] { QGuiApplication::clipboard()->setText(caption); }});
+                                [caption] {
+                                    // KHANDAQ (task 27): without the removed emoji.
+                                    QGuiApplication::clipboard()->setText(EmojiRules::typed(caption));
+                                }});
             }
             break;
         case Air::MessageAction::Pin:

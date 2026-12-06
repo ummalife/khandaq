@@ -20,6 +20,7 @@
 #include "airmessagemarks.h"
 
 #include "src/model/air/airlocalstore.h"
+#include "src/persistence/emojirules.h"
 #include "src/model/air/airmodel.h"
 
 #include <QCryptographicHash>
@@ -599,30 +600,21 @@ int FileReplyWaits::size(qint64 nowMs)
     return waits.size();
 }
 
+// KHANDAQ (task 27, docs/DESIGN-emoji.md): the quick reactions are the rules' (tools/emoji):
+// U+2764 U+FE0F, U+1F44D, U+1F44E, U+1F602, U+1F62E, U+1F622, U+1F525.
 QStringList quickReactions()
 {
-    // U+2764 U+FE0F, U+1F44D, U+1F44E, U+1F602, U+1F62E, U+1F622, U+1F525.
-    return {QString::fromUtf8("\xE2\x9D\xA4\xEF\xB8\x8F"), QString::fromUtf8("\xF0\x9F\x91\x8D"),
-            QString::fromUtf8("\xF0\x9F\x91\x8E"),         QString::fromUtf8("\xF0\x9F\x98\x82"),
-            QString::fromUtf8("\xF0\x9F\x98\xAE"),         QString::fromUtf8("\xF0\x9F\x98\xA2"),
-            QString::fromUtf8("\xF0\x9F\x94\xA5")};
+    return EmojiRules::quickReactions(false);
 }
 
 bool isLivingQuickReaction(const QString& emoji)
 {
-    // U+1F602, U+1F62E, U+1F622, as HelperMessageReaction.LIVING_QUICK_REACTIONS.
-    return emoji == QString::fromUtf8("\xF0\x9F\x98\x82")
-           || emoji == QString::fromUtf8("\xF0\x9F\x98\xAE")
-           || emoji == QString::fromUtf8("\xF0\x9F\x98\xA2");
+    return EmojiRules::classify(emoji) == EmojiRules::Kind::Living;
 }
 
 QStringList quickReactions(bool hideLivingBeings)
 {
-    QStringList kept = quickReactions();
-    if (hideLivingBeings) {
-        kept.erase(std::remove_if(kept.begin(), kept.end(), isLivingQuickReaction), kept.end());
-    }
-    return kept;
+    return EmojiRules::quickReactions(hideLivingBeings);
 }
 
 QString ownReactionActor()

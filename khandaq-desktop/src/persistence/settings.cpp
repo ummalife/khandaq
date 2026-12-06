@@ -19,6 +19,7 @@
 */
 
 #include "settings.h"
+#include "emojishown.h"
 #include "src/core/core.h"
 #include "src/core/corefile.h"
 #include "src/model/air/airphoto.h"
@@ -337,6 +338,8 @@ void Settings::loadGlobal()
         lightTrayIcon = s.value("lightTrayIcon", false).toBool();
         useEmoticons = s.value("useEmoticons", true).toBool();
         hideLivingEmoji = s.value("hideLivingEmoji", false).toBool();
+        // KHANDAQ (task 27): whatever draws without Settings of its own reads it there.
+        EmojiShown::setHidesLivingBeings(hideLivingEmoji);
         showGroupJoinLeaveMessages = s.value("showGroupJoinLeaveMessages", false).toBool();
         spellCheckingEnabled = s.value("spellCheckingEnabled", true).toBool();
         themeColor = s.value("themeColor", 0).toInt();
@@ -1395,6 +1398,7 @@ bool Settings::getUseEmoticons() const
 
 void Settings::setHideLivingEmoji(bool newValue)
 {
+    EmojiShown::setHidesLivingBeings(newValue);
     if (setVal(hideLivingEmoji, newValue)) {
         emit hideLivingEmojiChanged(newValue);
     }

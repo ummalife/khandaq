@@ -314,7 +314,7 @@ public:
      * the picker offers none of the two groups the Android picker drops, and the quick reactions
      * no faces. Off at first.
      */
-    bool getHideLivingEmoji() const;
+    bool getHideLivingEmoji() const override;
     void setHideLivingEmoji(bool newValue);
 
     QString getCurrentProfile() const;

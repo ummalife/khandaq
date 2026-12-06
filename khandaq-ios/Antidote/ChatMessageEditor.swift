@@ -60,10 +60,14 @@ final class ChatMessageEditor {
         let draft: String
         /// A note of Saved Messages stays on this device and takes any length.
         let isSaved: Bool
+        /// KHANDAQ (task 24): the caption of a photo, a video, a file or an album, which goes when it is saved empty.
+        let isCaption: Bool
     }
 
     enum SubmitResult: Equatable {
         case saved
+        /// KHANDAQ (task 24): a caption saved empty went, for everyone (`remove`).
+        case removed
         /// An empty or unchanged body: nothing to save, and the edit ends.
         case unchanged
         /// Longer than an edit carries: the field keeps the words, to shorten.
@@ -102,6 +106,9 @@ final class ChatMessageEditor {
     private let save: (OCTMessageAbstract, String) -> Void
     /// Says why an edit was not saved; the field keeps the words.
     var onRefused: ((String) -> Void)?
+    /// KHANDAQ (task 24): deletes a caption saved empty, for everyone, as Delete does: an edit carries words, and Android
+    /// and the desktop drop an empty one (the owner's decision D3, 06.12.2026).
+    var remove: ((OCTMessageAbstract) -> Void)?
 
     /// `message` finds a message by its unique identifier, nil once it is gone; `rules` are asked again at Save, by
     /// `now`; `save` sends the whole new text of one.
@@ -125,15 +132,18 @@ final class ChatMessageEditor {
     }
 
     /// The field takes the body of `message`, split from its markup as `parts`; the draft waits until the edit ends.
-    func begin(_ message: OCTMessageAbstract, parts: MessageReplyHelper.EditableParts, isSaved: Bool) {
+    /// `isCaption`: the message is the caption of a photo, a video, a file or an album (task 24).
+    func begin(_ message: OCTMessageAbstract, parts: MessageReplyHelper.EditableParts, isSaved: Bool, isCaption: Bool = false) {
         guard let inputView = inputView, !message.isInvalidated else {
             return
         }
         // A second edit started over the first keeps the draft of the first.
         let draft = session?.draft ?? inputView.text
-        session = Session(messageId: message.uniqueIdentifier, parts: parts, draft: draft, isSaved: isSaved)
+        session = Session(messageId: message.uniqueIdentifier, parts: parts, draft: draft, isSaved: isSaved,
+                          isCaption: isCaption)
         replyController?.showEditing(excerpt: parts.body, theme: theme)
         inputView.editsMessage = true
+        inputView.savesEmpty = isCaption && remove != nil
         inputView.text = parts.body
         _ = inputView.becomeFirstResponder()
     }
@@ -147,7 +157,9 @@ final class ChatMessageEditor {
         let body = inputView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         // KHANDAQ (task 27): the field keeps the words without the removed emoji (EmojiRules.typed); so is the original.
         let original = EmojiRules.typed(session.parts.body).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, body != original else {
+        // KHANDAQ (task 24): a caption saved empty goes (remove); its words, if any, go through the same filter.
+        let removes = body.isEmpty && !original.isEmpty && session.isCaption && remove != nil
+        guard removes || (!body.isEmpty && body != original) else {
             end()
             return .unchanged
         }
@@ -163,6 +175,11 @@ final class ChatMessageEditor {
             end(keepingWords: true)
             onRefused?(String(localized: "chat_edit_expired"))
             return .expired
+        }
+        if removes, let remove = remove {
+            remove(message)
+            end()
+            return .removed
         }
         let text = session.parts.markup + body
         // The edit goes in one packet, its markup counted with it; a note of Saved Messages goes nowhere.
@@ -196,6 +213,7 @@ final class ChatMessageEditor {
         }
         self.session = nil
         inputView?.editsMessage = false
+        inputView?.savesEmpty = false
         if !keepingWords {
             inputView?.text = session.draft
         }

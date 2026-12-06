@@ -1100,6 +1100,8 @@ extension ChatPrivateController {
         model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
         model.count = album.grid.shape.count
         model.caption = album.captionText
+        // KHANDAQ (task 24): an edited caption says so.
+        model.captionEdited = album.caption?.edited ?? false
         model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
         if let friend = friend, !friend.isInvalidated {
             model.personName = AirTranscript.shortName(personName(friend))
@@ -2062,13 +2064,26 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     /// The editor of an own text, for the log and for a message waiting in the tray. KHANDAQ (28.11.2026): in the field,
     /// with the "Editing" bar over it (ChatMessageEditor); it was a one-line alert. The rules are asked again here: the
     /// 48 hours may have run out since the menu was drawn.
-    fileprivate func presentMessageEditor(for message: OCTMessageAbstract) {
+    /// KHANDAQ (task 24): `isCaption`, the message is the caption of a photo, a video, a file or an album, edited from the
+    /// menu of its picture; saved empty, it goes.
+    fileprivate func presentMessageEditor(for message: OCTMessageAbstract, isCaption: Bool = false) {
         guard ChatMessageEditRules.canEdit(message, inSavedMessages: chat.isSavedMessages),
               let text = message.messageText?.text else {
             AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
-        messageEditor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: chat.isSavedMessages)
+        messageEditor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: chat.isSavedMessages,
+                            isCaption: isCaption)
+    }
+
+    /// KHANDAQ (task 24): the caption Edit in the menu of `message` changes: the one under the picture of a photo, a video
+    /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
+    func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
+        guard !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty, let caption = captionShown(under: message),
+              ChatMessageEditRules.canEdit(caption, inSavedMessages: chat.isSavedMessages) else {
+            return nil
+        }
+        return caption
     }
 
     // KHANDAQ (#192): quick reaction bar — one tap toggles the own reaction on the message
@@ -2335,6 +2350,10 @@ extension ChatPrivateController {
         var facts = ChatMessageMenuFacts()
         facts.canReply = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.replyAction))
         facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
+        // KHANDAQ (task 24): the menu of a photo, a video, a file or an album edits its caption (an album's, under any of
+        // its items: captionShown).
+        let caption = editableCaption(under: message, cell: cell)
+        facts.canEdit = facts.canEdit || caption != nil
         facts.isPinned = isPinned
         facts.copied = copied
         facts.link = copied.link(pressed: pressedLink)
@@ -2359,6 +2378,10 @@ extension ChatPrivateController {
                 case .reply:
                     self.chatMovableDateCellReplyPressed(cell)
                 case .edit:
+                    if let caption = caption {
+                        self.presentMessageEditor(for: caption, isCaption: true)
+                        return
+                    }
                     self.chatMovableDateCellEditPressed(cell)
                 case .pin:
                     self.pinMessage(id: shownId)
@@ -2547,6 +2570,19 @@ private extension ChatPrivateController {
                 return
             }
             AirToast.show(notice, in: self.view, above: self.replyController.previewView)
+        }
+        // KHANDAQ (task 24): a caption saved empty goes for both, as Delete for everyone takes a text of ours; a note of
+        // Saved Messages goes from this device.
+        messageEditor.remove = { [weak self] caption in
+            guard let self = self, !caption.isInvalidated else {
+                return
+            }
+            if self.chat.isSavedMessages {
+                self.submanagerChats.removeMessages([caption])
+            }
+            else {
+                self.submanagerChats.deleteMessage(forBoth: caption)
+            }
         }
         chatInputViewManager.messageEditor = messageEditor
         // KHANDAQ (28.11.2026): a file sent with the reply bar open carries the reply (objcTox packet 191).
@@ -3320,9 +3356,11 @@ private extension ChatPrivateController {
             let captionMsg = (idx >= 0 && idx < messages.count) ? captionMessage(forFileAtStorageIndex: idx) : nil
             // KHANDAQ (#52): strip reply/mention wire markup from a media caption (parity with groups).
             model.caption = captionMsg.flatMap { MessageReplyHelper.plainBody(for: $0) }
+            model.captionEdited = captionMsg?.edited ?? false
         }
         else {
             model.caption = nil
+            model.captionEdited = false
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.

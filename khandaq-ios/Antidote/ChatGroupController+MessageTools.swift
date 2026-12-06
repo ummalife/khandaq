@@ -387,7 +387,8 @@ extension ChatGroupController {
             return quoteText(for: message)
         }
 
-        menuPasteboard.string = parts.joined(separator: "\n")
+        // KHANDAQ (task 27): without the removed emoji (EmojiRules.typed): Khandaq never hands one on.
+        menuPasteboard.string = EmojiRules.typed(parts.joined(separator: "\n"))
         toggleTableViewEditing(false, animated: true)
     }
 
@@ -832,7 +833,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                         self.chatMovableDateCellMorePressed(cell)
                     }
                 case .copyCaption:
-                    self.menuPasteboard.string = album?.captionText
+                    self.menuPasteboard.string = album?.captionText.map(EmojiRules.typed)
                 case .saveAll:
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
                     MediaAlbumActions.presentSaveAll(tiles: tiles, from: self, sourceView: source)

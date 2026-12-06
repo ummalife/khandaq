@@ -140,6 +140,8 @@ import UIKit
         ShareInboxStorage.appLanguage = code
         // And the push extension, which reads it, with the preview setting, from the Keychain (0.2.64).
         PushPreviewStore.mirror(showContent: UserDefaultsManager().showNotificationPreview, language: code)
+        // KHANDAQ (task 27): and Hide emoji of living beings, for the words of a preview.
+        PushPreviewStore.mirror(hidesLivingBeings: UserDefaultsManager().hideLivingEmoji)
 
         // The search bar's Cancel is UIKit's own string, which follows the language the app was
         // launched in. The appearance proxy reaches the bar button item of every search bar built from

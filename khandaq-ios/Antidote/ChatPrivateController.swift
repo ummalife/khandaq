@@ -1183,7 +1183,8 @@ extension ChatPrivateController {
                                           cell: ChatMovableDateCell) -> Bool {
         switch item {
             case .copyCaption:
-                self.menuPasteboard.string = album.captionText
+                // KHANDAQ (task 27): without the removed emoji.
+                self.menuPasteboard.string = album.captionText.map(EmojiRules.typed)
             case .saveAll:
                 MediaAlbumActions.presentSaveAll(tiles: tiles, from: self, sourceView: cell)
             case .downloadAll:
@@ -1984,9 +1985,10 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         }
     }
 
+    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
     private static func pinnedPreview(for message: OCTMessageAbstract) -> String {
         if let text = message.messageText?.text, !text.isEmpty {
-            return MessageReplyHelper.plainBody(for: message) ?? text
+            return EmojiShown.line(MessageReplyHelper.plainBody(for: message) ?? text)
         }
         if let file = message.messageFile {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {
@@ -4833,7 +4835,8 @@ extension ChatPrivateController {
         if !ownName.isEmpty, ownName != name {
             statusLines.append(ownName)
         }
-        if let status = friend.statusMessage, !status.isEmpty {
+        // KHANDAQ (task 27): the status as drawn, without the emoji the rules hide.
+        if let status = friend.statusMessage.map(EmojiShown.drawn), !EmojiRules.isBlank(status) {
             statusLines.append(status)
         }
 

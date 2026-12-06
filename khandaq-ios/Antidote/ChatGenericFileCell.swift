@@ -207,7 +207,11 @@ class ChatGenericFileCell: ChatMovableDateCell {
         bubbleView.onReplyQuoteTap = fileModel.onReplyQuoteTap
 
         // KHANDAQ: the caption sent with a photo, under it in the same bubble; none for a voice note.
-        shownCaption = isVoice ? nil : fileModel.caption.flatMap { $0.isEmpty ? nil : $0 }
+        // KHANDAQ (task 27): as drawn, without the emoji the rules hide; a caption with nothing left goes.
+        shownCaption = isVoice ? nil : fileModel.caption.flatMap { caption in
+            let drawn = EmojiShown.drawn(caption)
+            return EmojiRules.isBlank(drawn) ? nil : drawn
+        }
         bubbleView.showText(shownCaption ?? "")
 
         canBeCopied = false

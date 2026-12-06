@@ -239,14 +239,15 @@ class UserDefaultsManager {
     }
 
     /// KHANDAQ (task 19C, SET-03): Settings > Chats > Hide emoji of living beings, off at first, as on Android and the
-    /// desktop. On iOS the emoji are the system keyboard's, which no app can filter: it takes the faces out of the
-    /// quick reactions (ChatReactionBar).
+    /// desktop. KHANDAQ (task 27, docs/DESIGN-emoji.md): what it hides is the rules' (EmojiShown): in the emoji panel,
+    /// the quick reactions, the reactions and every text the app draws; the push extension reads it from the Keychain.
     var hideLivingEmoji: Bool {
         get {
             return boolForKey(Keys.HideLivingEmoji, defaultValue: false)
         }
         set {
             setBool(newValue, forKey: Keys.HideLivingEmoji)
+            PushPreviewStore.mirror(hidesLivingBeings: newValue)
         }
     }
 

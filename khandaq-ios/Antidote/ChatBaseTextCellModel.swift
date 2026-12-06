@@ -77,7 +77,8 @@ enum ChatReactionsFormat {
     /// The actor that stands for us in reactionsJSON.
     static let ownActor = "-OWN-"
 
-    /// The reactions in their order, each with the people who chose it; none for none.
+    /// The reactions in their order, each with the people who chose it; none for none. KHANDAQ (task 27): a reaction
+    /// whose emoji the rules hide is not drawn, nor counted (EmojiShown).
     static func chips(from reactionsJSON: String?) -> [AirReactionChip] {
         guard let json = reactionsJSON, !json.isEmpty,
               let data = json.data(using: .utf8),
@@ -85,7 +86,7 @@ enum ChatReactionsFormat {
             return []
         }
         return arr.compactMap { entry in
-            guard let emoji = entry["e"] as? String, !emoji.isEmpty,
+            guard let emoji = entry["e"] as? String, !emoji.isEmpty, EmojiShown.offered(emoji),
                   let actors = entry["p"] as? [String], !actors.isEmpty else {
                 return nil
             }
@@ -102,7 +103,7 @@ enum ChatReactionsFormat {
         return display(of: chips(from: reactionsJSON))
     }
 
-    /// The emoji the local user currently reacted with (the "-OWN-" actor), or nil.
+    /// The emoji the local user currently reacted with (the "-OWN-" actor), or nil; nil for one the rules hide.
     static func ownEmoji(from reactionsJSON: String?) -> String? {
         guard let json = reactionsJSON, !json.isEmpty,
               let data = json.data(using: .utf8),
@@ -111,7 +112,7 @@ enum ChatReactionsFormat {
         }
         for entry in arr {
             if let actors = entry["p"] as? [String], actors.contains(ownActor) {
-                return entry["e"] as? String
+                return (entry["e"] as? String).flatMap { EmojiShown.offered($0) ? $0 : nil }
             }
         }
         return nil

@@ -216,7 +216,8 @@ enum MessageReplyHelper {
             return bodyText ?? ""
         }
 
-        let preview = truncatePreview(meta.previewText)
+        // KHANDAQ (task 27): the quoted words travel without the removed emoji.
+        let preview = truncatePreview(EmojiRules.typed(meta.previewText))
         let safeName = sanitizeField(meta.senderName)
         let tail = meta.senderPubkeyTail.uppercased()
         let header = "\(headerPrefix)\(meta.localMessageId)|\(tail)|\(meta.sortTimestampMs)|\(safeName)\(headerSuffix)\n\(preview)\n\(footer)\n"
@@ -262,11 +263,12 @@ enum MessageReplyHelper {
     /// "khandaq-location:…". Only the screen: the header that travels keeps the wire text (encode), so each reader
     /// names the place in its own language.
     /// KHANDAQ (wave 1, 30.11.2026, spec C): the name of a voice message is shown as one (isQuotedVoiceFileName).
+    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
     static func quoteForDisplay(_ text: String?, maxLen: Int) -> String {
         if let text = text, isQuotedVoiceFileName(text) {
             return String(localized: "voice_message_label")
         }
-        let shown = previewForDisplay(text, maxLen: maxLen)
+        let shown = previewForDisplay(text.map(EmojiShown.line), maxLen: maxLen)
         guard let place = LocationMessage.parse(shown) else {
             return shown
         }

@@ -34,7 +34,7 @@ its code) classified by `emoji_reference.py`.
 |---|---|---|---|---|
 | Android | com.vanniktech:emoji-google 0.9.0 (Emoji 13.0), 1715 emoji. The setting drops the categories Smileys and People and Animals and Nature; `KhandaqEmojiFilter` always drops 36 symbols, devils and pairs and 10 same-sex sequences | 96: the crab, lobster, shrimp and squid (Food), the fish on a line, the dolls, the teddy bear, the joker, the masks, the Statue of Liberty, the moai, the carousel horse, the moons and the sun with a face, the wind's face, both snowmen, eleven signs with a person, the pirate flag, 45 flags with a being, and every emoji of section 3 that lives outside those two categories | 33 and 50 of their skin tones: the middle finger, the sign of the horns, the mage, vampire and zombie, alcohol, bacon, the moai, the nazar, the crystal ball, the slot machine, the love hotel, the festivals | Drawn as they came; a blocked joined sequence is drawn as its members side by side |
 | Desktop | The emojione smiley pack, 832 emoji. The setting drops what starts with a code point of those two Android categories; `BLOCKED_SINGLES` and `BLOCKED_SEQUENCES` as on Android | 39, as on Android, and the flag of Spain | 16: alcohol, the festivals, the slot machine, the love hotel, the middle finger, the crystal ball, the moai | As on Android |
-| iOS | `EmojiKeyboardView`, 239 emoji of its own, behind the emoji button of the composer. **No filter at all.** The reaction bar's expand button opens the system emoji keyboard and takes the first emoji typed | All 107 faces, devils and creatures of its panel; the whole system keyboard for a reaction | 16 in its own panel: 😈 👿 👹 👺 👻, the sign of the horns, ✝️ 🕉️ ☸️ ✡️ 🔯 🕎, 🍺 🍻 🥂 🍷; 312 RGI emoji for a reaction | Drawn as they came |
+| iOS | `EmojiKeyboardView`, 239 emoji of its own, which no button opens (the composer's button opens attachments; the system keyboard types emoji). **No filter at all.** The reaction bar's expand button opens the system emoji keyboard and takes the first emoji typed | All 107 faces, devils and creatures of its panel; the whole system keyboard for a reaction | 16 in its own panel: 😈 👿 👹 👺 👻, the sign of the horns, ✝️ 🕉️ ☸️ ✡️ 🔯 🕎, 🍺 🍻 🥂 🍷; 312 RGI emoji for a reaction | Drawn as they came |
 | All | Quick reactions | The faces go (the lead, 04.12.2026); the heart, the hands and the fire stay | None | |
 
 The other way round: with the setting on, Android hides 108 and the desktop 73 emoji that are not living beings (hands,
@@ -143,7 +143,8 @@ because they share a category; the coordinator confirmed the change (9.5).
 | iOS emoji panel (`EmojiKeyboardView`) | Never offered | Never offered |
 | iOS system keyboard | Cannot be filtered by an app; what it types goes through the composer (6.3) | Typed as the person chose |
 | Quick reactions | Never offered | The faces go |
-| iOS reaction picker (the expand button) | Opens the iOS emoji panel, filtered, instead of the system keyboard | Same |
+| iOS reaction picker (the expand button) | Opens the iOS emoji panel, filtered, as the keyboard of its field, instead of the system keyboard; an emoji typed there otherwise is taken only when the rules offer it | Same |
+| iOS push previews (the notification extension) | Not drawn: the extension carries the rules and reads the setting from the Keychain (`living`, mirrored by the app at each start and switch) | Same |
 | Messages: bubbles, reply quotes, the pinned bar, the chat list preview, notifications, group names and topics, status lines | Not drawn (`drawn`) | Not drawn |
 | Reactions on a message | Not drawn, not counted | Not drawn, not counted |
 | Search of emoji, emoji suggestions | None on any client | None |

@@ -711,9 +711,10 @@ class ChatGroupController: PortraitChatController {
         }
     }
 
+    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
     private static func pinnedPreview(for message: OCTMessageAbstract) -> String {
         if let text = message.messageText?.text, !text.isEmpty {
-            return MessageReplyHelper.plainBody(for: message) ?? GroupMentionHelper.parse(text).bodyText
+            return EmojiShown.line(MessageReplyHelper.plainBody(for: message) ?? GroupMentionHelper.parse(text).bodyText)
         }
         if let file = message.messageFile {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {

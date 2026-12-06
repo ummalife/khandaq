@@ -124,12 +124,14 @@ class ChatInputView: UIView {
         }
     }
 
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): the field never holds a removed emoji (EmojiRules.typed): a draft, an
+    /// edit or a shared text comes in without them.
     var text: String {
         get {
             return textView.text
         }
         set {
-            textView.text = newValue
+            textView.text = EmojiRules.typed(newValue)
             updateViews()
             if isAirStyle {
                 updateTextviewHeight(textView)
@@ -565,6 +567,7 @@ extension ChatInputView {
 
 extension ChatInputView: UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
+        ChatInputView.keepTypedEmoji(in: textView)
         updateViews()
         updateTextviewHeight(textView)
         delegate?.chatInputViewTextDidChange(self)
@@ -587,6 +590,24 @@ extension ChatInputView: UITextViewDelegate {
 
     override func didMoveToWindow() {
         updateTextviewHeight(textView)
+    }
+
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): a removed emoji typed with the system keyboard (which no app can filter)
+    /// or pasted does not stay in the field: the text becomes EmojiRules.typed of it, the caret where it was. Not while
+    /// an input method composes (marked text), which a change of the text would break.
+    static func keepTypedEmoji(in textView: UITextView) {
+        guard textView.markedTextRange == nil, let text = textView.text else {
+            return
+        }
+        let kept = EmojiRules.typed(text)
+        guard kept != text else {
+            return
+        }
+        let whole = text as NSString
+        let caret = min(textView.selectedRange.location, whole.length)
+        let before = EmojiRules.typed(whole.substring(to: caret)) as NSString
+        textView.text = kept
+        textView.selectedRange = NSRange(location: min(before.length, (kept as NSString).length), length: 0)
     }
 
     // KHANDAQ (long texts): the field takes a text of any length. It used to cut a typed or pasted text
@@ -1296,7 +1317,8 @@ final class EmojiKeyboardView: UIView {
     private let abcButton = UIButton(type: .system)
     private let backspaceButton = UIButton(type: .system)
 
-    fileprivate static let emojis: [String] = {
+    /// Every emoji of the panel, before the rules (offeredEmojis) take what they hide.
+    static let allEmojis: [String] = {
         let groups = [
             "😀😃😄😁😆😅😂🤣😊😇🙂🙃😉😌😍🥰😘😗😙😚😋😛😝😜🤪🤨🧐🤓😎🥳🤩",
             "😏😒😞😔😟😕🙁☹️😣😖😫😩🥺😢😭😤😠😡🤬🤯😳🥵🥶😱😨😰😥😓🤗🤔🤭🤫",
@@ -1310,7 +1332,18 @@ final class EmojiKeyboardView: UIView {
         return groups.flatMap { $0.map(String.init) }
     }()
 
-    init(theme: Theme) {
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): what the panel offers: the emoji the rules offer, with Hide emoji of
+    /// living beings as `hidingLivingBeings`.
+    static func offeredEmojis(hidingLivingBeings: Bool) -> [String] {
+        return allEmojis.filter { EmojiRules.offered($0, hidingLivingBeings: hidingLivingBeings) }
+    }
+
+    /// The emoji this panel shows, read from the setting when it was made.
+    let emojis: [String]
+
+    /// `forReaction`: the panel of a reaction, which picks one emoji: no ABC, no backspace.
+    init(theme: Theme, forReaction: Bool = false) {
+        emojis = EmojiKeyboardView.offeredEmojis(hidingLivingBeings: EmojiShown.hidesLivingBeings)
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .vertical
         layout.minimumInteritemSpacing = 2
@@ -1348,6 +1381,8 @@ final class EmojiKeyboardView: UIView {
         backspaceButton.tintColor = theme.colorForType(.LinkText)
         backspaceButton.addTarget(self, action: #selector(backspaceTapped), for: .touchUpInside)
         bottomBar.addSubview(backspaceButton)
+        abcButton.isHidden = forReaction
+        backspaceButton.isHidden = forReaction
 
         bottomBar.snp.makeConstraints {
             $0.leading.trailing.bottom.equalToSuperview()
@@ -1382,17 +1417,20 @@ final class EmojiKeyboardView: UIView {
 
 extension EmojiKeyboardView: UICollectionViewDataSource, UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return EmojiKeyboardView.emojis.count
+        return emojis.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: EmojiCell.reuseId, for: indexPath) as! EmojiCell
-        cell.label.text = EmojiKeyboardView.emojis[indexPath.item]
+        cell.label.text = indexPath.item < emojis.count ? emojis[indexPath.item] : nil
         return cell
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        onPick?(EmojiKeyboardView.emojis[indexPath.item])
+        guard indexPath.item < emojis.count else {
+            return
+        }
+        onPick?(emojis[indexPath.item])
     }
 }
 

@@ -249,6 +249,147 @@ def stopped_note(by_you, app_closed, sender_online):
     return "silence"
 
 
+# KHANDAQ (task 24, D1, section 11.3): what a v1 BEGIN of a group says of its photo or video before the bytes come.
+BEGIN_V1_LENGTH = 6 + 2 + 32 + 4 + NAME_FIELD + 8 + 4 + 4      # 315
+TAIL_MAGIC = bytes([0x4B, 0x51, 0x4D])                          # "KQM"
+TAIL_VERSION = 0x01
+TAIL_HEADER = 15
+TAIL_KINDS = {"photo": 0x01, "video": 0x02}
+POSTER_MAX_BYTES = 12_288
+POSTER_MAX_SIDE = 160
+# The markers a poster may hold: those of a written photo of stage 3 (derive.jpeg_is_clean, backgrounds.photo.markers).
+POSTER_MARKERS = ("SOI", "APP0", "DQT", "SOF0", "SOF1", "SOF2", "DHT", "DRI", "SOS", "EOI")
+JPEG_NAMES = {0xD8: "SOI", 0xD9: "EOI", 0xDA: "SOS", 0xDB: "DQT", 0xC4: "DHT", 0xDD: "DRI", 0xFE: "COM",
+              0xC0: "SOF0", 0xC1: "SOF1", 0xC2: "SOF2"}
+CIRCLE_MAGIC = bytes([0x4B, 0x51, 0x56, 0x01])                  # a circle's file id (docs/VIDEO-MESSAGES.md section 3)
+
+
+def jpeg_markers(data):
+    """The markers of a JPEG in order, as derive.jpeg_markers names them; the entropy coded data after SOS and the
+    restart markers are passed over."""
+    out, i = [], 0
+    if data[:2] != b"\xff\xd8":
+        return ["NOT-JPEG"]
+    while i < len(data) - 1:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0x00, 0xFF) or 0xD0 <= marker <= 0xD7:
+            i += 1 if marker == 0xFF else 2
+            continue
+        name = JPEG_NAMES.get(marker) or (f"APP{marker - 0xE0}" if 0xE0 <= marker <= 0xEF else f"0x{marker:02X}")
+        out.append(name)
+        if marker in (0xD8, 0xD9):
+            i += 2
+            if marker == 0xD9:
+                break
+            continue
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        if marker == 0xDA:
+            i += 2 + length
+            while i < len(data) - 1 and not (data[i] == 0xFF and data[i + 1] != 0x00
+                                             and not 0xD0 <= data[i + 1] <= 0xD7):
+                i += 1
+            continue
+        if marker == 0xE0 and data[i + 4:i + 9] != b"JFIF\x00":
+            out[-1] = "APP0-NOT-JFIF"
+        i += 2 + length
+    return out
+
+
+def jpeg_sides(data):
+    """Width and height of the first SOF0, SOF1 or SOF2 of a JPEG; None without one."""
+    i = 2
+    while i + 9 <= len(data):
+        if data[i] != 0xFF:
+            return None
+        marker = data[i + 1]
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        if marker in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        if marker == 0xDA:
+            return None
+        i += 2 + length
+    return None
+
+
+def poster_drawn(data):
+    """Whether a poster may go to a decoder: its markers first (only those of POSTER_MARKERS, ending with EOI), then its
+    sides (1 to POSTER_MAX_SIDE each, by its SOF). A poster that fails either is dropped without a word."""
+    markers = jpeg_markers(data)
+    if not markers or markers[-1] != "EOI" or any(m not in POSTER_MARKERS for m in markers):
+        return False
+    sides = jpeg_sides(data)
+    return sides is not None and all(1 <= side <= POSTER_MAX_SIDE for side in sides)
+
+
+def circle_tag(file_id):
+    """The length in ms and the side of a circle's file id, or None when the id is not a circle's."""
+    if len(file_id) != 32 or file_id[:4] != CIRCLE_MAGIC:
+        return None
+    length = int.from_bytes(file_id[4:8], "big")
+    side = int.from_bytes(file_id[8:10], "big")
+    return (length, side) if 1000 <= length <= 60000 and 1 <= side <= 2160 else None
+
+
+def write_tail(kind, width, height, duration_ms, poster=b""):
+    """The tail of a v1 BEGIN; None when it cannot be written (a poster over the cap, a photo with a length)."""
+    if kind not in TAIL_KINDS or len(poster) > POSTER_MAX_BYTES or (kind == "photo" and duration_ms):
+        return None
+    if (width == 0) != (height == 0) or not 0 <= width <= 0xFFFF or not 0 <= height <= 0xFFFF:
+        return None
+    return (TAIL_MAGIC + bytes([TAIL_VERSION, TAIL_KINDS[kind]]) + struct.pack(">HHIH", width, height, duration_ms,
+                                                                               len(poster)) + poster)
+
+
+def begin_v1(msg_id, name, size, created=0):
+    """A BEGIN of v1 (0x12), 315 bytes, as every client writes it."""
+    raw = name.encode("utf-8")[:NAME_FIELD]
+    return (MAGIC + bytes([0x01, 0x12]) + msg_id + struct.pack(">I", created) + raw + bytes(NAME_FIELD - len(raw))
+            + struct.pack(">QII", size, CHUNK_PAYLOAD, chunks(size)))
+
+
+def read_tail(begin):
+    """What the tail of a group BEGIN says, or None when it says nothing here: not a v1 BEGIN (a v2 one is never read
+    so), no tail, a tail cut short, another magic or version, a kind not known, one side without the other, a photo
+    with a length, a poster over the cap or past the end. Bytes after the poster are passed over. The poster is kept
+    only when poster_drawn holds; the rest stands without it. The name and the id are checked by tail_for."""
+    if len(begin) <= BEGIN_V1_LENGTH or begin[:6] != MAGIC or begin[6] != 0x01 or begin[7] != 0x12:
+        return None
+    tail = begin[BEGIN_V1_LENGTH:]
+    if len(tail) < TAIL_HEADER or tail[:3] != TAIL_MAGIC or tail[3] != TAIL_VERSION:
+        return None
+    kinds = {v: k for k, v in TAIL_KINDS.items()}
+    if tail[4] not in kinds:
+        return None
+    width, height, duration_ms, poster_length = struct.unpack(">HHIH", tail[5:TAIL_HEADER])
+    kind = kinds[tail[4]]
+    if (width == 0) != (height == 0) or (kind == "photo" and duration_ms):
+        return None
+    if poster_length > POSTER_MAX_BYTES or TAIL_HEADER + poster_length > len(tail):
+        return None
+    poster = tail[TAIL_HEADER:TAIL_HEADER + poster_length]
+    return {"kind": kind, "width": width, "height": height, "durationMs": duration_ms,
+            "posterHex": poster.hex() if poster and poster_drawn(poster) else None}
+
+
+def tail_for(begin):
+    """The tail a receiver uses for a file: read_tail, kept only when its kind is the kind of the file's name
+    (file_kind) and, for a circle's id on an .mp4, when it says the circle's length and side; else None, the whole
+    tail ignored."""
+    read = read_tail(begin)
+    if read is None:
+        return None
+    name = begin[44:44 + NAME_FIELD].rstrip(b"\x00").decode("utf-8", "replace")
+    if read["kind"] != file_kind(name):
+        return None
+    circle = circle_tag(begin[8:40]) if name.lower().endswith(".mp4") else None
+    if circle is not None and (read["durationMs"], read["width"], read["height"]) != (circle[0], circle[1], circle[1]):
+        return None
+    return read
+
+
 def free_space_needed(size):
     return size + max(size * 5 // 100, SPACE_MARGIN_MIN)
 
@@ -269,7 +410,10 @@ def build():
                       "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES,
                       "reofferPacketId": REOFFER_ID, "reofferFileGapMs": REOFFER_FILE_GAP_MS,
                       "reofferWindowMs": REOFFER_WINDOW_MS, "reofferWindowMax": REOFFER_WINDOW_MAX,
-                      "reofferWaitMs": REOFFER_WAIT_MS},
+                      "reofferWaitMs": REOFFER_WAIT_MS, "beginV1Length": BEGIN_V1_LENGTH,
+                      "tailMagicHex": TAIL_MAGIC.hex(), "tailVersion": TAIL_VERSION, "tailHeader": TAIL_HEADER,
+                      "tailKinds": TAIL_KINDS, "posterMaxBytes": POSTER_MAX_BYTES, "posterMaxSide": POSTER_MAX_SIDE,
+                      "posterMarkers": list(POSTER_MARKERS)},
         "shownBytes": [{"cap": c, "expect": shown_bytes(c)} for c in caps],
         "verdicts": [{"size": s, "expect": verdict(s)} for s in sizes],
         "chunks": [{"size": s, "expect": chunks(s)} for s in [1, CHUNK_PAYLOAD, CHUNK_PAYLOAD + 1, V1_GROUP_CAP_BYTES,
@@ -304,6 +448,26 @@ def build():
         "fileKind": [{"name": n, "expect": {"kind": file_kind(n), "box": tile_box(n)}} for n in FILE_KIND_CASES],
         "stoppedNote": [{"byYou": y, "appClosed": c, "senderOnline": o, "expect": stopped_note(y, c, o)}
                         for y, c, o in STOPPED_CASES],
+        "beginTail": {"msgIdHex": TAIL_ID.hex(), "name": "lesson.mp4", "size": 155_100_000, "kind": "video",
+                      "width": 1920, "height": 1080, "durationMs": 3_723_000, "posterHex": POSTER_CLEAN.hex(),
+                      "expectTailHex": write_tail("video", 1920, 1080, 3_723_000, POSTER_CLEAN).hex(),
+                      "expectLength": len(begin_v1(TAIL_ID, "lesson.mp4", 155_100_000)
+                                          + write_tail("video", 1920, 1080, 3_723_000, POSTER_CLEAN)),
+                      "expectHex": (begin_v1(TAIL_ID, "lesson.mp4", 155_100_000)
+                                    + write_tail("video", 1920, 1080, 3_723_000, POSTER_CLEAN)).hex()},
+        "beginTailWrite": [{"kind": k, "width": w, "height": h, "durationMs": d, "posterLength": n,
+                            "expectLength": None if write_tail(k, w, h, d, bytes(n)) is None
+                            else len(write_tail(k, w, h, d, bytes(n)))}
+                           for k, w, h, d, n in [("video", 1920, 1080, 3_723_000, POSTER_MAX_BYTES),
+                                                 ("video", 1920, 1080, 3_723_000, POSTER_MAX_BYTES + 1),
+                                                 ("photo", 4032, 3024, 5_000, 0), ("photo", 4032, 0, 0, 0),
+                                                 ("file", 0, 0, 0, 0)]],
+        "posterChecks": [{"what": what, "hex": data.hex(), "expectMarkers": jpeg_markers(data),
+                          "expectSides": list(jpeg_sides(data)) if jpeg_sides(data) else None,
+                          "expectDrawn": poster_drawn(data)}
+                         for what, data in [("clean", POSTER_CLEAN), ("EXIF and GPS", POSTER_EXIF),
+                                            ("a comment", POSTER_COMMENT), ("320 by 180", POSTER_OVERSIZED)]],
+        "beginTailRead": [{"what": what, "hex": data.hex(), "expect": tail_for(data)} for what, data in tail_cases()],
         "beginV2": {"msgIdHex": msg_id.hex(), "name": "clip.mp4", "size": 1_200_000_000,
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
@@ -367,6 +531,80 @@ STOPPED_CASES = [
 ]
 
 
+# A poster as a sender writes it: 32 by 18 px, JFIF and the pixels only (682 bytes, made once with a JPEG encoder).
+POSTER_CLEAN = bytes.fromhex(
+    "ffd8ffe000104a46494600010100000100010000ffdb004300140e0f120f0d14121012171514181e32211e1c1c1e3d2c2e24"
+    "3249404c4b47404645505a736250556d5645466488656d777b8182814e608d978c7d96737e817cffdb0043011517171e1a1e"
+    "3b21213b7c5346537c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"
+    "7c7c7c7c7c7c7c7cffc00011080012002003012200021101031101ffc4001f00000105010101010101000000000000000001"
+    "02030405060708090a0bffc400b5100002010303020403050504040000017d01020300041105122131410613516107227114"
+    "328191a1082342b1c11552d1f02433627282090a161718191a25262728292a3435363738393a434445464748494a53545556"
+    "5758595a636465666768696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5"
+    "b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9faffc4001f010003"
+    "0101010101010101010000000000000102030405060708090a0bffc400b51100020102040403040705040400010277000102"
+    "031104052131061241510761711322328108144291a1b1c109233352f0156272d10a162434e125f11718191a262728292a35"
+    "363738393a434445464748494a535455565758595a636465666768696a737475767778797a82838485868788898a92939495"
+    "969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9ea"
+    "f2f3f4f5f6f7f8f9faffda000c03010002110311003f00ab494d76da38eb518620e45754aa28bb1cca2da27a4041e951b3e4"
+    "60511b60e3d68f68b9ac1caed71adf78fd6928a2b9a5bb355b0514515233ffd9")
+
+
+def with_segment(jpeg, marker, body):
+    """The JPEG with one more segment right after its APP0."""
+    at = 4 + int.from_bytes(jpeg[4:6], "big")
+    return jpeg[:at] + bytes([0xFF, marker]) + struct.pack(">H", len(body) + 2) + body + jpeg[at:]
+
+
+def with_sides(jpeg, width, height):
+    """The JPEG with its SOF saying another width and height."""
+    at = jpeg.index(b"\xff\xc0")
+    return jpeg[:at + 5] + struct.pack(">HH", height, width) + jpeg[at + 9:]
+
+
+POSTER_EXIF = with_segment(POSTER_CLEAN, 0xE1, b"Exif\x00\x00GPS 41.0082 N 28.9784 E")
+POSTER_COMMENT = with_segment(POSTER_CLEAN, 0xFE, b"made on a phone")
+POSTER_OVERSIZED = with_sides(POSTER_CLEAN, 320, 180)
+TAIL_ID = bytes(range(32))
+CIRCLE_ID = CIRCLE_MAGIC + struct.pack(">IH", 12_000, 480) + bytes(2) + bytes(range(20))
+
+
+def tail_cases():
+    """(what the case is, the bytes of a group BEGIN) for beginTailRead."""
+    video = begin_v1(TAIL_ID, "lesson.mp4", 155_100_000)
+    photo = begin_v1(TAIL_ID, "IMG_2041.jpg", 3_600_000)
+    good = write_tail("video", 1920, 1080, 3_723_000, POSTER_CLEAN)
+    raw = lambda kind, w, h, ms, poster, version=TAIL_VERSION, magic=TAIL_MAGIC: (
+        magic + bytes([version, kind]) + struct.pack(">HHIH", w, h, ms, len(poster)) + poster)
+    return [
+        ("a video with its poster", video + good),
+        ("a photo with its poster", photo + write_tail("photo", 4032, 3024, 0, POSTER_CLEAN)),
+        ("a poster with EXIF and a GPS place: dropped", video + write_tail("video", 1920, 1080, 3_723_000,
+                                                                           POSTER_EXIF)),
+        ("a poster with a comment: dropped", video + write_tail("video", 1920, 1080, 3_723_000, POSTER_COMMENT)),
+        ("a poster of 320 by 180 px: dropped", video + write_tail("video", 1920, 1080, 3_723_000, POSTER_OVERSIZED)),
+        ("not a JPEG: dropped", video + write_tail("video", 1920, 1080, 3_723_000, b"GIF89a" + bytes(10))),
+        ("the tail of a photo on an .mp4: ignored", video + write_tail("photo", 1920, 1080, 0, POSTER_CLEAN)),
+        ("the tail of a video on a .pdf", begin_v1(TAIL_ID, "notes.pdf", 155_100_000) + good),
+        ("no tail", video),
+        ("a tail cut in its header", video + good[:10]),
+        ("a tail cut in its poster", video + good[:-100]),
+        ("an unknown version of the tail", video + raw(2, 1920, 1080, 3_723_000, POSTER_CLEAN, version=0x02)),
+        ("another magic", video + raw(2, 1920, 1080, 3_723_000, POSTER_CLEAN, magic=b"KQA")),
+        ("a BEGIN of v2", begin_v2(TAIL_ID, "lesson.mp4", 1_200_000_000, hashlib.sha256(b"clip").digest(),
+                                   "\u2068lesson.mp4\u2069 (1.2 GB): update Khandaq to get this file.")),
+        ("a poster over the cap", video + raw(2, 1920, 1080, 3_723_000, bytes(POSTER_MAX_BYTES + 1))),
+        ("a photo with a length", photo + raw(1, 4032, 3024, 5_000, b"")),
+        ("one side without the other", video + raw(2, 1920, 0, 3_723_000, b"")),
+        ("an unknown kind", video + raw(3, 1920, 1080, 3_723_000, b"")),
+        ("bytes after the poster: passed over", video + good + b"later"),
+        ("a circle whose tail says its length and side",
+         begin_v1(CIRCLE_ID, "VID_20261207_0910.mp4", 2_400_000) + write_tail("video", 480, 480, 12_000, POSTER_CLEAN)),
+        ("a circle whose tail says another length",
+         begin_v1(CIRCLE_ID, "VID_20261207_0910.mp4", 2_400_000) + write_tail("video", 480, 480, 13_000, POSTER_CLEAN)),
+        ("a video with no poster and its size not known", video + write_tail("video", 0, 0, 0)),
+    ]
+
+
 REOFFER_PARSE_CASES = [
     reoffer_packet(bytes(range(32))).hex(),
     reoffer_packet(bytes(range(32))).hex()[:-2],
@@ -415,6 +653,12 @@ HAND = {
     "fileKind": ["photo"] * 7 + ["video"] * 7 + ["file"] * 6,
     "fileBox.video": [16, 9],
     "stoppedNote": ["byYou", "byYou", "appClosed", "appClosed", "senderOffline", "silence"],
+    "beginTailLength": 315 + 15 + 682,
+    "beginTailWrite": [15 + 12_288, None, None, None, None],
+    "posterDrawn": [True, False, False, False],
+    "beginTailRead": ["poster", "poster", "noPoster", "noPoster", "noPoster", "noPoster", "ignored", "ignored",
+                      "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored",
+                      "ignored", "poster", "poster", "ignored", "noPoster"],
     "longSend.ask": [False, True, True, True, True, True, True, False, True],
     "longSend.seconds": [954, 954, 5_723, 32_768, 36_864, 4_096, 122_880, 8_584, 4_960],
     "longSend.words": [["minutes", 16], ["minutes", 16], ["hoursMinutes", 1, 35], ["hoursMinutes", 9, 6],
@@ -447,6 +691,11 @@ def check_hand(v):
     same("fileKind", [c["expect"]["kind"] for c in v["fileKind"]], HAND["fileKind"])
     same("fileBox.video", v["fileKind"][7]["expect"]["box"], HAND["fileBox.video"])
     same("stoppedNote", [c["expect"] for c in v["stoppedNote"]], HAND["stoppedNote"])
+    same("beginTailLength", v["beginTail"]["expectLength"], HAND["beginTailLength"])
+    same("beginTailWrite", [c["expectLength"] for c in v["beginTailWrite"]], HAND["beginTailWrite"])
+    same("posterDrawn", [c["expectDrawn"] for c in v["posterChecks"]], HAND["posterDrawn"])
+    same("beginTailRead", ["ignored" if c["expect"] is None else "poster" if c["expect"]["posterHex"] else "noPoster"
+                           for c in v["beginTailRead"]], HAND["beginTailRead"])
     return errors
 
 

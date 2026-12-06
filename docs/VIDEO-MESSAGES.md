@@ -121,7 +121,9 @@ a new tag with the same length and side.
 
 - **To a person:** a Tox file transfer as any file (`docs/LARGE-FILES.md`).
 - **In a group:** a v1 group file. A circle is at most 10 MiB, under the 200 MiB of v1, so `LargeFileRules.GROUP_V2_SEND`
-  (off) never comes into it, and every member gets it.
+  (off) never comes into it, and every member gets it. When it goes in chunks its BEGIN carries the tail of
+  `docs/LARGE-FILES.md` section 11.3 with the tag's length and its side as width and height, and a poster of its first
+  frame; a receiver ignores a tail on a circle's id that says another length or side, and the tag decides.
 - **Automatic download:** the rule of `docs/LARGE-FILES.md` section 2 for any file: it comes by itself under Always and
   under Wi-Fi only on Wi-Fi, up to the phone limit; under Never it waits for a tap. It is not a voice note there.
   Khandaq Community: only on a tap, as every file of another member.

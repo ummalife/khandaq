@@ -33,6 +33,7 @@ import argparse
 import html
 import json
 import re
+import struct
 import subprocess
 import sys
 import unicodedata
@@ -592,6 +593,25 @@ GLOBE = ('<svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle
          '<path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/></svg>')
 
 
+FLAGS = WEB / "assets" / "flags"
+FLAG_WIDTH = 24
+# Regional indicator letters: what an emoji flag is made of, and what Windows draws as two letters.
+EMOJI_FLAG = re.compile("[\U0001F1E6-\U0001F1FF]")
+
+
+def flag_image(country: str) -> str:
+    """A flag of the picker as an image (web/assets/flags, MIT): Windows has no flag emoji. Its width and
+    height are set from the file, so nothing moves when it arrives; alt is empty, the name is the label."""
+    path = FLAGS / f"{country}.png"
+    data = path.read_bytes() if path.is_file() else b""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"ERROR: no flag image web/assets/flags/{country}.png")
+    width, height = struct.unpack(">II", data[16:24])
+    shown = max(1, round(FLAG_WIDTH * height / width))
+    return (f'<img class="lang-flag" src="/assets/flags/{country}.png" width="{FLAG_WIDTH}" height="{shown}" '
+            f'alt="" decoding="async" loading="lazy">')
+
+
 def pick_region(group: str, code: str, indent: str, words_of, buttons: bool = False) -> str:
     """The language picker: a summary with the current language and a panel with a search field and
     every language as "English name (native name)". It works without a script (details), the search
@@ -611,7 +631,7 @@ def pick_region(group: str, code: str, indent: str, words_of, buttons: bool = Fa
         mark = ' aria-current="true"' if lang["code"] == code else ""
         english = "" if lang["english"] == lang["native"] else (
             f' <span class="lang-native">(<bdi lang="{lang["hreflang"]}">{escape_text(lang["native"])}</bdi>)</span>')
-        inner = (f'<span class="lang-flag" aria-hidden="true">{lang["flag"]}</span>'
+        inner = (flag_image(lang["flag"]) +
                  f'<span class="lang-name"><span lang="en">{escape_text(lang["english"])}</span>{english}</span>')
         if buttons:
             lines.append(f'      <li><button type="button" data-lang="{lang["code"]}" data-names="{escape_attr(names)}"{mark}>{inner}</button></li>')
@@ -927,6 +947,10 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
     problems += [f"ru: missing: {m}" for m in sorted(set(ru.missing))]
     problems += [f"ru: broken: {b}" for b in sorted(set(ru.broken))]
     files[WEB / "sitemap.xml"] = sitemap()
+    # Not one emoji flag in any page written here: they are images now.
+    for path, text in files.items():
+        if path.suffix == ".html" and EMOJI_FLAG.search(text):
+            problems.append(f"{path.relative_to(ROOT)}: an emoji flag; the picker shows the images of web/assets/flags")
     if allow_missing:
         problems = [p for p in problems if ": missing: " not in p and "no catalog" not in p]
     return files, problems, list(source.values())

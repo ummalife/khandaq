@@ -155,6 +155,22 @@ class Translations(unittest.TestCase):
         self.assertEqual(catalog.missing, ["index.html: Download Khandaq"])
 
 
+class Flags(unittest.TestCase):
+    def test_the_picker_shows_flag_images_with_their_size_and_no_emoji(self):
+        region = bs.pick_region("home", "en", "", lambda key: bs.words_in(None, key))
+        images = re.findall(r'<img class="lang-flag" src="/assets/flags/([a-z]{2})\.png" width="24" '
+                            r'height="(\d+)" alt="" decoding="async" loading="lazy">', region)
+        self.assertEqual([country for country, _ in images], [lang["flag"] for lang in bs.LANGS])
+        self.assertEqual(dict(images)["gb"], "12")  # 100 x 50
+        self.assertEqual(dict(images)["al"], "17")  # 100 x 71
+        self.assertIsNone(bs.EMOJI_FLAG.search(region))
+
+    def test_every_flag_is_a_png_beside_its_licence(self):
+        for lang in bs.LANGS:
+            self.assertEqual((bs.FLAGS / f"{lang['flag']}.png").read_bytes()[:4], b"\x89PNG", lang["code"])
+        self.assertIn("MIT License", (bs.FLAGS / "LICENSE.txt").read_text(encoding="utf-8"))
+
+
 class Repository(unittest.TestCase):
     def test_every_language_and_its_pages_are_complete_and_written(self):
         files, problems, _ = bs.build(False)

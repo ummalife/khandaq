@@ -5050,6 +5050,21 @@
         <translation>Вернуть</translation>
     </message>
     <message>
+        <source>Wallpaper</source>
+        <comment>A chat&apos;s menu in the list and its dossier: the item and the section that open the chat&apos;s wallpaper</comment>
+        <translation>Обои</translation>
+    </message>
+    <message>
+        <source>Reset for this chat</source>
+        <comment>A chat&apos;s wallpaper: the button that removes the chat&apos;s own wallpaper</comment>
+        <translation>Сбросить для этого чата</translation>
+    </message>
+    <message>
+        <source>Same as all chats</source>
+        <comment>A chat&apos;s dossier, Wallpaper: the value when the chat has no wallpaper of its own</comment>
+        <translation>Как у всех чатов</translation>
+    </message>
+    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>Открывать Khandaq при входе в систему</translation>

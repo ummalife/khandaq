@@ -261,6 +261,13 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(mutedNote);
 
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper, a section after Notifications: its button says
+    // the group's own wallpaper, or Same as all chats, and opens the group's Wallpaper page.
+    body = section(right, &wallpaperTitle);
+    wallpaperButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    wallpaperButton->setObjectName(QStringLiteral("groupWallpaper"));
+    body->addWidget(wallpaperButton, 0, Qt::AlignLeading);
+
     // KHANDAQ (parity GRP-06): the history on this device, as on Android and iOS. KHANDAQ (parity
     // MSG-14, 02.12.2026): its files first, as the iOS row "Files" opens them.
     body = section(right, &historyTitle);
@@ -392,6 +399,10 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
                            AirStrings::text(Text::GroupRemoveSystemAction), AirDialog::Verb::Danger,
                            [this] { emit removeSystemMessagesRequested(); });
     });
+    connect(wallpaperButton, &AirButton::clicked, this, [this] {
+        close();
+        emit wallpaperRequested();
+    });
     connect(clearButton, &AirButton::clicked, this, [this] {
         AirDialog::confirm(this, AirStrings::text(Text::GroupClearHistoryTitle),
                            AirStrings::text(Text::GroupClearHistoryMessage),
@@ -500,6 +511,12 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     const QSignalBlocker blocker(muteSwitch);
     muteSwitch->setChecked(info.muted);
     mutedNote->setText(AirStrings::text(info.muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
+    // None given: the group has no wallpaper of its own. A screen reader hears Wallpaper, then its value.
+    const QString wallpaper =
+        info.wallpaper.isEmpty() ? AirStrings::text(Text::WallpaperSameAsAll) : info.wallpaper;
+    wallpaperButton->setText(wallpaper);
+    wallpaperButton->setAccessibleName(AirStrings::text(Text::WallpaperMenu));
+    wallpaperButton->setAccessibleDescription(wallpaper);
     refreshMembers();
     if (inviteBox->isVisible()) {
         refreshInvite();
@@ -530,6 +547,7 @@ void AirGroupDossier::retranslate()
     inviteNote->setText(AirStrings::text(Text::InviteOnlineNote));
     cancelInvites->setText(AirStrings::text(Text::Cancel));
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
+    wallpaperTitle->setText(AirStrings::text(Text::WallpaperMenu));
     historyTitle->setText(AirStrings::text(Text::GroupHistory));
     filesButton->setText(AirStrings::text(Text::DossierFilesTitle));
     clearButton->setText(AirStrings::text(Text::GroupClearHistory));
@@ -582,6 +600,7 @@ void AirGroupDossier::restyle()
         {inviteNote, TextRole::Caption, Color::Ink2},
         {inviteWhy, TextRole::Caption, Color::Ink3},
         {notifyTitle, TextRole::Label, Color::Ink3},
+        {wallpaperTitle, TextRole::Label, Color::Ink3},
         {muteLabel, TextRole::Body, Color::Ink},
         {mutedNote, TextRole::Caption, Color::Ink2},
         {historyTitle, TextRole::Label, Color::Ink3},

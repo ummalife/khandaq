@@ -26,9 +26,11 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QDesktopServices>
+#include <QDir>
 #include <QFile>
 #include <QImage>
 #include <QLabel>
@@ -133,6 +135,8 @@ private slots:
     void theDossierSaysTheLinkAndTheKeyOnceAndNoDay();
     void clearHistoryAsksAndNamesWhatIsNotSentYet();
     void muteNotificationsOpensTheMenuOfTheBell();
+    void wallpaperSaysTheChatsOwnOrSameAsAllChats();
+    void dossierShots();
 
 private:
     DirectOpens directOpens;
@@ -140,6 +144,8 @@ private:
 
 void TestAirDossier::initTestCase()
 {
+    // The translations are a static library of their own: its resources come in by hand.
+    Q_INIT_RESOURCE(translations);
     QDesktopServices::setUrlHandler(QStringLiteral("file"), &directOpens, "open");
     // The guard holds only while Qt hands file links to it; a file that does not exist tells.
     QTemporaryDir dir;
@@ -521,6 +527,91 @@ void TestAirDossier::muteNotificationsOpensTheMenuOfTheBell()
     info.muted = true;
     dossier->setInfo(info);
     QVERIFY(noteShown());
+}
+
+/**
+ * KHANDAQ (task 16, stage 3, part 2): Wallpaper, a section right after Notifications: its button
+ * says the chat's own wallpaper by the names of the row of Appearance, or Same as all chats, and
+ * asks the chat for its Wallpaper page as the dossier folds away.
+ */
+void TestAirDossier::wallpaperSaysTheChatsOwnOrSameAsAllChats()
+{
+    using AirStrings::Text;
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirDossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    dossier->setInfo(info);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    dossier->open();
+    auto* const wallpaper = dossier->findChild<AirButton*>(QStringLiteral("dossierWallpaper"));
+    if (!wallpaper) {
+        QFAIL("The dossier has no Wallpaper");
+    }
+    QCOMPARE(wallpaper->text(), QStringLiteral("Same as all chats"));
+    QCOMPARE(wallpaper->accessibleName(), QStringLiteral("Wallpaper"));
+    info.wallpaper = QStringLiteral("Khatam");
+    dossier->setInfo(info);
+    QCOMPARE(wallpaper->text(), QStringLiteral("Khatam"));
+    QCOMPARE(wallpaper->accessibleDescription(), QStringLiteral("Khatam"));
+    bool titled = false;
+    for (const QLabel* const label : dossier->findChildren<QLabel*>()) {
+        titled = titled || label->text() == QStringLiteral("Wallpaper");
+    }
+    QVERIFY(titled);
+    // Right after Notifications, before the key check.
+    const auto top = [dossier](const char* name) {
+        const QWidget* const widget = dossier->findChild<QWidget*>(QLatin1String(name));
+        return widget ? widget->mapTo(dossier, QPoint()).y() : -1;
+    };
+    QVERIFY(top("dossierWallpaper") > top("dossierNotifications"));
+    QVERIFY(top("dossierWallpaper") < top("dossierCopy"));
+
+    QSignalSpy asked(dossier, &AirDossier::wallpaperRequested);
+    wallpaper->click();
+    QCOMPARE(asked.count(), 1);
+    QVERIFY(!dossier->isOpen());
+    Translator::translate(QStringLiteral("ru"));
+    info.wallpaper.clear();
+    dossier->setInfo(info);
+    QCOMPARE(wallpaper->text(), QStringLiteral("Как у всех чатов"));
+    Translator::translate(QStringLiteral("en"));
+}
+
+/** The dossier with its Wallpaper, of a chat with its own and of one with none, into KHANDAQ_THEME_SHOTS. */
+void TestAirDossier::dossierShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        for (const bool own : {true, false}) {
+            QWidget host;
+            host.setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                    : Qt::LeftToRight);
+            auto* const dossier = new AirDossier(&host);
+            AirDossierInfo info;
+            info.name = QStringLiteral("Omar");
+            info.publicKey = QStringLiteral("A1B2C3D4").repeated(8);
+            info.wallpaper = own ? AirStrings::patternName(AirTokens::Backgrounds::Pattern::Khatam)
+                                 : QString();
+            dossier->setInfo(info);
+            host.resize(1000, 760);
+            host.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&host));
+            dossier->open();
+            QTest::qWait(400);
+            QVERIFY(host.grab().save(QDir(folder).filePath(
+                QStringLiteral("dossier-%1-%2.png")
+                    .arg(QLatin1String(language), own ? QStringLiteral("own") : QStringLiteral("all")))));
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 int main(int argc, char* argv[])

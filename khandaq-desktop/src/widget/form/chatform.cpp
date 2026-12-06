@@ -57,6 +57,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtray.h"
+#include "src/widget/air/airwallpaperpage.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/contentdialogmanager.h"
@@ -251,6 +252,10 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(headWidget, &ChatFormHeader::dossierToggled, this, &ChatForm::toggleDossier);
     connect(dossier, &AirDossier::openChanged, headWidget, &ChatFormHeader::setDossierOpen);
     connect(dossier, &AirDossier::renameRequested, this, &ChatForm::beginRename);
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper in the dossier opens the chat's page; its Back
+    // returns to the dossier.
+    connect(dossier, &AirDossier::wallpaperRequested, this,
+            [this] { openWallpaper([this] { showDossier(); }); });
     // KHANDAQ (task 19C, CNT-14): Mute notifications in the dossier opens the menu of the bell.
     connect(dossier, &AirDossier::notificationsMenuRequested, this, [this](const QPoint& globalPos) {
         if (!airLocal) {
@@ -670,6 +675,7 @@ AirDossierInfo ChatForm::dossierInfo() const
     info.link = Air::linkState(reach);
     info.network = airSource ? airSource->networkState() : Air::NetworkState::Direct;
     info.muted = airLocal && airLocal->isMuted(friendPk);
+    info.wallpaper = AirWallpaperPage::chatValueOf(settings.getChatWallpaperOf(wallpaperKey()));
     info.waiting = queueLog ? static_cast<int>(queueLog->queuedMessages().size()) : 0;
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
     if (verified.isValid()) {

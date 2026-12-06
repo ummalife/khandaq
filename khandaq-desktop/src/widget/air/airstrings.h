@@ -1206,6 +1206,10 @@ enum class Text
     WallpaperBlendsLight,
     WallpaperBlendsDark,
     WallpaperSetBack,
+    /** KHANDAQ (task 16, stage 3, part 2): a wallpaper for one chat. */
+    WallpaperMenu,
+    WallpaperResetChat,
+    WallpaperSameAsAll,
     SettingsAutorun,
     SettingsTray,
     SettingsTrayIcon,

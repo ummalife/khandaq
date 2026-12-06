@@ -439,7 +439,12 @@ public:
     void setWallpaperPlate(QWidget* plate);
     /** Paints the part rect of widget (the viewport, or the plate of the day) of the wallpaper under the log. */
     void paintWallpaper(QPainter& painter, const QWidget* widget, const QRect& rect) const;
-    /** What the log stands on: the wallpaper of every chat over the palette in force. */
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the chat whose wallpaper the log draws, the person's public key or the
+     * group's chat id (derive.resolve_background); none (Saved Messages) draws the wallpaper of every chat.
+     */
+    void setWallpaperChat(const QString& chatKey);
+    /** What the log stands on: the chat's own wallpaper, else that of every chat, over the palette in force. */
     const AirWallpaper::Look& wallpaper() const;
 
 signals:
@@ -861,7 +866,7 @@ private:
     void markAbsence(qint64 nowMs);
 
 private:
-    /** The wallpaper of every chat over the palette in force, found again as either changes. */
+    /** The chat's wallpaper over the palette in force, found again as either changes. */
     void followWallpaper();
     /** The area the wallpaper stands on, in global coordinates: the log, and over it the plate while it shows. */
     QRect wallpaperArea() const;
@@ -882,6 +887,7 @@ private:
 
     AirWallpaper::Look wallpaperLook;
     QPointer<QWidget> wallpaperPlate;
+    QString wallpaperChat;
     QAction* copyAction = nullptr;
     QAction* selectAllAction = nullptr;
     QGraphicsScene* scene = nullptr;

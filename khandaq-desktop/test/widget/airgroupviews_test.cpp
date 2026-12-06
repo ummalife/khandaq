@@ -389,6 +389,7 @@ private slots:
     void theMemberOnTopWhoGoesOfflineTakesTheScreenNowhere();
     void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
     void theMembersNotSeenForLongStandUnderTheirHeading();
+    void theDossierSaysTheGroupsWallpaperAfterNotifications();
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
     void aRowKeptThroughANewLanguageSaysItAndTurnsWithIt();
     void historyForNewMembersIsTheFoundersChoiceWithItsNote();
@@ -1985,6 +1986,34 @@ void TestAirGroupViews::theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked
     part<AirButton>(dialog, "dialogConfirm")->click();
     QCOMPARE(clears.count(), 1);
     QCOMPARE(removals.count(), 1);
+    QVERIFY(!dossier->isOpen());
+}
+
+/**
+ * KHANDAQ (task 16, stage 3, part 2): Wallpaper, a section right after Notifications: its button says
+ * the group's own wallpaper, or Same as all chats, and asks for the group's Wallpaper page as the
+ * dossier folds away.
+ */
+void TestAirGroupViews::theDossierSaysTheGroupsWallpaperAfterNotifications()
+{
+    CrowdedDossier open(4);
+    AirGroupDossier* const dossier = open.dossier;
+    auto* const wallpaper = part<AirButton>(dossier, "groupWallpaper");
+    QVERIFY(wallpaper);
+    QCOMPARE(wallpaper->text(), QStringLiteral("Same as all chats"));
+    open.info.wallpaper = QStringLiteral("Zellij");
+    dossier->setInfo(open.info);
+    QCOMPARE(wallpaper->text(), QStringLiteral("Zellij"));
+    QCOMPARE(wallpaper->accessibleName(), QStringLiteral("Wallpaper"));
+    const auto top = [dossier](const char* name) {
+        const QWidget* const widget = dossier->findChild<QWidget*>(QLatin1String(name));
+        return widget ? widget->mapTo(dossier, QPoint()).y() : -1;
+    };
+    QVERIFY(top("groupWallpaper") > top("groupMute"));
+    QVERIFY(top("groupWallpaper") < top("groupFiles"));
+    QSignalSpy asked(dossier, &AirGroupDossier::wallpaperRequested);
+    wallpaper->click();
+    QCOMPARE(asked.count(), 1);
     QVERIFY(!dossier->isOpen());
 }
 

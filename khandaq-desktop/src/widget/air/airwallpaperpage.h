@@ -23,13 +23,16 @@
 #include "src/widget/air/airwallpaperlayer.h"
 
 #include <QAbstractButton>
+#include <QColor>
 #include <QImage>
 #include <QVector>
 #include <QWidget>
 
+#include <functional>
 #include <vector>
 
 class AirButton;
+class AirColourGroup;
 class AirTextPreview;
 class QLabel;
 class QScrollArea;
@@ -48,7 +51,7 @@ class AirWallpaperTile : public QAbstractButton
 public:
     explicit AirWallpaperTile(const QString& id, QWidget* parent = nullptr);
 
-    /** none, gradient, radial, or the id of a pattern. */
+    /** none, gradient, radial, the id of a pattern, or solid (a chat's screen only). */
     QString id() const;
     void setLook(const AirWallpaper::Look& look);
     const AirWallpaper::Look& look() const;
@@ -80,6 +83,12 @@ private:
  * on. Nothing is written until Apply. Each choice is fitted on the light side and on the night side
  * in force at once (Air::Wallpaper::fitBoth); what the page shows is what Apply writes. Opening
  * fits nothing.
+ *
+ * KHANDAQ (task 16, stage 3, part 2): the same page for one chat (setChat, "A wallpaper for one
+ * chat, in detail"), over the chat's form: titled with the chat's name, opening on what the chat
+ * draws, Solid colour after the patterns with the ground swatches of Your colours, Other colour and
+ * Brightness, a warning with Fix for each side a solid colour blends on, and Reset for this chat at
+ * the bottom while the chat has its own entry. Apply writes the chat's entry.
  */
 class AirWallpaperPage : public QWidget
 {
@@ -94,7 +103,20 @@ public:
      */
     static QString nameOf(const Air::Wallpaper::Entry& entry);
 
-    /** Starts from the wallpaper stored, shown as it is written. */
+    /**
+     * The value of a chat's row in its dossier: the chat's own wallpaper by the names of the row of
+     * Appearance, else Same as all chats.
+     */
+    static QString chatValueOf(const Air::Wallpaper::Resolved& resolved);
+
+    /**
+     * Makes this the page of one chat, the person's public key or the group's chat id, titled with
+     * its name, and opens it on what the chat draws.
+     */
+    void setChat(const QString& chatKey, const QString& chatName);
+    /** The chat whose wallpaper the page chooses; empty on the page of every chat. */
+    QString chat() const;
+    /** Starts from the wallpaper stored, shown as it is written: the chat's, on a chat's page. */
     void open();
     /** Cancel: what the page opened with, the bar gone; nothing is written. */
     void cancel();
@@ -102,6 +124,11 @@ public:
     void apply();
     /** Set back: the person's values of the last choice, which the fit had moved, and the warnings. */
     void setBack();
+    /**
+     * Reset for this chat: the chat's entry goes at once, without a question; the page stays and
+     * shows the wallpaper of every chat, the bar gone.
+     */
+    void resetChat();
     bool hasChanges() const;
     /** What the preview draws and Apply writes. */
     Air::Wallpaper::Entry shown() const;
@@ -117,9 +144,25 @@ public:
     void retranslate();
     void setMargins(const QMargins& margins);
 
+    /**
+     * Other colour of a solid colour asks for a colour here: the system's picker without alpha, as
+     * under Your colours (QColorDialog); the tests stand in. An invalid colour is no choice.
+     */
+    std::function<QColor(const QColor& initial, QWidget* parent)> pickColour;
+
 signals:
-    /** Back: the page goes back to Appearance. */
+    /** Back: the page goes back to Appearance, or a chat's to where it was opened from. */
     void backRequested();
+
+protected:
+    /** A chat's page stands on the ground of Settings over the conversation. */
+    void paintEvent(QPaintEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    /** A chat's page hidden (another chat, the window hidden) puts back what it opened with. */
+    void hideEvent(QHideEvent* event) override;
+    /** Esc on a chat's page is Back. */
+    void keyPressEvent(QKeyEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private:
     enum class Slider
@@ -135,11 +178,21 @@ private:
     Air::Wallpaper::Entry entryOf(const QString& id) const;
     /** A choice: the tile or the slider says it, the fit runs on both sides. */
     void choose(const Air::Wallpaper::Entry& entry);
+    /** A swatch of the ground: its light and dark colours, for both sides. */
+    void pickSwatch(int index);
+    /** Other colour: the system's picker, for the side in force only. */
+    void pickOther();
+    /** Fix of a side a solid colour blends on: that side takes the fix of fit_both. */
+    void fixSide(AirTokens::Side side);
+    /** The side in force, the light one or the night one. */
+    AirTokens::Side sideInForce() const;
     /** A slider moved: while it is held the preview follows it, the fit runs when it is let go. */
     void slid(Slider which, bool held);
     void carry(const Air::Wallpaper::Entry& entry);
     /** The palette the profile draws on a side: its theme, or the person's colours over their base. */
     Air::Derive::Palette paletteOf(AirTokens::Side side) const;
+    /** The seeds that palette is derived from, for the fix of a solid colour. */
+    Air::Derive::Seeds seedsOf(AirTokens::Side side) const;
     AirTokens::Side nightSide() const;
     /** The palettes of the light side and of the night side in force, found again when the palette changes. */
     void refreshPalettes();
@@ -161,7 +214,20 @@ private:
     Air::Wallpaper::Carried carried;
     Air::Derive::Palette dayPalette = Air::Derive::Palette();
     Air::Derive::Palette nightPalette = Air::Derive::Palette();
+    Air::Derive::Seeds daySeeds;
+    Air::Derive::Seeds nightSeeds;
     AirTokens::Side night = AirTokens::Side::Dark;
+    /** The sides a solid colour shown blends on, with the fix of each where there is one, light first. */
+    QVector<Air::Wallpaper::Blend> solidBlends;
+
+    /** A chat's page: its key and name; empty on the page of every chat. */
+    QString chatKey;
+    QString chatName;
+    /** The chat has an entry of its own, stored: Reset for this chat shows. */
+    bool ownEntry = false;
+    /** The colour the Solid colour tile shows: the chat's own, or the one chosen on the page. */
+    bool hasSolidColour = false;
+    Air::Wallpaper::SolidColour solidColour;
 
     QScrollArea* scroller = nullptr;
     QVBoxLayout* column = nullptr;
@@ -173,10 +239,13 @@ private:
     QWidget* tileFlow = nullptr;
     std::vector<AirWallpaperTile*> tiles;
     QWidget* settingRows = nullptr;
+    /** A solid colour's ground swatches and Other colour, over its Brightness. */
+    AirColourGroup* solidGroup = nullptr;
     std::vector<QWidget*> sliderRows;
     std::vector<QLabel*> sliderTitles;
     std::vector<QLabel*> sliderValues;
     std::vector<QSlider*> sliders;
+    AirButton* resetButton = nullptr;
     QWidget* bar = nullptr;
     AirButton* cancelButton = nullptr;
     AirButton* applyButton = nullptr;

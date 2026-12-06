@@ -37,7 +37,8 @@
  * derive.read_background, resolve_background, pattern_alpha, with_alpha, ground_of, gradient_stops,
  * background_samples and fit_background (tools/appearance/derive.py) on the constants
  * gen-design-tokens.py writes into AirTokens::Backgrounds, tested against the vectors "backgrounds"
- * of tools/appearance/theme_vectors.json.
+ * of tools/appearance/theme_vectors.json. Part 2: a wallpaper for one chat (write_chat_background,
+ * reset_chat_background), the solid colour per side and the default intensity of each pattern.
  */
 namespace Air {
 namespace Wallpaper {
@@ -64,14 +65,29 @@ enum class Gradient
 using Pattern = AirTokens::Backgrounds::Pattern;
 
 /**
+ * A solid colour (a chat's own, part 2): one colour for the light side and one for the night side
+ * (dark and black), each opaque.
+ */
+struct SolidColour
+{
+    QRgb light = 0;
+    QRgb dark = 0;
+
+    /** The colour of a side: the light one, or the dark one for dark and black. */
+    QRgb on(Side side) const;
+    bool operator==(const SolidColour& other) const;
+    bool operator!=(const SolidColour& other) const;
+};
+
+/**
  * A wallpaper as a client draws it: its kind and the fields of that kind, each within its range;
  * the fields of other kinds keep their defaults and are never compared or written.
  */
 struct Entry
 {
     Kind kind = Kind::None;
-    /** A solid colour: opaque. */
-    QRgb colour = 0;
+    /** A solid colour, per side (a side the document wrote no well formed colour for takes the other's). */
+    SolidColour colour;
     Gradient gradient = Gradient::Linear;
     Pattern pattern = Pattern::Khatam;
     double intensity = AirTokens::Backgrounds::defaultIntensity;
@@ -95,16 +111,36 @@ double rounded(double value);
 /**
  * An entry of the document (derive.read_background): a kind not known, a solid without its colour,
  * a pattern not in the set and a photo without a well formed id read as none; numbers are clamped
- * to their ranges, a missing one takes its default.
+ * to their ranges, a missing one takes its default (a pattern's own, defaultIntensityOf). A solid's
+ * colour is {"light", "dark"} or one colour for both; a side without a well formed one takes the
+ * other's.
  */
 Entry read(const QJsonValue& stored);
-/** The entry as the reference reads it: {"kind", ...the fields of its kind}. */
+/** The entry as the reference reads it: {"kind", ...the fields of its kind}; a solid's colour {"light", "dark"}. */
 QJsonObject toJson(const Entry& entry);
 /**
- * The entry written over kept, what the document holds now: the fields of its kind, none of another
- * kind (a photo keeps its samples), and every key this version does not know as it was.
+ * The entry written over kept, what the document holds now (derive.write_entry): the fields of its
+ * kind, none of another kind (a photo keeps its samples), and every key this version does not know
+ * as it was.
  */
 QJsonObject write(const Entry& entry, const QJsonObject& kept);
+/**
+ * Apply on the screen of every chat (derive.write_background): `background` written as write says, the rest of the
+ * document, `chats` included, as it was.
+ */
+QJsonObject writeBackground(const QJsonObject& document, const Entry& chosen);
+/**
+ * Apply on a chat's screen (derive.write_chat_background): the chat's entry in `chats` under its key in upper case,
+ * written over the entry stored under any spelling of that key (the upper case one first) as write says; every other
+ * spelling goes, the rest of the document stays.
+ */
+QJsonObject writeChatBackground(const QJsonObject& document, const QString& chatKey,
+                                const Entry& chosen);
+/**
+ * Reset for this chat, and a chat that goes (derive.reset_chat_background): every spelling of the chat's key leaves
+ * `chats`; an empty `chats` stays an empty object, a document without one stays as it was.
+ */
+QJsonObject resetChatBackground(const QJsonObject& document, const QString& chatKey);
 
 /** The wallpaper under a conversation (derive.resolve_background): chat is true for the chat's own entry. */
 struct Resolved
@@ -121,6 +157,16 @@ Resolved resolve(const QJsonObject& document, const QString& chatKey);
 QString patternId(Pattern pattern);
 /** The pattern of an id of the set; false for another. */
 bool patternOf(const QString& id, Pattern* pattern);
+/**
+ * A pattern's intensity when none is set (derive.default_intensity): its own default
+ * (backgrounds.defaults.pattern-intensity, aurora's 0.4), else that of every pattern.
+ */
+double defaultIntensityOf(Pattern pattern);
+/**
+ * The Solid colour tile with no colour of its own: the ground swatch of Your colours at
+ * backgrounds.defaults.solid-hue, its light and dark colour.
+ */
+SolidColour defaultSolidColour();
 
 /** The alpha of a pattern's ink at an intensity (derive.pattern_alpha). */
 double patternAlpha(double intensity);
@@ -203,9 +249,16 @@ Fit fitBoth(const Palette& light, const Palette& night, Side nightSide, const En
             const Air::Derive::Seeds* nightSeeds = nullptr);
 
 /**
+ * The fix the warning of a solid colour offers on a side (derive.fit_both, warnings[].fix by side): the nearest
+ * colour of the ground seed that clears its warnings, with the colour of that side laid on seeds (Air's when none
+ * are given); false when there is none.
+ */
+bool solidFix(const Entry& entry, Side side, const Air::Derive::Seeds* seeds, QRgb* fix);
+
+/**
  * What Chat wallpaper carries from one tile to the next (derive.carry_settings): the settings as
- * the sliders show them, the brightness of a gradient or a pattern, the intensity and the scale of
- * a pattern; one a kind has not stays from before.
+ * the sliders show them, the brightness of a gradient, a pattern or a solid colour, the intensity
+ * and the scale of a pattern; one a kind has not stays from before.
  */
 struct Carried
 {
@@ -218,11 +271,13 @@ struct Carried
 };
 Carried carrySettings(const Carried& before, const Entry& shown);
 /**
- * The entry a tile shows and a tap chooses (derive.tile_entry): its kind (none, gradient or
- * pattern) with the settings carried, the defaults for any not carried yet.
+ * The entry a tile shows and a tap chooses (derive.tile_entry): its kind (none, gradient, pattern,
+ * or on a chat's screen a solid colour) with the settings carried, the defaults for any not carried
+ * yet (a pattern's own intensity). A solid colour takes colour: the chat's own or the one chosen on
+ * the screen; none given, defaultSolidColour.
  */
 Entry tileEntry(const Carried& carried, Kind kind, Gradient gradient = Gradient::Linear,
-                Pattern pattern = Pattern::Khatam);
+                Pattern pattern = Pattern::Khatam, const SolidColour* colour = nullptr);
 
 } // namespace Wallpaper
 } // namespace Air

@@ -96,6 +96,8 @@ final class ProfileStore
         try
         {
             final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            // KHANDAQ (task 16, stage 3, part 3): the folder of the profile's photos, swept as it opens.
+            ProfileAppearance.usePhotos(KqPhotoFolder.of(context));
             choice = ProfileAppearance.open(appearance != null ? appearance : ProfileAppearance.profileDatabase(),
                                             prefs.getString(ProfileAppearance.LEGACY_KEY, null),
                                             legacyFontStep(prefs), newProfile);

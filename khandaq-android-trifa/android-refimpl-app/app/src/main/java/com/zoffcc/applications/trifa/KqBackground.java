@@ -4,18 +4,23 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
@@ -23,8 +28,9 @@ import java.util.regex.Pattern;
  * tools/appearance/derive.py has them (read_background with a solid colour per side, default_intensity,
  * resolve_background, pattern_alpha, with_alpha, ground_of, gradient_stops, background_samples, tile_coverage,
  * fit_background, fit_both, write_entry, write_background, write_chat_background, reset_chat_background; task 16,
- * stage 3, parts 1 and 2), checked against the vectors
- * "backgrounds" of tools/appearance/theme_vectors.json (KqBackgroundTest). A palette is an int[] by role in the order of
+ * stage 3, parts 1 and 2; part 3: stored_samples, drawn_background, named_photos, photos_to_delete, photo_entry and a
+ * photo's samples written at Apply), checked against the vectors
+ * "backgrounds" of tools/appearance/theme_vectors.json (KqBackgroundTest, KqPhotoTest). A palette is an int[] by role in the order of
  * KqPaletteTokens.ROLES; colours are ARGB ints rounded to 8 bits a channel at every step, as the reference rounds its
  * #rrggbb. The constants are KqBackgroundTokens, written by build.py from tokens.json and patterns.json.
  */
@@ -188,6 +194,14 @@ final class KqBackground
         {
             return new Background(kind, gradient, pattern, intensity, value, brightness, colourLight, colourDark,
                                   photo, dimLight, dimDark, blur);
+        }
+
+        /** This photo with another blur (set before Apply only). */
+        @NonNull
+        Background withBlur(final int value)
+        {
+            return new Background(kind, gradient, pattern, intensity, scale, brightness, colourLight, colourDark,
+                                  photo, dimLight, dimDark, value);
         }
 
         /** This photo with the dim of a side (light, or dark for the dark and the black side) moved. */
@@ -453,8 +467,19 @@ final class KqBackground
     @NonNull
     static Resolved resolve(@Nullable final JSONObject document, @Nullable final String chatKey)
     {
-        final JSONObject doc = document != null ? document : new JSONObject();
-        final JSONObject chats = doc.optJSONObject(DOC_CHATS);
+        final JSONObject own = chatEntry(document, chatKey);
+        if (own != null)
+        {
+            return new Resolved(SCOPE_CHAT, read(own));
+        }
+        return new Resolved(SCOPE_ALL, read(document != null ? document.opt(DOC_BACKGROUND) : null));
+    }
+
+    /** The chat's own entry as stored (the first spelling of its key whose entry is an object), or null. */
+    @Nullable
+    private static JSONObject chatEntry(@Nullable final JSONObject document, @Nullable final String chatKey)
+    {
+        final JSONObject chats = document != null ? document.optJSONObject(DOC_CHATS) : null;
         if (chats != null && chatKey != null && !chatKey.isEmpty())
         {
             final String key = chatKey.toUpperCase(Locale.ROOT);
@@ -465,11 +490,152 @@ final class KqBackground
                 final Object entry = chats.opt(name);
                 if (name.toUpperCase(Locale.ROOT).equals(key) && entry instanceof JSONObject)
                 {
-                    return new Resolved(SCOPE_CHAT, read(entry));
+                    return (JSONObject) entry;
                 }
             }
         }
-        return new Resolved(SCOPE_ALL, read(doc.opt(DOC_BACKGROUND)));
+        return null;
+    }
+
+    /** The entry a conversation draws as stored: the chat's own, else `background`; null when it is not an object. */
+    @Nullable
+    static JSONObject entryOf(@Nullable final JSONObject document, @Nullable final String chatKey)
+    {
+        final JSONObject own = chatEntry(document, chatKey);
+        if (own != null)
+        {
+            return own;
+        }
+        final Object every = document != null ? document.opt(DOC_BACKGROUND) : null;
+        return every instanceof JSONObject ? (JSONObject) every : null;
+    }
+
+    // ---- your photo (part 3, design/DESIGN.md "Your photo") ----
+
+    /** A file of the folder that holds a photo: its id and ".jpg". */
+    static final String PHOTO_SUFFIX = ".jpg";
+
+    /** Whether a text is a photo's id: 16 lower case hex digits. */
+    static boolean isPhotoId(@Nullable final String id)
+    {
+        return id != null && PHOTO_ID.matcher(id).matches();
+    }
+
+    /**
+     * The samples a photo entry keeps (stored_samples): exactly two well formed #rrggbb, lower cased; anything else is
+     * null, and the screen takes them again from the file.
+     */
+    @Nullable
+    static String[] storedSamples(@Nullable final Object entry)
+    {
+        final Object samples = entry instanceof JSONObject ? ((JSONObject) entry).opt(KEY_SAMPLES) : null;
+        if (!(samples instanceof JSONArray) || ((JSONArray) samples).length() != 2)
+        {
+            return null;
+        }
+        final String[] out = new String[2];
+        for (int i = 0; i < 2; i++)
+        {
+            final String colour = wellFormed(((JSONArray) samples).opt(i));
+            if (colour == null)
+            {
+                return null;
+            }
+            out[i] = colour;
+        }
+        return out;
+    }
+
+    /**
+     * What a conversation draws (drawn_background): {@link #resolve}, with a photo whose file is not among
+     * {@code photos} (the ids of the files in the profile's folder) drawn as none in the same scope; its entry stays.
+     */
+    @NonNull
+    static Resolved drawn(@Nullable final JSONObject document, @Nullable final String chatKey,
+                          @NonNull final Collection<String> photos)
+    {
+        final Resolved out = resolve(document, chatKey);
+        if (PHOTO.equals(out.background.kind) && !photos.contains(out.background.photo))
+        {
+            return new Resolved(out.scope, Background.none());
+        }
+        return out;
+    }
+
+    /** The ids of the photos a document's entries name (named_photos): `background` and every entry of `chats`. */
+    @NonNull
+    static Set<String> namedPhotos(@Nullable final JSONObject document)
+    {
+        final Set<String> out = new TreeSet<>();
+        if (document == null)
+        {
+            return out;
+        }
+        final List<Object> entries = new ArrayList<>();
+        entries.add(document.opt(DOC_BACKGROUND));
+        final JSONObject chats = document.optJSONObject(DOC_CHATS);
+        if (chats != null)
+        {
+            final Iterator<String> names = chats.keys();
+            while (names.hasNext())
+            {
+                entries.add(chats.opt(names.next()));
+            }
+        }
+        for (final Object entry : entries)
+        {
+            if (entry instanceof JSONObject)
+            {
+                final Background read = read(entry);
+                if (PHOTO.equals(read.kind))
+                {
+                    out.add(read.photo);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The sweep (photos_to_delete): of the names in the profile's folder, every one that is not "<id>.jpg" for an id
+     * the document names, sorted: a replaced or reset photo, a deleted chat's, every one after Restore default
+     * appearance, a partial write, anything else.
+     */
+    @NonNull
+    static List<String> photosToDelete(@Nullable final JSONObject document, @NonNull final Collection<String> names)
+    {
+        final Set<String> keep = new HashSet<>();
+        for (final String photo : namedPhotos(document))
+        {
+            keep.add(photo + PHOTO_SUFFIX);
+        }
+        final List<String> out = new ArrayList<>();
+        for (final String name : names)
+        {
+            if (!keep.contains(name))
+            {
+                out.add(name);
+            }
+        }
+        Collections.sort(out);
+        return out;
+    }
+
+    /**
+     * The entry a newly chosen photo starts as (photo_entry): its id, the dim of the photo it replaces on the same
+     * screen (else the defaults), blur 0. Its samples go beside it (Apply writes them).
+     */
+    @NonNull
+    static Background photoEntry(@NonNull final String photo, @Nullable final Background replaced)
+    {
+        double light = KqBackgroundTokens.DEFAULT_DIM_LIGHT;
+        double dark = KqBackgroundTokens.DEFAULT_DIM_DARK;
+        if (replaced != null && PHOTO.equals(replaced.kind))
+        {
+            light = replaced.dimLight;
+            dark = replaced.dimDark;
+        }
+        return Background.photo(photo, light, dark, (int) KqBackgroundTokens.DEFAULT_BLUR);
     }
 
     // ---- the colours of a wallpaper ----
@@ -987,6 +1153,17 @@ final class KqBackground
     @NonNull
     static JSONObject writeEntry(@Nullable final Object stored, @NonNull final Background chosen)
     {
+        return writeEntry(stored, chosen, null);
+    }
+
+    /**
+     * As {@link #writeEntry(Object, Background)}, a photo with its samples (two #rrggbb, kept in the entry at Apply;
+     * none for the other kinds, nor when null).
+     */
+    @NonNull
+    static JSONObject writeEntry(@Nullable final Object stored, @NonNull final Background chosen,
+                                 @Nullable final String[] samples)
+    {
         final JSONObject out = new JSONObject();
         if (stored instanceof JSONObject)
         {
@@ -1006,6 +1183,13 @@ final class KqBackground
             final Object value = field.getValue();
             put(out, field.getKey(), value instanceof Map ? new JSONObject((Map<?, ?>) value) : value);
         }
+        if (PHOTO.equals(chosen.kind) && samples != null && samples.length == 2)
+        {
+            final JSONArray kept = new JSONArray();
+            kept.put(samples[0].toLowerCase(Locale.ROOT));
+            kept.put(samples[1].toLowerCase(Locale.ROOT));
+            put(out, KEY_SAMPLES, kept);
+        }
         return out;
     }
 
@@ -1013,8 +1197,16 @@ final class KqBackground
     @NonNull
     static JSONObject writeBackground(@Nullable final JSONObject document, @NonNull final Background chosen)
     {
+        return writeBackground(document, chosen, null);
+    }
+
+    /** As {@link #writeBackground(JSONObject, Background)}, a photo with its samples. */
+    @NonNull
+    static JSONObject writeBackground(@Nullable final JSONObject document, @NonNull final Background chosen,
+                                      @Nullable final String[] samples)
+    {
         final JSONObject doc = copyOf(document);
-        put(doc, DOC_BACKGROUND, writeEntry(doc.opt(DOC_BACKGROUND), chosen));
+        put(doc, DOC_BACKGROUND, writeEntry(doc.opt(DOC_BACKGROUND), chosen, samples));
         return doc;
     }
 
@@ -1026,6 +1218,14 @@ final class KqBackground
     @NonNull
     static JSONObject writeChatBackground(@Nullable final JSONObject document, @NonNull final String chatKey,
                                           @NonNull final Background chosen)
+    {
+        return writeChatBackground(document, chatKey, chosen, null);
+    }
+
+    /** As {@link #writeChatBackground(JSONObject, String, Background)}, a photo with its samples. */
+    @NonNull
+    static JSONObject writeChatBackground(@Nullable final JSONObject document, @NonNull final String chatKey,
+                                          @NonNull final Background chosen, @Nullable final String[] samples)
     {
         final JSONObject doc = copyOf(document);
         final Object kept = doc.opt(DOC_CHATS);
@@ -1040,7 +1240,7 @@ final class KqBackground
                 stored = entry;
             }
         }
-        put(chats, key, writeEntry(stored, chosen));
+        put(chats, key, writeEntry(stored, chosen, samples));
         put(doc, DOC_CHATS, chats);
         return doc;
     }

@@ -16,18 +16,24 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * KHANDAQ (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): a wallpaper drawn under the log of a conversation,
@@ -38,6 +44,10 @@ import java.util.Map;
  * in ink-3 at the pattern's alpha, so where two strokes cross nothing grows darker; one mask per pattern, scale and
  * screen density, two kept. Aurora's blobs and the dunes' bands, and a gradient, are made once per size of the view.
  * Nothing is mirrored from right to left; nothing moves at rest.
+ * <p>
+ * Part 3 ("Your photo"): a photo is its picture aspect-filled and centred, never stretched, under chat-ground at the
+ * alpha of the dim of the side drawn. A conversation decodes the stored file once off the main thread and keeps that
+ * one bitmap while its log lives; a photo whose file is not on this phone is drawn as none (ProfileAppearance).
  */
 final class KqWallpaper extends Drawable
 {
@@ -69,10 +79,34 @@ final class KqWallpaper extends Drawable
     private final List<Object> layerShapes = new ArrayList<>();
     @Nullable
     private Paint gradientPaint = null;
+    /** A photo's picture (as stored: upright, blurred); null for the other kinds. */
+    @Nullable
+    final Bitmap picture;
+    @Nullable
+    private Paint picturePaint = null;
+    private final Matrix pictureFill = new Matrix();
+    @Nullable
+    private Paint veilPaint = null;
 
     KqWallpaper(@NonNull final KqBackground.Background background, @NonNull final int[] palette,
                 @NonNull final String side, final float density)
     {
+        this(background, palette, side, density, null);
+    }
+
+    /** A wallpaper; a photo with its picture (none without one: then it is drawn as its plain ground). */
+    KqWallpaper(@NonNull final KqBackground.Background background, @NonNull final int[] palette,
+                @NonNull final String side, final float density, @Nullable final Bitmap picture)
+    {
+        this.picture = KqBackground.PHOTO.equals(background.kind) ? picture : null;
+        if (this.picture != null)
+        {
+            picturePaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+            // Over the picture lies chat-ground at the alpha of the dim of the side drawn.
+            final Paint veil = new Paint();
+            veil.setColor(KqBackground.withAlpha(palette[KqDerive.index("chat-ground")], background.dim(side)));
+            veilPaint = veil;
+        }
         this.background = background;
         this.palette = palette.clone();
         this.side = side;
@@ -104,13 +138,16 @@ final class KqWallpaper extends Drawable
         }
         if (KqBackground.PHOTO.equals(background.kind))
         {
-            // Part 1 has no photo on this device: a photo draws as none, and its entry stays.
+            // A photo stands on chat-ground: under its picture, or alone while the picture is not here.
             return palette[KqDerive.index("chat-ground")];
         }
         return KqBackground.groundOf(palette, background.brightness);
     }
 
-    /** Whether a wallpaper draws a plain ground: none, a solid colour, or a photo whose file is not on this phone. */
+    /**
+     * Whether a wallpaper is laid as a plain ground by {@link #lay}: none, a solid colour, or a photo without its
+     * picture (a photo is laid with its picture by {@link #layPhoto}).
+     */
     static boolean plain(@NonNull final KqBackground.Background background)
     {
         return KqBackground.NONE.equals(background.kind) || KqBackground.PHOTO.equals(background.kind)
@@ -129,6 +166,13 @@ final class KqWallpaper extends Drawable
     {
         return background.equals(other) && density == otherDensity && side.equals(otherSide)
                && Arrays.equals(palette, otherPalette);
+    }
+
+    /** The picture this drawable holds for a photo, when it is that photo's; null otherwise. */
+    @Nullable
+    Bitmap pictureOf(@Nullable final String photo)
+    {
+        return picture != null && photo != null && photo.equals(background.photo) ? picture : null;
     }
 
     // ---- the tile mask ----
@@ -239,6 +283,15 @@ final class KqWallpaper extends Drawable
         {
             return;
         }
+        if (picture != null)
+        {
+            // Aspect-filled and centred: the picture covers the view, cut on the longer way, never stretched.
+            final float scale = Math.max(width / picture.getWidth(), height / picture.getHeight());
+            pictureFill.setScale(scale, scale);
+            pictureFill.postTranslate(bounds.left + (width - picture.getWidth() * scale) / 2,
+                                      bounds.top + (height - picture.getHeight() * scale) / 2);
+            return;
+        }
         if (KqBackground.GRADIENT.equals(background.kind))
         {
             final int[] stops = KqBackground.gradientStops(palette, background.brightness);
@@ -334,6 +387,15 @@ final class KqWallpaper extends Drawable
     {
         final Rect bounds = getBounds();
         canvas.drawRect(bounds, groundPaint);
+        if (picture != null && picturePaint != null && veilPaint != null)
+        {
+            canvas.save();
+            canvas.clipRect(bounds);
+            canvas.drawBitmap(picture, pictureFill, picturePaint);
+            canvas.restore();
+            canvas.drawRect(bounds, veilPaint);
+            return;
+        }
         if (gradientPaint != null)
         {
             canvas.drawRect(bounds, gradientPaint);
@@ -402,13 +464,99 @@ final class KqWallpaper extends Drawable
      * own wallpaper, else the wallpaper of every chat of the open profile ({@code chatKey} the person's public key or
      * the group's chat id; null for a conversation that has none of its own, Saved messages). A plain ground (none, a
      * solid, a photo not on this phone) is a colour, as before. Called as the log is made and when it comes back:
-     * nothing is made again while the wallpaper, the palette and the side are those it draws.
+     * nothing is made again while the wallpaper, the palette and the side are those it draws. A photo's file is
+     * decoded off the main thread, the plain ground standing meanwhile; the log keeps that one bitmap while it lives.
      */
     static void under(@NonNull final View log, @Nullable final String chatKey)
     {
         final Context context = log.getContext();
-        lay(log, ProfileAppearance.chatBackground(chatKey).background, paletteOf(context), sideOf(context),
-            context.getResources().getDisplayMetrics().density);
+        final KqBackground.Background background = ProfileAppearance.chatBackground(chatKey).background;
+        final DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        place(log, background, paletteOf(context), sideOf(context), metrics.density,
+              Math.max(metrics.widthPixels, metrics.heightPixels));
+    }
+
+    /**
+     * A wallpaper laid under a log on a palette and a side at a density: as {@link #lay}, a photo with its picture,
+     * the stored file decoded off the main thread for a screen whose longer side is {@code longest} pixels while the
+     * plain ground stands (nothing when its file is not here).
+     */
+    static void place(@NonNull final View log, @NonNull final KqBackground.Background background,
+                      @NonNull final int[] palette, @NonNull final String side, final float density, final int longest)
+    {
+        if (!KqBackground.PHOTO.equals(background.kind))
+        {
+            lay(log, background, palette, side, density);
+            return;
+        }
+        // The log made and coming back asks twice: one decoding of the file is enough.
+        final boolean decoding = background.equals(WAITING.get(log));
+        if (layPhoto(log, background, palette, side, density, null) || decoding)
+        {
+            return;
+        }
+        final File file = ProfileAppearance.photoFile(background.photo);
+        if (file == null)
+        {
+            return;
+        }
+        PHOTOS.execute(() -> {
+            final Bitmap picture = KqPhotoPictures.decodeStored(file, longest);
+            if (picture == null)
+            {
+                // The step only: never the file's name or its id.
+                Log.i("trifa.KqWallpaper", "photo: stored file did not decode");
+                return;
+            }
+            log.post(() -> {
+                if (background.equals(WAITING.get(log)))
+                {
+                    layPhoto(log, background, palette, side, density, picture);
+                }
+            });
+        });
+    }
+
+    /** The worker that decodes the stored photos of conversations, one at a time. */
+    private static final ExecutorService PHOTOS =
+            Executors.newSingleThreadExecutor(run -> {
+                final Thread thread = new Thread(run, "kq-wallpaper-photo");
+                thread.setDaemon(true);
+                return thread;
+            });
+    /** The photo each log waits for while its file decodes (main thread); another wallpaper laid takes its place. */
+    private static final WeakHashMap<View, KqBackground.Background> WAITING = new WeakHashMap<>();
+
+    /**
+     * A photo laid under a log with its picture: the picture given, else the one the log holds for this photo already.
+     * Without either, its plain ground stands, the log waits for the picture, and false is returned.
+     */
+    static boolean layPhoto(@NonNull final View log, @NonNull final KqBackground.Background background,
+                            @NonNull final int[] palette, @NonNull final String side, final float density,
+                            @Nullable final Bitmap given)
+    {
+        final Drawable now = log.getBackground();
+        if (now instanceof KqWallpaper && ((KqWallpaper) now).picture != null
+            && ((KqWallpaper) now).draws(background, palette, side, density))
+        {
+            WAITING.remove(log);
+            return true;
+        }
+        final Bitmap held = now instanceof KqWallpaper ? ((KqWallpaper) now).pictureOf(background.photo) : null;
+        final Bitmap picture = given != null ? given : held;
+        if (picture == null)
+        {
+            WAITING.put(log, background);
+            final int colour = palette[KqDerive.index("chat-ground")];
+            if (!(now instanceof ColorDrawable) || ((ColorDrawable) now).getColor() != colour)
+            {
+                log.setBackgroundColor(colour);
+            }
+            return false;
+        }
+        WAITING.remove(log);
+        log.setBackground(new KqWallpaper(background, palette, side, density, picture));
+        return true;
     }
 
     /**
@@ -418,6 +566,7 @@ final class KqWallpaper extends Drawable
     static void lay(@NonNull final View log, @NonNull final KqBackground.Background background,
                     @NonNull final int[] palette, @NonNull final String side, final float density)
     {
+        WAITING.remove(log);
         final Drawable now = log.getBackground();
         if (plain(background))
         {

@@ -6,6 +6,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
@@ -29,8 +31,11 @@ import androidx.annotation.Nullable;
  * bubble (the plate of a quote, the frame of the meta) is measured again in the width it takes. What stands above a
  * picture keeps the padding, and so does the caption under it ({@link AirEntryMetaLayout}).
  *
- * <p>The corners of a picture: the four may differ, which a round outline cannot clip, so they are drawn over in the
- * colour of the conversation's ground, which nothing lies under and which no mark of a message changes.
+ * <p>The corners of a picture: the four may differ, which a round outline cannot clip, so they are cut out of what the
+ * bubble draws (task 16, stage 3: the log may stand on a wallpaper, a pattern, a gradient or a photo, which shows in
+ * the cut, never the conversation's ground painted over it). A bubble with a picture or a map on its edge draws in a
+ * hardware layer of its own, so the cut is made once per content and scrolling moves the layer; on a canvas without
+ * one (a software one) the bubble cuts in a saved layer of its own.
  *
  * <p>A large emoji has no bubble: while it is marked, the selected fill of its side lies under the emoji alone. Over a
  * bubble that is all picture lies the scrim while it is chosen or lit, and nothing while its menu is open: the scrim
@@ -113,7 +118,9 @@ public class AirBubbleLayout extends LinearLayout
     {
         setOrientation(VERTICAL);
         setWillNotDraw(false);
-        cornerPaint.setColor(Color.TRANSPARENT);
+        // The tips of the corners are cleared, never painted: whatever lies under the bubble shows there (the paint's
+        // own colour does not count under CLEAR, only its coverage).
+        cornerPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
         ground.setCallback(this);
     }
 
@@ -121,7 +128,7 @@ public class AirBubbleLayout extends LinearLayout
 
     /**
      * The colours of {@code fill}, and the shape a message of {@code kind} stands in. The tips of the corners over a
-     * picture take the ground of a conversation, chat-ground, which the log stands on (task 16, part 3).
+     * picture are cut out (task 16, stage 3), so the ground of the conversation is no longer painted there.
      */
     void setLook(final Kind kind, final AirBubbleFill fill)
     {
@@ -131,16 +138,14 @@ public class AirBubbleLayout extends LinearLayout
                 AirUi.color(context, R.color.kq_chat_ground), AirUi.color(context, R.color.kq_scrim));
     }
 
-    /** The same with the colours themselves: the fill, the selected one, the conversation's ground and the scrim. */
+    /**
+     * The same with the colours themselves: the fill, the selected one, the conversation's ground (no longer drawn: the
+     * tips of a picture's corners are cut out) and the scrim.
+     */
     void setLook(final Kind kind, final int fillColor, final int selectedColor, final int groundColor, final int scrim)
     {
         ground.setFills(kind == Kind.EMOJI ? Color.TRANSPARENT : fillColor, selectedColor);
         this.scrim = scrim;
-        if (cornerPaint.getColor() != groundColor)
-        {
-            cornerPaint.setColor(groundColor);
-            invalidate();
-        }
         if (this.kind != kind)
         {
             this.kind = kind;
@@ -367,6 +372,18 @@ public class AirBubbleLayout extends LinearLayout
             }
         }
         allPicture = frame != null && edge == frame && shown == 1 && frame.isMetaOver();
+        // A picture's corners are cut once per content in a layer of the bubble's own; any other bubble has none.
+        final int layer = cutsCorners() ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE;
+        if (getLayerType() != layer)
+        {
+            setLayerType(layer, null);
+        }
+    }
+
+    /** Whether the corners of a picture or a map on the bubble's edge are cut out of what it draws. */
+    private boolean cutsCorners()
+    {
+        return edge != null && kind == Kind.BUBBLE;
     }
 
     /** The space over {@code child}, which stands under {@code above} (null for the first one). */
@@ -521,11 +538,21 @@ public class AirBubbleLayout extends LinearLayout
     @Override
     protected void dispatchDraw(final Canvas canvas)
     {
-        super.dispatchDraw(canvas);
-        if (edge != null && kind == Kind.BUBBLE)
+        if (!cutsCorners())
         {
-            shapeCorners();
-            canvas.drawPath(corners, cornerPaint);
+            super.dispatchDraw(canvas);
+            return;
+        }
+        shapeCorners();
+        // In the bubble's hardware layer the cut clears the layer only; on any other canvas (a software one, a layer
+        // not made) it is made in a saved layer of the bubble's bounds, so nothing under the bubble is cleared.
+        final boolean own = canvas.isHardwareAccelerated() && getLayerType() == LAYER_TYPE_HARDWARE;
+        final int saved = own ? -1 : canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
+        super.dispatchDraw(canvas);
+        canvas.drawPath(corners, cornerPaint);
+        if (saved >= 0)
+        {
+            canvas.restoreToCount(saved);
         }
     }
 

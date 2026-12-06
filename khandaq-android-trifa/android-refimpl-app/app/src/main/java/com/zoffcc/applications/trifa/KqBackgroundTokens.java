@@ -82,6 +82,26 @@ final class KqBackgroundTokens
     static final double RADIAL_RADIUS = 0.9;
     static final double WAVE_STEP = 4.0;
     static final double BLOB_MEAN = 0.3333;
+    /**
+     * Your photo (part 3, design/DESIGN.md "Your photo"): the longest side a picture is kept at; the JPEG ladder
+     * (quality from PHOTO_QUALITY down by PHOTO_QUALITY_STEP to PHOTO_LEAST_QUALITY, then each side times
+     * PHOTO_SHRINK while the longer stays at least PHOTO_LEAST_SIDE) until a file is at most PHOTO_MOST_BYTES; the
+     * darkest and lightest shares of the samples, taken from the picture scaled by area to fit PHOTO_SAMPLE_SIDE; the
+     * blur's standard deviation in thousandths of the longer side per step; the markers a written file may carry.
+     */
+    static final int PHOTO_LONGEST_SIDE = 2560;
+    static final int PHOTO_QUALITY = 85;
+    static final int PHOTO_LEAST_QUALITY = 60;
+    static final int PHOTO_QUALITY_STEP = 5;
+    static final int PHOTO_MOST_BYTES = 1572864;
+    static final double PHOTO_SHRINK = 0.9;
+    static final int PHOTO_LEAST_SIDE = 640;
+    /** The most pixels a picture may have where the decoder reads its format only whole (not Android's). */
+    static final long PHOTO_MOST_SOURCE_PIXELS = 67108864L;
+    static final double[] PHOTO_SAMPLES = {0.05, 0.95};
+    static final int PHOTO_SAMPLE_SIDE = 64;
+    static final double PHOTO_BLUR_PER_MILLE = 1.0;
+    static final String[] PHOTO_MARKERS = {"SOI", "APP0", "DQT", "SOF0", "SOF1", "SOF2", "DHT", "DRI", "SOS", "EOI"};
     /** The size of the tile of each pattern of kind tile (ORDER): width, height in tile units; empty otherwise. */
     static final double[][] TILE = {
             {1.0, 1.0},

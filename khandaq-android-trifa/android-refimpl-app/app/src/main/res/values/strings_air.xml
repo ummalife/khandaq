@@ -278,6 +278,13 @@
     <string name="air_wallpaper_chat">Wallpaper</string>
     <string name="air_wallpaper_reset_chat">Reset for this chat</string>
     <string name="air_wallpaper_same_as_all">Same as all chats</string>
+    <!-- Task 16, stage 3, part 3: Your photo (design/DESIGN.md "Your photo"). -->
+    <string name="air_wallpaper_photo">Your photo</string>
+    <string name="air_wallpaper_choose_another">Choose another photo</string>
+    <string name="air_wallpaper_photo_failed">This picture could not be opened</string>
+    <string name="air_wallpaper_dim">Dim</string>
+    <string name="air_wallpaper_blur">Blur</string>
+    <string name="air_wallpaper_blur_again">To change the blur, choose the photo again</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Chat list</string>
     <string name="air_chat_list_regular">Regular</string>

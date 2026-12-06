@@ -159,11 +159,12 @@ public class ChatWallpaperTest
         assertEquals("Radial", AirWallpapers.value(en, KqBackground.Background.gradient(KqBackground.RADIAL, 0)));
         assertEquals("a solid a newer version wrote", "Solid colour",
                      AirWallpapers.value(en, KqBackground.Background.solid("#2a6fdb", 0)));
-        assertEquals("a photo without its file is none here", "None",
+        // Part 3: a photo says Your photo; one without its file comes here as none (ProfileAppearance), so None.
+        assertEquals("Your photo",
                      AirWallpapers.value(en, KqBackground.Background.photo("0123456789abcdef", 0, 0.35, 0)));
         assertEquals("Соты", AirWallpapers.value(words("values-ru", new Locale("ru")),
                                                  KqBackground.Background.pattern("honeycomb", 0.5, 1, 0)));
-        // A solid or a photo marks no tile.
+        // A solid or a photo marks no tile of the twelve (each has its own on the screens that offer it).
         assertEquals(-1, AirWallpapers.tileOf(KqBackground.Background.solid("#2a6fdb", 0)));
         assertEquals(-1, AirWallpapers.tileOf(KqBackground.Background.photo("0123456789abcdef", 0, 0.35, 0)));
     }
@@ -180,7 +181,7 @@ public class ChatWallpaperTest
         assertEquals(KqBackground.Background.none(), screen.written());
         assertEquals(AirWallpapers.TILE_NONE, screen.chosenTile());
         assertFalse(screen.changed());
-        assertEquals(12, screen.tileCount());
+        assertEquals("the twelve and Your photo last", 13, screen.tileCount());
 
         screen.pickTile(AirWallpapers.TILE_FIRST_PATTERN + KqBackground.indexOf("honeycomb"));
         assertEquals("the preview draws it at the defaults",
@@ -462,7 +463,7 @@ public class ChatWallpaperTest
         assertTrue("the sliders show what the preview draws", screen.contains(
                 "final KqBackground.Background shown = model.written();"));
         assertTrue("and follow what the fit moved after a choice", screen.contains(
-                "final int shown = progressOf(slider.getKey(), model.written());"));
+                "final int shown = progressOf(slider.getKey(), model.written(), model.sideInForce());"));
         assertTrue(screen.contains("            if (slider.getValue().getProgress() != shown)\n            {\n"
                                    + "                slider.getValue().setProgress(shown);"));
         assertEquals("+4 % is the 12th step of Brightness", 12, AirWallpaperActivity.progressOf(
@@ -563,8 +564,9 @@ public class ChatWallpaperTest
 
         // The conversations ask with their chat's key: a person's public key, a group's chat id; Saved messages none.
         final String wallpaper = BubbleTokens.read(JAVA + "KqWallpaper.java");
-        assertTrue(wallpaper.contains("lay(log, ProfileAppearance.chatBackground(chatKey).background, "
-                                      + "paletteOf(context), sideOf(context),"));
+        assertTrue(wallpaper.contains("final KqBackground.Background background = "
+                                      + "ProfileAppearance.chatBackground(chatKey).background;"));
+        assertTrue(wallpaper.contains("lay(log, background, palette, side, density);"));
         assertTrue(BubbleTokens.read(JAVA + "MessageListFragment.java").contains(
                 "return AirWallpapers.personChat(host instanceof MessageListActivity"));
         assertTrue(BubbleTokens.read(JAVA + "GroupMessageListFragment.java").contains(
@@ -587,7 +589,7 @@ public class ChatWallpaperTest
         final AirWallpapers screen = AirWallpapers.openChat(KEY, false);
         assertEquals(KEY, screen.chatKey);
         assertTrue("the chat has its own entry", screen.canReset());
-        assertEquals("a chat's screen has Solid colour after the patterns", 13, screen.tileCount());
+        assertEquals("a chat's screen has Solid colour after the patterns, then Your photo", 14, screen.tileCount());
         assertEquals(AirWallpapers.TILE_SOLID, AirWallpapers.TILE_FIRST_PATTERN + 9);
         assertEquals("Solid colour", AirWallpapers.tileName(english(), AirWallpapers.TILE_SOLID));
         screen.pickTile(AirWallpapers.TILE_FIRST_PATTERN + KqBackground.indexOf("zellij"));
@@ -609,7 +611,7 @@ public class ChatWallpaperTest
         final String before = chats.toString();
         final AirWallpapers every = AirWallpapers.open(false);
         assertFalse(every.canReset());
-        assertEquals(12, every.tileCount());
+        assertEquals(13, every.tileCount());
         every.pickTile(AirWallpapers.TILE_RADIAL);
         assertTrue(every.apply());
         assertEquals(before, chats(row).toString());

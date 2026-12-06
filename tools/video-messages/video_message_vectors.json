@@ -1,0 +1,440 @@
+{
+ "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n",
+ "limits": {
+  "min-ms": 1000,
+  "max-ms": 60000,
+  "side-px": 480,
+  "fps": 30,
+  "video-kbps": 1000,
+  "video-max-kbps": 1200,
+  "audio-kbps": 64,
+  "cap-bytes": 10485760,
+  "retry-video-kbps": 600,
+  "tag-side-min": 1,
+  "tag-side-max": 2160,
+  "magic": "4B5156",
+  "version": 1,
+  "voice-suffix": ".file.m4a",
+  "video-extensions": [
+   "mp4",
+   "mov",
+   "m4v",
+   "webm",
+   "mkv",
+   "3gp",
+   "avi"
+  ],
+  "photo-extensions": [
+   "jpg",
+   "jpeg",
+   "png",
+   "gif",
+   "heic",
+   "heif",
+   "webp"
+  ]
+ },
+ "tags_written": [
+  {
+   "duration_ms": 12500,
+   "side": 480,
+   "random": "0102030405060708090A0B0C0D0E0F1011121314",
+   "tag": "4B515601000030D401E000000102030405060708090A0B0C0D0E0F1011121314"
+  },
+  {
+   "duration_ms": 1000,
+   "side": 480,
+   "random": "9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F",
+   "tag": "4B515601000003E801E000009F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F"
+  },
+  {
+   "duration_ms": 60000,
+   "side": 480,
+   "random": "0102030405060708090A0B0C0D0E0F1011121314",
+   "tag": "4B5156010000EA6001E000000102030405060708090A0B0C0D0E0F1011121314"
+  },
+  {
+   "duration_ms": 7300,
+   "side": 2160,
+   "random": "9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F",
+   "tag": "4B51560100001C84087000009F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F"
+  }
+ ],
+ "tags_read": [
+  {
+   "case": "a circle of 12.5 s at 480",
+   "id": "4B515601000030D401E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": true,
+   "duration_ms": 12500,
+   "side": 480
+  },
+  {
+   "case": "the shortest, a second",
+   "id": "4B515601000003E801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": true,
+   "duration_ms": 1000,
+   "side": 480
+  },
+  {
+   "case": "the longest, a minute",
+   "id": "4B5156010000EA6001E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": true,
+   "duration_ms": 60000,
+   "side": 480
+  },
+  {
+   "case": "a side of 1",
+   "id": "4B51560100001388000100000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": true,
+   "duration_ms": 5000,
+   "side": 1
+  },
+  {
+   "case": "a side of 2160",
+   "id": "4B51560100001388087000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": true,
+   "duration_ms": 5000,
+   "side": 2160
+  },
+  {
+   "case": "flags and the byte after them set: passed over",
+   "id": "4B5156010000138801E0FFFF0102030405060708090A0B0C0D0E0F1011121314",
+   "circle": true,
+   "duration_ms": 5000,
+   "side": 480
+  },
+  {
+   "case": "under a second: an ordinary id",
+   "id": "4B515601000003E701E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "over a minute: an ordinary id",
+   "id": "4B5156010000EA6101E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "a length of 0",
+   "id": "4B5156010000000001E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "a side of 0",
+   "id": "4B51560100001388000000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "a side over 2160",
+   "id": "4B51560100001388087100000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "version 2: an ordinary id here",
+   "id": "4B5156020000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "another magic",
+   "id": "4B5157010000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "circle": false
+  },
+  {
+   "case": "an album tag",
+   "id": "4B51410100112233445566770203010000000000000000000000000000000000",
+   "circle": false
+  },
+  {
+   "case": "random",
+   "id": "5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C",
+   "circle": false
+  },
+  {
+   "case": "all zero",
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "circle": false
+  },
+  {
+   "case": "31 bytes",
+   "id": "4B5156010000138801E000000102030405060708090A0B0C0D0E0F10111213",
+   "circle": false
+  }
+ ],
+ "kinds": [
+  {
+   "case": "a circle",
+   "name": "circle_1a2b3c4d.mp4",
+   "size": 1600000,
+   "id": "4B515601000030D401E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "circle",
+   "duration_ms": 12500
+  },
+  {
+   "case": "a circle under another name that ends in .MP4",
+   "name": "Video.MP4",
+   "size": 1600000,
+   "id": "4B51560100001F4001E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "circle",
+   "duration_ms": 8000
+  },
+  {
+   "case": "a circle of exactly the cap",
+   "name": "circle_00000000.mp4",
+   "size": 10485760,
+   "id": "4B5156010000EA6001E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "circle",
+   "duration_ms": 60000
+  },
+  {
+   "case": "one byte over the cap: an ordinary video",
+   "name": "circle_00000000.mp4",
+   "size": 10485761,
+   "id": "4B5156010000EA6001E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "video",
+   "duration_ms": null
+  },
+  {
+   "case": "empty: an ordinary video",
+   "name": "circle_00000000.mp4",
+   "size": 0,
+   "id": "4B5156010000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "video",
+   "duration_ms": null
+  },
+  {
+   "case": "a circle's id on a .mov: an ordinary video",
+   "name": "clip.mov",
+   "size": 1600000,
+   "id": "4B5156010000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "video",
+   "duration_ms": null
+  },
+  {
+   "case": "a circle's id on a voice note: the voice note",
+   "name": "voice_0a0b0c0d.file.m4a",
+   "size": 300000,
+   "id": "4B5156010000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "voice",
+   "duration_ms": null
+  },
+  {
+   "case": "a circle's id on a picture: the picture",
+   "name": "photo.jpg",
+   "size": 300000,
+   "id": "4B5156010000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "photo",
+   "duration_ms": null
+  },
+  {
+   "case": "an mp4 with an ordinary id: a video",
+   "name": "circle_1a2b3c4d.mp4",
+   "size": 1600000,
+   "id": "5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C5D0F7A1C",
+   "kind": "video",
+   "duration_ms": null
+  },
+  {
+   "case": "an album item: a video, the album's rules",
+   "name": "IMG_0001.mp4",
+   "size": 1600000,
+   "id": "4B51410100112233445566770203010000000000000000000000000000000000",
+   "kind": "video",
+   "duration_ms": null
+  },
+  {
+   "case": "a voice note",
+   "name": "voice_0a0b0c0d.file.m4a",
+   "size": 300000,
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "voice",
+   "duration_ms": null
+  },
+  {
+   "case": "a photo",
+   "name": "IMG_0002.HEIC",
+   "size": 900000,
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "photo",
+   "duration_ms": null
+  },
+  {
+   "case": "a document",
+   "name": "report.pdf",
+   "size": 900000,
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "file",
+   "duration_ms": null
+  },
+  {
+   "case": "an audio file that is not a voice note",
+   "name": "song.m4a",
+   "size": 900000,
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "file",
+   "duration_ms": null
+  },
+  {
+   "case": "no extension",
+   "name": "README",
+   "size": 900,
+   "id": "0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "file",
+   "duration_ms": null
+  },
+  {
+   "case": "a dot first",
+   "name": ".mp4",
+   "size": 900,
+   "id": "4B5156010000138801E000000102030405060708090A0B0C0D0E0F1011121314",
+   "kind": "file",
+   "duration_ms": null
+  }
+ ],
+ "names": [
+  {
+   "random": "1A2B3C4D",
+   "name": "circle_1a2b3c4d.mp4"
+  },
+  {
+   "random": "00000000",
+   "name": "circle_00000000.mp4"
+  },
+  {
+   "random": "FFFFFFFF",
+   "name": "circle_ffffffff.mp4"
+  }
+ ],
+ "recordings": [
+  {
+   "elapsed_ms": 0,
+   "locked": false,
+   "after": "drop",
+   "stops": false
+  },
+  {
+   "elapsed_ms": 999,
+   "locked": false,
+   "after": "drop",
+   "stops": false
+  },
+  {
+   "elapsed_ms": 999,
+   "locked": true,
+   "after": "drop",
+   "stops": false
+  },
+  {
+   "elapsed_ms": 1000,
+   "locked": false,
+   "after": "send",
+   "stops": false
+  },
+  {
+   "elapsed_ms": 1000,
+   "locked": true,
+   "after": "preview",
+   "stops": false
+  },
+  {
+   "elapsed_ms": 59999,
+   "locked": false,
+   "after": "send",
+   "stops": false
+  },
+  {
+   "elapsed_ms": 60000,
+   "locked": false,
+   "after": "send",
+   "stops": true
+  },
+  {
+   "elapsed_ms": 60000,
+   "locked": true,
+   "after": "preview",
+   "stops": true
+  },
+  {
+   "elapsed_ms": 61000,
+   "locked": true,
+   "after": "preview",
+   "stops": true
+  }
+ ],
+ "budgets": [
+  {
+   "duration_ms": 1000,
+   "video_kbps": null,
+   "audio_kbps": null,
+   "bytes": 133000
+  },
+  {
+   "duration_ms": 12500,
+   "video_kbps": null,
+   "audio_kbps": null,
+   "bytes": 1662500
+  },
+  {
+   "duration_ms": 60000,
+   "video_kbps": null,
+   "audio_kbps": null,
+   "bytes": 7980000
+  },
+  {
+   "duration_ms": 60000,
+   "video_kbps": 1200,
+   "audio_kbps": 64,
+   "bytes": 9480000
+  },
+  {
+   "duration_ms": 60000,
+   "video_kbps": 600,
+   "audio_kbps": 64,
+   "bytes": 4980000
+  },
+  {
+   "duration_ms": 1,
+   "video_kbps": null,
+   "audio_kbps": null,
+   "bytes": 133
+  },
+  {
+   "duration_ms": 1,
+   "video_kbps": 1001,
+   "audio_kbps": 64,
+   "bytes": 134
+  }
+ ],
+ "lengths": [
+  {
+   "duration_ms": 1,
+   "text": "0:01"
+  },
+  {
+   "duration_ms": 999,
+   "text": "0:01"
+  },
+  {
+   "duration_ms": 1000,
+   "text": "0:01"
+  },
+  {
+   "duration_ms": 1999,
+   "text": "0:01"
+  },
+  {
+   "duration_ms": 12500,
+   "text": "0:12"
+  },
+  {
+   "duration_ms": 59999,
+   "text": "0:59"
+  },
+  {
+   "duration_ms": 60000,
+   "text": "1:00"
+  },
+  {
+   "duration_ms": 61000,
+   "text": "1:01"
+  }
+ ]
+}

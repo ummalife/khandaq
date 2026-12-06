@@ -15,6 +15,8 @@ python3 "$ROOT/scripts/version-site-assets.py" --check
 python3 -I "$ROOT/tools/appearance/build_theme_vectors.py" --check
 # Export and import of the appearance (stage 5): the file, the link of kind "a", every refusal.
 python3 -I "$ROOT/tools/appearance/build_exchange_vectors.py" --check
+# Video messages (task 26): the circle tag, the kinds, the limits.
+python3 -I "$ROOT/tools/video-messages/build_video_message_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

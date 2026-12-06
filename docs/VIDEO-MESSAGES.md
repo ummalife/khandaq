@@ -1,0 +1,236 @@
+# Video messages (circles)
+
+Version 1, 6 December 2026 (task 26). The owner, 06.12.2026: «Сделай возможность записывать кружки как в телеграм в
+мессенджере» ("Make it possible to record circles in the messenger, as in Telegram").
+
+A video message, a "circle", is a short square video recorded in the conversation and shown round. This is the contract
+the three clients follow for it: recording, the file, how it travels, how it plays, and the words. What the clients share
+and can test is in `tools/video-messages/video_messages.py`, with its vectors in `video_message_vectors.json`
+(`build_video_message_vectors.py`, checked by `design/check.sh`). Every client's tests read that file.
+
+## 0. Decisions taken for v1
+
+- **A circle is an MP4 file sent as any file is**, to a person or into a group, under the transfers, limits and rules
+  of `docs/LARGE-FILES.md`. No packet is added and none changes.
+- **What makes it a circle is the file id** (section 3), as the album tag is (`DESIGN-media-albums.md` 2.2 and 2.4): the
+  32 bytes the sender chooses travel in every transport and in history sync, survive every resend, and every client
+  keeps them, compares them and sends them back without parsing them. A client without circles shows the file as the
+  video it is (an `.mp4` is a video to every client and to the push previews) and plays it as one. A name suffix was
+  ruled out for the reasons of the albums contract: old clients show the whole name, and iOS drops a group file whose
+  name and size a recent one had.
+- **The length travels in the id**, so a circle not yet downloaded shows how long it is. A poster frame cannot travel
+  (no field carries it): every client takes the first picture of the file once it is here, as it does for a video.
+- **H.264 and AAC-LC in MP4**: the one pair every platform can encode with its own system codecs (iOS AVFoundation,
+  Android MediaCodec) and every client can decode (the phones' players; the desktop's FFmpeg has the H.264 and AAC
+  decoders and the MOV/MP4 demuxer). Opus in MP4 is out: the desktop's FFmpeg has no Opus decoder.
+- **The desktop plays circles but does not record them in v1.** Recording needs an H.264 encoder and an MP4 writer,
+  which the desktop's FFmpeg is built without (section 7). Building them in changes the FFmpeg the desktop ships on
+  macOS, Windows and Linux. **That waits for the owner's yes.**
+
+## 1. Recording on the phones
+
+**The button.** The microphone at the end of the field (where a voice note is recorded today) becomes a two-way
+button, as in Telegram:
+- a short tap (released within 250 ms, without moving) switches it between the microphone and the camera (the
+  `video` glyph), with a light haptic tick; the choice stays on this device until it is switched again;
+- the button records what it shows, with the gesture the voice note has on that phone: hold to record, slide up to lock,
+  slide towards the start edge to cancel (towards the left in a left-to-right interface, the right in Arabic);
+- a client whose tap on the microphone did something else before (a hint to hold) shows that hint on the first
+  switch instead, once.
+
+**While a circle records** (held or locked):
+- the live picture fills a circle in the middle of the screen, as large as fits (at most 320 pt or dp across), over a
+  dimmed conversation;
+- a progress ring around it fills in a minute, in `accent`, 3 wide; the time in tabular figures and a red dot in the
+  field's row (the dot does not blink);
+- "Slide to cancel" while held; once locked, Stop, the camera switch and Cancel (the trash glyph);
+- the front camera first; **Switch camera** turns to the back camera and back, before the hold and on a locked
+  recording, which goes on (a short freeze of the picture is allowed);
+- the front camera's picture is shown mirrored, as a mirror is; **the file is not mirrored**, so writing behind the
+  person reads right to whoever plays it.
+
+**The limits** (vectors `recordings`, `limits`):
+- a recording that ends under a second (`min-ms`) is dropped, sending nothing;
+- at a minute (`max-ms`) the recording stops: a held one is sent at once, a locked one goes to its preview;
+- the finger lifted on a held recording sends it; Stop on a locked one opens the preview.
+
+**The preview** (a locked recording only): the circle plays with sound, looping, in the middle of the screen; Send and
+Delete (Delete asks nothing: recording again is as easy). Nothing goes until Send.
+
+**Access.** The camera and the microphone are both needed. The first hold asks for what is missing (the camera first,
+then the microphone); the answer comes after the finger has left, so a recording starts only while its hold is on and
+the next hold records, as for the voice note (DESIGN.md "Files, voice and calls on the phone"). Denied, a hold says
+**Khandaq needs the camera and the microphone to record a video message.** with Open Settings, and records nothing. A
+camera that another app holds, or one that fails, says **The video message could not be recorded.**
+
+**To a person who is offline** a circle is recorded and queued as any file is (it waits in the tray and goes when they
+are back); in a group it goes as any group file.
+
+**With a screen reader** the gestures have plain ways: the button's label says what it records ("Record a video
+message" or "Record a voice message"), a custom action switches it ("Switch to voice messages", "Switch to video
+messages"), and a double tap starts a locked recording at once, with Stop, Switch camera and Cancel as buttons.
+
+## 2. The file
+
+- **Video:** H.264 (Baseline or Main profile, level 3.1 at most), square, `side-px` 480 by 480, `fps` 30 frames a
+  second, the centre square of the camera's picture, upright (the turn applied to the pixels, not left in a rotation
+  flag), at a target of `video-kbps` 1000 kbit/s and a peak of `video-max-kbps` 1200.
+- **Audio:** AAC-LC, one channel, 48 kHz (44.1 where the phone records only that), `audio-kbps` 64 kbit/s.
+- **Container:** MP4. The metadata of the camera is not written: no place, no date beyond the container's own, no
+  device name.
+- **Size:** about 8 MB a minute (`budget_bytes`: 7,980,000 bytes at the target, 9,480,000 at the peak), under the cap
+  `cap-bytes`, 10 MiB. An encode that comes out over the cap is made once more at `retry-video-kbps` (600); still over,
+  it is not sent and says **The video message could not be recorded.** A file over the cap that comes from someone is
+  shown as an ordinary video.
+- **The name:** `circle_` and 8 lower-case hex digits of 4 random bytes, `.mp4` (`file_name`): what a client without
+  circles shows on the video.
+- Encoding uses the system's codecs only: iOS AVFoundation (`AVCaptureSession`, `AVAssetWriter`), Android Camera2 or
+  the CameraX already in the app for the picture, `MediaCodec` for H.264 and AAC and `MediaMuxer` for the MP4, the
+  square cut by OpenGL ES on the encoder's input surface. CameraX's `camera-video` would be a new dependency and is not
+  used.
+
+## 3. The tag: the file id of a circle
+
+32 bytes (`write_tag`, `read_tag`; vectors `tags_written`, `tags_read`):
+
+| offset | size | field |
+|---|---|---|
+| 0 | 3 | magic `4B 51 56` ("KQV") |
+| 3 | 1 | version `01` |
+| 4 | 4 | length in milliseconds, big-endian, 1000 to 60000 |
+| 8 | 2 | side in pixels, big-endian, 1 to 2160 |
+| 10 | 1 | flags: 0 when sent, ignored when read |
+| 11 | 1 | 0 when sent, ignored when read |
+| 12 | 20 | random, made anew for each circle |
+
+**Reading.** An id is a circle's when bytes 0 to 3 are `4B 51 56 01`, the length is 1000 to 60000 and the side 1 to 2160;
+anything else is an ordinary id. A tag of another version is an ordinary id here: a later version comes with its own
+rules. The album tag (`4B 51 41`) is never a circle's, and a circle is never an item of an album.
+
+**What a client shows** (`kind_of`, vectors `kinds`): a circle when the id reads as one, the name is a video's by the
+rule every client already has (`kind_of_name`: the extension `mp4`, any case) and the size is 1 byte to the cap; else
+what the name says (a voice note, a video, a photo, a file), exactly as today. A random id reads as a circle's once in
+2^32 at most, and only on an `.mp4`: then a video is shown round.
+
+**Where the tag goes:** where the album tag goes (`DESIGN-media-albums.md` 2.2): the Tox file id of `tox_file_send` to a
+person, the 32 bytes at `[8..39]` of the group file packets, copied into history sync. The sender passes it as the
+album sender does; Send again and every resend pass the same id. Forwarding a circle (the phones) sends a new circle:
+a new tag with the same length and side.
+
+## 4. How it travels
+
+- **To a person:** a Tox file transfer as any file (`docs/LARGE-FILES.md`).
+- **In a group:** a v1 group file. A circle is at most 10 MiB, under the 200 MiB of v1, so `LargeFileRules.GROUP_V2_SEND`
+  (off) never comes into it, and every member gets it.
+- **Automatic download:** the rule of `docs/LARGE-FILES.md` section 2 for any file: it comes by itself under Always and
+  under Wi-Fi only on Wi-Fi, up to the phone limit; under Never it waits for a tap. It is not a voice note there.
+  Khandaq Community: only on a tap, as every file of another member.
+- **History for new members** (`docs/DESIGN-history-new-members.md`): as any file that is not a voice note.
+- **Push previews** (`docs/PUSH_PREVIEWS.md`): the kind `video`, as any `.mp4`; the push contract does not change, so
+  the notification says what it says for a video.
+- **Replies, reactions, delete, read receipts, the push event key:** by the file id, as for any file.
+
+## 5. Playback
+
+**In the conversation** a circle is a round tile with no bubble around it:
+- 200 across on the phones (pt or dp), 240 on the desktop; on the start side for theirs and the end side for ours, as
+  bubbles stand; its meta (the time, our marks) on a `service-plate` at its lower end corner; a reply header or a
+  forwarded line, when it has one, on a plate above it;
+- before it is here: `sunken`, the length from the tag in the middle (tabular figures), the size, and Download or the
+  transfer's ring, as a file shows them;
+- once here: its first picture, then **autoplay, muted and looping, while it is at least half on screen**. At most one
+  circle autoplays, the one nearest the end of the log; none when the system asks for reduced motion, in Low Power
+  Mode (iOS), in Battery Saver (Android), or while the window is not active (the desktop). Then it shows its first
+  picture with a play mark.
+
+**A tap plays it with sound** from the start: it grows to 280 across on the phones and 320 on the desktop (with reduced
+motion, at once), a progress ring in `accent`, 3 wide, runs around it, and the time left counts down on its plate. A
+second tap pauses; scrolling it away, playing another one or leaving the conversation stops it and it shrinks back.
+Sound follows the voice note's way of playing on each platform (iOS the playback session it uses; Android the
+media stream; the desktop OpenAL).
+
+**Played or not:** a circle of theirs not yet played with sound to its end has the unread dot (`accent`, 8 across) at
+its end edge, as Telegram does; it is a mark of this device only and nothing is sent. Ours shows the delivery marks
+any file shows.
+
+**Elsewhere:**
+- the chat list says **Video message** with its length ("Video message, 0:12"; in a group "Amina: Video message, 0:12");
+- a reply quotes it as a small circle (its first picture, round, 32 across) and **Video message**;
+- the notifications follow the push kind `video` (section 4).
+
+**The desktop plays circles in the app** (no new dependency): the frames with its FFmpeg (the H.264 decoder, the MOV/MP4
+demuxer, `libswscale`), the sound with the AAC decoder into OpenAL, which its calls and voice notes already use; FFmpeg's
+resampler is not in its build, so the decoded float samples are turned into 16-bit by the client. Other videos still go
+to the system's player (MED-04).
+
+## 6. The rest
+
+- **Save to the phone's gallery:** as a video (the phones). **Forward:** a new circle (section 3; the desktop forwards
+  nothing). **Delete:** as any file.
+- **Hide emoji of living beings** (SET-03) is about emoji only. A circle is the person's own camera: no setting hides
+  it, and none is added.
+- **Accessibility:** a circle is one element: "Video message, 0:12, from Amina" (theirs), "Video message, 0:12" (ours),
+  "not played yet" while it is not; actions Play and Pause; its autoplay says nothing. The recording button as in
+  section 1. Sizes do not grow with the text size; its plate's text does.
+- **Right to left:** the tile on the start side for theirs; slide to cancel towards the start edge; the picture never
+  mirrors for the interface, only the front camera's preview, as a mirror.
+- **Privacy:** recording happens only while the hold or the lock is on; the camera is released the moment it ends.
+  Nothing of a circle is written before Send but its own file in the app's private storage, deleted on Delete or
+  Cancel. Logs name no path, no file name and no length of a person's circle beyond the step that failed.
+
+## 7. The desktop: what its build has
+
+Measured on the build scripts at `59aaee991`:
+- Qt Multimedia is not linked (`cmake/Dependencies.cmake`); the camera comes from FFmpeg's `libavdevice`
+  (`video/camerasource.cpp`: AVFoundation, DirectShow, V4L2), the microphone from OpenAL.
+- macOS and Windows (`buildscripts/build_ffmpeg.sh`): encoders `aac` only; muxers none; decoders `aac, h264, mjpeg,
+  rawvideo`; demuxers `h264, mjpeg, mov`.
+- Linux (`buildscripts/build_ffmpeg_linux.sh`): encoders `aac, libx264`; muxers none; decoders as above with `hevc`;
+  demuxer `mov`.
+
+So the desktop can **play** a circle (H.264, AAC, MP4 through the MOV demuxer) and can capture the camera and the
+microphone, but cannot **write** one: no H.264 encoder on macOS and Windows, no MP4 muxer anywhere. Writing would need,
+in FFmpeg's own configure, `--enable-muxer=mp4` everywhere and an H.264 encoder: VideoToolbox on macOS
+(`--enable-videotoolbox --enable-encoder=h264_videotoolbox`, the system's framework) and Media Foundation on Windows
+(`--enable-mediafoundation --enable-encoder=h264_mf`), Linux's `libx264` being there already. No new library comes in,
+but the FFmpeg every desktop build ships changes, and with it the release kit. **Desktop recording waits for the
+owner's yes**; its button stays the microphone alone until then.
+
+## 8. Words
+
+Four languages now (task 25 adds more later); the Arabic and Chinese ones wait for proof-reading.
+
+| Where | English | Russian | Arabic | Chinese |
+|---|---|---|---|---|
+| The kind | Video message | Видеосообщение | رسالة فيديو | 视频消息 |
+| The chat list | Video message, %1 | Видеосообщение, %1 | رسالة فيديو، %1 | 视频消息，%1 |
+| The button | Record a video message | Записать видеосообщение | تسجيل رسالة فيديو | 录制视频消息 |
+| | Record a voice message | Записать голосовое сообщение | تسجيل رسالة صوتية | 录制语音消息 |
+| | Switch to video messages | Переключить на видеосообщения | التبديل إلى رسائل الفيديو | 切换到视频消息 |
+| | Switch to voice messages | Переключить на голосовые сообщения | التبديل إلى الرسائل الصوتية | 切换到语音消息 |
+| Recording | Slide to cancel | Сдвиньте для отмены | اسحب للإلغاء | 滑动取消 |
+| | Switch camera | Сменить камеру | تبديل الكاميرا | 切换摄像头 |
+| | Stop | Остановить | إيقاف | 停止 |
+| Access | Khandaq needs the camera and the microphone to record a video message. | Khandaq нужен доступ к камере и микрофону, чтобы записать видеосообщение. | يحتاج Khandaq إلى الكاميرا والميكروفون لتسجيل رسالة فيديو. | Khandaq 需要使用摄像头和麦克风来录制视频消息。 |
+| Failure | The video message could not be recorded. | Не удалось записать видеосообщение. | تعذّر تسجيل رسالة الفيديو. | 无法录制视频消息。 |
+| A screen reader | Video message, %1, from %2 | Видеосообщение, %1, от %2 | رسالة فيديو، %1، من %2 | 视频消息，%1，来自 %2 |
+| | Not played yet | Ещё не просмотрено | لم يُشاهَد بعد | 尚未播放 |
+
+Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the clients have.
+
+## 9. Tests every client adds
+
+- `video_message_vectors.json` whole: `tags_written` (exactly), `tags_read`, `kinds`, `names`, `recordings`,
+  `budgets`, `lengths`, against the client's port.
+- On the client's own path: a circle it writes is H.264 and AAC in MP4, square at 480, at most the cap, its id a tag
+  whose length is within 100 ms of the file's own and whose side is the file's; a circle under a second sends nothing;
+  the minute stops a recording; a circle of theirs before and after download (the length from the tag, then the first
+  picture); autoplay off with reduced motion and in the power savers; one autoplay at a time; a tap with sound and the
+  ring; the unread dot until played to the end; the chat list's and the reply's words; an `.mp4` with an ordinary id
+  stays a video; a circle sent to a client without circles is a video there (the old client's behaviour, by reading).
+- Red on the old code or on mutants, then green, with numbers.
+
+## 10. Not in v1
+
+Recording on the desktop (section 7); pausing a recording; a seek bar on a circle; telling the sender a circle was
+played; a push kind of its own; circles in Khandaq Community's history.

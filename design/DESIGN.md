@@ -930,6 +930,10 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   it under the 4 MB iOS fetches by itself, the microphone closes and the note goes. It is written as
   the phones write theirs: AAC-LC at 64 kbit/s, one channel, `voice_<8 hex>.file.m4a`. To a person
   offline no note is started: the toast says that it goes only while both are online, as a file does.
+- **A video message, a circle** (task 26, 06.12.2026): recorded with the voice note's button switched to the camera,
+  an MP4 sent as a file whose id is the circle tag, shown round and played in the log; the contract is
+  `docs/VIDEO-MESSAGES.md`, the reference and vectors `tools/video-messages/`. The desktop plays circles and records
+  none until the owner says yes to the FFmpeg it would need (that document, section 7).
 - **A group says its limit before a file is chosen:** the attach sheet reads "A group takes files up
   to 200 MB", the limit its refusal already used.
 - **In transit:** a file of ours that waits for a person who is offline lies in the tray with the

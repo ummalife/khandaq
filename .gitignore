@@ -173,6 +173,9 @@ docs/**
 # KHANDAQ (the quality of calls, CALL-05): what a call sends, how it is cleaned up and the call settings of every
 # client; it travels with the code, like the other contracts.
 !docs/DESIGN-call-quality.md
+# KHANDAQ (video messages, task 26): the round video messages every client records or plays, with
+# tools/video-messages/ (vectors and the reference); it travels with the code, like the other contracts.
+!docs/VIDEO-MESSAGES.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

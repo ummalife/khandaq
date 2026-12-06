@@ -10,6 +10,8 @@ def common_pods
     pod 'objcTox', :path => 'local_pod_repo/objcTox/'
     pod "cmp", :path => 'local_pod_repo/cmp'
     pod "toxcore", :path => 'local_pod_repo/toxcore'
+    # KHANDAQ (task 18, I1): libsodium 1.0.18 from github.com at the commit Android builds; the trunk stops at 1.0.12.
+    pod 'libsodium', :podspec => 'local_pod_repo/libsodium/libsodium.podspec'
     pod 'UITextView+Placeholder', '~> 1.1.0'
     pod 'SDCAlertView', '~> 2.5.4'
     pod 'LNNotificationsUI', :git => 'https://github.com/LeoNatan/LNNotificationsUI.git', :commit => '3f75043fc6e77b4180b76cb6cfff4faa506ab9fc'

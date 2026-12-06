@@ -34,7 +34,8 @@ Pod::Spec.new do |s|
 
   # s.dependency 'libopus-patched-config', '1.1'
   s.dependency 'libopus-static', '1.3.1'
-  s.dependency 'libsodium', '~> 1.0.12'
+  # KHANDAQ (task 18, I1): 1.0.18, the commit Android builds, for Argon2id (local_pod_repo/libsodium).
+  s.dependency 'libsodium', '~> 1.0.18'
   s.frameworks = 'VideoToolbox', 'CoreMedia', 'CoreVideo'
   # s.dependency 'msgpack-c'
 

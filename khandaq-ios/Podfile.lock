@@ -65,7 +65,7 @@ PODS:
     - GoogleUtilities/Privacy
   - JGProgressHUD (1.4)
   - libopus-static (1.3.1)
-  - libsodium (1.0.12)
+  - libsodium (1.0.18)
   - LNNotificationsUI (0.0.1)
   - nanopb (2.30908.0):
     - nanopb/decode (= 2.30908.0)
@@ -91,7 +91,7 @@ PODS:
   - toxcore (0.2.19):
     - cmp (~> 20.0.0)
     - libopus-static (= 1.3.1)
-    - libsodium (~> 1.0.12)
+    - libsodium (~> 1.0.18)
   - TPCircularBuffer (0.0.1)
   - "UITextView+Placeholder (1.1.1)"
   - Yaml (3.4.4)
@@ -102,6 +102,7 @@ DEPENDENCIES:
   - Firebase/Messaging (~> 8.15.0)
   - JGProgressHUD (~> 1.4.0)
   - libopus-static (from `local_pod_repo/libopus-static`)
+  - libsodium (from `local_pod_repo/libsodium/libsodium.podspec`)
   - LNNotificationsUI (from `https://github.com/LeoNatan/LNNotificationsUI.git`, commit `3f75043fc6e77b4180b76cb6cfff4faa506ab9fc`)
   - objcTox (from `local_pod_repo/objcTox/`)
   - SDCAlertView (~> 2.5.4)
@@ -123,7 +124,6 @@ SPEC REPOS:
     - GoogleDataTransport
     - GoogleUtilities
     - JGProgressHUD
-    - libsodium
     - nanopb
     - PromisesObjC
     - RBBAnimation
@@ -141,6 +141,8 @@ EXTERNAL SOURCES:
     :path: local_pod_repo/cmp
   libopus-static:
     :path: local_pod_repo/libopus-static
+  libsodium:
+    :podspec: local_pod_repo/libsodium/libsodium.podspec
   LNNotificationsUI:
     :commit: 3f75043fc6e77b4180b76cb6cfff4faa506ab9fc
     :git: https://github.com/LeoNatan/LNNotificationsUI.git
@@ -167,7 +169,7 @@ SPEC CHECKSUMS:
   GoogleUtilities: ea963c370a38a8069cc5f7ba4ca849a60b6d7d15
   JGProgressHUD: 1617b0940cf80bb53e8f7d6f0fd69252ea45d6d4
   libopus-static: 6941a6ddb038d631d6c31dcd0c02d5c4ffc83846
-  libsodium: 9a8faa5ef2fa0d2d57bd7f7d79bf8fb7c1a9f0ea
+  libsodium: 416093225d9d842687ec03fbff8019321bb284f9
   LNNotificationsUI: 6a091898a701a5d6dbe2edda6657c9d28c100647
   nanopb: a0ba3315591a9ae0a16a309ee504766e90db0c96
   objcTox: 31fde098f8a28a69da0bbab1dc231d0cad84a711
@@ -178,11 +180,11 @@ SPEC CHECKSUMS:
   SDCAutoLayout: e6885bb39ab8e2ec2ff84d158f38035f025f7420
   SnapKit: e01d52ebb8ddbc333eefe2132acf85c8227d9c25
   TOCropViewController: 797deaf39c90e6e9ddd848d88817f6b9a8a09888
-  toxcore: 96f12a3a99d8d3513b535ba437c19803f79f6857
+  toxcore: 668501a5ab1a88653df562fe0067b2cf27eabf41
   TPCircularBuffer: 949e9632b9fb99b7274d7b2296ee22bff5841e35
   "UITextView+Placeholder": a6fc3e0378f3870036ec562a7537cbf6dbae4bf6
   Yaml: 52831fc1d9ac2db4ddf6d7562993457127256ca6
 
-PODFILE CHECKSUM: b3d591eac7ee59f1ed862f5aa2c1d3bf9da2e5b1
+PODFILE CHECKSUM: 62d0bc4153550a2dcd4f300eb257ae4bf87184df
 
 COCOAPODS: 1.16.2

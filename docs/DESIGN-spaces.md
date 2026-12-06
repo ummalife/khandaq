@@ -181,8 +181,10 @@ re-wraps the slots at the next unlock of each space.
 - Why Argon2id: it is memory-hard, so a stolen vault costs more to attack on a GPU than with PBKDF2, which matters most
   where there is no binding (Linux) or a weak one (Windows).
 - Where it is: Android has libsodium 1.0.18 linked into the JNI library already; it needs two JNI functions in
-  `jni-c-toxcore` and a native rebuild. The desktop has it (1.0.18 and 1.0.22). **iOS has libsodium 1.0.12**, which has
-  Argon2i only; Argon2id needs 1.0.13 or later.
+  `jni-c-toxcore` and a native rebuild. The desktop has it (1.0.18 and 1.0.22). iOS had libsodium 1.0.12, which has
+  Argon2i only; since I1 (the owner's yes to O1) it builds 1.0.18 from the commit Android builds, through a local
+  podspec (`khandaq-ios/local_pod_repo/libsodium`), and objcTox's `OCTLockCrypto` reaches Argon2id and
+  XChaCha20-Poly1305.
 - Speed: 126 ms on this Mac with libsodium 1.0.22. On phones it is to be measured in phase S1; expected 0.3 to 1 s on
   mid to low devices (an assumption). Android builds libsodium with `--disable-asm`
   (`scripts/build-android-native-so.sh:62-66`), so it runs the portable code. A device that needs more than 1 s gets
@@ -909,7 +911,7 @@ None is added by this contract; each needs the owner's yes.
 
 | Name | Version | Licence | Size | Why it cannot be done without it |
 |---|---|---|---|---|
-| libsodium for iOS (now 1.0.12, pulled by the toxcore pod) | 1.0.18, the version Android and Windows use | ISC | About the same as 1.0.12 | Argon2id came in 1.0.13, and F4 takes no fallback. CommonCrypto and CryptoKit have no Argon2. The CocoaPods trunk may not have a newer pod (not checked offline); then a local podspec in `local_pod_repo/`, as toxcore has. **Waits for the owner's yes (O1).** |
+| libsodium for iOS (now 1.0.12, pulled by the toxcore pod) | 1.0.18, the version Android and Windows use | ISC | About the same as 1.0.12 | Argon2id came in 1.0.13, and F4 takes no fallback. CommonCrypto and CryptoKit have no Argon2. The CocoaPods trunk stops at 1.0.12, so a local podspec in `local_pod_repo/libsodium`, as toxcore has, at commit 45b09a607d596e40adbff9ab812e47d85175c053 of github.com (Android's). The owner said yes (O1); done in I1. |
 | JNI functions in `jni-c-toxcore` | — | GPL, the project's | A few KB in the native library | Not a library: libsodium is linked already. Needs a native rebuild for every ABI. |
 | macOS `LocalAuthentication.framework`, Security `SecAccessControl` | system | — | — | System frameworks; usable for keys only once the app is Developer ID signed with a Keychain access group (O2). |
 | Windows Hello: WinRT `KeyCredentialManager`, or NCrypt's Microsoft Passport key storage provider; DPAPI (`crypt32`) | system | — | — | System libraries. Whether the MinGW cross build reaches WinRT is checked in D5 (O3); NCrypt and DPAPI are in MinGW-w64. |

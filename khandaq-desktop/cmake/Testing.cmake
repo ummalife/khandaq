@@ -129,6 +129,10 @@ auto_test(persistence outbox "" "")
 auto_test(persistence history "" "")
 auto_test(persistence profilefile "" "")
 auto_test(persistence profileremove "" "")
+# KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos, its owner file, its backup mark and the sweep.
+auto_test(persistence wallpaperphotos "" "")
+target_compile_definitions(test_wallpaperphotos PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 # KHANDAQ (task 18, X3): a profile's password removed or changed while it is open keeps its settings and avatars.
 auto_test(persistence profilepassword "" "")
 # KHANDAQ (task 18, D1): the lock vault against the cases every client reads (docs/DESIGN-spaces.md
@@ -213,6 +217,11 @@ auto_test(model airderive "" "")
 target_compile_definitions(test_airderive PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 # KHANDAQ (task 16, stage 3): the chat wallpapers against the vectors, patterns.json and tokens.json.
+# KHANDAQ (task 16, stage 3, part 3): Your photo against the vectors backgrounds.photo, and its picture's way.
+auto_test(model airphoto "" "")
+target_compile_definitions(test_airphoto PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"
+  KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
 auto_test(model airwallpaper "" "")
 target_compile_definitions(test_airwallpaper PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json"

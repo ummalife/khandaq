@@ -1852,6 +1852,32 @@ constexpr double scaleSliderStep = 0.05;
 constexpr double brightnessSliderStep = 0.02;
 constexpr double dimSliderStep = 0.05;
 constexpr double blurSliderStep = 1;
+// Your photo (part 3): its kept size, the JPEG ladder, its samples, its blur, the markers of its file.
+constexpr int photoLongestSide = 2560;
+constexpr int photoQuality = 85;
+constexpr int photoLeastQuality = 60;
+constexpr int photoQualityStep = 5;
+constexpr int photoMostBytes = 1572864;
+constexpr int photoLeastSide = 640;
+constexpr int photoMostSourcePixels = 67108864;
+constexpr int photoSampleSide = 64;
+constexpr double photoShrink = 0.9;
+constexpr double photoDarkestShare = 0.05;
+constexpr double photoLightestShare = 0.95;
+constexpr double photoBlurPerMille = 1;
+constexpr int photoMarkerCount = 10;
+constexpr const char* photoMarkers[photoMarkerCount] = {
+    "SOI",
+    "APP0",
+    "DQT",
+    "SOF0",
+    "SOF1",
+    "SOF2",
+    "DHT",
+    "DRI",
+    "SOS",
+    "EOI",
+};
 
 enum class Pattern : int
 {

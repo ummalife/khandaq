@@ -26,6 +26,7 @@
 #include "src/net/avatarbroadcaster.h"
 
 #include "src/persistence/history.h"
+#include "src/persistence/wallpaperphotos.h"
 #include "src/net/bootstrapnodeupdater.h"
 
 #include <QByteArray>
@@ -109,8 +110,12 @@ public:
     /**
      * Deletes the files of a profile that is not open: name.tox, name.ini and name.db. Returns the
      * files that stayed; a profile open in this or another Khandaq keeps all of them.
+     * KHANDAQ (task 16, stage 3, part 3): and the folder of its photos under photosRoot whose owner
+     * file names it (WallpaperPhotos::removeOwnedBy); the local application data unless a test gives
+     * its own.
      */
-    static QStringList removeFiles(const QString& name, Paths& paths);
+    static QStringList removeFiles(const QString& name, Paths& paths,
+                                   const QString& photosRoot = WallpaperPhotos::root());
     /**
      * KHANDAQ (task 14, desktop part 2, G6): the folder of the copies of the files of Saved
      * Messages of the profile name, beside its files: it goes and is renamed with them.

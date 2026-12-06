@@ -40,7 +40,7 @@ namespace AirWallpaper {
 
 /**
  * What a wallpaper shows on a palette, found once per choice and palette, never per draw: its entry
- * (a photo, whose file no part before the third keeps, as none) and its colours.
+ * and its colours. A photo whose file is gone is given as none (Air::Photo::drawn).
  */
 struct Look
 {
@@ -55,6 +55,13 @@ struct Look
     QRgb seen = 0;
     /** The ink's alpha at the intensity. */
     double alpha = 0.0;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): a photo's picture, laid aspect-filled and centred over the area (the
+     * screen's blurred preview, or a conversation's cut of its stored file); while there is none, the ground.
+     */
+    QImage picture;
+    /** chat-ground at the alpha of the photo's dim on the side drawn, laid over the picture. */
+    QRgb veil = 0;
 
     /** One colour over the whole area: none, a solid colour, or a gradient whose stops are one (the black side). */
     bool plain() const;

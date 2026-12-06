@@ -447,6 +447,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airvoiceencoder.h
   src/model/air/airvoiceseek.cpp
   src/model/air/airvoiceseek.h
+  # KHANDAQ (task 16, stage 3, part 3): Your photo, the port of derive.py's photo rules and the picture's way.
+  src/model/air/airphoto.cpp
+  src/model/air/airphoto.h
   # KHANDAQ (task 16, stage 3): the chat wallpapers, the port of derive.py's backgrounds.
   src/model/air/airwallpaper.cpp
   src/model/air/airwallpaper.h
@@ -597,6 +600,9 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/smileypack.h
   src/persistence/toxsave.cpp
   src/persistence/toxsave.h
+  # KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos.
+  src/persistence/wallpaperphotos.cpp
+  src/persistence/wallpaperphotos.h
   src/video/callvideomode.cpp
   src/video/callvideomode.h
   src/video/cameradevice.cpp
@@ -968,6 +974,18 @@ else()
     src/platform/capture_other.cpp)
 endif()
 
+# KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos out of the system's backups; only macOS has a
+# mark (Time Machine's, CoreServices).
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/backupexclusion.h)
+if(APPLE)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/backupexclusion_osx.mm)
+else()
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/backupexclusion.cpp)
+endif()
+
 # KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 22): the system says when the computer woke; on
 # Linux through logind, with Qt5DBus (cmake/Dependencies.cmake), and nothing without it.
 set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
@@ -1083,8 +1101,10 @@ target_link_libraries(${PROJECT_NAME}_static quirc)
 if(APPLE)
   find_library(KHANDAQ_SECURITY_FRAMEWORK Security REQUIRED)
   find_library(KHANDAQ_APPKIT_FRAMEWORK AppKit REQUIRED)
+  # KHANDAQ (task 16, stage 3, part 3): CSBackupSetItemExcluded (src/platform/backupexclusion_osx.mm).
+  find_library(KHANDAQ_CORESERVICES_FRAMEWORK CoreServices REQUIRED)
   target_link_libraries(${PROJECT_NAME}_static ${KHANDAQ_SECURITY_FRAMEWORK}
-    ${KHANDAQ_APPKIT_FRAMEWORK})
+    ${KHANDAQ_APPKIT_FRAMEWORK} ${KHANDAQ_CORESERVICES_FRAMEWORK})
 endif()
 if(WIN32)
   # shell32: ShellExecuteExW, which starts the update installer with elevation.

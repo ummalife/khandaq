@@ -883,7 +883,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     AirGroupInfo info;
     info.name = group->getDisplayedName();
     info.groupKey = groupKey();
-    info.wallpaper = AirWallpaperPage::chatValueOf(settings.getChatWallpaperOf(wallpaperKey()));
+    info.wallpaper = AirWallpaperPage::chatValueOf(settings.getDrawnChatWallpaperOf(wallpaperKey()));
     info.tone = Air::toneIndex(groupKey());
     info.reach = reach;
     info.selfRole = selfRole;

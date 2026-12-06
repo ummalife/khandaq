@@ -1221,6 +1221,12 @@ const Source sources[] = {
     {Text::WallpaperMenu, QT_TRANSLATE_NOOP3("Air", "Wallpaper", "A chat's menu in the list and its dossier: the item and the section that open the chat's wallpaper")},
     {Text::WallpaperResetChat, QT_TRANSLATE_NOOP3("Air", "Reset for this chat", "A chat's wallpaper: the button that removes the chat's own wallpaper")},
     {Text::WallpaperSameAsAll, QT_TRANSLATE_NOOP3("Air", "Same as all chats", "A chat's dossier, Wallpaper: the value when the chat has no wallpaper of its own")},
+    {Text::WallpaperPhoto, QT_TRANSLATE_NOOP3("Air", "Your photo", "Settings, Chat wallpaper: the tile of a photo of the person's own, and the value of the row for it")},
+    {Text::WallpaperChooseAnother, QT_TRANSLATE_NOOP3("Air", "Choose another photo", "Settings, Chat wallpaper: the button under the settings of a photo that opens the picker again")},
+    {Text::WallpaperPhotoUnreadable, QT_TRANSLATE_NOOP3("Air", "This picture could not be opened", "Settings, Chat wallpaper: the line when the picture chosen does not decode")},
+    {Text::WallpaperDim, QT_TRANSLATE_NOOP3("Air", "Dim", "Settings, Chat wallpaper: slider of a photo, how far it fades to the ground")},
+    {Text::WallpaperBlur, QT_TRANSLATE_NOOP3("Air", "Blur", "Settings, Chat wallpaper: slider of a photo chosen and not applied yet")},
+    {Text::WallpaperBlurAgain, QT_TRANSLATE_NOOP3("Air", "To change the blur, choose the photo again", "Settings, Chat wallpaper: the line in place of Blur once the photo is written")},
     {Text::SettingsAutorun, QT_TRANSLATE_NOOP3("Air", "Open Khandaq when you log in to the computer", "Settings, Startup and window: switch")},
     {Text::SettingsTray, QT_TRANSLATE_NOOP3("Air", "Khandaq icon", "Settings, Startup and window: group of the icon in the menu bar or the tray")},
 #ifdef Q_OS_MACOS

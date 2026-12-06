@@ -5014,6 +5014,36 @@
         <translation>与所有聊天相同</translation>
     </message>
     <message>
+        <source>Your photo</source>
+        <comment>Settings, Chat wallpaper: the tile of a photo of the person&apos;s own, and the value of the row for it</comment>
+        <translation>你的照片</translation>
+    </message>
+    <message>
+        <source>Choose another photo</source>
+        <comment>Settings, Chat wallpaper: the button under the settings of a photo that opens the picker again</comment>
+        <translation>选择其他照片</translation>
+    </message>
+    <message>
+        <source>This picture could not be opened</source>
+        <comment>Settings, Chat wallpaper: the line when the picture chosen does not decode</comment>
+        <translation>无法打开此图片</translation>
+    </message>
+    <message>
+        <source>Dim</source>
+        <comment>Settings, Chat wallpaper: slider of a photo, how far it fades to the ground</comment>
+        <translation>调暗</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <comment>Settings, Chat wallpaper: slider of a photo chosen and not applied yet</comment>
+        <translation>模糊</translation>
+    </message>
+    <message>
+        <source>To change the blur, choose the photo again</source>
+        <comment>Settings, Chat wallpaper: the line in place of Blur once the photo is written</comment>
+        <translation>如需更改模糊，请重新选择照片</translation>
+    </message>
+    <message>
         <source>Open Khandaq when you log in to the computer</source>
         <comment>Settings, Startup and window: switch</comment>
         <translation>登录电脑时打开 Khandaq</translation>

@@ -99,6 +99,13 @@ struct Entry
     double dimLight = AirTokens::Backgrounds::defaultDimLight;
     double dimDark = AirTokens::Backgrounds::defaultDimDark;
     int blur = 0;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): a photo's two samples, the darkest and the lightest
+     * (derive.stored_samples, derive.photo_samples), opaque; none when the entry holds no two well
+     * formed colours, and the screen takes them again from the file. They follow from the picture,
+     * so they are never compared.
+     */
+    QVector<QRgb> samples;
 
     /** Equal kinds with equal fields of that kind. */
     bool operator==(const Entry& other) const;
@@ -120,10 +127,15 @@ Entry read(const QJsonValue& stored);
 QJsonObject toJson(const Entry& entry);
 /**
  * The entry written over kept, what the document holds now (derive.write_entry): the fields of its
- * kind, none of another kind (a photo keeps its samples), and every key this version does not know
- * as it was.
+ * kind, none of another kind, and every key this version does not know as it was. A photo writes
+ * its samples when it has two; without them it keeps those stored.
  */
 QJsonObject write(const Entry& entry, const QJsonObject& kept);
+/**
+ * KHANDAQ (task 16, stage 3, part 3): the samples a photo entry keeps (derive.stored_samples):
+ * exactly two well formed #rrggbb, opaque; anything else is none.
+ */
+QVector<QRgb> storedSamples(const QJsonValue& stored);
 /**
  * Apply on the screen of every chat (derive.write_background): `background` written as write says, the rest of the
  * document, `chats` included, as it was.

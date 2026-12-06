@@ -1210,6 +1210,13 @@ enum class Text
     WallpaperMenu,
     WallpaperResetChat,
     WallpaperSameAsAll,
+    /** KHANDAQ (task 16, stage 3, part 3): Your photo. */
+    WallpaperPhoto,
+    WallpaperChooseAnother,
+    WallpaperPhotoUnreadable,
+    WallpaperDim,
+    WallpaperBlur,
+    WallpaperBlurAgain,
     SettingsAutorun,
     SettingsTray,
     SettingsTrayIcon,

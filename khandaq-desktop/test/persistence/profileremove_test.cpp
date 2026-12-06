@@ -17,15 +17,18 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/core/core.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/profilelocker.h"
+#include "src/persistence/wallpaperphotos.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QLockFile>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 
 #include <memory>
@@ -45,6 +48,7 @@ private slots:
     void closedProfileGoes();
     void profileOpenElsewhereStays();
     void profileOpenHereStays();
+    void aProfileRemovedUnopenedTakesItsPhotos();
 
 private:
     QStringList files();
@@ -139,5 +143,37 @@ void TestProfileRemove::profileOpenHereStays()
     QCOMPARE(ProfileLocker::getCurLockName(), name);
 }
 
+/**
+ * KHANDAQ (task 16, stage 3, part 3): the folder of its photos goes too, found by the owner file beside it; its key
+ * may be inside an encrypted file whose password is forgotten ("Forgot password", then Delete). The folder lies in
+ * a temporary folder of the test's own.
+ */
+void TestProfileRemove::aProfileRemovedUnopenedTakesItsPhotos()
+{
+    QTemporaryDir local;
+    QVERIFY(local.isValid());
+    const QString photosRoot = local.filePath(QStringLiteral("wallpapers"));
+    // The file of an encrypted save starts with its magic: nothing of its key can be read.
+    QFile save(paths->getSettingsDirPath() + name + Core::TOX_EXT);
+    QVERIFY(save.open(QIODevice::WriteOnly));
+    QVERIFY(save.write(QByteArrayLiteral("toxEsave") + QByteArray(80, '\x11')) > 0);
+    save.close();
+    const QString folder = WallpaperPhotos::folderOf(photosRoot, QStringLiteral("C0FFEE").repeated(10) + QStringLiteral("C0FE"));
+    WallpaperPhotos photos;
+    photos.open(folder, name + Core::TOX_EXT);
+    QVERIFY(photos.store(QStringLiteral("0123456789abcdef"), QByteArray(100, 'x'), nullptr));
+    photos.close();
+    const QString other = WallpaperPhotos::folderOf(photosRoot, QStringLiteral("B").repeated(64));
+    photos.open(other, QStringLiteral("another.tox"));
+    QVERIFY(photos.store(QStringLiteral("fedcba9876543210"), QByteArray(100, 'y'), nullptr));
+    photos.close();
+    QVERIFY(Profile::removeFiles(name, *paths, photosRoot).isEmpty());
+    QVERIFY(!QFileInfo::exists(folder));
+    QVERIFY(!QFileInfo::exists(WallpaperPhotos::ownerOf(folder)));
+    QVERIFY(QFileInfo::exists(QDir(other).filePath(QStringLiteral("fedcba9876543210.jpg"))));
+    WallpaperPhotos::removeFolder(other);
+}
+
 QTEST_GUILESS_MAIN(TestProfileRemove)
+
 #include "profileremove_test.moc"

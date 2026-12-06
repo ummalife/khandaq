@@ -33,6 +33,7 @@
 
 class AirButton;
 class AirColourGroup;
+class QVariantAnimation;
 class AirTextPreview;
 class QLabel;
 class QScrollArea;
@@ -57,6 +58,12 @@ public:
     const AirWallpaper::Look& look() const;
     void setMarked(bool marked);
     bool isMarked() const;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): Your photo's tile shows a progress ring while the picture is decoded,
+     * blurred or written.
+     */
+    void setBusy(bool busy);
+    bool isBusy() const;
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -65,10 +72,18 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     void changeEvent(QEvent* event) override;
     void nextCheckState() override;
+    void hideEvent(QHideEvent* event) override;
 
 private:
+    /** Your photo before a photo is chosen, or without its file: sunken, with the plus glyph in ink-3. */
+    void paintEmpty(QPainter& painter, const QRect& box) const;
+    void paintRing(QPainter& painter, const QRect& box) const;
+
     QString tileId;
     AirWallpaper::Look shown;
+    bool busy = false;
+    /** The ring's turn, while it shows; nothing turns at rest. */
+    QVariantAnimation* turning = nullptr;
     /** The wallpaper drawn once per look and screen scale, as a conversation draws it. */
     QImage drawn;
     qreal drawnRatio = 0.0;
@@ -89,6 +104,12 @@ private:
  * draws, Solid colour after the patterns with the ground swatches of Your colours, Other colour and
  * Brightness, a warning with Fix for each side a solid colour blends on, and Reset for this chat at
  * the bottom while the chat has its own entry. Apply writes the chat's entry.
+ *
+ * KHANDAQ (task 16, stage 3, part 3): Your photo, the last tile ("Your photo", in detail): empty, it opens the
+ * system's dialog; with a photo it shows it as the side in force draws it, and Choose another photo comes under its
+ * Dim (of the side in force) and, before Apply, its Blur. The picture is decoded at the size it is kept at, blurred
+ * and encoded off the main thread; the page holds the scaled picture and one blurred preview, no more, and drops
+ * them when it goes. Apply writes the file, then the document, then the sweep.
  */
 class AirWallpaperPage : public QWidget
 {
@@ -99,7 +120,8 @@ public:
 
     /**
      * The name of a wallpaper, the value of the row Chat wallpaper: None, Gradient, Radial, a pattern's name, Solid
-     * colour (an entry a newer version wrote); a photo is None, as this part draws it.
+     * colour (an entry a newer version wrote), Your photo. Given what is drawn (Settings::getDrawnChatWallpaper), a
+     * photo without its file is None.
      */
     static QString nameOf(const Air::Wallpaper::Entry& entry);
 
@@ -134,8 +156,20 @@ public:
     Air::Wallpaper::Entry shown() const;
     /** What the person chose last, before the fit. */
     Air::Wallpaper::Entry chosen() const;
-    /** The tile of an id (none, gradient, radial, a pattern's), for a choice and the tests. */
+    /** The tile of an id (none, gradient, radial, a pattern's, solid, photo), for a choice and the tests. */
     AirWallpaperTile* tile(const QString& id) const;
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): Choose another photo, and Your photo's tile before a photo: the system's
+     * dialog (pickPhoto), then the picture decoded off the main thread at the size it is kept at; a picture that does
+     * not open says so in the page's line, and the page stays as it was. Cancelling the dialog changes nothing.
+     */
+    void choosePhoto();
+    /** Whether a photo's work runs: its decoding, its blur, its samples or its writing (the tile shows its ring). */
+    bool photoBusy() const;
+    /** The pictures the page holds: the scaled one of a photo chosen here and its blurred preview, at most two. */
+    int heldPictures() const;
+    /** The longer side in pixels of the screen the window is on: a photo is kept at most at it. */
+    int screenLongest() const;
     /** The lines of what the fit moved, then the warnings, in their order. */
     QStringList noticeLines() const;
     /** The side the preview shows: false light, true the night side in force. */
@@ -149,16 +183,26 @@ public:
      * under Your colours (QColorDialog); the tests stand in. An invalid colour is no choice.
      */
     std::function<QColor(const QColor& initial, QWidget* parent)> pickColour;
+    /**
+     * Your photo asks for a picture here: the system's open dialog with the formats QImageReader reads
+     * (QFileDialog); the tests stand in. An empty path is no choice.
+     */
+    std::function<QString(QWidget* parent)> pickPhoto;
 
 signals:
     /** Back: the page goes back to Appearance, or a chat's to where it was opened from. */
     void backRequested();
+    /** A photo's work ended: decoded, blurred, its stored picture read, or written (or failed). */
+    void photoSettled();
 
 protected:
     /** A chat's page stands on the ground of Settings over the conversation. */
     void paintEvent(QPaintEvent* event) override;
     void showEvent(QShowEvent* event) override;
-    /** A chat's page hidden (another chat, the window hidden) puts back what it opened with. */
+    /**
+     * A chat's page hidden (another chat, the window hidden) puts back what it opened with. Either page hidden
+     * drops the pictures of a photo and its work: nothing is written.
+     */
     void hideEvent(QHideEvent* event) override;
     /** Esc on a chat's page is Back. */
     void keyPressEvent(QKeyEvent* event) override;
@@ -169,7 +213,11 @@ private:
     {
         Intensity,
         Scale,
-        Brightness
+        Brightness,
+        /** A photo's, of the side in force. */
+        Dim,
+        /** A photo chosen on this page and not applied yet. */
+        Blur
     };
 
     void build();
@@ -202,6 +250,21 @@ private:
     void showNotices();
     QString valueText(Slider which, double value) const;
     QString movedText(const Air::Wallpaper::Moved& moved) const;
+    /** KHANDAQ (task 16, stage 3, part 3): the samples a photo's fit and warnings take: its own, else none. */
+    QVector<QRgb> samplesFor(const Air::Wallpaper::Entry& entry) const;
+    /** look with the picture of its photo, when the page holds it. */
+    AirWallpaper::Look withPicture(AirWallpaper::Look look) const;
+    /** The photo chosen here and not applied yet is what entry shows. */
+    bool pendingIn(const Air::Wallpaper::Entry& entry) const;
+    /** Every work on a photo is dropped and its pictures go: nothing of it is written. */
+    void dropPhoto();
+    /** The picture of the stored photo opened with, read off the main thread for the preview and the tile. */
+    void readStoredPhoto();
+    /** The blur of the photo chosen here, off the main thread: its preview and samples again, then the fit. */
+    void blurPhoto(int blur);
+    /** Apply of a photo chosen here: encoded off the main thread, then its file, the document and the sweep. */
+    void writePhoto();
+    void showPhotoBusy();
 
     Settings& settings;
     Air::Wallpaper::Entry opened;
@@ -229,6 +292,31 @@ private:
     bool hasSolidColour = false;
     Air::Wallpaper::SolidColour solidColour;
 
+    /**
+     * KHANDAQ (task 16, stage 3, part 3): the photo Your photo's tile stands for (the stored one opened with, or one
+     * chosen here), none for an empty tile; the samples its fit takes.
+     */
+    Air::Wallpaper::Entry photoChoice;
+    QVector<QRgb> photoSamples;
+    /** A photo chosen here, upright at its kept size, until it is written; none otherwise. */
+    QImage scaledPicture;
+    /** What the preview and the tile draw of the photo: the scaled picture blurred, or the stored file read. */
+    QImage previewPicture;
+    /** The id of the photo previewPicture is of. */
+    QString previewOf;
+    /** The photo of previewOf is chosen here and its file is not written yet. */
+    bool photoPending = false;
+    /** "This picture could not be opened" stands in the page's line. */
+    bool photoUnreadable = false;
+    bool photoDecoding = false;
+    bool photoBlurring = false;
+    bool photoReading = false;
+    bool photoWriting = false;
+    /** Apply was pressed while the photo's work ran: the file, the document and the sweep follow it. */
+    bool applyWaiting = false;
+    /** A new round drops every work of a photo begun before it. */
+    quint64 photoRound = 0;
+
     QScrollArea* scroller = nullptr;
     QVBoxLayout* column = nullptr;
     AirButton* back = nullptr;
@@ -245,6 +333,9 @@ private:
     std::vector<QLabel*> sliderTitles;
     std::vector<QLabel*> sliderValues;
     std::vector<QSlider*> sliders;
+    /** KHANDAQ (task 16, stage 3, part 3): in Blur's place once the photo is written, and Choose another photo. */
+    QLabel* blurAgain = nullptr;
+    AirButton* chooseAnother = nullptr;
     AirButton* resetButton = nullptr;
     QWidget* bar = nullptr;
     AirButton* cancelButton = nullptr;

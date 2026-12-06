@@ -389,6 +389,11 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
             Qt::ConnectionType::QueuedConnection);
     // broadcast our own avatar
     avatarBroadcaster = std::unique_ptr<AvatarBroadcaster>(new AvatarBroadcaster(*core));
+    // KHANDAQ (task 16, stage 3, part 3): the folder of the profile's photos, named by its public key, and the sweep
+    // that runs at each opening.
+    s.openWallpaperPhotos(
+        WallpaperPhotos::folderOf(WallpaperPhotos::root(), core->getSelfPublicKey().toString()),
+        name + Core::TOX_EXT);
     return true;
 }
 
@@ -976,7 +981,7 @@ QString Profile::savedFilesFolder(const QString& name, Paths& paths)
     return paths.getSettingsDirPath() + name + QStringLiteral(".saved");
 }
 
-QStringList Profile::removeFiles(const QString& name, Paths& paths)
+QStringList Profile::removeFiles(const QString& name, Paths& paths, const QString& photosRoot)
 {
     const QString path = paths.getSettingsDirPath() + name;
     const QStringList files{path + Core::TOX_EXT, path + QStringLiteral(".ini"),
@@ -1003,6 +1008,9 @@ QStringList Profile::removeFiles(const QString& name, Paths& paths)
         qWarning() << "Could not remove the folder of saved files" << saved.path();
         left.append(saved.path());
     }
+    // KHANDAQ (task 16, stage 3, part 3): and the folder of its photos, found by its owner file: the key that names
+    // it may be inside an encrypted file whose password is forgotten.
+    left += WallpaperPhotos::removeOwnedBy(photosRoot, name + Core::TOX_EXT);
     profiles.removeAll(name);
     return left;
 }
@@ -1120,6 +1128,12 @@ QStringList Profile::remove()
         ret.push_back(saved.path());
         qWarning() << "Could not remove the folder of saved files" << saved.path();
     }
+    // KHANDAQ (task 16, stage 3, part 3): and the folder of its photos with its owner file.
+    const QString photos = settings.getWallpaperPhotoFolder();
+    if (!WallpaperPhotos::removeFolder(photos)) {
+        ret.push_back(photos);
+    }
+    ret += WallpaperPhotos::removeOwnedBy(WallpaperPhotos::root(), name + Core::TOX_EXT);
 
     history.reset();
     database.reset();
@@ -1151,6 +1165,9 @@ bool Profile::rename(QString newName)
     if (QFileInfo::exists(saved) && !QDir().rename(saved, savedFilesFolder(newName, paths))) {
         qWarning() << "Could not rename the folder of saved files";
     }
+    // KHANDAQ (task 16, stage 3, part 3): the owner file of its photos' folder names the new file.
+    WallpaperPhotos::renameOwner(WallpaperPhotos::root(), name + Core::TOX_EXT, newName + Core::TOX_EXT);
+    settings.renameWallpaperPhotos(newName + Core::TOX_EXT);
 
     bool resetAutorun = settings.getAutorun();
     settings.setAutorun(false);

@@ -193,6 +193,11 @@ public:
     /** `chats` as stored: the wallpapers of single chats, for telling a change. */
     QJsonValue chatBackgrounds() const;
     /**
+     * KHANDAQ (task 16, stage 3, part 3): the document as stored, for what a conversation draws of a photo
+     * (derive.drawn_background) and the photos the sweep keeps (derive.photos_to_delete).
+     */
+    QJsonObject json() const;
+    /**
      * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document, as
      * a new profile starts with, holding every key at the top of this one that this version does
      * not know, as it was. What this version knows (the mode, the theme, black, the colours, the

@@ -703,7 +703,10 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   its recovery slot and its route id at the relay are erased. When biometrics opened it, they are turned off, not
   moved to the main space. The app returns to the main space, locked.
 - **Erase all data** (main space settings, and the lock screen): everything, with a warning shown every time: "This
-  erases every space on this device, with its chats, contacts, files and settings, and the lock."
+  erases every space on this device, with its chats, contacts, files and settings, and the lock." Everything includes
+  the photos chosen as chat wallpapers (task 16, stage 3, part 3, design/DESIGN.md "Your photo"), wherever each client
+  keeps them: on the desktop the folder `wallpapers` under the local application data, which on Windows and in a
+  portable copy lies outside the settings, data and cache folders, so the erase takes it by itself (06.12.2026).
 
 ## 14. Existing users
 

@@ -145,9 +145,10 @@ bool Look::plain() const
         return stop == ground;
     case Kind::Pattern:
         return false;
+    case Kind::Photo:
+        return picture.isNull();
     case Kind::None:
     case Kind::Solid:
-    case Kind::Photo:
         break;
     }
     return true;
@@ -156,7 +157,8 @@ bool Look::plain() const
 bool Look::operator==(const Look& other) const
 {
     return entry == other.entry && ground == other.ground && stop == other.stop && ink == other.ink
-           && own == other.own && seen == other.seen && alpha == other.alpha;
+           && own == other.own && seen == other.seen && alpha == other.alpha
+           && picture.cacheKey() == other.picture.cacheKey() && veil == other.veil;
 }
 
 bool Look::operator!=(const Look& other) const
@@ -167,8 +169,7 @@ bool Look::operator!=(const Look& other) const
 Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& palette, bool dark)
 {
     Look look;
-    // A photo's file is kept from part 3 on: until then it draws as none, as a photo whose file is gone does.
-    look.entry = entry.kind == Kind::Photo ? Air::Wallpaper::Entry() : entry;
+    look.entry = entry;
     const QRgb chatGround = roleOf(palette, Color::ChatGround);
     look.ink = roleOf(palette, Color::Ink3);
     look.own = roleOf(palette, Color::BubbleOwn);
@@ -189,8 +190,13 @@ Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& pale
         look.ground = Air::Wallpaper::groundOf(chatGround, look.entry.brightness);
         look.alpha = Air::Wallpaper::patternAlpha(look.entry.intensity);
         break;
-    case Kind::None:
     case Kind::Photo:
+        // KHANDAQ (task 16, stage 3, part 3): under the picture the ground, over it the ground at the dim of the side.
+        look.ground = chatGround;
+        look.veil =
+            Air::Wallpaper::withAlpha(chatGround, dark ? look.entry.dimDark : look.entry.dimLight);
+        break;
+    case Kind::None:
         look.ground = chatGround;
         break;
     }
@@ -346,6 +352,23 @@ void paint(QPainter& painter, const QRect& target, const QRect& area, const Look
     }
     painter.save();
     painter.fillRect(target, ground);
+    if (look.entry.kind == Kind::Photo) {
+        // KHANDAQ (task 16, stage 3, part 3): aspect-filled and centred, never stretched nor mirrored; a cut of the
+        // area's size in device pixels is laid one to one.
+        const QSizeF picture(look.picture.size());
+        const double scale =
+            std::max(area.width() / picture.width(), area.height() / picture.height());
+        const QSizeF shown(area.width() / scale, area.height() / scale);
+        const QRectF source(QPointF((picture.width() - shown.width()) / 2.0,
+                                    (picture.height() - shown.height()) / 2.0),
+                            shown);
+        painter.setClipRect(target, Qt::IntersectClip);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawImage(QRectF(area), look.picture, source);
+        painter.fillRect(target, QColor::fromRgba(look.veil));
+        painter.restore();
+        return;
+    }
     const Spec::PatternSpec& spec = specOf(look.entry.pattern);
     if (look.entry.kind == Kind::Pattern && spec.kind == Spec::PatternKind::Tile) {
         // The tile repeats from the area's top left corner, one of its pixels to one of the device's.

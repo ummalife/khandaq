@@ -19,6 +19,8 @@
 
 #include "airwallpaperpage.h"
 
+#include "src/model/air/airfilesteps.h"
+#include "src/model/air/airphoto.h"
 #include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/aircolourspage.h"
@@ -30,6 +32,10 @@
 
 #include <QBoxLayout>
 #include <QColorDialog>
+#include <QFileDialog>
+#include <QFutureWatcher>
+#include <QGuiApplication>
+#include <QImageReader>
 #include <QEvent>
 #include <QFontMetrics>
 #include <QKeyEvent>
@@ -39,10 +45,14 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStyle>
+#include <QVariantAnimation>
+#include <QWindow>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QtMath>
 
 #include <algorithm>
@@ -75,6 +85,16 @@ const QString noneId = QStringLiteral("none");
 const QString gradientId = QStringLiteral("gradient");
 const QString radialId = QStringLiteral("radial");
 const QString solidId = QStringLiteral("solid");
+const QString photoId = QStringLiteral("photo");
+
+/** KHANDAQ (task 16, stage 3, part 3): what the work on a photo hands back to the page. */
+struct PhotoWork
+{
+    QImage picture;
+    QVector<QRgb> samples;
+    QByteArray file;
+    Air::Photo::Step step = Air::Photo::Step::None;
+};
 
 QLabel* styledLabel(TextRole role, Color color, QWidget* parent)
 {
@@ -90,7 +110,7 @@ QLabel* styledLabel(TextRole role, Color color, QWidget* parent)
 
 /**
  * The tiles in the order of the kinds: None, Gradient, Radial, the nine patterns of tokens.json, then Solid colour,
- * shown on a chat's page only.
+ * shown on a chat's page only, and Your photo last.
  */
 QStringList tileIds()
 {
@@ -99,10 +119,11 @@ QStringList tileIds()
         ids.append(QLatin1String(Backgrounds::patternIds[index]));
     }
     ids.append(solidId);
+    ids.append(photoId);
     return ids;
 }
 
-/** The tile of an entry; none for a kind no part so far offers a tile for (a photo). */
+/** The tile of an entry. */
 QString tileIdOf(const Wallpaper::Entry& entry)
 {
     switch (entry.kind) {
@@ -115,7 +136,7 @@ QString tileIdOf(const Wallpaper::Entry& entry)
     case Wallpaper::Kind::Solid:
         return solidId;
     case Wallpaper::Kind::Photo:
-        break;
+        return photoId;
     }
     return QString();
 }
@@ -133,6 +154,9 @@ QString tileName(const QString& id)
     }
     if (id == solidId) {
         return AirStrings::text(Text::WallpaperSolid);
+    }
+    if (id == photoId) {
+        return AirStrings::text(Text::WallpaperPhoto);
     }
     Wallpaper::Pattern pattern = Wallpaper::Pattern::Khatam;
     return Wallpaper::patternOf(id, &pattern) ? AirStrings::patternName(pattern) : QString();
@@ -401,10 +425,26 @@ double stepOf(int which)
         return Backgrounds::intensitySliderStep;
     case 1:
         return Backgrounds::scaleSliderStep;
+    case 3:
+        return Backgrounds::dimSliderStep;
+    case 4:
+        return Backgrounds::blurSliderStep;
     default:
         break;
     }
     return Backgrounds::brightnessSliderStep;
+}
+
+/** The formats QImageReader reads, as the open dialog's filter: no HEIC unless a plugin of the system reads it. */
+QString photoFilter()
+{
+    QStringList patterns;
+    for (const QByteArray& format : QImageReader::supportedImageFormats()) {
+        patterns.append(QStringLiteral("*.") + QString::fromLatin1(format).toLower());
+    }
+    patterns.removeDuplicates();
+    return QStringLiteral("%1 (%2)").arg(AirStrings::text(Text::WallpaperPhoto),
+                                         patterns.join(QLatin1Char(' ')));
 }
 } // namespace
 
@@ -454,6 +494,70 @@ bool AirWallpaperTile::isMarked() const
     return isChecked();
 }
 
+void AirWallpaperTile::setBusy(bool busy_)
+{
+    if (busy_ == busy) {
+        return;
+    }
+    busy = busy_;
+    if (busy && !turning) {
+        turning = new QVariantAnimation(this);
+        turning->setStartValue(0.0);
+        turning->setEndValue(360.0);
+        turning->setDuration(1000);
+        turning->setLoopCount(-1);
+        connect(turning, &QVariantAnimation::valueChanged, this, [this] { update(); });
+    }
+    if (turning) {
+        // It turns only while the work runs and the tile shows.
+        if (busy && isVisible()) {
+            turning->start();
+        } else {
+            turning->stop();
+        }
+    }
+    update();
+}
+
+bool AirWallpaperTile::isBusy() const
+{
+    return busy;
+}
+
+void AirWallpaperTile::hideEvent(QHideEvent* event)
+{
+    if (turning) {
+        turning->stop();
+    }
+    QAbstractButton::hideEvent(event);
+}
+
+void AirWallpaperTile::paintEmpty(QPainter& painter, const QRect& box) const
+{
+    painter.fillRect(box, air().color(Color::Sunken));
+    const int glyph = Size::iconSmall;
+    painter.drawPixmap(QPoint(box.center().x() + 1 - glyph / 2, box.center().y() + 1 - glyph / 2),
+                       air().icon(QStringLiteral("plus"), air().color(Color::Ink3), glyph,
+                                  devicePixelRatioF()));
+}
+
+void AirWallpaperTile::paintRing(QPainter& painter, const QRect& box) const
+{
+    // A ring in the middle of the tile: its track, and a quarter of it in ink that turns.
+    const qreal size = Size::iconSmall * 1.5;
+    const QRectF ring(box.center().x() + 1 - size / 2.0, box.center().y() + 1 - size / 2.0, size, size);
+    const qreal width = AirTokens::Stroke::focus;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(air().color(Color::LineStrong), width));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawEllipse(ring);
+    painter.setPen(QPen(air().color(Color::Ink), width, Qt::SolidLine, Qt::RoundCap));
+    const qreal turn = turning ? turning->currentValue().toReal() : 0.0;
+    painter.drawArc(ring, qRound((90.0 - turn) * 16.0), -90 * 16);
+    painter.restore();
+}
+
 QSize AirWallpaperTile::sizeHint() const
 {
     return tileSize();
@@ -489,7 +593,15 @@ void AirWallpaperTile::paintEvent(QPaintEvent*)
     round.addRoundedRect(QRectF(box), Radius::card, Radius::card);
     painter.save();
     painter.setClipPath(round);
-    painter.drawImage(box.topLeft(), drawn);
+    // KHANDAQ (task 16, stage 3, part 3): Your photo before a photo, or without its file: sunken, with the plus.
+    if (tileId == photoId && shown.entry.kind != Air::Wallpaper::Kind::Photo) {
+        paintEmpty(painter, box);
+    } else {
+        painter.drawImage(box.topLeft(), drawn);
+    }
+    if (busy) {
+        paintRing(painter, box);
+    }
     painter.restore();
     painter.strokePath(round, QPen(air().color(Color::Line), AirTokens::Stroke::hairline));
     const QRectF ring = QRectF(box).adjusted(-ringRoom, -ringRoom, ringRoom, ringRoom);
@@ -525,6 +637,9 @@ QString AirWallpaperPage::nameOf(const Wallpaper::Entry& entry)
     if (entry.kind == Wallpaper::Kind::Solid) {
         return AirStrings::text(Text::WallpaperSolid);
     }
+    if (entry.kind == Wallpaper::Kind::Photo) {
+        return AirStrings::text(Text::WallpaperPhoto);
+    }
     const QString id = tileIdOf(entry);
     return tileName(id.isEmpty() ? noneId : id);
 }
@@ -541,6 +656,11 @@ AirWallpaperPage::AirWallpaperPage(Settings& settings_, QWidget* parent)
     setObjectName(QStringLiteral("settingsPane_wallpaper"));
     pickColour = [](const QColor& initial, QWidget* over) {
         return QColorDialog::getColor(initial, over, AirStrings::text(Text::ColoursOtherColour));
+    };
+    // KHANDAQ (task 16, stage 3, part 3): the system's open dialog, one picture, the formats the reader reads.
+    pickPhoto = [](QWidget* over) {
+        return QFileDialog::getOpenFileName(over, AirStrings::text(Text::WallpaperPhoto), QString(),
+                                            photoFilter());
     };
     build();
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirWallpaperPage::restyle);
@@ -615,7 +735,14 @@ void AirWallpaperPage::build()
         auto* const made = new AirWallpaperTile(id, flow);
         flow->add(made);
         tiles.push_back(made);
-        connect(made, &QAbstractButton::clicked, this, [this, id] { choose(entryOf(id)); });
+        connect(made, &QAbstractButton::clicked, this, [this, id] {
+            // Your photo: empty, it opens the picker; with a photo, a tap marks it.
+            if (id == photoId && photoChoice.kind != Wallpaper::Kind::Photo) {
+                choosePhoto();
+                return;
+            }
+            choose(entryOf(id));
+        });
     }
     // Tab goes through the tiles in their order, whatever the direction.
     for (size_t index = 1; index < tiles.size(); ++index) {
@@ -652,8 +779,15 @@ void AirWallpaperPage::build()
         {"wallpaperBrightness",
          static_cast<int>(std::lround(Backgrounds::brightnessMin / Backgrounds::brightnessSliderStep)),
          static_cast<int>(std::lround(Backgrounds::brightnessMax / Backgrounds::brightnessSliderStep))},
+        // KHANDAQ (task 16, stage 3, part 3): a photo's Dim of the side in force, and Blur before Apply.
+        {"wallpaperDim",
+         static_cast<int>(std::lround(Backgrounds::dimMin / Backgrounds::dimSliderStep)),
+         static_cast<int>(std::lround(Backgrounds::dimMax / Backgrounds::dimSliderStep))},
+        {"wallpaperBlur",
+         static_cast<int>(std::lround(Backgrounds::blurMin / Backgrounds::blurSliderStep)),
+         static_cast<int>(std::lround(Backgrounds::blurMax / Backgrounds::blurSliderStep))},
     };
-    for (int which = 0; which < 3; ++which) {
+    for (int which = 0; which < 5; ++which) {
         auto* const row = new QWidget(settingRows);
         auto* const box = new QVBoxLayout(row);
         box->setContentsMargins(0, 0, 0, 0);
@@ -682,6 +816,14 @@ void AirWallpaperPage::build()
                 [this, kind, slider] { slid(kind, slider->isSliderDown()); });
         connect(slider, &QSlider::sliderReleased, this, [this, kind] { slid(kind, false); });
     }
+    // In Blur's place once the photo is written; then Choose another photo, under the controls.
+    blurAgain = styledLabel(TextRole::Label, Color::Ink2, settingRows);
+    blurAgain->setObjectName(QStringLiteral("wallpaperBlurAgain"));
+    settingBox->addWidget(blurAgain);
+    chooseAnother = new AirButton(AirButton::Kind::Plain, settingRows);
+    chooseAnother->setObjectName(QStringLiteral("wallpaperChooseAnother"));
+    settingBox->addWidget(chooseAnother, 0, Qt::AlignLeading);
+    connect(chooseAnother, &AirButton::clicked, this, &AirWallpaperPage::choosePhoto);
     rows->addWidget(settingRows);
 
     // Reset for this chat, at the bottom while the chat has an entry of its own: plain, nothing is lost that the page
@@ -733,12 +875,14 @@ QString AirWallpaperPage::chat() const
 void AirWallpaperPage::open()
 {
     refreshPalettes();
+    // KHANDAQ (task 16, stage 3, part 3): what is drawn: a photo whose file is gone opens as None, its tile empty,
+    // and its entry stays as written.
     if (chatKey.isEmpty()) {
-        opened = settings.getChatWallpaper();
+        opened = settings.getDrawnChatWallpaper();
         ownEntry = false;
     } else {
         // What the chat draws: its own entry, else the wallpaper of every chat.
-        const Wallpaper::Resolved resolved = settings.getChatWallpaperOf(chatKey);
+        const Wallpaper::Resolved resolved = settings.getDrawnChatWallpaperOf(chatKey);
         opened = resolved.entry;
         ownEntry = resolved.chat;
     }
@@ -747,6 +891,17 @@ void AirWallpaperPage::open()
 
 void AirWallpaperPage::cancel()
 {
+    // KHANDAQ (task 16, stage 3, part 3): a photo chosen here and its work go; nothing of it is written. The tile
+    // stands for the stored photo opened with, if any.
+    dropPhoto();
+    if (opened.kind == Wallpaper::Kind::Photo) {
+        photoChoice = opened;
+        photoSamples = opened.samples;
+        readStoredPhoto();
+    } else {
+        photoChoice = Wallpaper::Entry();
+        photoSamples.clear();
+    }
     // What the page opened with, as it is written: nothing is fitted until a choice, and the tiles
     // carry what it holds.
     carried = Wallpaper::Carried();
@@ -763,16 +918,27 @@ void AirWallpaperPage::cancel()
 
 void AirWallpaperPage::apply()
 {
-    if (!hasChanges()) {
+    // KHANDAQ (task 16, stage 3, part 3): while a picture is decoded, what is shown is about to change.
+    if (!hasChanges() || applyWaiting || photoDecoding) {
         return;
     }
     const Wallpaper::Entry written = shown();
+    // KHANDAQ (task 16, stage 3, part 3): a photo chosen here is encoded first; Apply pressed while its blur runs is
+    // taken, and its file, the document and the sweep follow in that order once the work is done.
+    if (pendingIn(written)) {
+        applyWaiting = true;
+        if (!photoBlurring) {
+            writePhoto();
+        }
+        showState();
+        return;
+    }
     if (chatKey.isEmpty()) {
         settings.setChatWallpaper(written);
-        opened = settings.getChatWallpaper();
+        opened = settings.getDrawnChatWallpaper();
     } else {
         settings.setChatWallpaperOf(chatKey, written);
-        const Wallpaper::Resolved resolved = settings.getChatWallpaperOf(chatKey);
+        const Wallpaper::Resolved resolved = settings.getDrawnChatWallpaperOf(chatKey);
         opened = resolved.entry;
         ownEntry = resolved.chat;
     }
@@ -780,6 +946,14 @@ void AirWallpaperPage::apply()
     fitted = Wallpaper::Fit();
     fitted.drawn = opened;
     heldBack = true;
+    if (opened.kind != Wallpaper::Kind::Photo) {
+        // The photo shown before is no wallpaper of this page any more: its tile is empty and its picture goes.
+        dropPhoto();
+        photoChoice = Wallpaper::Entry();
+        photoSamples.clear();
+    } else {
+        photoChoice = opened;
+    }
     showState();
 }
 
@@ -823,6 +997,299 @@ AirWallpaperTile* AirWallpaperPage::tile(const QString& id) const
         }
     }
     return nullptr;
+}
+
+// ---- Your photo (task 16, stage 3, part 3) ----
+
+void AirWallpaperPage::choosePhoto()
+{
+    if (photoDecoding || applyWaiting) {
+        return;
+    }
+    const QString path = pickPhoto ? pickPhoto(window()) : QString();
+    if (path.isEmpty()) {
+        // Cancelling the picker changes nothing.
+        return;
+    }
+    photoUnreadable = false;
+    // A new round: whatever ran for the photo before is dropped as it ends.
+    photoBlurring = false;
+    photoReading = false;
+    photoWriting = false;
+    photoDecoding = true;
+    const quint64 round = ++photoRound;
+    const int longest = screenLongest();
+    auto* const watcher = new QFutureWatcher<PhotoWork>(this);
+    connect(watcher, &QFutureWatcher<PhotoWork>::finished, this, [this, watcher, round] {
+        watcher->deleteLater();
+        if (round != photoRound) {
+            return;
+        }
+        photoDecoding = false;
+        const PhotoWork work = watcher->result();
+        if (work.picture.isNull()) {
+            // The step alone: no path, no name.
+            qWarning() << "Wallpaper photo: the picture chosen could not be"
+                       << (work.step == Air::Photo::Step::Open       ? "opened"
+                           : work.step == Air::Photo::Step::TooLarge ? "decoded: too large to decode whole"
+                                                                     : "decoded");
+            photoUnreadable = true;
+            showState();
+            emit photoSettled();
+            return;
+        }
+        // A new photo with a new id: its picture, which at blur 0 is its preview too; the stored one shown before
+        // goes, so the page holds two pictures at most.
+        const Wallpaper::Entry replaced = photoChoice;
+        scaledPicture = work.picture;
+        previewPicture = scaledPicture;
+        photoSamples = work.samples;
+        const Wallpaper::Entry entry = Air::Photo::startEntry(
+            Air::Photo::newId(), work.samples,
+            replaced.kind == Wallpaper::Kind::Photo ? &replaced : nullptr);
+        previewOf = entry.photo;
+        photoPending = true;
+        choose(entry);
+        emit photoSettled();
+    });
+    // Off the main thread: decoded at the size it is kept at, upright, and its samples.
+    watcher->setFuture(QtConcurrent::run(&Air::fileReads(), [path, longest] {
+        PhotoWork work;
+        work.picture = Air::Photo::decode(path, longest, &work.step);
+        work.samples = Air::Photo::pictureSamples(work.picture);
+        return work;
+    }));
+    showState();
+}
+
+bool AirWallpaperPage::photoBusy() const
+{
+    return photoDecoding || photoBlurring || photoReading || photoWriting;
+}
+
+int AirWallpaperPage::heldPictures() const
+{
+    int held = scaledPicture.isNull() ? 0 : 1;
+    if (!previewPicture.isNull() && previewPicture.cacheKey() != scaledPicture.cacheKey()) {
+        ++held;
+    }
+    return held;
+}
+
+int AirWallpaperPage::screenLongest() const
+{
+    // The screen the window is on, in pixels.
+    const QWindow* const handle = window() ? window()->windowHandle() : nullptr;
+    QScreen* const screen = handle ? handle->screen() : QGuiApplication::primaryScreen();
+    if (!screen) {
+        return Backgrounds::photoLongestSide;
+    }
+    const QSize pixels = screen->size() * screen->devicePixelRatio();
+    return std::max(pixels.width(), pixels.height());
+}
+
+QVector<QRgb> AirWallpaperPage::samplesFor(const Wallpaper::Entry& entry) const
+{
+    if (entry.kind != Wallpaper::Kind::Photo) {
+        return {};
+    }
+    return entry.samples.size() == 2 ? entry.samples : photoSamples;
+}
+
+AirWallpaper::Look AirWallpaperPage::withPicture(AirWallpaper::Look look) const
+{
+    if (look.entry.kind == Wallpaper::Kind::Photo && look.entry.photo == previewOf) {
+        look.picture = previewPicture;
+    }
+    return look;
+}
+
+bool AirWallpaperPage::pendingIn(const Wallpaper::Entry& entry) const
+{
+    return photoPending && entry.kind == Wallpaper::Kind::Photo && entry.photo == previewOf;
+}
+
+void AirWallpaperPage::dropPhoto()
+{
+    // Whatever runs is dropped as it ends: nothing of it is shown or written.
+    ++photoRound;
+    photoDecoding = false;
+    photoBlurring = false;
+    photoReading = false;
+    photoWriting = false;
+    applyWaiting = false;
+    photoPending = false;
+    photoUnreadable = false;
+    scaledPicture = QImage();
+    previewPicture = QImage();
+    previewOf.clear();
+}
+
+void AirWallpaperPage::readStoredPhoto()
+{
+    if (photoChoice.kind != Wallpaper::Kind::Photo || !isVisible()) {
+        return;
+    }
+    const QString file = settings.getWallpaperPhotoPath(photoChoice.photo);
+    if (file.isEmpty()) {
+        return;
+    }
+    photoDecoding = false;
+    photoBlurring = false;
+    photoWriting = false;
+    photoReading = true;
+    const quint64 round = ++photoRound;
+    const QString id = photoChoice.photo;
+    const bool takeSamples = photoChoice.samples.size() != 2;
+    // As large as the preview may stand on this screen, no larger.
+    const int longest = qCeil(Size::textMeasure * devicePixelRatioF());
+    auto* const watcher = new QFutureWatcher<PhotoWork>(this);
+    connect(watcher, &QFutureWatcher<PhotoWork>::finished, this, [this, watcher, round, id] {
+        watcher->deleteLater();
+        if (round != photoRound) {
+            return;
+        }
+        photoReading = false;
+        const PhotoWork work = watcher->result();
+        if (work.picture.isNull()) {
+            qWarning() << "Wallpaper photo: the stored picture could not be decoded";
+            showState();
+            emit photoSettled();
+            return;
+        }
+        previewPicture = work.picture;
+        previewOf = id;
+        if (!work.samples.isEmpty()) {
+            // Samples the entry did not hold, taken again in memory: written only at Apply.
+            photoSamples = work.samples;
+            for (Wallpaper::Entry* const held : {&opened, &person, &fitted.drawn, &photoChoice}) {
+                if (held->kind == Wallpaper::Kind::Photo && held->photo == id) {
+                    held->samples = work.samples;
+                }
+            }
+        }
+        showState();
+        emit photoSettled();
+    });
+    watcher->setFuture(QtConcurrent::run(&Air::fileReads(), [file, longest, takeSamples] {
+        PhotoWork work;
+        work.picture = Air::Photo::fitted(file, longest);
+        if (takeSamples) {
+            work.samples = Air::Photo::pictureSamples(work.picture);
+        }
+        return work;
+    }));
+}
+
+void AirWallpaperPage::blurPhoto(int blur)
+{
+    // While another picture is decoded, the one shown is about to go.
+    if (scaledPicture.isNull() || photoDecoding) {
+        return;
+    }
+    // An encoding under way is dropped; an Apply that waits for it writes the new blur once it is made.
+    photoWriting = false;
+    photoReading = false;
+    photoBlurring = true;
+    const quint64 round = ++photoRound;
+    const QImage picture = scaledPicture;
+    // The blurred preview before goes: the page holds the scaled picture and the one being made, no more.
+    previewPicture = scaledPicture;
+    auto* const watcher = new QFutureWatcher<PhotoWork>(this);
+    connect(watcher, &QFutureWatcher<PhotoWork>::finished, this, [this, watcher, round, blur] {
+        watcher->deleteLater();
+        if (round != photoRound) {
+            return;
+        }
+        photoBlurring = false;
+        const PhotoWork work = watcher->result();
+        previewPicture = work.picture;
+        // The samples come from the picture as it will be stored, taken again with each blur.
+        photoSamples = work.samples;
+        if (pendingIn(shown())) {
+            Wallpaper::Entry next = shown();
+            next.blur = blur;
+            next.samples = work.samples;
+            choose(next);
+        } else {
+            // Another tile is shown meanwhile: the photo's tile keeps the blur for when it is tapped again.
+            photoChoice.blur = blur;
+            photoChoice.samples = work.samples;
+            showState();
+        }
+        if (applyWaiting) {
+            writePhoto();
+            showState();
+        }
+        emit photoSettled();
+    });
+    watcher->setFuture(QtConcurrent::run(&Air::fileReads(), [picture, blur] {
+        PhotoWork work;
+        work.picture = Air::Photo::blurred(picture, blur);
+        work.samples = Air::Photo::pictureSamples(work.picture);
+        return work;
+    }));
+    showState();
+}
+
+void AirWallpaperPage::writePhoto()
+{
+    if (previewPicture.isNull() || photoWriting) {
+        return;
+    }
+    photoWriting = true;
+    const quint64 round = ++photoRound;
+    const QImage picture = previewPicture;
+    auto* const watcher = new QFutureWatcher<PhotoWork>(this);
+    connect(watcher, &QFutureWatcher<PhotoWork>::finished, this, [this, watcher, round] {
+        watcher->deleteLater();
+        if (round != photoRound) {
+            return;
+        }
+        photoWriting = false;
+        applyWaiting = false;
+        const PhotoWork work = watcher->result();
+        const Wallpaper::Entry written = shown();
+        if (!pendingIn(written)) {
+            // Another tile was chosen meanwhile: that Apply is no more.
+            showState();
+            emit photoSettled();
+            return;
+        }
+        // The file (<id>.jpg.part, renamed), then the document, then the save and the sweep.
+        if (work.file.isEmpty() || !settings.setChatWallpaperPhoto(chatKey, written, work.file)) {
+            qWarning() << "Wallpaper photo: the photo could not be written," << work.file.size() << "bytes";
+            showState();
+            emit photoSettled();
+            return;
+        }
+        // Written: the page shows it as stored; the scaled picture goes, its preview stays as the stored one's.
+        photoPending = false;
+        scaledPicture = QImage();
+        if (chatKey.isEmpty()) {
+            opened = settings.getDrawnChatWallpaper();
+        } else {
+            const Wallpaper::Resolved resolved = settings.getDrawnChatWallpaperOf(chatKey);
+            opened = resolved.entry;
+            ownEntry = resolved.chat;
+        }
+        person = opened;
+        fitted = Wallpaper::Fit();
+        fitted.drawn = opened;
+        heldBack = true;
+        photoChoice = opened;
+        showState();
+        emit photoSettled();
+    });
+    // Off the main thread: the JPEG ladder over the picture as it will be stored, nothing but its pixels.
+    watcher->setFuture(QtConcurrent::run(&Air::fileReads(), [picture] {
+        PhotoWork work;
+        work.file = Air::Photo::encode(picture);
+        if (work.file.isEmpty()) {
+            work.step = Air::Photo::Step::Encode;
+        }
+        return work;
+    }));
 }
 
 bool AirWallpaperPage::showsDark() const
@@ -911,6 +1378,10 @@ Wallpaper::Entry AirWallpaperPage::entryOf(const QString& id) const
                                     Wallpaper::Pattern::Khatam,
                                     hasSolidColour ? &solidColour : nullptr);
     }
+    // KHANDAQ (task 16, stage 3, part 3): Your photo stands for the photo stored or chosen here, else for nothing.
+    if (id == photoId) {
+        return photoChoice;
+    }
     return Wallpaper::tileEntry(carried, Wallpaper::Kind::None);
 }
 
@@ -922,10 +1393,15 @@ void AirWallpaperPage::carry(const Wallpaper::Entry& entry)
 void AirWallpaperPage::choose(const Wallpaper::Entry& entry)
 {
     // Both sides at once, the light one and the night one in force: the entry holds one value for both.
+    // KHANDAQ (task 16, stage 3, part 3): a photo's dim moves on each side by itself, with its samples.
     person = entry;
-    fitted = Wallpaper::fitBoth(dayPalette, nightPalette, night, entry, QVector<QRgb>(), &daySeeds,
+    fitted = Wallpaper::fitBoth(dayPalette, nightPalette, night, entry, samplesFor(entry), &daySeeds,
                                 &nightSeeds);
     heldBack = false;
+    photoUnreadable = false;
+    if (entry.kind == Wallpaper::Kind::Photo) {
+        photoChoice = entry;
+    }
     if (entry.kind == Wallpaper::Kind::Solid) {
         hasSolidColour = true;
         solidColour = entry.colour;
@@ -993,6 +1469,19 @@ void AirWallpaperPage::slid(Slider which, bool held)
     case Slider::Brightness:
         next.brightness = value;
         break;
+    case Slider::Dim:
+        // KHANDAQ (task 16, stage 3, part 3): the side in force; the other keeps its value.
+        (sideInForce() == Side::Light ? next.dimLight : next.dimDark) = value;
+        break;
+    case Slider::Blur: {
+        // The picture is blurred again when the slider is let go, off the main thread; meanwhile its value shows.
+        const int blur = static_cast<int>(std::lround(value));
+        sliderValues[static_cast<size_t>(index)]->setText(valueText(which, blur));
+        if (!held && pendingIn(next) && blur != next.blur) {
+            blurPhoto(blur);
+        }
+        return;
+    }
     }
     if (held) {
         // The preview follows the hand; the fit runs when the slider is let go.
@@ -1006,15 +1495,28 @@ void AirWallpaperPage::slid(Slider which, bool held)
 
 QString AirWallpaperPage::valueText(Slider which, double value) const
 {
+    // KHANDAQ (task 16, stage 3, part 3): blur a whole number in the app's digits with no unit, thousandths of the
+    // picture's longer side; dim a whole percent.
+    if (which == Slider::Blur) {
+        return Translator::locale().toString(static_cast<int>(std::lround(value)));
+    }
     return percentText(value, which == Slider::Brightness);
 }
 
 QString AirWallpaperPage::movedText(const Wallpaper::Moved& moved) const
 {
-    const bool intensity = moved.setting == Wallpaper::Setting::Intensity;
-    const QString setting =
-        AirStrings::text(intensity ? Text::WallpaperIntensity : Text::WallpaperBrightness);
-    const QString value = valueText(intensity ? Slider::Intensity : Slider::Brightness, moved.to);
+    Text name = Text::WallpaperBrightness;
+    Slider slider = Slider::Brightness;
+    if (moved.setting == Wallpaper::Setting::Intensity) {
+        name = Text::WallpaperIntensity;
+        slider = Slider::Intensity;
+    } else if (moved.setting == Wallpaper::Setting::Dim) {
+        // KHANDAQ (task 16, stage 3, part 3): a photo's dim, moved on the side that forced it.
+        name = Text::WallpaperDim;
+        slider = Slider::Dim;
+    }
+    const QString setting = AirStrings::text(name);
+    const QString value = valueText(slider, moved.to);
     const bool byDay = moved.sides.contains(Side::Light);
     const bool byNight = moved.sides.contains(Side::Dark) || moved.sides.contains(Side::Black);
     // The side that forced it, when only one did; the black side is said as the dark theme.
@@ -1027,6 +1529,10 @@ QString AirWallpaperPage::movedText(const Wallpaper::Moved& moved) const
 QStringList AirWallpaperPage::noticeLines() const
 {
     QStringList lines;
+    // KHANDAQ (task 16, stage 3, part 3): a picture that did not open says so first; the page stays as it was.
+    if (photoUnreadable) {
+        lines.append(AirStrings::text(Text::WallpaperPhotoUnreadable));
+    }
     if (!heldBack) {
         for (const Wallpaper::Moved& moved : fitted.moved) {
             lines.append(movedText(moved));
@@ -1067,6 +1573,8 @@ void AirWallpaperPage::showNotices()
     }
     const QStringList lines = noticeLines();
     const int movedCount = heldBack ? 0 : fitted.moved.size();
+    // The line of a picture that did not open stands before them.
+    const int first = photoUnreadable ? 1 : 0;
     const bool solid = shown().kind == Wallpaper::Kind::Solid;
     for (int index = 0; index < lines.size(); ++index) {
         auto* const row = new QWidget(notices);
@@ -1080,7 +1588,7 @@ void AirWallpaperPage::showNotices()
             QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
         box->addWidget(words, 1);
         // One Set back, on the first line of what moved: it puts back every value the person chose.
-        if (index == 0 && movedCount > 0) {
+        if (index == first && movedCount > 0) {
             auto* const setBackButton = new AirButton(AirButton::Kind::Quiet, row);
             setBackButton->setObjectName(QStringLiteral("wallpaperSetBack"));
             setBackButton->setText(AirStrings::text(Text::WallpaperSetBack));
@@ -1088,7 +1596,7 @@ void AirWallpaperPage::showNotices()
             box->addWidget(setBackButton);
         }
         // The warning of a side a solid colour blends on offers Fix, where there is one, at the end of its row.
-        const int warning = index - movedCount;
+        const int warning = index - first - movedCount;
         if (solid && warning >= 0 && warning < blendingSides.size()) {
             const Side side = blendingSides.at(warning);
             for (const Wallpaper::Blend& blend : solidBlends) {
@@ -1114,7 +1622,7 @@ void AirWallpaperPage::showState()
     blendingSides.clear();
     solidBlends.clear();
     for (const Side side : {Side::Light, night}) {
-        if (Wallpaper::blends(paletteFor(side), now, side)) {
+        if (Wallpaper::blends(paletteFor(side), now, side, samplesFor(now))) {
             blendingSides.append(side);
             if (now.kind == Wallpaper::Kind::Solid && !chatKey.isEmpty()) {
                 // Opening fits nothing, yet a solid colour's warning offers its Fix all the same.
@@ -1128,11 +1636,12 @@ void AirWallpaperPage::showState()
     }
     const Air::Derive::Palette inForce = AirWallpaper::paletteInForce();
     const bool dark = showsDark();
-    preview->drawOver(AirWallpaper::lookOf(now, inForce, dark));
+    preview->drawOver(withPicture(AirWallpaper::lookOf(now, inForce, dark)));
     const QString chosenId = tileIdOf(now);
     for (AirWallpaperTile* const made : tiles) {
         const bool marked = made->id() == chosenId;
-        made->setLook(AirWallpaper::lookOf(marked ? now : entryOf(made->id()), inForce, dark));
+        made->setLook(
+            withPicture(AirWallpaper::lookOf(marked ? now : entryOf(made->id()), inForce, dark)));
         made->setMarked(marked);
     }
     const bool pattern = now.kind == Wallpaper::Kind::Pattern;
@@ -1146,10 +1655,24 @@ void AirWallpaperPage::showState()
     if (solid) {
         solidGroup->showBothSides(dark, now.colour.light, now.colour.dark);
     }
-    settingRows->setVisible(pattern || gradient || solid);
+    // KHANDAQ (task 16, stage 3, part 3): a photo's Dim; Blur only for one chosen here and not applied yet, else
+    // the line in its place; Choose another photo under them.
+    const bool photo = now.kind == Wallpaper::Kind::Photo;
+    const bool pending = pendingIn(now);
+    sliderRows[static_cast<size_t>(Slider::Dim)]->setVisible(photo);
+    sliderRows[static_cast<size_t>(Slider::Blur)]->setVisible(photo && pending);
+    blurAgain->setVisible(photo && !pending);
+    chooseAnother->setVisible(photo);
+    settingRows->setVisible(pattern || gradient || solid || photo);
     resetButton->setVisible(!chatKey.isEmpty() && ownEntry);
-    const double values[] = {now.intensity, now.scale, now.brightness};
-    for (int which = 0; which < 3; ++which) {
+    const double values[] = {now.intensity, now.scale, now.brightness,
+                             sideInForce() == Side::Light ? now.dimLight : now.dimDark,
+                             static_cast<double>(now.blur)};
+    for (int which = 0; which < 5; ++which) {
+        // A blur being worked keeps the value the slider was let go at.
+        if (static_cast<Slider>(which) == Slider::Blur && photoBlurring) {
+            continue;
+        }
         QSlider* const slider = sliders[static_cast<size_t>(which)];
         if (!slider->isSliderDown()) {
             const QSignalBlocker blocker(slider);
@@ -1159,7 +1682,17 @@ void AirWallpaperPage::showState()
             valueText(static_cast<Slider>(which), values[which]));
     }
     showNotices();
-    bar->setVisible(hasChanges());
+    showPhotoBusy();
+    // The bar stays while an Apply waits for the photo's file.
+    applyButton->setEnabled(!applyWaiting);
+    bar->setVisible(hasChanges() || applyWaiting);
+}
+
+void AirWallpaperPage::showPhotoBusy()
+{
+    if (AirWallpaperTile* const photoTile = tile(photoId)) {
+        photoTile->setBusy(photoBusy());
+    }
 }
 
 void AirWallpaperPage::retranslate()
@@ -1178,11 +1711,14 @@ void AirWallpaperPage::retranslate()
         made->setAccessibleName(made->text());
         made->updateGeometry();
     }
-    const Text names[] = {Text::WallpaperIntensity, Text::WallpaperScale, Text::WallpaperBrightness};
-    for (int which = 0; which < 3; ++which) {
+    const Text names[] = {Text::WallpaperIntensity, Text::WallpaperScale, Text::WallpaperBrightness,
+                          Text::WallpaperDim, Text::WallpaperBlur};
+    for (int which = 0; which < 5; ++which) {
         sliderTitles[static_cast<size_t>(which)]->setText(AirStrings::text(names[which]));
         sliders[static_cast<size_t>(which)]->setAccessibleName(AirStrings::text(names[which]));
     }
+    blurAgain->setText(AirStrings::text(Text::WallpaperBlurAgain));
+    chooseAnother->setText(AirStrings::text(Text::WallpaperChooseAnother));
     cancelButton->setText(AirStrings::text(Text::Cancel));
     applyButton->setText(AirStrings::text(Text::SettingsApply));
     showState();
@@ -1209,6 +1745,11 @@ void AirWallpaperPage::showEvent(QShowEvent* event)
     if (!chatKey.isEmpty()) {
         back->setFocus(Qt::OtherFocusReason);
     }
+    // KHANDAQ (task 16, stage 3, part 3): the stored photo's picture, dropped when the page went, is read again.
+    if (photoChoice.kind == Wallpaper::Kind::Photo && previewPicture.isNull() && !photoPending) {
+        readStoredPhoto();
+        showState();
+    }
 }
 
 void AirWallpaperPage::hideEvent(QHideEvent* event)
@@ -1217,6 +1758,12 @@ void AirWallpaperPage::hideEvent(QHideEvent* event)
     if (!chatKey.isEmpty()) {
         cancel();
     }
+    // KHANDAQ (task 16, stage 3, part 3): the pictures of a photo and its work go with the page; a photo chosen and
+    // not applied goes too, so the page puts back what it opened with.
+    if (photoPending || applyWaiting) {
+        cancel();
+    }
+    dropPhoto();
     QWidget::hideEvent(event);
 }
 

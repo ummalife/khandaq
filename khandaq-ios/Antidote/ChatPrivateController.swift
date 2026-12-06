@@ -2201,7 +2201,11 @@ private extension ChatPrivateController {
         tableView.keyboardDismissMode = .interactive
 
         view.addSubview(tableView)
-        ChatWallpaperView.install(under: tableView, in: view)
+        // KHANDAQ (task 16, stage 3, part 2): the person's own wallpaper for this chat, else that of every chat; Saved
+        // Messages and a removed contact have no key and draw that of every chat.
+        ChatWallpaperView.install(under: tableView, in: view, chat: ChatWallpaperTarget.key(of: chat))
+        NotificationCenter.default.addObserver(self, selector: #selector(ChatPrivateController.chatWallpaperChanged),
+                                               name: ThemeAppearance.chatWallpaperDidChangeNotification, object: nil)
 
         tableView.register(ChatMovableDateCell.self, forCellReuseIdentifier: ChatMovableDateCell.staticReuseIdentifier)
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
@@ -4802,7 +4806,8 @@ extension ChatPrivateController {
     /// Everything the dossier shows that can change while it is open.
     fileprivate func signature(of content: AirDossierContent) -> String {
         return [content.name, content.statusMessage, content.linkText, content.notifications, content.notifyValue,
-                content.verification, String(content.photo != nil), content.copy.text].joined(separator: "|")
+                content.verification, String(content.photo != nil), content.copy.text, content.wallpaper ?? ""]
+            .joined(separator: "|")
     }
 
     fileprivate func dossierContent(for friend: OCTFriend) -> AirDossierContent {
@@ -4848,7 +4853,7 @@ extension ChatPrivateController {
 
         let hasPush = !(friend.pushToken ?? "").isEmpty
         let initials = AirInitials.from(name)
-        return AirDossierContent(
+        var content = AirDossierContent(
                 name: name,
                 statusMessage: statusLines.joined(separator: "\n"),
                 tile: .person(initials: initials, tone: AirTone.index(for: friend.publicKey)),
@@ -4862,6 +4867,9 @@ extension ChatPrivateController {
                 isVerified: verifiedAt != nil,
                 key: friend.publicKey,
                 address: friend.address)
+        // KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, under Notifications.
+        content.wallpaper = ChatWallpaperTarget.key(of: chat).map { ChatWallpaperTarget.rowValue(chat: $0) }
+        return content
     }
 
     fileprivate func wireDossier(_ dossier: AirDossierView) {
@@ -4908,6 +4916,9 @@ extension ChatPrivateController {
             }
             self.delegate?.chatPrivateControllerShowAttachments(self, forChat: self.chat)
         }
+        dossier.onWallpaper = { [weak self] in
+            self?.openWallpaper()
+        }
         dossier.onClearHistory = { [weak self] in
             self?.confirmClearHistory()
         }
@@ -4917,6 +4928,24 @@ extension ChatPrivateController {
         dossier.onBlock = { [weak self] in
             self?.confirmBlock()
         }
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper of the dossier: the chat's screen, pushed over the
+    /// conversation with the dossier open, so Back returns to it. Nothing once the chat or the managers went; the screen
+    /// itself writes nothing after that (ChatWallpaperTarget.isThere).
+    fileprivate func openWallpaper() {
+        guard managersAreThere, !chat.isInvalidated,
+              let target = ChatWallpaperTarget.of(chat, alsoThere: { [weak self] in self?.managersAreThere ?? false }),
+              let navigation = navigationController else {
+            return
+        }
+        navigation.pushViewController(AirChatWallpaperController(chat: target), animated: true)
+    }
+
+    /// A chat's own wallpaper changed (applied, reset, gone with its chat): the open dossier's row says it. The
+    /// wallpaper under the log follows by itself (ChatWallpaperView).
+    @objc fileprivate func chatWallpaperChanged() {
+        refreshDossierIfNeeded()
     }
 
     /// "Check key": the person reads the first 64 characters of their ID, which is the key in the dossier.

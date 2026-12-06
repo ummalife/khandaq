@@ -945,6 +945,9 @@
 "settings_wallpaper_blends_light" = "Сообщения сливаются с фоном в светлой теме";
 "settings_wallpaper_blends_dark" = "Сообщения сливаются с фоном в тёмной теме";
 "settings_wallpaper_set_back" = "Вернуть";
+"settings_wallpaper_same_as_all" = "Как у всех чатов";
+"chat_wallpaper_item" = "Обои";
+"chat_wallpaper_reset" = "Сбросить для этого чата";
 "settings_choice_current" = "Сейчас: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

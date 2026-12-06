@@ -263,6 +263,34 @@ final class ChatWallpaperTests: XCTestCase {
         XCTAssertFalse(near(radial.at(0, 0), stops.top, within: 2), "the top corners are on the way to the stop")
     }
 
+    /// KHANDAQ (task 16, stage 3, part 2): aurora's shapes take the soft share of the ink's alpha, as the waves do: at
+    /// the middle of its first shape, which no other shape reaches, our bubble's colour at half the alpha over the
+    /// ground (High contrast's dark side, where a bubble of colour on black tells the two apart).
+    func testAurorasShapesTakeTheSoftShareOfTheAlpha() throws {
+        let palette = KQPalette(theme: "contrast", black: false)
+        let size = CGSize(width: 160, height: 240)
+        guard case .some(.blobs(let blobs)) = KQBackgroundTokens.geometry["aurora"], let first = blobs.first else {
+            XCTFail("aurora is no set of shapes")
+            return
+        }
+        for other in blobs.dropFirst() {
+            let dx = (first.x - other.x) / other.rx, dy = (first.y - other.y) / other.ry
+            XCTAssertGreaterThan(dx * dx + dy * dy, 1, "another shape reaches the middle of the first")
+        }
+        let view = wallpaper(.pattern("aurora", intensity: 1), palette: palette, dark: true, size: size)
+        let pixels = try XCTUnwrap(render(view))
+        let scale = Double(UIScreen.main.scale)
+        let x = Int(first.x * Double(size.width) * scale), y = Int(first.y * Double(size.height) * scale)
+        let ground = palette.value(.chatGround, dark: true)
+        let colour = palette.value(first.role, dark: true)
+        let alpha = KQBackgrounds.patternAlpha(1)
+        let soft = KQDerive.composite(KQBackgrounds.withAlpha(colour, alpha * KQBackgroundTokens.inkAlpha.soft), ground)
+        let whole = KQDerive.composite(KQBackgrounds.withAlpha(colour, alpha), ground)
+        XCTAssertFalse(near(soft, whole, within: 3), "the palette tells the soft share from the whole alpha")
+        XCTAssertTrue(near(pixels.at(x, y), soft, within: 2),
+                      "\(hex(pixels.at(x, y))) for \(hex(soft)) (the whole alpha: \(hex(whole)))")
+    }
+
     // MARK: - Right to left
 
     /// The wallpaper never mirrors: the same pixels left to right and right to left.

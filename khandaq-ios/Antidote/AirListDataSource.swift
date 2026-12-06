@@ -1423,6 +1423,10 @@ extension AirListDataSource: UITableViewDelegate {
                         self?.togglePin(chat)
                     })
                 }
+                // KHANDAQ (task 16, stage 3, part 2): "Wallpaper", a person's or a group's own, before "Mute notifications".
+                if let wallpaper = ChatWallpaperMenu.action(for: chat, from: self.tableView) {
+                    children.append(wallpaper)
+                }
                 // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
                 if let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups, present: { [weak self] controller in
                     guard let self = self else {

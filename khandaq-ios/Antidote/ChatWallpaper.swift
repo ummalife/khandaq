@@ -107,13 +107,13 @@ final class KQPatternTiles {
 }
 
 /// KHANDAQ (task 16, stage 3): the wallpaper under the log of a conversation (design/DESIGN.md, "Chat backgrounds"),
-/// never moving with it: the ground (`chat-ground` of the palette in force, its OKLCH lightness moved by the brightness),
-/// then a gradient (derive.gradient_stops, linear down the view or radial from its top middle), a pattern's tile
-/// repeated in `ink-3` at the ink's alpha, aurora's soft shapes or the waves of dunes. Layers only: nothing is drawn per
-/// frame or per row, the tile is a kept bitmap and the soft patterns are made again only for a new size. Never mirrored
-/// right to left: the layers do not follow the direction of the screen.
+/// never moving with it: the ground (`chat-ground` of the palette in force, or a chat's solid colour of the side, its
+/// OKLCH lightness moved by the brightness), then a gradient (derive.gradient_stops, linear down the view or radial
+/// from its top middle), a pattern's tile repeated in `ink-3` at the ink's alpha, aurora's soft shapes or the waves of
+/// dunes. Layers only: nothing is drawn per frame or per row, the tile is a kept bitmap and the soft patterns are made
+/// again only for a new size. Never mirrored right to left: the layers do not follow the direction of the screen.
 final class ChatWallpaperView: UIView {
-    /// The wallpaper drawn; nil draws the wallpaper of every chat in force (ThemeAppearance.background).
+    /// The wallpaper drawn; nil draws what the chat of `chatKey` draws in force (ThemeAppearance.background(forChat:)).
     var shown: KQBackground? {
         didSet {
             if shown != oldValue {
@@ -121,6 +121,20 @@ final class ChatWallpaperView: UIView {
             }
         }
     }
+
+    /// KHANDAQ (task 16, stage 3, part 2): the key of the conversation's chat (ChatWallpaperTarget), whose own entry it
+    /// draws over the wallpaper of every chat; nil for a conversation without one (Saved Messages, a member's private
+    /// messages), which draws the wallpaper of every chat.
+    var chatKey: String? {
+        didSet {
+            if chatKey != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    /// The log this wallpaper stands under (install): its pictures' corners are drawn in this wallpaper's ground.
+    private(set) weak var log: UIView?
 
     /// The palette drawn; nil for the palette in force.
     var palette: KQPalette? {
@@ -164,6 +178,12 @@ final class ChatWallpaperView: UIView {
         canvas.addSubview(patternView)
         addSubview(canvas)
         accessibilityIdentifier = "chat.wallpaper"
+        NotificationCenter.default.addObserver(self, selector: #selector(chatWallpaperChanged(_:)),
+                                               name: ThemeAppearance.chatWallpaperDidChangeNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -172,13 +192,35 @@ final class ChatWallpaperView: UIView {
 
     /// The wallpaper this view draws.
     var background: KQBackground {
-        return shown ?? ThemeAppearance.background
+        return shown ?? ThemeAppearance.background(forChat: chatKey)
     }
 
     /// The ground under every layer, on the side of this view's traits.
     var groundValue: UInt32 {
         let table = sideTable()
-        return ChatWallpaperView.ground(background, chatGround: table[KQColorRole.chatGround.rawValue])
+        return ChatWallpaperView.ground(background, chatGround: table[KQColorRole.chatGround.rawValue],
+                                        dark: traitCollection.userInterfaceStyle == .dark)
+    }
+
+    /// A chat's own wallpaper was applied or reset: this view, if it is that chat's, draws it at once, and the corners
+    /// of the pictures of its log follow (they are drawn in its ground).
+    @objc private func chatWallpaperChanged(_ notification: Notification) {
+        guard shown == nil, let key = chatKey?.uppercased(),
+              (notification.userInfo?[ThemeAppearance.chatKeyInfo] as? String)?.uppercased() == key else {
+            return
+        }
+        setNeedsLayout()
+        layoutIfNeeded()
+        ChatWallpaperView.layOutAgain(log)
+    }
+
+    /// Every view of a log laid out again: the bubbles draw the corners over their pictures anew.
+    private static func layOutAgain(_ view: UIView?) {
+        guard let view = view else {
+            return
+        }
+        view.setNeedsLayout()
+        view.subviews.forEach { layOutAgain($0) }
     }
 
     /// The tile of the pattern drawn, for the tests: nil unless a pattern of tiles is drawn.
@@ -217,14 +259,13 @@ final class ChatWallpaperView: UIView {
         return table.count == KQColorRole.allCases.count ? table : KQDerive.base(dark: false)
     }
 
-    /// The ground of a wallpaper over a side's chat-ground: a solid's own colour, else chat-ground; moved by the
-    /// brightness. A photo draws as none until stage 3 brings its file.
-    static func ground(_ background: KQBackground, chatGround: UInt32) -> UInt32 {
+    /// The ground of a wallpaper over a side's chat-ground: a solid's own colour of that side, else chat-ground; moved
+    /// by the brightness. A photo draws as none until stage 3 brings its file.
+    static func ground(_ background: KQBackground, chatGround: UInt32, dark: Bool) -> UInt32 {
         let brightness = background.brightness ?? 0
         switch background.kind {
             case .solid:
-                return KQBackgrounds.ground(background.colour.flatMap(KQDerive.colour) ?? chatGround,
-                                            brightness: brightness)
+                return KQBackgrounds.ground(background.solidColour(dark: dark) ?? chatGround, brightness: brightness)
             case .gradient, .pattern:
                 return KQBackgrounds.ground(chatGround, brightness: brightness)
             case .none, .photo:
@@ -261,7 +302,7 @@ final class ChatWallpaperView: UIView {
         patternView.frame = canvas.bounds
         let table = now.table
         let chatGround = table[KQColorRole.chatGround.rawValue]
-        let floor = ChatWallpaperView.ground(now.background, chatGround: chatGround)
+        let floor = ChatWallpaperView.ground(now.background, chatGround: chatGround, dark: now.dark)
         canvas.backgroundColor = KQColor.rgba(floor)
         gradient?.removeFromSuperlayer()
         gradient = nil
@@ -312,7 +353,7 @@ final class ChatWallpaperView: UIView {
         guard let id = background.pattern, let geometry = KQBackgroundTokens.geometry[id] else {
             return
         }
-        let alpha = KQBackgrounds.patternAlpha(background.intensity ?? KQBackgroundTokens.defaults.intensity)
+        let alpha = KQBackgrounds.patternAlpha(background.intensity ?? KQBackgrounds.defaultIntensity(id))
         let ink = table[KQColorRole.ink3.rawValue] | 0xFF
         switch geometry {
             case .tile:
@@ -326,6 +367,8 @@ final class ChatWallpaperView: UIView {
                 patternView.alpha = CGFloat(alpha)
                 patternView.isHidden = false
             case .blobs(let blobs):
+                // Aurora's shapes take the soft share of the alpha, as the waves do (task 16, stage 3, part 2).
+                let middle = alpha * KQBackgroundTokens.inkAlpha.soft
                 for blob in blobs {
                     let colour = table[blob.role.rawValue]
                     let layer = CAGradientLayer()
@@ -334,7 +377,7 @@ final class ChatWallpaperView: UIView {
                                          width: CGFloat(2 * blob.rx) * size.width, height: CGFloat(2 * blob.ry) * size.height)
                     layer.startPoint = CGPoint(x: 0.5, y: 0.5)
                     layer.endPoint = CGPoint(x: 1, y: 1)
-                    layer.colors = [KQColor.rgba(KQBackgrounds.withAlpha(colour, alpha)).cgColor,
+                    layer.colors = [KQColor.rgba(KQBackgrounds.withAlpha(colour, middle)).cgColor,
                                     KQColor.rgba(colour & 0xFFFF_FF00).cgColor]
                     canvas.layer.addSublayer(layer)
                     softLayers.append(layer)
@@ -378,23 +421,47 @@ final class ChatWallpaperView: UIView {
     /// KHANDAQ (task 16, stage 3): the ground of the log of every chat on the side the traits ask for: what the corners
     /// of a picture in a bubble are drawn in, so they stand on the ground the wallpaper moved.
     static var logGround: UIColor {
+        return logGround(of: ThemeAppearance.background)
+    }
+
+    /// The ground of a wallpaper on the side the traits ask for, in the palette in force.
+    private static func logGround(of background: KQBackground) -> UIColor {
         return UIColor { traits in
-            let table = traits.userInterfaceStyle == .dark ? KQPalette.current.dark : KQPalette.current.light
+            let dark = traits.userInterfaceStyle == .dark
+            let table = dark ? KQPalette.current.dark : KQPalette.current.light
             guard table.count == KQColorRole.allCases.count else {
                 return KQColor.chatGround.resolvedColor(with: traits)
             }
-            return KQColor.rgba(ground(ThemeAppearance.background, chatGround: table[KQColorRole.chatGround.rawValue]))
+            return KQColor.rgba(ground(background, chatGround: table[KQColorRole.chatGround.rawValue], dark: dark))
         }
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): the ground of the log `view` stands in (a bubble of it): that of the
+    /// wallpaper installed under that log, which may be the chat's own; the ground of every chat's when the view is in
+    /// no such log (yet).
+    static func logGround(around view: UIView) -> UIColor {
+        var node = view.superview
+        while let current = node {
+            if let host = current.superview {
+                for case let wallpaper as ChatWallpaperView in host.subviews where wallpaper.log === current {
+                    return logGround(of: wallpaper.background)
+                }
+            }
+            node = current.superview
+        }
+        return logGround
     }
 }
 
 extension ChatWallpaperView {
     /// The wallpaper under a log: in `host` below it, over the log's frame and reaching the bottom of `host`, so the
     /// keyboard shortens the log and leaves the wallpaper where it was; the log itself clear. The bars around the log
-    /// keep their own grounds.
+    /// keep their own grounds. `chat`: the key of the conversation's chat, whose own wallpaper wins (part 2).
     @discardableResult
-    static func install(under log: UITableView, in host: UIView) -> ChatWallpaperView {
+    static func install(under log: UITableView, in host: UIView, chat: String? = nil) -> ChatWallpaperView {
         let wallpaper = ChatWallpaperView()
+        wallpaper.chatKey = chat
+        wallpaper.log = log
         wallpaper.reachesBottomOf = host
         host.insertSubview(wallpaper, belowSubview: log)
         wallpaper.snp.makeConstraints {
@@ -402,5 +469,100 @@ extension ChatWallpaperView {
         }
         log.backgroundColor = .clear
         return wallpaper
+    }
+}
+
+/// KHANDAQ (task 16, stage 3, part 2): a chat that can have a wallpaper of its own (design/DESIGN.md, "A wallpaper for one
+/// chat, in detail"): a person, keyed by their public key, or a group, by its chat id, upper case hex. Saved Messages
+/// and the private messages with a member of a group have none: they draw the wallpaper of every chat.
+struct ChatWallpaperTarget {
+    let key: String
+    /// The chat's name, the title of its screen.
+    let name: String
+    /// Whether the chat and what its screen was opened from are still there: the screen writes nothing once they went
+    /// (a conversation whose managers went, a contact removed, a group left, a profile closed).
+    let isThere: () -> Bool
+
+    /// The key of a chat's own wallpaper; nil for a chat that can have none, or one that went.
+    static func key(of chat: OCTChat) -> String? {
+        guard !chat.isInvalidated, !chat.isSavedMessages else {
+            return nil
+        }
+        if chat.isGroup {
+            let id = (chat.groupChatIdHex ?? "").uppercased()
+            return id.count == 64 ? id : nil
+        }
+        guard let friend = chat.friends.lastObject() as? OCTFriend, !friend.isInvalidated else {
+            return nil
+        }
+        let key = friend.publicKey.uppercased()
+        return key.isEmpty ? nil : key
+    }
+
+    /// A chat's own wallpaper, while the chat is there and `alsoThere` (the managers of the screen it was opened from)
+    /// holds; nil for a chat that can have none.
+    static func of(_ chat: OCTChat, alsoThere: @escaping () -> Bool = { true }) -> ChatWallpaperTarget? {
+        guard let key = key(of: chat) else {
+            return nil
+        }
+        let name: String
+        if chat.isGroup {
+            let title = ChatListContent.groupTitle(for: chat)
+            name = title.isEmpty ? String(localized: "group_chat_default_title") : title
+        }
+        else {
+            name = (chat.friends.lastObject() as? OCTFriend)?.displayName ?? ""
+        }
+        return ChatWallpaperTarget(key: key, name: name, isThere: { [weak chat] in
+            guard let chat = chat, !chat.isInvalidated, ChatWallpaperTarget.key(of: chat) == key else {
+                return false
+            }
+            return alsoThere()
+        })
+    }
+
+    /// What the dossier's row Wallpaper says: the chat's own wallpaper by the names of the row of Appearance, or "Same
+    /// as all chats".
+    var rowValue: String {
+        return ChatWallpaperTarget.rowValue(chat: key)
+    }
+
+    static func rowValue(chat key: String?) -> String {
+        guard ThemeAppearance.hasOwnBackground(chat: key) else {
+            return String(localized: "settings_wallpaper_same_as_all")
+        }
+        return AirWallpaperTileKind.rowValue(ThemeAppearance.background(forChat: key))
+    }
+}
+
+/// KHANDAQ (task 16, stage 3, part 2): "Wallpaper" in a chat's menu (the row's menu in the chat list, after Pin and before
+/// Mute notifications, design/DESIGN.md "Where Wallpaper is"): the chat's screen, pushed over the screen of the list.
+enum ChatWallpaperMenu {
+    /// The item for a chat; nil for a chat that can have no wallpaper of its own. `alsoThere`: whether the managers of
+    /// the list are still there.
+    static func action(for chat: OCTChat, from view: UIView, alsoThere: @escaping () -> Bool = { true }) -> UIAction? {
+        guard ChatWallpaperTarget.key(of: chat) != nil else {
+            return nil
+        }
+        return UIAction(title: String(localized: "chat_wallpaper_item"), image: UIImage(systemName: "photo"),
+                        identifier: UIAction.Identifier("chat.wallpaper")) { [weak chat, weak view] _ in
+            guard let chat = chat, let view = view, let target = ChatWallpaperTarget.of(chat, alsoThere: alsoThere),
+                  target.isThere() else {
+                return
+            }
+            open(target, from: view)
+        }
+    }
+
+    /// Pushes the chat's screen onto the navigation of the screen `view` is in; nothing when there is none.
+    static func open(_ target: ChatWallpaperTarget, from view: UIView) {
+        var responder: UIResponder? = view
+        while let current = responder, !(current is UIViewController) {
+            responder = current.next
+        }
+        guard let navigation = (responder as? UIViewController)?.navigationController else {
+            return
+        }
+        navigation.pushViewController(AirChatWallpaperController(chat: target), animated: true)
     }
 }

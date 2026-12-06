@@ -1519,6 +1519,8 @@ enum AirContactRemoval {
         }
         AirLocalStore.shared.forget(publicKey: publicKey)
         AirGroupInvites.shared.removeAll(from: publicKey)
+        // KHANDAQ (task 16, stage 3, part 2): and the chat's own wallpaper.
+        ThemeAppearance.resetChatBackground(chat: publicKey)
         if let chatId = chatId {
             AirFailedSends.shared.removeAll(fromChat: chatId)
             ChatPinStore.clearPins(forChat: chatId)

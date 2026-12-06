@@ -472,6 +472,10 @@ extension ChatListTableManager: UITableViewDelegate {
                     self?.togglePin(chat)
                 })
             }
+            // KHANDAQ (task 16, stage 3, part 2): "Wallpaper", a person's or a group's own, before "Mute notifications".
+            if let wallpaper = ChatWallpaperMenu.action(for: chat, from: tableView) {
+                children.append(wallpaper)
+            }
             // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
             if let self = self, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups,
                                                                 present: ChatMuteMenu.presenter(from: tableView)) {

@@ -1,0 +1,1172 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (task 16, stage 3, part 2, design/DESIGN.md "A wallpaper for one chat, in detail"): a chat's own wallpaper.
+/// The conversation of a chat with its own entry draws it and another chat draws the wallpaper of every chat; the chat's
+/// screen opens on what the chat draws, Apply writes that chat's entry only, Reset for this chat removes it at once; the
+/// conversation, the corners of its pictures and the dossier's row follow at once; a swatch writes both sides and Other
+/// colour the side in force, a solid colour that blends has a warning row per side with Fix; a removed contact and a
+/// left or deleted group take their entry, a cleared history and a deleted chat of a contact who stays keep it; the
+/// dossiers' rows and the chat list's menu; and nothing is written once the chat or its managers went. Every
+/// conversation is taken out of its window and checked gone before its managers go (#893).
+///
+/// With TEST_RUNNER_WALLPAPER_SHOTS set to a folder, pictures for the eyes are written there: two conversations side by
+/// side (one on its own wallpaper, one on that of every chat), the dossiers with their row, and the chat list's menu
+/// (a marker file asks the run's script for a screenshot of the simulator, since the menu is the system's).
+final class ChatOwnWallpaperTests: XCTestCase {
+    private static let amina = String(repeating: "2B6B", count: 16)
+    private static let bilal = String(repeating: "7C1D", count: 16)
+    private static let group = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71"
+
+    private var windows: [UIWindow] = []
+    private var kept: [AnyObject] = []
+    private var directories: [URL] = []
+    /// The window of the test host that was key before a test's own: key again after it.
+    private var previousKeyWindow: UIWindow?
+
+    private var shots: URL? {
+        return ProcessInfo.processInfo.environment["WALLPAPER_SHOTS"].map { URL(fileURLWithPath: $0) }
+    }
+
+    override func tearDown() {
+        for window in windows {
+            window.rootViewController?.presentedViewController?.dismiss(animated: false, completion: nil)
+            window.rootViewController = nil
+            window.isHidden = true
+        }
+        windows = []
+        previousKeyWindow?.makeKey()
+        previousKeyWindow = nil
+        UIView.setAnimationsEnabled(true)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        ThemeAppearance.closeProfile()
+        KQPalette.current = KQPalette(theme: "air", black: false)
+        ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
+        language("en")
+        super.tearDown()
+    }
+
+    // MARK: - The profile's document
+
+    /// What a profile saved, counted.
+    private final class Store {
+        var kept: String?
+        var saves = 0
+    }
+
+    @discardableResult
+    private func open(_ document: [String: Any]) throws -> Store {
+        var object = document
+        object["format"] = AppearanceDocument.format
+        let store = Store()
+        store.kept = String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
+                            as: UTF8.self)
+        ThemeAppearance.openProfile(stored: store.kept, before: .system) { json in
+            store.kept = json
+            store.saves += 1
+        }
+        return store
+    }
+
+    private func object(_ json: String?) throws -> [String: Any] {
+        let data = try XCTUnwrap(json?.data(using: .utf8), "nothing stored")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private func chats(_ store: Store) throws -> [String: Any] {
+        return try object(store.kept)["chats"] as? [String: Any] ?? [:]
+    }
+
+    /// The language as the app sets it: the bundle, the views, lists and bars, and the direction of the windows (a
+    /// window made later takes it in keyWindow).
+    private func language(_ code: String) {
+        AppLanguage.set(code)
+    }
+
+    private func hex(_ value: UInt32) -> String {
+        return String(format: "#%08x", value)
+    }
+
+    /// A window of the test's own, key and visible as the app's is (a push completes there), and laid out.
+    private func keyWindow(height: CGFloat = 844, style: UIUserInterfaceStyle = .light,
+                           root: UIViewController) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = root
+        if previousKeyWindow == nil {
+            previousKeyWindow = scene.windows.first { $0.isKeyWindow && $0 !== window }
+        }
+        window.makeKeyAndVisible()
+        AppLanguage.applyDirection(to: window)
+        window.layoutIfNeeded()
+        return window
+    }
+
+    /// Back, as the navigation's button does, and the turns of the main loop until `screen` is on top (two seconds at
+    /// most): a push in flight finishes first.
+    private func pop(_ navigation: UINavigationController, to screen: UIViewController) {
+        let deadline = Date().addingTimeInterval(2)
+        while navigation.transitionCoordinator != nil, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        navigation.popViewController(animated: false)
+        while navigation.topViewController !== screen, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        navigation.view.layoutIfNeeded()
+    }
+
+    /// Waits up to two seconds for `object` to go, as a screen goes once the turns of the main loop that held it ran.
+    private func waitGone(_ object: () -> AnyObject?) {
+        let deadline = Date().addingTimeInterval(2)
+        while object() != nil, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+    }
+
+    // MARK: - The screen
+
+    private func target(_ key: String, name: String = "Amina", there: @escaping () -> Bool = { true }) -> ChatWallpaperTarget {
+        return ChatWallpaperTarget(key: key, name: name, isThere: there)
+    }
+
+    /// The chat's screen in a window of its own, pushed over a screen in a navigation stack.
+    private func screen(_ chat: ChatWallpaperTarget?, style: UIUserInterfaceStyle = .light,
+                        rightToLeft: Bool = false) -> AirChatWallpaperController {
+        let controller = AirChatWallpaperController(chat: chat)
+        controller.announcesChanges = false
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 1700))
+        window.overrideUserInterfaceStyle = style
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        window.rootViewController = navigation
+        window.isHidden = false
+        navigation.pushViewController(controller, animated: false)
+        // The pushed screen is in the window, with the window's traits, once the window laid itself out.
+        window.layoutIfNeeded()
+        if rightToLeft {
+            controller.view.forceRightToLeft()
+        }
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        controller.view.layoutIfNeeded()
+        windows.append(window)
+        return controller
+    }
+
+    /// Whether a view stands on the screen: in a window, neither it nor a view around it hidden.
+    private func isShown(_ view: UIView) -> Bool {
+        guard view.window != nil else {
+            return false
+        }
+        var node: UIView? = view
+        while let current = node {
+            if current.isHidden || current.alpha == 0 {
+                return false
+            }
+            node = current.superview
+        }
+        return true
+    }
+
+    // MARK: - Opening
+
+    /// The chat's screen opens on what the chat draws: its own entry with Reset for this chat, else the wallpaper of
+    /// every chat without it; titled with the chat's name; Solid colour last among its tiles.
+    func testTheChatsScreenOpensOnWhatTheChatDraws() throws {
+        try open(["mode": "light", "background": ["kind": "pattern", "pattern": "khatam"],
+                  "chats": [ChatOwnWallpaperTests.amina.lowercased(): ["kind": "gradient", "gradient": "radial"]]])
+        let own = screen(target(ChatOwnWallpaperTests.amina))
+        XCTAssertEqual(own.title, "Amina")
+        XCTAssertEqual(own.shown, .gradient(radial: true))
+        XCTAssertTrue(try XCTUnwrap(own.tiles.first { $0.kind == .gradient(radial: true) }).isMarked)
+        XCTAssertTrue(own.hasOwnEntry)
+        XCTAssertTrue(isShown(own.resetButton), "Reset for this chat while the chat has its own entry")
+        XCTAssertTrue(own.bar.isHidden)
+        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all + [.solid], "Solid colour last")
+
+        let other = screen(target(ChatOwnWallpaperTests.bilal, name: "Bilal"))
+        XCTAssertEqual(other.title, "Bilal")
+        XCTAssertEqual(other.shown, .pattern("khatam"), "the wallpaper of every chat")
+        XCTAssertFalse(other.hasOwnEntry)
+        XCTAssertFalse(isShown(other.resetButton), "no Reset for this chat without an entry of its own")
+        XCTAssertTrue(other.bar.isHidden)
+    }
+
+    // MARK: - Apply and Reset
+
+    /// Apply on a chat's screen writes that chat's entry only: under the key in upper case, the other spelling gone,
+    /// the entry's unknown keys kept; the wallpaper of every chat, the other chats and the rest of the document as
+    /// they were. Nothing once the chat went.
+    func testApplyOnAChatsScreenWritesOnlyThatChatsEntry() throws {
+        let background: [String: Any] = ["kind": "pattern", "pattern": "dots", "x-entry": "kept"]
+        let store = try open(["mode": "light", "x-top": 1, "background": background,
+                              "chats": [ChatOwnWallpaperTests.amina.lowercased(): ["kind": "pattern", "pattern": "dots", "later": 1],
+                                        ChatOwnWallpaperTests.bilal: ["kind": "none"]]])
+        let controller = screen(target(ChatOwnWallpaperTests.amina))
+        controller.choose(.pattern("zellij"))
+        XCTAssertEqual(store.saves, 0, "a tile writes nothing")
+        XCTAssertTrue(controller.apply())
+        XCTAssertEqual(store.saves, 1)
+        let written = try object(store.kept)
+        XCTAssertEqual(written["x-top"] as? Int, 1)
+        XCTAssertEqual(NSDictionary(dictionary: try XCTUnwrap(written["background"] as? [String: Any])),
+                       NSDictionary(dictionary: background), "the wallpaper of every chat as it was")
+        let chats = try self.chats(store)
+        XCTAssertEqual(Set(chats.keys), [ChatOwnWallpaperTests.amina, ChatOwnWallpaperTests.bilal])
+        let entry = try XCTUnwrap(chats[ChatOwnWallpaperTests.amina] as? [String: Any])
+        XCTAssertEqual(Set(entry.keys), ["kind", "pattern", "intensity", "scale", "brightness", "later"])
+        XCTAssertEqual(entry["pattern"] as? String, "zellij")
+        XCTAssertEqual(entry["later"] as? Int, 1)
+        XCTAssertEqual(NSDictionary(dictionary: try XCTUnwrap(chats[ChatOwnWallpaperTests.bilal] as? [String: Any])),
+                       NSDictionary(dictionary: ["kind": "none"]))
+        XCTAssertEqual(ThemeAppearance.background, KQBackgrounds.read(background))
+        XCTAssertEqual(ThemeAppearance.background(forChat: ChatOwnWallpaperTests.amina), .pattern("zellij"))
+        XCTAssertTrue(controller.bar.isHidden)
+        XCTAssertTrue(isShown(controller.resetButton), "the chat has its own entry now")
+
+        // The chat went while its screen was open: Apply writes nothing.
+        var there = true
+        let gone = screen(target(ChatOwnWallpaperTests.bilal, name: "Bilal", there: { there }))
+        gone.choose(.pattern("arcs"))
+        there = false
+        XCTAssertFalse(gone.apply())
+        XCTAssertEqual(store.saves, 1, "a chat that went is not written")
+        XCTAssertEqual(ThemeAppearance.background(forChat: ChatOwnWallpaperTests.bilal), KQBackground.none)
+    }
+
+    /// Reset for this chat acts at once, without a question: every spelling of the key goes, the screen stays and shows
+    /// the wallpaper of every chat, the bar and Reset go.
+    func testResetForThisChatRemovesItAtOnce() throws {
+        let store = try open(["mode": "light", "background": ["kind": "pattern", "pattern": "khatam"],
+                              "chats": [ChatOwnWallpaperTests.amina.lowercased(): ["kind": "solid", "colour": "#f4e9dc"],
+                                        ChatOwnWallpaperTests.amina: ["kind": "pattern", "pattern": "dots"]]])
+        let controller = screen(target(ChatOwnWallpaperTests.amina))
+        XCTAssertEqual(controller.shown, .pattern("dots"))
+        controller.choose(.gradient(radial: false))
+        XCTAssertFalse(controller.bar.isHidden)
+        controller.resetButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(store.saves, 1, "Reset writes at once")
+        XCTAssertNil(controller.presentedViewController, "Reset asks nothing")
+        XCTAssertTrue(try chats(store).isEmpty, "no spelling of the key left")
+        XCTAssertNotNil(try object(store.kept)["chats"] as? [String: Any], "an empty chats stays an object")
+        XCTAssertEqual(controller.shown, .pattern("khatam"), "the screen shows the wallpaper of every chat")
+        XCTAssertTrue(controller.bar.isHidden)
+        XCTAssertFalse(isShown(controller.resetButton))
+        XCTAssertTrue(controller.navigationController?.topViewController === controller, "the screen stays")
+        XCTAssertEqual(ThemeAppearance.background(forChat: ChatOwnWallpaperTests.amina), .pattern("khatam"))
+
+        // The chat went: Reset writes nothing.
+        try open(["mode": "light", "chats": [ChatOwnWallpaperTests.bilal: ["kind": "none"]]])
+        let gone = screen(target(ChatOwnWallpaperTests.bilal, name: "Bilal", there: { false }))
+        XCTAssertFalse(gone.resetForChat())
+        XCTAssertTrue(ThemeAppearance.hasOwnBackground(chat: ChatOwnWallpaperTests.bilal))
+    }
+
+    // MARK: - Solid colour
+
+    /// The Solid colour tile shows the chat's own solid colour, else the ground swatch of Your colours at solid-hue
+    /// (the sand of the vectors).
+    func testTheSolidTileShowsTheChatsOwnColourElseTheSand() throws {
+        try open(["mode": "light"])
+        let plain = screen(target(ChatOwnWallpaperTests.amina))
+        let tile = try XCTUnwrap(plain.tiles.first { $0.kind == .solid }?.wallpaper.shown)
+        XCTAssertEqual(tile.colourLight, "#fdf1e8")
+        XCTAssertEqual(tile.colourDark, "#110904")
+        XCTAssertEqual(AirSolidColour.of(tile), AirSolidColour.standard)
+
+        try open(["mode": "light", "chats": [ChatOwnWallpaperTests.amina: ["kind": "solid", "colour": ["light": "#F4E9DC",
+                                                                                                        "dark": "#1e2622"]]]])
+        let own = screen(target(ChatOwnWallpaperTests.amina))
+        let ownTile = try XCTUnwrap(own.tiles.first { $0.kind == .solid })
+        XCTAssertTrue(ownTile.isMarked)
+        XCTAssertEqual(ownTile.wallpaper.shown?.colourLight, "#f4e9dc")
+        XCTAssertEqual(ownTile.wallpaper.shown?.colourDark, "#1e2622")
+        XCTAssertFalse(own.solidGroup.isHidden, "its swatches and Other colour")
+        XCTAssertEqual(own.sliders.filter { !$0.isHidden }.map { $0.setting }, [.brightness])
+    }
+
+    /// A swatch writes both sides; Other colour opens on the colour of the side in force and writes only that side; the
+    /// ring is on a swatch only while both sides are its colours.
+    func testASwatchWritesBothSidesAndOtherColourOne() throws {
+        let store = try open(["mode": "light"])
+        let controller = screen(target(ChatOwnWallpaperTests.amina), style: .light)
+        controller.choose(.solid)
+        XCTAssertEqual(AirSolidColour.of(controller.shown), AirSolidColour.standard)
+        let swatches = controller.solidGroup.swatches
+        // A swatch other than the sand the tile starts on, on both sides.
+        let standard = AirSolidColour.standard
+        let index = try XCTUnwrap(swatches.firstIndex { $0.light != standard.light && $0.dark != standard.dark })
+        controller.solidGroup.swatchChips[index].sendActions(for: .touchUpInside)
+        XCTAssertEqual(controller.shown.solidColour(dark: false).map(hex), hex(swatches[index].light))
+        XCTAssertEqual(controller.shown.solidColour(dark: true).map(hex), hex(swatches[index].dark))
+        XCTAssertTrue(controller.solidGroup.swatchChips[index].isMarked)
+        XCTAssertFalse(controller.solidGroup.otherChip.isMarked)
+        XCTAssertTrue(controller.apply())
+        let written = try XCTUnwrap(try chats(store)[ChatOwnWallpaperTests.amina] as? [String: Any])
+        XCTAssertEqual(written["colour"] as? [String: String],
+                       ["light": KQDerive.hex(swatches[index].light), "dark": KQDerive.hex(swatches[index].dark)],
+                       "a swatch writes both sides")
+
+        var opened: UInt32?
+        controller.pickColour = { colour, picked in
+            opened = colour
+            picked(0x123456FF)
+        }
+        controller.solidGroup.otherChip.sendActions(for: .touchUpInside)
+        XCTAssertEqual(opened.map(hex), hex(swatches[index].light), "Other colour opens on the light side in force")
+        XCTAssertEqual(controller.shown.solidColour(dark: false).map(hex), "#123456ff")
+        XCTAssertEqual(controller.shown.solidColour(dark: true).map(hex), hex(swatches[index].dark), "the dark side stays")
+        XCTAssertTrue(controller.solidGroup.otherChip.isMarked, "one side off the swatch: the ring on Other colour")
+        XCTAssertTrue(controller.solidGroup.swatchChips.allSatisfy { !$0.isMarked })
+        XCTAssertTrue(controller.apply())
+        XCTAssertEqual((try chats(store)[ChatOwnWallpaperTests.amina] as? [String: Any])?["colour"] as? [String: String],
+                       ["light": "#123456", "dark": KQDerive.hex(swatches[index].dark)])
+
+        // On the dark side: the dark colour only.
+        try open(["mode": "dark", "chats": [ChatOwnWallpaperTests.amina: ["kind": "solid",
+                                                                          "colour": ["light": "#f4e9dc", "dark": "#1e2622"]]]])
+        let dark = screen(target(ChatOwnWallpaperTests.amina), style: .dark)
+        var openedDark: UInt32?
+        dark.pickColour = { colour, picked in
+            openedDark = colour
+            picked(0x345678FF)
+        }
+        dark.solidGroup.otherChip.sendActions(for: .touchUpInside)
+        XCTAssertEqual(openedDark.map(hex), "#1e2622ff", "Other colour opens on the dark side in force")
+        XCTAssertEqual(dark.shown.solidColour(dark: true).map(hex), "#345678ff")
+        XCTAssertEqual(dark.shown.solidColour(dark: false).map(hex), "#f4e9dcff", "the light side stays")
+
+        // The side in force a swatch's, the other not: the ring on Other colour, not on that swatch.
+        try open(["mode": "light", "chats": [ChatOwnWallpaperTests.amina: ["kind": "solid",
+                                                                          "colour": ["light": KQDerive.hex(swatches[index].light),
+                                                                                     "dark": "#000000"]]]])
+        let mixed = screen(target(ChatOwnWallpaperTests.amina), style: .light)
+        XCTAssertTrue(mixed.solidGroup.otherChip.isMarked, "one side off the swatch: the ring on Other colour")
+        XCTAssertFalse(mixed.solidGroup.swatchChips[index].isMarked)
+    }
+
+    /// A solid colour the bubbles blend with has a warning row for the side it blends on, with Fix, which sets that side
+    /// to the fix of derive.fit_both (Air light, white: #f4f4f4 within the tolerance); the other side stays. A warning
+    /// never holds Apply.
+    func testASolidColourThatBlendsHasAWarningRowPerSideWithFix() throws {
+        try open(["mode": "light"])
+        let controller = screen(target(ChatOwnWallpaperTests.amina), style: .light)
+        controller.pickColour = { _, picked in
+            picked(0xFFFFFFFF)
+        }
+        controller.choose(.solid)
+        let darkBefore = controller.solid.dark
+        controller.solidGroup.otherChip.sendActions(for: .touchUpInside)
+        XCTAssertEqual(controller.blendingSides, [.light])
+        let rows = controller.solidWarnings.arrangedSubviews.compactMap { $0 as? AirWallpaperFitLine }
+        XCTAssertEqual(rows.count, 1, "a row for the side it blends on")
+        XCTAssertEqual(rows.first?.words.text, "Messages blend into the background in the light theme")
+        XCTAssertTrue(controller.warningLabel.isHidden)
+        XCTAssertFalse(controller.bar.isHidden, "a warning never holds Apply")
+        let fix = try XCTUnwrap(rows.first?.setBackButton, "the row offers Fix")
+        XCTAssertEqual(fix.accessibilityIdentifier, "settings.wallpaper.solid.fix.light")
+        fix.sendActions(for: .touchUpInside)
+        let fixed = try XCTUnwrap(controller.shown.solidColour(dark: false))
+        let reference: UInt32 = 0xF4F4F4FF
+        let a = KQDerive.channels(fixed), b = KQDerive.channels(reference)
+        XCTAssertLessThanOrEqual(max(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)), 1, hex(fixed))
+        XCTAssertEqual(controller.solid.dark, darkBefore, "the other side stays")
+        XCTAssertTrue(controller.blendingSides.isEmpty)
+        XCTAssertTrue(controller.solidWarnings.isHidden)
+    }
+
+    // MARK: - Two actions in a row
+
+    /// On a chat's screen, the rows of two actions read in the screen's direction: Fix beside its warning at the end,
+    /// Set back beside its line at the end, Cancel at the start of the bar and Apply at its end, Reset for this chat at
+    /// the start; on the right left to right, on the left right to left.
+    func testTheRowsOfTwoActionsReadInTheScreensDirection() throws {
+        for rightToLeft in [false, true] {
+            language(rightToLeft ? "ar" : "en")
+            try open(["mode": "light", "chats": [ChatOwnWallpaperTests.amina: ["kind": "pattern", "pattern": "arcs"]]])
+            let controller = screen(target(ChatOwnWallpaperTests.amina), rightToLeft: rightToLeft)
+            controller.pickColour = { _, picked in
+                picked(0xFFFFFFFF)
+            }
+            controller.choose(.solid)
+            controller.solidGroup.otherChip.sendActions(for: .touchUpInside)
+            controller.choose(.brightness, 0.2)
+            controller.view.layoutIfNeeded()
+            controller.view.layoutIfNeeded()
+            let side = rightToLeft ? "right to left" : "left to right"
+            let rows = controller.solidWarnings.arrangedSubviews.compactMap { $0 as? AirWallpaperFitLine }
+            let warning = try XCTUnwrap(rows.first, "\(side): no warning row")
+            let fix = try XCTUnwrap(warning.setBackButton, "\(side): no Fix")
+            let line = try XCTUnwrap(controller.fitList.arrangedSubviews.first as? AirWallpaperFitLine, "\(side): no fit line")
+            let setBack = try XCTUnwrap(line.setBackButton)
+            for (row, button, name) in [(warning, fix, "Fix"), (line, setBack, "Set back")] {
+                let words = row.words.convert(row.words.bounds, to: controller.view)
+                let frame = button.convert(button.bounds, to: controller.view)
+                XCTAssertGreaterThan(frame.width, 0, "\(side): \(name)")
+                XCTAssertLessThan(frame.width, row.bounds.width / 2, "\(side): \(name) as wide as its word")
+                XCTAssertEqual(frame.midY, words.midY, accuracy: max(words.height, frame.height) / 2, "\(side): \(name) beside its line")
+                if rightToLeft {
+                    XCTAssertLessThan(frame.maxX, words.minX + 0.5, "\(side): \(name) on the left")
+                } else {
+                    XCTAssertGreaterThan(frame.minX, words.maxX - 0.5, "\(side): \(name) on the right")
+                }
+            }
+            let cancel = controller.bar.cancelButton.convert(controller.bar.cancelButton.bounds, to: controller.view)
+            let apply = controller.bar.applyButton.convert(controller.bar.applyButton.bounds, to: controller.view)
+            let reset = controller.resetButton.convert(controller.resetButton.bounds, to: controller.view)
+            XCTAssertLessThan(reset.width, controller.view.bounds.width / 2, "\(side): Reset as wide as its words")
+            if rightToLeft {
+                XCTAssertGreaterThan(cancel.minX, apply.minX, "right to left: Cancel on the right, Apply on the left")
+                XCTAssertGreaterThan(reset.midX, controller.view.bounds.midX, "right to left: Reset at the start, on the right")
+            } else {
+                XCTAssertLessThan(cancel.minX, apply.minX, "left to right: Cancel on the left, Apply on the right")
+                XCTAssertLessThan(reset.midX, controller.view.bounds.midX, "left to right: Reset at the start, on the left")
+            }
+            windows.forEach { $0.isHidden = true }
+            windows = []
+            ThemeAppearance.closeProfile()
+            language("en")
+        }
+    }
+
+    /// The pills of the Solid colour ("Other colour") are round at both ends whatever their height: the radius is
+    /// half the height the chip has after layout, at the usual text size and at a large one (#883 left a straight
+    /// stroke at each end of a chip taller than KQSize.chip).
+    func testThePillsAreRoundAtTheirHeight() throws {
+        try open(["mode": "light", "chats": [ChatOwnWallpaperTests.amina: ["kind": "solid", "colour": "#f4e9dc"]]])
+        for size in [UIContentSizeCategory.large, .accessibilityExtraLarge] {
+            let controller = screen(target(ChatOwnWallpaperTests.amina))
+            if #available(iOS 17.0, *), let window = controller.view.window {
+                window.traitOverrides.preferredContentSizeCategory = size
+                window.layoutIfNeeded()
+                controller.view.setNeedsLayout()
+                controller.view.layoutIfNeeded()
+                controller.view.layoutIfNeeded()
+            }
+            let chip = controller.solidGroup.otherChip
+            XCTAssertGreaterThan(chip.bounds.height, 0, "\(size.rawValue)")
+            XCTAssertEqual(chip.layer.cornerRadius, chip.bounds.height / 2, accuracy: 0.01,
+                           "\(size.rawValue): a pill \(chip.bounds.height) high with a radius of \(chip.layer.cornerRadius)")
+        }
+    }
+
+    // MARK: - The conversations
+
+    /// The conversation of a chat with its own entry draws it (a pattern, a solid colour of the side drawn), another
+    /// chat draws the wallpaper of every chat; in light and dark, English and Arabic. With a folder, both are written
+    /// side by side.
+    func testAConversationDrawsItsChatsOwnWallpaperAndAnotherThatOfEveryChat() throws {
+        let swatch = KQDerive.swatches(.ground)[3]
+        let owns: [(name: String, entry: [String: Any])] = [
+            ("honeycomb", ["kind": "pattern", "pattern": "honeycomb", "intensity": 0.8]),
+            ("solid", ["kind": "solid", "colour": ["light": KQDerive.hex(swatch.light), "dark": KQDerive.hex(swatch.dark)]]),
+        ]
+        let everyChat: [String: Any] = ["kind": "pattern", "pattern": "dots"]
+        for own in owns {
+            for dark in [false, true] {
+                for code in ["en", "ar"] {
+                    language(code)
+                    try open(["mode": dark ? "dark" : "light", "background": everyChat,
+                              "chats": [ChatOwnWallpaperTests.amina: own.entry]])
+                    let message = "\(own.name) \(dark ? "dark" : "light") \(code)"
+                    let profile = try makeProfile()
+                    let pictures = try [ChatOwnWallpaperTests.amina, ChatOwnWallpaperTests.bilal].map { key -> UIImage in
+                        try withConversation(profile, key: key, dark: dark) { (screen: ChatPrivateController, window: UIWindow) -> UIImage in
+                            let wallpaper = try XCTUnwrap(firstView(ChatWallpaperView.self, in: screen.view), message)
+                            XCTAssertEqual(wallpaper.chatKey, key, message)
+                            if key == ChatOwnWallpaperTests.amina {
+                                XCTAssertEqual(wallpaper.background, KQBackgrounds.read(own.entry), message)
+                                if own.name == "solid" {
+                                    XCTAssertEqual(hex(wallpaper.groundValue), hex(dark ? swatch.dark : swatch.light),
+                                                   "\(message): the solid colour of the side drawn")
+                                }
+                            }
+                            else {
+                                XCTAssertEqual(wallpaper.background, KQBackgrounds.read(everyChat),
+                                               "\(message): another chat draws the wallpaper of every chat")
+                            }
+                            return render(window)
+                        }
+                    }
+                    if let folder = shots, pictures.count == 2 {
+                        try writeSideBySide(pictures, to: folder.appendingPathComponent(
+                            "pair-\(own.name)-\(dark ? "dark" : "light")-\(code).png"))
+                    }
+                    ThemeAppearance.closeProfile()
+                }
+            }
+        }
+    }
+
+    /// Apply and Reset for this chat on the chat's screen, opened from the dossier's row: the conversation under it,
+    /// the corners of its pictures and the dossier's row follow at once, nothing made again; Back returns to the
+    /// conversation with its dossier open. Shots of the dossier with "Same as all chats" and with the chat's own.
+    func testTheConversationAndTheDossierFollowApplyAndReset() throws {
+        UIView.setAnimationsEnabled(false)
+        for code in ["en", "ar"] {
+            language(code)
+            let store = try open(["mode": "light", "background": ["kind": "pattern", "pattern": "khatam"]])
+            let profile = try makeProfile()
+            try withConversation(profile, key: ChatOwnWallpaperTests.amina, dark: false) { (screen: ChatPrivateController, window: UIWindow) -> Void in
+                let wallpaper = try XCTUnwrap(firstView(ChatWallpaperView.self, in: screen.view))
+                let log = try XCTUnwrap(firstView(UITableView.self, in: screen.view))
+                let probe = UIView()
+                log.addSubview(probe)
+                func cornerGround() -> String {
+                    let colour = ChatWallpaperView.logGround(around: probe)
+                        .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+                    let rgb = ChatOwnWallpaperTests.rgb(colour)
+                    return hex(KQDerive.pack(rgb.0, rgb.1, rgb.2))
+                }
+                /// The colour drawn at a corner of the wallpaper's layers, as they stand now.
+                func drawnGround() -> UInt32 {
+                    return ChatOwnWallpaperTests.pixel(of: wallpaper, at: CGPoint(x: 1, y: 1))
+                }
+                let khatamGround = hex(KQPalette.current.value(.chatGround, dark: false))
+                XCTAssertEqual(cornerGround(), khatamGround)
+                try XCTUnwrap(firstView(ChatPrivateTitleView.self, in: window), "no header").sendActions(for: .touchUpInside)
+                window.layoutIfNeeded()
+                let dossier = try XCTUnwrap(firstView(AirDossierView.self, in: screen.view), "no dossier")
+                XCTAssertEqual(dossier.wallpaperRow.accessibilityValue, ChatOwnWallpaperTests.same(code))
+                try assertRenameAtTheEnd(of: dossier, rightToLeft: code == "ar", "\(code), opened")
+                let rows = try XCTUnwrap(dossier.notifyRow.superview as? UIStackView)
+                XCTAssertEqual(rows.arrangedSubviews.firstIndex(of: dossier.wallpaperRow),
+                               rows.arrangedSubviews.firstIndex(of: dossier.notifyRow).map { $0 + 1 },
+                               "Wallpaper right under Notifications")
+                if let folder = shots {
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+                    try write(render(window), to: folder.appendingPathComponent("dossier-same-\(code).png"))
+                }
+
+                dossier.wallpaperRow.sendActions(for: .touchUpInside)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+                let navigation = try XCTUnwrap(screen.navigationController)
+                let chatScreen = try XCTUnwrap(navigation.topViewController as? AirChatWallpaperController,
+                                               "the row opens the chat's screen")
+                chatScreen.announcesChanges = false
+                chatScreen.loadViewIfNeeded()
+                XCTAssertEqual(chatScreen.chat?.key, ChatOwnWallpaperTests.amina)
+                XCTAssertEqual(chatScreen.title, "Amina")
+                chatScreen.choose(.solid)
+                XCTAssertTrue(chatScreen.apply())
+                XCTAssertEqual(store.saves, 1)
+                let solid = AirSolidColour.standard
+                XCTAssertEqual(wallpaper.background, chatScreen.shown, "the conversation draws it at once")
+                XCTAssertEqual(hex(wallpaper.groundValue), hex(solid.light))
+                XCTAssertTrue(ChatOwnWallpaperTests.near(drawnGround(), solid.light),
+                              "its layers drawn again at once, no layout asked: \(hex(drawnGround()))")
+                XCTAssertEqual(cornerGround(), hex(solid.light), "the corners of its pictures follow")
+                XCTAssertEqual(dossier.wallpaperRow.accessibilityValue, ChatOwnWallpaperTests.solidWord(code),
+                               "the dossier's row says it")
+                XCTAssertTrue(navigation.viewControllers.contains(screen), "nothing made again")
+
+                XCTAssertTrue(chatScreen.resetForChat())
+                XCTAssertEqual(store.saves, 2)
+                XCTAssertEqual(wallpaper.background, .pattern("khatam"), "the conversation draws every chat's at once")
+                XCTAssertFalse(ChatOwnWallpaperTests.near(drawnGround(), solid.light),
+                               "its layers drawn again at once: \(hex(drawnGround()))")
+                XCTAssertEqual(cornerGround(), khatamGround)
+                XCTAssertEqual(dossier.wallpaperRow.accessibilityValue, ChatOwnWallpaperTests.same(code))
+
+                chatScreen.choose(.solid)
+                XCTAssertTrue(chatScreen.apply())
+                pop(navigation, to: screen)
+                XCTAssertTrue(navigation.topViewController === screen,
+                              "Back returns to the conversation: \(navigation.viewControllers)")
+                XCTAssertTrue(dossier.superview != nil, "with its dossier open")
+                // Updated while the conversation was under the chat's screen, the head of the dossier keeps Rename at
+                // the end of the name's line, as wide as its word.
+                window.layoutIfNeeded()
+                try assertRenameAtTheEnd(of: dossier, rightToLeft: code == "ar", "\(code), after Apply and Back")
+                if let folder = shots {
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+                    try write(render(window), to: folder.appendingPathComponent("dossier-own-\(code).png"))
+                }
+                probe.removeFromSuperview()
+            }
+            ThemeAppearance.closeProfile()
+        }
+    }
+
+    // MARK: - A chat that goes
+
+    /// A removed contact and a deleted (left) group take their entry; clearing a history keeps it, and so does deleting
+    /// the chat of a contact who stays.
+    func testARemovedContactOrALeftGroupTakesItsEntryAndClearingHistoryKeepsIt() throws {
+        let profile = try makeProfile()
+        let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+        let bilal = try friendChat(profile, key: ChatOwnWallpaperTests.bilal, name: "Bilal")
+        let group = try groupChat(profile)
+        let store = try open(["mode": "light",
+                              "chats": [ChatOwnWallpaperTests.amina.lowercased(): ["kind": "none"],
+                                        ChatOwnWallpaperTests.bilal: ["kind": "pattern", "pattern": "arcs"],
+                                        ChatOwnWallpaperTests.group: ["kind": "gradient"]]])
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = profile.realm
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        kept += [chats, friends, groups]
+
+        // Clearing the histories keeps the entries.
+        chats.removeAllMessages(in: amina.chat, removeChat: false)
+        groups.removeAllMessages(in: group, removeChat: false, leaveGroup: false)
+        XCTAssertEqual(try self.chats(store).count, 3)
+
+        // Bilal's chat deleted, Bilal kept: the entry stays with the contact.
+        ChatListContent.removeChats([bilal.chat], submanagerChats: chats, submanagerGroups: groups)
+        XCTAssertNotNil(try self.chats(store)[ChatOwnWallpaperTests.bilal], "a contact who stays keeps the entry")
+
+        // Amina removed: her entry goes, whatever its spelling.
+        AirContactRemoval.remove(amina.friend, submanagerChats: chats, submanagerFriends: friends)
+        XCTAssertTrue(amina.friend.isInvalidated, "the contact is gone")
+        XCTAssertFalse(ThemeAppearance.hasOwnBackground(chat: ChatOwnWallpaperTests.amina))
+        XCTAssertEqual(Set(try self.chats(store).keys), [ChatOwnWallpaperTests.bilal, ChatOwnWallpaperTests.group])
+
+        // The group left and deleted: its entry goes.
+        ChatListContent.removeChats([group], submanagerChats: chats, submanagerGroups: groups)
+        XCTAssertEqual(Set(try self.chats(store).keys), [ChatOwnWallpaperTests.bilal])
+    }
+
+    // MARK: - The dossiers and the menu
+
+    /// The dossier's row says the chat's own wallpaper by the names of the row of Appearance, or Same as all chats.
+    func testTheRowSaysTheChatsWallpaperOrSameAsAllChats() throws {
+        let cases: [([String: Any]?, String)] = [
+            (nil, "Same as all chats"), (["kind": "none"], "None"), (["kind": "pattern", "pattern": "khatam"], "Khatam"),
+            (["kind": "gradient", "gradient": "radial"], "Radial"), (["kind": "gradient"], "Gradient"),
+            (["kind": "solid", "colour": ["light": "#f4e9dc", "dark": "#1e2622"]], "Solid colour"),
+            (["kind": "photo", "photo": "0123456789abcdef"], "None"),
+        ]
+        for (entry, value) in cases {
+            var document: [String: Any] = ["mode": "light", "background": ["kind": "pattern", "pattern": "dots"]]
+            if let entry = entry {
+                document["chats"] = [ChatOwnWallpaperTests.amina.lowercased(): entry]
+            }
+            try open(document)
+            XCTAssertEqual(ChatWallpaperTarget.rowValue(chat: ChatOwnWallpaperTests.amina), value, "\(String(describing: entry))")
+        }
+    }
+
+    /// The group's dossier has Wallpaper on the plate of Notifications, right under it; its value follows Apply on the
+    /// group's screen at once. With a folder, the dossier is written as a picture.
+    func testTheGroupsDossierHasWallpaperUnderNotifications() throws {
+        try open(["mode": "light"])
+        let profile = try makeProfile()
+        let group = try groupChat(profile)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        groups.selfRoles[41] = .user
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let files = OCTSubmanagerFilesMock()
+        let friends = OCTSubmanagerFriendsMock()
+        kept += [groups, objects, chats, files, friends]
+        weak var gone: AirGroupDossierController?
+        try autoreleasepool {
+            let dossier = AirGroupDossierController(theme: ThemeAppearance.resolvedTheme(), chat: group,
+                                                    submanagerGroups: groups, submanagerObjects: objects,
+                                                    submanagerChats: chats, submanagerFiles: files,
+                                                    submanagerFriends: friends)
+            gone = dossier
+            UIView.setAnimationsEnabled(false)
+            let navigation = UINavigationController(rootViewController: UIViewController())
+            let window = try keyWindow(height: 1600, root: navigation)
+            navigation.pushViewController(dossier, animated: false)
+            window.layoutIfNeeded()
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+            XCTAssertEqual(dossier.wallpaperRow.accessibilityValue, "Same as all chats")
+            let plate = try XCTUnwrap(dossier.notifyRow.superview as? UIStackView)
+            XCTAssertEqual(plate.arrangedSubviews.firstIndex(of: dossier.wallpaperRow),
+                           plate.arrangedSubviews.firstIndex(of: dossier.notifyRow).map { $0 + 1 })
+            XCTAssertTrue(ThemeAppearance.applyChatBackground(.pattern("zellij"), chat: ChatOwnWallpaperTests.group))
+            XCTAssertEqual(dossier.wallpaperRow.accessibilityValue, "Zellij", "the row follows at once")
+            dossier.wallpaperRow.sendActions(for: .touchUpInside)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            let opened = try XCTUnwrap(navigation.topViewController as? AirChatWallpaperController)
+            XCTAssertEqual(opened.chat?.key, ChatOwnWallpaperTests.group)
+            XCTAssertEqual(opened.title, "Book club")
+            pop(navigation, to: dossier)
+            XCTAssertTrue(navigation.topViewController === dossier,
+                          "Back returns to the dossier: \(navigation.viewControllers)")
+            if let folder = shots {
+                dossier.scroll.setContentOffset(CGPoint(x: 0, y: max(0, dossier.wallpaperRow
+                    .convert(dossier.wallpaperRow.bounds, to: dossier.scroll).minY - 500)), animated: false)
+                window.layoutIfNeeded()
+                try write(render(window), to: folder.appendingPathComponent("group-dossier-en.png"))
+            }
+        }
+        waitGone { gone }
+        XCTAssertNil(gone, "the group's dossier outlived its test")
+    }
+
+    /// "Wallpaper" stands in the menu of a person's and a group's row, after Pin and before Mute notifications, and opens
+    /// the chat's screen; Saved Messages has none. With a folder, a screenshot of the open menu is asked for.
+    func testWallpaperStandsInTheChatsMenuAfterPinBeforeMute() throws {
+        try open(["mode": "light"])
+        let profile = try makeProfile()
+        let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+        let group = try groupChat(profile)
+        let saved = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        saved.isSavedMessages = true
+        saved.lastActivityDateInterval = 1
+        profile.manager.add(saved)
+        let table = UITableView()
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: table, submanagerChats: chats,
+                                     submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends)
+        kept += [table, chats, groups, objects, friends, list]
+        let holder = UIViewController()
+        holder.view.addSubview(table)
+        table.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        UIView.setAnimationsEnabled(false)
+        let navigation = UINavigationController(rootViewController: holder)
+        let window = try keyWindow(root: navigation)
+        windows.append(window)
+
+        let wallpaper = String(localized: "chat_wallpaper_item")
+        XCTAssertEqual(wallpaper, "Wallpaper")
+        for (chat, has) in [(amina.chat, true), (group, true), (saved, false)] {
+            let elements = try menu(of: chat.uniqueIdentifier, in: list, table: table)
+            let titles = elements.map { $0.title }
+            XCTAssertEqual(titles.contains(wallpaper), has, "\(titles)")
+            guard has else {
+                continue
+            }
+            let at = try XCTUnwrap(titles.firstIndex(of: wallpaper))
+            let pin = try XCTUnwrap(titles.firstIndex { $0 == String(localized: "chat_pin_action") || $0 == String(localized: "air_pin_remove") })
+            XCTAssertEqual(at, pin + 1, "after Pin: \(titles)")
+            let mute = try XCTUnwrap(elements.firstIndex { ($0 as? UIMenu)?.identifier.rawValue == "chat.notify" },
+                                     "no Mute notifications: \(titles)")
+            XCTAssertEqual(mute, at + 1, "before Mute notifications: \(titles)")
+            let action = try XCTUnwrap(elements[at] as? UIAction)
+            try perform(action)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            let opened = try XCTUnwrap(navigation.topViewController as? AirChatWallpaperController, "\(titles)")
+            XCTAssertEqual(opened.chat?.key, ChatWallpaperTarget.key(of: chat))
+            pop(navigation, to: holder)
+            XCTAssertTrue(navigation.topViewController === holder, "Back returns to the list: \(navigation.viewControllers)")
+        }
+        XCTAssertNil(ChatWallpaperMenu.action(for: saved, from: table))
+    }
+
+    /// With a folder only: the menu of a person's row open in the list, in English and Arabic, as the system draws it.
+    /// The menu is drawn by the system out of the app's layers, so the test asks the run's script for a screenshot of
+    /// the simulator (a file "menu-<language>.ready" in the folder, answered by "menu-<language>.taken").
+    func testAShotOfTheChatsMenu() throws {
+        guard let folder = shots else {
+            throw XCTSkip("a picture for the eyes, only with TEST_RUNNER_WALLPAPER_SHOTS")
+        }
+        // The language as the app sets it, its collection views and the window's direction included: the system's menu
+        // is laid out by them.
+        defer {
+            AppLanguage.set("en")
+        }
+        for code in ["en", "ar"] {
+            AppLanguage.set(code)
+            try open(["mode": "light", "background": ["kind": "pattern", "pattern": "dots"],
+                      "chats": [ChatOwnWallpaperTests.amina: ["kind": "pattern", "pattern": "honeycomb"]]])
+            let profile = try makeProfile()
+            let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+            _ = try groupChat(profile)
+            let table = UITableView()
+            let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+            let groups = OCTSubmanagerGroupsMock()
+            groups.realm = profile.realm
+            let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+            let friends = OCTSubmanagerFriendsMock()
+            let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: table, submanagerChats: chats,
+                                         submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends)
+            kept += [table, chats, groups, objects, friends, list]
+            let holder = UIViewController()
+            holder.view.backgroundColor = KQColor.bg
+            holder.view.addSubview(table)
+            let navigation = UINavigationController(rootViewController: holder)
+            let window = try keyWindow(height: UIScreen.main.bounds.height, root: navigation)
+            window.frame = UIScreen.main.bounds
+            AppLanguage.applyDirection(to: window)
+            table.frame = UIEdgeInsetsInsetRect(holder.view.bounds, UIEdgeInsets(top: 120, left: 0, bottom: 0, right: 0))
+            windows.append(window)
+            list.willAppear()
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+            var path: IndexPath?
+            for (section, content) in list.snapshot.sections.enumerated() {
+                for row in content.items.indices
+                    where list.snapshot.entry(at: IndexPath(row: row, section: section))?.id == amina.chat.uniqueIdentifier {
+                    path = IndexPath(row: row, section: section)
+                }
+            }
+            let row = try XCTUnwrap(path, "no row of Amina")
+            let interaction = try XCTUnwrap(table.interactions.compactMap { $0 as? UIContextMenuInteraction }.first,
+                                            "the list has no menu interaction")
+            let presenting = NSSelectorFromString("_presentMenuAtLocation:")
+            guard interaction.responds(to: presenting) else {
+                throw XCTSkip("this system opens no menu from a test")
+            }
+            typealias Present = @convention(c) (AnyObject, Selector, CGPoint) -> Void
+            let present = unsafeBitCast(interaction.method(for: presenting), to: Present.self)
+            let rect = table.rectForRow(at: row)
+            present(interaction, presenting, CGPoint(x: rect.midX, y: rect.midY))
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
+            let ready = folder.appendingPathComponent("menu-\(code).ready")
+            let taken = folder.appendingPathComponent("menu-\(code).taken")
+            try? FileManager.default.removeItem(at: taken)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data().write(to: ready)
+            let deadline = Date().addingTimeInterval(20)
+            while !FileManager.default.fileExists(atPath: taken.path), Date() < deadline {
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+            }
+            XCTAssertTrue(FileManager.default.fileExists(atPath: taken.path), "no screenshot was taken")
+            try? FileManager.default.removeItem(at: ready)
+            try? FileManager.default.removeItem(at: taken)
+            interaction.dismissMenu()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+            window.rootViewController = nil
+            window.isHidden = true
+            ThemeAppearance.closeProfile()
+        }
+    }
+
+    // MARK: - Gone
+
+    /// The dossier's row of a conversation whose managers went opens nothing; the menu has no item for a chat that went.
+    func testTheRowAndTheItemDoNothingOnceTheChatOrItsManagersWent() throws {
+        try open(["mode": "light"])
+        let profile = try makeProfile()
+        let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietOwnWallpaperConversation()
+        kept += [chats, objects, user, delegate]
+        var files: OCTSubmanagerFilesMock? = OCTSubmanagerFilesMock()
+        weak var filesGone = files
+        weak var gone: ChatPrivateController?
+        try autoreleasepool {
+            let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(), chat: amina.chat,
+                                               submanagerChats: chats, submanagerObjects: objects,
+                                               submanagerFiles: try XCTUnwrap(files), submanagerUser: user,
+                                               delegate: delegate)
+            gone = screen
+            UIView.setAnimationsEnabled(false)
+            let navigation = UINavigationController(rootViewController: screen)
+            let window = try keyWindow(root: navigation)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+            try XCTUnwrap(firstView(ChatPrivateTitleView.self, in: window), "no header").sendActions(for: .touchUpInside)
+            window.layoutIfNeeded()
+            let dossier = try XCTUnwrap(firstView(AirDossierView.self, in: screen.view))
+            files = nil
+            XCTAssertNil(filesGone, "the files manager is still held")
+            dossier.wallpaperRow.sendActions(for: .touchUpInside)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            XCTAssertTrue(navigation.topViewController === screen, "a conversation whose managers went opened the screen")
+        }
+        waitGone { gone }
+        XCTAssertNil(gone, "the conversation outlived its test")
+
+        // A screen opened from it while the managers were there writes nothing once they went.
+        var there = true
+        let opened = screen(target(ChatOwnWallpaperTests.amina, there: { there }))
+        opened.choose(.pattern("lines"))
+        there = false
+        XCTAssertFalse(opened.apply())
+        XCTAssertFalse(ThemeAppearance.hasOwnBackground(chat: ChatOwnWallpaperTests.amina))
+
+        // A chat that went has no item.
+        let realm = profile.realm
+        realm.beginWriteTransaction()
+        realm.delete(amina.chat)
+        try realm.commitWriteTransaction()
+        XCTAssertNil(ChatWallpaperMenu.action(for: amina.chat, from: UIView()))
+        XCTAssertNil(ChatWallpaperTarget.key(of: amina.chat))
+    }
+
+    /// Rename stands at the end of the line of the name in the head of the dossier (the right left to right, the left
+    /// right to left), as wide as its word; the name takes the room between them.
+    private func assertRenameAtTheEnd(of dossier: AirDossierView, rightToLeft: Bool, _ message: String,
+                                      file: StaticString = #filePath, line: UInt = #line) throws {
+        let rename = try XCTUnwrap(ChatOwnWallpaperTests.find("air.chat.dossier.rename", in: dossier) as? UIControl,
+                                   "\(message): no Rename", file: file, line: line)
+        let row = try XCTUnwrap(rename.superview, "\(message): Rename in no row", file: file, line: line)
+        let word = rename.systemLayoutSizeFitting(UILayoutFittingCompressedSize).width
+        XCTAssertLessThanOrEqual(rename.frame.width, word + 1, "\(message): Rename wider than its word", file: file, line: line)
+        if rightToLeft {
+            XCTAssertEqual(rename.frame.minX, row.bounds.minX, accuracy: 1, "\(message): Rename not at the left end",
+                           file: file, line: line)
+        }
+        else {
+            XCTAssertEqual(rename.frame.maxX, row.bounds.maxX, accuracy: 1, "\(message): Rename not at the right end",
+                           file: file, line: line)
+        }
+    }
+
+    private static func find(_ identifier: String, in view: UIView) -> UIView? {
+        if view.accessibilityIdentifier == identifier {
+            return view
+        }
+        for subview in view.subviews {
+            if let found = find(identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    // MARK: - The menu's pieces
+
+    /// The items of the menu the list gives a row (its action provider, which UIKit keeps to itself).
+    private func menu(of id: String, in list: AirListDataSource, table: UITableView) throws -> [UIMenuElement] {
+        var path: IndexPath?
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices where list.snapshot.entry(at: IndexPath(row: row, section: section))?.id == id {
+                path = IndexPath(row: row, section: section)
+            }
+        }
+        let indexPath = try XCTUnwrap(path, "the list has no row \(id)")
+        let configuration = try XCTUnwrap(list.tableView(table, contextMenuConfigurationForRowAt: indexPath, point: .zero))
+        let key = "actionProvider"
+        guard configuration.responds(to: NSSelectorFromString(key)), let provider = configuration.value(forKey: key) else {
+            XCTFail("the menu's configuration keeps no action provider here")
+            return []
+        }
+        typealias Provider = @convention(block) ([UIMenuElement]) -> UIMenu?
+        let make = unsafeBitCast(provider as AnyObject, to: Provider.self)
+        return try XCTUnwrap(make([]), "no menu").children
+    }
+
+    /// Runs an item's handler as a tap does (UIAction keeps it to itself).
+    private func perform(_ action: UIAction) throws {
+        let key = "handler"
+        guard action.responds(to: NSSelectorFromString(key)), let handler = action.value(forKey: key) else {
+            XCTFail("the item keeps no handler here")
+            return
+        }
+        typealias Handler = @convention(block) (UIAction) -> Void
+        unsafeBitCast(handler as AnyObject, to: Handler.self)(action)
+    }
+
+    // MARK: - The profile and its conversations
+
+    private struct Profile {
+        let manager: OCTRealmManager
+        let realm: RLMRealm
+    }
+
+    /// A profile of the test's own, with Amina's and Bilal's chats each made when asked.
+    private func makeProfile() throws -> Profile {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("own-wallpaper-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let manager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                           encryptionKey: nil))
+        kept.append(manager)
+        return Profile(manager: manager, realm: manager.realm)
+    }
+
+    /// A contact and their chat, with a few messages a minute apart.
+    private func friendChat(_ profile: Profile, key: String, name: String) throws -> (friend: OCTFriend, chat: OCTChat) {
+        let friendClass = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self)
+        if let found = OCTFriend.objects(in: profile.realm, with: NSPredicate(format: "publicKey == %@", key)).firstObject() as? OCTFriend,
+           let chat = profile.manager.getOrCreateChat(with: found) {
+            return (found, chat)
+        }
+        let friend = friendClass.init()
+        friend.nickname = name
+        friend.publicKey = key
+        friend.capabilities2 = ""
+        profile.manager.add(friend)
+        let chat = try XCTUnwrap(profile.manager.getOrCreateChat(with: friend))
+        let texts: [(String, Bool)] = [
+            ("As-salamu alaykum! Are you coming on Friday?", false), ("Wa alaykum as-salam, yes, after Jumu'ah", true),
+            ("السلام عليكم، نلتقي بعد الصلاة", false), ("Отлично, до встречи", true),
+        ]
+        let start: TimeInterval = 1_800_000_000
+        profile.realm.beginWriteTransaction()
+        for (index, text) in texts.enumerated() {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.senderUniqueIdentifier = text.1 ? nil : friend.uniqueIdentifier
+            message.dateInterval = start + 60 * TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            let words = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            words.text = text.0
+            words.isDelivered = text.1
+            message.messageText = words
+            profile.realm.add(message)
+        }
+        chat.lastReadDateInterval = start + 60 * TimeInterval(texts.count)
+        chat.lastActivityDateInterval = start + 60 * TimeInterval(texts.count)
+        try profile.realm.commitWriteTransaction()
+        return (friend, chat)
+    }
+
+    /// The group Book club, joined as a member.
+    private func groupChat(_ profile: Profile) throws -> OCTChat {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 41
+        chat.groupName = "Book club"
+        chat.groupPeerCount = 1
+        chat.groupChatIdHex = ChatOwnWallpaperTests.group.lowercased()
+        chat.groupPrivacyState = Int32(OCTToxGroupPrivacyState.public.rawValue)
+        chat.lastActivityDateInterval = 3
+        profile.manager.add(chat)
+        return chat
+    }
+
+    /// A conversation with the contact of `key` in a window of a phone's size on a side, laid out, given to `body`;
+    /// then taken apart: out of its window, the window hidden, the screen let go and checked gone before its managers go.
+    @discardableResult
+    private func withConversation<T>(_ profile: Profile, key: String, dark: Bool,
+                                     _ body: (ChatPrivateController, UIWindow) throws -> T) throws -> T {
+        let pair = try friendChat(profile, key: key, name: key == ChatOwnWallpaperTests.amina ? "Amina" : "Bilal")
+        let user = OCTSubmanagerUserMock()
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let files = OCTSubmanagerFilesMock()
+        let delegate = QuietOwnWallpaperConversation()
+        var held: [AnyObject] = [chats, objects, files, user, delegate]
+        weak var gone: ChatPrivateController?
+        let result: T = try autoreleasepool {
+            let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(), chat: pair.chat, submanagerChats: chats,
+                                               submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
+                                               delegate: delegate)
+            gone = screen
+            ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
+            let window = try keyWindow(style: dark ? .dark : .light,
+                                       root: UINavigationController(rootViewController: screen))
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+            window.layoutIfNeeded()
+            defer {
+                window.rootViewController?.presentedViewController?.dismiss(animated: false, completion: nil)
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+            XCTAssertTrue(screen.view.window === window, "the conversation is not in its window")
+            return try body(screen, window)
+        }
+        waitGone { gone }
+        XCTAssertNil(gone, "the conversation with \(key) outlived its test")
+        held.removeAll()
+        return result
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+
+    // MARK: - Pictures
+
+    private func render(_ window: UIWindow) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.preferredRange = .standard
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { context in
+            window.layer.render(in: context.cgContext)
+        }
+    }
+
+    private func write(_ image: UIImage, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: url)
+    }
+
+    /// Two pictures of the same size side by side, 16 points apart.
+    private func writeSideBySide(_ pictures: [UIImage], to url: URL) throws {
+        let size = pictures[0].size
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.preferredRange = .standard
+        let gap: CGFloat = 16
+        let image = UIGraphicsImageRenderer(size: CGSize(width: size.width * 2 + gap, height: size.height), format: format).image { _ in
+            for (index, picture) in pictures.enumerated() {
+                picture.draw(at: CGPoint(x: CGFloat(index) * (size.width + gap), y: 0))
+            }
+        }
+        try write(image, to: url)
+    }
+
+    // MARK: - Words
+
+    private static func same(_ code: String) -> String {
+        return code == "ar" ? "مثل كل الدردشات" : "Same as all chats"
+    }
+
+    private static func solidWord(_ code: String) -> String {
+        return code == "ar" ? "لون واحد" : "Solid colour"
+    }
+
+    /// The colour of a pixel of a view's layers as they stand, rendered at one pixel a point, #RRGGBBAA.
+    private static func pixel(of view: UIView, at point: CGPoint) -> UInt32 {
+        var bytes = [UInt8](repeating: 0, count: 4)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            return 0
+        }
+        bytes.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return
+            }
+            // The pixel at `point` from the top left (Core Graphics counts from the bottom).
+            context.translateBy(x: -point.x, y: point.y + 1 - view.bounds.height)
+            context.translateBy(x: 0, y: view.bounds.height)
+            context.scaleBy(x: 1, y: -1)
+            view.layer.render(in: context)
+        }
+        return UInt32(bytes[0]) << 24 | UInt32(bytes[1]) << 16 | UInt32(bytes[2]) << 8 | UInt32(bytes[3])
+    }
+
+    /// Two colours within one step in each of red, green and blue.
+    private static func near(_ a: UInt32, _ b: UInt32) -> Bool {
+        let x = KQDerive.channels(a), y = KQDerive.channels(b)
+        return abs(x.red - y.red) <= 1 && abs(x.green - y.green) <= 1 && abs(x.blue - y.blue) <= 1
+    }
+
+    /// The sRGB channels of a colour, 0 to 255.
+    private static func rgb(_ color: UIColor) -> (Double, Double, Double) {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return (Double(red) * 255, Double(green) * 255, Double(blue) * 255)
+    }
+}
+
+private final class QuietOwnWallpaperConversation: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}

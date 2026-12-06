@@ -231,7 +231,10 @@ final class AirSettingRow: UIControl {
     private var accessory: UIView?
     private let stack = UIStackView()
 
-    init(title: String, detail: String? = nil, value: String? = nil, opens: Bool = true, danger: Bool = false) {
+    /// `inset`: the side margin of the row's words, 16 in a list; 0 where the row runs flush with a column that has its
+    /// own (the contact dossier).
+    init(title: String, detail: String? = nil, value: String? = nil, opens: Bool = true, danger: Bool = false,
+         inset: CGFloat = KQSpace.x16) {
         super.init(frame: .zero)
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
@@ -264,7 +267,7 @@ final class AirSettingRow: UIControl {
         addSubview(stack)
         stack.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(inset)
         }
         chevron.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)

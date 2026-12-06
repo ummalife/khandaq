@@ -9,7 +9,9 @@ import XCTest
 /// the vectors "backgrounds" of tools/appearance/theme_vectors.json: the documents exactly, the gradients and the inks
 /// within the tolerance, the fit of one side and of both sides (the wallpaper drawn and what moved exactly, the
 /// warnings with their sides and fixes); the tables build.py writes (KQBackgroundTokens) against
-/// tools/appearance/patterns.json (each number within 0.0001) and design/system/tokens.json.
+/// tools/appearance/patterns.json (each number within 0.0001) and design/system/tokens.json. Part 2: the documents of
+/// a chat's own entry and the solid colour per side, what Apply writes and what Reset for this chat leaves (the vectors
+/// "writes" and "resets", exactly), aurora's own default intensity and the hue of the Solid colour tile.
 final class KQBackgroundTests: XCTestCase {
     private var vectors: [String: Any] = [:]
     private var backgrounds: [String: Any] = [:]
@@ -88,15 +90,90 @@ final class KQBackgroundTests: XCTestCase {
             let got = KQBackgrounds.resolve(document, chat: chat)
             XCTAssertEqual(got.scope, scope, "\(document)")
             assertSameFields(got.background.fields, expected, "\(document)")
-            // And what the profile's document reads for every chat, with no key.
+            // And what the profile's document reads: for the chat, and for every chat with no key.
+            var object = document
+            object["format"] = AppearanceDocument.format
+            let data = try JSONSerialization.data(withJSONObject: object)
+            let read = try XCTUnwrap(AppearanceDocument(json: String(decoding: data, as: UTF8.self)))
+            XCTAssertEqual(read.background(forChat: chat), got.background, "\(document)")
+            XCTAssertEqual(read.hasOwnBackground(chat: chat), scope == "chat", "\(document)")
             if scope == "all" {
-                var object = document
-                object["format"] = AppearanceDocument.format
-                let data = try JSONSerialization.data(withJSONObject: object)
-                let read = try XCTUnwrap(AppearanceDocument(json: String(decoding: data, as: UTF8.self)))
                 XCTAssertEqual(read.background, got.background, "\(document)")
             }
         }
+    }
+
+    /// A JSON value as sorted text: what "exactly" compares (true is not 1, 0.0 is 0).
+    private func canonical(_ value: Any) throws -> String {
+        let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// A document of the vectors as the profile keeps it, and back without its format.
+    private func profileDocument(_ object: [String: Any]) throws -> AppearanceDocument {
+        var stored = object
+        stored["format"] = AppearanceDocument.format
+        let data = try JSONSerialization.data(withJSONObject: stored)
+        return try XCTUnwrap(AppearanceDocument(json: String(decoding: data, as: UTF8.self)))
+    }
+
+    private func withoutFormat(_ document: AppearanceDocument) -> [String: Any] {
+        var object = document.object
+        object.removeValue(forKey: "format")
+        return object
+    }
+
+    /// What Apply writes, exactly as derive.write_background and derive.write_chat_background do: the port, and the
+    /// profile's document set to the wallpaper chosen as the screen holds it (KQBackground, its fields).
+    func testTheWritesAreThoseOfTheVectors() throws {
+        let writes = try cases("writes")
+        XCTAssertTrue(writes.contains { $0["chat"] is String } && writes.contains { $0["chat"] is NSNull })
+        for vector in writes {
+            let document = try XCTUnwrap(vector["document"] as? [String: Any])
+            let chosen = try XCTUnwrap(vector["chosen"] as? [String: Any])
+            let expected = try canonical(try XCTUnwrap(vector["written"]))
+            let chat = vector["chat"] as? String
+            let written = chat.map { KQBackgrounds.writeChatBackground(document, chat: $0, chosen) }
+                ?? KQBackgrounds.writeBackground(document, chosen)
+            XCTAssertEqual(try canonical(written), expected, "\(document) \(String(describing: chat))")
+
+            // The screen's wallpaper writes its fields as chosen.
+            XCTAssertEqual(try canonical(KQBackgrounds.read(chosen).fields), try canonical(chosen))
+            var profile = try profileDocument(document)
+            if let chat = chat {
+                profile.setChatBackground(KQBackgrounds.read(chosen), chat: chat)
+            }
+            else {
+                profile.setBackground(KQBackgrounds.read(chosen))
+            }
+            XCTAssertEqual(try canonical(withoutFormat(profile)), expected, "the profile: \(document)")
+        }
+    }
+
+    /// Reset for this chat, exactly as derive.reset_chat_background: every spelling of the key goes, an empty "chats"
+    /// stays an object, a document without one stays without it.
+    func testTheResetsAreThoseOfTheVectors() throws {
+        for vector in try cases("resets") {
+            let document = try XCTUnwrap(vector["document"] as? [String: Any])
+            let chat = try XCTUnwrap(vector["chat"] as? String)
+            let expected = try canonical(try XCTUnwrap(vector["written"]))
+            XCTAssertEqual(try canonical(KQBackgrounds.resetChatBackground(document, chat: chat)), expected, "\(document)")
+            var profile = try profileDocument(document)
+            let changed = profile.resetChatBackground(chat: chat)
+            XCTAssertEqual(try canonical(withoutFormat(profile)), expected, "the profile: \(document)")
+            let before = try canonical(document)
+            XCTAssertEqual(changed, expected != before, "\(document): what changed")
+        }
+    }
+
+    /// Aurora starts fainter than the other patterns (backgrounds.defaults.pattern-intensity), read or made.
+    func testAuroraStartsAtItsOwnIntensity() {
+        XCTAssertEqual(KQBackgrounds.read(["kind": "pattern", "pattern": "aurora"]).intensity, 0.4)
+        XCTAssertEqual(KQBackgrounds.read(["kind": "pattern", "pattern": "dunes"]).intensity, 0.5)
+        XCTAssertEqual(KQBackground.pattern("aurora").intensity, 0.4)
+        XCTAssertEqual(KQBackground.pattern("khatam").intensity, 0.5)
+        XCTAssertEqual(KQBackgrounds.defaultIntensity("aurora"), 0.4)
+        XCTAssertEqual(KQBackgrounds.defaultIntensity(nil), KQBackgroundTokens.defaults.intensity)
     }
 
     /// Python's round(x, 4), half to even on the value as it is.
@@ -358,6 +435,9 @@ final class KQBackgroundTests: XCTestCase {
         XCTAssertEqual(T.defaults.dimLight, try number(["defaults", "dim", "light"]))
         XCTAssertEqual(T.defaults.dimDark, try number(["defaults", "dim", "dark"]))
         XCTAssertEqual(T.defaults.blur, try number(["defaults", "blur"]))
+        let own = try XCTUnwrap((spec["defaults"] as? [String: Any])?["pattern-intensity"] as? [String: Double])
+        XCTAssertEqual(T.patternIntensity, own)
+        XCTAssertEqual(T.solidHue, try number(["defaults", "solid-hue"]))
         XCTAssertEqual([T.intensityRange.low, T.intensityRange.high], try pair("intensity"))
         XCTAssertEqual([T.scaleRange.low, T.scaleRange.high], try pair("scale"))
         XCTAssertEqual([T.brightnessRange.low, T.brightnessRange.high], try pair("brightness"))

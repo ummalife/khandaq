@@ -304,34 +304,74 @@ final class AppearanceWallpaperTests: XCTestCase {
     }
 
     /// What carries between the tiles and what each tile then shows are those of the reference (derive.carry_settings
-    /// and derive.tile_entry, the vectors "backgrounds.carry": six starts, five tiles each, exactly).
+    /// and derive.tile_entry, the vectors "backgrounds.carry": seven starts, seven tiles each, exactly): the brightness
+    /// carries across a solid colour too (part 2), a setting not carried yet is not set and a tile takes its default
+    /// (aurora its own 0.4), Solid colour shows the sand of solid-hue or the colour given.
     func testTheCarryIsThatOfTheVectors() throws {
         let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
         let carry = try XCTUnwrap((vectors["backgrounds"] as? [String: Any])?["carry"] as? [[String: Any]],
                                   "no backgrounds.carry")
-        XCTAssertEqual(carry.count, 6)
-        let kinds: [AirWallpaperTileKind] = [.none, .gradient(radial: false), .gradient(radial: true),
-                                             .pattern("khatam"), .pattern("aurora")]
+        XCTAssertEqual(carry.count, 7)
+        let given = try XCTUnwrap(AirSolidColour.of(KQBackgrounds.read(["kind": "solid",
+                                                                         "colour": ["light": "#f4e9dc", "dark": "#1e2622"]])))
+        let kinds: [(AirWallpaperTileKind, AirSolidColour?)] = [
+            (.none, nil), (.gradient(radial: false), nil), (.gradient(radial: true), nil), (.pattern("khatam"), nil),
+            (.pattern("aurora"), nil), (.solid, nil), (.solid, given),
+        ]
+        func canonical(_ value: Any) throws -> String {
+            return String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
+        }
         for vector in carry {
             let name = vector["case"] as? String ?? "?"
             let before = try XCTUnwrap(vector["carried_before"] as? [String: Double], name)
-            var settings = AirWallpaperSettings()
-            settings.intensity = before["intensity"] ?? settings.intensity
-            settings.scale = before["scale"] ?? settings.scale
-            settings.brightness = before["brightness"] ?? settings.brightness
+            let settings = AirWallpaperSettings(intensity: before["intensity"], scale: before["scale"],
+                                                brightness: before["brightness"])
             let carried = settings.taking(KQBackgrounds.read(vector["shown"]))
-            // A setting not carried yet is its default, which the reference's tile takes then.
-            let expected = try XCTUnwrap(vector["carried"] as? [String: Double], name)
-            XCTAssertEqual(carried.intensity, expected["intensity"] ?? KQBackgroundTokens.defaults.intensity, name)
-            XCTAssertEqual(carried.scale, expected["scale"] ?? KQBackgroundTokens.defaults.scale, name)
-            XCTAssertEqual(carried.brightness, expected["brightness"] ?? KQBackgroundTokens.defaults.brightness, name)
+            XCTAssertEqual(carried.carried, try XCTUnwrap(vector["carried"] as? [String: Double], name), name)
             let tiles = try XCTUnwrap(vector["tiles"] as? [[String: Any]], name)
             XCTAssertEqual(tiles.count, kinds.count, name)
-            for (kind, tile) in zip(kinds, tiles) {
-                XCTAssertEqual(NSDictionary(dictionary: kind.background(carried).fields), NSDictionary(dictionary: tile),
+            for ((kind, solid), tile) in zip(kinds, tiles) {
+                XCTAssertEqual(try canonical(kind.background(carried, solid: solid).fields), try canonical(tile),
                                "\(name): the tile \(kind.identifier)")
             }
         }
+    }
+
+    /// Aurora starts at its own intensity, 0.4, when nothing carried one: its tile, and chosen on the screen.
+    func testAuroraStartsAtItsOwnDefault() throws {
+        _ = try open(["mode": "light"])
+        let controller = screen()
+        let aurora = try XCTUnwrap(controller.tiles.first { $0.kind == .pattern("aurora") })
+        XCTAssertEqual(aurora.wallpaper.shown?.intensity, 0.4)
+        XCTAssertEqual(try XCTUnwrap(controller.tiles.first { $0.kind == .pattern("khatam") }).wallpaper.shown?.intensity, 0.5)
+        controller.choose(.pattern("aurora"))
+        XCTAssertEqual(controller.chosen, .pattern("aurora", intensity: 0.4, scale: 1, brightness: 0))
+        let intensity = try XCTUnwrap(controller.sliders.first { $0.setting == .intensity })
+        XCTAssertEqual(intensity.valueLabel.text, "40%")
+        // A pattern's intensity once set carries to aurora as to any pattern.
+        controller.choose(.pattern("khatam"))
+        controller.choose(.intensity, 0.7)
+        controller.choose(.pattern("aurora"))
+        XCTAssertEqual(controller.chosen.intensity, 0.7)
+    }
+
+    /// The screen of every chat writes `background` and never touches `chats`; it has no Solid colour.
+    func testTheScreenOfEveryChatNeverTouchesTheChats() throws {
+        let chats: [String: Any] = [String(repeating: "A1", count: 32): ["kind": "solid", "colour": "#2a6fdb", "x": 1],
+                                    "a1b2": ["kind": "none"]]
+        let store = try open(["mode": "light", "chats": chats])
+        let controller = screen()
+        XCTAssertFalse(controller.tiles.contains { $0.kind == .solid }, "Solid colour is a chat's only")
+        controller.choose(.solid)
+        XCTAssertNotEqual(controller.tile, .solid)
+        controller.choose(.pattern("arcs"))
+        XCTAssertTrue(controller.apply())
+        let written = try object(store.kept)
+        let sorted = { (value: Any) in
+            String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
+        }
+        XCTAssertEqual(try sorted(try XCTUnwrap(written["chats"])), try sorted(chats))
+        XCTAssertEqual((written["background"] as? [String: Any])?["pattern"] as? String, "arcs")
     }
 
     /// A slider moves by the step of its setting and says a whole percent in the app's digits, the brightness signed.

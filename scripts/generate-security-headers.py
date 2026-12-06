@@ -220,6 +220,10 @@ def render_link() -> str:
         "img-src 'self'",
         "font-src 'self'",
         "connect-src 'self'",
+        # KHANDAQ (task 22, 06.12.2026): on a computer the page hands a checked link once to the
+        # installed app through a hidden frame at its khandaq:// form (docs/LINKS.md section 11.6).
+        # That scheme is the only thing a frame on this page may load.
+        "frame-src khandaq:",
         "base-uri 'none'",
         "form-action 'none'",
         "frame-ancestors 'none'",

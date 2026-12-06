@@ -166,10 +166,13 @@ parse as `unsupported_form`.
   APK (scripts/deploy-site.sh:129-133), so no third certificate is needed; testers' APKs
   (`build-tester-apk.sh`) are signed with another key and fall back to the `khandaq://` filter,
   which needs no verification.
-- **Schemes** `khandaq` and `tox`, registered by: iOS `Antidote-Info.plist:59-77` (both, already);
-  Android `AndroidManifest.xml:494-509` (both, already, on `ShareActivity`); desktop: Linux
-  `khandaq.desktop:12`, macOS `osx/info.plist:78-92`, Windows NSIS `windows/qtox64.nsi:373-376` — `tox`
-  only today, `khandaq` MUST be added next to it (and removed by the uninstaller, :457-460).
+- **Schemes** `khandaq` and `tox`, registered by: iOS `Antidote-Info.plist:59-77` (both);
+  Android `AndroidManifest.xml` (both, on `ShareActivity`); desktop: Linux `khandaq.desktop`
+  (`x-scheme-handler/khandaq`, `x-scheme-handler/tox`), macOS `osx/info.plist` `CFBundleURLTypes` (both),
+  Windows: both NSIS installers write `HKCR\khandaq` and `HKCR\tox` (`URL Protocol`, `shell\open\command`
+  with `"%1"` quoted) and their uninstallers delete both keys (`windows/qtox64.nsi`, `windows/qtox.nsi`,
+  since #469, 01.12.2026, so every installer from 0.2.9x on). The portable Windows zip and the Linux
+  portable archive register nothing: a link reaches them only through Paste.
 
 ## 4. Parsing: `parse_link(text)`
 
@@ -448,6 +451,9 @@ A name change needs nothing: the name in a link is only a hint.
 | `update` codes | "Update Khandaq to open this link" + the buttons |
 | any other refusal | "This link is damaged" + the download section without "Open" |
 
+On a computer the page first tries the installed app (§11.6): "Opening Khandaq" for about two
+seconds, then the table above.
+
 Buttons: **main** = the install/download row of the detected platform (the `#download` rows and
 `detectPlatform` of site.js:98-122, same links, same release stamping); **Open in Khandaq** (Android:
 `android_intent_url`; iOS and desktop: the scheme form); **Other platforms** (the full download list);
@@ -460,7 +466,10 @@ from the raw fragment. A download or a store opens only when a button is pressed
   The name hint is not shown: doing it right needs NAMES in JavaScript with its 58 KB class table,
   and the app shows it a moment later anyway.
 - No redirects, no `location = …` from link data, no `window.open` of anything but the fixed
-  addresses.
+  addresses. The one thing the page starts by itself is §11.6: a hidden frame at the scheme form of a
+  checked link, once. `scripts/check-link-page.py` allows one frame and one address set on it in the
+  published script, and the page's CSP lets a frame load `khandaq:` and nothing else (`frame-src
+  khandaq:`).
 - No visit statistics on this page (Yandex Metrica reports `location.href`, fragment included). Its
   nginx location sends a stricter CSP than the site's — `script-src 'self'` plus the shared
   theme-bootstrap hash, `connect-src 'self'`, no third-party hosts — and `Referrer-Policy: no-referrer`
@@ -483,6 +492,24 @@ Khandaq" first plus «Открыть в браузере» / “Open in your bro
 and Copy link. On iOS 17+ the browser button MAY use `x-safari-https://` (reported to work, not in
 Apple's documentation). **None of this is verified on devices in stage 1**: it is from the platforms'
 documentation and public reports; stage 3 checks each row (§14).
+
+### 11.6 Opening the installed app by itself (task 22, 06.12.2026)
+
+A link shared to someone who has Khandaq should open the contact's or the group's card in the app, not
+the invitation. Where the app is installed and the system routes the link to it, the page never
+loads; where the page does load, it does what each platform allows:
+
+| Where the page is open | What happens | Why |
+|---|---|---|
+| A computer (Windows, macOS, Linux) in a Chromium browser (Chrome, Edge, Yandex, Opera) or Firefox, not inside another app | On load, once per link, the page puts a hidden frame at the scheme form (`khandaq://u/<body>`, `build_link` of the checked target) and says "Opening Khandaq" with the key label and no buttons. The browser asks "Open Khandaq?" (an installed app registered the scheme, §3) or, with no app, does nothing. If within `OPEN_WAIT_MS` (1800 ms) the page neither loses the focus nor is hidden, it shows the invitation of §11.2. If it does (the prompt or the app came up), it waits until the visitor is back on it, then shows the invitation, whose "Installed already? Open in Khandaq" tries again. | The desktop has no Universal Links (§Decisions), so the scheme is its only door. A frame, not the page itself: an unregistered scheme then fails silently inside the frame in Chromium and Firefox (measured in headless Chrome: "does not have a registered handler", the page stays), and the page is never navigated away. Chromium launches an app scheme without a gesture only once until the next gesture, so "once per link" is also all it would allow. |
+| Safari on a Mac | Nothing by itself: the invitation and its button. | Safari may answer an unknown scheme with an alert that the address is invalid. |
+| Android, Chrome or another browser | Nothing by itself. With the app installed and its App Links verified (§3), a tap on `https://khandaq.org/<kind>#<body>` in another app opens the app and the page never loads. The page loads when the app is missing, or the link was typed or opened from within the browser, or the build's certificate is not in `assetlinks.json` (testers' APKs); there "Open in Khandaq" is the `intent:` address with `S.browser_fallback_url` to Play. | Chrome starts no app from an `intent:` address without a user gesture, so firing it on load does nothing in the case that matters; verified App Links do the job before the page exists. |
+| iPhone and iPad | Nothing by itself. Universal Links open the app when a link is tapped in another app: the AASA pattern `"/": "/?"` matches every one-letter path, `/u`, `/g` and `/a` alike, and leaves the fragment and query free (§3). | Safari alerts "the address is invalid" for an unknown scheme, so the page never fires `khandaq://` unasked. A link typed in Safari or opened from a page of khandaq.org itself stays in Safari by Apple's rule; the button is there for it. |
+| A browser inside another app (§11.5) | Nothing by itself: the note, "Open in your browser" and "Open in Khandaq". | Their web views often refuse app schemes and Universal Links. Telegram on iOS hands an https link to the system first, which opens the app when it is installed; Telegram on Android opens its own web view, where the page shows the browser button (assumption from Telegram's behaviour, not checked on a device in this task). Telegram Desktop opens the system browser, which is the computer row. |
+
+The link never travels in a query: the frame's address is the app scheme, which no server sees, and the
+page itself keeps the body in the fragment. Without JavaScript nothing of this runs and the page is the
+static invitation with the download list.
 
 ## 12. Short aliases (`/u/<alias>`): reserved, not built
 

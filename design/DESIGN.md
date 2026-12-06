@@ -2594,9 +2594,12 @@ grounds, and every text of the log stays on opaque bubbles and on `service-plate
   `masksToBounds`; Android, whose `Outline` cannot clip four different radii, the corners cleared out of the
   bubble's own hardware layer, so the work is done when its content changes and not at every frame of a scroll;
   the desktop `QPainter::setClipPath`), so whatever wallpaper lies under
-  the log shows through at the corner. No client lays a corner in the colour of `chat-ground` or of any ground over
-  a picture; over a pattern, a gradient or a photo such a corner shows as an arc. Each client's tests read a corner
-  pixel of a picture bubble over a photo wallpaper: it is the wallpaper's, not a ground's.
+  the log shows through at the corner. Over a pattern, a gradient or a photo no client lays a corner in the colour of
+  `chat-ground` or of any ground: there such a corner shows as an arc. Where the log stands on a flat ground (none,
+  or a solid colour) a client may lay that ground's own colour, as drawn (its brightness included), at the corners
+  instead of a mask, since the pixels are the same and a mask costs an offscreen pass; only while nothing else (a
+  lit or selected row, a highlight) lies under the bubble's corners. Each client's tests read a corner pixel of a
+  picture bubble over a photo wallpaper: it is the wallpaper's, not a ground's.
 
 **Readable over any wallpaper.** Both bubbles must stand the separation of `blends` (0.03 in OKLab) from every
 colour the wallpaper shows (`derive.background_samples`): the ground; a tile pattern's mean, its ink at the alpha

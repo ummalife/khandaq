@@ -123,6 +123,12 @@
     <string name="air_settings_startup">التشغيل</string>
     <string name="air_settings_help">المساعدة</string>
     <string name="air_settings_debug">تصحيح الأخطاء</string>
-    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
-    <string name="air_settings_preview_note">يظهر نص الرسائل وأسماء الملفات على شاشة القفل. عند الإيقاف يقول الإشعار «رسالة جديدة» فقط.</string>
+    <!-- KHANDAQ (task 18, A6): Settings, Notifications, Notification content: the four levels of DESIGN-spaces.md 9.2, in the desktop's words, and what No text says of a file. -->
+    <string name="air_settings_notify_level">محتوى الإشعارات</string>
+    <string name="air_notify_level_off">متوقفة</string>
+    <string name="air_notify_level_no_text">بلا نص</string>
+    <string name="air_notify_level_no_sender">بلا اسم المرسل</string>
+    <string name="air_notify_level_normal">عادية</string>
+    <string name="air_settings_notify_level_note">«بلا نص» يذكر من كتب دون الكلمات. «بلا اسم المرسل» يُظهر الكلمات دون الاسم أو المجموعة أو الصورة، مع أن الكلمات نفسها قد تدل على كاتبها. «متوقفة» لا تُظهر شيئًا لهذا الملف الشخصي.</string>
+    <string name="air_notify_new_file">ملف جديد</string>
 </resources>

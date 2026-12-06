@@ -23,7 +23,8 @@ public class NotificationSwitchRowsTest
         assertTrue(settings.contains(
                 "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background);"));
         final int notify = settings.indexOf("new AirSettingRow(context, getString(R.string.air_settings_notify), false);");
-        final int preview = settings.indexOf("new AirSettingRow(context, getString(R.string.settings_notif_preview), false);");
+        // KHANDAQ (task 18, A6): Notification content stands where Show message text stood.
+        final int preview = settings.indexOf("final AirSettingRow preview = notificationLevelRow(context, prefs);");
         final int sound = settings.indexOf(
                 "new AirSettingRow(context, getString(R.string.air_settings_notification_sound), false);");
         assertTrue(notify > 0 && preview > notify && sound > preview);
@@ -38,9 +39,7 @@ public class NotificationSwitchRowsTest
         final String settings = java("SettingsTabFragment.java");
         assertTrue(settings.contains("notify.withSwitch(MainActivity.PREF__notification, (button, checked) -> "
                                      + "NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY, checked));"));
-        assertTrue(settings.contains("preview.withSwitch(MainActivity.PREF__notification_show_content, (button, checked)"
-                                     + " -> NotificationPreference.set(prefs, NotificationPreference.KEY_SHOW_TEXT,"
-                                     + " checked));"));
+        assertTrue(settings.contains("NotificationPreference.setLevel(prefs, levels[which]);"));
         assertTrue(settings.contains("sound.withSwitch(MainActivity.PREF__notification_sound, (button, checked) -> "
                                      + "NotificationPreference.set(prefs, NotificationPreference.KEY_SOUND, checked));"));
     }

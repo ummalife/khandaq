@@ -45,7 +45,7 @@ public class BackgroundNotificationRowTest
         assertTrue(guard > 0 && row > guard);
         assertTrue(settings.indexOf("background.detail(getString(R.string.air_settings_background_notification_note));")
                    > row);
-        assertTrue(settings.indexOf("R.string.settings_notif_preview") < row);
+        assertTrue(settings.indexOf("final AirSettingRow preview = notificationLevelRow(context, prefs);") < row);
         // plateOf leaves out a row that is null: below Android 8 the plate holds the three switches alone. Sounds in
         // chat (KHANDAQ sounds, 29.11) moved to Sounds (sounds v2, 30.11; docs/SOUNDS.md, rule 9). Notify about new
         // messages and Sound stand around Show message text since task 19C (NOT-05).

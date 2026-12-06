@@ -119,6 +119,12 @@
     <string name="air_settings_startup">Startup</string>
     <string name="air_settings_help">Help</string>
     <string name="air_settings_debug">Debugging</string>
-    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
-    <string name="air_settings_preview_note">Message text and file names show on the lock screen. Turned off, a notification says only “New message”.</string>
+    <!-- KHANDAQ (task 18, A6): Settings, Notifications, Notification content: the four levels of DESIGN-spaces.md 9.2, in the desktop's words, and what No text says of a file. -->
+    <string name="air_settings_notify_level">Notification content</string>
+    <string name="air_notify_level_off">Off</string>
+    <string name="air_notify_level_no_text">No text</string>
+    <string name="air_notify_level_no_sender">No sender name</string>
+    <string name="air_notify_level_normal">Normal</string>
+    <string name="air_settings_notify_level_note">No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</string>
+    <string name="air_notify_new_file">New file</string>
 </resources>

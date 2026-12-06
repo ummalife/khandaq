@@ -118,6 +118,12 @@
     <string name="air_settings_startup">启动</string>
     <string name="air_settings_help">帮助</string>
     <string name="air_settings_debug">调试</string>
-    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
-    <string name="air_settings_preview_note">消息内容和文件名会显示在锁屏上。关闭后，通知只显示“新消息”。</string>
+    <!-- KHANDAQ (task 18, A6): Settings, Notifications, Notification content: the four levels of DESIGN-spaces.md 9.2, in the desktop's words, and what No text says of a file. -->
+    <string name="air_settings_notify_level">通知内容</string>
+    <string name="air_notify_level_off">关闭</string>
+    <string name="air_notify_level_no_text">不显示内容</string>
+    <string name="air_notify_level_no_sender">不显示发送者</string>
+    <string name="air_notify_level_normal">正常</string>
+    <string name="air_settings_notify_level_note">“不显示内容”只显示是谁发来的，不显示内容。“不显示发送者”显示内容，但不显示名字、群组和头像，不过内容本身仍可能透露是谁写的。“关闭”时此个人资料不显示任何通知。</string>
+    <string name="air_notify_new_file">新文件</string>
 </resources>

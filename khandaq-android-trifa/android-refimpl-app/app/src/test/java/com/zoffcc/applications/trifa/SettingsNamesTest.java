@@ -24,8 +24,6 @@ public class SettingsNamesTest
                                                  {"values-ar", "ar", "ar"}, {"values-zh-rCN", "zh", "zh_CN"}};
     /** An Android string, and the key of the same words on iOS. */
     private static final String[][] AS_ON_IOS = {
-            {"settings_notif_preview", "air_settings_preview"},
-            {"air_settings_preview_note", "air_settings_preview_note"},
             {"air_pref_group_notes_title", "settings_group_system_messages"},
             {"air_settings_transfer", "air_settings_transfer"},
             {"settings_faq", "settings_faq"},
@@ -39,6 +37,14 @@ public class SettingsNamesTest
             {"settings_language", "settings_language"}};
     /** An Android string, and the words of the desktop for the same row. */
     private static final String[][] AS_ON_THE_DESKTOP = {
+            // KHANDAQ (task 18, A6): Notification content and its levels, as the desktop has them since D6.
+            {"air_settings_notify_level", "Notification content"},
+            {"air_notify_level_no_text", "No text"},
+            {"air_notify_level_no_sender", "No sender name"},
+            {"air_settings_notify_level_note", "No text names who wrote and keeps the words out. No sender name shows the"
+                                               + " words without the name, the group or the photo, though the words"
+                                               + " themselves can tell who wrote them. Off shows nothing for this"
+                                               + " profile."},
             {"air_pref_call_quality_title", "Audio quality"},
             {"air_settings_calls", "Calls"},
             {"air_settings_startup", "Startup"}};
@@ -92,17 +98,24 @@ public class SettingsNamesTest
         }
     }
 
+    /**
+     * KHANDAQ (task 18, A6): the note of Notification content names the levels it explains by their own words, in
+     * every language, and says that the words themselves can tell who wrote them (DESIGN-spaces.md 9.2).
+     */
     @Test
-    public void show_message_text_says_what_it_shows_and_the_notification_says_those_words()
+    public void the_note_of_the_levels_names_them_by_their_words()
     {
-        assertTrue(body(java("SettingsTabFragment.java"), "private void addNotificationRows(").contains(
-                "preview.detail(getString(R.string.air_settings_preview_note));"));
-        // Without the text a notification says the words the note quotes.
+        assertTrue(java("SettingsTabFragment.java").contains(
+                "row.detail(getString(R.string.air_settings_notify_level_note));"));
         for (final String[] language : LANGUAGES)
         {
-            final String generic = string(language[0], "MainActivity_notification_new_message2");
-            final String note = string(language[0], "air_settings_preview_note");
-            assertTrue(language[0] + " " + generic, note.contains("“" + generic + "”") || note.contains("«" + generic + "»"));
+            final String note = string(language[0], "air_settings_notify_level_note");
+            for (final String level : new String[]{"air_notify_level_no_text", "air_notify_level_no_sender",
+                                                   "air_notify_level_off"})
+            {
+                final String word = string(language[0], level);
+                assertTrue(language[0] + " " + level, note.contains(word));
+            }
         }
     }
 

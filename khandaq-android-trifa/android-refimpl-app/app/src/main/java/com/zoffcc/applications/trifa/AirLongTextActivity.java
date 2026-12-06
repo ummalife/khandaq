@@ -155,7 +155,8 @@ public final class AirLongTextActivity extends AirScreenActivity
                 {
                     return null;
                 }
-                return MessageReplyHelper.parse(rows.get(0).text).bodyText;
+                // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, without the emoji the rules hide.
+                return KhandaqEmojiShown.line(context, MessageReplyHelper.parse(rows.get(0).text).bodyText);
             }
             if (kind == KIND_GROUP)
             {
@@ -164,8 +165,8 @@ public final class AirLongTextActivity extends AirScreenActivity
                 {
                     return null;
                 }
-                return GroupMentionHelper.parse(GroupMessageLayoutHelper.displayTextForMessage(context, rows.get(0)))
-                        .bodyText;
+                return KhandaqEmojiShown.line(context, GroupMentionHelper.parse(
+                        GroupMessageLayoutHelper.displayTextForMessage(context, rows.get(0))).bodyText);
             }
         }
         catch (Exception e)

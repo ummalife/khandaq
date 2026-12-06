@@ -520,12 +520,19 @@ final class AirTranscript
     /**
      * Before the holder sets the words of a message: the sizes and the inks they keep from then on. The emoji pictures
      * of a text keep the size, and its links the colour, they were set with, so both are the view's by then.
+     * KHANDAQ (task 27, docs/DESIGN-emoji.md): the words become what is drawn, without the emoji the rules hide, or
+     * "Emoji hidden" in the meta ink when nothing visible is left of them (KhandaqEmojiShown).
      */
     static void beforeText(final EmojiTextViewLinks text, final Message m,
                            final MessageReplyHelper.ParsedMessage parsed)
     {
+        final boolean note = KhandaqEmojiShown.draw(text.getContext(), parsed);
         bodySize(text, isLargeEmoji(parsed) ? parsed.bodyText : null);
         inkWords(text, fillOf(m));
+        if (note)
+        {
+            text.setTextColor(AirUi.color(text.getContext(), fillOf(m).meta));
+        }
     }
 
     /** The same of a group; a service line is in the caption type, in its own ink. */
@@ -533,12 +540,17 @@ final class AirTranscript
                                 final GroupMentionHelper.ParsedGroupText parsed, final boolean line,
                                 final boolean mentionsYou)
     {
+        final boolean note = !line && KhandaqEmojiShown.draw(text.getContext(), parsed);
         bodySize(text, !line && isLargeEmoji(m, parsed) ? parsed.bodyText : null);
         if (line)
         {
             textSize(text, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
         }
         inkWords(text, line ? AirBubbleFill.SERVICE : fillOf(m, mentionsYou));
+        if (note)
+        {
+            text.setTextColor(AirUi.color(text.getContext(), fillOf(m, mentionsYou).meta));
+        }
     }
 
     /** The inks of a bubble on the words in it: its ink, its link, and a mention, which is of its ink. */
@@ -1559,7 +1571,7 @@ final class AirTranscript
         {
             return new AirConversationModel.RunKey("unattributed:" + author, ms, false);
         }
-        return new AirConversationModel.RunKey(author, ms, !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(m.text)));
+        return new AirConversationModel.RunKey(author, ms, !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(KhandaqEmojiShown.drawn(m.text))));
     }
 
     /** Who wrote a message of the conversation with one person, when, and whether it takes part in runs. */
@@ -1573,7 +1585,7 @@ final class AirTranscript
             return AirConversationModel.RunKey.line(ms);
         }
         return new AirConversationModel.RunKey(runAuthor(m), ms,
-                                               !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(m.text)));
+                                               !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(KhandaqEmojiShown.drawn(m.text))));
     }
 
     /**

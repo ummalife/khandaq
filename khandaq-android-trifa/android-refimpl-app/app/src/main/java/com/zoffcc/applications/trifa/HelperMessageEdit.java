@@ -789,10 +789,15 @@ public class HelperMessageEdit
         return (markup == null) ? null : markup + newBody;
     }
 
-    /** New words that equal the old ones as the field sends them: the edit saves nothing. */
+    /**
+     * New words that equal the old ones as the field sends them: the edit saves nothing. KHANDAQ (task 27): the field
+     * drops the emoji the rules remove (KhandaqEmojiShown.FieldFilter), so old words left as they were are the old ones
+     * without them, as on iOS (ChatMessageEditor); an edit that only lost them is no edit.
+     */
     static boolean isUnchangedBody(@Nullable final String oldBody, final String newBody)
     {
-        return HelperGeneric.normalize_chat_input_text(oldBody).equals(newBody);
+        return HelperGeneric.normalize_chat_input_text(oldBody).equals(newBody)
+               || HelperGeneric.normalize_chat_input_text(KhandaqEmojiRules.typed(oldBody)).equals(newBody);
     }
 
     /** A place sent as a message is drawn as a map, not as words to correct. */
@@ -873,6 +878,19 @@ public class HelperMessageEdit
         HelperMessage.delete_selected_messages(context, true, false, "deleting Messages ...",
                                                !FavoritesChatHelper.isFavoritesChat(caption.tox_friendpubkey));
         MainActivity.selected_messages.clear();
+    }
+
+    /**
+     * KHANDAQ (task 27, docs/DESIGN-emoji.md): whether a caption saved empty goes (removeDirectCaption,
+     * removeGroupCaption): only when its words, without the emoji the rules remove, had something. The field never
+     * holds a removed emoji (KhandaqEmojiShown.FieldFilter), so a caption of removed emoji alone opens empty; saved so,
+     * it is unchanged, as on iOS (ChatMessageEditor), and never deleted for everyone.
+     *
+     * @param body the caption's words, as directEditBody or groupEditBody reads them
+     */
+    static boolean emptySaveRemoves(@Nullable final String body)
+    {
+        return body != null && !KhandaqEmojiRules.isBlank(KhandaqEmojiRules.typed(body));
     }
 
     /** As {@link #removeDirectCaption}, in a group: a text of ours goes for everyone (0x42). */

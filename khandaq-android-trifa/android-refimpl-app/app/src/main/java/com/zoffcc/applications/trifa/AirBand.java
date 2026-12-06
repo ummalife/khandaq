@@ -554,7 +554,7 @@ final class AirBand
         // says the words in a band of the app's, without the contact, the group, who wrote or the photo.
         final int level = MainActivity.PREF__notification_level;
         final boolean previews = level != NotifyLevel.NO_TEXT;
-        final String preview = HelperMsgNotification.trim_message_preview(text);
+        final String preview = HelperMsgNotification.trim_message_preview(context, text);
         final String said = preview.isEmpty() ? newMessage : preview;
         if (level == NotifyLevel.NO_SENDER)
         {
@@ -631,7 +631,7 @@ final class AirBand
     {
         // KHANDAQ (task 18, A6): a request names nobody, so only No text keeps its words out (DESIGN-spaces.md 9.2).
         final String words = (MainActivity.PREF__notification_level != NotifyLevel.NO_TEXT)
-                             ? HelperMsgNotification.trim_message_preview(message) : "";
+                             ? HelperMsgNotification.trim_message_preview(context, message) : "";
         return new Content(context.getString(R.string.air_band_request_title), words, AirTileView.Kind.PENDING, "",
                            AirModel.Tone.index(publicKey), null, Content.Opens.REQUESTS, null,
                            R.string.air_band_hint_request);

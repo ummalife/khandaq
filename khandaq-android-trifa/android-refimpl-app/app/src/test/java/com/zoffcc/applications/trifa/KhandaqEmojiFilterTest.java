@@ -53,7 +53,29 @@ public class KhandaqEmojiFilterTest
     @Test
     public void blocksCrossesStarsAndPlacesOfOtherWorship()
     {
-        assertBlocked("✝️", "☦️", "✡️", "🔯", "🕎", "🕉️", "☸️", "☯️", "🛐", "⛪", "🕍", "🛕", "⛩️");
+        assertBlocked("✝️", "☦️", "✡️", "🔯", "🕎", "🕉️", "☸️", "☯️", "⛪", "🕍", "🛕", "⛩️", "🪯");
+    }
+
+    /**
+     * KHANDAQ (task 27, the coordinator 06.12.2026): the place of worship is generic and Muslims use it for prayer: it
+     * is not removed (it is drawn with a person, so Hide emoji of living beings takes it). The festivals of other
+     * religions are.
+     */
+    @Test
+    public void keepsThePlaceOfWorshipAndBlocksTheFestivalsOfOtherReligions()
+    {
+        assertKept("🛐");
+        assertBlocked("🎄", "🎅", "🤶", "🎃", "🎋", "🎍", "🪔");
+    }
+
+    /** KHANDAQ (task 27, docs/DESIGN-emoji.md): what goes against Islam, whatever the setting. */
+    @Test
+    public void blocksIntoxicantsIdolsSorceryTheObsceneGamblingSmokingAndSwimwear()
+    {
+        assertBlocked("🍺", "🍻", "🍷", "🥂", "🍸", "🍹", "🍾", "🥃", "🍶", "🥓", "🗿", "🧿", "🪬", "🔮", "🧙",
+                      "🧛‍♀️", "🧟", "🪄", "🖕", "🖕🏽", "🏩", "🎰", "🚬", "👙", "🩱", "🩲", "🤘", "🫃", "👰‍♂️",
+                      "🧔‍♀️");
+        assertKept("🎲", "🎸", "🔔", "☕", "🧉", "🫄", "🧕");
     }
 
     @Test
@@ -100,7 +122,7 @@ public class KhandaqEmojiFilterTest
     @Test
     public void keepsMixedSexFamiliesAndOrdinaryEmoji()
     {
-        assertKept("👨‍👩‍👦", "👨‍👩‍👧‍👦", "👫", "🙂", "🌙", "🌴", "📄", "✅");
+        assertKept("👨‍👩‍👦", "👨‍👩‍👧‍👦", "👫", "🙂", "🌙", "🌴", "📄", "✅", "👍");
     }
 
     @Test
@@ -112,7 +134,8 @@ public class KhandaqEmojiFilterTest
 
     /**
      * KHANDAQ (owner, 2026-11-14; QA live F14): a joined sequence in a message that the picker does not
-     * offer is drawn apart. A message can carry any spelling and any skin tone of it.
+     * offer is never drawn as one picture; since task 27 it is not drawn at all (KhandaqEmojiShown). A message can
+     * carry any spelling and any skin tone of it.
      */
     @Test
     public void aBlockedSequenceInAMessageHitsInEverySpellingAndSkinTone()

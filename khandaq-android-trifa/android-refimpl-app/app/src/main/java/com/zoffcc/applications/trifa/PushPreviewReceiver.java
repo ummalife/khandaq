@@ -319,7 +319,8 @@ public final class PushPreviewReceiver
             b.setSilent(true);
         }
         b.setContentTitle(shown.title);
-        final String body = shown.messageText ? HelperMsgNotification.trim_message_preview(shown.body) : shown.body;
+        final String body = shown.messageText ? HelperMsgNotification.trim_message_preview(context, shown.body)
+                                              : shown.body;
         b.setContentText(body);
         b.setStyle(new NotificationCompat.BigTextStyle().bigText(body));
         b.setAutoCancel(true);

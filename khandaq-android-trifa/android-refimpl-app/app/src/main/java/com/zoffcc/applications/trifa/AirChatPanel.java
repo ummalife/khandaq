@@ -810,7 +810,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final long friendNumber = HelperFriend.tox_friend_by_public_key__wrapper(key);
             canChunk = friendNumber >= 0 && MessageChunker.canReassemble(friendNumber);
         }
-        return new Snapshot(true, shownName, ownName, friend.status_message == null ? "" : friend.status_message.trim(),
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the status as drawn, without the emoji the rules hide.
+        return new Snapshot(true, shownName, ownName,
+                            friend.status_message == null ? "" : KhandaqEmojiShown.lineOrNothing(friend.status_message).trim(),
                             friend.alias_name, reach, AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
                             friend.muted_until, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
                             live ? null : readTray(key), ContactIds.addressOf(key), null, friend.chat_sound);
@@ -2180,6 +2182,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // you send; its emoji take the line of its new size.
         AirTranscript.useFace(field, KqType.REGULAR);
         AirTranscript.useSize(field, R.dimen.kq_text_body, R.dimen.kq_line_body);
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): a removed emoji typed with the system keyboard or pasted does not
+        // enter the field, so Khandaq never sends one.
+        final android.text.InputFilter[] filters = field.getFilters();
+        final android.text.InputFilter[] withRules = java.util.Arrays.copyOf(filters, filters.length + 1);
+        withRules[filters.length] = new KhandaqEmojiShown.FieldFilter();
+        field.setFilters(withRules);
         if (field instanceof com.vanniktech.emoji.EmojiEditText)
         {
             final Paint.FontMetrics metrics = field.getPaint().getFontMetrics();

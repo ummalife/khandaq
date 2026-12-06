@@ -159,7 +159,8 @@ final class AirPinnedMessageBar
             bar.setVisibility(View.GONE);
             return;
         }
-        final String line = oneLine(words);
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, without the emoji the rules hide.
+        final String line = oneLine(KhandaqEmojiShown.line(context, words));
         final String title = pins.size() <= 1
                              ? context.getString(R.string.air_msg_pinned_title)
                              : AirUi.localDigits(context, context.getString(R.string.air_msg_pinned_count_format,

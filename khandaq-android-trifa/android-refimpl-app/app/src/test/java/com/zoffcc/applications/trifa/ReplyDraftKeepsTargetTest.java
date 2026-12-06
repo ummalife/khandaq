@@ -153,7 +153,7 @@ public class ReplyDraftKeepsTargetTest
         assertTrue(switched.indexOf(keepSwitched) < switched.indexOf("recreate();"));
         assertOpensWithItsOwnReply(body(chat, "protected void onCreate(Bundle savedInstanceState)"),
                                    "ChatReplyPreviewController.bind(this,ml_new_message);",
-                                   "ml_new_message.setSelection(draft.length());}"
+                                   "ml_new_message.setSelection(Math.min(draft.length(),ml_new_message.length()));}"
                                    + "draft_reply=ChatDraftHelper.load_friend_reply(friend_pubkey);",
                                    "if (!restored_shared_text)");
     }
@@ -171,7 +171,7 @@ public class ReplyDraftKeepsTargetTest
         assertTrue(switched.indexOf(keep) < switched.indexOf("recreate();"));
         assertOpensWithItsOwnReply(body(group, "protected void onCreate(Bundle savedInstanceState)"),
                                    "ChatReplyPreviewController.bind(this,ml_new_group_message);",
-                                   "ml_new_group_message.setSelection(draft.length());}"
+                                   "ml_new_group_message.setSelection(Math.min(draft.length(),ml_new_group_message.length()));}"
                                    + "draft_reply=ChatDraftHelper.load_group_reply(group_id);",
                                    "if (!restored_shared_text &&");
     }

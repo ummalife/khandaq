@@ -147,6 +147,8 @@ public class MainApplication extends Application
             MainActivity.PREF__hide_living_being_emoji = android.preference.PreferenceManager
                     .getDefaultSharedPreferences(this)
                     .getBoolean("hide_living_being_emoji", false);
+            // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
+            KhandaqEmojiShown.setHidesLivingBeings(MainActivity.PREF__hide_living_being_emoji);
             com.vanniktech.emoji.EmojiManager.install(new KhandaqGoogleEmojiProvider());
         }
         catch (Throwable ignored)

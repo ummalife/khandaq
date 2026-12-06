@@ -661,7 +661,9 @@ final class ChatListUiHelper
             return truncate_preview(media != null ? media : received);
         }
         // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:…".
-        String body = HelperLocationMessage.previewText(context, sanitize_preview_body(text));
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, "Emoji hidden" when nothing is left of them.
+        final String sanitized = sanitize_preview_body(text);
+        String body = HelperLocationMessage.previewText(context, KhandaqEmojiShown.line(context, sanitized));
         if (TextUtils.isEmpty(body))
         {
             if (!TextUtils.isEmpty(filename))

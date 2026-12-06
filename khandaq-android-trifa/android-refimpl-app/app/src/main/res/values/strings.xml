@@ -55,7 +55,8 @@
     <string name="myid_not_ready">Loading your ID</string>
     <string name="settings_light_theme">Light theme</string>
     <string name="settings_hide_living_emoji">Hide emoji of living beings</string>
-    <string name="settings_hide_living_emoji_hint">Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</string>
+    <string name="settings_hide_living_emoji_hint">Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</string>
+    <string name="emoji_hidden">Emoji hidden</string>
     <string name="settings_group_system">Group system messages</string>
     <string name="settings_advanced">Advanced settings</string>
     <string name="settings_section_appearance">APPEARANCE</string>

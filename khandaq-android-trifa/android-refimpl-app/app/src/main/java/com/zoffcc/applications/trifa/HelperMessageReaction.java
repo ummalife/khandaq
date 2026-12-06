@@ -95,31 +95,16 @@ public class HelperMessageReaction
             new java.util.LinkedHashMap<>();
     private static final int GROUP_REACTIONS_SENT_LIMIT = 64;
 
-    /** Telegram-style quick reaction bar. */
-    static final String[] QUICK_REACTIONS = {"❤️", "👍", "👎", "😂", "😮", "😢", "🔥"};
-    /**
-     * KHANDAQ (task 19C, SET-03): the faces among them, which Hide emoji of living beings takes away, as iOS and the
-     * desktop do; the heart, the hands and the fire stay (the lead, 04.12.2026).
-     */
-    static final java.util.Set<String> LIVING_QUICK_REACTIONS =
-            new java.util.HashSet<>(java.util.Arrays.asList("😂", "😮", "😢"));
+    /** Telegram-style quick reaction bar: the rules' quick reactions (tools/emoji), all of them. */
+    static final String[] QUICK_REACTIONS = KhandaqEmojiRules.quickReactions(false).toArray(new String[0]);
 
-    /** The quick reactions, without the faces when living beings are hidden. */
+    /**
+     * KHANDAQ (task 19C, SET-03; task 27, docs/DESIGN-emoji.md): the quick reactions the rules offer: with Hide emoji
+     * of living beings on, the faces go; the heart, the hands and the fire stay (the lead, 04.12.2026).
+     */
     static String[] quickReactions(final boolean hideLivingBeings)
     {
-        if (!hideLivingBeings)
-        {
-            return QUICK_REACTIONS.clone();
-        }
-        final java.util.List<String> kept = new java.util.ArrayList<>();
-        for (final String emoji : QUICK_REACTIONS)
-        {
-            if (!LIVING_QUICK_REACTIONS.contains(emoji))
-            {
-                kept.add(emoji);
-            }
-        }
-        return kept.toArray(new String[0]);
+        return KhandaqEmojiRules.quickReactions(hideLivingBeings).toArray(new String[0]);
     }
 
     /** The quick reactions of this device: Settings, Hide emoji of living beings decides (KhandaqEmojiFilter). */
@@ -445,7 +430,8 @@ public class HelperMessageReaction
      */
     static void toggleOwnFriendReaction(final Message m, final String emoji)
     {
-        if (m == null || !validEmoji(emoji))
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): our own reaction is always one the rules offer.
+        if (m == null || !validEmoji(emoji) || !KhandaqEmojiShown.offered(emoji))
         {
             return;
         }
@@ -634,10 +620,12 @@ public class HelperMessageReaction
                 m.reactions = newJson;
                 HelperMessage.update_single_message(m, true);
                 // KHANDAQ (task 19 B): the mark of the chat list, for a new reaction to a message of ours.
-                ChatBadgeBook.friendReactionChanged(m, actor, add ? emoji : null);
+                // KHANDAQ (task 27, docs/DESIGN-emoji.md): a reaction the rules hide is kept, but neither marks the
+                // chat nor notifies.
+                ChatBadgeBook.friendReactionChanged(m, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);
             }
 
-            if (add && changed)
+            if (add && changed && KhandaqEmojiShown.offered(emoji))
             {
                 notifyFriendReaction(m, senderPubkey, emoji, hashHex);
             }
@@ -802,7 +790,8 @@ public class HelperMessageReaction
     /** Toggle the OWN reaction on a group message and broadcast it (best effort, like edits). */
     static void toggleOwnGroupReaction(final GroupMessage gm, final String emoji)
     {
-        if (gm == null || !validEmoji(emoji))
+        // KHANDAQ (task 27): our own reaction is always one the rules offer.
+        if (gm == null || !validEmoji(emoji) || !KhandaqEmojiShown.offered(emoji))
         {
             return;
         }
@@ -1000,12 +989,17 @@ public class HelperMessageReaction
             if (changed)
             {
                 // KHANDAQ (task 19 B): the mark of the chat list, for a new reaction to a message of ours.
-                ChatBadgeBook.groupReactionChanged(gm, ours, actor, add ? emoji : null);
+                // KHANDAQ (task 27): a reaction the rules hide neither marks the chat nor notifies.
+                ChatBadgeBook.groupReactionChanged(gm, ours, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);
             }
             if (add && changed && ours)
             {
-                notifyGroupReaction(groupIdentifier, senderPubkey, emoji, gm,
-                                    bytesToHexUpper(data, NGC_ANCHOR_OFFSET, 32));
+                // KHANDAQ (task 27): a reaction the rules hide does not notify.
+                if (KhandaqEmojiShown.offered(emoji))
+                {
+                    notifyGroupReaction(groupIdentifier, senderPubkey, emoji, gm,
+                                        bytesToHexUpper(data, NGC_ANCHOR_OFFSET, 32));
+                }
             }
         }
         catch (Exception e)

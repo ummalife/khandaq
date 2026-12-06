@@ -529,7 +529,8 @@
     <string name="myid_not_ready">جاري تحميل معرفك</string>
     <string name="settings_light_theme">المظهر الفاتح</string>
     <string name="settings_hide_living_emoji">إخفاء الرموز التعبيرية لذوات الأرواح</string>
-    <string name="settings_hide_living_emoji_hint">تخفي الوجوه والأشخاص والحيوانات من لوحة الرموز، والوجوه من التفاعلات السريعة. أما الصلبان والنجوم وأبراج الفلك والشياطين ورموز المثلية فهي مخفية دائمًا.</string>
+    <string name="settings_hide_living_emoji_hint">تخفي الوجوه والأشخاص والحيوانات والمجسّمات في لوحات الرموز التعبيرية والتفاعلات والرسائل. تبقى الأيدي والقلوب والنباتات. أمّا الخمور والأصنام والسحر والشياطين ورموز المثلية ورموز الأديان الأخرى فهي مخفية دائمًا.</string>
+    <string name="emoji_hidden">رمز تعبيري مخفي</string>
     <string name="settings_group_system">رسائل النظام في المجموعات</string>
     <string name="settings_advanced">إعدادات متقدمة</string>
     <string name="settings_section_appearance">المظهر</string>

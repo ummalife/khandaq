@@ -215,7 +215,8 @@ final class PushPreviewText
     /** The body of a reaction by what is known of the reacted message (the table of the spec). */
     static String reactionBody(final PushPreviewPayload p, final Labels labels)
     {
-        if (p.emoji == null)
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): a reaction the rules hide says only that there is a new one.
+        if (p.emoji == null || !KhandaqEmojiShown.offered(p.emoji))
         {
             return labels.newReaction();
         }
@@ -227,8 +228,9 @@ final class PushPreviewText
                 {
                     return labels.reactionToLocation(p.emoji);
                 }
-                return p.body != null ? labels.reactionToText(p.emoji, oneLine(p.body))
-                                      : labels.reactionToMessage(p.emoji);
+                final String words = p.body == null ? "" : KhandaqEmojiShown.lineOrNothing(p.body);
+                return !words.isEmpty() ? labels.reactionToText(p.emoji, oneLine(words))
+                                        : labels.reactionToMessage(p.emoji);
             case PushPreviewPayload.KIND_VOICE:
                 return labels.reactionToVoice(p.emoji);
             case PushPreviewPayload.KIND_VIDEO:

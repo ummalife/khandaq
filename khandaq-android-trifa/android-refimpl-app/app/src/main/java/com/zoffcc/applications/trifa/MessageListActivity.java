@@ -752,7 +752,8 @@ public class MessageListActivity extends KqActivity
                     if ((draft != null) && (!draft.isEmpty()))
                     {
                         ml_new_message.setText(draft);
-                        ml_new_message.setSelection(draft.length());
+                        // KHANDAQ (task 27): the field may keep less of a draft than it held (KhandaqEmojiShown).
+                        ml_new_message.setSelection(Math.min(draft.length(), ml_new_message.length()));
                     }
                     draft_reply = ChatDraftHelper.load_friend_reply(friend_pubkey);
                 }
@@ -2213,7 +2214,9 @@ public class MessageListActivity extends KqActivity
                 if (ChatReplyPreviewController.isCaptionEditActive())
                 {
                     final com.zoffcc.applications.sorm.Message caption = ChatReplyPreviewController.consumeEditDirect();
-                    if (caption != null)
+                    // KHANDAQ (task 27): one of removed emoji alone came into the field empty: saved so, it is
+                    // unchanged, never deleted (HelperMessageEdit.emptySaveRemoves).
+                    if (caption != null && HelperMessageEdit.emptySaveRemoves(HelperMessageEdit.directEditBody(caption.text)))
                     {
                         HelperMessageEdit.removeDirectCaption(this, caption);
                     }
@@ -2597,7 +2600,7 @@ public class MessageListActivity extends KqActivity
             {
                 final String text = DirectTextParts.inFrontOf(rest, String.valueOf(ml_new_message.getText()));
                 ml_new_message.setText(text);
-                ml_new_message.setSelection(rest.length());
+                ml_new_message.setSelection(Math.min(rest.length(), ml_new_message.length()));
             }
             else
             {

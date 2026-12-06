@@ -72,6 +72,12 @@ public class GroupChatOverflowTest
         {
             done.add("filter " + kind);
         }
+
+        @Override
+        public void wallpaper()
+        {
+            done.add("wallpaper");
+        }
     };
 
     @Before
@@ -112,7 +118,8 @@ public class GroupChatOverflowTest
         final Menu menu = overflow(true, false, true);
         assertEquals(Arrays.asList("action_group_search", "action_group_video", "action_group_filter_all",
                                    "action_group_filter_files", "action_group_filter_audio",
-                                   "action_group_filter_voice", "air_mute_menu"), visible(menu));
+                                   "action_group_filter_voice", "action_group_wallpaper", "air_mute_menu"),
+                     visible(menu));
         pressEveryItem(menu);
     }
 
@@ -121,7 +128,8 @@ public class GroupChatOverflowTest
     {
         final Menu menu = overflow(false, true, false);
         assertEquals(Arrays.asList("action_group_filter_all", "action_group_filter_files", "action_group_filter_audio",
-                                   "action_group_filter_voice", "air_mute_menu"), visible(menu));
+                                   "action_group_filter_voice", "action_group_wallpaper", "air_mute_menu"),
+                     visible(menu));
         pressEveryItem(menu);
     }
 
@@ -138,6 +146,9 @@ public class GroupChatOverflowTest
         assertTrue(activity.contains("publicvoidsearch(){enterGroupSearchMode();}"));
         assertTrue(activity.contains("publicvoidtoggleVideo(){toggle_group_video(findViewById(R.id.toolbar));}"));
         assertTrue(activity.contains("publicvoidfilter(finalintkind){apply_group_message_filter(kind);}"));
+        // KHANDAQ (task 16, stage 3, part 2): Wallpaper opens the screen of the group's own wallpaper.
+        assertTrue(activity.contains("publicvoidwallpaper(){"));
+        assertTrue(activity.contains("startActivity(AirWallpaperActivity.forChat(GroupMessageListActivity.this,key,"));
 
         final String mute = ChatPinsTest.bare(ChatPinsTest.read(
                 "src/main/java/com/zoffcc/applications/trifa/ChatMuteMenu.java"));
@@ -179,6 +190,7 @@ public class GroupChatOverflowTest
         expected.put(R.id.action_group_filter_files, "filter " + MessageListFragment.ATTACH_FILES);
         expected.put(R.id.action_group_filter_audio, "filter " + MessageListFragment.ATTACH_AUDIO);
         expected.put(R.id.action_group_filter_voice, "filter " + MessageListFragment.ATTACH_VOICE);
+        expected.put(R.id.action_group_wallpaper, "wallpaper");
         int pressed = 0;
         for (int i = 0; i < menu.size(); i++)
         {

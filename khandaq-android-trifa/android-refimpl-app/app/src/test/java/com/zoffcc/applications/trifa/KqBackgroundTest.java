@@ -39,7 +39,8 @@ import static org.junit.Assert.assertTrue;
  * sides (what is drawn and moved exactly, the warnings with their sides and fixes); and KqBackgroundTokens, written by
  * build.py, against
  * tools/appearance/patterns.json (each number within 0.0001) and design/system/tokens.json (the names in the four
- * languages, the constants). org.json is Android's, so the class runs under Robolectric.
+ * languages, the constants). Part 2: what Apply and Reset for this chat write (vectors writes and resets, exactly),
+ * aurora's own default, a solid colour per side. org.json is Android's, so the class runs under Robolectric.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -178,7 +179,140 @@ public class KqBackgroundTest
             assertEquals(vector.getAsJsonObject("document").toString(), plain(vector.get("background")), made);
             checked++;
         }
-        assertTrue(checked >= 17);
+        // Part 2 added aurora's own default and the solid colour per side (a bad side takes the other's).
+        assertTrue(checked >= 22);
+    }
+
+    // ---- what Apply and Reset for this chat write (part 2) ----
+
+    /** A document of org.json as plain Java, numbers as doubles. */
+    private static Object plain(final JSONObject document)
+    {
+        return plain(JsonParser.parseString(document.toString()));
+    }
+
+    @Test
+    public void apply_writes_the_document_as_the_vectors_write_it_exactly() throws Exception
+    {
+        // derive.write_background and write_chat_background, vectors backgrounds.writes: the entry under the key in
+        // upper case, any other spelling gone, the fields of its kind and the entry's unknown keys kept.
+        int checked = 0;
+        int chats = 0;
+        for (final JsonElement element : vectors().getAsJsonArray("writes"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final JSONObject document = new JSONObject(vector.getAsJsonObject("document").toString());
+            final KqBackground.Background chosen = KqBackground.read(
+                    new JSONObject(vector.getAsJsonObject("chosen").toString()));
+            assertEquals("the chosen entry reads as itself", plain(vector.get("chosen")), plain(chosen));
+            final String before = document.toString();
+            final JSONObject written = vector.get("chat").isJsonNull()
+                                       ? KqBackground.writeBackground(document, chosen)
+                                       : KqBackground.writeChatBackground(document, vector.get("chat").getAsString(),
+                                                                          chosen);
+            assertEquals(vector.toString(), plain(vector.get("written")), plain(written));
+            assertEquals("the document given stays as it was", before, document.toString());
+            chats += vector.get("chat").isJsonNull() ? 0 : 1;
+            checked++;
+        }
+        assertEquals(6, checked);
+        assertEquals(3, chats);
+    }
+
+    @Test
+    public void reset_for_this_chat_leaves_the_document_as_the_vectors_exactly() throws Exception
+    {
+        // derive.reset_chat_background, vectors backgrounds.resets: every spelling of the key leaves chats; an empty
+        // chats stays an empty object; a document without chats gets none.
+        int checked = 0;
+        for (final JsonElement element : vectors().getAsJsonArray("resets"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final JSONObject document = new JSONObject(vector.getAsJsonObject("document").toString());
+            final JSONObject written = KqBackground.resetChatBackground(document, vector.get("chat").getAsString());
+            assertEquals(vector.toString(), plain(vector.get("written")), plain(written));
+            checked++;
+        }
+        assertEquals(4, checked);
+    }
+
+    @Test
+    public void the_profiles_document_writes_and_resets_a_chat_as_the_vectors() throws Exception
+    {
+        // AppearanceDocument, as Apply and Reset for this chat use it: the same as the vectors, and a reset of a chat
+        // without an entry changes nothing.
+        for (final JsonElement element : vectors().getAsJsonArray("writes"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final JsonObject stored = vector.getAsJsonObject("document").deepCopy();
+            stored.addProperty("format", "khandaq-appearance");
+            final AppearanceDocument document = AppearanceDocument.read(stored.toString());
+            assertNotNull(document);
+            final KqBackground.Background chosen = KqBackground.read(
+                    new JSONObject(vector.getAsJsonObject("chosen").toString()));
+            if (vector.get("chat").isJsonNull())
+            {
+                document.setBackground(chosen);
+            }
+            else
+            {
+                document.setChatBackground(vector.get("chat").getAsString(), chosen);
+            }
+            final JsonObject expected = vector.getAsJsonObject("written").deepCopy();
+            expected.addProperty("format", "khandaq-appearance");
+            assertEquals(vector.toString(), plain(expected), plain(new JSONObject(document.toJson())));
+        }
+        for (final JsonElement element : vectors().getAsJsonArray("resets"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final JsonObject stored = vector.getAsJsonObject("document").deepCopy();
+            stored.addProperty("format", "khandaq-appearance");
+            final AppearanceDocument document = AppearanceDocument.read(stored.toString());
+            assertNotNull(document);
+            final boolean had = KqBackground.SCOPE_CHAT.equals(
+                    document.chatBackground(vector.get("chat").getAsString()).scope);
+            assertEquals(vector.toString(), had, document.resetChatBackground(vector.get("chat").getAsString()));
+            final JsonObject expected = vector.getAsJsonObject("written").deepCopy();
+            expected.addProperty("format", "khandaq-appearance");
+            assertEquals(vector.toString(), plain(expected), plain(new JSONObject(document.toJson())));
+        }
+    }
+
+    @Test
+    public void aurora_starts_at_its_own_default_and_a_solid_colour_has_a_colour_per_side() throws Exception
+    {
+        // tokens.json backgrounds.defaults.pattern-intensity: aurora 0.4, every other pattern 0.5.
+        final JsonObject defaults = json("../../../design/system/tokens.json").getAsJsonObject("backgrounds")
+                                                                            .getAsJsonObject("defaults");
+        final JsonObject own = defaults.getAsJsonObject("pattern-intensity");
+        for (final String pattern : KqBackgroundTokens.ORDER)
+        {
+            final double expected = own.has(pattern) ? own.get(pattern).getAsDouble()
+                                                     : defaults.get("intensity").getAsDouble();
+            assertEquals(pattern, expected, KqBackground.defaultIntensity(pattern), 0);
+            assertEquals(pattern, expected, KqBackground.read(new JSONObject(
+                    "{\"kind\":\"pattern\",\"pattern\":\"" + pattern + "\"}")).intensity, 0);
+        }
+        assertEquals(0.4, KqBackground.defaultIntensity("aurora"), 0);
+        assertEquals(0.5, KqBackground.defaultIntensity("khatam"), 0);
+        assertEquals(defaults.get("solid-hue").getAsDouble(), KqBackgroundTokens.SOLID_HUE, 0);
+
+        // A solid colour shows the colour of the side drawn: the light side's by day, the night side's on dark and
+        // black (background_samples, fit and fit_both by side).
+        final KqBackground.Background solid = KqBackground.Background.solid("#F4E9DC", "#1e2622", -0.04);
+        assertEquals("#f4e9dc", solid.colour("light"));
+        assertEquals("#1e2622", solid.colour("dark"));
+        assertEquals("#1e2622", solid.colour("black"));
+        for (final String side : new String[]{"light", "dark", "black"})
+        {
+            final int[] samples = KqBackground.samples(palette("air", side), solid, side, null);
+            assertEquals(1, samples.length);
+            assertEquals(side, KqBackground.groundOf(KqDerive.parse(solid.colour(side)), -0.04), samples[0]);
+        }
+        final KqBackground.Background other = solid.withColour("dark", "#ABCDEF");
+        assertEquals("Other colour writes one side", "#f4e9dc", other.colour("light"));
+        assertEquals("#abcdef", other.colour("dark"));
+        assertEquals("{light=#f4e9dc, dark=#abcdef}", other.fields().get("colour").toString());
     }
 
     @Test
@@ -426,7 +560,8 @@ public class KqBackgroundTest
             }
             checked++;
         }
-        assertEquals(9, checked);
+        // Part 2 (#897): two solid colours with a colour per side, each side warned and fixed from its own colour.
+        assertEquals(11, checked);
     }
 
     // ---- the generated tables ----
@@ -551,6 +686,14 @@ public class KqBackgroundTest
                      0);
         assertEquals(defaults.getAsJsonObject("dim").get("dark").getAsDouble(), KqBackgroundTokens.DEFAULT_DIM_DARK, 0);
         assertEquals(defaults.get("blur").getAsDouble(), KqBackgroundTokens.DEFAULT_BLUR, 0);
+        for (int i = 0; i < KqBackgroundTokens.ORDER.length; i++)
+        {
+            final JsonObject own = defaults.getAsJsonObject("pattern-intensity");
+            final String id = KqBackgroundTokens.ORDER[i];
+            assertEquals(id, own.has(id) ? own.get(id).getAsDouble() : defaults.get("intensity").getAsDouble(),
+                         KqBackgroundTokens.DEFAULT_PATTERN_INTENSITY[i], 0);
+        }
+        assertEquals(defaults.get("solid-hue").getAsDouble(), KqBackgroundTokens.SOLID_HUE, 0);
         final JsonObject ranges = spec.getAsJsonObject("ranges");
         assertNumbers("intensity", ranges.getAsJsonArray("intensity"), KqBackgroundTokens.INTENSITY_RANGE);
         assertNumbers("scale", ranges.getAsJsonArray("scale"), KqBackgroundTokens.SCALE_RANGE);

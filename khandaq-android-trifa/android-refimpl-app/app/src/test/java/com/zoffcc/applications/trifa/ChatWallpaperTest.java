@@ -41,6 +41,12 @@ import static org.junit.Assert.assertTrue;
  * backgrounds.steps and say whole percents; Restore removes `background` and `chats`; the conversation draws the entry
  * as written. The app's resources are not loaded in the unit tests: the words come from the string files (a context
  * that reads them), the wiring of the views from their source; the emulator shows the screen.
+ * <p>
+ * Part 2 (design/DESIGN.md "A wallpaper for one chat, in detail"): a chat's conversation draws its own entry, another
+ * chat the wallpaper of every chat; Apply on a chat's screen writes only that chat's entry; Reset for this chat takes
+ * it away at once; a removed contact and a deleted or left group take theirs, clearing a history keeps it; the
+ * dossier's row; a swatch writes both sides, Other colour one; a solid colour that blends warns by side with its Fix;
+ * aurora starts at 0.4; the menu's Wallpaper, not in Saved messages.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -174,7 +180,7 @@ public class ChatWallpaperTest
         assertEquals(KqBackground.Background.none(), screen.written());
         assertEquals(AirWallpapers.TILE_NONE, screen.chosenTile());
         assertFalse(screen.changed());
-        assertEquals(12, AirWallpapers.tileCount());
+        assertEquals(12, screen.tileCount());
 
         screen.pickTile(AirWallpapers.TILE_FIRST_PATTERN + KqBackground.indexOf("honeycomb"));
         assertEquals("the preview draws it at the defaults",
@@ -244,8 +250,11 @@ public class ChatWallpaperTest
     public void the_tiles_carry_and_show_what_the_sliders_show_as_the_vectors() throws Exception
     {
         // derive.carry_settings and derive.tile_entry, vectors backgrounds.carry: exactly.
+        // The taps of the vectors: the solid tile with no colour of its own, and with the one the screen shows.
         final String[][] taps = {{"none", null, null}, {"gradient", "linear", null}, {"gradient", "radial", null},
-                                 {"pattern", null, "khatam"}, {"pattern", null, "aurora"}};
+                                 {"pattern", null, "khatam"}, {"pattern", null, "aurora"}, {"solid", null, null},
+                                 {"solid", null, null}};
+        final String[][] colours = {null, null, null, null, null, null, {"#f4e9dc", "#1e2622"}};
         int checked = 0;
         for (final com.google.gson.JsonElement element : KqContrastTest.vectors().getAsJsonObject("backgrounds")
                                                                          .getAsJsonArray("carry"))
@@ -266,11 +275,11 @@ public class ChatWallpaperTest
             {
                 assertEquals(what + " tile " + i, KqBackgroundTest.plain(vector.getAsJsonArray("tiles").get(i)),
                              KqBackgroundTest.plain(AirWallpapers.tileEntry(carried, taps[i][0], taps[i][1],
-                                                                            taps[i][2])));
+                                                                            taps[i][2], colours[i])));
             }
             checked++;
         }
-        assertEquals(6, checked);
+        assertEquals(7, checked);
     }
 
     @Test
@@ -362,7 +371,7 @@ public class ChatWallpaperTest
         {
             assertEquals(0.04, screen.tile(tile).brightness, 0);
             KqBackgroundTest.assertNear("the ground of tile " + tile, KqDerive.parse("#f3f5f9"),
-                                        KqWallpaper.groundOf(screen.tile(tile), contrast), 1);
+                                        KqWallpaper.groundOf(screen.tile(tile), contrast, "light"), 1);
         }
         assertEquals(1.0, screen.tile(AirWallpapers.TILE_FIRST_PATTERN).intensity, 0);
 
@@ -422,9 +431,9 @@ public class ChatWallpaperTest
         for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
         {
             final String source = BubbleTokens.read(JAVA + fragment);
-            assertTrue(fragment, source.contains("        KqWallpaper.under(view);\n"));
+            assertTrue(fragment, source.contains("        KqWallpaper.under(view, wallpaper_key());\n"));
             assertTrue(fragment + " draws a wallpaper applied while it was away",
-                       source.contains("            KqWallpaper.under(getView());\n"));
+                       source.contains("            KqWallpaper.under(getView(), wallpaper_key());\n"));
         }
     }
 
@@ -480,7 +489,7 @@ public class ChatWallpaperTest
                                                                       + "                final TextView setBack"));
         assertTrue(screen.contains("setBack.setOnClickListener(v -> changed(model::setBack));"));
         assertTrue(screen.contains("warning.setText(AirWallpapers.blendsLine(this, model.blends()));"));
-        assertTrue("the tiles in order", screen.contains("for (int i = 0; i < AirWallpapers.tileCount(); i++)"));
+        assertTrue("the tiles in order", screen.contains("for (int i = 0; i < model.tileCount(); i++)"));
         assertTrue("the tile chosen is said selected", screen.contains("tile.setSelected(marked);"));
         assertTrue("each tile drawn as a tap makes it", screen.contains("model.tile(i), i == chosen,"));
         assertTrue("the tiles mirror with the screen",
@@ -503,6 +512,349 @@ public class ChatWallpaperTest
         assertFalse(written.has("chats"));
         assertTrue("a key this version does not know stays", written.getBoolean("future"));
         assertEquals(KqBackground.Background.none(), ProfileAppearance.background());
+    }
+
+    // ---- part 2: a wallpaper for one chat ----
+
+    private static final String KEY = "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4";
+    private static final String OTHER = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
+    private static final String GROUP = "5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C5C01";
+    private static final String DOTS = "{\"kind\":\"pattern\",\"pattern\":\"dots\"}";
+
+    private static JSONObject chats(final ProfileAppearanceTest.Row row) throws Exception
+    {
+        return new JSONObject(row.json).optJSONObject("chats");
+    }
+
+    @Test
+    public void a_chats_conversation_draws_its_own_entry_and_another_chat_the_wallpaper_of_every_chat()
+    {
+        open("{\"format\":\"khandaq-appearance\",\"mode\":\"light\",\"background\":" + DOTS + ",\"chats\":{\""
+             + KEY.toLowerCase(Locale.ROOT) + "\":{\"kind\":\"pattern\",\"pattern\":\"zellij\",\"intensity\":0.3},\""
+             + GROUP.toLowerCase(Locale.ROOT) + "\":{\"kind\":\"solid\",\"colour\":{\"light\":\"#f4e9dc\","
+             + "\"dark\":\"#1e2622\"}}}}");
+        final KqBackground.Background zellij = KqBackground.Background.pattern("zellij", 0.3, 1.0, 0.0);
+        final KqBackground.Background dots = KqBackground.Background.pattern("dots", 0.5, 1.0, 0.0);
+        assertEquals("its own entry, the key matched in any case", zellij,
+                     ProfileAppearance.chatBackground(KEY).background);
+        assertEquals(KqBackground.SCOPE_CHAT, ProfileAppearance.chatBackground(KEY).scope);
+        assertEquals("another chat: the wallpaper of every chat", dots,
+                     ProfileAppearance.chatBackground(OTHER).background);
+        assertEquals(KqBackground.SCOPE_ALL, ProfileAppearance.chatBackground(OTHER).scope);
+        assertEquals("no key (Saved messages): every chat's", dots, ProfileAppearance.chatBackground(null).background);
+
+        // What each log lays under it: the chat's own pattern, the other's every chat's; a group's solid colour in the
+        // colour of the side drawn, a plain ground.
+        final int[] light = KqDerive.themePalette("air", "light").colors;
+        final android.view.View mine = new android.view.View(ApplicationProvider.getApplicationContext());
+        KqWallpaper.lay(mine, ProfileAppearance.chatBackground(KEY).background, light, "light", 2f);
+        assertEquals(zellij, ((KqWallpaper) mine.getBackground()).background);
+        final android.view.View theirs = new android.view.View(ApplicationProvider.getApplicationContext());
+        KqWallpaper.lay(theirs, ProfileAppearance.chatBackground(OTHER).background, light, "light", 2f);
+        assertEquals(dots, ((KqWallpaper) theirs.getBackground()).background);
+        final android.view.View group = new android.view.View(ApplicationProvider.getApplicationContext());
+        KqWallpaper.lay(group, ProfileAppearance.chatBackground(GROUP).background, light, "light", 2f);
+        assertEquals(KqDerive.parse("#f4e9dc"),
+                     ((android.graphics.drawable.ColorDrawable) group.getBackground()).getColor());
+        KqWallpaper.lay(group, ProfileAppearance.chatBackground(GROUP).background,
+                        KqDerive.themePalette("air", "dark").colors, "dark", 2f);
+        assertEquals(KqDerive.parse("#1e2622"),
+                     ((android.graphics.drawable.ColorDrawable) group.getBackground()).getColor());
+
+        // The conversations ask with their chat's key: a person's public key, a group's chat id; Saved messages none.
+        final String wallpaper = BubbleTokens.read(JAVA + "KqWallpaper.java");
+        assertTrue(wallpaper.contains("lay(log, ProfileAppearance.chatBackground(chatKey).background, "
+                                      + "paletteOf(context), sideOf(context),"));
+        assertTrue(BubbleTokens.read(JAVA + "MessageListFragment.java").contains(
+                "return AirWallpapers.personChat(host instanceof MessageListActivity"));
+        assertTrue(BubbleTokens.read(JAVA + "GroupMessageListFragment.java").contains(
+                "return AirWallpapers.groupChat(host instanceof GroupMessageListActivity"));
+        assertEquals(KEY, AirWallpapers.personChat(KEY.toLowerCase(Locale.ROOT)));
+        assertEquals(null, AirWallpapers.personChat(FavoritesChatHelper.CHAT_ID));
+        assertEquals(null, AirWallpapers.personChat(""));
+        assertEquals(GROUP, AirWallpapers.groupChat(GROUP.toLowerCase(Locale.ROOT)));
+        assertEquals(null, AirWallpapers.groupChat("-1"));
+    }
+
+    @Test
+    public void apply_on_a_chats_screen_writes_only_that_chats_entry_under_the_upper_case_key() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"mode\":\"light\",\"background\":" + DOTS + ",\"chats\":{\""
+                + KEY.toLowerCase(Locale.ROOT) + "\":{\"kind\":\"pattern\",\"pattern\":\"dots\",\"later\":1},\""
+                + OTHER + "\":{\"kind\":\"none\"}}}");
+        final int writes = row.writes;
+        final AirWallpapers screen = AirWallpapers.openChat(KEY, false);
+        assertEquals(KEY, screen.chatKey);
+        assertTrue("the chat has its own entry", screen.canReset());
+        assertEquals("a chat's screen has Solid colour after the patterns", 13, screen.tileCount());
+        assertEquals(AirWallpapers.TILE_SOLID, AirWallpapers.TILE_FIRST_PATTERN + 9);
+        assertEquals("Solid colour", AirWallpapers.tileName(english(), AirWallpapers.TILE_SOLID));
+        screen.pickTile(AirWallpapers.TILE_FIRST_PATTERN + KqBackground.indexOf("zellij"));
+        assertEquals("nothing written before Apply", writes, row.writes);
+        assertTrue(screen.apply());
+        assertEquals(writes + 1, row.writes);
+        final JSONObject written = new JSONObject(row.json);
+        assertEquals("the wallpaper of every chat stays", "dots", written.getJSONObject("background")
+                                                                       .getString("pattern"));
+        final JSONObject chats = written.getJSONObject("chats");
+        assertFalse("the other spelling is gone", chats.has(KEY.toLowerCase(Locale.ROOT)));
+        final JSONObject entry = chats.getJSONObject(KEY);
+        assertEquals("zellij", entry.getString("pattern"));
+        assertEquals("the entry's key this version does not know stays", 1, entry.getInt("later"));
+        assertEquals("another chat's entry stays", "none", chats.getJSONObject(OTHER).getString("kind"));
+        assertEquals(2, chats.length());
+
+        // The screen of every chat writes background and never touches chats.
+        final String before = chats.toString();
+        final AirWallpapers every = AirWallpapers.open(false);
+        assertFalse(every.canReset());
+        assertEquals(12, every.tileCount());
+        every.pickTile(AirWallpapers.TILE_RADIAL);
+        assertTrue(every.apply());
+        assertEquals(before, chats(row).toString());
+        assertEquals("radial", new JSONObject(row.json).getJSONObject("background").getString("gradient"));
+    }
+
+    @Test
+    public void reset_for_this_chat_removes_it_at_once_and_the_screen_shows_the_wallpaper_of_every_chat()
+            throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"mode\":\"light\",\"background\":" + DOTS + ",\"chats\":{\""
+                + KEY.toLowerCase(Locale.ROOT) + "\":{\"kind\":\"none\"},\"" + KEY
+                + "\":{\"kind\":\"gradient\"},\"" + OTHER + "\":{\"kind\":\"none\"}}}");
+        final AirWallpapers screen = AirWallpapers.openChat(KEY, false);
+        assertEquals("the chat's screen opens on what it draws",
+                     KqBackground.Background.none(), screen.written());
+        assertTrue(screen.canReset());
+        screen.pickTile(AirWallpapers.TILE_FIRST_PATTERN);
+        final int writes = row.writes;
+        assertTrue(screen.reset());
+        assertEquals("at once, without a question or Apply", writes + 1, row.writes);
+        final JSONObject chats = chats(row);
+        assertFalse("every spelling goes", chats.has(KEY) || chats.has(KEY.toLowerCase(Locale.ROOT)));
+        assertTrue("another chat's stays", chats.has(OTHER));
+        assertEquals("the screen stays, on the wallpaper of every chat",
+                     KqBackground.Background.pattern("dots", 0.5, 1.0, 0.0), screen.written());
+        assertFalse("the bar goes", screen.changed());
+        assertFalse("Reset for this chat goes", screen.canReset());
+        assertEquals(KqBackground.SCOPE_ALL, ProfileAppearance.chatBackground(KEY).scope);
+        assertFalse("nothing more to reset", screen.reset());
+
+        // A chat without an entry opens on the wallpaper of every chat, without Reset for this chat.
+        final AirWallpapers again = AirWallpapers.openChat(KEY, false);
+        assertFalse(again.canReset());
+        assertEquals(KqBackground.Background.pattern("dots", 0.5, 1.0, 0.0), again.written());
+
+        final String screenSource = BubbleTokens.read(JAVA + "AirWallpaperActivity.java");
+        assertTrue("plain, at the bottom while the chat has its own",
+                   screenSource.contains("if (model.canReset())"));
+        assertTrue(screenSource.contains(
+                "AirScreenKit.button(this, getString(R.string.air_wallpaper_reset_chat), false);"));
+        assertTrue(screenSource.contains("reset.setOnClickListener(v -> changed(model::reset));"));
+        assertTrue("titled with the chat's name", screenSource.contains("actionBar.setTitle(name);"));
+    }
+
+    @Test
+    public void a_removed_contact_or_a_deleted_group_takes_its_entry_and_clearing_a_history_keeps_it()
+            throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"chats\":{\"" + KEY.toLowerCase(Locale.ROOT)
+                + "\":{\"kind\":\"none\"},\"" + OTHER + "\":{\"kind\":\"gradient\"},\""
+                + GROUP.toLowerCase(Locale.ROOT) + "\":{\"kind\":\"pattern\",\"pattern\":\"arcs\"}}}");
+        final com.zoffcc.applications.sorm.InMemoryOrma db = new com.zoffcc.applications.sorm.InMemoryOrma();
+        TrifaToxService.orma = db;
+        try
+        {
+            // Clearing a history keeps the chat's wallpaper.
+            FriendHistory.clearHere(OTHER);
+            assertTrue(chats(row).has(OTHER));
+            // The contact goes the way every removal takes it (FriendListHolder.delete_friend_now, the dossier's).
+            HelperFriend.delete_friend(KEY);
+            assertFalse("a removed contact takes its entry, in any spelling",
+                        chats(row).has(KEY.toLowerCase(Locale.ROOT)));
+            assertTrue(chats(row).has(OTHER));
+            // The group goes the way its menu deletes it (GroupListHolder.delete_group_now).
+            HelperGroup.delete_group(GROUP.toLowerCase(Locale.ROOT));
+            assertFalse("a deleted group takes its entry", chats(row).has(GROUP.toLowerCase(Locale.ROOT)));
+            assertTrue(chats(row).has(OTHER));
+        }
+        finally
+        {
+            TrifaToxService.orma = null;
+        }
+        // Leaving a group takes it too, before toxcore is asked anything.
+        final String leave = ChatPinsTest.body(BubbleTokens.read(JAVA + "GroupListHolder.java"),
+                                               "static void leave_group(final String group_identifier)");
+        final int gone = leave.indexOf("ProfileAppearance.chatGone(group_identifier);");
+        assertTrue(gone > 0 && gone < leave.indexOf("tox_group_by_groupid__wrapper"));
+        // Clearing a history (a person's, a group's) never reaches the wallpaper.
+        for (final String clear : new String[]{"FriendHistory.java", "AirGroupDossierActivity.java"})
+        {
+            assertFalse(clear + " keeps the wallpaper",
+                        BubbleTokens.read(JAVA + clear).contains("ProfileAppearance.chatGone"));
+        }
+    }
+
+    @Test
+    public void the_dossiers_row_says_the_chats_wallpaper_or_same_as_all_chats()
+    {
+        final Context en = english();
+        assertEquals("Same as all chats", AirWallpapers.dossierValue(en, new KqBackground.Resolved(
+                KqBackground.SCOPE_ALL, KqBackground.Background.pattern("dots", 0.5, 1, 0))));
+        assertEquals("Honeycomb", AirWallpapers.dossierValue(en, new KqBackground.Resolved(
+                KqBackground.SCOPE_CHAT, KqBackground.Background.pattern("honeycomb", 0.5, 1, 0))));
+        assertEquals("None", AirWallpapers.dossierValue(en, new KqBackground.Resolved(
+                KqBackground.SCOPE_CHAT, KqBackground.Background.none())));
+        assertEquals("Solid colour", AirWallpapers.dossierValue(en, new KqBackground.Resolved(
+                KqBackground.SCOPE_CHAT, KqBackground.Background.solid("#f4e9dc", "#1e2622", 0))));
+        assertEquals("Как у всех чатов", AirWallpapers.dossierValue(words("values-ru", new Locale("ru")),
+                new KqBackground.Resolved(KqBackground.SCOPE_ALL, KqBackground.Background.none())));
+
+        // A person's dossier: the row under Notifications; a group's: a plate of its own under Notifications.
+        final String layout = BubbleTokens.read("src/main/res/layout/air_dossier.xml");
+        final int mute = layout.indexOf("android:id=\"@+id/air_dossier_mute_row\"");
+        final int row = layout.indexOf("android:id=\"@+id/air_dossier_wallpaper_row\"");
+        assertTrue(mute > 0 && row > mute && row < layout.indexOf("@string/air_dossier_verify_title"));
+        assertTrue(layout.contains("android:text=\"@string/air_wallpaper_chat\""));
+        final String dossier = BubbleTokens.read(JAVA + "AirDossier.java");
+        assertTrue(dossier.contains("wallpaper.setText(content.wallpaper);"));
+        assertTrue(dossier.contains("wallpaperRow.setOnClickListener(v -> listener.onDossierWallpaper());"));
+        final String panel = BubbleTokens.read(JAVA + "AirChatPanel.java");
+        assertTrue(panel.contains(
+                "AirWallpapers.dossierValue(activity, ProfileAppearance.chatBackground(publicKey)));"));
+        assertTrue(panel.contains("activity.startActivity(AirWallpaperActivity.forChat(activity, key,"));
+        final String group = BubbleTokens.read(JAVA + "AirGroupDossierActivity.java");
+        final int notifications = group.indexOf("AirScreenKit.plateOf(this, mute), muteNote);");
+        final int plate = group.indexOf("wallpaperSection = AirScreenKit.addSection(column, null, null, "
+                                        + "AirScreenKit.plateOf(this, wallpaper));");
+        assertTrue(notifications > 0 && plate > notifications
+                   && plate < group.indexOf("historyPlate = AirScreenKit.plate(this);"));
+        assertTrue(group.contains(
+                "wallpaperRow.setValue(AirWallpapers.dossierValue(this, ProfileAppearance.chatBackground("));
+    }
+
+    @Test
+    public void the_chats_menu_has_wallpaper_after_the_filters_and_saved_messages_has_none()
+    {
+        for (final String[] menu : new String[][]{{"menu_chat_header.xml", "action_chat_filter_voice",
+                                                   "action_chat_wallpaper"},
+                                                  {"menu_group_chat_header.xml", "action_group_filter_voice",
+                                                   "action_group_wallpaper"}})
+        {
+            final String xml = BubbleTokens.read("src/main/res/menu/" + menu[0]);
+            final int filter = xml.indexOf("@+id/" + menu[1]);
+            final int item = xml.indexOf("@+id/" + menu[2]);
+            assertTrue(menu[0], filter > 0 && item > filter);
+            assertTrue(menu[0], xml.indexOf("@string/air_wallpaper_chat") > item);
+        }
+        final String person = BubbleTokens.read(JAVA + "MessageListActivity.java");
+        assertTrue(person.contains("wallpaperItem.setVisible(AirWallpapers.personChat(get_friend_pubkey()) != null);"));
+        assertTrue(person.contains("airPanel.openWallpaper();"));
+        assertEquals("Saved messages has no wallpaper of its own", null,
+                     AirWallpapers.personChat(FavoritesChatHelper.CHAT_ID));
+    }
+
+    @Test
+    public void a_swatch_writes_both_sides_and_other_colour_the_side_in_force() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open("{\"format\":\"khandaq-appearance\",\"mode\":\"light\"}");
+        final AirWallpapers day = AirWallpapers.openChat(KEY, false);
+        final int[][] swatches = AirWallpapers.groundSwatches();
+        assertEquals("the tile shows the ground swatch at solid-hue, a sand",
+                     KqBackground.Background.solid("#fdf1e8", "#110904", 0.0), day.tile(AirWallpapers.TILE_SOLID));
+        day.pickTile(AirWallpapers.TILE_SOLID);
+        assertEquals(AirWallpapers.TILE_SOLID, day.chosenTile());
+        assertEquals("the sand is the swatch at hue 60", 2, day.chosenSwatch());
+        assertTrue(Arrays.equals(new String[]{"brightness"}, AirWallpapers.settingsOf(day.written())));
+        day.pickSwatch(7);
+        assertEquals("a swatch: both sides", KqDerive.hex(swatches[7][0]), day.written().colour("light"));
+        assertEquals(KqDerive.hex(swatches[7][1]), day.written().colour("dark"));
+        assertEquals(7, day.chosenSwatch());
+        day.pickBrightness(-0.04);
+        // What the slider shows: -4 %, or what the fit moved it to.
+        final double shown = day.written().brightness;
+        day.pickOther(KqDerive.parse("#123456"));
+        assertEquals("Other colour: the side in force", "#123456", day.written().colour("light"));
+        assertEquals("the other side stays", KqDerive.hex(swatches[7][1]), day.written().colour("dark"));
+        assertEquals("the brightness as the slider shows it", shown, day.chosen().brightness, 0);
+        assertEquals("no swatch has both: Other colour is ringed", -1, day.chosenSwatch());
+        assertEquals("Other colour opens on the side in force", KqDerive.parse("#123456"), day.otherStart());
+        // The tile keeps the colour chosen on the screen; another tile and back finds it again.
+        day.pickTile(AirWallpapers.TILE_NONE);
+        assertEquals("#123456", day.tile(AirWallpapers.TILE_SOLID).colour("light"));
+        day.pickTile(AirWallpapers.TILE_SOLID);
+        assertTrue(day.apply());
+        final JSONObject colour = chats(row).getJSONObject(KEY).getJSONObject("colour");
+        assertEquals("a colour per side, always", "#123456", colour.getString("light"));
+        assertEquals(KqDerive.hex(swatches[7][1]), colour.getString("dark"));
+
+        // By night Other colour writes the night side.
+        final AirWallpapers night = AirWallpapers.openChat(KEY, true);
+        assertEquals("the chat's own solid colour on its tile", "#123456",
+                     night.tile(AirWallpapers.TILE_SOLID).colour("light"));
+        night.pickOther(KqDerive.parse("#204060"));
+        assertEquals("#123456", night.written().colour("light"));
+        assertEquals("#204060", night.written().colour("dark"));
+        assertEquals(KqDerive.parse("#204060"), night.otherStart());
+
+        final String screen = BubbleTokens.read(JAVA + "AirWallpaperActivity.java");
+        assertTrue(screen.contains("flow.addView(AirColoursActivity.swatch(this, swatches[i][side], chosen == i,"));
+        assertTrue(screen.contains("AirColoursActivity.colourSheet("));
+        assertTrue(screen.contains("picked -> changed(() -> model.pickOther(picked)))));"));
+    }
+
+    @Test
+    public void a_solid_colour_that_blends_warns_by_side_and_its_fix_sets_that_side()
+    {
+        // The vectors fit_both: Air, white on the light side blends there, its fix #f4f4f4 (warnings[].fix by side).
+        open("{\"format\":\"khandaq-appearance\",\"mode\":\"light\"}");
+        final AirWallpapers screen = AirWallpapers.openChat(KEY, false);
+        screen.pickTile(AirWallpapers.TILE_SOLID);
+        screen.pickOther(KqDerive.parse("#ffffff"));
+        assertEquals(Collections.singletonList("light"), screen.blends());
+        KqBackgroundTest.assertNear("the fix of the light side", KqDerive.parse("#f4f4f4"), screen.fixOf("light"), 1);
+        assertEquals("nothing blends by night", null, screen.fixOf("dark"));
+        final String dark = screen.written().colour("dark");
+        screen.pickFix("light");
+        assertTrue("fixed", screen.blends().isEmpty());
+        assertEquals("the night side stays", dark, screen.written().colour("dark"));
+        final String activity = BubbleTokens.read(JAVA + "AirWallpaperActivity.java");
+        assertTrue("a line for each side that blends", activity.contains("for (final String side : model.blends())"));
+        assertTrue(activity.contains("AirWallpapers.blendsLine(this, java.util.Collections.singletonList(side)),"));
+        assertTrue(activity.contains("() -> changed(() -> model.pickFix(side))"));
+    }
+
+    @Test
+    public void aurora_starts_at_its_own_default_and_the_brightness_carries_across_a_solid_colour()
+    {
+        open("{\"format\":\"khandaq-appearance\",\"mode\":\"light\"}");
+        final AirWallpapers screen = AirWallpapers.openChat(KEY, false);
+        assertEquals(0.4, screen.tile(AirWallpapers.TILE_FIRST_PATTERN + KqBackground.indexOf("aurora")).intensity, 0);
+        assertEquals(0.5, screen.tile(AirWallpapers.TILE_FIRST_PATTERN).intensity, 0);
+        screen.pickTile(AirWallpapers.TILE_SOLID);
+        screen.pickBrightness(-0.06);
+        assertEquals(-0.06, screen.tile(AirWallpapers.TILE_GRADIENT).brightness, 0);
+        assertEquals(-0.06, screen.tile(AirWallpapers.TILE_FIRST_PATTERN + 1).brightness, 0);
+    }
+
+    @Test
+    public void the_words_of_part_2_are_in_the_four_languages()
+    {
+        final String[][] expected = {
+                {"values", "Wallpaper", "Reset for this chat", "Same as all chats"},
+                {"values-ru", "Обои", "Сбросить для этого чата", "Как у всех чатов"},
+                {"values-ar", "الخلفية", "إعادة تعيين لهذه الدردشة", "مثل كل الدردشات"},
+                {"values-zh-rCN", "壁纸", "重置此聊天", "与所有聊天相同"}};
+        for (final String[] folder : expected)
+        {
+            final Map<String, String> strings = strings(folder[0]);
+            assertEquals(folder[0], folder[1], strings.get("air_wallpaper_chat"));
+            assertEquals(folder[0], folder[2], strings.get("air_wallpaper_reset_chat"));
+            assertEquals(folder[0], folder[3], strings.get("air_wallpaper_same_as_all"));
+        }
     }
 
     // ---- the words ----

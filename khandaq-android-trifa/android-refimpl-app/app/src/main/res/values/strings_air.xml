@@ -274,6 +274,10 @@
     <string name="air_wallpaper_moved_dark">%1$s moved to %2$s so messages stand out in the dark theme</string>
     <string name="air_wallpaper_blends_light">Messages blend into the background in the light theme</string>
     <string name="air_wallpaper_blends_dark">Messages blend into the background in the dark theme</string>
+    <!-- Task 16, stage 3, part 2: a wallpaper for one chat (design/DESIGN.md "A wallpaper for one chat, in detail"). -->
+    <string name="air_wallpaper_chat">Wallpaper</string>
+    <string name="air_wallpaper_reset_chat">Reset for this chat</string>
+    <string name="air_wallpaper_same_as_all">Same as all chats</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Chat list</string>
     <string name="air_chat_list_regular">Regular</string>

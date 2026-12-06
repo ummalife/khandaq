@@ -1090,6 +1090,8 @@ public class HelperFriend
                 }
                 // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
                 ChatMuteStore.chatDeleted(friend_pubkey);
+                // KHANDAQ (task 16, stage 3, part 2): and its own wallpaper (design/DESIGN.md "Chat backgrounds").
+                ProfileAppearance.chatGone(friend_pubkey);
                 // KHANDAQ (inbox #123): and the place the chat was left at (DESIGN-resume-position.md section 5).
                 ChatResumeStore.chatGone(MessagePins.directKey(friend_pubkey));
                 // KHANDAQ (0.2.60): group invitations kept for the contact go with them.

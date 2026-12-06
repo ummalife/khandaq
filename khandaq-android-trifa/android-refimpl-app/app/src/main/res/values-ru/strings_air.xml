@@ -287,6 +287,10 @@
     <string name="air_wallpaper_moved_dark">%1$s: %2$s, чтобы сообщения не сливались с фоном в тёмной теме</string>
     <string name="air_wallpaper_blends_light">Сообщения сливаются с фоном в светлой теме</string>
     <string name="air_wallpaper_blends_dark">Сообщения сливаются с фоном в тёмной теме</string>
+    <!-- Task 16, stage 3, part 2: a wallpaper for one chat (design/DESIGN.md "A wallpaper for one chat, in detail"). -->
+    <string name="air_wallpaper_chat">Обои</string>
+    <string name="air_wallpaper_reset_chat">Сбросить для этого чата</string>
+    <string name="air_wallpaper_same_as_all">Как у всех чатов</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">Список чатов</string>
     <string name="air_chat_list_regular">Обычный</string>

@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Outline;
@@ -19,6 +20,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
 import androidx.core.view.ViewCompat;
 
 import org.khandaq.messenger.R;
@@ -31,13 +33,25 @@ import org.khandaq.messenger.R;
  * the one chosen (a pattern Intensity, Scale and Brightness, a gradient Brightness); and from the first change on the
  * bar of Cancel and Apply. Nothing is written until Apply (AirWallpapers); Cancel, Back and the app going to the
  * background write nothing. A wallpaper warns, it never holds Apply.
+ * <p>
+ * Part 2 (design/DESIGN.md "A wallpaper for one chat, in detail"): opened from a chat's menu or dossier with its key
+ * and name ({@link #forChat}), the same screen sets that chat's own wallpaper: titled with the chat's name, opening on
+ * what the chat draws, with Solid colour after the patterns (the ground swatches of Your colours, Other colour and
+ * Brightness; a warning of each side that blends with its Fix) and Reset for this chat at the bottom while the chat has
+ * its own entry.
  */
 public final class AirWallpaperActivity extends AirScreenActivity
 {
+    /** The chat whose own wallpaper the screen sets (its key, the person's public key or the group's chat id). */
+    static final String EXTRA_CHAT_KEY = "kq_wallpaper_chat_key";
+    /** The chat's name, the title of its screen. */
+    static final String EXTRA_CHAT_NAME = "kq_wallpaper_chat_name";
+
     private static final String STATE_CHOSEN = "kq_wallpaper_chosen";
     private static final String STATE_CARRIED = "kq_wallpaper_carried";
     private static final String STATE_SET_BACK = "kq_wallpaper_set_back";
     private static final String STATE_FITTED = "kq_wallpaper_fitted";
+    private static final String STATE_SOLID = "kq_wallpaper_solid";
 
     private AirWallpapers model;
     private LinearLayout bar;
@@ -54,11 +68,27 @@ public final class AirWallpaperActivity extends AirScreenActivity
         return R.string.air_wallpaper_title;
     }
 
+    /** The screen of one chat's own wallpaper, titled with its name. */
+    @NonNull
+    static Intent forChat(@NonNull final Context context, @NonNull final String chatKey, @Nullable final String name)
+    {
+        return new Intent(context, AirWallpaperActivity.class).putExtra(EXTRA_CHAT_KEY, chatKey)
+                                                              .putExtra(EXTRA_CHAT_NAME, name);
+    }
+
     @Override
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        model = AirWallpapers.open(KqPalette.isNight(getResources().getConfiguration()));
+        final String chatKey = getIntent().getStringExtra(EXTRA_CHAT_KEY);
+        model = AirWallpapers.openChat(chatKey == null || chatKey.isEmpty() ? null : chatKey,
+                                       KqPalette.isNight(getResources().getConfiguration()));
+        final String name = getIntent().getStringExtra(EXTRA_CHAT_NAME);
+        final ActionBar actionBar = getSupportActionBar();
+        if (model.chatKey != null && name != null && !name.trim().isEmpty() && actionBar != null)
+        {
+            actionBar.setTitle(name);
+        }
         if (savedInstanceState != null && savedInstanceState.containsKey(STATE_CHOSEN))
         {
             final org.json.JSONObject carried = json(savedInstanceState.getString(STATE_CARRIED));
@@ -75,6 +105,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
                 }
             }
             model.restore(KqBackground.read(json(savedInstanceState.getString(STATE_CHOSEN))), settings,
+                          savedInstanceState.getStringArray(STATE_SOLID),
                           savedInstanceState.getBoolean(STATE_FITTED, false),
                           savedInstanceState.getBoolean(STATE_SET_BACK, false));
         }
@@ -107,6 +138,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
         outState.putString(STATE_CARRIED, new org.json.JSONObject(model.carried()).toString());
         outState.putBoolean(STATE_SET_BACK, model.isSetBack());
         outState.putBoolean(STATE_FITTED, model.isFitted());
+        outState.putStringArray(STATE_SOLID, model.solidColours());
     }
 
     /** The app going to the background is Cancel: the changes go, the screen stays. */
@@ -136,10 +168,22 @@ public final class AirWallpaperActivity extends AirScreenActivity
         tiles = new FrameLayout(this);
         AirScreenKit.addSection(column, null, null, preview, fit);
         AirScreenKit.addSection(column, null, null, tiles);
+        final View solid = solidColours();
+        if (solid != null)
+        {
+            AirScreenKit.addSection(column, getString(R.string.air_wallpaper_solid), null, solid);
+        }
         final View settings = settings();
         if (settings != null)
         {
             AirScreenKit.addSection(column, null, null, settings);
+        }
+        if (model.canReset())
+        {
+            // Plain, not in the danger style: nothing goes that the screen cannot give back (part 2).
+            final TextView reset = AirScreenKit.button(this, getString(R.string.air_wallpaper_reset_chat), false);
+            reset.setOnClickListener(v -> changed(model::reset));
+            AirScreenKit.addSection(column, null, null, AirScreenKit.leading(reset));
         }
         showChoice();
         if (scroll != null)
@@ -184,7 +228,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
     private View onWallpaper(@NonNull final View view, @NonNull final KqBackground.Background background)
     {
         final float radius = getResources().getDimension(R.dimen.kq_radius_card);
-        view.setBackground(new KqWallpaper(background, KqWallpaper.paletteOf(this),
+        view.setBackground(new KqWallpaper(background, KqWallpaper.paletteOf(this), KqWallpaper.sideOf(this),
                                            getResources().getDisplayMetrics().density));
         view.setOutlineProvider(new ViewOutlineProvider()
         {
@@ -212,7 +256,8 @@ public final class AirWallpaperActivity extends AirScreenActivity
 
     /**
      * Under the preview: what the fit moved, a line each in the order they moved, Set back at the end of the first
-     * (it puts back all of them); then "Messages blend into the background", by side when only one side blends.
+     * (it puts back all of them); then "Messages blend into the background", by side when only one side blends; a
+     * solid colour says it for each side that blends, each line with its Fix.
      */
     private void showFit(@NonNull final LinearLayout into)
     {
@@ -239,13 +284,46 @@ public final class AirWallpaperActivity extends AirScreenActivity
             }
             into.addView(row, AirScreenKit.matchWidth());
         }
-        if (!model.blends().isEmpty())
+        if (KqBackground.SOLID.equals(model.written().kind))
+        {
+            for (final String side : model.blends())
+            {
+                into.addView(lineWith(AirWallpapers.blendsLine(this, java.util.Collections.singletonList(side)),
+                                      model.fixOf(side) == null ? null : getString(R.string.air_colours_fix),
+                                      () -> changed(() -> model.pickFix(side))), AirScreenKit.matchWidth());
+            }
+        }
+        else if (!model.blends().isEmpty())
         {
             final TextView warning = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
             warning.setText(AirWallpapers.blendsLine(this, model.blends()));
             warning.setPadding(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
             into.addView(warning, AirScreenKit.matchWidth());
         }
+    }
+
+    /** A line of the fit with its button at its end (Fix), as the line of what moved has Set back. */
+    @NonNull
+    private View lineWith(@NonNull final String text, @Nullable final String button, @NonNull final Runnable onTap)
+    {
+        final Resources res = getResources();
+        final LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
+        final TextView words = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
+        words.setText(text);
+        row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (button != null)
+        {
+            final TextView fix = AirScreenKit.button(this, button, false);
+            fix.setOnClickListener(v -> onTap.run());
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            row.addView(fix, params);
+        }
+        return row;
     }
 
     // ---- the tiles ----
@@ -256,7 +334,7 @@ public final class AirWallpaperActivity extends AirScreenActivity
     {
         final Grid grid = new Grid(this);
         final int chosen = model.chosenTile();
-        for (int i = 0; i < AirWallpapers.tileCount(); i++)
+        for (int i = 0; i < model.tileCount(); i++)
         {
             final int index = i;
             grid.addView(tile(AirWallpapers.tileName(this, i), model.tile(i), i == chosen,
@@ -318,6 +396,36 @@ public final class AirWallpaperActivity extends AirScreenActivity
     }
 
     // ---- the settings of the one chosen ----
+
+    /**
+     * A solid colour's colours: the ground swatches of Your colours on the side in force (a swatch writes its light
+     * and its dark colour), then Other colour (the side in force only); the ring on the swatch of both colours, else
+     * on Other colour. None for the other kinds.
+     */
+    @Nullable
+    private View solidColours()
+    {
+        if (!KqBackground.SOLID.equals(model.written().kind))
+        {
+            return null;
+        }
+        final AirColoursActivity.Flow flow = new AirColoursActivity.Flow(this);
+        final int chosen = model.chosenSwatch();
+        final int[][] swatches = AirWallpapers.groundSwatches();
+        final int side = model.night ? 1 : 0;
+        for (int i = 0; i < swatches.length; i++)
+        {
+            final int index = i;
+            flow.addView(AirColoursActivity.swatch(this, swatches[i][side], chosen == i,
+                                                   () -> changed(() -> model.pickSwatch(index))));
+        }
+        flow.addView(AirColoursActivity.pill(this, getString(R.string.air_colours_other_colour),
+                                             chosen < 0 ? model.otherStart() : null, chosen < 0,
+                                             () -> AirColoursActivity.colourSheet(
+                                                     this, model.otherStart(),
+                                                     picked -> changed(() -> model.pickOther(picked)))));
+        return flow;
+    }
 
     /**
      * The sliders of the wallpaper chosen in a plate, at what the preview draws (the value the fit moved, or after Set

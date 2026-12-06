@@ -486,6 +486,71 @@ final class ProfileAppearance
         }
     }
 
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): what the conversation of a chat draws (its key the person's public key or
+     * the group's chat id): the chat's own entry, else the wallpaper of every chat; every chat's for a null key, and
+     * none before a profile opens.
+     */
+    @NonNull
+    static synchronized KqBackground.Resolved chatBackground(@Nullable final String chatKey)
+    {
+        return document == null ? new KqBackground.Resolved(KqBackground.SCOPE_ALL, KqBackground.Background.none())
+                                : document.chatBackground(chatKey);
+    }
+
+    /**
+     * Apply on a chat's screen: the chat's own wallpaper written into the open profile; its conversation draws it
+     * when it comes back. False before a profile opens or when the stored document stays as it was.
+     */
+    static boolean applyChatBackground(@NonNull final String chatKey,
+                                       @NonNull final KqBackground.Background background)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null)
+            {
+                return false;
+            }
+            final String before = document.toJson();
+            document.setChatBackground(chatKey, background);
+            if (before.equals(document.toJson()))
+            {
+                return false;
+            }
+            keep();
+            return true;
+        }
+    }
+
+    /**
+     * Reset for this chat, at once: the chat's entry leaves the open profile, and it draws the wallpaper of every
+     * chat again. False when it had none.
+     */
+    static boolean resetChatBackground(@NonNull final String chatKey)
+    {
+        synchronized (ProfileAppearance.class)
+        {
+            if (document == null || store == null || !document.resetChatBackground(chatKey))
+            {
+                return false;
+            }
+            keep();
+            return true;
+        }
+    }
+
+    /**
+     * A chat goes (a contact removed, a group left or deleted): its own wallpaper goes with it (design/DESIGN.md "A
+     * wallpaper for one chat, in detail"). Clearing its history keeps it. Any thread.
+     */
+    static void chatGone(@Nullable final String chatKey)
+    {
+        if (chatKey != null && !chatKey.isEmpty())
+        {
+            resetChatBackground(chatKey);
+        }
+    }
+
     /** The side the dark screens of the open profile draw: black while it asks for it, else dark. */
     @NonNull
     static synchronized String darkVariant()
@@ -514,6 +579,21 @@ final class ProfileAppearance
             authoredPalettes.put(key, made);
         }
         return made;
+    }
+
+    /**
+     * The seeds the palette in force on a side was derived from (as {@link #palette}): the person's colours over
+     * their base while they are the theme, else the authored theme's. For the Fix of a solid colour that blends.
+     */
+    @NonNull
+    static synchronized KqDerive.Seeds seeds(@NonNull final String variant)
+    {
+        if (document != null && AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
+        {
+            return KqDerive.Seeds.of(document.theme(false).base, variant)
+                                 .with(KqDerive.colours(document.customSeeds(variant)));
+        }
+        return KqDerive.Seeds.of(document == null ? KqPaletteTokens.THEMES[0] : document.theme(), variant);
     }
 
     /**

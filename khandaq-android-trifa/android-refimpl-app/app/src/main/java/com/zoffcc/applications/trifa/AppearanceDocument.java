@@ -57,8 +57,8 @@ final class AppearanceDocument
     private static final String KEY_CUSTOM = "custom";
     private static final String KEY_BASE = "base";
     /**
-     * The chat backgrounds (task 16, stage 3): `background`, the wallpaper of every chat, is read and written (part 1);
-     * `chats` is known so that Restore takes it away.
+     * The chat backgrounds (task 16, stage 3): `background`, the wallpaper of every chat (part 1), and `chats`, a
+     * chat's own by its key (part 2), are read and written; Restore takes both away.
      */
     private static final String KEY_BACKGROUND = "background";
     private static final String KEY_CHATS = "chats";
@@ -461,23 +461,48 @@ final class AppearanceDocument
     }
 
     /**
-     * Apply of Chat wallpaper: `background` holds the kind and only the fields of its kind; the fields this version
-     * knows of other kinds go, keys it does not know stay as a newer version wrote them, and `chats` is left alone.
+     * Apply of Chat wallpaper (derive.write_background): `background` holds the kind and only the fields of its kind;
+     * the fields this version knows of other kinds go, keys it does not know stay as a newer version wrote them, and
+     * `chats` is left alone.
      */
     void setBackground(@NonNull final KqBackground.Background background)
     {
-        final JSONObject stored = object.optJSONObject(KEY_BACKGROUND);
-        final JSONObject entry = stored != null ? stored : new JSONObject();
-        for (final String field : KqBackground.FIELDS)
+        put(object, KEY_BACKGROUND, KqBackground.writeBackground(object, background).opt(KEY_BACKGROUND));
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 3, part 2, design/DESIGN.md "A wallpaper for one chat, in detail"): what the
+     * conversation of a chat draws (derive.resolve_background): its own entry in `chats` (the person's public key or
+     * the group's chat id, matched in any case), else the wallpaper of every chat.
+     */
+    @NonNull
+    KqBackground.Resolved chatBackground(@Nullable final String chatKey)
+    {
+        return KqBackground.resolve(object, chatKey);
+    }
+
+    /**
+     * Apply on a chat's screen (derive.write_chat_background): the chat's entry under its key in upper case, any other
+     * spelling gone, the fields of its kind and the entry's keys this version does not know; the rest as it was.
+     */
+    void setChatBackground(@NonNull final String chatKey, @NonNull final KqBackground.Background background)
+    {
+        put(object, KEY_CHATS, KqBackground.writeChatBackground(object, chatKey, background).opt(KEY_CHATS));
+    }
+
+    /**
+     * Reset for this chat, and a chat that goes (derive.reset_chat_background): every spelling of its key leaves
+     * `chats`. False when it had no entry, and nothing changed.
+     */
+    boolean resetChatBackground(@NonNull final String chatKey)
+    {
+        final Object chats = KqBackground.resetChatBackground(object, chatKey).opt(KEY_CHATS);
+        if (!(chats instanceof JSONObject) || ((JSONObject) chats).length() == object.optJSONObject(KEY_CHATS).length())
         {
-            entry.remove(field);
+            return false;
         }
-        for (final Map.Entry<String, Object> field : background.fields().entrySet())
-        {
-            final Object value = field.getValue();
-            put(entry, field.getKey(), value instanceof Map ? new JSONObject((Map<?, ?>) value) : value);
-        }
-        put(object, KEY_BACKGROUND, entry);
+        put(object, KEY_CHATS, chats);
+        return true;
     }
 
     /**

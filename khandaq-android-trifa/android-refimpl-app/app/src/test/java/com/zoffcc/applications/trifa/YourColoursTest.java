@@ -552,7 +552,8 @@ public class YourColoursTest
                 "ViewCompat.setStateDescription(applyButton, waiting ? getString(R.string.air_colours_fix_first) : null);"));
         assertTrue("Apply remakes the screen under the cross-fade", screen.contains(
                 "ThemeTransitionHelper.recreateWithCrossfade(this);"));
-        assertTrue("Other colour writes the side edited", screen.contains("changed(() -> model.pickOther(seed, colour[0]));"));
+        assertTrue("Other colour writes the side edited",
+                   screen.contains("picked -> changed(() -> model.pickOther(seed, picked)));"));
         assertEquals(370, AirColoursActivity.CHROMA_MAX);
         assertTrue("the fixes are worked out apart", screen.contains("fixes.execute("));
 
@@ -565,7 +566,8 @@ public class YourColoursTest
         // KqWallpaper.under lays the ground of the palette in force of the log's context as its colour.
         for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
         {
-            assertTrue(fragment, BubbleTokens.read(JAVA + fragment).contains("        KqWallpaper.under(view);\n"));
+            assertTrue(fragment, BubbleTokens.read(JAVA + fragment)
+                                             .contains("        KqWallpaper.under(view, wallpaper_key());\n"));
         }
         final String wallpaper = BubbleTokens.read(JAVA + "KqWallpaper.java");
         assertTrue(wallpaper.contains("out[index] = AirUi.color(context, KqPaletteTokens.COLORS[index]);"));

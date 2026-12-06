@@ -266,6 +266,10 @@
     <string name="air_wallpaper_moved_dark">%1$s 已调整为 %2$s，使深色主题中的消息更清晰</string>
     <string name="air_wallpaper_blends_light">浅色主题中的消息与背景融为一体</string>
     <string name="air_wallpaper_blends_dark">深色主题中的消息与背景融为一体</string>
+    <!-- Task 16, stage 3, part 2: a wallpaper for one chat (design/DESIGN.md "A wallpaper for one chat, in detail"). -->
+    <string name="air_wallpaper_chat">壁纸</string>
+    <string name="air_wallpaper_reset_chat">重置此聊天</string>
+    <string name="air_wallpaper_same_as_all">与所有聊天相同</string>
     <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
     <string name="air_settings_chat_list">聊天列表</string>
     <string name="air_chat_list_regular">标准</string>

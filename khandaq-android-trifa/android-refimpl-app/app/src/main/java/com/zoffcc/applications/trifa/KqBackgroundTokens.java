@@ -52,6 +52,10 @@ final class KqBackgroundTokens
     static final double DEFAULT_DIM_LIGHT = 0.0;
     static final double DEFAULT_DIM_DARK = 0.35;
     static final double DEFAULT_BLUR = 0.0;
+    /** The intensity of each pattern (ORDER) when none is set: its own (pattern-intensity), else DEFAULT_INTENSITY. */
+    static final double[] DEFAULT_PATTERN_INTENSITY = {0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.4, 0.5, 0.5};
+    /** The hue of the ground swatch of Your colours that a chat's Solid colour tile shows before it has one. */
+    static final double SOLID_HUE = 60.0;
     /** The range of each setting: low, high; a stored number is clamped into it. */
     static final double[] INTENSITY_RANGE = {0.0, 1.0};
     static final double[] SCALE_RANGE = {0.75, 1.5};

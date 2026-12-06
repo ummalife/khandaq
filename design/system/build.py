@@ -1820,6 +1820,9 @@ def android_backgrounds_java(tokens):
         raise TokenError(f"patterns.json and backgrounds.order disagree: {list(geometry)} against {order}")
     defaults, ranges, fit, ink = spec["defaults"], spec["ranges"], spec["fit"], spec["ink-alpha"]
     draw, steps = spec["draw"], spec["steps"]
+    own_intensity = defaults.get("pattern-intensity", {})
+    if set(own_intensity) - set(order):
+        raise TokenError(f"backgrounds.defaults.pattern-intensity names patterns not in the set: {sorted(own_intensity)}")
 
     def per_pattern(name, kind, values):
         """A table by pattern (ORDER): each pattern's rows of numbers, none for a pattern of another kind."""
@@ -1874,6 +1877,11 @@ def android_backgrounds_java(tokens):
         f"    static final double DEFAULT_DIM_LIGHT = {java_double(defaults['dim']['light'])};",
         f"    static final double DEFAULT_DIM_DARK = {java_double(defaults['dim']['dark'])};",
         f"    static final double DEFAULT_BLUR = {java_double(defaults['blur'])};",
+        "    /** The intensity of each pattern (ORDER) when none is set: its own (pattern-intensity), else DEFAULT_INTENSITY. */",
+        *java_field("static final double[] DEFAULT_PATTERN_INTENSITY",
+                    [java_double(own_intensity.get(pattern, defaults["intensity"])) for pattern in order]),
+        "    /** The hue of the ground swatch of Your colours that a chat's Solid colour tile shows before it has one. */",
+        f"    static final double SOLID_HUE = {java_double(defaults['solid-hue'])};",
         "    /** The range of each setting: low, high; a stored number is clamped into it. */",
         f"    static final double[] INTENSITY_RANGE = {java_doubles(ranges['intensity'])};",
         f"    static final double[] SCALE_RANGE = {java_doubles(ranges['scale'])};",

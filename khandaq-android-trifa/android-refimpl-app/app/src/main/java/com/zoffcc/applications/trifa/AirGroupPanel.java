@@ -531,6 +531,13 @@ final class AirGroupPanel
         bindTile(groupId, title);
     }
 
+    /** KHANDAQ (task 16, stage 3, part 2): the group's name as the header shows it now; null before the first read. */
+    String shownTitle()
+    {
+        final Snapshot s = shown;
+        return (s == null) ? null : s.title;
+    }
+
     void show(final Snapshot s)
     {
         if (s == null)

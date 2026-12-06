@@ -32,9 +32,10 @@ import java.util.Map;
 /**
  * KHANDAQ (task 16, stage 3, design/DESIGN.md "Chat backgrounds"): a wallpaper drawn under the log of a conversation,
  * never moving with it (the background of the log's root, which the list scrolls inside). The ground is chat-ground of
- * the palette in force (the person's colours included) moved by the brightness in OKLCH lightness. A pattern's tile is
- * drawn once at full opacity into an alpha mask, clipped to it, and repeated over the ground by a BitmapShader in
- * ink-3 at the pattern's alpha, so where two strokes cross nothing grows darker; one mask per pattern, scale and
+ * the palette in force (the person's colours included), or a solid colour's colour of the side drawn, moved by the
+ * brightness in OKLCH lightness. A chat's own wallpaper wins over the wallpaper of every chat (part 2). A pattern's
+ * tile is drawn once at full opacity into an alpha mask, clipped to it, and repeated over the ground by a BitmapShader
+ * in ink-3 at the pattern's alpha, so where two strokes cross nothing grows darker; one mask per pattern, scale and
  * screen density, two kept. Aurora's blobs and the dunes' bands, and a gradient, are made once per size of the view.
  * Nothing is mirrored from right to left; nothing moves at rest.
  */
@@ -54,6 +55,9 @@ final class KqWallpaper extends Drawable
     final KqBackground.Background background;
     @NonNull
     private final int[] palette;
+    /** The side drawn: light, dark or black (a solid colour has one colour for the light side, one for the night). */
+    @NonNull
+    private final String side;
     private final float density;
     @ColorInt
     private final int ground;
@@ -66,12 +70,14 @@ final class KqWallpaper extends Drawable
     @Nullable
     private Paint gradientPaint = null;
 
-    KqWallpaper(@NonNull final KqBackground.Background background, @NonNull final int[] palette, final float density)
+    KqWallpaper(@NonNull final KqBackground.Background background, @NonNull final int[] palette,
+                @NonNull final String side, final float density)
     {
         this.background = background;
         this.palette = palette.clone();
+        this.side = side;
         this.density = density;
-        ground = groundOf(background, palette);
+        ground = groundOf(background, palette, side);
         groundPaint.setColor(ground);
         final int at = KqBackground.indexOf(background.pattern);
         if (KqBackground.PATTERN.equals(background.kind) && KqBackground.TILE.equals(KqBackgroundTokens.KIND[at]))
@@ -84,13 +90,17 @@ final class KqWallpaper extends Drawable
         }
     }
 
-    /** The ground a wallpaper stands on: a solid's colour or the palette's chat-ground, moved by the brightness. */
+    /**
+     * The ground a wallpaper stands on: a solid's colour of the side drawn (light, dark or black) or the palette's
+     * chat-ground, moved by the brightness.
+     */
     @ColorInt
-    static int groundOf(@NonNull final KqBackground.Background background, @NonNull final int[] palette)
+    static int groundOf(@NonNull final KqBackground.Background background, @NonNull final int[] palette,
+                        @NonNull final String side)
     {
-        if (KqBackground.SOLID.equals(background.kind) && background.colour != null)
+        if (KqBackground.SOLID.equals(background.kind) && background.colour(side) != null)
         {
-            return KqBackground.groundOf(KqDerive.parse(background.colour), background.brightness);
+            return KqBackground.groundOf(KqDerive.parse(background.colour(side)), background.brightness);
         }
         if (KqBackground.PHOTO.equals(background.kind))
         {
@@ -113,11 +123,12 @@ final class KqWallpaper extends Drawable
         return palette[KqDerive.index(role)];
     }
 
-    /** Whether this drawable draws that wallpaper on that palette at that density. */
+    /** Whether this drawable draws that wallpaper on that palette and side at that density. */
     boolean draws(@NonNull final KqBackground.Background other, @NonNull final int[] otherPalette,
-                  final float otherDensity)
+                  @NonNull final String otherSide, final float otherDensity)
     {
-        return background.equals(other) && density == otherDensity && Arrays.equals(palette, otherPalette);
+        return background.equals(other) && density == otherDensity && side.equals(otherSide)
+               && Arrays.equals(palette, otherPalette);
     }
 
     // ---- the tile mask ----
@@ -267,8 +278,9 @@ final class KqWallpaper extends Drawable
                 final float cy = bounds.top + (float) blob[1] * height;
                 final float rx = Math.max(1f, (float) blob[2] * width);
                 final float ry = Math.max(1f, (float) blob[3] * height);
-                final RadialGradient shader = new RadialGradient(cx, cy, rx, KqBackground.withAlpha(colour, alpha),
-                                                                 KqBackground.withAlpha(colour, 0),
+                // At the soft share of the ink's alpha in its middle, as the waves (design/DESIGN.md, 06.12.2026).
+                final int middle = KqBackground.withAlpha(colour, alpha * KqBackgroundTokens.INK_SOFT);
+                final RadialGradient shader = new RadialGradient(cx, cy, rx, middle, KqBackground.withAlpha(colour, 0),
                                                                  Shader.TileMode.CLAMP);
                 final Matrix oval = new Matrix();
                 oval.setScale(1f, ry / rx, cx, cy);
@@ -377,31 +389,49 @@ final class KqWallpaper extends Drawable
         return out;
     }
 
+    /** The side a context draws: light, or the night side in force of the open profile (dark or black). */
+    @NonNull
+    static String sideOf(@NonNull final Context context)
+    {
+        return KqPalette.isNight(context.getResources().getConfiguration()) ? ProfileAppearance.darkVariant()
+                                                                             : AppearanceDocument.VARIANT_LIGHT;
+    }
+
     /**
-     * The wallpaper of every chat of the open profile under the root of a conversation's log, in the palette in force
-     * of its context; a plain ground (none, a solid, a photo not on this phone) is a colour, as before. Called as the log
-     * is made and when it comes back: nothing is made again while the wallpaper and the palette are those it draws.
+     * What a chat's conversation draws under the root of its log, in the palette in force of its context: the chat's
+     * own wallpaper, else the wallpaper of every chat of the open profile ({@code chatKey} the person's public key or
+     * the group's chat id; null for a conversation that has none of its own, Saved messages). A plain ground (none, a
+     * solid, a photo not on this phone) is a colour, as before. Called as the log is made and when it comes back:
+     * nothing is made again while the wallpaper, the palette and the side are those it draws.
      */
-    static void under(@NonNull final View log)
+    static void under(@NonNull final View log, @Nullable final String chatKey)
     {
         final Context context = log.getContext();
-        final KqBackground.Background background = ProfileAppearance.background();
-        final int[] palette = paletteOf(context);
+        lay(log, ProfileAppearance.chatBackground(chatKey).background, paletteOf(context), sideOf(context),
+            context.getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * A wallpaper laid under a log on a palette and a side at a density: a plain ground as a colour, any other as this
+     * drawable; nothing made again while the log holds that drawing already.
+     */
+    static void lay(@NonNull final View log, @NonNull final KqBackground.Background background,
+                    @NonNull final int[] palette, @NonNull final String side, final float density)
+    {
         final Drawable now = log.getBackground();
         if (plain(background))
         {
-            final int colour = groundOf(background, palette);
+            final int colour = groundOf(background, palette, side);
             if (!(now instanceof ColorDrawable) || ((ColorDrawable) now).getColor() != colour)
             {
                 log.setBackgroundColor(colour);
             }
             return;
         }
-        final float density = context.getResources().getDisplayMetrics().density;
-        if (now instanceof KqWallpaper && ((KqWallpaper) now).draws(background, palette, density))
+        if (now instanceof KqWallpaper && ((KqWallpaper) now).draws(background, palette, side, density))
         {
             return;
         }
-        log.setBackground(new KqWallpaper(background, palette, density));
+        log.setBackground(new KqWallpaper(background, palette, side, density));
     }
 }

@@ -213,9 +213,11 @@ iOS adds: "The system emoji keyboard cannot be filtered." The words follow the o
   (`sources/rgi_emoji.txt`, `snapshot_rgi.py` from the ICU of macOS), every emoji and variant of the Android picker
   (`sources/android_emoji_google_0.9.0.txt`) and of the desktop's packs; the cases; the quick reactions; the SHA-256 of
   the rules they were built from.
-- Each client generates its tables from the rules (a Java class, a Swift file, a C++ header, written by a generator
-  in `tools/emoji/` with the first client and checked by `design/check.sh`), ports the functions, and tests every
-  vector: the classes of all 4018 emoji, both settings for every case, and its picker against `offered`.
+- `tools/emoji/gen_emoji_tables.py` writes the tables every client embeds from the rules: the code points as merged
+  ranges, the sequences, the quick reactions and the SHA-256 of the rules (`KhandaqEmojiTables.java` on Android,
+  `EmojiRulesTables.swift` on iOS, `emojirulestables.h` on the desktop); `--check` runs in `design/check.sh`. Each
+  client ports the functions and tests every vector: the classes of all 4018 emoji, both settings for every case,
+  the SHA-256 of its tables against the vectors', and its picker against `offered`.
 - A new Unicode version: refresh `rgi_emoji.txt` on a Mac with the new system, rebuild; the builder names a new person
   or animal only through the classes, so a reviewer reads the `shown` list for new beings.
 

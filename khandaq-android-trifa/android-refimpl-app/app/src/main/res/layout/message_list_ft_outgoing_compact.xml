@@ -177,6 +177,18 @@
                                 android:visibility="gone" />
                         </LinearLayout>
 
+                        <!-- KHANDAQ (task 24): "edited" before the time, for an edited caption (ChatCaptionHelper.show_caption). -->
+                        <TextView
+                            android:id="@+id/air_entry_edited"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no"
+                            android:maxLines="1"
+                            android:text="@string/message_edited_marker"
+                            android:textAppearance="@style/TextAppearance.KQ.Caption"
+                            android:textColor="?attr/kqBubbleOtherMeta"
+                            android:visibility="gone" />
+
                         <TextView
                             android:id="@+id/date_time"
                             android:layout_width="wrap_content"

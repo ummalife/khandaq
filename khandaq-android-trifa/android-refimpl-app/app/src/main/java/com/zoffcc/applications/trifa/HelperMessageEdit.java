@@ -802,6 +802,91 @@ public class HelperMessageEdit
     }
 
     // =============================================================================================
+    // KHANDAQ (task 24): the caption of a photo, a video, a file or an album, edited from its menu
+    // =============================================================================================
+
+    /**
+     * The caption the menu of a picture of ours edits: {@code row}, the text the chat draws under it (its album's under
+     * an album), when it is ours and a text the edit takes (not a call line, not a place); null otherwise. Whether it
+     * may be edited now is asked when Edit is tapped, as for a text (directEditBlockReason).
+     */
+    @Nullable
+    static Message ownDirectCaption(@Nullable final Object row)
+    {
+        if (!(row instanceof Message))
+        {
+            return null;
+        }
+        final Message m = (Message) row;
+        final boolean text = m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        return (text && m.direction == 1 && !isLocalCallLogRow(m) && !isLocation(directEditBody(m.text))) ? m : null;
+    }
+
+    /** As {@link #ownDirectCaption}, in a group: not a private message either. */
+    @Nullable
+    static GroupMessage ownGroupCaption(@Nullable final Object row)
+    {
+        if (!(row instanceof GroupMessage))
+        {
+            return null;
+        }
+        final GroupMessage m = (GroupMessage) row;
+        final boolean text = m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        return (text && m.direction == 1 && m.private_message == 0 && !isLocation(groupEditBody(m.text))) ? m : null;
+    }
+
+    /** Edit in the menu of a picture whose caption is ours: the field takes the caption, or says why it cannot. */
+    static void editDirectCaption(final android.content.Context context, final Message caption)
+    {
+        final int reason = directEditBlockReason(caption, System.currentTimeMillis());
+        if (reason != 0)
+        {
+            AirComposerNotice.say(context.getString(reason), false);
+            return;
+        }
+        ChatReplyPreviewController.startEditDirectMessage(context, caption, true);
+    }
+
+    /** As {@link #editDirectCaption}, in a group. */
+    static void editGroupCaption(final android.content.Context context, final GroupMessage caption)
+    {
+        final int reason = groupEditBlockReason(caption, System.currentTimeMillis());
+        if (reason != 0)
+        {
+            AirComposerNotice.say(context.getString(reason), false);
+            return;
+        }
+        ChatReplyPreviewController.startEditGroupMessage(context, caption, true);
+    }
+
+    /**
+     * A caption saved empty goes as Delete takes a text of ours: for both (packet 187), from Saved Messages on this
+     * device alone. An edit carries words, and the other clients drop an empty one (the owner's decision D3,
+     * 06.12.2026).
+     */
+    static void removeDirectCaption(final android.content.Context context, final Message caption)
+    {
+        MainActivity.selected_messages.clear();
+        MainActivity.selected_messages_text_only.clear();
+        MainActivity.selected_messages_incoming_file.clear();
+        MainActivity.selected_messages.add(caption.id);
+        HelperMessage.delete_selected_messages(context, true, false, "deleting Messages ...",
+                                               !FavoritesChatHelper.isFavoritesChat(caption.tox_friendpubkey));
+        MainActivity.selected_messages.clear();
+    }
+
+    /** As {@link #removeDirectCaption}, in a group: a text of ours goes for everyone (0x42). */
+    static void removeGroupCaption(final android.content.Context context, final GroupMessage caption)
+    {
+        MainActivity.selected_group_messages.clear();
+        MainActivity.selected_group_messages_text_only.clear();
+        MainActivity.selected_group_messages_incoming_file.clear();
+        MainActivity.selected_group_messages.add(caption.id);
+        HelperConference.delete_selected_group_messages(context, true, "deleting Messages ...");
+        MainActivity.selected_group_messages.clear();
+    }
+
+    // =============================================================================================
     // helpers
     // =============================================================================================
 

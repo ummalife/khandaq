@@ -2209,6 +2209,16 @@ public class MessageListActivity extends KqActivity
             final String newBody = HelperGeneric.normalize_chat_input_text(message);
             if (newBody == null || newBody.trim().isEmpty())
             {
+                // KHANDAQ (task 24): a caption saved empty goes, for both, as Delete takes a text of ours.
+                if (ChatReplyPreviewController.isCaptionEditActive())
+                {
+                    final com.zoffcc.applications.sorm.Message caption = ChatReplyPreviewController.consumeEditDirect();
+                    if (caption != null)
+                    {
+                        HelperMessageEdit.removeDirectCaption(this, caption);
+                    }
+                    HelperGeneric.clear_chat_input_field(ml_new_message);
+                }
                 return;
             }
             // KHANDAQ (owner, 28.11): a reply is corrected too. The words change, the reply header before them stays

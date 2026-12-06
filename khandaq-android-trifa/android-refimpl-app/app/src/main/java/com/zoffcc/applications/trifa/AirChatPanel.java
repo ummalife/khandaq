@@ -547,7 +547,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         scheduleRead();
         // The button follows what the field holds now: a draft put back while away shows the arrow.
         ChatInputBarHelper.updateMicSendIcon(micSend, micIcon(activity), sendIcon(activity),
-                                             HelperGeneric.has_sendable_chat_text(field.getText()));
+                                             ChatInputBarHelper.showsSend(field.getText()));
         describeSendButton();
         // What a viewer or a picker in front could not do, said here now that this conversation is back.
         AirComposerNotice.deliverOnReturn(this::sayAtComposer);
@@ -1376,7 +1376,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     private void describeSendButton()
     {
-        setDescription(micSend, activity.getString(HelperGeneric.has_sendable_chat_text(field.getText())
+        setDescription(micSend, activity.getString(ChatInputBarHelper.showsSend(field.getText())
                                                    ? R.string.air_compose_send : R.string.air_compose_voice));
     }
 

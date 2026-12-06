@@ -14,6 +14,7 @@
         <file alias="edit.svg">../img/air/edit.svg</file>
         <file alias="eye.svg">../img/air/eye.svg</file>
         <file alias="file.svg">../img/air/file.svg</file>
+        <file alias="image.svg">../img/air/image.svg</file>
         <file alias="link.svg">../img/air/link.svg</file>
         <file alias="lock.svg">../img/air/lock.svg</file>
         <file alias="mic.svg">../img/air/mic.svg</file>

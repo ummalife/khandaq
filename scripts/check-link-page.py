@@ -234,6 +234,106 @@ async function main() {
     counts.page += 1;
   }
 
+  // Section 11.6: which visitors get the link handed to an installed app at once, and how.
+  const chromeWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const edgeWin = chromeWin + ' Edg/131.0.0.0';
+  const yandexWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 YaBrowser/24.12.0.0 Safari/537.36';
+  const firefoxWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0';
+  const chromeMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const safariMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+  const firefoxLinux = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
+  const electron = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) SomeApp/1.0 Chrome/120.0.0.0 Electron/28.0.0 Safari/537.36';
+  const chromeAndroid = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  const safariIphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  const instagramWin = chromeWin + ' Instagram 330.0.0.0';
+  const ways = [
+    ['windows', chromeWin, 'frame'], ['windows', edgeWin, 'frame'], ['windows', yandexWin, 'frame'],
+    ['windows', firefoxWin, 'frame'], ['macos', chromeMac, 'frame'], ['linux', firefoxLinux, 'frame'],
+    ['macos', safariMac, null], ['windows', electron, null], ['windows', instagramWin, null],
+    ['android', chromeAndroid, null], ['ios', safariIphone, null], [null, chromeWin, null], ['linux', '', null],
+  ];
+  for (const [platform, ua, want] of ways) {
+    if (api.autoOpenWay(platform, ua) !== want) {
+      failures.push(`autoOpenWay(${platform}, ${ua}) = ${api.autoOpenWay(platform, ua)}, expected ${want}`);
+    }
+    counts.page += 1;
+  }
+
+  // The wait after the hand-over, on a fake window with a clock of its own.
+  function fakePage(focused) {
+    const listeners = { win: {}, doc: {} };
+    let now = 0;
+    const timers = [];
+    const target = (side) => ({
+      addEventListener(type, fn) { (listeners[side][type] = listeners[side][type] || []).push(fn); },
+      removeEventListener(type, fn) { listeners[side][type] = (listeners[side][type] || []).filter((f) => f !== fn); },
+    });
+    const win = Object.assign(target('win'), {
+      setTimeout(fn, ms) { timers.push({ at: now + ms, fn, id: timers.length + 1 }); return timers.length; },
+      clearTimeout(id) { const t = timers.find((x) => x.id === id); if (t) { t.fn = null; } },
+    });
+    const doc = Object.assign(target('doc'), { visibilityState: 'visible', hasFocus: () => page.focused });
+    const page = {
+      win, doc, focused,
+      fire(side, type) { (listeners[side][type] || []).slice().forEach((fn) => fn({ type })); },
+      advance(ms) {
+        now += ms;
+        timers.filter((t) => t.fn && t.at <= now).forEach((t) => { const fn = t.fn; t.fn = null; fn(); });
+      },
+      listening() { return Object.values(listeners).reduce((n, side) => n + Object.values(side).reduce((m, l) => m + l.length, 0), 0); },
+    };
+    return page;
+  }
+  const wait = api.constants.open_wait_ms;
+  if (!(wait >= 1500 && wait <= 2000)) {
+    failures.push(`the page waits ${wait} ms after the hand-over; section 11.6 says 1.5 to 2 s`);
+  }
+  const handoffCases = [
+    ['nothing happens: the invitation after the wait', (pg) => { pg.advance(wait - 1); }, [], (pg) => { pg.advance(1); }, ['stayed']],
+    ['the prompt or the app takes the focus', (pg) => { pg.advance(300); pg.fire('win', 'blur'); }, ['left'], (pg) => { pg.advance(wait); }, ['left']],
+    ['the tab is hidden', (pg) => { pg.doc.visibilityState = 'hidden'; pg.fire('doc', 'visibilitychange'); }, ['left'], () => {}, ['left']],
+    ['shown again is not leaving', (pg) => { pg.fire('doc', 'visibilitychange'); pg.advance(100); }, [], (pg) => { pg.advance(wait); }, ['stayed']],
+    ['the page is left', (pg) => { pg.fire('win', 'pagehide'); pg.fire('win', 'blur'); }, ['left'], () => {}, ['left']],
+    ['a blur after the wait changes nothing', (pg) => { pg.advance(wait); pg.fire('win', 'blur'); }, ['stayed'], () => {}, ['stayed']],
+  ];
+  for (const [what, during, mid, after, end] of handoffCases) {
+    const pg = fakePage(true);
+    const said = [];
+    api.watchHandoff(pg.win, pg.doc, wait, (outcome) => said.push(outcome));
+    during(pg);
+    const atMid = said.slice();
+    after(pg);
+    if (!same(atMid, mid) || !same(said, end)) {
+      failures.push(`watchHandoff, ${what}: ${show(atMid)} then ${show(said)}, expected ${show(mid)} then ${show(end)}`);
+    }
+    if (pg.listening() !== 0) {
+      failures.push(`watchHandoff, ${what}: ${pg.listening()} listener(s) left behind`);
+    }
+    counts.page += 1;
+  }
+  {
+    const pg = fakePage(true);
+    let calls = 0;
+    api.whenBack(pg.win, pg.doc, () => { calls += 1; });
+    const away = fakePage(false);
+    let later = 0;
+    api.whenBack(away.win, away.doc, () => { later += 1; });
+    const before = later;
+    away.focused = true;
+    away.fire('win', 'focus');
+    away.fire('win', 'focus');
+    if (calls !== 1 || before !== 0 || later !== 1 || away.listening() !== 0) {
+      failures.push(`whenBack: at once ${calls}, before the return ${before}, after it ${later}, listeners left ${away.listening()}`);
+    }
+    counts.page += 1;
+  }
+  for (const lang of ['ru', 'en']) {
+    if (!api.text[lang].titleOpening || !api.text[lang].leadOpening) {
+      failures.push(`the page has no ${lang} words for opening the app`);
+    }
+    counts.page += 1;
+  }
+
   process.stdout.write(JSON.stringify({ counts, failures }));
 }
 
@@ -289,6 +389,18 @@ def page_failures(script_published: str) -> list[str]:
         m = re.search(pattern, script_published)
         if m:
             failures.append(f"web/assets/link.js {what}: {m.group(0)!r} in the published script")
+    # KHANDAQ (task 22): the one thing the page starts by itself is a hidden frame at the khandaq://
+    # form of a checked link (docs/LINKS.md section 11.6): one frame, one address set on it, and a CSP
+    # that lets a frame load that scheme and nothing else.
+    frames = len(re.findall(r"createElement\(\s*['\"]iframe['\"]\s*\)", script_published))
+    sources = len(re.findall(r"\.src\s*=(?!=)", script_published))
+    if (frames, sources) != (1, 1):
+        failures.append(f"web/assets/link.js makes {frames} frame(s) and sets {sources} source(s); section "
+                        f"11.6 allows one frame with one address")
+    headers = (ROOT / "infra" / "nginx" / "khandaq-link-security-headers.conf").read_text(encoding="utf-8")
+    frame_src = re.findall(r"frame-src ([^;\"]*)", headers)
+    if frame_src != ["khandaq:"]:
+        failures.append(f"the invitation page's CSP lets frames load {frame_src}; section 11.6 allows khandaq: only")
     return failures
 
 

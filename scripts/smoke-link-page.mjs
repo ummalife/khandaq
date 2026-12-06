@@ -15,7 +15,8 @@
 // scroll, a name from the link anywhere on the page, or a button that does not lead where the
 // contract says. Nothing leaves the machine and nothing reaches the clipboard: every request that is
 // not to khandaq.org fails in the browser, every press on a link is held in the page (an app scheme
-// would otherwise start an installed app), and both ways to copy are replaced by a recorder.
+// would otherwise start an installed app), and both ways to copy are replaced by a recorder. The frame
+// a computer's page hands the link to the app with (section 11.6) is recorded and never loads.
 //
 // Usage: node scripts/smoke-link-page.mjs [--out DIR] [--chrome PATH]
 
@@ -24,12 +25,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { Cdp, Page, launchChrome, sleep } from "../design/system/cdp.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WEB = path.join(ROOT, "web");
 const SNIPPET = path.join(ROOT, "infra", "nginx", "khandaq-link-security-headers.conf");
 const VECTORS = JSON.parse(readFileSync(path.join(ROOT, "tools", "links", "link_vectors.json"), "utf8"));
+const VECTORS_TEXT = createRequire(import.meta.url)(path.join(WEB, "assets", "link.js")).text;
 const DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 const TYPES = {
@@ -79,11 +82,18 @@ const EXPECT_MAIN = {
   macos: /^https:\/\/github\.com\/ummalife\/khandaq\/releases\/download\/v[0-9.]+\/khandaq-macos\.zip$/,
 };
 
-// Recorded copies instead of the clipboard, and presses on links held in the page.
+// Recorded copies instead of the clipboard, presses on links held in the page, and the address of a
+// frame recorded instead of loaded (an installed app would take it).
 const STUBS = `(() => {
   const copies = [];
   window.__copies = copies;
   window.__presses = [];
+  window.__frames = [];
+  Object.defineProperty(HTMLIFrameElement.prototype, "src", {
+    set(value) { window.__frames.push(String(value)); },
+    get() { return ""; },
+    configurable: true,
+  });
   const recorder = {
     writeText(value) {
       copies.push(["writeText", String(value)]);
@@ -189,7 +199,7 @@ function vector(section, id) {
   return found;
 }
 
-async function open(page, agent, theme, lang, link, extra = "") {
+async function open(page, agent, theme, lang, link, extra = "", settle = true) {
   await page.send("Emulation.setDeviceMetricsOverride", agent.view);
   await page.send("Emulation.setTouchEmulationEnabled", { enabled: Boolean(agent.touch), maxTouchPoints: agent.touch ? 5 : 1 });
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }] });
@@ -209,6 +219,22 @@ async function open(page, agent, theme, lang, link, extra = "") {
   }
   await page.evaluate("document.fonts ? document.fonts.ready.then(() => true) : true");
   await sleep(500);
+  if (settle) {
+    await settled(page);
+  }
+}
+
+const OPENING = new RegExp(`^(${["ru", "en"].map((l) => VECTORS_TEXT[l].titleOpening).join("|")})$`);
+
+// A computer's page first waits to see whether the app took the link (section 11.6); most checks are
+// about what it shows after that.
+async function settled(page) {
+  for (let i = 0; i < 40; i += 1) {
+    if (!OPENING.test(await page.evaluate("document.querySelector('[data-inv-title]').textContent"))) {
+      return;
+    }
+    await sleep(100);
+  }
 }
 
 function state(page) {
@@ -362,8 +388,54 @@ async function main() {
     check(/damaged/.test(s.h1), `before hashchange the page says ${s.h1}`);
     await page.evaluate(`location.hash = ${JSON.stringify(userLink.split("#")[1])}; true`);
     await sleep(500);
+    await settled(page);
     s = await state(page);
     check(/invited/.test(s.h1) && s.copy, `after hashchange the page says ${s.h1}`);
+    check((await page.evaluate("window.__frames.length")) === 1, "the fixed link was not handed to the app once");
+
+    // Section 11.6: on a computer the link goes to an installed app at once, through one hidden frame.
+    const scheme = vector("build_cases", "build-u-name").expect.scheme;
+    for (const [platform, agent] of [["windows", AGENTS.windows], ["macos", AGENTS.macos]]) {
+      for (const lang of ["ru", "en"]) {
+        page.step = `opening-${platform}-${lang}`;
+        await open(page, agent, "light", lang, userLink, "", false);
+        s = await state(page);
+        const frames = await page.evaluate("window.__frames");
+        check(s.h1 === VECTORS_TEXT[lang].titleOpening && s.lead === VECTORS_TEXT[lang].leadOpening, `while opening the page says ${s.h1} / ${s.lead}`);
+        check(s.label && /#529308$/.test(s.label.trim()) && !s.main && !s.open && !s.copy, "while opening the page offers buttons or no key label");
+        check(frames.length === 1 && frames[0] === scheme, `the frames handed over: ${JSON.stringify(frames)}`);
+        check((await page.evaluate("window.__presses.length")) === 0, "the hand-over pressed a link");
+        await page.shot(`opening-${platform}-light-${lang}`);
+        await sleep(1700);
+        s = await state(page);
+        check(/invited|пригласили/.test(s.h1) && s.main && s.open && s.copy, `after the wait the page says ${s.h1}, main ${s.main}`);
+        check((await page.evaluate("window.__frames.length")) === 1, "the link was handed over more than once");
+      }
+    }
+
+    // The prompt or the app takes the focus: the page waits for the visitor to come back.
+    page.step = "opening-windows-left";
+    await open(page, AGENTS.windows, "dark", "ru", userLink, "", false);
+    await page.evaluate("document.hasFocus = () => false; dispatchEvent(new Event('blur')); true");
+    await sleep(2300);
+    s = await state(page);
+    check(s.h1 === VECTORS_TEXT.ru.titleOpening, `away from the page, after the wait it says ${s.h1}`);
+    await page.shot("opening-windows-dark-ru");
+    await page.evaluate("document.hasFocus = () => true; dispatchEvent(new Event('focus')); true");
+    await sleep(200);
+    s = await state(page);
+    check(/пригласили/.test(s.h1) && s.open, `back on the page it says ${s.h1}`);
+
+    // Safari on a Mac, a phone and a browser inside an app: nothing is handed over, the invitation at once.
+    const safari = { ...AGENTS.macos, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15" };
+    for (const [name, agent] of [["safari-macos", safari], ["android", AGENTS.android], ["iphone", AGENTS.iphone],
+      ["inapp-telegram-android", IN_APP["android-telegram"]]]) {
+      page.step = `no-hand-over-${name}`;
+      await open(page, agent, "light", "en", userLink, "", false);
+      s = await state(page);
+      check(/invited/.test(s.h1), `the page says ${s.h1}`);
+      check((await page.evaluate("window.__frames.length")) === 0, "the link was handed to an app");
+    }
 
     // Browsers inside other apps.
     page.step = "inapp-instagram-ios17";

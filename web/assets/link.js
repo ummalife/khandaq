@@ -13,7 +13,10 @@
      label, six upper-case hex digits, through textContent. Every address a button carries is built
      from fixed strings and the parsed, checked target, never from the fragment as written; the
      download addresses are the home page's, copied into link.html by scripts/generate-link-page.py.
-     Nothing navigates, downloads or touches the clipboard until a button is pressed.
+     Nothing navigates, downloads or touches the clipboard until a button is pressed, with one
+     exception (section 11.6): on a computer, in a Chromium browser or Firefox, the page hands the
+     link once to an installed app, through a hidden frame at its khandaq:// form, and shows the
+     invitation if nothing takes over within OPEN_WAIT_MS.
 
    site.js runs first (both are deferred, in this order): it keeps the theme and moves the
    visitor's platform to the top of the download list, marked .is-yours, which this file reads. */
@@ -678,6 +681,81 @@
     return 'en';
   }
 
+  /* ---- opening the installed app by itself (section 11.6) --------------------------------------- */
+
+  /* How long the page waits, after handing the link to the app, for a sign that something took over
+     (the browser's own "Open Khandaq?" prompt or the app takes the focus) before it shows the
+     invitation as though nothing had happened. */
+  var OPEN_WAIT_MS = 1800;
+  var DESKTOP_PLATFORMS = ['windows', 'macos', 'linux'];
+
+  /* Whether the page hands the link to an installed app as soon as it opens, and how: 'frame' (a
+     hidden frame at the khandaq:// form) or null (the "Open in Khandaq" button only). Computers only,
+     and there Chromium browsers and Firefox, where a scheme no app has registered fails silently
+     inside a frame. Safari may answer it with an alert that the address is invalid; on a phone the
+     app opens before the page does (Universal Links, App Links), Chrome on Android starts no app
+     without a tap, and Safari on iOS alerts on an unknown scheme; a browser inside another app often
+     cannot start an app at all. */
+  function autoOpenWay(platform, agent) {
+    var ua = String(agent || '');
+    if (DESKTOP_PLATFORMS.indexOf(platform) === -1 || inAppBrowser(ua) || /\bElectron\//.test(ua)) {
+      return null;
+    }
+    return /\b(?:Chrome|Chromium|Firefox)\/\d/.test(ua) ? 'frame' : null;
+  }
+
+  /* After the hand-over, for ms: 'left' as soon as the page loses the focus or is hidden (the prompt
+     or the app came up), 'stayed' when neither happened. Answers once and lets go of its listeners. */
+  function watchHandoff(win, doc, ms, done) {
+    var answered = false;
+    var timer = null;
+    function onLeave() {
+      finish('left');
+    }
+    function onVisibility() {
+      if (doc.visibilityState === 'hidden') {
+        finish('left');
+      }
+    }
+    function finish(outcome) {
+      if (answered) {
+        return;
+      }
+      answered = true;
+      win.clearTimeout(timer);
+      win.removeEventListener('blur', onLeave);
+      win.removeEventListener('pagehide', onLeave);
+      doc.removeEventListener('visibilitychange', onVisibility);
+      done(outcome);
+    }
+    win.addEventListener('blur', onLeave);
+    win.addEventListener('pagehide', onLeave);
+    doc.addEventListener('visibilitychange', onVisibility);
+    timer = win.setTimeout(function () {
+      finish('stayed');
+    }, ms);
+  }
+
+  /* Calls fn once the visitor is back on the page, shown and focused: at once if they never left. */
+  function whenBack(win, doc, fn) {
+    function back() {
+      return doc.visibilityState !== 'hidden' && (typeof doc.hasFocus !== 'function' || doc.hasFocus());
+    }
+    function check() {
+      if (back()) {
+        win.removeEventListener('focus', check);
+        doc.removeEventListener('visibilitychange', check);
+        fn();
+      }
+    }
+    if (back()) {
+      fn();
+      return;
+    }
+    win.addEventListener('focus', check);
+    doc.addEventListener('visibilitychange', check);
+  }
+
   /* ---- the page --------------------------------------------------------------------------------- */
 
   var TEXT = {
@@ -687,6 +765,7 @@
       titleUpdate: 'Обновите Khandaq, чтобы открыть эту ссылку',
       titleDamaged: 'Эта ссылка повреждена',
       titleChecking: 'Вас пригласили в Khandaq',
+      titleOpening: 'Открываем Khandaq',
       labelUser: 'Контакт ',
       labelGroup: 'Группа ',
       leadUser: 'Установите Khandaq и создайте профиль: приложение откроет карточку контакта. ' +
@@ -696,6 +775,8 @@
       leadUpdate: 'Эта ссылка для более новой версии Khandaq. Обновите приложение.',
       leadDamaged: 'Ссылка повреждена или обрезана. Попросите прислать её ещё раз.',
       leadChecking: 'Установите Khandaq, чтобы открыть приглашение.',
+      leadOpening: 'Если браузер спросит, разрешите открыть Khandaq. Если приложения нет, через пару секунд ' +
+        'здесь появится, как его установить.',
       leadUnchecked: 'Этот браузер не может проверить ссылку. Установите Khandaq и откройте ссылку в приложении.',
       stepsPhone: [
         'Установите Khandaq.',
@@ -726,6 +807,7 @@
       titleUpdate: 'Update Khandaq to open this link',
       titleDamaged: 'This link is damaged',
       titleChecking: 'You’re invited to Khandaq',
+      titleOpening: 'Opening Khandaq',
       labelUser: 'Contact ',
       labelGroup: 'Group ',
       leadUser: 'Install Khandaq and create a profile: the app opens the contact’s card. ' +
@@ -735,6 +817,8 @@
       leadUpdate: 'This link needs a newer version of Khandaq. Update the app.',
       leadDamaged: 'The link is damaged or cut short. Ask for it to be sent again.',
       leadChecking: 'Install Khandaq to open the invitation.',
+      leadOpening: 'If your browser asks, let it open Khandaq. If the app is not installed, how to get it ' +
+        'appears here in a moment.',
       leadUnchecked: 'This browser cannot check the link. Install Khandaq and open the link in the app.',
       stepsPhone: [
         'Install Khandaq.',
@@ -773,6 +857,10 @@
        browser cannot check a link at all. */
     var current = { state: 'checking', result: null, addresses: {} };
     var generation = 0;
+    /* True while the page waits to see whether an installed app took the link (section 11.6). */
+    var opening = false;
+    /* The links already handed to the app on this visit: each goes once. */
+    var handed = {};
 
     function one(selector) {
       return doc.querySelector(selector);
@@ -1027,6 +1115,21 @@
       var row = yourRow();
       var platform = platformOf(row);
 
+      /* For a moment after the hand-over: what is happening, the key label, no buttons yet. */
+      if (opening && ok) {
+        el.title.textContent = t.titleOpening;
+        doc.title = t.titleOpening + ': Khandaq';
+        el.lead.textContent = t.leadOpening;
+        show(el.label, true);
+        if (el.label) {
+          el.label.textContent = (result.kind === 'g' ? t.labelGroup : t.labelUser) + result.label;
+        }
+        [el.steps, el.main, el.choose, el.open, el.copy, el.field, el.inApp].forEach(function (node) {
+          show(node, false);
+        });
+        return;
+      }
+
       var title = {
         user: t.titleUser, group: t.titleGroup, update: t.titleUpdate, damaged: t.titleDamaged,
         checking: t.titleChecking, unchecked: t.titleChecking
@@ -1123,8 +1226,49 @@
       }
     }
 
+    /* Hands a checked link to the app once, through a hidden frame at its khandaq:// form. The frame
+       carries nothing but that address, built from fixed strings and the checked target. */
+    function launch(address) {
+      var frame = doc.createElement('iframe');
+      frame.hidden = true;
+      frame.tabIndex = -1;
+      frame.setAttribute('aria-hidden', 'true');
+      doc.body.appendChild(frame);
+      frame.src = address;
+    }
+
+    /* On a computer the app, when installed, takes the link at once (section 11.6). True when the page
+       is now waiting to see whether it did. */
+    function handOver(next) {
+      var way = autoOpenWay(platformOf(yourRow()), agent);
+      var result = next.result;
+      if (!way || !result || !result.ok || !next.addresses.scheme || has(handed, result.canonical)) {
+        return false;
+      }
+      handed[result.canonical] = true;
+      opening = true;
+      paint();
+      var mine = generation;
+      watchHandoff(win, doc, OPEN_WAIT_MS, function (outcome) {
+        function invitation() {
+          if (mine === generation && opening) {
+            opening = false;
+            paint();
+          }
+        }
+        if (outcome === 'left') {
+          whenBack(win, doc, invitation);
+        } else {
+          invitation();
+        }
+      });
+      launch(next.addresses.scheme);
+      return true;
+    }
+
     function render() {
       generation += 1;
+      opening = false;
       var mine = generation;
       say('');
       parseLink(win.location.href).then(function (result) {
@@ -1134,7 +1278,9 @@
       }).then(function (next) {
         if (mine === generation) {
           current = next;
-          paint();
+          if (!handOver(next)) {
+            paint();
+          }
         }
       }, function () {
         /* No crypto.subtle (an old browser or an insecure context): the link cannot be checked, so
@@ -1182,6 +1328,7 @@
     constants: {
       host: HOST, app_scheme: APP_SCHEME, legacy_scheme: LEGACY_SCHEME, android_package: ANDROID_PACKAGE,
       max_input_chars: MAX_INPUT_CHARS, check_hex_chars: CHECK_HEX_CHARS, pending_ttl_seconds: PENDING_TTL_SECONDS,
+      open_wait_ms: OPEN_WAIT_MS,
       kinds: {
         u: { max_version: KINDS.u.maxVersion, id_hex: KINDS.u.idHex, name_max_bytes: KINDS.u.nameMaxBytes },
         g: { max_version: KINDS.g.maxVersion, id_hex: KINDS.g.idHex, name_max_bytes: KINDS.g.nameMaxBytes }
@@ -1199,6 +1346,9 @@
     keyLabel: keyLabel,
     inAppBrowser: inAppBrowser,
     iosMajor: iosMajor,
+    autoOpenWay: autoOpenWay,
+    watchHandoff: watchHandoff,
+    whenBack: whenBack,
     pickLanguage: pickLanguage,
     start: start
   };

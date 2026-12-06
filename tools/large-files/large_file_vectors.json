@@ -1372,6 +1372,228 @@
    ]
   }
  ],
+ "fileKind": [
+  {
+   "name": "IMG_2041.JPG",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "photo.jpeg",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "scan.png",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "a.gif",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "pic.webp",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "IMG_0001.HEIC",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "x.heif",
+   "expect": {
+    "kind": "photo",
+    "box": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "how to get round the blocks.mp4",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "clip.MOV",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "v.m4v",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "call.3gp",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "w.webm",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "film.mkv",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "old.avi",
+   "expect": {
+    "kind": "video",
+    "box": [
+     16,
+     9
+    ]
+   }
+  },
+  {
+   "name": "notes.pdf",
+   "expect": {
+    "kind": "file",
+    "box": null
+   }
+  },
+  {
+   "name": "voice.file.m4a",
+   "expect": {
+    "kind": "file",
+    "box": null
+   }
+  },
+  {
+   "name": "mp4",
+   "expect": {
+    "kind": "file",
+    "box": null
+   }
+  },
+  {
+   "name": ".mp4",
+   "expect": {
+    "kind": "file",
+    "box": null
+   }
+  },
+  {
+   "name": "archive.mp4.zip",
+   "expect": {
+    "kind": "file",
+    "box": null
+   }
+  },
+  {
+   "name": "noname",
+   "expect": {
+    "kind": "file",
+    "box": null
+   }
+  }
+ ],
+ "stoppedNote": [
+  {
+   "byYou": true,
+   "appClosed": true,
+   "senderOnline": false,
+   "expect": "byYou"
+  },
+  {
+   "byYou": true,
+   "appClosed": false,
+   "senderOnline": true,
+   "expect": "byYou"
+  },
+  {
+   "byYou": false,
+   "appClosed": true,
+   "senderOnline": false,
+   "expect": "appClosed"
+  },
+  {
+   "byYou": false,
+   "appClosed": true,
+   "senderOnline": true,
+   "expect": "appClosed"
+  },
+  {
+   "byYou": false,
+   "appClosed": false,
+   "senderOnline": false,
+   "expect": "senderOffline"
+  },
+  {
+   "byYou": false,
+   "appClosed": false,
+   "senderOnline": true,
+   "expect": "silence"
+  }
+ ],
  "beginV2": {
   "msgIdHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
   "name": "clip.mp4",

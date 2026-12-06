@@ -1,0 +1,1942 @@
+{
+ "how_to_read": "Writes tools/appearance/exchange_vectors.json, the vectors of export and import of the appearance (task 16, stage\n5; design/DESIGN.md \"Export and import, in detail\"; tools/appearance/exchange.py the reference). --check compares\nwithout writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"numbers\": number_text of each value (the numbers of a compact look).\n- \"exports\": from a stored document (and whether the person includes the photo), the look of the file and of the\n  link, the link itself (character for character: the compact JSON in its order, base64url, the check of\n  docs/LINKS.md) and whether it is shown as a QR code. A client's own file of that look must read back to the same\n  look (its bytes need not match).\n- \"files\": what reading a file gives: the look and whether a picture came with it, or the refusal's code. An input\n  is \"utf8\" text or \"base64\" bytes; \"pad_spaces\" appends that many spaces; \"picture_bytes\" puts into the key\n  \"picture\" the base64 of the clean JPEG of \"jpegs\" followed by zero bytes up to that many bytes.\n- \"links\": what reading a link gives: the look, or the code of docs/LINKS.md or of the look.\n- \"applies\": what Apply writes into the device's document.\n- \"qr\": whether a link of that many characters is shown as a QR code.\n- \"jpeg_sizes\": the width and height a JPEG's frame header gives, or null.\n- \"jpegs\": the pictures the cases use, base64.\n",
+ "limits": {
+  "$comment": "Export and import of the appearance (task 16, stage 5, DESIGN.md \"Export and import, in detail\"; tools/appearance/exchange.py): a file is refused above file-max-bytes before it is decoded (the largest photo of stage 3 in base64 and a look); nesting deeper than depth-max is refused before any parser runs; a link's payload above link-payload-max-bytes is refused (the link of docs/LINKS.md holds at most 2048 characters); a link is shown as a QR code only up to link-qr-max-chars (version 20 at error correction M holds 666 bytes), else the file and Copy link are offered.",
+  "file-max-bytes": 2162688,
+  "depth-max": 6,
+  "link-payload-max-bytes": 1500,
+  "link-qr-max-chars": 660
+ },
+ "numbers": [
+  {
+   "value": 1,
+   "text": "1"
+  },
+  {
+   "value": 1.0,
+   "text": "1"
+  },
+  {
+   "value": 0.5,
+   "text": "0.5"
+  },
+  {
+   "value": 1.05,
+   "text": "1.05"
+  },
+  {
+   "value": -0.04,
+   "text": "-0.04"
+  },
+  {
+   "value": -0.0,
+   "text": "0"
+  },
+  {
+   "value": 0.0,
+   "text": "0"
+  },
+  {
+   "value": 1.25,
+   "text": "1.25"
+  },
+  {
+   "value": 0.35,
+   "text": "0.35"
+  },
+  {
+   "value": 24,
+   "text": "24"
+  },
+  {
+   "value": 0.30000000000000004,
+   "text": "0.3"
+  },
+  {
+   "value": 1.4999999,
+   "text": "1.5"
+  }
+ ],
+ "exports": [
+  {
+   "case": "an empty document",
+   "document": {},
+   "include_photo": false,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.e30.EDB499",
+   "link_look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "an authored theme, a pattern, every text setting; the per-chat map and an unknown key stay home",
+   "document": {
+    "mode": "dark",
+    "theme": "sand",
+    "black": true,
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.35,
+     "scale": 1.25,
+     "brightness": -0.06
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.1,
+     "interface": 1.05,
+     "weight": "heavier",
+     "spacing": "relaxed",
+     "families": {
+      "latin": "system",
+      "arabic": "naskh"
+     }
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "gradient",
+      "gradient": "radial"
+     }
+    },
+    "later": {
+     "x": 1
+    }
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "dark",
+    "theme": "sand",
+    "black": true,
+    "custom": null,
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.35,
+     "scale": 1.25,
+     "brightness": -0.06
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.1,
+     "interface": 1.05,
+     "weight": "heavier",
+     "spacing": "relaxed",
+     "families": {
+      "latin": "system",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJtb2RlIjoiZGFyayIsInRoZW1lIjoic2FuZCIsImJsYWNrIjp0cnVlLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwYXR0ZXJuIiwicGF0dGVybiI6ImtoYXRhbSIsImludGVuc2l0eSI6MC4zNSwic2NhbGUiOjEuMjUsImJyaWdodG5lc3MiOi0wLjA2fSwiZGVuc2l0eSI6ImNvbXBhY3QiLCJ0eXBlIjp7Im1lc3NhZ2UiOjEuMSwiaW50ZXJmYWNlIjoxLjA1LCJ3ZWlnaHQiOiJoZWF2aWVyIiwic3BhY2luZyI6InJlbGF4ZWQiLCJmYW1pbGllcyI6eyJsYXRpbiI6InN5c3RlbSIsImFyYWJpYyI6Im5hc2toIn19fQ.B6162A",
+   "link_look": {
+    "mode": "dark",
+    "theme": "sand",
+    "black": true,
+    "custom": null,
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.35,
+     "scale": 1.25,
+     "brightness": -0.06
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.1,
+     "interface": 1.05,
+     "weight": "heavier",
+     "spacing": "relaxed",
+     "families": {
+      "latin": "system",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "a person's colours, one set for both sides",
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "base": "rose",
+     "accent": "#2A6FDB",
+     "ground": "#F4EFE6"
+    },
+    "background": {
+     "kind": "gradient",
+     "gradient": "radial",
+     "brightness": 0.04
+    },
+    "density": "regular"
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "system",
+    "theme": "custom",
+    "black": false,
+    "custom": {
+     "base": "rose",
+     "accent": "#2a6fdb",
+     "ground": "#f4efe6"
+    },
+    "background": {
+     "kind": "gradient",
+     "gradient": "radial",
+     "brightness": 0.04
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImN1c3RvbSIsImN1c3RvbSI6eyJiYXNlIjoicm9zZSIsImFjY2VudCI6IiMyYTZmZGIiLCJncm91bmQiOiIjZjRlZmU2In0sImJhY2tncm91bmQiOnsia2luZCI6ImdyYWRpZW50IiwiZ3JhZGllbnQiOiJyYWRpYWwiLCJicmlnaHRuZXNzIjowLjA0fSwiZGVuc2l0eSI6InJlZ3VsYXIifQ.6C6998",
+   "link_look": {
+    "mode": "system",
+    "theme": "custom",
+    "black": false,
+    "custom": {
+     "base": "rose",
+     "accent": "#2a6fdb",
+     "ground": "#f4efe6"
+    },
+    "background": {
+     "kind": "gradient",
+     "gradient": "radial",
+     "brightness": 0.04
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "a person's colours per side, everything set: too long for a code",
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "base": "contrast",
+     "light": {
+      "accent": "#123456",
+      "bubble-own": "#d9efea",
+      "bubble-other": "#ffffff",
+      "ground": "#f2f3f5"
+     },
+     "dark": {
+      "accent": "#6699cc",
+      "bubble-own": "#163836",
+      "bubble-other": "#1c222a",
+      "ground": "#0d1014"
+     }
+    },
+    "black": true,
+    "mode": "light",
+    "background": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 0.45,
+     "scale": 0.8,
+     "brightness": 0.1
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.75,
+     "interface": 1.45,
+     "weight": "heavier",
+     "spacing": "compact",
+     "families": {
+      "latin": "system",
+      "arabic": "system"
+     }
+    }
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "light",
+    "theme": "custom",
+    "black": true,
+    "custom": {
+     "base": "contrast",
+     "light": {
+      "accent": "#123456",
+      "bubble-own": "#d9efea",
+      "bubble-other": "#ffffff",
+      "ground": "#f2f3f5"
+     },
+     "dark": {
+      "accent": "#6699cc",
+      "bubble-own": "#163836",
+      "bubble-other": "#1c222a",
+      "ground": "#0d1014"
+     }
+    },
+    "background": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 0.45,
+     "scale": 0.8,
+     "brightness": 0.1
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.75,
+     "interface": 1.45,
+     "weight": "heavier",
+     "spacing": "compact",
+     "families": {
+      "latin": "system",
+      "arabic": "system"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJtb2RlIjoibGlnaHQiLCJ0aGVtZSI6ImN1c3RvbSIsImJsYWNrIjp0cnVlLCJjdXN0b20iOnsiYmFzZSI6ImNvbnRyYXN0IiwibGlnaHQiOnsiYWNjZW50IjoiIzEyMzQ1NiIsImJ1YmJsZS1vd24iOiIjZDllZmVhIiwiYnViYmxlLW90aGVyIjoiI2ZmZmZmZiIsImdyb3VuZCI6IiNmMmYzZjUifSwiZGFyayI6eyJhY2NlbnQiOiIjNjY5OWNjIiwiYnViYmxlLW93biI6IiMxNjM4MzYiLCJidWJibGUtb3RoZXIiOiIjMWMyMjJhIiwiZ3JvdW5kIjoiIzBkMTAxNCJ9fSwiYmFja2dyb3VuZCI6eyJraW5kIjoicGF0dGVybiIsInBhdHRlcm4iOiJkdW5lcyIsImludGVuc2l0eSI6MC40NSwic2NhbGUiOjAuOCwiYnJpZ2h0bmVzcyI6MC4xfSwiZGVuc2l0eSI6InJlZ3VsYXIiLCJ0eXBlIjp7Im1lc3NhZ2UiOjEuNzUsImludGVyZmFjZSI6MS40NSwid2VpZ2h0IjoiaGVhdmllciIsInNwYWNpbmciOiJjb21wYWN0IiwiZmFtaWxpZXMiOnsibGF0aW4iOiJzeXN0ZW0iLCJhcmFiaWMiOiJzeXN0ZW0ifX19.D89346",
+   "link_look": {
+    "mode": "light",
+    "theme": "custom",
+    "black": true,
+    "custom": {
+     "base": "contrast",
+     "light": {
+      "accent": "#123456",
+      "bubble-own": "#d9efea",
+      "bubble-other": "#ffffff",
+      "ground": "#f2f3f5"
+     },
+     "dark": {
+      "accent": "#6699cc",
+      "bubble-own": "#163836",
+      "bubble-other": "#1c222a",
+      "ground": "#0d1014"
+     }
+    },
+    "background": {
+     "kind": "pattern",
+     "pattern": "dunes",
+     "intensity": 0.45,
+     "scale": 0.8,
+     "brightness": 0.1
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.75,
+     "interface": 1.45,
+     "weight": "heavier",
+     "spacing": "compact",
+     "families": {
+      "latin": "system",
+      "arabic": "system"
+     }
+    }
+   },
+   "qr": false
+  },
+  {
+   "case": "a photo, not included: the receiver keeps its wallpaper",
+   "document": {
+    "theme": "emerald",
+    "background": {
+     "kind": "photo",
+     "photo": "0123456789abcdef",
+     "dim": {
+      "light": 0.1,
+      "dark": 0.45
+     },
+     "blur": 12,
+     "samples": [
+      "#101418",
+      "#f4f0e8"
+     ]
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0
+    }
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "system",
+    "theme": "emerald",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImVtZXJhbGQiLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwaG90byJ9LCJkZW5zaXR5IjoiY29tcGFjdCJ9.71CF70",
+   "link_look": {
+    "mode": "system",
+    "theme": "emerald",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "a photo, included: its settings travel in the file, never in the link",
+   "document": {
+    "theme": "emerald",
+    "background": {
+     "kind": "photo",
+     "photo": "0123456789abcdef",
+     "dim": {
+      "light": 0.1,
+      "dark": 0.45
+     },
+     "blur": 12,
+     "samples": [
+      "#101418",
+      "#f4f0e8"
+     ]
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0
+    }
+   },
+   "include_photo": true,
+   "look": {
+    "mode": "system",
+    "theme": "emerald",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo",
+     "dim": {
+      "light": 0.1,
+      "dark": 0.45
+     },
+     "blur": 12
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImVtZXJhbGQiLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwaG90byJ9LCJkZW5zaXR5IjoiY29tcGFjdCJ9.71CF70",
+   "link_look": {
+    "mode": "system",
+    "theme": "emerald",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "a desktop document: no type.interface, so none travels",
+   "document": {
+    "theme": "ink",
+    "density": "compact",
+    "type": {
+     "message": 1.2
+    }
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "system",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.2,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImluayIsImRlbnNpdHkiOiJjb21wYWN0IiwidHlwZSI6eyJtZXNzYWdlIjoxLjJ9fQ.6E981D",
+   "link_look": {
+    "mode": "system",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.2,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "values a stored document may hold, read as the device reads them",
+   "document": {
+    "mode": "sideways",
+    "theme": "neon",
+    "black": "yes",
+    "custom": "pink",
+    "background": {
+     "kind": "pattern",
+     "pattern": "stars"
+    },
+    "density": "tiny",
+    "type": {
+     "message": 9,
+     "weight": 700,
+     "spacing": null,
+     "families": {
+      "arabic": "kufi"
+     }
+    },
+    "palette": {
+     "accent": "#ff0000"
+    }
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 2.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJ0eXBlIjp7Im1lc3NhZ2UiOjJ9fQ.7FC4FF",
+   "link_look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 2.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  },
+  {
+   "case": "sizes between the steps snap to them",
+   "document": {
+    "type": {
+     "message": 1.03,
+     "interface": 0.97
+    }
+   },
+   "include_photo": false,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.05,
+     "interface": 0.95,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "link": "https://khandaq.org/a#1.eyJ0eXBlIjp7Im1lc3NhZ2UiOjEuMDUsImludGVyZmFjZSI6MC45NX19.DFFBB9",
+   "link_look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.05,
+     "interface": 0.95,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "qr": true
+  }
+ ],
+ "files": [
+  {
+   "case": "a full look",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "the format and version only: every key at its default, density and interface kept",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a photo with its picture",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\",\n    \"dim\": {\n      \"light\": 0.05,\n      \"dark\": 0.4\n    },\n    \"blur\": 6\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z\"\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo",
+     "dim": {
+      "light": 0.05,
+      "dark": 0.4
+     },
+     "blur": 6
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": true
+  },
+  {
+   "case": "a picture with EXIF: taken, and encoded again on the device, which leaves no metadata",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\",\n    \"blur\": 0\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/4QBWRXhpZgAATU0AKgAAAAgAAwEPAAIAAAAHAAAAMgESAAMAAAABAAYAAJADAAIAAAAUAAAAOgAAAABDYW1lcmEAADIwMjY6MTI6MDYgMDg6MDA6MDAA/+IAkElDQ19QUk9GSUxFAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gADeP/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMWHBcTFBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/ALdFFFflR+ln/9k=\"\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo",
+     "dim": {
+      "light": 0.0,
+      "dark": 0.35
+     },
+     "blur": 0
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": true
+  },
+  {
+   "case": "a photo without its picture: the device keeps its own wallpaper",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\",\n    \"dim\": 0.3,\n    \"blur\": 2\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a picture beside a wallpaper that is not a photo is passed over",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z\"\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "unknown keys, the per-chat map and derived colours are passed over",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"chats\": {\n    \"A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4\": {\n      \"kind\": \"none\"\n    }\n  },\n  \"palette\": {\n    \"accent\": \"#ff0000\"\n  },\n  \"later\": [\n    1,\n    2\n  ]\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "of two equal keys the last wins",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"theme\":\"rose\",\"theme\":\"emerald\"}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "emerald",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a person's colours per side",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"base\": \"contrast\",\n    \"light\": {\n      \"accent\": \"#123456\",\n      \"bubble-own\": \"#d9efea\",\n      \"bubble-other\": \"#ffffff\",\n      \"ground\": \"#f2f3f5\"\n    },\n    \"dark\": {\n      \"accent\": \"#6699cc\",\n      \"bubble-own\": \"#163836\",\n      \"bubble-other\": \"#1c222a\",\n      \"ground\": \"#0d1014\"\n    }\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "custom",
+    "black": false,
+    "custom": {
+     "base": "contrast",
+     "light": {
+      "accent": "#123456",
+      "bubble-own": "#d9efea",
+      "bubble-other": "#ffffff",
+      "ground": "#f2f3f5"
+     },
+     "dark": {
+      "accent": "#6699cc",
+      "bubble-own": "#163836",
+      "bubble-other": "#1c222a",
+      "ground": "#0d1014"
+     }
+    },
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a solid colour per side",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"solid\",\n    \"colour\": {\n      \"light\": \"#F4E9DC\",\n      \"dark\": \"#1E2622\"\n    }\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": true,
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "solid",
+     "colour": {
+      "light": "#f4e9dc",
+      "dark": "#1e2622"
+     },
+     "brightness": 0.0
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "too large: refused before it is decoded",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}",
+    "pad_spaces": 2162688
+   },
+   "ok": false,
+   "code": "too_large"
+  },
+  {
+   "case": "not JSON",
+   "input": {
+    "utf8": "theme = air"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "not an object",
+   "input": {
+    "utf8": "[1, 2]"
+   },
+   "ok": false,
+   "code": "not_appearance"
+  },
+  {
+   "case": "another format",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-profile\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "not_appearance"
+  },
+  {
+   "case": "no format",
+   "input": {
+    "utf8": "{\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "not_appearance"
+  },
+  {
+   "case": "invalid UTF-8",
+   "input": {
+    "base64": "eyJmb3JtYXQiOiJraGFuZGFxLWFwcGVhcmFuY2UiLCJ2ZXJzaW9uIjoxLCJ4Ijoi/yJ9"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a byte order mark",
+   "input": {
+    "base64": "77u/eyJmb3JtYXQiOiJraGFuZGFxLWFwcGVhcmFuY2UiLCJ2ZXJzaW9uIjoxfQ=="
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "NaN",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"type\":{\"message\":NaN}}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "nested too deep, refused before it is parsed",
+   "input": {
+    "utf8": "{\"format\":\"khandaq-appearance\",\"version\":1,\"x\":[[[[[[1]]]]]]}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a version that is not a whole number",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": \"1\",\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "version 0",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 0,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a version from the future",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 2,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a mode that is not a string",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": 5,\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "black that is not true or false",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": \"yes\",\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a colour that is not #rrggbb",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"accent\": \"blue\"\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a theme of a person's colours without them",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "an intensity out of its range",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"pattern\",\n    \"pattern\": \"dots\",\n    \"intensity\": 1.5\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a message size out of its range",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 3.0\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a brightness that is a string",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"brightness\": \"0.1\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a wallpaper that is not an object",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": \"khatam\",\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a theme this version does not have",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"neon\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a pattern this version does not have",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"pattern\",\n    \"pattern\": \"stars\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a kind of wallpaper this version does not have",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"video\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a face this version does not have",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"families\": {\n      \"arabic\": \"kufi\"\n    }\n  }\n}"
+   },
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a picture that is not base64",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"not base64!\"\n}"
+   },
+   "ok": false,
+   "code": "photo"
+  },
+  {
+   "case": "a picture in base64 that is not canonical",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ/==\"\n}"
+   },
+   "ok": false,
+   "code": "photo"
+  },
+  {
+   "case": "a picture that is not a JPEG",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"iVBORw0KGgo=\"\n}"
+   },
+   "ok": false,
+   "code": "photo"
+  },
+  {
+   "case": "a picture above the photo's limit",
+   "input": {
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"photo\"\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  },\n  \"picture\": \"\"\n}",
+    "picture_bytes": 1572865
+   },
+   "ok": false,
+   "code": "photo"
+  }
+ ],
+ "links": [
+  {
+   "case": "a link this version makes",
+   "input": "https://khandaq.org/a#1.eyJtb2RlIjoiZGFyayIsInRoZW1lIjoic2FuZCIsImJsYWNrIjp0cnVlLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwYXR0ZXJuIiwicGF0dGVybiI6ImtoYXRhbSIsImludGVuc2l0eSI6MC4zNSwic2NhbGUiOjEuMjUsImJyaWdodG5lc3MiOi0wLjA2fSwiZGVuc2l0eSI6ImNvbXBhY3QiLCJ0eXBlIjp7Im1lc3NhZ2UiOjEuMSwiaW50ZXJmYWNlIjoxLjA1LCJ3ZWlnaHQiOiJoZWF2aWVyIiwic3BhY2luZyI6InJlbGF4ZWQiLCJmYW1pbGllcyI6eyJsYXRpbiI6InN5c3RlbSIsImFyYWJpYyI6Im5hc2toIn19fQ.B6162A",
+   "ok": true,
+   "look": {
+    "mode": "dark",
+    "theme": "sand",
+    "black": true,
+    "custom": null,
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.35,
+     "scale": 1.25,
+     "brightness": -0.06
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.1,
+     "interface": 1.05,
+     "weight": "heavier",
+     "spacing": "relaxed",
+     "families": {
+      "latin": "system",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "the app scheme form",
+   "input": "khandaq://a/1.eyJtb2RlIjoiZGFyayIsInRoZW1lIjoic2FuZCIsImJsYWNrIjp0cnVlLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwYXR0ZXJuIiwicGF0dGVybiI6ImtoYXRhbSIsImludGVuc2l0eSI6MC4zNSwic2NhbGUiOjEuMjUsImJyaWdodG5lc3MiOi0wLjA2fSwiZGVuc2l0eSI6ImNvbXBhY3QiLCJ0eXBlIjp7Im1lc3NhZ2UiOjEuMSwiaW50ZXJmYWNlIjoxLjA1LCJ3ZWlnaHQiOiJoZWF2aWVyIiwic3BhY2luZyI6InJlbGF4ZWQiLCJmYW1pbGllcyI6eyJsYXRpbiI6InN5c3RlbSIsImFyYWJpYyI6Im5hc2toIn19fQ.B6162A",
+   "ok": true,
+   "look": {
+    "mode": "dark",
+    "theme": "sand",
+    "black": true,
+    "custom": null,
+    "background": {
+     "kind": "pattern",
+     "pattern": "khatam",
+     "intensity": 0.35,
+     "scale": 1.25,
+     "brightness": -0.06
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.1,
+     "interface": 1.05,
+     "weight": "heavier",
+     "spacing": "relaxed",
+     "families": {
+      "latin": "system",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a link of the defaults",
+   "input": "https://khandaq.org/a#1.e30.EDB499",
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a photo travels as kind photo: the device keeps its wallpaper",
+   "input": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImVtZXJhbGQiLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwaG90byJ9LCJkZW5zaXR5IjoiY29tcGFjdCJ9.71CF70",
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "emerald",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a check that does not match",
+   "input": "https://khandaq.org/a#1.eyJtb2RlIjoiZGFyayIsInRoZW1lIjoic2FuZCIsImJsYWNrIjp0cnVlLCJiYWNrZ3JvdW5kIjp7ImtpbmQiOiJwYXR0ZXJuIiwicGF0dGVybiI6ImtoYXRhbSIsImludGVuc2l0eSI6MC4zNSwic2NhbGUiOjEuMjUsImJyaWdodG5lc3MiOi0wLjA2fSwiZGVuc2l0eSI6ImNvbXBhY3QiLCJ0eXBlIjp7Im1lc3NhZ2UiOjEuMSwiaW50ZXJmYWNlIjoxLjA1LCJ3ZWlnaHQiOiJoZWF2aWVyIiwic3BhY2luZyI6InJlbGF4ZWQiLCJmYW1pbGllcyI6eyJsYXRpbiI6InN5c3RlbSIsImFyYWJpYyI6Im5hc2toIn19fQ.000000",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a version from the future (its check right)",
+   "input": "https://khandaq.org/a#2.eyJ0aGVtZSI6ImFpciJ9.8580CF",
+   "ok": false,
+   "code": "unsupported_version"
+  },
+  {
+   "case": "two fields",
+   "input": "https://khandaq.org/a#1.AAAA.eyJ0aGVtZSI6ImFpciJ9.AF03D2",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a payload that is not canonical base64url",
+   "input": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImFpciJ9X.95A56F",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a payload that is not an object",
+   "input": "https://khandaq.org/a#1.WzEsMl0.E2EE46",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a payload that is not JSON",
+   "input": "https://khandaq.org/a#1.dGhlbWU9YWly.850A4A",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a payload above its limit",
+   "input": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImFpciIsIngiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0.16E3CD",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a picture in a link is passed over: a link never holds one",
+   "input": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImFpciIsImJhY2tncm91bmQiOnsia2luZCI6InBob3RvIiwiZGltIjowLjJ9LCJwaWN0dXJlIjoiLzlqLzRBQVFTa1pKUmdBQkFRQUFBUUFCQUFELzJ3QkRBQVVEQkFRRSJ9.C13728",
+   "ok": true,
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "picture": false
+  },
+  {
+   "case": "a theme this version does not have",
+   "input": "https://khandaq.org/a#1.eyJ0aGVtZSI6Im5lb24ifQ.29CEFC",
+   "ok": false,
+   "code": "newer"
+  },
+  {
+   "case": "a value out of its range",
+   "input": "https://khandaq.org/a#1.eyJ0eXBlIjp7Im1lc3NhZ2UiOjAuNX19.27A070",
+   "ok": false,
+   "code": "damaged"
+  },
+  {
+   "case": "a person's link is not a look (the example of docs/LINKS.md)",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1",
+   "ok": false,
+   "code": "not_appearance"
+  },
+  {
+   "case": "another kind",
+   "input": "https://khandaq.org/x#1.ABC.1E297A",
+   "ok": false,
+   "code": "unsupported_kind"
+  },
+  {
+   "case": "another site",
+   "input": "https://example.com/a#1.e30.000000",
+   "ok": false,
+   "code": "foreign_host"
+  }
+ ],
+ "applies": [
+  {
+   "case": "a full look replaces the look as a whole; the per-chat map and unknown keys stay",
+   "document": {
+    "background": {
+     "kind": "photo",
+     "photo": "fedcba9876543210",
+     "dim": 0.2
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.3,
+     "interface": 1.2,
+     "later": true
+    },
+    "later": "kept"
+   },
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "photo_id": null,
+   "samples": null,
+   "written": {
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "regular",
+    "type": {
+     "later": true,
+     "interface": 1.1,
+     "message": 1.25,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    },
+    "later": "kept",
+    "format": "khandaq-appearance",
+    "version": 1,
+    "mode": "light",
+    "theme": "ink",
+    "black": false
+   }
+  },
+  {
+   "case": "a look at its defaults: density and the interface size kept",
+   "document": {
+    "background": {
+     "kind": "photo",
+     "photo": "fedcba9876543210",
+     "dim": 0.2
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.3,
+     "interface": 1.2,
+     "later": true
+    },
+    "later": "kept"
+   },
+   "look": {
+    "mode": "system",
+    "theme": "air",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "none"
+    },
+    "type": {
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    }
+   },
+   "photo_id": null,
+   "samples": null,
+   "written": {
+    "background": {
+     "kind": "none"
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "compact",
+    "type": {
+     "later": true,
+     "interface": 1.2,
+     "message": 1.0,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "plex"
+     }
+    },
+    "later": "kept",
+    "format": "khandaq-appearance",
+    "version": 1,
+    "mode": "system",
+    "theme": "air",
+    "black": false
+   }
+  },
+  {
+   "case": "a photo that did not travel: the wallpaper of every chat kept",
+   "document": {
+    "background": {
+     "kind": "photo",
+     "photo": "fedcba9876543210",
+     "dim": 0.2
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.3,
+     "interface": 1.2,
+     "later": true
+    },
+    "later": "kept"
+   },
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo"
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "photo_id": null,
+   "samples": null,
+   "written": {
+    "background": {
+     "kind": "photo",
+     "photo": "fedcba9876543210",
+     "dim": 0.2
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "regular",
+    "type": {
+     "later": true,
+     "interface": 1.1,
+     "message": 1.25,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    },
+    "later": "kept",
+    "format": "khandaq-appearance",
+    "version": 1,
+    "mode": "light",
+    "theme": "ink",
+    "black": false
+   }
+  },
+  {
+   "case": "a photo that travelled: written under a new id with its samples",
+   "document": {
+    "background": {
+     "kind": "photo",
+     "photo": "fedcba9876543210",
+     "dim": 0.2
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "compact",
+    "type": {
+     "message": 1.3,
+     "interface": 1.2,
+     "later": true
+    },
+    "later": "kept"
+   },
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "photo",
+     "dim": {
+      "light": 0.05,
+      "dark": 0.4
+     },
+     "blur": 6
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "photo_id": "a1b2c3d4e5f60718",
+   "samples": [
+    "#101418",
+    "#f4f0e8"
+   ],
+   "written": {
+    "background": {
+     "kind": "photo",
+     "photo": "a1b2c3d4e5f60718",
+     "dim": {
+      "light": 0.05,
+      "dark": 0.4
+     },
+     "blur": 6,
+     "samples": [
+      "#101418",
+      "#f4f0e8"
+     ]
+    },
+    "chats": {
+     "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4": {
+      "kind": "photo",
+      "photo": "0123456789abcdef"
+     }
+    },
+    "density": "regular",
+    "type": {
+     "later": true,
+     "interface": 1.1,
+     "message": 1.25,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    },
+    "later": "kept",
+    "format": "khandaq-appearance",
+    "version": 1,
+    "mode": "light",
+    "theme": "ink",
+    "black": false
+   }
+  },
+  {
+   "case": "a person's colours come in, another document's go",
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "accent": "#00ff00"
+    }
+   },
+   "look": {
+    "mode": "light",
+    "theme": "custom",
+    "black": false,
+    "custom": {
+     "base": "contrast",
+     "light": {
+      "accent": "#123456",
+      "bubble-own": "#d9efea",
+      "bubble-other": "#ffffff",
+      "ground": "#f2f3f5"
+     },
+     "dark": {
+      "accent": "#6699cc",
+      "bubble-own": "#163836",
+      "bubble-other": "#1c222a",
+      "ground": "#0d1014"
+     }
+    },
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "photo_id": null,
+   "samples": null,
+   "written": {
+    "theme": "custom",
+    "custom": {
+     "base": "contrast",
+     "light": {
+      "accent": "#123456",
+      "bubble-own": "#d9efea",
+      "bubble-other": "#ffffff",
+      "ground": "#f2f3f5"
+     },
+     "dark": {
+      "accent": "#6699cc",
+      "bubble-own": "#163836",
+      "bubble-other": "#1c222a",
+      "ground": "#0d1014"
+     }
+    },
+    "format": "khandaq-appearance",
+    "version": 1,
+    "mode": "light",
+    "black": false,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   }
+  },
+  {
+   "case": "an authored theme takes the person's colours away",
+   "document": {
+    "theme": "custom",
+    "custom": {
+     "accent": "#00ff00"
+    }
+   },
+   "look": {
+    "mode": "light",
+    "theme": "ink",
+    "black": false,
+    "custom": null,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   },
+   "photo_id": null,
+   "samples": null,
+   "written": {
+    "theme": "ink",
+    "format": "khandaq-appearance",
+    "version": 1,
+    "mode": "light",
+    "black": false,
+    "background": {
+     "kind": "gradient",
+     "gradient": "linear",
+     "brightness": -0.02
+    },
+    "density": "regular",
+    "type": {
+     "message": 1.25,
+     "interface": 1.1,
+     "weight": "regular",
+     "spacing": "normal",
+     "families": {
+      "latin": "plex",
+      "arabic": "naskh"
+     }
+    }
+   }
+  }
+ ],
+ "qr": [
+  {
+   "chars": 659,
+   "offered": true
+  },
+  {
+   "chars": 660,
+   "offered": true
+  },
+  {
+   "chars": 661,
+   "offered": false
+  }
+ ],
+ "jpeg_sizes": [
+  {
+   "case": "the clean picture",
+   "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z",
+   "size": [
+    8,
+    8
+   ]
+  },
+  {
+   "case": "the picture with EXIF",
+   "base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QBWRXhpZgAATU0AKgAAAAgAAwEPAAIAAAAHAAAAMgESAAMAAAABAAYAAJADAAIAAAAUAAAAOgAAAABDYW1lcmEAADIwMjY6MTI6MDYgMDg6MDA6MDAA/+IAkElDQ19QUk9GSUxFAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gADeP/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMWHBcTFBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/ALdFFFflR+ln/9k=",
+   "size": [
+    8,
+    8
+   ]
+  },
+  {
+   "case": "a frame header of 15000 by 20000 (never refused for its size: every client decodes a JPEG smaller)",
+   "base64": "/9j/wAARCE4gOpgDASIAAhEBAxEB/9k=",
+   "size": [
+    15000,
+    20000
+   ]
+  },
+  {
+   "case": "not a JPEG",
+   "base64": "iVBORw0KGgo=",
+   "size": null
+  },
+  {
+   "case": "cut before its frame header",
+   "base64": "/9j/4AAQSkZJRgABAQAAAQAB",
+   "size": null
+  }
+ ],
+ "jpegs": {
+  "clean": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z",
+  "exif": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QBWRXhpZgAATU0AKgAAAAgAAwEPAAIAAAAHAAAAMgESAAMAAAABAAYAAJADAAIAAAAUAAAAOgAAAABDYW1lcmEAADIwMjY6MTI6MDYgMDg6MDA6MDAA/+IAkElDQ19QUk9GSUxFAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gADeP/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMWHBcTFBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/ALdFFFflR+ln/9k="
+ }
+}

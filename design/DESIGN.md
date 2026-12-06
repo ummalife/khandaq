@@ -2327,7 +2327,8 @@ calls) stay those of the side in every theme.
 
 **Settings > Appearance** (every client, in this order): **Mode**, the segment of today (Match system, Light, Dark);
 **Theme**, a row of six cards that scrolls sideways on a phone; under it **Black background in the dark theme**;
-**Your colours** (part 3); the text settings of stage 4; at the bottom **Restore default appearance**. From part 2
+**Your colours** (part 3); the text settings of stage 4; **Export appearance** and **Import appearance** (stage 5);
+at the bottom **Restore default appearance**. From part 2
 the segment is named Mode, since Theme names the cards (a screen reader says "Mode: Light"), and the Appearance row
 of Settings on the phones shows the name of the theme in use (Air, Sand).
 
@@ -3064,9 +3065,9 @@ What works:
 2. **A file:** "Export appearance" writes `<name>.khandaq-appearance` (the document, a few KB); "Import" reads it on
    any client, shows the preview and applies it on Apply.
 3. **A QR code or a link:** the same document without photos and without the per-chat map, compact JSON in
-   base64url (200 to 300 bytes) in a `khandaq:` link that follows `docs/LINKS.md` (a new kind there). One device
-   shows it, the other scans it with the scanner it has for IDs (iOS `QRScannerController`, Android
-   `QrScanActivity`; the desktop shows codes with `AirQrButton`).
+   base64url in a Khandaq link of the kind `a` (`docs/LINKS.md`). One device shows it, the other scans it with the
+   scanner it has for IDs (iOS `QRScannerController`, Android `QrScanActivity`; the desktop shows codes with
+   `AirQrButton` and takes a link pasted). Stage 5 in detail: "Export and import, in detail" below.
 4. **The profile backup:** a section "appearance" in the encrypted backup once every client has one (PRF-02, one
    format for all; today Android's `.kbk` only). The per-chat map travels only there, because its keys are the
    people you talk to.
@@ -3077,6 +3078,140 @@ What works:
 Later, not now (the owner, 03.12.2026): automatic sync between your own devices. It means marking a contact as "my
 device" on both sides and sending the document to it in a custom lossless packet when it changes; it extends the
 protocol of all three clients and their compatibility, and a device marked by mistake could change your look.
+
+### Export and import, in detail
+
+Stage 5 (06.12.2026): items 2, 3 and 5 of "Sync between devices" above; the backup section (item 4) waits until
+every client has the encrypted backup of the whole profile (PRF-02), and with it the per-chat map. The reference is
+`tools/appearance/exchange.py`, its vectors `tools/appearance/exchange_vectors.json` (`build_exchange_vectors.py`,
+checked by `design/check.sh`), the limits `exchange` in `tokens.json`. Every client ports the reading and the
+writing and passes the vectors.
+
+**What travels: the look.** The portable keys of the document, as the device reads them (`exchange.look_of`):
+`mode`, `theme`, `black`, `custom` (a person's colours as seeds: one set at the top when both sides hold the same,
+else a set per side), `background` (the wallpaper of every chat), `density`, `type` (`interface` only where the
+document holds it: the phones; the desktop keeps the interface size of the computer out of the document). Never:
+the per-chat map (`chats`, whose keys are the people one talks to), any key this version does not know, any derived
+colour. A photo wallpaper travels as `{"kind": "photo", "dim", "blur"}` with its picture only when the person ticks
+"Include my photo"; else as `{"kind": "photo"}`, which tells the receiver to keep its own wallpaper.
+
+**The file**, `appearance-YYYY-MM-DD.khandaq-appearance` (the date of the export; nothing of the person in the name):
+JSON with `"format": "khandaq-appearance"`, `"version": 1` and the look, readable, any key order
+(`exchange.file_bytes`). "Include my photo (N KB)" is a switch under Export, off each time the screen opens, shown
+only while the wallpaper of every chat is a photo whose file is on the device; N is the size of the stored JPEG,
+which goes into the key `picture` in standard base64. The stage 3 limits hold: the stored picture is already at most
+1.5 MB and clean, and the receiver treats it as a picture from the picker. A whole file is at most
+`exchange.file-max-bytes` (2 MiB and 64 KiB: the largest photo in base64 and a look); without a photo it is about
+half a KB.
+
+**The link and its QR code.** The look in compact JSON (`exchange.compact_json`: no spaces, keys in the order above,
+a key at its default left out but `density` and `type.interface` always written when the look has them, numbers by
+`exchange.number_text`: printf "%.4f", trailing zeros and point taken off), its UTF-8 in unpadded base64url, as the
+one field of version 1 of the kind `a` in the web form of `docs/LINKS.md`:
+`https://khandaq.org/a#1.<payload>.<check>` (`exchange.link_of`; the vectors give the link character for
+character). A link never holds a picture (a photo wallpaper as `{"kind": "photo"}`) nor the per-chat map. The QR
+code is offered up to `exchange.link-qr-max-chars` (660 characters: version 20 at error correction M, byte mode);
+a typical look gives 120 to 420, a person's colours set per side with every text setting about 710. Above it the
+code is not offered: **This appearance is too large for a code. Export it as a file.** Copy link is offered whatever
+its length.
+
+**Import is untrusted input** (`exchange.read_file`, `exchange.read_link`), in this order, the first that fails
+decides:
+
+1. A file above `exchange.file-max-bytes` is refused (`too_large`) before anything is decoded. A link goes through
+   `docs/LINKS.md` §4 first (its 2048 characters, the envelope, the check); its payload is canonical unpadded
+   base64url of at most `exchange.link-payload-max-bytes` (1500), else `damaged`.
+2. Nesting deeper than `exchange.depth-max` (6), counted over the bytes outside strings, is refused (`damaged`)
+   before any parser runs. Then strict UTF-8 without a byte order mark, and JSON without NaN or Infinity (`damaged`).
+   Of two equal keys the last wins, as JSONSerialization, QJsonDocument and `android.util.JsonReader` read them
+   (`org.json`, which refuses them, is not used for this).
+3. A file is an object with `"format": "khandaq-appearance"` (else `not_appearance`) and a whole `version` from 1
+   (else `damaged`); a version above 1 is refused as `newer`. A link's version is that of the envelope
+   (`unsupported_version` above 1).
+4. Known keys only: every other key, `chats` and any colour other than the seeds of `custom` among them, is passed
+   over and never stored. Each known value is of its type (`damaged` if not) and in its range of `tokens.json`
+   (`backgrounds.ranges`, `type-scale`; `damaged` if not, never clamped, since no exporter writes it); a name this
+   version does not have (a theme, a pattern, a kind of wallpaper, a face, a weight) is `newer`. A key left out
+   reads as its default (`mode` system, `theme` air, `black` false, no colours, the wallpaper none, the text settings
+   of M), but `density` and `type.interface` left out keep the device's own.
+5. The picture (a file only): canonical padded standard base64 (`photo` if not) of a JPEG of at most
+   `backgrounds.photo.most-bytes` whose frame header gives a size (`exchange.jpeg_size`; `photo` if not), checked by
+   `derive.photo_too_large` (every client decodes a JPEG at a smaller size, so none is refused for its size alone),
+   then decoded, scaled to this device (`photo_size`) and encoded again the stage 3 way (`jpeg_attempts`), which
+   leaves no metadata, under a new id, its samples taken again (`photo_samples`); a picture that does not decode is
+   `photo`. A picture beside a wallpaper that is not a photo is passed over.
+6. Nothing derived is read: the device derives the palette from the seeds (`derive`), and a person's colours show
+   the warnings of Your colours with their Fix and Keep; Apply waits for a blocking one as it does there. The
+   wallpaper is written as it came: the palette is derived the same on every device, so what the fit settled on the
+   other device holds here.
+
+The words of a refusal, said in the import screen's line (a file) or by the link's error screen of `docs/LINKS.md`
+§4.1 (a link: `damaged` and a look's `damaged` say "The link is damaged or cut short", `unsupported_version` and a
+look's `newer` say "update"; `not_appearance` from a person's or a group's link never happens there, since the
+router sends those to their cards):
+
+| Code (a file) | English | Russian | Arabic | Chinese |
+|---|---|---|---|---|
+| `too_large` | This file is too large to be a Khandaq appearance. | Файл слишком большой для оформления Khandaq. | هذا الملف أكبر من أن يكون مظهرًا لـ Khandaq. | 此文件太大，不是 Khandaq 外观文件。 |
+| `not_appearance` | This is not a Khandaq appearance file. | Это не файл оформления Khandaq. | هذا ليس ملف مظهر Khandaq. | 这不是 Khandaq 外观文件。 |
+| `damaged` | This appearance is damaged and cannot be imported. | Оформление повреждено, импортировать его нельзя. | هذا المظهر تالف ولا يمكن استيراده. | 此外观已损坏，无法导入。 |
+| `newer` | This appearance was made by a newer Khandaq. Update the app to import it. | Это оформление сделано в более новой версии Khandaq. Обновите приложение, чтобы импортировать его. | صُنع هذا المظهر في إصدار أحدث من Khandaq. حدّث التطبيق لاستيراده. | 此外观由较新版本的 Khandaq 创建。请更新应用后再导入。 |
+| `photo` | The photo in this file could not be opened. | Не удалось открыть фото в этом файле. | تعذّر فتح الصورة في هذا الملف. | 无法打开此文件中的照片。 |
+
+**Applying.** Import shows the preview: the conversation of the theme screens and the chat list's density, drawn in
+the imported look, the warnings of its colours, and one line: **Apply replaces your theme, colours, wallpaper and
+text settings. Wallpapers of single chats stay.** When the look's photo did not travel, a second line: **The photo
+is not included: your wallpaper stays as it is.** Nothing is written until Apply; Cancel, Back and leaving put
+nothing in place. A link of the kind `a`, scanned, pasted or opened from outside, is routed to this preview (a
+link that comes before sign-in waits as every pending link, `docs/LINKS.md` §8) and never applies by itself. Apply
+replaces the look as a whole (`exchange.apply_look`, vectors `applies`): `mode`, `theme`, `black`, `custom` (taken
+away when the look has none), the wallpaper of every chat and the text settings take the look's values, through
+the setters of the document; kept as they were: `chats`, every key this version does not know, `density` and
+`type.interface` where the look leaves them out, and the wallpaper of every chat where the look's photo did not
+travel. A photo that travelled is written the stage 3 way (`.part`, rename, the document, then the sweep, which
+removes the photo it replaced). Restore default appearance stays the way back.
+
+**The screens.** Settings > Appearance gets **Export appearance** and **Import appearance**, above Restore default
+appearance, on every client.
+
+- **Export appearance** opens a sheet: **Include my photo (N KB)** (as above), **Save as a file**, **Show code**,
+  **Copy link**. iOS: the file goes to the share sheet (`UIActivityViewController` with a file written into the
+  app's temporary folder and removed when the sheet goes), the code to `QRViewerController`. Android: the file to
+  the system's "save as" (`Intent.ACTION_CREATE_DOCUMENT`, no permission), the code to `AirQrFullScreen`. The
+  desktop: the system's save dialog (`QFileDialog`, filter "Khandaq appearance (*.khandaq-appearance)"), the code
+  with `AirQrButton`. Copy link puts the link on the clipboard and says so, as Copy link of the profile does.
+- **Import appearance** offers **Choose a file** (iOS `UIDocumentPickerViewController` for any data, Android
+  `Intent.ACTION_OPEN_DOCUMENT` with `*/*`, the desktop `QFileDialog`; any name, the content decides), **Scan a
+  code** on the phones (the scanner they have for IDs, whose result goes through the router), and on the desktop,
+  which has no scanner, **Paste a link**: a field and Import, read with `find_link` of `docs/LINKS.md` §6. Every way
+  ends in the preview above.
+- A file opened with the app from elsewhere (Files, a messenger) is not routed in this stage: the person imports it
+  through Import appearance.
+- The invitation page (`docs/LINKS.md` §11) does not show a look: an `a` link opened in a browser gets what a kind it
+  does not know gets ("update"). Teaching the page to offer Open in Khandaq for `a` is web work after this stage.
+- A file is read off the main thread; the preview shows a progress ring meanwhile.
+
+**Privacy.** The look holds no name, no key and no contact. Nothing is sent anywhere: the file and the link go only
+where the person sends them. Logs, crash reports and test output name no path, no file name, no link and no
+colour of a look: at most the step that failed, the refusal's code and a size in bytes.
+
+The words of stage 5 (the Arabic and Chinese ones wait for proof-reading):
+
+| Where | English | Russian | Arabic | Chinese |
+|---|---|---|---|---|
+| The rows | Export appearance | Экспорт оформления | تصدير المظهر | 导出外观 |
+| | Import appearance | Импорт оформления | استيراد المظهر | 导入外观 |
+| Export | Include my photo (%1) | Добавить моё фото (%1) | تضمين صورتي (%1) | 包含我的照片（%1） |
+| | Save as a file | Сохранить в файл | حفظ كملف | 保存为文件 |
+| | Show code | Показать код | عرض الرمز | 显示二维码 |
+| | Copy link | Скопировать ссылку | نسخ الرابط | 复制链接 |
+| | This appearance is too large for a code. Export it as a file. | Это оформление не помещается в код. Сохраните его в файл. | هذا المظهر أكبر من أن يتسع في رمز. صدّره كملف. | 此外观太大，无法生成二维码。请导出为文件。 |
+| Import | Choose a file | Выбрать файл | اختيار ملف | 选择文件 |
+| | Scan a code | Сканировать код | مسح رمز | 扫描二维码 |
+| | Paste a link | Вставить ссылку | لصق رابط | 粘贴链接 |
+| | Import | Импортировать | استيراد | 导入 |
+| The preview | Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay. | «Применить» заменит тему, цвета, обои и настройки текста. Обои отдельных чатов останутся. | يستبدل «تطبيق» السمة والألوان والخلفية وإعدادات النص. تبقى خلفيات الدردشات المنفردة. | “应用”将替换你的主题、颜色、壁纸和文字设置。单个聊天的壁纸保持不变。 |
+| | The photo is not included: your wallpaper stays as it is. | Фото не включено: ваши обои останутся прежними. | الصورة غير مضمّنة: تبقى خلفيتك كما هي. | 未包含照片：你的壁纸保持不变。 |
 
 ### One token system
 

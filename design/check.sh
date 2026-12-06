@@ -13,6 +13,8 @@ python3 "$ROOT/scripts/version-site-assets.py" --check
 # Appearance (task 16): the theme vectors every client tests against, the font cascade over the real
 # font files, and the ratchet that lets colour, size and font literals in client code only fall.
 python3 -I "$ROOT/tools/appearance/build_theme_vectors.py" --check
+# Export and import of the appearance (stage 5): the file, the link of kind "a", every refusal.
+python3 -I "$ROOT/tools/appearance/build_exchange_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

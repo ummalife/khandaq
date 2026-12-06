@@ -103,6 +103,9 @@ python3 "$ROOT/scripts/generate-changelog.py"
 echo "==> Release manifest + published-metadata check"
 python3 "$ROOT/scripts/generate-release-manifest.py" >/dev/null
 python3 "$ROOT/scripts/check-release-metadata.py"
+# KHANDAQ (07.12.2026): the iPhone row names the version the App Store gives people. Ask the store now
+# (Apple's public lookup) and refuse to publish a version it no longer gives.
+python3 "$ROOT/scripts/generate-release-manifest.py" --check-app-store
 
 # KHANDAQ (re-audit 2026-08-22, W-01/W-03): the header baseline is generated from the pages, so an
 # edit to any inline <script> changes its CSP hash. Regenerating here and refusing to continue when

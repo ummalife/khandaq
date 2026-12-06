@@ -361,7 +361,7 @@ Invariants every client MUST keep (and test):
 | Platform | Automatic | Fallback, always offered |
 |---|---|---|
 | Android (Play) | Install Referrer | Paste button on the first screen after the profile |
-| iOS (TestFlight now, App Store later) | none exists without fingerprinting (forbidden) | the page copies the link on the install tap; Paste on the first screen; "Open in Khandaq" on the page |
+| iOS (the App Store since 07.12.2026) | none exists without fingerprinting (forbidden) | the page copies the link on the install tap; Paste on the first screen; "Open in Khandaq" on the page |
 | Desktop | none | the page copies the link on the download tap; Paste on the first screen; "Open in Khandaq" (scheme) on the page |
 
 ### 9.1 Android: Install Referrer

@@ -19,6 +19,16 @@ in exactly one place instead of nine.
 
     python3 scripts/generate-release-manifest.py        # rewrite web/release-manifest.json
     python3 scripts/generate-release-manifest.py --print # show it without writing
+
+KHANDAQ (07.12.2026): iPhone and iPad install Khandaq from the App Store now, and the site names the
+version the App Store gives people, which is not the project's build (that one may be in review). It
+comes from the store itself, Apple's public lookup, and is kept in the manifest as ios.appStore:
+
+    python3 scripts/generate-release-manifest.py --app-store        # ask the App Store, then rewrite
+    python3 scripts/generate-release-manifest.py --check-app-store  # fail when the App Store now gives
+                                                                    # another version (deploy-site.sh)
+
+A plain run keeps the App Store version the manifest already has.
 """
 import json
 import os
@@ -29,6 +39,12 @@ ROOT = os.environ.get("KHANDAQ_ROOT") or os.path.dirname(os.path.dirname(os.path
 GRADLE = os.path.join(ROOT, "khandaq-android-trifa", "android-refimpl-app", "app", "build.gradle")
 PBX = os.path.join(ROOT, "khandaq-ios", "Antidote.xcodeproj", "project.pbxproj")
 MANIFEST = os.path.join(ROOT, "web", "release-manifest.json")
+
+# The App Store page of Khandaq (the iOS app opens the same, khandaq-ios/Antidote/UpdateCheck.swift):
+# no country in it, so the store opens the visitor's own.
+APP_STORE_ID = "6778094710"
+APP_STORE_URL = "https://apps.apple.com/app/id" + APP_STORE_ID
+APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?id=" + APP_STORE_ID
 
 # API level -> the marketing "Android N+" a page is allowed to claim from it.
 API_TO_ANDROID = {21: "5", 22: "5", 23: "6", 24: "7", 25: "7", 26: "8", 27: "8",
@@ -116,8 +132,50 @@ HAND_MAINTAINED = {
 }
 
 
+def app_store_from(answer, bundle_id):
+    """The App Store's answer to the public lookup, to ios.appStore; refuses an answer about another app."""
+    results = answer.get("results") if isinstance(answer, dict) else None
+    if not results or not isinstance(results, list):
+        die("the App Store lookup of id %s found no app" % APP_STORE_ID)
+    app = results[0]
+    if str(app.get("trackId")) != APP_STORE_ID or app.get("bundleId") != bundle_id:
+        die("the App Store lookup of id %s answered about %r (%r), not %s"
+            % (APP_STORE_ID, app.get("trackId"), app.get("bundleId"), bundle_id))
+    version = app.get("version")
+    if not isinstance(version, str) or not re.fullmatch(r"\d+(\.\d+){1,3}", version):
+        die("the App Store gives the version %r, which is not a version" % version)
+    return {"id": APP_STORE_ID, "url": APP_STORE_URL, "version": version}
+
+
+def ask_app_store(bundle_id):
+    """The version of Khandaq the App Store gives people now (Apple's public lookup, no key)."""
+    import urllib.request
+
+    request = urllib.request.Request(APP_STORE_LOOKUP, headers={"User-Agent": "khandaq-release-manifest"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            answer = json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        die("cannot ask the App Store (%s): %s" % (APP_STORE_LOOKUP, exc))
+    return app_store_from(answer, bundle_id)
+
+
+def kept_app_store():
+    """ios.appStore of the committed manifest: the last answer of the App Store, kept between runs."""
+    try:
+        with open(MANIFEST, encoding="utf-8") as fh:
+            kept = (json.load(fh).get("ios") or {}).get("appStore")
+    except (OSError, ValueError):
+        kept = None
+    if not kept:
+        die("web/release-manifest.json has no ios.appStore: run with --app-store once to ask the App Store")
+    return kept
+
+
 def build_manifest():
     m = build_truth()
+    m["ios"]["appStore"] = (ask_app_store(m["ios"]["bundleId"]) if "--app-store" in sys.argv
+                            else kept_app_store())
     m.update(HAND_MAINTAINED)
     m["_generated_by"] = "scripts/generate-release-manifest.py"
     m["_checked_by"] = "scripts/check-release-metadata.py"
@@ -157,6 +215,16 @@ def stamp(manifest):
 
 
 def main():
+    if "--check-app-store" in sys.argv:
+        kept = kept_app_store()
+        now = ask_app_store(build_truth()["ios"]["bundleId"])
+        if now != kept:
+            die("the App Store gives Khandaq %s, the site says %s: run scripts/generate-release-manifest.py "
+                "--app-store and write the new version into the iPhone rows of web/index.html and "
+                "web/ru/index.html (scripts/check-release-metadata.py names them), then "
+                "scripts/build-site-languages.py" % (now["version"], kept["version"]))
+        print("the App Store gives Khandaq %s, as the site says" % now["version"])
+        return 0
     m = build_manifest()
     if "--stamp" in sys.argv:
         out = sys.argv[sys.argv.index("--stamp") + 1]

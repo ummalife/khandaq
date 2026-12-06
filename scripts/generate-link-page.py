@@ -15,8 +15,8 @@ The home page turns a desktop button into its GitHub release address with an inl
 (var release, the list of files). The invitation page runs no inline script but the theme bootstrap,
 so the address is resolved here, from the same tag and the same list, and both are checked against
 the manifest first. Nothing reaches the page that is not one of: the Play listing of the manifest's
-package, a TestFlight invitation, a file of the release named in the home page's list, or the
-/downloads/ mirror of this site. web/assets/link.js must name the same Play package.
+package, the manifest's App Store page (ios.appStore.url), a file of the release named in the home
+page's list, or the /downloads/ mirror of this site. web/assets/link.js must name the same Play package.
 
     scripts/generate-link-page.py           # rewrite the list in web/link.html
     scripts/generate-link-page.py --check   # fail when web/link.html is not what this would write
@@ -47,7 +47,6 @@ PLATFORMS = ("android", "ios", "windows", "macos", "linux")
 COPY_ON_INSTALL = ("ios", "windows", "macos", "linux")
 GITHUB_RELEASE = "https://github.com/ummalife/khandaq/releases/download/{tag}/{name}"
 PLAY_PREFIX = "https://play.google.com/store/apps/details?id="
-TESTFLIGHT = re.compile(r"https://testflight\.apple\.com/join/[A-Za-z0-9]+")
 MIRROR_FILE = re.compile(r"/downloads/([A-Za-z0-9._-]+)")
 
 ROW = re.compile(r'<li class="dl-row"([^>]*)>(.*?)</li>', re.S)
@@ -124,8 +123,8 @@ def release_script(path: Path) -> tuple[str, list[str]]:
     return tag.group(1), re.findall(r"'([^']+)'", files.group(1))
 
 
-def resolve(link: dict, tag: str, files: list[str], package: str, where: str) -> tuple[str, str]:
-    """(the address the page links, what it is: play, testflight, release, mirror)."""
+def resolve(link: dict, tag: str, files: list[str], package: str, where: str, app_store: str) -> tuple[str, str]:
+    """(the address the page links, what it is: play, appstore, release, mirror)."""
     href, asset = link["href"], link["asset"]
     if asset is not None:
         if asset not in files:
@@ -135,8 +134,8 @@ def resolve(link: dict, tag: str, files: list[str], package: str, where: str) ->
         if href != PLAY_PREFIX + package:
             raise GenerateError(f"{where}: {href} is not the Play listing of {package} (release-manifest.json)")
         return href, "play"
-    if TESTFLIGHT.fullmatch(href):
-        return href, "testflight"
+    if href == app_store:
+        return href, "appstore"
     if href == "/downloads/":
         return href, "mirror"
     mirror = MIRROR_FILE.fullmatch(href)
@@ -157,6 +156,7 @@ def render() -> str:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     package = manifest["android"]["applicationId"]
     tag = manifest["desktop"]["releaseTag"]
+    app_store = manifest["ios"]["appStore"]["url"]
     en_rows, ru_rows = download_rows(HOME_EN), download_rows(HOME_RU)
     for path in (HOME_EN, HOME_RU):
         page_tag, _ = release_script(path)
@@ -195,7 +195,7 @@ def render() -> str:
             same = ("class", "href", "asset", "primary")
             if any(en_link[key] != ru_link[key] for key in same):
                 raise GenerateError(f"{where}: the English and Russian home pages disagree on it")
-            href, what = resolve(en_link, tag, files, package, where)
+            href, what = resolve(en_link, tag, files, package, where, app_store)
             extra = []
             if en_link["primary"]:
                 extra.append("data-primary")

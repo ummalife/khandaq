@@ -27,7 +27,6 @@ final class UpdateFlow {
     static let didChange = Notification.Name("KhandaqUpdateDidChange")
 
     static let appStoreName = "App Store"
-    static let testFlightName = "TestFlight"
 
     let check: UpdateCheck
     /// What holds the window and Update (UpdateBusy); the tests put their own.
@@ -382,8 +381,8 @@ final class UpdateFlow {
     // MARK: - Update
 
     /**
-     Update for channel: the App Store page, or the TestFlight app and then the public TestFlight page. failed hears,
-     on the required screen, the store that did not open; from the window a toast says it.
+     Update for channel: the App Store page, or the TestFlight app and then the App Store page. failed hears, on the
+     required screen, the store that did not open; from the window a toast says it.
      */
     func update(channel: String?, failed: ((String) -> Void)?) {
         guard !busy() else {
@@ -395,9 +394,9 @@ final class UpdateFlow {
                 if opened {
                     return
                 }
-                open(UpdateCheck.testFlightJoinURL) { joined in
-                    if !joined {
-                        UpdateFlow.storeFailed(UpdateFlow.testFlightName, failed)
+                open(UpdateCheck.appStoreURL) { shown in
+                    if !shown {
+                        UpdateFlow.storeFailed(UpdateFlow.appStoreName, failed)
                     }
                 }
             }

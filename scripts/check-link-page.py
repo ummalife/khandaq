@@ -384,7 +384,7 @@ def page_failures(script_published: str) -> list[str]:
         allowed = (url.startswith("/") and not url.startswith("//")) or url in (
             "https://khandaq.org/", "https://1sa.me/") or re.fullmatch(
             r"https://play\.google\.com/store/apps/details\?id=com\.khandaq\.messenger|"
-            r"https://testflight\.apple\.com/join/[A-Za-z0-9]+|"
+            r"https://apps\.apple\.com/app/id6778094710|"
             r"https://github\.com/ummalife/khandaq/releases/download/v[0-9.]+/[A-Za-z0-9._-]+", url)
         if not allowed:
             failures.append(f"web/link.html links {url}, which is none of the addresses it may carry")

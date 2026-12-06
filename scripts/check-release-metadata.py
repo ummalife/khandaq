@@ -73,6 +73,12 @@ def check_manifest_is_current(manifest):
         die("cannot load scripts/generate-release-manifest.py (%s)" % exc)
 
     fresh = gen.build_truth()
+    # ios.appStore is the App Store's answer, not the build files': it is kept as the store gave it
+    # (scripts/generate-release-manifest.py --app-store; deploy-site.sh asks the store again).
+    if not (manifest.get("ios") or {}).get("appStore"):
+        die("web/release-manifest.json has no ios.appStore: run python3 scripts/generate-release-manifest.py "
+            "--app-store")
+    fresh["ios"]["appStore"] = manifest["ios"]["appStore"]
     for section in ("android", "ios"):
         if manifest.get(section) != fresh[section]:
             print("::error::web/release-manifest.json is stale in section %r." % section, file=sys.stderr)
@@ -162,8 +168,12 @@ def main():
           "Play listing id", android["applicationId"])
     claim("web/index.html", site_current, r"Android (\d+)\+",
           "minimum Android release", min_android)
-    claim("web/index.html", site_current, r"TestFlight build (\d+)",
-          "iOS build number", ios["buildNumber"])
+    # KHANDAQ (07.12.2026): the iPhone row names the version the App Store gives people (ios.appStore,
+    # asked of the store by scripts/generate-release-manifest.py --app-store), not the project's build.
+    claim("web/index.html", site_current, r"(\d+\.\d+\.\d+) on the App Store",
+          "App Store version", ios["appStore"]["version"])
+    claim("web/index.html", site_current, r"https://apps\.apple\.com/app/id(\d+)",
+          "App Store id", ios["appStore"]["id"])
     claim("web/index.html", site_current, r"var release = '(v[0-9.]+)'",
           "desktop release tag", tag)
     # The three desktop cards each label which release their download came from. They had drifted a
@@ -186,8 +196,10 @@ def main():
           "Play listing id", android["applicationId"])
     claim("web/ru/index.html", site_ru, r"Android (\d+)\+",
           "minimum Android release", min_android)
-    claim("web/ru/index.html", site_ru, r"сборка TestFlight (\d+)",
-          "iOS build number", ios["buildNumber"])
+    claim("web/ru/index.html", site_ru, r"(\d+\.\d+\.\d+) в&nbsp;App Store",
+          "App Store version", ios["appStore"]["version"])
+    claim("web/ru/index.html", site_ru, r"https://apps\.apple\.com/app/id(\d+)",
+          "App Store id", ios["appStore"]["id"])
     claim("web/ru/index.html", site_ru, r"var release = '(v[0-9.]+)'",
           "desktop release tag", tag)
     claim("web/ru/index.html", site_ru, r"Релиз (v[0-9.]+) ", "desktop card release tag", tag)
@@ -200,14 +212,16 @@ def main():
     # --- the README ------------------------------------------------------------------------
     claim("README.md", readme, r"releases/tag/(v[0-9.]+)", "release tag", tag)
     claim("README.md", readme, r"releases/download/(v[0-9.]+)/", "release download tag", tag)
-    claim("README.md", readme, r"TestFlight\]\([^)]*\) \(build (\d+)", "iOS build number", ios["buildNumber"])
+    claim("README.md", readme, r"App Store\]\(https://apps\.apple\.com/app/id\d+\) \((\d+\.\d+\.\d+)[;)]",
+          "App Store version", ios["appStore"]["version"])
 
     bad = [c for c in CLAIMS if c[3] != c[4]]
     print("checked %d published identity/version claims against web/release-manifest.json" % len(CLAIMS))
     print("  android.applicationId  %s" % android["applicationId"])
     print("  android.versionName    %s   (Play; NOT the release tag)" % android["versionName"])
     print("  desktop.releaseTag     %s   (download URLs are built from this)" % tag)
-    print("  ios.buildNumber        %s" % ios["buildNumber"])
+    print("  ios.appStore.version   %s   (what the App Store gives; the project builds %s)"
+          % (ios["appStore"]["version"], ios["buildNumber"]))
     print("  site claims Android    %s+  (minSdkVersion is %s = Android %s)"
           % (min_android, android["minSdk"], android["minAndroidRelease"]))
     if bad:

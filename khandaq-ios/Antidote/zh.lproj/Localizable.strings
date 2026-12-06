@@ -1329,6 +1329,11 @@
 "air_file_failed_incoming" = "下载已中断";
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ 没有再次发送此文件。它可能已不在对方的设备上。";
+/* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
+"air_file_stopped_by_you" = "你停止了下载。";
+"air_file_stopped_app_closed" = "Khandaq 关闭时下载已停止。";
+"air_file_stopped_sender_offline_format" = "%@ 已离线。等对方回来后再下载。";
+"air_file_stopped_silence_format" = "一分钟内没有收到 %@ 的任何数据。";
 "air_file_failed_outgoing" = "未发送";
 "air_file_waits_accept_format" = "等待 %@ 接收";
 "air_file_waits_online_format" = "%@ 上线后发送";

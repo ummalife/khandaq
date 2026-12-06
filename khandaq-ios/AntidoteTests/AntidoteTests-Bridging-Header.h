@@ -714,6 +714,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 - (BOOL)fileWasNotSentAgain:(OCTMessageAbstract *)message;
 @end
 
+// KHANDAQ (task 24, docs/LARGE-FILES.md section 11): what a start does with a file of a member of a group, as
+// LargeFileRulesTests gives it files.
+@interface OCTSubmanagerFilesImpl (StartOfAGroupFile)
++ (BOOL)keepsWaitingAfterAStart:(OCTMessageFile *)file NS_SWIFT_NAME(keepsWaitingAfterAStart(_:));
++ (OCTMessageFilePausedBy)pausedByAfterAStart:(OCTMessageFile *)file NS_SWIFT_NAME(pausedByAfterAStart(_:));
+@end
+
 // KHANDAQ (msgV3 receipt shown as "_"): the 1:1 message receive path and the msgV3 receipt sender,
 // declared here so MsgV3ReceiptTests can check which message gets a receipt. cType is a
 // TOX_MESSAGE_TYPE (0 normal, 1 action, 2 receipt).

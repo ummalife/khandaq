@@ -82,6 +82,13 @@ typedef NS_ENUM(NSInteger, OCTMessageFilePausedBy) {
      * on a cancelled file of ours: sending it again clears it.
      */
     OCTMessageFilePausedByUserCancel = 1 << 3,
+
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): no pause. An incoming group file that was under way when the
+     * app was closed, cancelled at the next start (nothing of a group file is kept across a start on iOS): its entry
+     * says so. Asking for it again clears it.
+     */
+    OCTMessageFilePausedByAppClosed = 1 << 4,
 };
 
 typedef NS_ENUM(NSInteger, OCTMessageCallEvent) {

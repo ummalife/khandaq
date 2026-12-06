@@ -48,7 +48,9 @@ struct AirFileEntryText: Equatable {
                      personOnline: Bool,
                      ownNodeWait: AirNetworkState? = nil,
                      notSentAgain: Bool = false,
-                     movingNote: String? = nil) -> AirFileEntryText {
+                     movingNote: String? = nil,
+                     stopped: LargeFileRules.StoppedNote? = nil,
+                     sizeInNote: Bool = false) -> AirFileEntryText {
         var text = AirFileEntryText()
         let wanted: [AirFileAction]
         switch state {
@@ -59,6 +61,10 @@ struct AirFileEntryText: Equatable {
                     wanted = [.show, .accept, .decline]
                     if available.contains(.show) {
                         text.spokenNote = String(localized: "air_file_waits_tap")
+                    }
+                    // KHANDAQ (task 24, section 11.1): a box stands where the line of the size was.
+                    if sizeInNote, bytesTotal > 0 {
+                        text.note = AirByteSize.text(bytesTotal)
                     }
                 }
                 else {
@@ -94,6 +100,10 @@ struct AirFileEntryText: Equatable {
                 // offer it within 30 s (OCTSubmanagerFiles.fileWasNotSentAgain).
                 if incoming, notSentAgain, let name = personName, !name.isEmpty {
                     text.note = String(localized: "air_file_not_sent_again_format", name)
+                }
+                // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why it stopped, by the first that holds.
+                else if incoming, let stopped = stopped {
+                    text.note = LargeFileRules.stoppedText(stopped, sender: personName ?? "")
                 }
                 text.noteIsProblem = true
                 wanted = [.retry]

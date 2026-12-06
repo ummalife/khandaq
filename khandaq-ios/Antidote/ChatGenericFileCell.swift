@@ -33,6 +33,9 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var personOnline = true
     private var notSentAgain = false
     private var ownNodeWait: AirNetworkState?
+    /// KHANDAQ (task 24): the mark of a photo or a video of theirs before its bytes (model.placeholder).
+    private var placeholder: LargeFileRules.TheirFileKind?
+    private var stoppedNote: LargeFileRules.StoppedNote?
 
     /// The way the file goes; ChatOutgoingFileCell says false.
     var isIncoming: Bool {
@@ -160,6 +163,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
         personOnline = fileModel.personOnline
         notSentAgain = fileModel.notSentAgain
         ownNodeWait = fileModel.ownNodeWait
+        placeholder = fileModel.placeholder
+        stoppedNote = fileModel.stoppedNote
 
         let isVoice = fileModel.isVoiceMessage
         // KHANDAQ (tester 8263): a voice note, or an audio file, which keeps its name row under the player.
@@ -187,6 +192,14 @@ class ChatGenericFileCell: ChatMovableDateCell {
         // file row of one file; its picture is its own.
         let drawsOwnAttachment = ownAttachmentSpokenText != nil
         showsPreview = previewSize != nil && !drawsOwnAttachment
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its bytes: its box on
+        // the ground of a picture, with a picture mark or a play mark, and nothing of the file.
+        if showsPreview, let kind = placeholder {
+            loadingView.centerImageView.image = kind == .video
+                ? UIImage.templateNamed("chat-file-play-big")
+                : AirIcon.image("image")
+            loadingView.centerImageView.tintColor = KQColor.ink2
+        }
 
         // The file row: the whole row for a file, the transfer alone under a preview or a voice note.
         let showsHead = previewSize == nil && !isVoice
@@ -440,6 +453,10 @@ class ChatGenericFileCell: ChatMovableDateCell {
     /// A tap on the preview: open it once it is here.
     func loadingViewPressed() {
         guard state == .done else {
+            // KHANDAQ (task 24, section 11.1): the box of one not here does what the first action of its entry does.
+            if placeholder != nil, let first = entryText(progress: fileModel?.transferProgress ?? 0).actions.first {
+                perform(first)
+            }
             return
         }
         openHandle?()
@@ -578,7 +595,9 @@ private extension ChatGenericFileCell {
                                      personOnline: personOnline,
                                      ownNodeWait: ownNodeWait,
                                      notSentAgain: notSentAgain,
-                                     movingNote: transferLine?.note)
+                                     movingNote: transferLine?.note,
+                                     stopped: stoppedNote,
+                                     sizeInNote: placeholder != nil)
     }
 
     func entryStatus() -> AirEntryStatus {

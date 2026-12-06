@@ -105,6 +105,20 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     [self.dataSource.managerGetNotificationCenter removeObserver:self];
 }
 
++ (BOOL)keepsWaitingAfterAStart:(OCTMessageFile *)file
+{
+    return file.fileType == OCTMessageFileTypeWaitingConfirmation && file.groupMsgIdHashHex.length > 0
+           && file.groupSenderPubkey.length > 0;
+}
+
++ (OCTMessageFilePausedBy)pausedByAfterAStart:(OCTMessageFile *)file
+{
+    if (file.groupMsgIdHashHex.length > 0 && file.groupSenderPubkey.length > 0) {
+        return file.pausedBy | OCTMessageFilePausedByAppClosed;
+    }
+    return file.pausedBy;
+}
+
 - (void)configure
 {
     [self.dataSource.managerGetNotificationCenter addObserver:self
@@ -166,6 +180,14 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             return;
         }
 
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of a member that waits for a tap still waits after a
+        // start: nothing of it came, and the tap asks its sender for it (fetchGroupFileForMessage). It said "The download
+        // stopped" after every start.
+        if ([OCTSubmanagerFilesImpl keepsWaitingAfterAStart:file]) {
+            OCTLogInfo(@"keeping group file waiting for a tap %@", file);
+            return;
+        }
+
         // KHANDAQ (0.2.57): a group file that stopped coming leaves its bytes in its hidden file, never under its name
         // (OCTNgcGroupFileTransfer partialPathForGroupFilePath:msgIdHex:); nothing goes on with them.
         if (file.groupMsgIdHashHex.length > 0) {
@@ -176,6 +198,8 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             }
         }
 
+        // KHANDAQ (task 24, section 11.2): a member's group file under way says that the app closed on it.
+        file.pausedBy = [OCTSubmanagerFilesImpl pausedByAfterAStart:file];
         file.fileType = OCTMessageFileTypeCanceled;
         OCTLogInfo(@"cancelling file %@", file);
     }];

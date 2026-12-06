@@ -110,6 +110,13 @@ final class AirSettingRow extends LinearLayout
         return this;
     }
 
+    /** The title again, for a row whose words follow a setting (Change the PIN, or the lock password). */
+    void setTitleText(final CharSequence text)
+    {
+        title.setText(text);
+        requestLayout();
+    }
+
     /** The value at the trailing side, or under the title when it does not fit there; empty hides it. */
     void setValue(@Nullable final CharSequence text)
     {

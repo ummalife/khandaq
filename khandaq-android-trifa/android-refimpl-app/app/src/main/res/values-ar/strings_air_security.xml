@@ -34,4 +34,21 @@
     <string name="air_rekey_failed_title">لم تتغير كلمة المرور</string>
     <string name="air_rekey_failed_note">لم يكتمل تشفير الملف الشخصي بكلمة المرور الجديدة، لذلك لم يتغير شيء: يُفتح الملف الشخصي كما كان من قبل.</string>
     <string name="air_rekey_continue">متابعة</string>
+    <string name="air_lock_enter_password">أدخل كلمة المرور</string>
+    <string name="air_lock_current_pin">أدخل رمز PIN الحالي</string>
+    <string name="air_lock_current_password">أدخل كلمة المرور الحالية</string>
+    <string name="air_lock_new_pin">رمز PIN الجديد</string>
+    <string name="air_lock_new_password">كلمة المرور الجديدة</string>
+    <string name="air_lock_set_password">تعيين كلمة مرور</string>
+    <string name="air_lock_repeat_password">أعد إدخال كلمة المرور</string>
+    <string name="air_lock_wrong_password">كلمة المرور غير صحيحة.</string>
+    <string name="air_lock_wait">محاولات كثيرة. حاول مرة أخرى بعد %1$s.</string>
+    <string name="air_lock_cannot_use_pin">لا يمكن استخدام رمز PIN هذا. اختر رمزًا آخر.</string>
+    <string name="air_lock_cannot_use_password">لا يمكن استخدام كلمة المرور هذه. اختر كلمة أخرى.</string>
+    <string name="air_lock_password_mismatch">كلمتا المرور غير متطابقتين. عيّنها من جديد.</string>
+    <string name="air_lock_not_written">لم يُكتب شيء. حاول مرة أخرى.</string>
+    <string name="air_lock_no_answer">لم يستجب مخزن المفاتيح في الهاتف. حاول مرة أخرى.</string>
+    <string name="air_lock_change_pin">تغيير رمز PIN</string>
+    <string name="air_lock_change_password">تغيير كلمة مرور القفل</string>
+    <string name="air_lock_changed">تم تغيير القفل.</string>
 </resources>

@@ -153,6 +153,24 @@ final class KqPalette
         return overlay;
     }
 
+    /**
+     * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 7.1): the overlay of the default palette, Air on the side the system
+     * draws, whatever profile is open: the lock shows nothing of the space that was open.
+     */
+    static int overlayDefault(final boolean night)
+    {
+        return overlay(KqPaletteTokens.THEMES[0],
+                       night ? AppearanceDocument.VARIANT_DARK : AppearanceDocument.VARIANT_LIGHT);
+    }
+
+    /** {@link #apply} with the default palette (overlayDefault). */
+    static int applyDefault(@NonNull final Activity activity)
+    {
+        final int overlay = overlayDefault(isNight(activity.getResources().getConfiguration()));
+        activity.getTheme().applyStyle(overlay, true);
+        return overlay;
+    }
+
     static boolean isNight(@NonNull final Configuration configuration)
     {
         return (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;

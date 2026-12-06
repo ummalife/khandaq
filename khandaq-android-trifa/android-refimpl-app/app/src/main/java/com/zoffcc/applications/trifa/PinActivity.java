@@ -3,21 +3,33 @@ package com.zoffcc.applications.trifa;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.method.PasswordTransformationMethod;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
@@ -34,49 +46,105 @@ import androidx.core.widget.TextViewCompat;
 import org.khandaq.messenger.R;
 
 import java.text.NumberFormat;
+import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * KHANDAQ PIN screen. A LOCAL UI gate: it never touches DB encryption or DbSecretKeyStorage; the database
- * still opens with its own key. Two modes via the {@link #EXTRA_MODE} extra:
+ * still opens with its own key. Three modes via the {@link #EXTRA_MODE} extra:
  * <ul>
- * <li>MODE_SET, from Password and PIN: enter a 4-digit PIN, repeat it, then persist its salted hash.
- * Returns RESULT_OK only after a successful set, so the caller enables the lock only then.</li>
+ * <li>MODE_SET, from Password and PIN: a new lock, its PIN entered and repeated, then the lock vault made
+ * (LockSession.make). Six digits unless {@link #EXTRA_FORMAT} says 4 digits or a password (7.2). Returns
+ * RESULT_OK only after a successful set, so the caller enables the lock only then.</li>
  * <li>MODE_UNLOCK, from {@link AppLockHelper} after a background timeout, or on a not yet unlocked fresh
- * process: verify the PIN to return to the app. Back does nothing here.</li>
+ * process: the PIN to return to the app. Back does nothing here.</li>
+ * <li>MODE_CHANGE, from Password and PIN: the current PIN, then a new one entered and repeated (13.3).</li>
  * </ul>
+ * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 6, 7, 14): the lock is the vault's. The input is the vault's format: 4
+ * or 6 cells with the keypad, which submits at the last digit, or a password field, which submits with Enter; a PIN of
+ * the builds before the vault is 4 digits, and its first right entry makes the vault. Every try goes through
+ * LockSession off the main thread, and its answer never comes before 600 ms after the last key; every wrong one has
+ * the same shake (not with reduced motion), haptic and words, and the waits of section 6 stand under the cells with
+ * the keys off until they end. The screens draw nothing of the open profile: the system's light or dark and the
+ * default palette, at the system's text size (7.1).
+ * <p>
+ * The vault is behind a switch of the build (AppLockHelper.LOCK_VAULT), off until A11 brings the recovery key. While
+ * it is off, a new lock is the PIN record of 4 digits and the lock checks that record, as before the vault, with the
+ * waits of section 6: no move into a vault and no Change the PIN.
+ * <p>
  * KHANDAQ (redesign stage 4, E20): drawn as the PIN screens on iOS (PinInputView): the cells of kq-pin,
  * then a keypad of 64dp circles low on the page, in the thumb's reach, with the digits in the app's
  * numerals and the order kept left to right in right-to-left languages, and Delete as a key. Since stage 5
  * the lock stands on the flat lock ground of the call screens (lock-top), dark in both themes as on iOS
  * (EnterPinController on AirCallBackdropView): the wordmark with white letters, white words, the cells and
- * the keys translucent white with no outline, a key turning white while pressed. Setting it is a page on
- * the background colour with the way back and a note on what a forgotten PIN means on Android, where
- * wrong tries are not limited. A wrong PIN shakes the cells once (not with reduced motion) and is said
- * under them, as a mismatch is while setting it.
+ * the keys translucent white with no outline, a key turning white while pressed. Setting or changing it is a
+ * page on the background colour with the way back, and setting it has a note on what a forgotten PIN means.
  */
 public class PinActivity extends AirScreenActivity
 {
     static final String EXTRA_MODE = "mode";
     static final String MODE_SET = "set";
     static final String MODE_UNLOCK = "unlock";
+    static final String MODE_CHANGE = "change";
+    /** The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD. */
+    static final String EXTRA_FORMAT = "format";
 
-    private static final int PIN_LENGTH = 4;
+    private static final String TAG = "trifa.PinActivity";
     /** The full cells stay this long after a refusal, so the shake is seen on them before they empty. */
     private static final long CLEAR_DELAY_MS = 120;
+    /** No answer to a try comes before this long after its last key (7.3). */
+    static final long ANSWER_FLOOR_MS = 600;
+    /** The running clock is written about once a minute while the lock is up (section 6). */
+    private static final long CLOCK_WRITE_MS = 60_000L;
+    /** The two taps of the refusal's haptic below Android 11, which has no REJECT. */
+    private static final long SECOND_TAP_MS = 100;
 
-    private boolean unlockMode;
+    /** The lock's work, one at a time and off the main thread: Argon2id, the key store, the files. */
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+
+    /** Where a set or a change stands: the lock's own PIN (to open it), a new one, its repetition. */
+    private enum Step
+    {
+        CURRENT, NEW, REPEAT
+    }
+
+    private String mode;
+    /** The lock vault is on in this build (AppLockHelper.vaultOn); else the PIN record is the lock. */
+    private boolean vault;
+    private int format;
+    /** The PIN's digits, 0 for a password. */
+    private int length;
+    private Step step;
+    private LockSession session;
+    private final Handler main = new Handler(Looper.getMainLooper());
+
     private final StringBuilder entered = new StringBuilder();
-    private String firstEntry; // set mode: the PIN from the first pass, awaiting its repeat
+    private String firstEntry; // a new PIN from the first pass, awaiting its repeat
+    /** In a change: the main space, opened by the current PIN. */
+    @Nullable
+    private LockVault.Slot openedMain;
     private boolean refused = false;
+    /** A try or a write is under way: the input waits for its answer. */
+    private boolean busy = false;
+    /** When the wait ends, on SystemClock.elapsedRealtime; 0 without a wait. */
+    private long waitEndsAt = 0L;
 
     private TextView titleView;
+    @Nullable
     private LinearLayout cellsRow;
-    private final View[] cells = new View[PIN_LENGTH];
-    private final View[] dots = new View[PIN_LENGTH];
+    private View[] cells = new View[0];
+    private View[] dots = new View[0];
+    @Nullable
+    private LinearLayout keypad;
+    @Nullable
+    private AirStepKit.LineField passwordField;
     private TextView refusal;
 
     private final Runnable complete = this::onComplete;
     private final Runnable emptyCells = this::updateCells;
+    private final Runnable waitTick = this::onWaitTick;
+    private final Runnable clockWrite = this::writeClock;
 
     @Override
     protected int screenTitle()
@@ -89,6 +157,11 @@ public class PinActivity extends AirScreenActivity
         return MODE_UNLOCK.equals(getIntent().getStringExtra(EXTRA_MODE));
     }
 
+    private boolean unlockMode()
+    {
+        return MODE_UNLOCK.equals(mode);
+    }
+
     /** The lock has no header, so no line under it; setting a PIN keeps both, as the other settings. */
     @Override
     protected boolean headerRule()
@@ -96,11 +169,66 @@ public class PinActivity extends AirScreenActivity
         return !isUnlockIntent();
     }
 
+    /** The system's light or dark, whatever the open profile chose (7.1). */
+    @Override
+    protected boolean beforeProfile()
+    {
+        return true;
+    }
+
+    /** The default palette at the system's text size: nothing of the open profile (7.1). */
+    @Override
+    protected boolean profileLook()
+    {
+        return false;
+    }
+
     @Override
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        unlockMode = isUnlockIntent();
+        final String asked = getIntent().getStringExtra(EXTRA_MODE);
+        mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) ? asked : MODE_SET;
+        vault = AppLockHelper.vaultOn;
+        session = AppLockHelper.lockSession(this);
+        if (MODE_SET.equals(mode))
+        {
+            final int wanted = getIntent().getIntExtra(EXTRA_FORMAT, LockVault.FORMAT_SIX);
+            if (!vault)
+            {
+                // The PIN record takes 4 digits, as before the vault.
+                format = LockVault.FORMAT_FOUR;
+            }
+            else
+            {
+                format = wanted == LockVault.FORMAT_FOUR || wanted == LockVault.FORMAT_PASSWORD ? wanted
+                                                                                                : LockVault.FORMAT_SIX;
+            }
+            step = Step.NEW;
+        }
+        else
+        {
+            if (!vault && MODE_CHANGE.equals(mode))
+            {
+                // Changing the PIN comes with the vault.
+                finish();
+                return;
+            }
+            // Without the vault, the session reads only the PIN record: 4 digits.
+            format = session.format();
+            step = Step.CURRENT;
+            if (format < 0)
+            {
+                // No lock to open (taken away under this screen): nothing to gate with.
+                if (unlockMode())
+                {
+                    AppLockHelper.markProcessUnlocked();
+                }
+                finish();
+                return;
+            }
+        }
+        length = format == LockVault.FORMAT_PASSWORD ? 0 : format;
         final Resources res = getResources();
 
         final ActionBar actionBar = getSupportActionBar();
@@ -109,8 +237,7 @@ public class PinActivity extends AirScreenActivity
             // The title stands over the cells; the header keeps only the way back.
             actionBar.setTitle(null);
         }
-        setTitle(getString(screenTitle()));
-        if (unlockMode)
+        if (unlockMode())
         {
             // The lock has no way back: no header, and Back does nothing.
             findViewById(R.id.air_screen_toolbar).setVisibility(View.GONE);
@@ -126,7 +253,7 @@ public class PinActivity extends AirScreenActivity
         }
 
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        if (unlockMode)
+        if (unlockMode())
         {
             final ImageView wordmark = new ImageView(this);
             wordmark.setImageDrawable(lockWordmark());
@@ -142,26 +269,150 @@ public class PinActivity extends AirScreenActivity
         column.addView(new Space(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         titleView = centred(AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading,
-                                              unlockMode ? R.color.kq_fixed_white : R.color.kq_ink));
-        titleView.setText(screenTitle());
+                                              unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink));
         ViewCompat.setAccessibilityHeading(titleView, true);
-        column.addView(titleView, unlockMode ? spaced(R.dimen.kq_space_24) : AirScreenKit.matchWidth());
-        if (!unlockMode)
+        column.addView(titleView, unlockMode() ? spaced(R.dimen.kq_space_24) : AirScreenKit.matchWidth());
+        if (MODE_SET.equals(mode))
         {
-            // What a forgotten PIN means here; there is no lockout after wrong tries on Android to speak of.
+            // What a forgotten PIN means here.
             column.addView(centred(AirScreenKit.body(this, getString(R.string.air_pin_set_note))),
                            spaced(R.dimen.kq_space_8));
         }
 
-        cellsRow = buildCells();
-        column.addView(cellsRow, centredWrap(R.dimen.kq_space_24));
-        // The refusal under the cells keeps its two lines of room, so nothing below moves when it comes.
+        if (length > 0)
+        {
+            cellsRow = buildCells();
+            column.addView(cellsRow, centredWrap(R.dimen.kq_space_24));
+        }
+        else
+        {
+            passwordField = buildPasswordField();
+            column.addView(passwordField, spaced(R.dimen.kq_space_24));
+        }
+        // The refusal under the input keeps its two lines of room, so nothing below moves when it comes.
         refusal = centred(AirStepKit.fieldNote(this, null));
         column.addView(refusal, spaced(R.dimen.kq_space_8));
-        final LinearLayout keypad = buildKeypad();
-        column.addView(keypad, centredWrap(R.dimen.kq_space_16));
-        fitKeypad(keypad);
+        if (length > 0)
+        {
+            keypad = buildKeypad();
+            column.addView(keypad, centredWrap(R.dimen.kq_space_16));
+            fitKeypad(keypad);
+        }
+        showTitle(titleFor(step));
+        restRefusal();
         updateCells();
+        if (passwordField != null)
+        {
+            AirStepKit.showKeyboard(passwordField.edit);
+        }
+    }
+
+    @Override
+    protected void onResume()
+    {
+        super.onResume();
+        if (locking())
+        {
+            // Section 6: the running clock written each time the lock is shown, and about once a minute while it is up.
+            checkWait();
+            main.removeCallbacks(clockWrite);
+            main.postDelayed(clockWrite, CLOCK_WRITE_MS);
+        }
+    }
+
+    @Override
+    protected void onPause()
+    {
+        main.removeCallbacks(clockWrite);
+        if (locking() && session != null)
+        {
+            // And each time it leaves the screen.
+            final LockSession lock = session;
+            WORK.execute(lock::waitLeft);
+        }
+        super.onPause();
+    }
+
+    /** A lock is being opened: the lock screen, or the current PIN of a change. Its tries count (section 6). */
+    private boolean locking()
+    {
+        return step == Step.CURRENT;
+    }
+
+    @StringRes
+    private int titleFor(final Step at)
+    {
+        final boolean password = length == 0;
+        switch (at)
+        {
+            case CURRENT:
+                if (unlockMode())
+                {
+                    return password ? R.string.air_lock_enter_password : R.string.air_pin_enter_title;
+                }
+                return password ? R.string.air_lock_current_password : R.string.air_lock_current_pin;
+            case NEW:
+                if (MODE_CHANGE.equals(mode))
+                {
+                    return password ? R.string.air_lock_new_password : R.string.air_lock_new_pin;
+                }
+                return password ? R.string.air_lock_set_password : R.string.pin_set_title;
+            default:
+                return password ? R.string.air_lock_repeat_password : R.string.air_pin_repeat_title;
+        }
+    }
+
+    /**
+     * The lock on the flat lock ground (lock-top) in both themes, as on iOS: the page and the bars take it,
+     * and the bars keep light icons. Setting a PIN keeps the theme ground of AirScreenActivity.
+     */
+    @SuppressWarnings("deprecation")
+    private void styleLockGround()
+    {
+        final int ground = AirUi.color(this, R.color.kq_lock_top);
+        findViewById(R.id.air_screen_root).setBackgroundColor(ground);
+        final Window window = getWindow();
+        window.setStatusBarColor(ground);
+        window.setNavigationBarColor(ground);
+        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+    }
+
+    /**
+     * The wordmark with white letters (its night form) whatever the theme, since the lock ground is dark in
+     * both, as iOS shows it on the lock.
+     */
+    private Drawable lockWordmark()
+    {
+        final Configuration night = new Configuration(getResources().getConfiguration());
+        night.uiMode = (night.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
+        return ContextCompat.getDrawable(createConfigurationContext(night), R.drawable.khandaq_wordmark);
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        main.removeCallbacks(waitTick);
+        main.removeCallbacks(clockWrite);
+        if (cellsRow != null)
+        {
+            cellsRow.removeCallbacks(emptyCells);
+            cellsRow.removeCallbacks(complete);
+        }
+        wipeOpened();
+        firstEntry = null;
+        entered.setLength(0);
+        super.onDestroy();
+    }
+
+    private void wipeOpened()
+    {
+        if (openedMain != null)
+        {
+            openedMain.wipe();
+            openedMain = null;
+        }
     }
 
     /**
@@ -207,52 +458,10 @@ public class PinActivity extends AirScreenActivity
         });
     }
 
-    /**
-     * The lock on the flat lock ground (lock-top) in both themes, as on iOS: the page and the bars take it,
-     * and the bars keep light icons. Setting a PIN keeps the theme ground of AirScreenActivity.
-     */
-    @SuppressWarnings("deprecation")
-    private void styleLockGround()
-    {
-        final int ground = AirUi.color(this, R.color.kq_lock_top);
-        findViewById(R.id.air_screen_root).setBackgroundColor(ground);
-        final Window window = getWindow();
-        window.setStatusBarColor(ground);
-        window.setNavigationBarColor(ground);
-        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
-        bars.setAppearanceLightStatusBars(false);
-        bars.setAppearanceLightNavigationBars(false);
-    }
-
-    /**
-     * The wordmark with white letters (its night form) whatever the theme, since the lock ground is dark in
-     * both, as iOS shows it on the lock.
-     */
-    private Drawable lockWordmark()
-    {
-        final Configuration night = new Configuration(getResources().getConfiguration());
-        night.uiMode = (night.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
-        return ContextCompat.getDrawable(createConfigurationContext(night), R.drawable.khandaq_wordmark);
-    }
-
-    @Override
-    protected void onDestroy()
-    {
-        if (cellsRow != null)
-        {
-            cellsRow.removeCallbacks(emptyCells);
-        }
-        if (cells[PIN_LENGTH - 1] != null)
-        {
-            cells[PIN_LENGTH - 1].removeCallbacks(complete);
-        }
-        super.onDestroy();
-    }
-
     // ---- the cells and the keypad ----
 
     /**
-     * The four cells of kq-pin, left to right in every language. TalkBack reads them as one: the title, and
+     * The cells of kq-pin, 4 or 6, left to right in every language. TalkBack reads them as one: the title, and
      * how many digits are in.
      */
     private LinearLayout buildCells()
@@ -269,11 +478,13 @@ public class PinActivity extends AirScreenActivity
         final int dotSize = res.getDimensionPixelSize(R.dimen.kq_size_dot);
         // On the lock the cells are translucent white with white dots, as AirPinCell on iOS.
         final ColorStateList ink = ColorStateList.valueOf(
-                AirUi.color(this, unlockMode ? R.color.kq_fixed_white : R.color.kq_ink));
-        for (int i = 0; i < PIN_LENGTH; i++)
+                AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink));
+        cells = new View[length];
+        dots = new View[length];
+        for (int i = 0; i < length; i++)
         {
             final FrameLayout cell = new FrameLayout(this);
-            cell.setBackgroundResource(unlockMode ? R.drawable.air_bg_pin_cell_lock : R.drawable.air_bg_pin_cell);
+            cell.setBackgroundResource(unlockMode() ? R.drawable.air_bg_pin_cell_lock : R.drawable.air_bg_pin_cell);
             cell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             final View dot = new View(this);
             dot.setBackgroundResource(R.drawable.air_bg_dot);
@@ -330,8 +541,8 @@ public class PinActivity extends AirScreenActivity
     private TextView digitKey(final NumberFormat numerals, final int digit)
     {
         final TextView key = keyView(R.style.TextAppearance_KQ_Display,
-                                     unlockMode ? R.drawable.air_bg_pin_key_lock : R.drawable.air_bg_pin_key);
-        if (unlockMode)
+                                     unlockMode() ? R.drawable.air_bg_pin_key_lock : R.drawable.air_bg_pin_key);
+        if (unlockMode())
         {
             // White, and lock-top on the white circle while pressed, as AirPinKey on iOS.
             key.setTextColor(ContextCompat.getColorStateList(this, R.color.air_pin_key_lock_text));
@@ -347,8 +558,8 @@ public class PinActivity extends AirScreenActivity
     private TextView deleteKey()
     {
         final TextView key = keyView(R.style.TextAppearance_KQ_Label,
-                                     unlockMode ? R.drawable.air_bg_pin_delete_lock : R.drawable.air_bg_pin_delete);
-        if (unlockMode)
+                                     unlockMode() ? R.drawable.air_bg_pin_delete_lock : R.drawable.air_bg_pin_delete);
+        if (unlockMode())
         {
             key.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
         }
@@ -379,13 +590,83 @@ public class PinActivity extends AirScreenActivity
         return key;
     }
 
+    /**
+     * The password field (7.4): no suggestions and no learning, never kept in the page's saved state or offered to a
+     * password manager; Enter submits. On the lock it stands on the lock ground as the cells do.
+     */
+    private AirStepKit.LineField buildPasswordField()
+    {
+        final AirStepKit.LineField field = new AirStepKit.LineField(this, null, true);
+        final EditText edit = field.edit;
+        // As LineField: the input type sets the monospace face, and the dots keep the body face.
+        final Typeface face = edit.getTypeface();
+        edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
+                          | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        edit.setTypeface(face);
+        edit.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        edit.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        edit.setSaveEnabled(false);
+        edit.setOnEditorActionListener((v, actionId, event) -> {
+            if (AirStepKit.enterArming(actionId, event))
+            {
+                return true;
+            }
+            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_NULL)
+            {
+                onPasswordEntered();
+                return true;
+            }
+            return false;
+        });
+        edit.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence text, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence text, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable text)
+            {
+                if (refused && text.length() > 0 && waitEndsAt == 0L)
+                {
+                    // The next try begins: the words of the refusal give way.
+                    refused = false;
+                    restRefusal();
+                }
+            }
+        });
+        if (unlockMode())
+        {
+            final int white = AirUi.color(this, R.color.kq_fixed_white);
+            field.setBackgroundResource(R.drawable.air_bg_pin_cell_lock);
+            field.setActivated(true);
+            edit.setTextColor(white);
+            edit.setHintTextColor(white);
+            for (int i = 0; i < field.getChildCount(); i++)
+            {
+                if (field.getChildAt(i) instanceof ImageView)
+                {
+                    ((ImageView) field.getChildAt(i)).setImageTintList(ColorStateList.valueOf(white));
+                }
+            }
+        }
+        return field;
+    }
+
     // ---- typing ----
 
     /** A hardware keyboard types the PIN too: its digits, the number pad and Delete. */
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event)
     {
-        if (event.getRepeatCount() == 0)
+        if (length > 0 && event.getRepeatCount() == 0)
         {
             if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9)
             {
@@ -406,9 +687,14 @@ public class PinActivity extends AirScreenActivity
         return super.onKeyDown(keyCode, event);
     }
 
+    private boolean inputOpen()
+    {
+        return !busy && waitEndsAt == 0L && !isFinishing();
+    }
+
     private void onDigit(final char digit)
     {
-        if (entered.length() >= PIN_LENGTH)
+        if (!inputOpen() || entered.length() >= length)
         {
             return;
         }
@@ -416,86 +702,306 @@ public class PinActivity extends AirScreenActivity
         {
             // The next try begins: the words of the refusal give way.
             refused = false;
-            AirStepKit.showHint(refusal, null);
+            restRefusal();
         }
         entered.append(digit);
         updateCells();
-        if (entered.length() == PIN_LENGTH)
+        if (entered.length() == length && cellsRow != null)
         {
             // let the last cell render before acting
-            cells[PIN_LENGTH - 1].post(complete);
+            cellsRow.post(complete);
         }
     }
 
     private void onDelete()
     {
-        if (entered.length() > 0)
+        if (inputOpen() && entered.length() > 0)
         {
             entered.deleteCharAt(entered.length() - 1);
             updateCells();
         }
     }
 
+    /** The keypad submits by itself at the last digit (7.2). */
     private void onComplete()
     {
-        if (entered.length() < PIN_LENGTH || isFinishing())
+        if (entered.length() < length || !inputOpen())
         {
             return;
         }
-        final String pin = entered.toString();
-        if (unlockMode)
+        submit(entered.toString());
+    }
+
+    /** A password submits with Enter (7.2); an empty field submits nothing. */
+    private void onPasswordEntered()
+    {
+        if (passwordField == null || !inputOpen())
         {
-            if (AppLockHelper.verifyPin(this, pin))
+            return;
+        }
+        final String typed = passwordField.text();
+        if (typed.isEmpty())
+        {
+            return;
+        }
+        submit(typed);
+    }
+
+    private void submit(final String typed)
+    {
+        switch (step)
+        {
+            case CURRENT:
+                attempt(typed);
+                break;
+            case NEW:
+                chooseNew(typed);
+                break;
+            default:
+                confirmNew(typed);
+                break;
+        }
+    }
+
+    // ---- the lock's answers ----
+
+    /** One try at the lock, off the main thread; its answer not before 600 ms after the last key (7.3). */
+    private void attempt(final String typed)
+    {
+        setBusy(true);
+        final long lastKey = SystemClock.uptimeMillis();
+        final LockSession lock = session;
+        WORK.execute(() -> {
+            final LockSession.Result result = lock.attempt(typed);
+            final long early = lastKey + ANSWER_FLOOR_MS - SystemClock.uptimeMillis();
+            main.postDelayed(() -> answered(result), Math.max(0L, early));
+        });
+    }
+
+    private void answered(final LockSession.Result result)
+    {
+        if (isDestroyed() || isFinishing())
+        {
+            if (result.opened != null)
             {
+                result.opened.wipe();
+            }
+            return;
+        }
+        setBusy(false);
+        if (result.right)
+        {
+            if (unlockMode())
+            {
+                if (result.opened != null)
+                {
+                    result.opened.wipe();
+                }
                 // KHANDAQ (audit #8): this process is now unlocked. Must happen BEFORE finish(): the screen
                 // underneath gets onStart() again and would otherwise re-raise the gate.
                 AppLockHelper.markProcessUnlocked();
                 finish();
+                return;
             }
-            else
+            if (result.opened == null)
             {
-                refuse(R.string.air_pin_wrong);
+                // The PIN of the builds before was right, and its vault could not be made now: nothing to change.
+                refuse(R.string.air_lock_not_written);
+                return;
             }
+            openedMain = result.opened;
+            moveTo(Step.NEW);
             return;
         }
-
-        // ---- set mode ----
-        if (firstEntry == null)
+        if (result.noAnswer)
         {
-            firstEntry = pin;
-            entered.setLength(0);
-            showTitle(R.string.air_pin_repeat_title);
-            titleView.announceForAccessibility(titleView.getText());
-            updateCells();
+            Log.i(TAG, "attempt: the key store gave no answer; nothing was counted");
+            refuse(R.string.air_lock_no_answer);
             return;
         }
-
-        if (firstEntry.equals(pin))
+        if (result.refusedByWait)
         {
-            AppLockHelper.savePin(this, pin);
-            setResult(RESULT_OK);
-            finish();
+            clearInput();
+            startWait(result.wait);
+            return;
         }
-        else
+        refuse(length == 0 ? R.string.air_lock_wrong_password : R.string.air_pin_wrong);
+        if (result.wait > 0)
         {
-            // mismatch: the whole set flow starts again from the first pass, and the refusal stands under
-            // the cells (KHANDAQ redesign E21: a refusal stands at its place, never in a toast)
-            firstEntry = null;
-            showTitle(R.string.pin_set_title);
-            refuse(R.string.air_pin_mismatch);
+            startWait(result.wait);
         }
     }
 
-    /** Shakes the cells once (not with reduced motion), says why under them, then empties them. */
+    /**
+     * A new PIN: one of the weak list, a password the rule refuses or (in a change) one that opens the other slot is
+     * refused with the same words (7.2); else it waits for its repetition.
+     */
+    private void chooseNew(final String typed)
+    {
+        if (MODE_SET.equals(mode))
+        {
+            // The weak PINs are refused with the vault; the PIN record takes any, as before it.
+            chosen(typed, vault && weakNew(typed));
+            return;
+        }
+        setBusy(true);
+        final LockSession lock = session;
+        WORK.execute(() -> {
+            final boolean refusedNew = lock.changeRefusal(typed) != null;
+            main.post(() -> {
+                if (!isDestroyed())
+                {
+                    setBusy(false);
+                    chosen(typed, refusedNew);
+                }
+            });
+        });
+    }
+
+    private boolean weakNew(final String typed)
+    {
+        if (length == 0)
+        {
+            return LockVault.passwordProblem(typed) != null;
+        }
+        final String pin = LockVault.normalizePin(typed, length);
+        return pin == null || LockVault.weakReason(pin) != null;
+    }
+
+    private void chosen(final String typed, final boolean refusedNew)
+    {
+        if (refusedNew)
+        {
+            refuse(length == 0 ? R.string.air_lock_cannot_use_password : R.string.air_lock_cannot_use_pin);
+            return;
+        }
+        firstEntry = typed;
+        moveTo(Step.REPEAT);
+        titleView.announceForAccessibility(titleView.getText());
+    }
+
+    /** The repetition: the lock made (set) or its PIN changed (change), off the main thread. */
+    private void confirmNew(final String typed)
+    {
+        final String first = firstEntry;
+        if (first == null || !Arrays.equals(LockVault.normalizeInput(first, format),
+                                            LockVault.normalizeInput(typed, format)))
+        {
+            // mismatch: the new PIN is chosen again, and the refusal stands under the input
+            // (KHANDAQ redesign E21: a refusal stands at its place, never in a toast)
+            firstEntry = null;
+            moveTo(Step.NEW);
+            refuse(length == 0 ? R.string.air_lock_password_mismatch : R.string.air_pin_mismatch);
+            return;
+        }
+        if (!vault)
+        {
+            // The PIN record, as before the vault.
+            AppLockHelper.savePin(this, first);
+            firstEntry = null;
+            setResult(RESULT_OK);
+            finish();
+            return;
+        }
+        setBusy(true);
+        final LockSession lock = session;
+        final LockVault.Slot opened = openedMain;
+        final boolean change = MODE_CHANGE.equals(mode);
+        WORK.execute(() -> {
+            boolean written;
+            if (change)
+            {
+                written = opened != null && lock.changePin(opened, first);
+            }
+            else
+            {
+                final LockVault.Slot made = lock.make(first, format);
+                written = made != null;
+                if (made != null)
+                {
+                    made.wipe();
+                }
+            }
+            final boolean done = written;
+            main.post(() -> written(done));
+        });
+    }
+
+    private void written(final boolean done)
+    {
+        if (isDestroyed())
+        {
+            return;
+        }
+        setBusy(false);
+        firstEntry = null;
+        if (done)
+        {
+            setResult(RESULT_OK);
+            finish();
+            return;
+        }
+        Log.i(TAG, "the lock was not written");
+        moveTo(Step.NEW);
+        refuse(R.string.air_lock_not_written);
+    }
+
+    private void moveTo(final Step next)
+    {
+        step = next;
+        clearInput();
+        showTitle(titleFor(next));
+        restRefusal();
+        if (passwordField != null)
+        {
+            AirStepKit.showKeyboard(passwordField.edit);
+        }
+    }
+
+    // ---- refusals and waits ----
+
+    /**
+     * The same reaction for every refusal (7.3): the input shakes once (not with reduced motion), the haptic of a
+     * rejection, the words under it; then it empties.
+     */
     private void refuse(@StringRes final int words)
     {
-        entered.setLength(0);
         refused = true;
-        AirStepKit.shakeOnce(cellsRow);
-        cellsRow.removeCallbacks(emptyCells);
-        cellsRow.postDelayed(emptyCells, CLEAR_DELAY_MS);
-        AirUi.sayOnLine(refusal, getString(words), true);
-        if (unlockMode)
+        final View shaken = cellsRow != null ? cellsRow : passwordField;
+        if (shaken != null)
+        {
+            AirStepKit.shakeOnce(shaken);
+            rejectHaptic(shaken);
+        }
+        if (cellsRow != null)
+        {
+            entered.setLength(0);
+            cellsRow.removeCallbacks(emptyCells);
+            cellsRow.postDelayed(emptyCells, CLEAR_DELAY_MS);
+        }
+        else if (passwordField != null)
+        {
+            passwordField.clear();
+        }
+        sayRefusal(getString(words));
+    }
+
+    /** Android 11 and later: REJECT; before: two keyboard taps. Both follow the system's touch feedback setting. */
+    private static void rejectHaptic(final View view)
+    {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+        {
+            view.performHapticFeedback(HapticFeedbackConstants.REJECT);
+            return;
+        }
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        view.postDelayed(() -> view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP), SECOND_TAP_MS);
+    }
+
+    private void sayRefusal(final CharSequence words)
+    {
+        AirUi.sayOnLine(refusal, words, true);
+        if (unlockMode())
         {
             // White on the dark lock ground, where the danger colour of the light theme does not read; iOS
             // says it on the lock in white too.
@@ -503,24 +1009,182 @@ public class PinActivity extends AirScreenActivity
         }
     }
 
+    /** The line under the input at rest: the rule of a new password, else empty. */
+    private void restRefusal()
+    {
+        AirStepKit.showHint(refusal, length == 0 && step == Step.NEW ? getString(R.string.air_first_password_rule)
+                                                                       : null);
+        if (unlockMode())
+        {
+            refusal.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
+        }
+    }
+
+    /** The lock asked what is left of a wait, which also writes its running clock (section 6). */
+    private void checkWait()
+    {
+        final LockSession lock = session;
+        WORK.execute(() -> {
+            final long left = lock.waitLeft();
+            main.post(() -> {
+                if (isDestroyed() || !locking())
+                {
+                    return;
+                }
+                if (left > 0)
+                {
+                    if (waitEndsAt == 0L)
+                    {
+                        startWait(left);
+                    }
+                    else
+                    {
+                        waitEndsAt = SystemClock.elapsedRealtime() + left * 1000L;
+                    }
+                }
+                else if (waitEndsAt != 0L)
+                {
+                    endWait();
+                }
+            });
+        });
+    }
+
+    /** A wait: said once, then counted down under the input with the keys off until it ends. */
+    private void startWait(final long seconds)
+    {
+        waitEndsAt = SystemClock.elapsedRealtime() + seconds * 1000L;
+        setInputEnabled(false);
+        sayRefusal(waitWords(seconds));
+        // The count is not read out every second; the words were said once.
+        ViewCompat.setAccessibilityLiveRegion(refusal, ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE);
+        main.removeCallbacks(waitTick);
+        main.postDelayed(waitTick, 1000L);
+    }
+
+    private void onWaitTick()
+    {
+        if (waitEndsAt == 0L)
+        {
+            return;
+        }
+        final long left = (waitEndsAt - SystemClock.elapsedRealtime() + 999L) / 1000L;
+        if (left > 0)
+        {
+            refusal.setText(waitWords(left));
+            main.postDelayed(waitTick, 1000L);
+            return;
+        }
+        // The lock has the last word on whether the wait is over.
+        checkWait();
+    }
+
+    private void endWait()
+    {
+        waitEndsAt = 0L;
+        main.removeCallbacks(waitTick);
+        ViewCompat.setAccessibilityLiveRegion(refusal, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        refused = false;
+        restRefusal();
+        setInputEnabled(!busy);
+        if (passwordField != null)
+        {
+            AirStepKit.showKeyboard(passwordField.edit);
+        }
+    }
+
+    /** "Too many tries. Try again in 4:59." in the app's numerals. */
+    private String waitWords(final long seconds)
+    {
+        final NumberFormat numerals = NumberFormat.getIntegerInstance(AirUi.locale(this));
+        numerals.setGroupingUsed(false);
+        final NumberFormat twoDigits = NumberFormat.getIntegerInstance(AirUi.locale(this));
+        twoDigits.setMinimumIntegerDigits(2);
+        final String time = numerals.format(seconds / 60) + ":" + twoDigits.format(seconds % 60);
+        return getString(R.string.air_lock_wait, time);
+    }
+
+    private void writeClock()
+    {
+        if (!locking() || isFinishing())
+        {
+            return;
+        }
+        final LockSession lock = session;
+        WORK.execute(lock::waitLeft);
+        main.postDelayed(clockWrite, CLOCK_WRITE_MS);
+    }
+
+    private void setBusy(final boolean now)
+    {
+        busy = now;
+        setInputEnabled(!now && waitEndsAt == 0L);
+    }
+
+    /** The keys (or the field) on or off: dimmed while a wait or a try holds them. */
+    private void setInputEnabled(final boolean enabled)
+    {
+        if (keypad != null)
+        {
+            keypad.setAlpha(enabled ? 1f : 0.4f);
+            for (int r = 0; r < keypad.getChildCount(); r++)
+            {
+                final ViewGroup row = (ViewGroup) keypad.getChildAt(r);
+                for (int k = 0; k < row.getChildCount(); k++)
+                {
+                    row.getChildAt(k).setEnabled(enabled);
+                }
+            }
+        }
+        if (passwordField != null)
+        {
+            passwordField.edit.setEnabled(enabled);
+        }
+    }
+
+    private void clearInput()
+    {
+        entered.setLength(0);
+        if (cellsRow != null)
+        {
+            cellsRow.removeCallbacks(emptyCells);
+        }
+        if (passwordField != null)
+        {
+            passwordField.clear();
+        }
+        updateCells();
+    }
+
     private void showTitle(@StringRes final int title)
     {
         titleView.setText(title);
         setTitle(getString(title));
-        cellsRow.setContentDescription(titleView.getText());
+        if (cellsRow != null)
+        {
+            cellsRow.setContentDescription(titleView.getText());
+        }
+        if (passwordField != null)
+        {
+            passwordField.edit.setContentDescription(titleView.getText());
+        }
     }
 
     /** One dot per digit typed; the cell the next digit goes into has the ink frame. */
     private void updateCells()
     {
+        if (cellsRow == null)
+        {
+            return;
+        }
         final int count = entered.length();
-        for (int i = 0; i < PIN_LENGTH; i++)
+        for (int i = 0; i < length; i++)
         {
             dots[i].setVisibility(i < count ? View.VISIBLE : View.INVISIBLE);
             cells[i].setActivated(i == count);
         }
         cellsRow.setContentDescription(titleView.getText());
-        ViewCompat.setStateDescription(cellsRow, getString(R.string.air_pin_entered_format, count, PIN_LENGTH));
+        ViewCompat.setStateDescription(cellsRow, getString(R.string.air_pin_entered_format, count, length));
     }
 
     // ---- layout ----

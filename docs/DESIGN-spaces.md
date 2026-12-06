@@ -165,7 +165,7 @@ space online beside an open second space would be option B's cost again.
 |---|---|---|
 | PIN or password | Typed; held in a `char[]`/byte buffer while the attempt runs, then overwritten. | Stored, logged, put in a `String` that outlives the attempt, sent anywhere. |
 | `X` = Argon2id(PIN), `Y` = binding(`X`), slot keys | Memory during the attempt, then overwritten. | Stored. |
-| Binding key (5.3) | Android: AndroidKeyStore HMAC-SHA256 key `khandaq_lock_bind_v1`, StrongBox when the device has it, `setUnlockedDeviceRequired(true)` (API 28+) when the phone has a screen lock (`KeyguardManager.isDeviceSecure()`): without one there is no locked state, and the key store refused the flag on an emulator without one (A2). A screen lock set later leaves the key without the flag. The next PIN change while the vault holds only the main slot makes the key again with the flag, and seals that slot under the new Y; the app keeps, as a plain preference, whether the key has the flag. With a second space both PINs would be needed, so the key waits until the lock is made again. Until then the key still binds every guess to this phone, which is what the binding is for (5.3); the flag adds only that a locked phone refuses the key. Apple: a Secure Enclave P-256 key-agreement key (iOS: Keychain, `ThisDeviceOnly`; macOS: only once the app is Developer ID signed). Windows: 32 random bytes protected by DPAPI (`CryptProtectData`, user scope) in `lock.pepper`. Linux: none. | Exported. |
+| Binding key (5.3) | Android: AndroidKeyStore HMAC-SHA256 key `khandaq_lock_bind_v1`, StrongBox when the device has it, `setUnlockedDeviceRequired(true)` (API 28+) when the phone has a screen lock (`KeyguardManager.isDeviceSecure()`): without one there is no locked state, and the key store refused the flag on an emulator without one (A2). A screen lock set later leaves the key without the flag. The next PIN change while the vault holds only the main slot makes the key again with the flag, and seals that slot under the new Y; the app keeps, as a plain preference, whether the key has the flag. The new key is made under a second alias, `khandaq_lock_bind_v1_b`, beside the one in use; the vault is written under it, and only then does it take over and the old key go (A3). The two aliases take turns, a plain preference names the one in use, and an attempt also tries a second key when one is there, keeping the one that opens: a change cut short by the process ending still leaves a key that opens the vault. With a second space both PINs would be needed, so the key waits until the lock is made again. Until then the key still binds every guess to this phone, which is what the binding is for (5.3); the flag adds only that a locked phone refuses the key. Apple: a Secure Enclave P-256 key-agreement key (iOS: Keychain, `ThisDeviceOnly`; macOS: only once the app is Developer ID signed). Windows: 32 random bytes protected by DPAPI (`CryptProtectData`, user scope) in `lock.pepper`. Linux: none. | Exported. |
 | `SK` of a space | Inside its unlock slot and its recovery slot; in memory while the space is open. | Anywhere else. |
 | Profile secret | Main at level 1: where it is today. Main at level 2, and the second space: only in `<space>/key.bin`, XChaCha20-Poly1305 under `SK`. | In a device-bound copy at level 2: every copy a client keeps so that it can start without the PIN is removed and never written again. |
 | Biometric copy of the target space's `SK` (9.1) | Android: AndroidKeyStore AES-GCM key that needs strong biometric authentication for every use (API 30+: `setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)`; API 28 and 29: `setUserAuthenticationRequired(true)` with no validity period, which only a biometric `CryptoObject` meets), `setInvalidatedByBiometricEnrollment(true)`, wrapping `lock/bio.bin`. iOS: Keychain item with `SecAccessControl` `.biometryCurrentSet`, `ThisDeviceOnly`. Windows: a Windows Hello key, if the build can reach it (9.1). macOS: Keychain with biometry, once signed. The copy holds the slot index and `SK` in a record of one size, so the file says nothing about which space it opens. | In two places: one target at a time. As a boolean or a flag the app checks. |
@@ -277,6 +277,9 @@ and without binding: it has 128 bits of its own, and it must still work after th
 The work is the same for a wrong PIN, the main PIN and the second PIN up to the moment the result shows. What happens
 after a right PIN (the space opening) takes the time the space takes; that is not a secret, the space is on screen.
 
+When the binding gives no answer (the key store refuses, or its key is gone), nothing was checked: the try is not
+counted, and the lock says that the phone's key store did not answer, not that the PIN was wrong (Android, A3).
+
 ### 5.6 Levels of the main space
 
 | | Level 1 (default) | Level 2 |
@@ -364,7 +367,9 @@ first frame faster is not allowed.
 
 This holds for everything the lock shows on every client: the keypad, the password field, "Forgot PIN?", the waits and
 the biometric prompt (the system draws that one). On iOS the PIN screen moves from the open profile's theme to the
-system's mode and the default palette in I3; task 16 leaves it to this task.
+system's mode and the default palette in I3; task 16 leaves it to this task. On Android the PIN screens (the lock, and
+setting and changing it) take the system's mode, the default palette and the system's text size since A3
+(`KqActivity.profileLook`), so the open profile's theme, colours and interface size do not reach them.
 
 ### 7.2 Input
 
@@ -717,6 +722,14 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
 - Android with a PIN: at the first right PIN after the update the vault is made (format 4, level 1, the Keystore
   binding, the current interval mapped down to the nearest new one), and the old PIN record is removed. A lock by the
   profile password alone stays as it is until the person sets a PIN.
+- **Not before the way back.** Until a client has the recovery key and Forgot PIN (11), a binding key the key store
+  loses would leave the person nothing but erasing the app's data: some phones invalidate Keystore keys when the screen
+  lock is removed or changed, and restores and bugs of the phone lose them too. So the vault, the move above, new
+  vaults and Change the PIN are behind a switch of the build, off by default, as the sending of large group files is
+  (`LargeFileRules.GROUP_V2_SEND`): Android `AppLockHelper.LOCK_VAULT` since A3. With it off, the old PIN works as
+  before. A11 turns it on together with the recovery path, and I11 does the same on iOS; the device tests run with it
+  on. The waits of section 6 apply before the vault: the old PIN waits too, since lock/state can cost a wait at most,
+  never the lock, and a 4-digit PIN without waits is tried through in an afternoon.
 - iOS with a PIN: the same at the first right PIN; the old PIN record is removed; the old attempt counters are
   carried into `lock/state`; intervals 30 s and 2 min map to immediately and 1 min; Face ID asks
   once to be bound.
@@ -856,7 +869,8 @@ clean.
 | | A11 Recovery keys and Erase everything | I11 Recovery keys and Erase everything | D10 Recovery keys and Erase everything |
 
 Order on each client: the S0 fixes first; then S1 in its order; R1 before any client's S2 step that registers push;
-S2 in its order. iOS S1 starts only after the owner's yes on libsodium; X2 does not wait for it.
+S2 in its order. On the phones the vault of A3 and I3 is behind a switch of the build until A11 and I11 bring the
+recovery key and Forgot PIN, which turn it on (14). iOS S1 starts only after the owner's yes on libsodium; X2 does not wait for it.
 
 ## 18. PARITY rows
 

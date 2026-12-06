@@ -21,6 +21,9 @@ import java.util.Arrays;
  * <p>
  * KHANDAQ (task 16, stage 2b, part 3, "Your colours"): it holds the person's colours of its side while they are the
  * theme (KqPalette.Holder), taken with the overlay, and is made again when they changed under it.
+ * <p>
+ * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 7.1): an activity that shows nothing of the open profile ({@link
+ * #profileLook} false: the PIN screens) is made at the system's text size in the default palette instead.
  */
 public class KqActivity extends AppCompatActivity implements KqPalette.Holder
 {
@@ -33,14 +36,36 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     @Override
     protected void attachBaseContext(final Context newBase)
     {
+        if (!profileLook())
+        {
+            super.attachBaseContext(newBase);
+            return;
+        }
         super.attachBaseContext(KqInterfaceSize.attach(newBase));
+    }
+
+    /**
+     * Whether this activity is drawn in the look of the open profile: its palette, its colours and its interface size.
+     * Asked before the activity has its intent, so the answer may not depend on it.
+     */
+    protected boolean profileLook()
+    {
+        return true;
     }
 
     @Override
     protected void onCreate(final Bundle savedInstanceState)
     {
-        overlay = KqPalette.apply(this);
-        custom = ProfileAppearance.customInForce(KqPalette.isNight(getResources().getConfiguration()));
+        if (profileLook())
+        {
+            overlay = KqPalette.apply(this);
+            custom = ProfileAppearance.customInForce(KqPalette.isNight(getResources().getConfiguration()));
+        }
+        else
+        {
+            overlay = KqPalette.applyDefault(this);
+            custom = null;
+        }
         super.onCreate(savedInstanceState);
     }
 
@@ -56,6 +81,14 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     {
         super.onStart();
         final boolean night = KqPalette.isNight(getResources().getConfiguration());
+        if (!profileLook())
+        {
+            if (overlay != KqPalette.overlayDefault(night))
+            {
+                recreate();
+            }
+            return;
+        }
         if (overlay != KqPalette.overlayInForce(night)
             || !Arrays.equals(custom, ProfileAppearance.customInForce(night)))
         {

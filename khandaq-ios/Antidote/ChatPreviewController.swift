@@ -458,8 +458,11 @@ private final class BubbleCell: UITableViewCell {
         else {
             isPlace = false
         }
+        // KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
         let forwarded = MessageReplyHelper.forwardedParts(entry.text)
-        let emoji = entry.media == nil && entry.reply == nil && !entry.isPrivate && !isNotice ? AirLargeEmoji.emoji(of: entry.text) : nil
+        let shownBody = EmojiShown.line(forwarded.body)
+        let emoji = entry.media == nil && entry.reply == nil && !entry.isPrivate && !isNotice
+            ? AirLargeEmoji.emoji(of: EmojiShown.drawn(entry.text)) : nil
         isLargeEmoji = emoji != nil
         fillView.isHidden = isLargeEmoji
         forwardedLabel.text = forwarded.line
@@ -467,9 +470,10 @@ private final class BubbleCell: UITableViewCell {
         forwardedLabel.isHidden = isNotice || forwarded.line == nil
         label.isHidden = isNotice || entry.text.isEmpty
         let font = isLargeEmoji ? BubbleView.emojiFont() : isPlace ? KQFont.tabular(KQFont.font(.caption)) : KQFont.font(.body)
-        label.attributedText = BubbleView.aligned(emoji ?? forwarded.body,
+        let note = emoji == nil && EmojiShown.showsHiddenNote(forwarded.body)
+        label.attributedText = BubbleView.aligned(emoji ?? shownBody,
                                                   font: font,
-                                                  color: isPlace ? entry.fill.meta : entry.fill.ink,
+                                                  color: isPlace || note ? entry.fill.meta : entry.fill.ink,
                                                   rightToLeftInterface: airRunsRightToLeft)
         authorLabel.text = entry.author
         authorLabel.textColor = entry.authorColor

@@ -256,7 +256,9 @@ class BubbleView: UIView {
 
     /// Shows `text` in the bubble's ink, with the members it names bolder (a tap on one runs onMentionTap) and what a
     /// search found lit; a large emoji in its own size.
-    func showText(_ text: String, mentions: [(range: NSRange, key: String)] = [], searched: String? = nil, largeEmoji: Bool = false) {
+    /// KHANDAQ (task 27): `hiddenNote`, the line "Emoji hidden" of a text with nothing visible left, in the meta ink.
+    func showText(_ text: String, mentions: [(range: NSRange, key: String)] = [], searched: String? = nil, largeEmoji: Bool = false,
+                  hiddenNote: Bool = false) {
         locationCoordinates = nil
         let shown: NSMutableAttributedString
         if let query = searched, !query.isEmpty {
@@ -268,7 +270,7 @@ class BubbleView: UIView {
         // KHANDAQ (task 16, stage 4): message text at the person's size, weight and line spacing (KQTypeScale).
         let settings = drawsAtDefaultText ? AppearanceText() : ThemeAppearance.text
         let textTraits = drawsAtDefaultText ? UITraitCollection(preferredContentSizeCategory: .large) : traitCollection
-        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: fill.ink]
+        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: hiddenNote ? fill.meta : fill.ink]
         if largeEmoji {
             attributes[.font] = BubbleView.emojiFont()
         } else {
@@ -1064,18 +1066,16 @@ extension BubbleView: UITextViewDelegate {
 /// a trailing "expand" button for arbitrary emoji. Replaces the old vertical action-sheet picker.
 /// Uses only pre-iOS-13 UIKit (target-action, solid background) for deployment-target compatibility.
 final class ChatReactionBar: UIView {
-    static let allQuickReactions = ["❤️", "👍", "👎", "😂", "😮", "😢", "🔥"]
-    /// KHANDAQ (task 19C, SET-03): the faces among them, which Hide emoji of living beings takes away, as on Android
-    /// and the desktop; the heart, the hands and the fire stay (the lead, 04.12.2026).
-    static let livingQuickReactions: Set<String> = ["😂", "😮", "😢"]
-
+    /// KHANDAQ (task 19C, SET-03; task 27): ❤️ 👍 👎 😂 😮 😢 🔥, the faces taken away by Hide emoji of living beings, as
+    /// on Android and the desktop; the heart, the hands and the fire stay (the lead, 04.12.2026). The rules decide
+    /// (EmojiRules.quickReactions, tools/emoji).
     static func quickReactions(hidingLivingBeings: Bool) -> [String] {
-        return hidingLivingBeings ? allQuickReactions.filter { !livingQuickReactions.contains($0) } : allQuickReactions
+        return EmojiRules.quickReactions(hidingLivingBeings: hidingLivingBeings)
     }
 
     /// The quick reactions of this device: Settings > Chats > Hide emoji of living beings decides.
     static var quickReactions: [String] {
-        return quickReactions(hidingLivingBeings: UserDefaultsManager().hideLivingEmoji)
+        return quickReactions(hidingLivingBeings: EmojiShown.hidesLivingBeings)
     }
 
     var onPick: ((String) -> Void)?
@@ -1776,10 +1776,16 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
 
     private func showEmojiKeyboard() {
         guard let backdrop = backdrop else { return }
-        // a visually-hidden but on-screen field so the keyboard reliably comes up; the emoji
-        // keyboard is requested explicitly via a custom EmojiTextField (keyboard type Default,
-        // but we prime it) — the user taps any emoji and it's applied.
+        // a visually-hidden but on-screen field so the keyboard reliably comes up.
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the keyboard is our emoji panel, which offers only what the rules
+        // offer with this device's setting: the system's emoji keyboard cannot be filtered by an app.
         let field = EmojiOnlyTextField(frame: CGRect(x: 20, y: backdrop.bounds.midY, width: 2, height: 20))
+        let panel = EmojiKeyboardView(theme: ThemeAppearance.resolvedTheme(), forReaction: true)
+        panel.onPick = { [weak self, weak field] emoji in
+            field?.resignFirstResponder()
+            self?.finish(with: emoji)
+        }
+        field.inputView = panel
         field.delegate = self
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
@@ -1793,11 +1799,11 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         }
     }
 
-    // capture the first emoji the user types, apply it
+    // capture the first emoji typed (a hardware keyboard, the system's emoji picker), apply it when the rules offer it
     func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange,
                    replacementString string: String) -> Bool {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let emoji = trimmed.first.map(String.init), !emoji.isEmpty {
+        if let emoji = trimmed.first.map(String.init), !emoji.isEmpty, EmojiShown.offered(emoji) {
             textField.resignFirstResponder()
             finish(with: emoji)
         }

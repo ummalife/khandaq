@@ -231,16 +231,20 @@ enum ChatMessageCopy: Equatable {
 
     /// `caption` is the caption row of the file `message` shows (captionMessage(forFileAtStorageIndex:)), `fileUTI` its
     /// type as the log infers it.
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): the words without the removed emoji (EmojiRules.typed): Khandaq never
+    /// hands one on.
     static func of(_ message: OCTMessageAbstract, caption: OCTMessageAbstract?, fileUTI: String?) -> ChatMessageCopy {
         if message.messageText != nil {
-            let words = (MessageReplyHelper.plainBody(for: message) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let words = EmojiRules.typed(MessageReplyHelper.plainBody(for: message) ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             return words.isEmpty ? .nothing : .text(words)
         }
         guard let file = message.messageFile else {
             return .nothing
         }
         if let caption = caption, caption.messageText != nil,
-           let words = MessageReplyHelper.plainBody(for: caption)?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty {
+           let words = MessageReplyHelper.plainBody(for: caption).map(EmojiRules.typed)?
+               .trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty {
             return .text(words)
         }
         if let fileUTI = fileUTI, UTTypeConformsTo(fileUTI as CFString, kUTTypeImage),

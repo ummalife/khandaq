@@ -446,6 +446,17 @@ extension PushPreviewStore {
         return read("busy") == Data([1])
     }
 
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): `living`: one byte, 1 while Settings > Chats > Hide emoji of living
+    /// beings is on; a preview then draws its words without them, as the app does. Missing means off.
+    static func hidesLivingBeings() -> Bool {
+        return read("living") == Data([1])
+    }
+
+    /// Called by the app whenever the switch changes and at each start. An unchanged value is not written again.
+    static func mirror(hidesLivingBeings: Bool) {
+        write("living", Data([hidesLivingBeings ? 1 : 0]))
+    }
+
     /// Called by the app whenever the status or the switch changes. An unchanged value is not written again.
     static func mirror(busyQuiet: Bool) {
         write("busy", Data([busyQuiet ? 1 : 0]))
@@ -610,6 +621,8 @@ enum PushPreviewText {
         /// KHANDAQ (owner, 28.11): a place sent as a message, and a reaction to one.
         let location: String
         let reactedLocation: String
+        /// KHANDAQ (task 27): a text with nothing visible left once its hidden emoji are left out.
+        let emojiHidden: String
     }
 
     static func strings(_ language: String) -> Strings {
@@ -629,7 +642,8 @@ enum PushPreviewText {
                                reactedFile: "Реакция {e} на ваш файл",
                                reactedMessage: "Реакция {e} на ваше сообщение",
                                location: "📍 Геопозиция",
-                               reactedLocation: "Реакция {e} на вашу геопозицию")
+                               reactedLocation: "Реакция {e} на вашу геопозицию",
+                               emojiHidden: "Эмодзи скрыто")
             case "ar":
                 return Strings(newMessage: "رسالة جديدة",
                                newReaction: "تفاعل جديد",
@@ -645,7 +659,8 @@ enum PushPreviewText {
                                reactedFile: "تفاعل {e} مع ملفك",
                                reactedMessage: "تفاعل {e} مع رسالتك",
                                location: "📍 الموقع",
-                               reactedLocation: "تفاعل {e} مع موقعك")
+                               reactedLocation: "تفاعل {e} مع موقعك",
+                               emojiHidden: "رمز تعبيري مخفي")
             case "zh":
                 return Strings(newMessage: "新消息",
                                newReaction: "新的表情回应",
@@ -661,7 +676,8 @@ enum PushPreviewText {
                                reactedFile: "对你的文件回应了 {e}",
                                reactedMessage: "对你的消息回应了 {e}",
                                location: "📍 位置",
-                               reactedLocation: "对你的位置回应了 {e}")
+                               reactedLocation: "对你的位置回应了 {e}",
+                               emojiHidden: "表情已隐藏")
             default:
                 return Strings(newMessage: "New message",
                                newReaction: "New reaction",
@@ -677,7 +693,8 @@ enum PushPreviewText {
                                reactedFile: "Reacted {e} to your file",
                                reactedMessage: "Reacted {e} to your message",
                                location: "📍 Location",
-                               reactedLocation: "Reacted {e} to your location")
+                               reactedLocation: "Reacted {e} to your location",
+                               emojiHidden: "Emoji hidden")
         }
     }
 
@@ -815,8 +832,11 @@ enum PushPreviewText {
     /// Title and body the extension shows for a preview that opened. KHANDAQ (names, docs/NAMES.md §9): a contact and a
     /// group by the names this device gives them (`names`, by the key of `senderKey` and the group's id), the names in
     /// the preview only for ones it does not know; the sender in a group's body isolated (§6.2).
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): the words drawn without the emoji the rules hide (`hidesLivingBeings`,
+    /// the app's setting); a reaction with a hidden emoji says only that there is a new one.
     static func content(for preview: PushPreview, showsContent: Bool, language: String,
-                        names: PushNamesRecord? = nil, senderKey: String? = nil) -> (title: String, body: String) {
+                        names: PushNamesRecord? = nil, senderKey: String? = nil,
+                        hidesLivingBeings: Bool = false) -> (title: String, body: String) {
         let s = strings(language)
         let isGroup = preview.groupId != nil
         let senderName = names?.contactName(senderKey) ?? preview.senderName
@@ -827,10 +847,12 @@ enum PushPreviewText {
             return (title, preview.kind == .reaction ? s.newReaction : s.newMessage)
         }
 
+        let drawn = { (text: String) -> String in EmojiRules.drawn(text, hidingLivingBeings: hidesLivingBeings) }
+        let words = preview.body.map(drawn).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
         var body: String
         if preview.kind == .reaction {
-            if let emoji = preview.emoji {
-                body = reactionBody(emoji: emoji, reactedKind: preview.reactedKind, text: preview.body, language: language)
+            if let emoji = preview.emoji, EmojiRules.offered(emoji, hidingLivingBeings: hidesLivingBeings) {
+                body = reactionBody(emoji: emoji, reactedKind: preview.reactedKind, text: words, language: language)
             }
             else {
                 body = s.newReaction
@@ -839,12 +861,16 @@ enum PushPreviewText {
         else if let album = preview.album {
             // KHANDAQ (media albums): what the album holds, and its caption on the next line.
             body = albumBody(count: album.count, videos: album.videos, language: language)
-            if let caption = album.caption {
+            if let caption = album.caption.map(drawn), !EmojiRules.isBlank(caption) {
                 body += "\n" + caption
             }
         }
+        else if preview.kind == .text, let text = preview.body,
+                EmojiRules.hiddenNote(text, hidingLivingBeings: hidesLivingBeings) {
+            body = s.emojiHidden
+        }
         else {
-            body = messageBody(kind: preview.kind, text: preview.body, language: language)
+            body = messageBody(kind: preview.kind, text: preview.kind == .text ? words : preview.body, language: language)
         }
         if isGroup, let sender = senderName {
             body = KhandaqNames.isolate(sender) + ": " + body
@@ -892,6 +918,7 @@ enum PushPreviewPresenter {
                       showsContent: Bool = PushPreviewStore.showsContent(),
                       language: String = PushPreviewStore.language(),
                       names: PushNamesRecord? = PushPreviewStore.namesRecord(),
+                      hidesLivingBeings: Bool = PushPreviewStore.hidesLivingBeings(),
                       now: Date = Date()) -> Bool {
         guard let sealed = userInfo["khq_pv"] as? String,
               let sender = userInfo["sender_pubkey"] as? String,
@@ -905,7 +932,7 @@ enum PushPreviewPresenter {
         }
 
         let shown = PushPreviewText.content(for: preview, showsContent: showsContent, language: language, names: names,
-                                            senderKey: sender)
+                                            senderKey: sender, hidesLivingBeings: hidesLivingBeings)
         content.title = shown.title
         content.body = shown.body
         content.threadIdentifier = preview.groupId ?? sender.uppercased()

@@ -542,7 +542,8 @@ enum MediaAlbum {
                 continue
             }
             for entry in entries {
-                guard let emoji = entry["e"] as? String, !emoji.isEmpty,
+                // KHANDAQ (task 27): a reaction whose emoji the rules hide is not drawn, nor counted.
+                guard let emoji = entry["e"] as? String, !emoji.isEmpty, EmojiShown.offered(emoji),
                       let actors = entry["p"] as? [String], !actors.isEmpty else {
                     continue
                 }

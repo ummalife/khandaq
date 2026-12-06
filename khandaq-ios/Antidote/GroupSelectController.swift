@@ -73,10 +73,12 @@ extension GroupSelectController: UITableViewDataSource {
         let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier, for: indexPath) as! ChatListCell
         let model = ChatListCellModel()
         // KHANDAQ (names, docs/NAMES.md §8): display-safe text.
-        let title = KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat.groupName) ?? String(localized: "group_chat_default_title")
+        // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
+        let title = KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat.groupName).map(EmojiShown.drawn)
+            ?? String(localized: "group_chat_default_title")
         model.avatar = avatarManager.avatarFromString(title, diameter: CGFloat(ChatListCell.Constants.AvatarSize))
         model.nickname = title
-        model.message = NameDisplay.text(chat.groupTopic) ?? ""
+        model.message = NameDisplay.text(chat.groupTopic).map(EmojiShown.drawn) ?? ""
         cell.setupWithTheme(theme, model: model)
         return cell
     }

@@ -448,15 +448,23 @@ final class AirEntryTextCellModel: ChatBaseTextCellModel {
     /// What the entry shows of its text: the line of a forwarded message apart, and whether the rest is a large emoji,
     /// which stands without a bubble. A reply, a forwarded message and a private one keep their bubble, which carries the
     /// quote, the line and the note.
+    /// KHANDAQ (task 27, docs/DESIGN-emoji.md): the text as drawn, without the emoji the rules hide; a text with nothing
+    /// visible left of it is the line "Emoji hidden" (`hiddenNote`).
     var shownParts: (forwarded: String?, text: String, largeEmoji: Bool) {
         guard !hasLocation else {
             return (nil, "", false)
         }
         let parts = MessageReplyHelper.forwardedParts(message)
-        if parts.line == nil, privateNote == nil, replyMeta == nil, let emoji = AirLargeEmoji.emoji(of: message) {
+        if parts.line == nil, privateNote == nil, replyMeta == nil,
+           let emoji = AirLargeEmoji.emoji(of: EmojiShown.drawn(message)) {
             return (nil, emoji, true)
         }
-        return (parts.line, parts.body, false)
+        return (parts.line, EmojiShown.line(parts.body), false)
+    }
+
+    /// Whether the text is the line "Emoji hidden", drawn in the meta ink.
+    var hiddenNote: Bool {
+        return !hasLocation && EmojiShown.showsHiddenNote(MessageReplyHelper.forwardedParts(message).body)
     }
 }
 
@@ -513,8 +521,9 @@ final class AirEntryTextCell: ChatBaseTextCell {
             bubbleView.onMentionTap = nil
         }
         else {
-            let mentions = GroupMentionHelper.mentionRanges(in: parts.text, mentions: entry.mentions)
-            bubbleView.showText(parts.text, mentions: mentions, searched: entry.searchHighlight, largeEmoji: parts.largeEmoji)
+            let mentions = entry.hiddenNote ? [] : GroupMentionHelper.mentionRanges(in: parts.text, mentions: entry.mentions)
+            bubbleView.showText(parts.text, mentions: mentions, searched: entry.searchHighlight, largeEmoji: parts.largeEmoji,
+                                hiddenNote: entry.hiddenNote)
             if let open = entry.onMentionTap, !mentions.isEmpty {
                 bubbleView.onMentionTap = { [weak self] key in
                     guard let self = self else {

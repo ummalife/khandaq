@@ -372,6 +372,8 @@ extension NotificationCoordinator {
         guard let info = notification.userInfo,
               let messageIdentifier = info[kOCTMessageReactionMessageUniqueIdentifierKey] as? String,
               let emoji = info[kOCTMessageReactionEmojiKey] as? String,
+              // KHANDAQ (task 27): a reaction the rules hide is not drawn, and does not notify.
+              EmojiShown.offered(emoji),
               let message = submanagerObjects.object(withUniqueIdentifier: messageIdentifier, for: .messageAbstract) as? OCTMessageAbstract,
               message.isOutgoing(),
               !areNotificationsMuted(for: message) else {
@@ -936,8 +938,9 @@ private extension NotificationCoordinator {
             }
             else {
                 reactedKind = .text
-                let text = GroupMentionHelper.notificationPreviewText(message.messageText?.text)
-                reactedText = text.isEmpty ? nil : String(text.prefix(80))
+                // KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
+                let text = EmojiShown.drawn(GroupMentionHelper.notificationPreviewText(message.messageText?.text))
+                reactedText = EmojiRules.isBlank(text) ? nil : String(text.prefix(80))
             }
             let line = PushPreviewText.reactionBody(emoji: notice.emoji, reactedKind: reactedKind, text: reactedText, language: language)
             let reactor = NameDisplay.memberCleanName(notice.reactorName)
@@ -1057,9 +1060,10 @@ private extension NotificationCoordinator {
             if userDefaults.showNotificationPreview {
                 let preview = GroupMentionHelper.notificationPreviewText(messageText.text)
                 // KHANDAQ (owner, 28.11): a place is named as the push names it, not shown as its wire text.
+                // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left of them.
                 let shown = PushPreviewText.isLocation(preview)
                     ? PushPreviewText.strings(AppLanguage.current).location
-                    : preview
+                    : EmojiShown.line(preview)
                 body = peerPrefix + (shown.isEmpty ? defaultString : shown)
             }
             else {

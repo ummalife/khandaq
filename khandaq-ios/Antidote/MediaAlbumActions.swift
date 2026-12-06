@@ -165,7 +165,10 @@ extension MessageForwarder {
     /// Sends `items` to `chat` as a new album with `caption`; one item alone goes as a file, and its caption after it.
     /// True when anything went.
     @discardableResult
-    static func forwardAlbum(_ items: [OCTMessageAbstract], caption: String?, to chat: OCTChat, manager: OCTManager) -> Bool {
+    /// KHANDAQ (task 27): the caption goes without the removed emoji; one with nothing left goes as none.
+    static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, to chat: OCTChat,
+                             manager: OCTManager) -> Bool {
+        let caption = original.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
         let files = stagedCopies(of: items)
         let videos = files.filter { $0.isVideo }.count
         let fits = caption.map { MediaAlbum.captionFits($0) } ?? false

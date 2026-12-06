@@ -29,7 +29,11 @@
 		KHNAMES0000000000000006 /* name_char_classes.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000004 /* name_char_classes.json */; };
 		KHNAMES0000000000000005 /* name_char_classes.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000004 /* name_char_classes.json */; };
 		KHNAMES0000000000000003 /* KhandaqNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000001 /* KhandaqNames.swift */; };
+		E27TAB030612000000000027 /* EmojiRulesTables.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27TAB010612000000000027 /* EmojiRulesTables.swift */; };
+		E27RUL030612000000000027 /* EmojiRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27RUL010612000000000027 /* EmojiRules.swift */; };
 		KHNAMES0000000000000002 /* KhandaqNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000001 /* KhandaqNames.swift */; };
+		E27TAB020612000000000027 /* EmojiRulesTables.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27TAB010612000000000027 /* EmojiRulesTables.swift */; };
+		E27RUL020612000000000027 /* EmojiRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27RUL010612000000000027 /* EmojiRules.swift */; };
 		KHPUSHSND0000000000005 /* khandaq_bubbles_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */; };
 		KHPUSHSND0000000000004 /* khandaq_paper_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */; };
 		KHPUSHSND0000000000003 /* khandaq_wood_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */; };
@@ -408,6 +412,7 @@
 		B2BAIR040611000000000003 /* AirRowCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR030611000000000003 /* AirRowCell.swift */; };
 		B2BAIR040611000000000004 /* AirListDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR030611000000000004 /* AirListDataSource.swift */; };
 		B2BAIR040611000000000005 /* ChatListContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR030611000000000005 /* ChatListContent.swift */; };
+		E27SHO020612000000000027 /* EmojiShown.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27SHO010612000000000027 /* EmojiShown.swift */; };
 		B2BAIR060611000000000001 /* AirListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR050611000000000001 /* AirListModelTests.swift */; };
 		KQW1MENUT000000000000001 /* ChatMessageMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1MENUT000000000000002 /* ChatMessageMenuTests.swift */; };
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
@@ -609,6 +614,8 @@
 		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
 		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
+		E27STS020612000000000027 /* EmojiSurfacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27STS010612000000000027 /* EmojiSurfacesTests.swift */; };
+		E27RTS020612000000000027 /* EmojiRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27RTS010612000000000027 /* EmojiRulesTests.swift */; };
 		KQPOLL0412TST01B00000000 /* GroupVideoPollTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */; };
 		KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */; };
 		KQNMH137000000000000001 /* NewMemberHistoryVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */; };
@@ -766,6 +773,8 @@
 		KHNAMES0000000000000007 /* NameRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameRulesTests.swift; sourceTree = "<group>"; };
 		KHNAMES0000000000000004 /* name_char_classes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = name_char_classes.json; sourceTree = "<group>"; };
 		KHNAMES0000000000000001 /* KhandaqNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KhandaqNames.swift; sourceTree = "<group>"; };
+		E27TAB010612000000000027 /* EmojiRulesTables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRulesTables.swift; sourceTree = "<group>"; };
+		E27RUL010612000000000027 /* EmojiRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRules.swift; sourceTree = "<group>"; };
 		KHPUSHNTFT000000000001 /* PushNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushNotifyTests.swift; sourceTree = "<group>"; };
 		KHCHATSNDT000000000001 /* ChatSoundTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSoundTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTET000000000001 /* ChatMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMuteTests.swift; sourceTree = "<group>"; };
@@ -1145,6 +1154,7 @@
 		B2BAIR030611000000000003 /* AirRowCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirRowCell.swift; sourceTree = "<group>"; };
 		B2BAIR030611000000000004 /* AirListDataSource.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirListDataSource.swift; sourceTree = "<group>"; };
 		B2BAIR030611000000000005 /* ChatListContent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatListContent.swift; sourceTree = "<group>"; };
+		E27SHO010612000000000027 /* EmojiShown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiShown.swift; sourceTree = "<group>"; };
 		B2BAIR050611000000000001 /* AirListModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirListModelTests.swift; sourceTree = "<group>"; };
 		KQW1MENUT000000000000002 /* ChatMessageMenuTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMessageMenuTests.swift; sourceTree = "<group>"; };
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
@@ -1319,6 +1329,8 @@
 		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
+		E27STS010612000000000027 /* EmojiSurfacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSurfacesTests.swift; sourceTree = "<group>"; };
+		E27RTS010612000000000027 /* EmojiRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRulesTests.swift; sourceTree = "<group>"; };
 		KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupVideoPollTests.swift; sourceTree = "<group>"; };
 		KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupMemberVectorsTests.swift; sourceTree = "<group>"; };
 		KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistoryVectorTests.swift; sourceTree = "<group>"; };
@@ -1752,6 +1764,8 @@
 				KHNAMES0000000000000007 /* NameRulesTests.swift */,
 				KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */,
 				KQHEADS02120000000000008 /* ForwardVectorsTests.swift */,
+				E27STS010612000000000027 /* EmojiSurfacesTests.swift */,
+				E27RTS010612000000000027 /* EmojiRulesTests.swift */,
 				KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */,
 				KQFWD122TST01R0000000000 /* ForwardTargetVectorsTests.swift */,
 				KQFWD122TST02R0000000000 /* ForwardPickerTests.swift */,
@@ -1807,6 +1821,8 @@
 				KHNAMES0000000000000011 /* PushNameMirror.swift */,
 				KHNAMES000000000000000B /* NameDisplay.swift */,
 				KHNAMES0000000000000001 /* KhandaqNames.swift */,
+				E27TAB010612000000000027 /* EmojiRulesTables.swift */,
+				E27RUL010612000000000027 /* EmojiRules.swift */,
 				113F03411CB31DD60009ABE1 /* AlertAudioPlayer.swift */,
 				11B2534E1C4AD2550068F47C /* AudioPlayer.swift */,
 				KHSOUNDPOL00000000000001 /* SoundPolicy.swift */,
@@ -2073,6 +2089,7 @@
 				B2BAIR030611000000000003 /* AirRowCell.swift */,
 				B2BAIR030611000000000004 /* AirListDataSource.swift */,
 				B2BAIR030611000000000005 /* ChatListContent.swift */,
+				E27SHO010612000000000027 /* EmojiShown.swift */,
 				B2BAIR031111000000000001 /* AirConversationModel.swift */,
 				B2BABS010212000000000001 /* AirAbsence.swift */,
 				KQUPD00000000000000F0001 /* UpdatePolicy.swift */,
@@ -2766,6 +2783,8 @@
 				KHNAMES0000000000000012 /* PushNameMirror.swift in Sources */,
 				KHNAMES000000000000000C /* NameDisplay.swift in Sources */,
 				KHNAMES0000000000000002 /* KhandaqNames.swift in Sources */,
+				E27TAB020612000000000027 /* EmojiRulesTables.swift in Sources */,
+				E27RUL020612000000000027 /* EmojiRules.swift in Sources */,
 				B2SWIPEA00000000000001 /* ChatListSwipeNavigation.swift in Sources */,
 				B2ATTACH00000000000001 /* ChatAttachmentsController.swift in Sources */,
 				AA11BB22CC33DD44EE550003 /* AppLanguage.swift in Sources */,
@@ -2820,6 +2839,7 @@
 				B2BAIR040611000000000003 /* AirRowCell.swift in Sources */,
 				B2BAIR040611000000000004 /* AirListDataSource.swift in Sources */,
 				B2BAIR040611000000000005 /* ChatListContent.swift in Sources */,
+				E27SHO020612000000000027 /* EmojiShown.swift in Sources */,
 				B2BAIR041111000000000001 /* AirConversationModel.swift in Sources */,
 				B2BABS020212000000000001 /* AirAbsence.swift in Sources */,
 				KQUPD00000000000000B0001 /* UpdatePolicy.swift in Sources */,
@@ -3087,6 +3107,8 @@
 				KHNAMES0000000000000008 /* NameRulesTests.swift in Sources */,
 				KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */,
 				KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */,
+				E27STS020612000000000027 /* EmojiSurfacesTests.swift in Sources */,
+				E27RTS020612000000000027 /* EmojiRulesTests.swift in Sources */,
 				KQPOLL0412TST01B00000000 /* GroupVideoPollTests.swift in Sources */,
 				KQFWD122TST01B0000000000 /* ForwardTargetVectorsTests.swift in Sources */,
 				KQFWD122TST02B0000000000 /* ForwardPickerTests.swift in Sources */,
@@ -3270,6 +3292,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				KHNAMES0000000000000003 /* KhandaqNames.swift in Sources */,
+				E27TAB030612000000000027 /* EmojiRulesTables.swift in Sources */,
+				E27RUL030612000000000027 /* EmojiRules.swift in Sources */,
 				AF2C929D279AB3F10094C08D /* NotificationService.swift in Sources */,
 				B0C0FFEE0640000000000003 /* PushPreviewContent.swift in Sources */,
 				KHSOUNDPOL00000000000003 /* SoundPolicy.swift in Sources */,

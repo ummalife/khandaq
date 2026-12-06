@@ -145,7 +145,9 @@ final class ChatMessageEditor {
             return .notEditing
         }
         let body = inputView.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, body != session.parts.body.trimmingCharacters(in: .whitespacesAndNewlines) else {
+        // KHANDAQ (task 27): the field keeps the words without the removed emoji (EmojiRules.typed); so is the original.
+        let original = EmojiRules.typed(session.parts.body).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, body != original else {
             end()
             return .unchanged
         }

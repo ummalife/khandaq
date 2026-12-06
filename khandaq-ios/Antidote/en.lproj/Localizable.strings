@@ -1482,7 +1482,8 @@
 "air_settings_debug" = "Debugging";
 "air_settings_group_events_detail" = "Who joined, left or changed their name";
 "air_settings_hide_living_emoji" = "Hide emoji of living beings";
-"air_settings_hide_living_emoji_detail" = "Takes the faces out of the quick reactions. The emoji keyboard is the system's: an app cannot hide emoji there.";
+"air_settings_hide_living_emoji_detail" = "Hides faces, people, animals and figures in the emoji panel, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden. The system emoji keyboard cannot be filtered by an app.";
+"air_emoji_hidden" = "Emoji hidden";
 "air_settings_preview" = "Show message text";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Notify about new messages";

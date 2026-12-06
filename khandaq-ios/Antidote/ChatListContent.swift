@@ -29,7 +29,8 @@ enum ChatListContent {
         if let draft = chat.enteredText?.trimmingCharacters(in: .whitespacesAndNewlines),
            !draft.isEmpty,
            draft != "(null)" {
-            var body = draft.replacingOccurrences(of: "\n", with: " ")
+            // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
+            var body = EmojiShown.drawn(draft).replacingOccurrences(of: "\n", with: " ")
             if body.count > 120 {
                 let endIndex = body.index(body.startIndex, offsetBy: 117)
                 body = String(body[..<endIndex]) + "..."
@@ -52,12 +53,14 @@ enum ChatListContent {
             // wire markup ([KQ|...] ... [KQ/end]).
             let body = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text ?? ""
             // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
-            return Preview(text: LocationMessage.parse(body) == nil ? body : LocationMessage.title, kind: .message)
+            // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
+            return Preview(text: LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title,
+                           kind: .message)
         }
         else if let file = message.messageFile {
             // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album by its caption, else by what it holds.
             if let album = MediaAlbumLog.listPreview(of: message, in: chat) {
-                return Preview(text: album, kind: .message)
+                return Preview(text: EmojiShown.line(album), kind: .message)
             }
             return Preview(text: fileLine(fileName: file.fileName, outgoing: message.isOutgoing()), kind: .message)
         }
@@ -109,7 +112,9 @@ enum ChatListContent {
         }
         // KHANDAQ (names, docs/NAMES.md §8): display-safe text (no bidi or invisible controls, one line); a topic with
         // nothing left gives way to the name.
-        return NameDisplay.text(chat.groupTopic) ?? NameDisplay.text(chat.groupName)
+        // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
+        let title = NameDisplay.text(chat.groupTopic) ?? NameDisplay.text(chat.groupName)
+        return title.map(EmojiShown.drawn).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
             ?? String(localized: "group_chat_default_title")
     }
 

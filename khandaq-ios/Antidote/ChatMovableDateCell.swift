@@ -811,8 +811,9 @@ enum MessageForwarder {
         guard let raw = message.messageText?.text, !raw.isEmpty else {
             return nil
         }
-        let text = MessageReplyHelper.plainBody(for: message) ?? raw
-        guard let goes = ForwardHeaders.goes(text: text,
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji; a text with nothing left is not forwarded.
+        let text = EmojiRules.typed(MessageReplyHelper.plainBody(for: message) ?? raw)
+        guard !EmojiRules.isBlank(text), let goes = ForwardHeaders.goes(text: text,
                                              ours: source.ours,
                                              authorName: source.authorName,
                                              confirmed: source.confirmed,

@@ -305,6 +305,9 @@ BACKGROUND_FIT_BOTH = [
     ("ink", "black", {"kind": "pattern", "pattern": "aurora", "intensity": 1, "brightness": 0.15}, None),
     ("sand", "dark", {"kind": "gradient", "gradient": "radial", "brightness": 0.2}, None),
     ("air", "dark", {"kind": "solid", "colour": "#ffffff"}, None),
+    # A solid colour per side (part 2): each side's warning and fix from its own colour.
+    ("air", "dark", {"kind": "solid", "colour": {"light": "#d9efea", "dark": "#163836"}}, None),
+    ("air", "dark", {"kind": "solid", "colour": {"light": "#f4e9dc", "dark": "#1e2622"}}, None),
     ("air", "dark", {"kind": "photo", "photo": "0123456789abcdef", "dim": 0}, ["#1c222a", "#ffffff"]),
 ]
 

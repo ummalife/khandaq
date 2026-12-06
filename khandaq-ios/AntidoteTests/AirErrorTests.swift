@@ -160,4 +160,97 @@ class AirErrorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(frame.minY, navigation.navigationBar.frame.maxY - 0.5, "over the title")
         XCTAssertLessThanOrEqual(frame.maxY, window.bounds.maxY + 0.5, "below the screen")
     }
+
+    /// KHANDAQ (task 23): a question that comes with no place (Delete and Remove in a row's menu of Air did) takes the
+    /// screen it comes over on an iPad, which threw for an action sheet without one before iPadOS 26 and stands it in
+    /// the middle as an alert since; one with its place keeps it, and a phone gets none.
+    func testAQuestionWithoutAPlaceTakesTheScreenOnAnIpad() throws {
+        // The view of a screen, as the list's is: a whole screen is pointed at from below at the middle of its bottom.
+        let controller = UIViewController()
+        let screen: UIView = controller.view
+        screen.frame = CGRect(x: 0, y: 0, width: 820, height: 1180)
+        let control = UIButton(type: .system)
+        control.frame = CGRect(x: 16, y: 240, width: 160, height: 44)
+        screen.addSubview(control)
+        func popoverSheet() -> UIViewController {
+            let sheet = UIViewController()
+            sheet.modalPresentationStyle = .popover
+            return sheet
+        }
+
+        let loose = popoverSheet()
+        AirConfirm.placeIfLoose(loose, at: screen, idiom: .pad)
+        let loosePopover = try XCTUnwrap(loose.popoverPresentationController)
+        XCTAssertTrue(loosePopover.sourceView === screen, "a question with no place has none on an iPad")
+        XCTAssertEqual(loosePopover.sourceRect, CGRect(x: 410, y: 1180, width: 0, height: 0))
+        XCTAssertEqual(loosePopover.permittedArrowDirections, [])
+
+        let byControl = popoverSheet()
+        AirConfirm.place(byControl, at: control, idiom: .pad)
+        AirConfirm.placeIfLoose(byControl, at: screen, idiom: .pad)
+        XCTAssertTrue(byControl.popoverPresentationController?.sourceView === control, "the row it points at was taken away")
+
+        let item = UIBarButtonItem(title: "Delete", style: .plain, target: nil, action: nil)
+        let byItem = popoverSheet()
+        AirConfirm.place(byItem, at: nil, barButtonItem: item, idiom: .pad)
+        AirConfirm.placeIfLoose(byItem, at: screen, idiom: .pad)
+        XCTAssertNil(byItem.popoverPresentationController?.sourceView)
+        XCTAssertTrue(byItem.popoverPresentationController?.barButtonItem === item)
+
+        let onPhone = popoverSheet()
+        AirConfirm.placeIfLoose(onPhone, at: screen, idiom: .phone)
+        XCTAssertNil(onPhone.popoverPresentationController?.sourceView)
+
+        // The questions of Air's rows themselves: with the row, its place; without it, none until the list gives one.
+        let row = UITableViewCell()
+        let withRow = AirConfirm.sheet(title: "Delete the chat?", message: nil, verb: "Delete", source: row) {}
+        AirConfirm.placeIfLoose(withRow, at: screen, idiom: .pad)
+        if AirConfirm.pointsAtSource() {
+            XCTAssertTrue(withRow.popoverPresentationController?.sourceView === row)
+        }
+    }
+}
+
+/**
+ KHANDAQ (task 23, 06.12.2026): the iPad runs the app at its own size (TARGETED_DEVICE_FAMILY 1,2); it ran it as a
+ scaled iPhone with black bars and huge buttons. It takes the phone's one stack with Air at its root, and the screens
+ that stay upright on a phone turn with it. Run on an iPad simulator and on an iPhone one: each holds its own half.
+ */
+class TabletLayoutTests: XCTestCase {
+    private var isPad: Bool {
+        return UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    func testEveryDeviceTakesTheStackOfThePhone() {
+        // The split of Antidote's iPad layout holds the screens from before the redesign.
+        XCTAssertEqual(InterfaceIdiom.current(), .iPhone)
+    }
+
+    func testTheScreensUprightOnAPhoneTurnWithAnIpad() {
+        let expected: UIInterfaceOrientationMask = isPad ? .all : .portrait
+        let navigation = PortraitNavigationController(rootViewController: UIViewController())
+        XCTAssertEqual(navigation.supportedInterfaceOrientations, expected)
+        XCTAssertEqual(navigation.shouldAutorotate, isPad)
+        let pin = EnterPinController(theme: ThemeAppearance.resolvedTheme(), state: .validatePin(validPin: "1234"))
+        XCTAssertEqual(pin.supportedInterfaceOrientations, expected)
+        XCTAssertEqual(pin.shouldAutorotate, isPad)
+        XCTAssertEqual(InterfaceIdiom.uprightOnPhone, expected)
+        XCTAssertEqual(InterfaceIdiom.turnsOnTablet, isPad)
+    }
+
+    func testTheAppIsBuiltForTheIpad() throws {
+        // The built Info.plist as it is written: a bundle reads the keys of its own device only.
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "Info", withExtension: "plist"))
+        let info = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), options: [], format: nil)
+                                     as? [String: Any])
+        // UIDeviceFamily: 1 the iPhone, 2 the iPad.
+        let families = try XCTUnwrap(info["UIDeviceFamily"] as? [Int])
+        XCTAssertEqual(Set(families), [1, 2])
+        // Every orientation on an iPad, and no full-screen-only switch that keeps it out of Split View.
+        let orientations = info["UISupportedInterfaceOrientations~ipad"] as? [String] ?? []
+        XCTAssertEqual(Set(orientations), ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown",
+                                           "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"])
+        XCTAssertNil(info["UIRequiresFullScreen"])
+        XCTAssertNil(info["UIRequiresFullScreen~ipad"])
+    }
 }

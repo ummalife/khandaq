@@ -2647,7 +2647,9 @@ with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.
   on the preview as on the stored picture; three box passes that approximate it are as good. The edges are clamped
   (the border pixels extend), never faded into black or transparent (iOS `clampedToExtent` before `CIGaussianBlur`).
   While the screen is open the client keeps the scaled picture and one blurred preview of it, at most two bitmaps,
-  dropped when the screen goes; a conversation keeps one, as "Performance" says.
+  dropped when the screen goes; a conversation keeps one, as "Performance" says. The Blur slider is there only for a
+  photo chosen on this screen and not yet applied; once the photo is written (the screen opened with it, or Apply
+  just wrote it) the line **To change the blur, choose the photo again** stands in its place.
 - **The JPEG.** Apply tries `derive.jpeg_attempts` in order and writes the first that is at most `photo.most-bytes`:
   quality 85 to 60 by 5 at the kept size, then at 60 each side times `photo.shrink` (0.9, rounded half up) while the
   longer side stays at least `photo.least-side` (640); the last is written whatever its size (vectors
@@ -2659,10 +2661,14 @@ with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.
 - **Its id and its way to the disk.** A new photo gets a new id, 64 random bits from the system's secure generator as
   16 lower case hex digits (iOS `SecRandomCopyBytes`, Android `SecureRandom`, the desktop
   `QRandomGenerator::system()`); a changed Dim keeps the file and its id. Apply writes `<id>.jpg.part`, renames it to
-  `<id>.jpg`, writes the document, then sweeps; a crash between them leaves only what the next sweep removes.
+  `<id>.jpg`, writes the document, then sweeps; a crash between them leaves only what the next sweep removes. Apply
+  pressed while the blur or the encoding is still running is taken: the bar stays, the tile shows its progress ring,
+  and the file, the document and the sweep follow in that order when the work is done (Cancel or leaving meanwhile
+  drops the work and writes nothing).
 - **Where it lives.** iOS: `wallpapers` in the profile's folder (under Documents, which iTunes file sharing does not
   show), the folder marked `isExcludedFromBackup`, its files at the protection of the profile
-  (`completeUntilFirstUserAuthentication`). Android: `wallpapers/<profile>` under `Context.getNoBackupFilesDir()`, the
+  (`completeUntilFirstUserAuthentication`). Android: `wallpapers/<profile>` under `Context.getNoBackupFilesDir()` (`<profile>` the
+  space's own id: `main` for the main space, as `main.db`; its public key exists only after Tox starts), the
   app's credential-encrypted storage, outside every cloud backup and device transfer and outside the IOCipher store
   (so the encrypted backup `.kbk`, which copies that store whole, does not carry it; `allowBackup` stays false and
   `data_extraction_rules.xml` as it is). The desktop: `wallpapers/<the profile's public key, upper case hex>` under
@@ -2727,7 +2733,9 @@ on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entr
   (intensity and dim 0.05, scale 0.05, brightness 0.02, blur 1), and shows its value at the row's end as a whole
   percent in the percent format of the app's language, as the rows of the text size already do on every client
   (English "35%", Russian "35 %", Arabic "٣٥٪"): intensity, scale and dim, and brightness signed as a percent of
-  lightness ("+4%", "0%", "-20%"); blur in points; the fit's line says its values the same way;
+  lightness ("+4%", "0%", "-20%"); dim a whole percent as intensity; blur a whole number in the app's digits with no
+  unit ("12", "١٢"), since it is thousandths of the picture's longer side; the fit's line says its values the same
+  way;
 - the bar of part 2, Apply and Cancel, from the first change on; nothing is written until Apply, and Cancel, Back,
   leaving the screen and the app going to the background put back what the screen opened with.
 

@@ -305,6 +305,54 @@ merge_checksums() {
     } )
   echo "    SHA256SUMS.txt: $(wc -l < "$DL/SHA256SUMS.txt" 2>/dev/null || echo 0) entries"
 }
+
+# KHANDAQ (disk, 2026-12-07): versioned Linux packages are kept to the newest few.
+#
+# Every release adds khandaq-messenger_<version>_amd64.deb beside the unversioned copy the apps update
+# from (khandaq-messenger_amd64.deb, the only Linux file an updater, a page or INSTALL.txt names), and
+# nothing ever took one away: by 0.2.100 the server held 38 of them, 1.5 GB, and every snapshot below
+# held them again. The older ones go here, before the list is made, together with their signatures
+# and their lines in SHA256SUMS.txt, so the list, the signatures and the files served keep agreeing.
+# The fetch below does not bring them back and the upload takes them off the live site. The snapshot
+# taken before the upload still has them, so --rollback puts the site back as it was.
+KEEP_DEB_VERSIONS="${KHANDAQ_KEEP_DEB_VERSIONS:-1}"
+if [[ ! "$KEEP_DEB_VERSIONS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "ERROR: KHANDAQ_KEEP_DEB_VERSIONS must be a whole number of at least 1, not '$KEEP_DEB_VERSIONS'" >&2
+  exit 1
+fi
+echo "==> Versioned Linux packages: keep the newest $KEEP_DEB_VERSIONS"
+SERVED_DOWNLOADS="$(ssh "$REMOTE" "ls -1 '$REMOTE_SITE_DIR/downloads' 2>/dev/null" | tr -d '\r')" || SERVED_DOWNLOADS=""
+# Versions come from the packages and from their signatures: a signature is committed, so a version
+# whose package left the server is still named here and its signature and list line go too.
+PRUNED_DEBS="$( { printf '%s\n' "$SERVED_DOWNLOADS"; ls -1 "$DL"; } | python3 -c '
+import re
+import sys
+
+keep, staged = int(sys.argv[1]), sys.argv[2]
+pattern = re.compile(r"^khandaq-messenger_([0-9]+(?:\.[0-9]+)*)_amd64\.deb(?:\.sig)?$")
+versions = {found.group(1) for found in map(pattern.match, sys.stdin.read().split()) if found}
+newest_first = sorted(versions, key=lambda v: tuple(int(part) for part in v.split(".")), reverse=True)
+print(" ".join(f"khandaq-messenger_{v}_amd64.deb" for v in newest_first[keep:] if v != staged))
+' "$KEEP_DEB_VERSIONS" "${DEB_VER:-}")"
+if [[ -n "$PRUNED_DEBS" ]]; then
+  for name in $PRUNED_DEBS; do
+    rm -f "$DL/$name" "$DL/$name.sig"
+  done
+  if [[ -f "$DL/SHA256SUMS.txt" ]]; then
+    # The name is taken by stripping the hash, as merge_checksums does: macOS shasum and GNU
+    # sha256sum separate the two differently.
+    awk -v gone="$PRUNED_DEBS" '
+      function fname(s) { sub(/^[0-9a-fA-F]+[ \t]+\*?/, "", s); return s }
+      BEGIN { n = split(gone, names, " "); for (i = 1; i <= n; i++) { drop[names[i]] = 1; drop[names[i] ".sig"] = 1 } }
+      !(fname($0) in drop)
+    ' "$DL/SHA256SUMS.txt" > "$DL/SHA256SUMS.txt.pruned"
+    mv -f "$DL/SHA256SUMS.txt.pruned" "$DL/SHA256SUMS.txt"
+  fi
+  echo "    dropped: $PRUNED_DEBS"
+else
+  echo "    nothing to drop"
+fi
+
 merge_checksums
 
 # KHANDAQ (re-audit 2026-08-22, K-05): bring down anything already published that this checkout does
@@ -324,6 +372,10 @@ for name in $REMOTE_FILES; do
   case "$name" in
     khandaq-*) ;;
     *) continue ;;
+  esac
+  # KHANDAQ (disk, 2026-12-07): nor a versioned package dropped above.
+  case " $PRUNED_DEBS " in
+    *" $name "*) continue ;;
   esac
   case "$name" in
     *.sig|*.pub) continue ;;
@@ -430,7 +482,8 @@ ssh "$REMOTE" "mkdir -p '$REMOTE_BACKUP_ROOT' && \
   fi"
 
 # Hardlinked, so a snapshot of ~400 MB of artifacts costs inodes rather than disk. Kept to the last
-# five: enough to step back past a bad publish, not enough to fill the volume.
+# five: enough to step back past a bad publish, not enough to fill the volume. The links hold only
+# while the upload leaves unchanged files alone (see there).
 echo "==> Snapshot the currently-served site"
 ssh "$REMOTE" "set -e
   mkdir -p '$SNAP_ROOT'
@@ -545,9 +598,26 @@ done
 if [[ ${#DOWNLOADS[@]} -gt 0 ]]; then
   scp -p "${DOWNLOADS[@]}" "$REMOTE:$INCOMING/downloads/"
 fi
+# KHANDAQ (disk, 2026-12-07): a file whose bytes did not change keeps the live copy, and with it the
+# inode the snapshot above shares.
+#
+# Every deploy uploads every download, including the ones it fetched from this server a minute ago,
+# and --remove-destination gave each of them a new inode. So no snapshot shared a single artifact
+# with the live site: each of the five held its own 1.7 GB, 8.5 GB in all, and filled the disk to
+# 90%. Dropping the unchanged files from the staging directory first leaves only what this deploy
+# really changes to be replaced, the way the snapshot above was meant to work. Then the versioned
+# packages dropped above leave the live site, signatures with them.
 ssh "$REMOTE" "set -e
   mkdir -p '$REMOTE_SITE_DIR/downloads' '$REMOTE_SITE_DIR/.well-known'
+  cd '$INCOMING'
+  find . -type f -print0 | while IFS= read -r -d '' f; do
+    if [ -f '$REMOTE_SITE_DIR/'\"\$f\" ] && cmp -s \"\$f\" '$REMOTE_SITE_DIR/'\"\$f\"; then rm -f \"\$f\"; fi
+  done
+  cd /
   cp -a --remove-destination '$INCOMING/.' '$REMOTE_SITE_DIR/'
+  for name in $PRUNED_DEBS; do
+    rm -f '$REMOTE_SITE_DIR/downloads/'\"\$name\" '$REMOTE_SITE_DIR/downloads/'\"\$name.sig\"
+  done
   rm -rf '$INCOMING'"
 # KHANDAQ (0.2.65, review of the desktop update): the update manifest last, once every download it
 # names is in place, so that an app that reads it finds those bytes. The signature first, then the

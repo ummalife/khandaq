@@ -2642,8 +2642,9 @@ on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entr
 
 - the preview of the text settings (the real bubbles) over the wallpaper being chosen, on the side in force;
 - the line of what the fit moved, with Set back, and the warnings, as under Your colours;
-- the wallpapers as tiles, each drawn as it will be: None, Gradient, Radial, the nine patterns, Your photo (it opens
-  the picker; with a photo chosen, its tile shows it and Choose another photo comes under the controls);
+- the wallpapers as tiles, each drawn as it will be, in the order of the kinds above: None, Gradient, Radial, the
+  nine patterns, Solid colour (a chat's screen only), Your photo (it opens the picker; with a photo chosen, its tile
+  shows it and Choose another photo comes under the controls);
 - between tiles the settings carry over: the brightness across the gradients, the patterns and the solid colour, the
   intensity and the scale across the patterns (a person who dimmed one pattern finds the next one dim, and every
   tile shows them);
@@ -2669,8 +2670,22 @@ photo, as part 2 says.
 
 **A wallpaper for one chat, in detail** (part 2, 06.12.2026):
 
-- The chat's key is the person's public key or the group's chat id, upper case hex (`docs/NAMES.md`). The
-  conversation draws `derive.resolve_background(document, key)`: the chat's entry, else the wallpaper of every chat.
+- The chat's key is the person's public key or the group's chat id, upper case hex. The conversation draws
+  `derive.resolve_background(document, key)`: the chat's entry, else the wallpaper of every chat. Only a person and
+  a group have Wallpaper: Saved Messages (neither, with no key of a contact), the private messages with a member of
+  a group and the old conferences have no Wallpaper and no entry, and draw the wallpaper of every chat.
+- Where Wallpaper is (06.12.2026): in the conversation's overflow menu after the log filters and before Mute
+  notifications on Android and iOS; on the desktop in the menu of the chat's row in the list, after Pin, Mute and
+  Favourite; in the dossier right after Notifications: a row right under it where
+  Notifications is a row (the person's dossier on Android), else a plate or a section of its own after that of
+  Notifications (the group's dossier on Android, the desktop's dossier). Back from the chat's screen returns where
+  it was opened from, the conversation or the dossier.
+- The Solid colour's choice (06.12.2026): the ring is on a swatch when the colour of both sides equals that
+  swatch's light and dark colour (as hex, case ignored), else on Other colour. Other colour opens on the colour of
+  the side in force (the sand of `solid-hue` while the chat has no solid colour) and writes only that side; the other
+  side keeps what it had. Apply writes `colour` always as `{"light", "dark"}`. A solid colour that blends with a
+  bubble gets one warning row per side it blends on, and that row's Fix sets the colour of its side to the fix
+  `derive.fit_both` gives for it (`warnings[].fix` by side); the other side stays.
 - The chat's screen opens on what the chat draws: its own entry, or the wallpaper of every chat (then Reset for this
   chat is not shown); the fit and the bar work as on the screen of every chat. Apply writes the chat's entry
   (`derive.write_chat_background`): under the key in upper case, any other spelling of the same key gone, the fields
@@ -2681,8 +2696,8 @@ photo, as part 2 says.
   every chat, the bar goes. It is plain, not in the danger style: nothing is lost that the screen cannot give back.
 - The dossier's row **Wallpaper** says the chat's own wallpaper by the names of the row of Appearance, or **Same as
   all chats** when it has none.
-- When a chat goes (a contact removed, a group left or deleted, as each client already deletes them), its entry goes
-  with it; clearing a chat's history keeps its wallpaper.
+- When a chat goes (a contact removed, a group deleted, a group left, as each client already does them), its entry
+  goes with it; clearing a chat's history keeps its wallpaper.
 
 **The order of the work**, a commit per client for each part, each with its tests first:
 

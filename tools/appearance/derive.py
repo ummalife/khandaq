@@ -1001,6 +1001,13 @@ def photo_size(model, width, height, orientation, screen_longest):
     return max(1, _half_up(width * factor)), max(1, _half_up(height * factor))
 
 
+def photo_too_large(model, width, height, decodes_smaller):
+    """Whether a picture is refused before it is decoded: only where the platform's decoder reads its format whole
+    (decodes_smaller false, as Qt's PNG reader), and only above backgrounds.photo.most-source-pixels (64 Mi pixels,
+    256 MiB decoded); its size comes from the file's header."""
+    return not decodes_smaller and width * height > model.tokens["backgrounds"]["photo"]["most-source-pixels"]
+
+
 def jpeg_attempts(model, width, height):
     """The encodings Apply tries in order until one is at most backgrounds.photo.most-bytes: quality from "quality"
     down by "quality-step" to "least-quality" at the kept size, then at the least quality each side times "shrink"

@@ -21,6 +21,7 @@ then shows. "writes" what Apply writes into the document, for every chat or for 
 chat leaves (exactly). "gradients_by_brightness" the stops of every authored palette at each brightness of GRADIENT_BRIGHTNESS
 (within "tolerance"): at 0 the chroma stop is often the first or a round one, which a wrong chroma step still meets. "photo" (part 3,
 exactly but "samples" and "blurs" within "tolerance"): "sizes" the upright and kept size of a chosen picture,
+"sources" whether a picture is refused before it is decoded,
 "attempts" the encodings Apply tries in order, "blurs" the Gaussian's standard deviation in pixels, "samples" a photo's
 two samples from its pixels, "stored" the samples an entry keeps (null: take them again), "drawn" what a conversation
 draws when a photo's file is or is not in the folder, "sweeps" the names the sweep deletes, "entries" the entry a newly
@@ -292,6 +293,9 @@ PHOTO_SIZES = [
 ]
 # The encodings Apply tries: (width, height) as kept.
 PHOTO_ATTEMPTS = [(2532, 1899), (1170, 2532), (700, 500), (2560, 2560)]
+# A picture refused before it is decoded: (width, height, whether the platform's decoder reads it at a smaller size).
+PHOTO_SOURCES = [(8192, 8192, False), (8192, 8193, False), (8192, 8193, True), (12000, 9000, True),
+                 (12000, 9000, False), (4032, 3024, False)]
 # The blur's standard deviation: (blur, the longer side).
 PHOTO_BLURS = [(0, 2532), (1, 2532), (24, 2560), (12, 800), (7, 1)]
 
@@ -529,6 +533,8 @@ def photo_vectors(model):
         "sizes": [{"width": w, "height": h, "orientation": o, "screen": screen,
                    "upright": list(derive.oriented_size(w, h, o)),
                    "kept": list(derive.photo_size(model, w, h, o, screen))} for w, h, o, screen in PHOTO_SIZES],
+        "sources": [{"width": w, "height": h, "decodes_smaller": smaller,
+                     "refused": derive.photo_too_large(model, w, h, smaller)} for w, h, smaller in PHOTO_SOURCES],
         "attempts": [{"width": w, "height": h, "attempts": derive.jpeg_attempts(model, w, h)}
                      for w, h in PHOTO_ATTEMPTS],
         "blurs": [{"blur": b, "longest": longest, "sigma": round(derive.blur_sigma(model, b, longest), 6)}

@@ -25,7 +25,6 @@ import android.hardware.Camera;
 import android.media.Image;
 import android.os.AsyncTask;
 import android.util.Log;
-import android.view.Display;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 
@@ -314,72 +313,21 @@ public class CameraWrapper
         }
     }
 
+    /**
+     * The turn the frames we send need (CameraWrapper.camera_video_rotate_angle). KHANDAQ (task 23): by the camera's
+     * mounting and how the phone is held only (AirCallStage.sendRotation); the display's own turn was added in too,
+     * which sent us sideways wherever the display turns with the phone.
+     */
     static int getRotation()
     {
-        Log.i(TAG, "[sum]================");
-        if (CallingActivity.ca == null)
+        if ((CallingActivity.ca == null) || (cameraInfo == null))
         {
             return 0;
         }
-        Display display = CallingActivity.ca.getWindowManager().getDefaultDisplay();
-        int rotation = display.getRotation();
-        int degrees = 0;
-        int result = 0;
-
-        switch (rotation)
-        {
-            case Surface.ROTATION_0:
-                degrees = 0;
-                break;
-
-            case Surface.ROTATION_90:
-                degrees = 90;
-                break;
-
-            case Surface.ROTATION_180:
-                degrees = 180;
-                break;
-
-            case Surface.ROTATION_270:
-                degrees = 270;
-                break;
-        }
-
-        Log.i(TAG, "cam:getRotation:[display]degrees:1:=" + degrees);
-
-        // now compensate for device orientation
-        if (device_orientation == 90)
-        {
-            degrees = degrees + 270;
-        }
-        else if (device_orientation == 270)
-        {
-            degrees = degrees + 90;
-        }
-        else if (device_orientation == 180)
-        {
-            degrees = degrees + 180;
-        }
-
-        Log.i(TAG, "cam:getRotation:[display]degrees:2:=" + degrees);
-
-        if (cameraInfo.facing == Camera.CameraInfo.CAMERA_FACING_FRONT)
-        {
-            result = (cameraInfo.orientation + degrees) % 360;
-            Log.i(TAG,
-                  "cam:getRotation:[FRONT CAMERA] tmp=" + (cameraInfo.orientation + degrees) + " result=" + result);
-            // result = (360 - result) % 360;    // compensate the mirror
-        }
-        else
-        {
-            result = (cameraInfo.orientation - degrees + 360) % 360;
-        }
-
-
-        Log.i(TAG, "cam:getRotation:[camera]cameraInfo.orientation=" + cameraInfo.orientation);
-        Log.i(TAG, "cam:getRotation:[display]degrees=" + degrees);
-        Log.i(TAG, "cam:getRotation:[sum]result=" + result);
-        Log.i(TAG, "cam:getRotation:[sum]================");
+        final int result = AirCallStage.sendRotation(cameraInfo.facing == Camera.CameraInfo.CAMERA_FACING_FRONT,
+                                                     cameraInfo.orientation, device_orientation);
+        Log.i(TAG, "cam:getRotation:sensor=" + cameraInfo.orientation + " posture=" + device_orientation + " result=" +
+                   result);
         return result;
     }
 

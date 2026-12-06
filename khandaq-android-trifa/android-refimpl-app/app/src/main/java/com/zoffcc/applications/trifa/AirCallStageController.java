@@ -818,7 +818,7 @@ final class AirCallStageController
                             vx = velocity.getXVelocity();
                             vy = velocity.getYVelocity();
                         }
-                        settle(v, vx, vy);
+                        settle(v, vx, vy, false);
                     }
                     else if (!longPressed)
                     {
@@ -827,11 +827,13 @@ final class AirCallStageController
                     reset();
                     return true;
                 case MotionEvent.ACTION_CANCEL:
+                    // KHANDAQ (task 23): the system took the touch (its own gesture, the screen leaving): the box
+                    // goes back to the corner it had. It landed in the corner nearest to where the touch was taken.
                     v.removeCallbacks(longPress);
                     v.setPressed(false);
                     if (moved)
                     {
-                        settle(v, 0f, 0f);
+                        settle(v, 0f, 0f, true);
                     }
                     reset();
                     return true;
@@ -864,11 +866,12 @@ final class AirCallStageController
             }
         }
 
-        private void settle(final View v, final float vx, final float vy)
+        private void settle(final View v, final float vx, final float vy, final boolean cancelled)
         {
             dragging = false;
-            tiles.setCorner(AirCallStage.snapCorner(v.getTranslationX(), v.getTranslationY(), v.getWidth(),
-                                                    v.getHeight(), vx, vy, area, obstacles, gap));
+            tiles.setCorner(AirCallStage.releaseCorner(cancelled, tiles.corner(), v.getTranslationX(),
+                                                       v.getTranslationY(), v.getWidth(), v.getHeight(), vx, vy,
+                                                       area, obstacles, gap));
             relayout(true);
         }
 

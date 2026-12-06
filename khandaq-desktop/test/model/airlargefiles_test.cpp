@@ -102,6 +102,7 @@ class TestAirLargeFiles : public QObject
 {
     Q_OBJECT
 private slots:
+    void aFileOfTheirsBeforeItsBytesAndWhyItStopped();
     void constantsAreThoseOfTheVectors();
     void capsAreSaidInDecimalUnits();
     void verdicts();
@@ -128,6 +129,48 @@ private slots:
     void theVersionOfAFileFollowsItsSizeAndTheSwitch();
     void theNoticesThatWentAreKeptAcrossARestart();
 };
+
+/**
+ * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, by its
+ * name, and the box it stands in; why one stopped, by the first that holds.
+ */
+void TestAirLargeFiles::aFileOfTheirsBeforeItsBytesAndWhyItStopped()
+{
+    const QJsonArray kinds = vectors().value(QStringLiteral("fileKind")).toArray();
+    QVERIFY(kinds.size() >= 20);
+    for (const QJsonValue& value : kinds) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("name")).toString();
+        const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+        const Air::LargeFiles::TheirKind kind = Air::LargeFiles::kindBeforeBytes(name);
+        const QString words = kind == Air::LargeFiles::TheirKind::Photo   ? QStringLiteral("photo")
+                              : kind == Air::LargeFiles::TheirKind::Video ? QStringLiteral("video")
+                                                                          : QStringLiteral("file");
+        QCOMPARE(words, expect.value(QStringLiteral("kind")).toString());
+        const QSize box = Air::LargeFiles::boxBeforeShape(kind);
+        const QJsonValue want = expect.value(QStringLiteral("box"));
+        if (want.isNull()) {
+            QVERIFY2(box.isEmpty(), qPrintable(name));
+        } else {
+            QCOMPARE(box, QSize(want.toArray().at(0).toInt(), want.toArray().at(1).toInt()));
+        }
+    }
+    const QJsonArray notes = vectors().value(QStringLiteral("stoppedNote")).toArray();
+    QVERIFY(notes.size() >= 6);
+    for (const QJsonValue& value : notes) {
+        const QJsonObject one = value.toObject();
+        const Air::LargeFiles::StoppedNote note = Air::LargeFiles::stoppedNote(
+            one.value(QStringLiteral("byYou")).toBool(),
+            one.value(QStringLiteral("appClosed")).toBool(),
+            one.value(QStringLiteral("senderOnline")).toBool());
+        using Note = Air::LargeFiles::StoppedNote;
+        const QString words = note == Note::ByYou           ? QStringLiteral("byYou")
+                              : note == Note::AppClosed     ? QStringLiteral("appClosed")
+                              : note == Note::SenderOffline ? QStringLiteral("senderOffline")
+                                                            : QStringLiteral("silence");
+        QCOMPARE(words, one.value(QStringLiteral("expect")).toString());
+    }
+}
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
 {

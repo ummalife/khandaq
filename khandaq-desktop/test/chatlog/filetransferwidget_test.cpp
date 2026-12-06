@@ -243,6 +243,7 @@ private slots:
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
     void aHeldFileOfCommunitySaysShowAndWaitsForATap();
     void aGroupFileThatWaitsForATapIsAcceptedDeclinedCancelledAndAskedForAgain();
+    void aVideoOfTheirsBeforeItsBytesStandsInItsBoxAndSaysWhyItStopped();
     void aFileOfAPersonThatStoppedIsAskedForAgain();
     void anAlbumOfCommunityThatIsHereShowsAll();
     void aCellWhoseMarkAPlateHidesStillSaysItsStateAndActs();
@@ -521,8 +522,9 @@ void TestFileTransferWidget::aHeldFileOfCommunitySaysShowAndWaitsForATap()
     QVERIFY(!actionOf(*card, Air::FileAction::Accept));
     QVERIFY(!actionOf(*card, Air::FileAction::Decline));
     QVERIFY(!card->asksWhereToSave());
-    const QWidget* const box = boxOf(*card);
-    QVERIFY(!box || !box->isVisibleTo(card));
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): it stands in the box of a photo, which
+    // shows nothing of it before the tap.
+    QVERIFY(card->showsBoxBeforeBytes());
     // The name, the size, then the wait.
     const QString spoken = card->accessibleName();
     QVERIFY2(spoken.startsWith(QStringLiteral("dunes.png, ")), qPrintable(spoken));
@@ -592,6 +594,59 @@ void TestFileTransferWidget::aGroupFileThatWaitsForATapIsAcceptedDeclinedCancell
     QCOMPARE(again->text(), QStringLiteral("Download again"));
     again->click();
     QCOMPARE(asked, (QList<bool>{true, false, false, true}));
+}
+
+/**
+ * @brief KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a video of a member before its bytes
+ * stands in the box of a video, with nothing of it, and a click on the box takes it; a file stays
+ * the line of a file. One that stopped says why by its sender: offline now, or nothing came from
+ * them. It stood as the line of a file until every byte was here.
+ */
+void TestFileTransferWidget::aVideoOfTheirsBeforeItsBytesStandsInItsBoxAndSaysWhyItStopped()
+{
+    ToxFile file(8, 0, QStringLiteral("how to get round the blocks.mp4"), QString(), 155100000,
+                 ToxFile::RECEIVING);
+    file.resumeFileId = QByteArray(32, '\x53');
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    card->setSender(QStringLiteral("CyberNattor Win"), false);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY2(card->showsBoxBeforeBytes(),
+             "a video of theirs before its bytes stood as the line of a file");
+    QCOMPARE(card->pictureShape(), QSize(16, 9));
+
+    // Under way, then stopped while its sender is away: the box stays, and the words say why.
+    file.status = ToxFile::TRANSMITTING;
+    file.progress.addSample(1000000, QTime::currentTime());
+    card->onFileTransferUpdate(file);
+    QVERIFY(card->showsBoxBeforeBytes());
+    // The box draws the bar along its foot; the line's own stood as a dot while little had come.
+    const QWidget* const rowBar = card->findChild<QWidget*>(QStringLiteral("fileBar"));
+    QVERIFY(rowBar);
+    QVERIFY(!rowBar->isVisibleTo(card));
+    file.status = ToxFile::BROKEN;
+    card->onFileTransferUpdate(file);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(card->showsBoxBeforeBytes());
+    QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::DownloadAgain});
+    const QString offline = QStringLiteral("is offline. Download it again when they are back.");
+    QVERIFY2(card->accessibleName().contains(offline),
+             qPrintable(card->accessibleName()));
+    card->setSender(QStringLiteral("CyberNattor Win"), true);
+    QVERIFY2(card->accessibleName().contains(QStringLiteral("Nothing came from")),
+             qPrintable(card->accessibleName()));
+
+    // A file of theirs is the line of a file.
+    ToxFile notes(9, 0, QStringLiteral("notes.pdf"), QString(), 5000000, ToxFile::RECEIVING);
+    const ChatMessage::Ptr noteLine = entryOf(notes);
+    FileTransferWidget* const noteCard = cardOf(*noteLine);
+    QVERIFY(noteCard);
+    noteCard->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    QVERIFY(!noteCard->showsBoxBeforeBytes());
 }
 
 /**

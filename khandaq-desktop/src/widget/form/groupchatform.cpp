@@ -419,6 +419,11 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(&editsLater, &QTimer::timeout, this, &GroupChatForm::sendPendingEdits);
     const auto later = [this] { refreshLater.start(); };
     connect(group, &Group::numPeersChanged, this, later);
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): a file of a member that stopped says why
+    // by whether its sender is online now.
+    chatWidget->setMemberOnline(
+        [this](const ToxPk& member) { return group->getPeerList().contains(member); });
+    connect(group, &Group::numPeersChanged, chatWidget, [this] { chatWidget->refreshSenders(); });
     connect(group, &Chat::displayedNameChanged, this, later);
     // KHANDAQ (inbox #138): the members show the end of a key that came or went with no line.
     connect(group, &Group::shownNamesChanged, this, later);

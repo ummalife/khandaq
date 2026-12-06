@@ -2725,6 +2725,26 @@
         <translation>توقف التنزيل</translation>
     </message>
     <message>
+        <source>You stopped the download.</source>
+        <comment>file entry of theirs the person stopped or declined</comment>
+        <translation>أوقفتَ التنزيل.</translation>
+    </message>
+    <message>
+        <source>The download stopped when Khandaq was closed.</source>
+        <comment>file entry of theirs that was under way as the app closed</comment>
+        <translation>توقّف التنزيل عند إغلاق Khandaq.</translation>
+    </message>
+    <message>
+        <source>%1 is offline. Download it again when they are back.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>%1 غير متصل. نزّله مجددًا عند عودته.</translation>
+    </message>
+    <message>
+        <source>Nothing came from %1 for a minute.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>لم يصل شيء من %1 منذ دقيقة.</translation>
+    </message>
+    <message>
         <source>The sender cancelled it</source>
         <comment>file entry of theirs: the person who sent it cancelled the transfer before it was all here</comment>
         <translation>ألغى المرسل الإرسال</translation>

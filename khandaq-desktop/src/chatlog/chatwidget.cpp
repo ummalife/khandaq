@@ -2967,6 +2967,7 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colori
         const auto& file = item.getContentAsFile();
         if (!renderAlbum(idx, look, item, chatMessage)) {
             renderFile(look, file.file, item.getTimestamp(), file.marks, chatMessage);
+            tellSender(item, look.who, chatMessage);
         }
         break;
     }
@@ -3511,6 +3512,42 @@ void ChatWidget::setPersonName(const QString& name)
     }
     personName = name;
     refreshFileEntries();
+}
+
+void ChatWidget::tellSender(const ChatLogItem& item, const QString& name, const ChatLine::Ptr& line)
+{
+    // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): in a group a file says why it stopped by
+    // the member who sent it.
+    if (personChat || !line) {
+        return;
+    }
+    if (FileTransferWidget* const entry = fileEntryOf(*line)) {
+        entry->setSender(name, !memberOnline || memberOnline(item.getSender()));
+    }
+}
+
+void ChatWidget::setMemberOnline(std::function<bool(const ToxPk& member)> isOnline)
+{
+    memberOnline = std::move(isOnline);
+    refreshSenders();
+}
+
+void ChatWidget::refreshSenders()
+{
+    if (personChat || !memberOnline) {
+        return;
+    }
+    for (const ChatLogIdx idx : chatLineStorage->entries()) {
+        if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+            continue;
+        }
+        const ChatLine::Ptr line = (*chatLineStorage)[idx];
+        FileTransferWidget* const entry = line ? fileEntryOf(*line) : nullptr;
+        if (entry) {
+            const ChatLogItem& item = chatLog.at(idx);
+            entry->setSender(item.getDisplayName(), memberOnline(item.getSender()));
+        }
+    }
 }
 
 void ChatWidget::refreshFileEntries()

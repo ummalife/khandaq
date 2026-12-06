@@ -18,6 +18,7 @@
 */
 
 #include "airmedia.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airlocation.h"
 
 #include <QDateTime>
@@ -324,7 +325,9 @@ QStringList withMoreFiles(const QStringList& listed, const QStringList& chosen)
 
 bool FileEntryState::isProblem() const
 {
-    return note == FileNote::DownloadStopped || note == FileNote::NotSent;
+    return note == FileNote::DownloadStopped || note == FileNote::NotSent
+           || note == FileNote::StoppedByYou || note == FileNote::StoppedSenderOffline
+           || note == FileNote::StoppedSilence;
 }
 
 FileEntryState fileEntryState(const FileFacts& facts)
@@ -429,9 +432,26 @@ FileEntryState fileEntryState(const FileFacts& facts)
     case ToxFile::CANCELED:
         if (facts.incoming) {
             // KHANDAQ (inbox #36): one its sender cancelled tells so, instead of a stop to wonder at.
-            state.note = facts.cancelledThere && facts.status == ToxFile::CANCELED
-                             ? FileNote::CancelledThere
-                             : FileNote::DownloadStopped;
+            // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): any other says why it stopped,
+            // by the first that holds; nothing of a file is lost at a start here, so never that the
+            // app closed.
+            if (facts.cancelledThere && facts.status == ToxFile::CANCELED) {
+                state.note = FileNote::CancelledThere;
+            } else {
+                switch (LargeFiles::stoppedNote(facts.status == ToxFile::CANCELED, false,
+                                                facts.senderOnline)) {
+                case LargeFiles::StoppedNote::ByYou:
+                    state.note = FileNote::StoppedByYou;
+                    break;
+                case LargeFiles::StoppedNote::SenderOffline:
+                    state.note = FileNote::StoppedSenderOffline;
+                    break;
+                case LargeFiles::StoppedNote::AppClosed:
+                case LargeFiles::StoppedNote::Silence:
+                    state.note = FileNote::StoppedSilence;
+                    break;
+                }
+            }
             // KHANDAQ (inbox #106, task 14): a group file is asked for again from its sender, and
             // so is a file of a person (docs/LARGE-FILES.md section 10), but one its sender
             // cancelled.

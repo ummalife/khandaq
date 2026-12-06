@@ -132,6 +132,14 @@ public:
      */
     void setConversation(bool group, const QString& personName, bool personOnline,
                          Air::NetworkState network = Air::NetworkState::Direct);
+    /**
+     * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): in a group, the member who sent the file
+     * as the transcript names them, and whether they are online now: a file of theirs that stopped
+     * says why by them. A person's chat takes its person (setConversation).
+     */
+    void setSender(const QString& name, bool online);
+    /** KHANDAQ (task 24, section 11.1): one of theirs stands in its box before its bytes. */
+    bool showsBoxBeforeBytes() const;
 
     /** The mark of a file of ours, for the line around the entry. */
     Air::EntryStatus status() const;
@@ -306,6 +314,11 @@ private:
     bool group = false;
     QString personName;
     bool personOnline = true;
+    /** KHANDAQ (task 24): the member who sent it, in a group (setSender). */
+    QString senderName;
+    bool senderOnline = true;
+    /** KHANDAQ (task 24, section 11.1): the box of one of theirs before its bytes is shown. */
+    bool boxBeforeBytes = false;
     Air::NetworkState network = Air::NetworkState::Direct;
     /** Send again was pressed once: the new transfer is an entry of its own. */
     bool resent = false;

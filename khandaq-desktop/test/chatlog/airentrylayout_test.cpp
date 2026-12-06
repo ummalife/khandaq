@@ -379,6 +379,7 @@ private slots:
     void theNameOfAKeyWeHadInTheGroupOpensNoMenu();
     void ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed();
     void aVideoShowsItsFirstPictureWithAPlayMark();
+    void aVideoOfAMemberBeforeItsBytesStandsWholeInItsBubble();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
     void aSearchFindsTheWordsUnderTheLineOfAForward();
@@ -3238,6 +3239,111 @@ void TestAirEntryLayout::ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed
  * once. A video without a picture stays the line of a file. The picture of the transcript goes to
  * KHANDAQ_TRANSCRIPT_SHOTS when it names a folder.
  */
+/**
+ * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a video of a member before its bytes stands in
+ * its box inside its bubble, the words and the action under the box inside it too, while it waits
+ * for a click, comes and stopped; nothing but the box draws a bar. With KHANDAQ_CAPTION_SHOTS naming
+ * a folder the three bubbles are drawn there, light and dark.
+ */
+void TestAirEntryLayout::aVideoOfAMemberBeforeItsBytesStandsWholeInItsBubble()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    const auto fileOf = [](uint32_t number, ToxFile::FileStatus status) {
+        ToxFile file(number, 0, QStringLiteral("how to get round the blocks.mp4"), QString(),
+                     155100000, ToxFile::RECEIVING);
+        file.resumeFileId = QByteArray(32, static_cast<char>('\x40' + number));
+        file.status = status;
+        if (status == ToxFile::TRANSMITTING) {
+            file.progress.addSample(1000000, QTime::currentTime());
+        }
+        return file;
+    };
+    const ChatMessage::AirLook sender = member(QStringLiteral("CyberNattor Win"), 3);
+    const auto cardOf = [](const ChatMessage::Ptr& entry) -> FileTransferWidget* {
+        const auto* const proxy = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
+        return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
+    };
+    const QString shots = qEnvironmentVariable("KHANDAQ_CAPTION_SHOTS");
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const qreal width = 560;
+        QGraphicsScene scene;
+        std::vector<ChatMessage::Ptr> entries;
+        // Off the scene before the scene goes, whatever check ends the test.
+        struct OffTheScene
+        {
+            std::vector<ChatMessage::Ptr>& entries;
+            ~OffTheScene()
+            {
+                for (const ChatMessage::Ptr& entry : entries) {
+                    entry->removeFromScene();
+                }
+            }
+        } offTheScene{entries};
+        std::vector<FileTransferWidget*> cards;
+        qreal y = Space::s8;
+        uint32_t number = 10;
+        for (const ToxFile::FileStatus status :
+             {ToxFile::INITIALIZING, ToxFile::TRANSMITTING, ToxFile::BROKEN}) {
+            const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
+                sender, *core->getCoreFile(), fileOf(number++, status), fiveOClock,
+                Air::EntryMarks{}, *documents, *smileys, *settings, style, messages);
+            FileTransferWidget* const card = cardOf(entry);
+            QVERIFY(card);
+            card->setConversation(true, QStringLiteral("Khandaq Community"), true);
+            card->setSender(QStringLiteral("CyberNattor Win"), false);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            entry->addToScene(&scene);
+            entries.push_back(entry);
+            cards.push_back(card);
+            layOut(*entry, width, true);
+            entry->layout(width, QPointF(0, y));
+            y += entry->sceneBoundingRect().height();
+        }
+        // The picture first, so a check that fails still leaves what it saw.
+        if (!shots.isEmpty()) {
+            QVERIFY(QDir().mkpath(shots));
+            const QRectF area(0, 0, width, y + Space::s8);
+            const qreal scale = 2;
+            QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale),
+                         QImage::Format_ARGB32_Premultiplied);
+            image.setDevicePixelRatio(scale);
+            image.fill(AirStyle::instance().color(Color::Bg));
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setRenderHint(QPainter::TextAntialiasing);
+            scene.render(&painter, area, area);
+            painter.end();
+            const QString path = QDir(shots).filePath(
+                QStringLiteral("desktop-video-bubbles-%1.png")
+                    .arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+            QVERIFY2(image.save(path), qPrintable(path));
+        }
+        for (std::size_t at = 0; at < entries.size(); ++at) {
+            FileTransferWidget* const card = cards[at];
+            QVERIFY(card->showsBoxBeforeBytes());
+            // The whole card, its action under the box, fits its line: nothing is cut.
+            QCOMPARE(card->height(), card->heightForWidth(card->width()));
+            const QRectF cardRect = entries[at]->getContent(1)->sceneBoundingRect();
+            QVERIFY2(entries[at]->sceneBoundingRect().contains(cardRect),
+                     qPrintable(QStringLiteral("%1 in %2").arg(cardRect.bottom()).arg(
+                         entries[at]->sceneBoundingRect().bottom())));
+            // Nothing but the box draws a bar: the line's one stood as a dot.
+            const QWidget* const rowBar = card->findChild<QWidget*>(QStringLiteral("fileBar"));
+            QVERIFY(rowBar);
+            QVERIFY(!rowBar->isVisibleTo(card));
+        }
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
 void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
 {
     MockSettings coreSettings;
@@ -3331,7 +3437,9 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     layOut(*again, 560);
     QVERIFY(tall(againCard) >= 135);
 
-    // Theirs while it comes is the line of a file; once here, its picture, upright.
+    // Theirs while it comes stands in the box of a video, with nothing of it (task 24,
+    // docs/LARGE-FILES.md section 11.1; it was the line of a file); once here, its picture,
+    // upright.
     const ChatMessage::Ptr theirs = entryOf(bilal, comes);
     FileTransferWidget* const theirsCard = cardOf(theirs);
     if (!theirsCard) {
@@ -3340,7 +3448,8 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     layOut(*theirs, 560);
     theirsCard->grab();
     QTest::qWait(200);
-    QVERIFY(tall(theirsCard) < 120);
+    QVERIFY(theirsCard->showsBoxBeforeBytes());
+    QVERIFY(tall(theirsCard) >= 135);
     comes.status = ToxFile::FINISHED;
     theirsCard->onFileTransferUpdate(comes);
     theirsCard->grab();

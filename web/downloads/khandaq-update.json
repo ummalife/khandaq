@@ -16,7 +16,7 @@
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-06",
           "remindHours": 72,
-          "rollout": 20,
+          "rollout": 100,
           "version": "0.2.100"
         }
       },
@@ -128,5 +128,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1796586043
+  "serial": 1796588513
 }

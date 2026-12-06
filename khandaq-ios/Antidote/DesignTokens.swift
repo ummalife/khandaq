@@ -1796,6 +1796,66 @@ enum KQDeriveTokens {
     ]
 }
 
+/// KHANDAQ (task 16, stage 3): what the chat wallpapers of the phone (KQBackground, ChatWallpaperView) read
+/// (design/DESIGN.md, "Chat backgrounds"): the patterns of the set and their names, the constants of tokens.json
+/// "backgrounds" and the geometry of tools/appearance/patterns.json.
+enum KQBackgroundTokens {
+    /// The patterns of the set, in the order of the picker.
+    static let order = ["khatam", "honeycomb", "zellij", "dots", "lines", "arcs", "aurora", "dunes", "brand"]
+    /// A tile unit is this many points at scale 1; strokes are this wide, in points, at every scale.
+    static let unit = 48.0
+    static let stroke = 1.25
+    /// The ink of a pattern: ink-3 at base + perIntensity times the intensity; the soft patterns' bands at `soft`
+    /// of it.
+    static let inkAlpha = (base: 0.04, perIntensity: 0.16, soft: 0.5)
+    /// What a setting left out reads as.
+    static let defaults = (intensity: 0.5, scale: 1.0, brightness: 0.0, dimLight: 0.0, dimDark: 0.35, blur: 0.0)
+    /// Where each setting is clamped.
+    static let intensityRange = (low: 0.0, high: 1.0)
+    static let scaleRange = (low: 0.75, high: 1.5)
+    static let brightnessRange = (low: -0.2, high: 0.2)
+    static let dimRange = (low: 0.0, high: 0.6)
+    static let blurRange = (low: 0.0, high: 24.0)
+    /// The steps of the fit that keeps the bubbles apart from a wallpaper, and the chroma of a gradient's stop.
+    static let fit = (intensityStep: 0.05, dimStep: 0.05, brightnessStep: 0.02, gradientChroma: 0.03, gradientChromaStep: 0.005)
+    /// How a wallpaper is drawn: a radial gradient from this point of the view (fractions of its width and height)
+    /// to the stop at this share of its height; a wave of dunes through its value every `waveStep` points; aurora's
+    /// mean over a shape as a share of its middle (a linear fade).
+    static let radialCentre = (x: 0.5, y: 0.0)
+    static let radialRadius = 0.9
+    static let waveStep = 4.0
+    static let blobMean = 0.3333
+    /// The steps of the sliders of the screen.
+    static let steps = (intensity: 0.05, scale: 0.05, brightness: 0.02, dim: 0.05, blur: 1.0)
+
+    /// The names of the patterns in the languages of the app (tokens.json backgrounds.names).
+    static let names: [String: [String: String]] = [
+        "khatam": ["en": "Khatam", "ru": "Хатам", "ar": "خاتم", "zh": "八角星"],
+        "honeycomb": ["en": "Honeycomb", "ru": "Соты", "ar": "خلية النحل", "zh": "蜂巢"],
+        "zellij": ["en": "Zellij", "ru": "Зеллидж", "ar": "زليج", "zh": "瓷砖"],
+        "dots": ["en": "Dots", "ru": "Точки", "ar": "نقاط", "zh": "圆点"],
+        "lines": ["en": "Lines", "ru": "Линии", "ar": "خطوط", "zh": "斜线"],
+        "arcs": ["en": "Arcs", "ru": "Дуги", "ar": "أقواس", "zh": "弧线"],
+        "aurora": ["en": "Aurora", "ru": "Сияние", "ar": "شفق", "zh": "极光"],
+        "dunes": ["en": "Dunes", "ru": "Дюны", "ar": "كثبان", "zh": "沙丘"],
+        "brand": ["en": "Khandaq", "ru": "Khandaq", "ar": "Khandaq", "zh": "Khandaq"],
+    ]
+
+    /// The geometry of each pattern (tools/appearance/patterns.json), in tile units for a tile, in fractions of
+    /// the view for blobs and bands.
+    static let geometry: [String: KQPatternGeometry] = [
+        "khatam": .tile(KQPatternTile(width: 1.0, height: 1.0, closed: true, lines: [[1.0, 0.5, 0.8536, 0.6464, 0.8536, 0.8536, 0.6464, 0.8536, 0.5, 1.0, 0.3536, 0.8536, 0.1464, 0.8536, 0.1464, 0.6464, 0.0, 0.5, 0.1464, 0.3536, 0.1464, 0.1464, 0.3536, 0.1464, 0.5, 0.0, 0.6464, 0.1464, 0.8536, 0.1464, 0.8536, 0.3536]], dots: [], coverage: (strokes: 0.0886, dots: 0.0))),
+        "honeycomb": .tile(KQPatternTile(width: 1.5, height: 0.866, closed: true, lines: [[0.5, 0.0, 0.25, 0.433, -0.25, 0.433, -0.5, 0.0, -0.25, -0.433, 0.25, -0.433], [0.275, 0.0, 0.1375, 0.2382, -0.1375, 0.2382, -0.275, 0.0, -0.1375, -0.2382, 0.1375, -0.2382], [2.0, 0.0, 1.75, 0.433, 1.25, 0.433, 1.0, 0.0, 1.25, -0.433, 1.75, -0.433], [1.775, 0.0, 1.6375, 0.2382, 1.3625, 0.2382, 1.225, 0.0, 1.3625, -0.2382, 1.6375, -0.2382], [1.25, 0.433, 1.0, 0.866, 0.5, 0.866, 0.25, 0.433, 0.5, 0.0, 1.0, 0.0], [1.025, 0.433, 0.8875, 0.6712, 0.6125, 0.6712, 0.475, 0.433, 0.6125, 0.1949, 0.8875, 0.1949], [0.5, 0.866, 0.25, 1.299, -0.25, 1.299, -0.5, 0.866, -0.25, 0.433, 0.25, 0.433], [0.275, 0.866, 0.1375, 1.1042, -0.1375, 1.1042, -0.275, 0.866, -0.1375, 0.6279, 0.1375, 0.6279], [2.0, 0.866, 1.75, 1.299, 1.25, 1.299, 1.0, 0.866, 1.25, 0.433, 1.75, 0.433], [1.775, 0.866, 1.6375, 1.1042, 1.3625, 1.1042, 1.225, 0.866, 1.3625, 0.6279, 1.6375, 0.6279]], dots: [], coverage: (strokes: 0.1272, dots: 0.0))),
+        "zellij": .tile(KQPatternTile(width: 1.0, height: 1.0, closed: true, lines: [[0.2929, 0.0, 0.7071, 0.0, 1.0, 0.2929, 1.0, 0.7071, 0.7071, 1.0, 0.2929, 1.0, 0.0, 0.7071, 0.0, 0.2929], [0.3716, 0.19, 0.6284, 0.19, 0.81, 0.3716, 0.81, 0.6284, 0.6284, 0.81, 0.3716, 0.81, 0.19, 0.6284, 0.19, 0.3716]], dots: [], coverage: (strokes: 0.1247, dots: 0.0))),
+        "dots": .tile(KQPatternTile(width: 1.0, height: 1.0, closed: false, lines: [], dots: [KQPatternDot(x: 0.25, y: 0.25, radius: 0.045), KQPatternDot(x: 0.75, y: 0.75, radius: 0.045)], coverage: (strokes: 0.0, dots: 0.0122))),
+        "lines": .tile(KQPatternTile(width: 1.0, height: 1.0, closed: false, lines: [[0.0, 1.0, 1.0, 0.0], [-0.5, 0.5, 0.5, -0.5], [0.5, 1.5, 1.5, 0.5]], dots: [], coverage: (strokes: 0.0417, dots: 0.0))),
+        "arcs": .tile(KQPatternTile(width: 2.0, height: 2.0, closed: false, lines: [[0.5, 0.0, 0.4938, 0.0782, 0.4755, 0.1545, 0.4455, 0.227, 0.4045, 0.2939, 0.3536, 0.3536, 0.2939, 0.4045, 0.227, 0.4455, 0.1545, 0.4755, 0.0782, 0.4938, 0.0, 0.5], [0.5, 1.0, 0.5062, 0.9218, 0.5245, 0.8455, 0.5545, 0.773, 0.5955, 0.7061, 0.6464, 0.6464, 0.7061, 0.5955, 0.773, 0.5545, 0.8455, 0.5245, 0.9218, 0.5062, 1.0, 0.5], [2.0, 0.5, 1.9218, 0.4938, 1.8455, 0.4755, 1.773, 0.4455, 1.7061, 0.4045, 1.6464, 0.3536, 1.5955, 0.2939, 1.5545, 0.227, 1.5245, 0.1545, 1.5062, 0.0782, 1.5, 0.0], [1.0, 0.5, 1.0782, 0.5062, 1.1545, 0.5245, 1.227, 0.5545, 1.2939, 0.5955, 1.3536, 0.6464, 1.4045, 0.7061, 1.4455, 0.773, 1.4755, 0.8455, 1.4938, 0.9218, 1.5, 1.0], [1.0, 1.5, 0.9218, 1.4938, 0.8455, 1.4755, 0.773, 1.4455, 0.7061, 1.4045, 0.6464, 1.3536, 0.5955, 1.2939, 0.5545, 1.227, 0.5245, 1.1545, 0.5062, 1.0782, 0.5, 1.0], [-0.0, 1.5, 0.0782, 1.5062, 0.1545, 1.5245, 0.227, 1.5545, 0.2939, 1.5955, 0.3536, 1.6464, 0.4045, 1.7061, 0.4455, 1.773, 0.4755, 1.8455, 0.4938, 1.9218, 0.5, 2.0], [1.5, 1.0, 1.4938, 1.0782, 1.4755, 1.1545, 1.4455, 1.227, 1.4045, 1.2939, 1.3536, 1.3536, 1.2939, 1.4045, 1.227, 1.4455, 1.1545, 1.4755, 1.0782, 1.4938, 1.0, 1.5], [1.5, 2.0, 1.5062, 1.9218, 1.5245, 1.8455, 1.5545, 1.773, 1.5955, 1.7061, 1.6464, 1.6464, 1.7061, 1.5955, 1.773, 1.5545, 1.8455, 1.5245, 1.9218, 1.5062, 2.0, 1.5]], dots: [], coverage: (strokes: 0.0417, dots: 0.0))),
+        "aurora": .blobs([KQPatternBlob(x: 0.15, y: 0.2, rx: 0.7, ry: 0.45, role: .bubbleOwn), KQPatternBlob(x: 0.9, y: 0.55, rx: 0.6, ry: 0.5, role: .markSeen), KQPatternBlob(x: 0.3, y: 0.95, rx: 0.8, ry: 0.4, role: .bubbleOwn)]),
+        "dunes": .bands([KQPatternBand(y: 0.35, amplitude: 0.035, period: 1.3, phase: 0.0), KQPatternBand(y: 0.55, amplitude: 0.04, period: 1.1, phase: 0.4), KQPatternBand(y: 0.72, amplitude: 0.03, period: 1.6, phase: 0.9), KQPatternBand(y: 0.88, amplitude: 0.045, period: 0.9, phase: 0.2)]),
+        "brand": .tile(KQPatternTile(width: 1.0, height: 1.0, closed: false, lines: [[0.0815, 0.18, 0.1585, 0.18], [0.5185, 0.0779, 0.5815, 0.1221], [0.2638, 0.5332, 0.3362, 0.5068], [0.7608, 0.4267, 0.7993, 0.4933], [0.0628, 0.83, 0.1372, 0.85], [0.5705, 0.8447, 0.6295, 0.7953]], dots: [KQPatternDot(x: 0.05, y: 0.18, radius: 0.022), KQPatternDot(x: 0.19, y: 0.18, radius: 0.022), KQPatternDot(x: 0.4927, y: 0.0598, radius: 0.022), KQPatternDot(x: 0.6073, y: 0.1402, radius: 0.022), KQPatternDot(x: 0.2342, y: 0.5439, radius: 0.022), KQPatternDot(x: 0.3658, y: 0.4961, radius: 0.022), KQPatternDot(x: 0.745, y: 0.3994, radius: 0.022), KQPatternDot(x: 0.815, y: 0.5206, radius: 0.022), KQPatternDot(x: 0.0324, y: 0.8219, radius: 0.022), KQPatternDot(x: 0.1676, y: 0.8581, radius: 0.022), KQPatternDot(x: 0.5464, y: 0.865, radius: 0.022), KQPatternDot(x: 0.6536, y: 0.775, radius: 0.022)], coverage: (strokes: 0.0148, dots: 0.0183))),
+    ]
+}
+
 enum KQSpace {
     static let x2: CGFloat = 2
     static let x4: CGFloat = 4

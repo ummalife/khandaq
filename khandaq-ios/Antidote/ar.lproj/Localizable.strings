@@ -917,6 +917,21 @@
 "settings_colours_accent_private" = "يشبه لون رسالة خاصة";
 "settings_colours_accent_focus" = "يشبه لون تركيز لوحة المفاتيح";
 "settings_colours_marks" = "يصعب رؤية العلامات على هذا اللون";
+/* KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper. */
+"settings_chat_wallpaper" = "خلفية الدردشة";
+"settings_wallpaper_none" = "بلا";
+"settings_wallpaper_gradient" = "تدرّج";
+"settings_wallpaper_radial" = "شعاعي";
+"settings_wallpaper_solid" = "لون واحد";
+"settings_wallpaper_intensity" = "الكثافة";
+"settings_wallpaper_scale" = "الحجم";
+"settings_wallpaper_brightness" = "السطوع";
+"settings_wallpaper_moved" = "تغيّر %1$@ إلى %2$@ لتبقى الرسائل واضحة";
+"settings_wallpaper_moved_light" = "تغيّر %1$@ إلى %2$@ لتبقى الرسائل واضحة في السمة الفاتحة";
+"settings_wallpaper_moved_dark" = "تغيّر %1$@ إلى %2$@ لتبقى الرسائل واضحة في السمة الداكنة";
+"settings_wallpaper_blends_light" = "تختلط الرسائل بالخلفية في السمة الفاتحة";
+"settings_wallpaper_blends_dark" = "تختلط الرسائل بالخلفية في السمة الداكنة";
+"settings_wallpaper_set_back" = "إرجاع";
 "settings_choice_current" = "الحالي: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

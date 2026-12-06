@@ -48,6 +48,13 @@ class AppCoordinator {
             name: ThemeAppearance.textDidChangeNotification,
             object: nil
         )
+        // KHANDAQ (task 16, stage 3): so does a new wallpaper of every chat, so every conversation stands on it.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleTextSettingsChange),
+            name: ThemeAppearance.wallpaperDidChangeNotification,
+            object: nil
+        )
         // KHANDAQ (task 16): off M the uses of the message size are of a fixed size (KQTypeScale.font); a new text
         // size of the system makes the session again in it.
         NotificationCenter.default.addObserver(

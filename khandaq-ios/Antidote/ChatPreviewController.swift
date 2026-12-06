@@ -125,7 +125,6 @@ final class ChatPreviewController: UIViewController {
         view.addSubview(header)
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.backgroundColor = KQColor.chatGround
         tableView.separatorStyle = .none
         tableView.allowsSelection = false
         tableView.dataSource = self
@@ -133,6 +132,8 @@ final class ChatPreviewController: UIViewController {
         tableView.rowHeight = UITableViewAutomaticDimension
         tableView.register(BubbleCell.self, forCellReuseIdentifier: BubbleCell.reuseId)
         view.addSubview(tableView)
+        // KHANDAQ (task 16, stage 3): the conversation's wallpaper under its log, as in the conversation itself.
+        ChatWallpaperView.install(under: tableView, in: view)
 
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: view.topAnchor),
@@ -550,7 +551,7 @@ private final class BubbleCell: UITableViewCell {
         }
         mediaView.frame = picture
         mediaCover.frame = bubble.bounds
-        mediaCover.show(KQColor.chatGround, corners: corners)
+        mediaCover.show(ChatWallpaperView.logGround, corners: corners)
         mediaGlyph.frame = picture
         placeDuration(in: picture, rightToLeft: row.rightToLeft)
     }

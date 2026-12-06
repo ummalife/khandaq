@@ -430,6 +430,26 @@ public class KqPaletteTest
         assertEquals(8, activities);
     }
 
+    /**
+     * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 7.1): the PIN screens show nothing of the open profile: the system's
+     * light or dark, the default palette, the system's text size.
+     */
+    @Test
+    public void the_pin_screens_show_nothing_of_the_open_profile() throws Exception
+    {
+        final String pin = new String(Files.readAllBytes(new File(JAVA + "PinActivity.java").toPath()),
+                                      StandardCharsets.UTF_8);
+        assertTrue(pin.contains("protected boolean profileLook()\n    {\n        return false;\n    }"));
+        assertTrue(pin.contains("protected boolean beforeProfile()\n    {\n        return true;\n    }"));
+        final String activity = new String(Files.readAllBytes(new File(JAVA + "KqActivity.java").toPath()),
+                                           StandardCharsets.UTF_8);
+        assertTrue(activity.contains("if (!profileLook())\n        {\n            super.attachBaseContext(newBase);"));
+        assertTrue(activity.contains("overlay = KqPalette.applyDefault(this);\n            custom = null;"));
+        assertTrue(activity.contains("if (overlay != KqPalette.overlayDefault(night))"));
+        assertEquals(KqPalette.overlay("air", "dark"), KqPalette.overlayDefault(true));
+        assertEquals(KqPalette.overlay("air", "light"), KqPalette.overlayDefault(false));
+    }
+
     @Test
     public void documents_read_as_the_vectors() throws Exception
     {

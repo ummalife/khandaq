@@ -29,7 +29,8 @@ import org.khandaq.messenger.R;
  * {@link StartMainActivityWrapper} in a fresh process (no open file handles), then routes to onboarding.
  *
  * KHANDAQ (redesign stage 4, E20): drawn as the screens of Settings, as ProfileDetailsController on iOS.
- * The PIN section holds App lock and, while it is on, when it locks; the Profile password section holds
+ * The PIN section holds App lock and, while it is on, when it locks and Change the PIN (task 18, A3); the
+ * Profile password section holds
  * Change password, which reads Set a password for a profile that opens with the key kept on this phone.
  * Each section says under it what cannot be recovered.
  */
@@ -38,6 +39,7 @@ public class ProfileDetailsActivity extends AirScreenActivity
     static final String PREF__pending_profile_wipe = "PREF__pending_profile_wipe";
 
     private static final int REQ_SET_PIN = 4801;
+    private static final int REQ_CHANGE_PIN = 4802;
 
     // lock timeout choices, parallel arrays (seconds + label resource)
     private static final int[] TIMEOUT_SECONDS = {0, 60, 300, 1800};
@@ -45,6 +47,8 @@ public class ProfileDetailsActivity extends AirScreenActivity
     private SharedPreferences prefs;
     private SwitchCompat lockSwitch;
     private AirSettingRow timeoutRow;
+    /** Change the PIN (or the lock password): while a PIN lock is on (task 18, A3; docs/DESIGN-spaces.md 13.3). */
+    private AirSettingRow changeRow;
     @Nullable
     private AlertDialog timeoutDialog;
     // guards programmatic setChecked() from re-entering the toggle listener
@@ -98,8 +102,15 @@ public class ProfileDetailsActivity extends AirScreenActivity
         timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true);
         timeoutRow.setOnClickListener(v -> showTimeoutPicker());
         updateTimeoutValueLabel();
+        changeRow = new AirSettingRow(this, getString(R.string.air_lock_change_pin), true);
+        changeRow.setOnClickListener(v -> {
+            final Intent change = new Intent(ProfileDetailsActivity.this, PinActivity.class);
+            change.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_CHANGE);
+            startActivityForResult(change, REQ_CHANGE_PIN);
+        });
         AirScreenKit.addSection(column, getString(R.string.air_security_pin_section),
-                                getString(R.string.air_security_pin_note), AirScreenKit.plateOf(this, lockRow, timeoutRow));
+                                getString(R.string.air_security_pin_note),
+                                AirScreenKit.plateOf(this, lockRow, timeoutRow, changeRow));
         showTimeoutRow();
 
         // ---- change password ----
@@ -143,14 +154,30 @@ public class ProfileDetailsActivity extends AirScreenActivity
             }
             showTimeoutRow();
         }
+        else if (requestCode == REQ_CHANGE_PIN && resultCode == RESULT_OK)
+        {
+            toast(R.string.air_lock_changed);
+        }
     }
 
-    /** When it locks means something only while the lock is on, as on iOS. */
+    /**
+     * When it locks means something only while the lock is on, as on iOS; changing the PIN only while a PIN (not the
+     * profile password alone) is the lock.
+     */
     private void showTimeoutRow()
     {
         if (timeoutRow != null && lockSwitch != null)
         {
             timeoutRow.setVisibility(lockSwitch.isChecked() ? View.VISIBLE : View.GONE);
+        }
+        if (changeRow != null && lockSwitch != null)
+        {
+            // Changing the PIN comes with the lock vault (AppLockHelper.LOCK_VAULT, off until A11).
+            final int format = lockSwitch.isChecked() && AppLockHelper.vaultOn
+                               ? AppLockHelper.lockSession(this).format() : -1;
+            changeRow.setVisibility(format >= 0 ? View.VISIBLE : View.GONE);
+            changeRow.setTitleText(getString(format == LockVault.FORMAT_PASSWORD ? R.string.air_lock_change_password
+                                                                              : R.string.air_lock_change_pin));
         }
     }
 

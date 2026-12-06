@@ -11,6 +11,7 @@ import android.util.Base64;
 
 import androidx.preference.PreferenceManager;
 
+import java.io.File;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 
@@ -30,8 +31,23 @@ public class AppLockHelper
     static final String PREF_TIMEOUT = "PREF__app_lock_timeout_sec";
     // KHANDAQ PIN: a LOCAL UI gate only. This SHA-256(salt+pin) hash never touches DB encryption /
     // DbSecretKeyStorage — the DB still opens with its own key; the PIN merely covers the UI.
+    // KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 14): the record of the builds before the lock vault. With the vault
+    // on (LOCK_VAULT) no PIN is written here: the first right entry of this PIN makes the vault (LockSession) and
+    // removes the record. With it off, as until now, this record is the lock.
     static final String PREF_PIN_HASH = "PREF__app_lock_pin_hash";
     static final String PREF_PIN_SALT = "PREF__app_lock_pin_salt";
+
+    /**
+     * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 14, 17): whether this build uses the lock vault: new locks, the
+     * move of the old PIN into a vault, and Change the PIN. Off until A11 brings the recovery key and Forgot PIN with
+     * it: before them, a binding key the Keystore loses (a screen lock removed or changed on some phones, a restore, a
+     * bug of the phone) would leave the person nothing but clearing the app's data. While it is off, the PIN record
+     * above is the lock, as before, and its tries wait as section 6 says. A constant of the build, not a setting; A11
+     * turns it on.
+     */
+    static final boolean LOCK_VAULT = false;
+    /** LOCK_VAULT, which only the device tests change, for their own process. */
+    static volatile boolean vaultOn = LOCK_VAULT;
 
     private static int started_count = 0;
     private static long backgrounded_at_ms = 0L;
@@ -137,8 +153,18 @@ public class AppLockHelper
         return !TextUtils.isEmpty(PREF__DB_secrect_key__user_hash);
     }
 
-    /** True once a local PIN has been set (the preferred unlock method). */
+    /**
+     * True once a lock is set (the preferred unlock method): with the vault on, the lock vault, or the PIN record of
+     * the builds before it until its first right entry moves it into one (a vault this version cannot read is no
+     * lock); with it off, the PIN record (LockSession reads no vault then).
+     */
     static boolean hasPin(final Context c)
+    {
+        return lockSession(c).hasLock();
+    }
+
+    /** The PIN record of the builds before the vault (14). */
+    static boolean hasOldPin(final Context c)
     {
         try
         {
@@ -151,7 +177,66 @@ public class AppLockHelper
         }
     }
 
-    /** Persist a freshly chosen PIN as SHA-256(salt + pin). Does NOT enable the lock — caller decides. */
+    /** The vault of the lock (docs/DESIGN-spaces.md 5.4). */
+    static File vaultFile(final Context c)
+    {
+        return new File(new File(c.getApplicationContext().getFilesDir(), "lock"), "vault.bin");
+    }
+
+    /**
+     * The lock of this phone: the vault, the wrong tries (erasing after ten is not offered yet, A11), the binding's
+     * keys, the device's clocks and the old PIN record; without the vault (vaultOn), the record and its wrong tries.
+     * Its work runs off the main thread, except the reading of the vault's header.
+     */
+    static LockSession lockSession(final Context c)
+    {
+        final Context app = c.getApplicationContext();
+        return new LockSession(vaultFile(app), LockStateStore.of(app, false), LockVault.NATIVE,
+                               new LockKeystoreBinding.Keys(app), new LockSession.Clock()
+        {
+            @Override
+            public String boot()
+            {
+                return LockStateStore.bootId(app);
+            }
+
+            @Override
+            public long monotonic()
+            {
+                return LockStateStore.monotonicSeconds();
+            }
+
+            @Override
+            public long wall()
+            {
+                return System.currentTimeMillis() / 1000L;
+            }
+        }, new LockSession.OldPin()
+        {
+            @Override
+            public boolean has()
+            {
+                return hasOldPin(app);
+            }
+
+            @Override
+            public boolean verify(final String typed)
+            {
+                return verifyPin(app, typed);
+            }
+
+            @Override
+            public void clear()
+            {
+                clearOldPin(app);
+            }
+        }, LockVault.DEFAULT_PASSES, LockVault.DEFAULT_MEMORY_KIB, vaultOn);
+    }
+
+    /**
+     * The PIN record, the lock while the vault is off: a freshly chosen PIN as SHA-256(salt + pin). Does NOT enable the
+     * lock: the caller decides.
+     */
     static void savePin(final Context c, final String pin)
     {
         try
@@ -169,7 +254,7 @@ public class AppLockHelper
         }
     }
 
-    /** Constant enough for a local gate: recompute SHA-256(salt + pin) and compare to the stored hash. */
+    /** The PIN record: recompute SHA-256(salt + pin) and compare to the stored hash. */
     static boolean verifyPin(final Context c, final String pin)
     {
         try
@@ -181,7 +266,7 @@ public class AppLockHelper
             {
                 return false;
             }
-            return stored.equals(hashPin(salt, pin));
+            return MessageDigest.isEqual(stored.getBytes("UTF-8"), hashPin(salt, pin).getBytes("UTF-8"));
         }
         catch (Exception e)
         {
@@ -189,15 +274,24 @@ public class AppLockHelper
         }
     }
 
-    /** Forget the local PIN (used when the lock is turned off). Never touches DB encryption. */
+    /**
+     * Forget the lock (used when the lock is turned off): the wrong tries and the PIN record, and with the vault on the
+     * vault and the binding's keys. Never touches DB encryption.
+     */
     static void clearPin(final Context c)
+    {
+        lockSession(c).remove();
+    }
+
+    /** The old PIN record removed, written at once: the vault that replaces it is already on disk. */
+    static void clearOldPin(final Context c)
     {
         try
         {
             PreferenceManager.getDefaultSharedPreferences(c).edit()
                     .remove(PREF_PIN_HASH)
                     .remove(PREF_PIN_SALT)
-                    .apply();
+                    .commit();
         }
         catch (Exception ignored)
         {

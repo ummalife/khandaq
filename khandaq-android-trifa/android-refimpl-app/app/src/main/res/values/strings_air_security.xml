@@ -34,4 +34,22 @@
     <string name="air_rekey_failed_title">The password was not changed</string>
     <string name="air_rekey_failed_note">Encrypting the profile with the new password did not finish, so nothing was changed: the profile opens as before.</string>
     <string name="air_rekey_continue">Continue</string>
+    <!-- The lock of task 18 (A3, docs/DESIGN-spaces.md 7): a PIN of 4 or 6 digits or a password, the waits of section 6, a PIN change -->
+    <string name="air_lock_enter_password">Enter the password</string>
+    <string name="air_lock_current_pin">Enter the current PIN</string>
+    <string name="air_lock_current_password">Enter the current password</string>
+    <string name="air_lock_new_pin">New PIN</string>
+    <string name="air_lock_new_password">New password</string>
+    <string name="air_lock_set_password">Set a password</string>
+    <string name="air_lock_repeat_password">Repeat the password</string>
+    <string name="air_lock_wrong_password">Wrong password.</string>
+    <string name="air_lock_wait">Too many tries. Try again in %1$s.</string>
+    <string name="air_lock_cannot_use_pin">This PIN cannot be used. Choose another.</string>
+    <string name="air_lock_cannot_use_password">This password cannot be used. Choose another.</string>
+    <string name="air_lock_password_mismatch">The passwords do not match. Set it again.</string>
+    <string name="air_lock_not_written">Nothing was written. Try again.</string>
+    <string name="air_lock_no_answer">The phone\'s key store did not answer. Try again.</string>
+    <string name="air_lock_change_pin">Change the PIN</string>
+    <string name="air_lock_change_password">Change the lock password</string>
+    <string name="air_lock_changed">The lock was changed.</string>
 </resources>

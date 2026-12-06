@@ -34,4 +34,21 @@
     <string name="air_rekey_failed_title">Пароль не изменён</string>
     <string name="air_rekey_failed_note">Шифрование новым паролем не завершилось, поэтому ничего не изменилось: профиль открывается, как раньше.</string>
     <string name="air_rekey_continue">Продолжить</string>
+    <string name="air_lock_enter_password">Введите пароль</string>
+    <string name="air_lock_current_pin">Введите текущий PIN-код</string>
+    <string name="air_lock_current_password">Введите текущий пароль</string>
+    <string name="air_lock_new_pin">Новый PIN-код</string>
+    <string name="air_lock_new_password">Новый пароль</string>
+    <string name="air_lock_set_password">Установите пароль</string>
+    <string name="air_lock_repeat_password">Повторите пароль</string>
+    <string name="air_lock_wrong_password">Неверный пароль.</string>
+    <string name="air_lock_wait">Слишком много попыток. Повторите через %1$s.</string>
+    <string name="air_lock_cannot_use_pin">Этот PIN-код нельзя использовать. Выберите другой.</string>
+    <string name="air_lock_cannot_use_password">Этот пароль нельзя использовать. Выберите другой.</string>
+    <string name="air_lock_password_mismatch">Пароли не совпали. Задайте его ещё раз.</string>
+    <string name="air_lock_not_written">Ничего не записано. Попробуйте ещё раз.</string>
+    <string name="air_lock_no_answer">Хранилище ключей телефона не ответило. Попробуйте ещё раз.</string>
+    <string name="air_lock_change_pin">Сменить PIN-код</string>
+    <string name="air_lock_change_password">Сменить пароль блокировки</string>
+    <string name="air_lock_changed">Блокировка изменена.</string>
 </resources>

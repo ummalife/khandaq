@@ -300,7 +300,10 @@ private:
     QString rawText;
     QString senderName;
     MessageType messageType = NORMAL;
-    /** A message, whose author may change it: its time says "edited" then. A file is not. */
+    /**
+     * A message, whose author may change it, or an album, whose caption may change (task 24): its
+     * time says "edited" then. A file is not.
+     */
     bool editable = false;
     /** KHANDAQ (parity 28.11.2026): where the start of the words shown ends; -1 for all of them. */
     int startEnd = -1;

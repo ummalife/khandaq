@@ -47,7 +47,11 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/chatlog/chatline.h"
+#include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airlabel.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/airmessagepopup.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airdossier.h"
 #include "src/widget/air/airgroupdossier.h"
@@ -213,6 +217,19 @@ protected:
     }
     void onScreenshotClicked() override {}
     void onAttachClicked() override {}
+
+public:
+    /** KHANDAQ (task 24): the entries deleted for everyone, in turn. */
+    std::vector<ChatLogIdx> deletedForEveryone;
+
+protected:
+    void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override
+    {
+        if (everyone) {
+            deletedForEveryone.insert(deletedForEveryone.end(), entries.begin(), entries.end());
+        }
+        GenericChatForm::deleteEntries(entries, everyone);
+    }
 };
 
 /** KHANDAQ (inbox #44): notes that keep the files the words of a Send were sent after. */
@@ -274,6 +291,28 @@ struct Column
 };
 } // namespace
 
+namespace {
+/** KHANDAQ (task 24): the entry at idx is part of the album whose first item is at first. */
+bool chatLogAlbumAnchor(const ChatWidget& transcript, ChatLogIdx idx, ChatLogIdx first)
+{
+    const Air::Album::Grid* const album = transcript.albumOf(idx);
+    return album && !album->items.isEmpty() && album->items.at(0) == static_cast<qint64>(first.get());
+}
+
+/** KHANDAQ (task 24): a line of the transcript draws an album whose time says "edited". */
+bool albumSaysEdited(const ChatWidget& transcript)
+{
+    const QString edited = AirStrings::text(AirStrings::Text::MessageEdited);
+    for (const ChatLine::Ptr& line : transcript.spokenLines()) {
+        const auto* const time = line ? qobject_cast<const AirLabel*>(line->getContent(2)) : nullptr;
+        if (time && time->getLead() == edited) {
+            return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
 class TestNotesForm : public QObject
 {
     Q_OBJECT
@@ -287,6 +326,9 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
     void enterSavesTheWordsAndGivesTheDraftBack();
+    void aCaptionIsSavedAsAnEditAndEmptyItGoesForEveryone();
+    void theMenuOfAnAlbumEditsItsCaption();
+    void theMenuOfAPhotoEditsItsCaption();
     void escCancelsAndGivesTheQuoteBack();
     void wordsOfNoneButSpacesKeepTheEditor();
     void aPastedPictureWaitsBehindTheEdit();
@@ -488,6 +530,212 @@ void TestNotesForm::wordsOfNoneButSpacesKeepTheEditor()
     QTest::keyClick(field, Qt::Key_Escape);
     QVERIFY(!bar->isEdit());
     QVERIFY(field->toPlainText().isEmpty());
+}
+
+/**
+ * KHANDAQ (task 24): a caption is edited as a text is (startCaptionEdit): Save sends its new words as
+ * the edit of the caption. Saved empty it goes, as Delete takes a text of ours, for everyone (the
+ * owner's decision D3, 06.12.2026: the other clients drop an empty edit), and only while it is still
+ * ours to change; a text saved empty keeps its editor, as before.
+ */
+void TestNotesForm::aCaptionIsSavedAsAnEditAndEmptyItGoesForEveryone()
+{
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("At the lake"));
+    const ChatLogIdx caption{editLog->getNextIdx().get() - 1};
+    editForm->edits.clear();
+    editForm->deletedForEveryone.clear();
+    editForm->editable = true;
+
+    editForm->startCaptionEdit(caption);
+    QVERIFY(editBar->isEdit());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("At the lake"));
+    editField->setPlainText(QStringLiteral("At the river"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editForm->edits, QStringList{QStringLiteral("At the river")});
+    QVERIFY(!editBar->isEdit());
+
+    editForm->startCaptionEdit(caption);
+    editField->setPlainText(QStringLiteral("  "));
+    editSend->click();
+    QCOMPARE(editForm->deletedForEveryone, std::vector<ChatLogIdx>{caption});
+    QCOMPARE(editForm->edits.size(), 1);
+    QVERIFY(!editBar->isEdit());
+
+    // No longer ours to change (its 48 hours passed): nothing goes, and the edit ends.
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("On the bridge"));
+    const ChatLogIdx late{editLog->getNextIdx().get() - 1};
+    editForm->startCaptionEdit(late);
+    editForm->editable = false;
+    editField->setPlainText(QString());
+    editSend->click();
+    QCOMPARE(editForm->deletedForEveryone.size(), size_t{1});
+    QVERIFY(!editBar->isEdit());
+    editForm->editable = true;
+
+    // A text saved empty keeps its editor, as before.
+    editForm->startEdit(late);
+    editField->setPlainText(QStringLiteral("  "));
+    editSend->click();
+    QVERIFY(editBar->isEdit());
+    QCOMPARE(editForm->deletedForEveryone.size(), size_t{1});
+    QTest::keyClick(editField, Qt::Key_Escape);
+    QVERIFY(!editBar->isEdit());
+    // The tests after this one count the edits from none.
+    editForm->edits.clear();
+    editForm->deletedForEveryone.clear();
+}
+
+/**
+ * KHANDAQ (task 24): the menu of an album of ours offers Edit, which edits the album's caption (the
+ * album has one caption, DESIGN-media-albums.md 2.3), and the album says "edited" before its time.
+ * It was dropped on purpose ("An album is not edited").
+ */
+void TestNotesForm::theMenuOfAnAlbumEditsItsCaption()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    QStringList paths;
+    for (const QString& name : {QStringLiteral("gate.png"), QStringLiteral("pond.png")}) {
+        QImage picture(64, 48, QImage::Format_RGB32);
+        picture.fill(name.startsWith(QLatin1Char('g')) ? Qt::darkGreen : Qt::darkBlue);
+        const QString path = dir.filePath(name);
+        QVERIFY(picture.save(path));
+        paths.append(path);
+    }
+    const ChatLogIdx start = log->getNextIdx();
+    Air::ForwardPiece album;
+    album.kind = Air::ForwardPiece::Kind::Album;
+    album.paths = paths;
+    album.text = QStringLiteral("The garden");
+    QVERIFY(form->takeForward({album}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 3));
+    const ChatLogIdx caption(start.get() + 2);
+    QCOMPARE(text(caption), QStringLiteral("The garden"));
+
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    ChatLogIdx found{0};
+    QTRY_VERIFY(transcript->captionOf(start, &found));
+    QCOMPARE(found, caption);
+    QTest::qWait(200);
+    // A point of the album's bubble, as a right click would find it.
+    QPoint point(-1, -1);
+    const QWidget* const viewport = transcript->viewport();
+    for (int y = 0; y < viewport->height() && point.y() < 0; y += 4) {
+        for (int x = 0; x < viewport->width(); x += 16) {
+            ChatLogIdx entry{0};
+            if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry)
+                && chatLogAlbumAnchor(*transcript, entry, start)) {
+                point = QPoint(x, y);
+                break;
+            }
+        }
+    }
+    QVERIFY2(point.y() >= 0, "the album has no bubble on the screen");
+    // With KHANDAQ_CAPTION_SHOTS naming a folder, pictures for the eyes: the album, its menu, the caption edited.
+    const QString shots = qEnvironmentVariable("KHANDAQ_CAPTION_SHOTS");
+    const auto shoot = [&shots](QWidget* widget, const QString& name) {
+        if (!shots.isEmpty() && widget) {
+            QDir().mkpath(shots);
+            widget->grab().save(QDir(shots).filePath(QStringLiteral("desktop-%1.png").arg(name)));
+        }
+    };
+    shoot(form.get(), QStringLiteral("caption-1-album"));
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+    QPointer<AirMessagePopup> menu = form->findChild<AirMessagePopup*>();
+    QVERIFY(menu);
+    QTest::qWait(100);
+    shoot(menu.data(), QStringLiteral("caption-2-menu"));
+    AirMessageMenuRow* edit = nullptr;
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        if (row->text() == AirStrings::text(AirStrings::Text::MessageEdit)) {
+            edit = row;
+        }
+    }
+    QVERIFY2(edit, "the menu of an album of ours has no Edit");
+    edit->click();
+    QTRY_VERIFY(!menu);
+    QVERIFY(bar->isEdit());
+    QCOMPARE(field->toPlainText(), QStringLiteral("The garden"));
+    QTest::qWait(100);
+    shoot(form.get(), QStringLiteral("caption-3-editing"));
+    field->setPlainText(QStringLiteral("The orchard"));
+    QTest::keyClick(field, Qt::Key_Return);
+    QVERIFY(!bar->isEdit());
+    QCOMPARE(text(caption), QStringLiteral("The orchard"));
+    QTRY_VERIFY(albumSaysEdited(*transcript));
+    QTest::qWait(200);
+    shoot(form.get(), QStringLiteral("caption-4-edited"));
+    dispatcher->setSavedFolder(QString());
+}
+
+/**
+ * KHANDAQ (task 24): the menu of a photo of ours with a caption offers Edit, which edits the caption: a click on the
+ * picture opened the menu of the file, which had none (only a click on the words of the caption did).
+ */
+void TestNotesForm::theMenuOfAPhotoEditsItsCaption()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    QImage picture(120, 90, QImage::Format_RGB32);
+    picture.fill(Qt::darkCyan);
+    const QString path = dir.filePath(QStringLiteral("lake.png"));
+    QVERIFY(picture.save(path));
+    const ChatLogIdx start = log->getNextIdx();
+    // One picture with words goes as a photo with its caption after it, once the photo is kept.
+    Air::ForwardPiece photo;
+    photo.kind = Air::ForwardPiece::Kind::Album;
+    photo.paths = QStringList{path};
+    photo.text = QStringLiteral("At the lake");
+    QVERIFY(form->takeForward({photo}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 2));
+    QCOMPARE(log->at(start).getContentType(), ChatLogItem::ContentType::fileTransfer);
+    const ChatLogIdx caption(start.get() + 1);
+    QCOMPARE(log->at(caption).getContentType(), ChatLogItem::ContentType::message);
+    QCOMPARE(text(caption), QStringLiteral("At the lake"));
+
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    ChatLogIdx found{0};
+    QTRY_VERIFY(transcript->captionOf(start, &found));
+    QCOMPARE(found, caption);
+    QTest::qWait(200);
+    // A point of the picture, as a right click would find it: of the file, not of its caption.
+    QPoint point(-1, -1);
+    const QWidget* const viewport = transcript->viewport();
+    for (int y = 0; y < viewport->height() && point.y() < 0; y += 4) {
+        for (int x = 0; x < viewport->width(); x += 16) {
+            ChatLogIdx entry{0};
+            if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry) && entry == start) {
+                point = QPoint(x, y);
+                break;
+            }
+        }
+    }
+    QVERIFY2(point.y() >= 0, "the photo has no bubble on the screen");
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+    QPointer<AirMessagePopup> menu = form->findChild<AirMessagePopup*>();
+    QVERIFY(menu);
+    AirMessageMenuRow* edit = nullptr;
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        if (row->text() == AirStrings::text(AirStrings::Text::MessageEdit)) {
+            edit = row;
+        }
+    }
+    QVERIFY2(edit, "the menu of a photo of ours with a caption has no Edit");
+    edit->click();
+    QTRY_VERIFY(!menu);
+    QVERIFY(bar->isEdit());
+    QCOMPARE(field->toPlainText(), QStringLiteral("At the lake"));
+    field->setPlainText(QStringLiteral("At the river"));
+    QTest::keyClick(field, Qt::Key_Return);
+    QVERIFY(!bar->isEdit());
+    QCOMPARE(text(caption), QStringLiteral("At the river"));
+    dispatcher->setSavedFolder(QString());
 }
 
 /**

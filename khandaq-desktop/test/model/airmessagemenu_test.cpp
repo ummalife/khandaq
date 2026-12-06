@@ -161,6 +161,7 @@ private slots:
 
     void ourTextOffersTheActionsOfTelegramInTheirOrder();
     void someoneElsesTextHasNoEdit();
+    void aPictureOfOursEditsItsCaption();
     void translateIsOfferedOnlyWhereTheDeviceTranslates();
     void aGroupReportsSomeoneElsesMessageBeforeSelect();
     void aPinnedMessageOffersUnpin();
@@ -250,6 +251,26 @@ void TestAirMessageMenu::someoneElsesTextHasNoEdit()
     MessageFacts noReply = theirText();
     noReply.canReply = false;
     QCOMPARE(messageActions(noReply).first(), Action::Pin);
+}
+
+/**
+ * KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours whose caption of ours
+ * may still change offers Edit, in the place of a text's, and it changes the caption; one whose
+ * caption may not, or that has none, offers none.
+ */
+void TestAirMessageMenu::aPictureOfOursEditsItsCaption()
+{
+    MessageFacts photo = ownText();
+    photo.kind = MessageKind::Photo;
+    photo.editable = false;
+    QVERIFY(!messageActions(photo).contains(Action::Edit));
+    photo.editsCaption = true;
+    const QVector<Action> actions = messageActions(photo);
+    QVERIFY(actions.contains(Action::Edit));
+    QCOMPARE(actions.indexOf(Action::Edit), actions.indexOf(Action::Reply) + 1);
+    MessageFacts file = photo;
+    file.kind = MessageKind::File;
+    QVERIFY(messageActions(file).contains(Action::Edit));
 }
 
 void TestAirMessageMenu::translateIsOfferedOnlyWhereTheDeviceTranslates()

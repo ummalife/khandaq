@@ -234,6 +234,12 @@ public:
      */
     QString captionWords(ChatLogIdx idx) const;
     /**
+     * KHANDAQ (task 24): the entry of the caption the transcript shows under the photo or the video at
+     * idx, or under its album, into caption; false for none, and while the picture is not here (its
+     * caption then stands for itself).
+     */
+    bool captionOf(ChatLogIdx idx, ChatLogIdx* caption) const;
+    /**
      * KHANDAQ (28.11.2026, owner item 2 and inbox #46): the entry as the head of a reply names it
      * (Air::ReplyRow): its id (replyLocalId), its time, the words a quote of it carries (none for
      * a file, which the phones quote by a label) and its author as a reply here names them: whoever

@@ -77,6 +77,11 @@ struct MessageFacts
     QString link;
     /** Its words may still change (the rules of an edit: a text of ours, its id, 48 hours). */
     bool editable = false;
+    /**
+     * KHANDAQ (task 24): it is a photo, a video, a file or an album of ours whose caption may still
+     * change by the rules of an edit: Edit changes the caption.
+     */
+    bool editsCaption = false;
     /** A reply to it can be written, here or in a private message. */
     bool canReply = false;
     /** It is the message pinned in its conversation. */
@@ -97,7 +102,8 @@ struct MessageFacts
  * The actions the menu of a message offers, in their order: Reply, Edit, Pin or Unpin, Copy Text
  * and Copy Link of words with one (or Copy Photo for a picture without words), Translate, Forward,
  * Delete, Report, Select. One the
- * message or the device does not have is left out: Edit only on a text of ours that may change,
+ * message or the device does not have is left out: Edit only on a text of ours that may change, or
+ * on a picture whose caption of ours may (task 24),
  * Translate only where the device translates, Report only on someone else's in a group, Forward
  * of a file only once it is whole here, Delete only of what is no longer on its way.
  */

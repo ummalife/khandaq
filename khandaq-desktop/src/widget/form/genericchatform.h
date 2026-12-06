@@ -143,6 +143,13 @@ public:
      * behind the edit, out of sight, and is back with them.
      */
     void startEdit(ChatLogIdx idx);
+    /**
+     * KHANDAQ (task 24): as startEdit, of the caption at captionIdx, from the menu of the photo, the
+     * video, the file or the album it stands under. Saved empty, the caption goes as Delete takes a
+     * text of ours (deleteEntries, for everyone): an edit carries words, and the other clients drop
+     * an empty one (the owner's decision D3, 06.12.2026).
+     */
+    void startCaptionEdit(ChatLogIdx captionIdx);
 
     /**
      * KHANDAQ (wave 1, 30.11.2026): where the pinned messages of this chat are kept (AirLocal), and
@@ -617,6 +624,8 @@ private:
     bool editing = false;
     /** The entry being edited, while editing. */
     ChatLogIdx editedIdx{0};
+    /** KHANDAQ (task 24): the entry being edited is a caption (startCaptionEdit). */
+    bool editingCaption = false;
     /** What the field held when the edit began, and the quote or the reply that waited over it. */
     QString fieldBeforeEdit;
     QString quoteBeforeEdit;

@@ -1329,6 +1329,7 @@ void GenericChatForm::startEdit(ChatLogIdx idx)
     }
     editing = true;
     editedIdx = idx;
+    editingCaption = false;
     // The bar shows the words as they were, without the quote or the mentions before them.
     const QString raw = chatLog.at(idx).getContentAsMessage().message.content;
     quotePreview->setEdit(raw.mid(Air::editableWordsStart(raw)));
@@ -1338,12 +1339,19 @@ void GenericChatForm::startEdit(ChatLogIdx idx)
     msgEdit->setFocus(Qt::OtherFocusReason);
 }
 
+void GenericChatForm::startCaptionEdit(ChatLogIdx captionIdx)
+{
+    startEdit(captionIdx);
+    editingCaption = editing && editedIdx == captionIdx;
+}
+
 void GenericChatForm::endEdit()
 {
     if (!editing) {
         return;
     }
     editing = false;
+    editingCaption = false;
     composer->setSaving(false);
     if (quotePreview->isEdit()) {
         quotePreview->clearQuote();
@@ -1421,6 +1429,19 @@ void GenericChatForm::onSendTriggered()
     }
     // KHANDAQ (28.11.2026): the words of the field change the entry being edited.
     if (editing) {
+        // KHANDAQ (task 24): a caption saved empty goes, as Delete takes a text of ours, if it is
+        // still ours to change.
+        if (editingCaption && msgEdit->toPlainText().trimmed().isEmpty()) {
+            const ChatLogIdx caption = editedIdx;
+            const bool allowed = editsFromMenu(caption);
+            endEdit();
+            if (!allowed) {
+                AirToast::post(this, AirStrings::text(AirStrings::Text::EditFailed));
+                return;
+            }
+            deleteEntries({caption}, true);
+            return;
+        }
         if (saveEdit(editedIdx, msgEdit->toPlainText())) {
             endEdit();
         }

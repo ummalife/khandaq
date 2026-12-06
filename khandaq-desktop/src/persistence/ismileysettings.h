@@ -30,5 +30,7 @@ public:
     virtual QString getSmileyPack() const = 0;
     /** @brief The size of the pack's pictures in a message, in pixels */
     virtual int getEmojiFontPointSize() const = 0;
+    /** @brief KHANDAQ (task 27): Settings, Chats, Hide emoji of living beings (docs/DESIGN-emoji.md) */
+    virtual bool getHideLivingEmoji() const = 0;
     DECLARE_SIGNAL(smileyPackChanged, const QString& name);
 };

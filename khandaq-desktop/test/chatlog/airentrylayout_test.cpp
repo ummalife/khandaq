@@ -1486,7 +1486,9 @@ void TestAirEntryLayout::theQuoteAndTheReactionsStayAboveAndBelow()
     Air::EntryMarks many;
     const int mostEmoji = Air::EntryMarks::maxEmoji;
     for (int i = 0; i < mostEmoji; ++i) {
-        const uint codePoint = 0x1F600u + static_cast<uint>(i);
+        // KHANDAQ (task 27): hearts from U+1F493 on, which every reader sees whatever the setting; the
+        // faces from U+1F600 hold 😈, which no chip draws (docs/DESIGN-emoji.md).
+        const uint codePoint = 0x1F493u + static_cast<uint>(i);
         const QString emoji = QString::fromUcs4(&codePoint, 1);
         for (int person = 0; person < 2; ++person) {
             many.react(QStringLiteral("person-%1-%2").arg(i).arg(person), emoji, true);

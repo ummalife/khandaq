@@ -327,6 +327,7 @@ private slots:
     void cleanupTestCase();
     void enterSavesTheWordsAndGivesTheDraftBack();
     void aCaptionIsSavedAsAnEditAndEmptyItGoesForEveryone();
+    void anEditedCaptionLetsNoRemovedEmojiThrough();
     void theMenuOfAnAlbumEditsItsCaption();
     void theMenuOfAPhotoEditsItsCaption();
     void escCancelsAndGivesTheQuoteBack();
@@ -583,6 +584,49 @@ void TestNotesForm::aCaptionIsSavedAsAnEditAndEmptyItGoesForEveryone()
     // The tests after this one count the edits from none.
     editForm->edits.clear();
     editForm->deletedForEveryone.clear();
+}
+
+/**
+ * KHANDAQ (task 27, docs/DESIGN-emoji.md): an edited caption lets no removed emoji through. The field
+ * drops them, so a caption of removed emoji alone comes into it empty: saved so, it stays, and never
+ * goes for everyone as a caption saved empty does; words left as they were but for them save nothing.
+ * The same rule as iOS (GroupCaptionEditTests) and Android (CaptionEmojiTest).
+ */
+void TestNotesForm::anEditedCaptionLetsNoRemovedEmojiThrough()
+{
+    const QString rainbow = QStringLiteral("\U0001F3F3\uFE0F\u200D\U0001F308");
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("At the lake ") + rainbow);
+    const ChatLogIdx caption{editLog->getNextIdx().get() - 1};
+    std::ignore = editDispatcher->sendMessage(false, rainbow);
+    const ChatLogIdx flagAlone{editLog->getNextIdx().get() - 1};
+    editForm->edits.clear();
+    editForm->deletedForEveryone.clear();
+    editForm->editable = true;
+
+    // Saved as it came into the field: no edit goes.
+    editForm->startCaptionEdit(caption);
+    QVERIFY(editBar->isEdit());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("At the lake "));
+    editSend->click();
+    QCOMPARE(editForm->edits, QStringList{});
+    QVERIFY(!editBar->isEdit());
+
+    // New words with the flag typed or pasted: they go without it.
+    editForm->startCaptionEdit(caption);
+    editField->setPlainText(QStringLiteral("At the river ") + rainbow);
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editForm->edits, QStringList{QStringLiteral("At the river ")});
+    QVERIFY(!editBar->isEdit());
+
+    // The flag alone: the field is empty, and saved so the caption stays for everyone.
+    editForm->startCaptionEdit(flagAlone);
+    QVERIFY(editBar->isEdit());
+    QCOMPARE(editField->toPlainText(), QString());
+    editSend->click();
+    QCOMPARE(editForm->deletedForEveryone, std::vector<ChatLogIdx>{});
+    QCOMPARE(editForm->edits.size(), 1);
+    QVERIFY(!editBar->isEdit());
+    editForm->edits.clear();
 }
 
 /**

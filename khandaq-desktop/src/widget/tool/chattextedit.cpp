@@ -19,6 +19,7 @@
 
 #include "chattextedit.h"
 
+#include "src/persistence/emojirules.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/translator.h"
@@ -37,6 +38,8 @@
 #include <QTextDocument>
 #include <QUrl>
 #include <QtGlobal>
+
+#include <algorithm>
 
 namespace {
 
@@ -245,6 +248,7 @@ ChatTextEdit::ChatTextEdit(QWidget* parent)
     document()->setDocumentMargin(0);
     new EmojiSequenceHighlighter(document());
 
+    connect(this, &QTextEdit::textChanged, this, &ChatTextEdit::keepTypedEmoji);
     connect(this, &QTextEdit::textChanged, this, &ChatTextEdit::updateHeightForContent);
 
     Translator::registerHandler(std::bind(&ChatTextEdit::retranslateUi, this), this);
@@ -255,6 +259,26 @@ ChatTextEdit::ChatTextEdit(QWidget* parent)
 ChatTextEdit::~ChatTextEdit()
 {
     Translator::unregister(this);
+}
+
+void ChatTextEdit::keepTypedEmoji()
+{
+    // A text that holds no char from U+00A9 on has no emoji (EmojiRules); most typing ends here.
+    const QString text = toPlainText();
+    if (std::all_of(text.cbegin(), text.cend(), [](QChar unit) { return unit.unicode() < 0xA9; })) {
+        return;
+    }
+    const QString kept = EmojiRules::typed(text);
+    if (kept == text) {
+        return;
+    }
+    const int caret = textCursor().position();
+    const int before = EmojiRules::typed(text.left(caret)).size();
+    // setPlainText signals textChanged again, with the kept text, which this leaves as it is.
+    setPlainText(kept);
+    QTextCursor cursor = textCursor();
+    cursor.setPosition(qMin(before, kept.size()));
+    setTextCursor(cursor);
 }
 
 void ChatTextEdit::keyPressEvent(QKeyEvent* event)

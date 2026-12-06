@@ -20,6 +20,7 @@
 #include "airstrings.h"
 
 #include "src/model/names/namerules.h"
+#include "src/persistence/emojishown.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemenu.h"
@@ -966,7 +967,8 @@ const Source sources[] = {
     {Text::SettingsGroupEvents, QT_TRANSLATE_NOOP3("Air", "Group system messages", "Settings, Appearance: switch")},
     {Text::SettingsGroupEventsDetail, QT_TRANSLATE_NOOP3("Air", "Who joined, left or changed their name", "Settings, Appearance: under Group system messages")},
     {Text::SettingsHideLivingEmoji, QT_TRANSLATE_NOOP3("Air", "Hide emoji of living beings", "Settings, Chats: switch, as on the phones")},
-    {Text::SettingsHideLivingEmojiDetail, QT_TRANSLATE_NOOP3("Air", "Hides faces, people and animals from the emoji picker, and the faces from the quick reactions. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.", "Settings, Chats: under Hide emoji of living beings")},
+    {Text::SettingsHideLivingEmojiDetail, QT_TRANSLATE_NOOP3("Air", "Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.", "Settings, Chats: under Hide emoji of living beings")},
+    {Text::EmojiHidden, QT_TRANSLATE_NOOP3("Air", "Emoji hidden", "A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)")},
     {Text::SettingsSpelling, QT_TRANSLATE_NOOP3("Air", "Check spelling", "Settings, Appearance: in the message field")},
     {Text::SettingsNotify, QT_TRANSLATE_NOOP3("Air", "Notify about new messages", "Settings, Notifications: the switch the other rows depend on")},
     {Text::SettingsNotifyLevel, QT_TRANSLATE_NOOP3("Air", "Notification content", "Settings, Notifications: the row of the four levels of this profile's notifications (task 18)")},
@@ -2208,9 +2210,14 @@ QString wordsOf(const QString& raw, PlaceAs placeAs)
 }
 } // namespace
 
+QString emojiLine(const QString& words)
+{
+    return EmojiShown::showsHiddenNote(words) ? text(Text::EmojiHidden) : EmojiShown::drawn(words);
+}
+
 QString messageWords(const QString& raw)
 {
-    return wordsOf(raw, PlaceAs::Title);
+    return emojiLine(wordsOf(raw, PlaceAs::Title));
 }
 
 QString transcriptWords(const QString& raw)
@@ -2292,7 +2299,7 @@ QString locationWords(const Air::Location& place)
 QString shownWords(const QString& words)
 {
     Air::Location place;
-    return Air::readLocation(words, place) ? locationWords(place) : words;
+    return Air::readLocation(words, place) ? locationWords(place) : emojiLine(words);
 }
 
 QString shownQuote(const QString& words)

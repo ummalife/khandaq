@@ -21,6 +21,7 @@
 #include "friend.h"
 #include "src/core/chatid.h"
 #include "src/core/groupid.h"
+#include "src/persistence/emojishown.h"
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/model/air/aircommunity.h"
@@ -103,7 +104,8 @@ QString Group::getDisplayedName() const
     // KHANDAQ (names, 30.11.2026, NAMES.md §8): kept as it came, shown display-safe: no bidi
     // controls or invisible characters, one line. Empty when nothing is left: the views have their
     // own word for a group without a name.
-    return Names::sanitizeDisplayText(getName());
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the emoji the rules hide.
+    return EmojiShown::drawn(Names::sanitizeDisplayText(getName())).trimmed();
 }
 
 QString Group::getDisplayedName(const ToxPk& contact) const

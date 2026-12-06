@@ -951,6 +951,7 @@ enum class Text
     SettingsGroupEventsDetail,
     SettingsHideLivingEmoji,
     SettingsHideLivingEmojiDetail,
+    EmojiHidden,
     SettingsSpelling,
     SettingsNotify,
     SettingsNotifyLevel,
@@ -1554,11 +1555,16 @@ QString composeCounterText(int left);
 /** "In transit: 3 messages". */
 QString trayHeadText(int count);
 /**
+ * KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, without the emoji the rules hide with
+ * this profile's setting (EmojiShown), or "Emoji hidden" when nothing visible is left of them.
+ */
+QString emojiLine(const QString& words);
+/**
  * The words of a message where a person reads them (stage 3, item 10, DESIGN.md "Unknown
  * markup"): what its entry shows (Air::entryWords), or for a form this version cannot read the
  * sentence that says so. The list, the notifications and the bands read a message through it.
  * KHANDAQ (28.11.2026): a place is "Location" there, as the phones name one in their lists and
- * notifications.
+ * notifications. KHANDAQ (task 27): as drawn (emojiLine).
  */
 QString messageWords(const QString& raw);
 /**

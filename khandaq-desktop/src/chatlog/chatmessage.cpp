@@ -36,6 +36,7 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airtypescale.h"
 #include "src/net/locationmaploader.h"
+#include "src/persistence/emojirules.h"
 #include "src/platform/interfacescale.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -156,7 +157,13 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
 
     const QString words = AirStrings::transcriptWords(rawMessage);
     // KHANDAQ (#102): the header of a forward stands on a line of its own.
-    const QString shown = words.mid(bodyStart);
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, without the emoji the rules hide
+    // (Hide emoji of living beings decides of the living ones); "Emoji hidden" in the meta ink when
+    // nothing visible is left of them. The history keeps them as they came.
+    const bool hideLiving = settings.getHideLivingEmoji();
+    const bool hiddenNote = type != ACTION && EmojiRules::hiddenNote(words.mid(bodyStart), hideLiving);
+    const QString shown = hiddenNote ? AirStrings::text(AirStrings::Text::EmojiHidden)
+                                     : EmojiRules::drawn(words.mid(bodyStart), hideLiving);
     // KHANDAQ (parity 28.11.2026, Android #247): all the formatting and the layout below cost as
     // much as the words are long, so long words show their start until Read more.
     Air::LongTextCut head;
@@ -179,7 +186,7 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
                                }),
                 spans.end());
     QString text = markMentions(shown.left(head.end), spans).toHtmlEscaped();
-    if (type == NORMAL && AirBubble::largeEmojiCount(words) > 0) {
+    if (type == NORMAL && !hiddenNote && AirBubble::largeEmojiCount(EmojiRules::drawn(words, hideLiving)) > 0) {
         // KHANDAQ (#102): emoji and nothing else: no line before them or after.
         text = text.trimmed();
     }
@@ -224,6 +231,10 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
         text += QChar(0x2026);
     }
 
+    if (hiddenNote) {
+        text = QStringLiteral("<span class=\"quote\">%1</span>").arg(text);
+    }
+
     switch (type) {
     case NORMAL:
         text = wrapDiv(text, "msg");
@@ -238,10 +249,12 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
     }
 
     // Note: Eliding cannot be enabled for RichText items. (QTBUG-17207)
-    // A copy takes the words the entry shows, never the markup of a reply.
+    // A copy takes the words the entry shows, never the markup of a reply. KHANDAQ (task 27): nor an
+    // emoji the rules remove (EmojiRules::typed).
+    const QString copied = EmojiRules::typed(words);
     auto* const body =
         new Text(documentCache, settings, style, text, bodyFont(settings), false,
-                 type == ACTION ? QString("%1 %2").arg(sender, words) : words, textType);
+                 type == ACTION ? QString("%1 %2").arg(sender, copied) : copied, textType);
     body->setDocumentMargin(0);
     // KHANDAQ (task 16, stage 4): the line spacing of the profile, on the words of the message.
     const AppearanceDocument::Text chosen = settings.getMessageText();
@@ -692,8 +705,11 @@ void ChatMessage::updateLargeEmoji()
 {
     const Air::MessageText read = Air::readMessageText(rawText);
     const bool withQuote = read.reply && !read.replyPreview.isEmpty();
+    // KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
     setLargeEmoji(messageType == NORMAL && !privatePart() && !withQuote
-                  && AirBubble::largeEmojiCount(AirStrings::transcriptWords(rawText)) > 0);
+                  && AirBubble::largeEmojiCount(EmojiRules::drawn(AirStrings::transcriptWords(rawText),
+                                                                  settings.getHideLivingEmoji()))
+                         > 0);
 }
 
 QString ChatMessage::spokenText() const

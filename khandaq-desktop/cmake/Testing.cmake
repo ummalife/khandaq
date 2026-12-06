@@ -154,6 +154,19 @@ target_compile_definitions(test_settings PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")
   auto_test(persistence smileypack "${SMILEY_RESOURCES}" "") # needs emojione
+  target_compile_definitions(test_smileypack PRIVATE
+    KHANDAQ_EMOJI_VECTORS="${CMAKE_SOURCE_DIR}/../tools/emoji/emoji_vectors.json")
+endif()
+# KHANDAQ (task 27): the emoji rules, against the vectors every client reads, where the repository keeps them
+# (docs/DESIGN-emoji.md).
+auto_test(persistence emojirules "" "")
+target_compile_definitions(test_emojirules PRIVATE
+  KHANDAQ_EMOJI_VECTORS="${CMAKE_SOURCE_DIR}/../tools/emoji/emoji_vectors.json")
+if(NOT "${SMILEYS}" STREQUAL "DISABLED")
+  # The picker of the field and the menu of a message, against the vectors, with their pictures.
+  auto_test(widget emojipicker "${SMILEY_RESOURCES};res/air.qrc" "")
+  target_compile_definitions(test_emojipicker PRIVATE
+    KHANDAQ_EMOJI_VECTORS="${CMAKE_SOURCE_DIR}/../tools/emoji/emoji_vectors.json")
 endif()
 # KHANDAQ (01.12.2026, inbox #104): "Unread messages" as the window of a chat is back on the screen, against the
 # cases every client reads, where the repository keeps them (design/DESIGN.md).

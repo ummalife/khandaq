@@ -431,7 +431,8 @@ void AirSource::showDraft(Air::Entry& entry) const
     if (words.isEmpty()) {
         return;
     }
-    entry.preview = AirStrings::text(Text::DraftPreview).arg(words);
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide.
+    entry.preview = AirStrings::text(Text::DraftPreview).arg(AirStrings::emojiLine(words));
     entry.previewStyle = Air::PreviewStyle::Draft;
     // A draft has no mark in front of it: nothing of it went anywhere.
     entry.lastDelivery = Air::Delivery::None;

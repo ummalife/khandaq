@@ -35,6 +35,7 @@
 #include "src/model/group.h"
 #include "src/model/names/namerules.h"
 #include "src/model/notes.h"
+#include "src/persistence/emojirules.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
@@ -703,13 +704,12 @@ void GenericChatForm::onChatContextMenuRequested(QPoint pos)
     if (reacts) {
         // Ours is checked: choosing it again takes it back.
         const QString own = ownReactionOn(chatLog.at(entry));
-        // KHANDAQ (task 19C, SET-03): no faces while living beings are hidden
-        // (Air::quickReactions).
+        // KHANDAQ (task 19C, SET-03; task 27): what the rules offer, no faces while living beings
+        // are hidden (Air::quickReactions).
         const bool hideLiving = settings.getHideLivingEmoji();
         for (QAction* const reaction : reactMenu->actions()) {
             reaction->setChecked(reaction->data().toString() == own);
-            reaction->setVisible(!hideLiving
-                                 || !Air::isLivingQuickReaction(reaction->data().toString()));
+            reaction->setVisible(EmojiRules::offered(reaction->data().toString(), hideLiving));
         }
     }
     prepareChatMenu(pos);
@@ -1302,8 +1302,16 @@ Air::EditOutcome GenericChatForm::checkEdit(ChatLogIdx idx, const QString& words
         || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
         return Air::EditOutcome::Same;
     }
-    return Air::editedText(chatLog.at(idx).getContentAsMessage().message.content, words,
-                           Air::editTextLimitBytes, raw);
+    const QString& before = chatLog.at(idx).getContentAsMessage().message.content;
+    const Air::EditOutcome outcome = Air::editedText(before, words, Air::editTextLimitBytes, raw);
+    // KHANDAQ (task 27, docs/DESIGN-emoji.md): the field drops the emoji the rules remove
+    // (ChatTextEdit::keepTypedEmoji), so words left as they were are the old ones without them, as
+    // on iOS and Android: an edit that only lost them is no edit.
+    if (outcome != Air::EditOutcome::Blank
+        && words == EmojiRules::typed(before.mid(Air::editableWordsStart(before)))) {
+        return Air::EditOutcome::Same;
+    }
+    return outcome;
 }
 
 void GenericChatForm::startEdit(ChatLogIdx idx)
@@ -1433,6 +1441,13 @@ void GenericChatForm::onSendTriggered()
         // still ours to change.
         if (editingCaption && msgEdit->toPlainText().trimmed().isEmpty()) {
             const ChatLogIdx caption = editedIdx;
+            // KHANDAQ (task 27): a caption of removed emoji alone came into the field empty (the
+            // field drops them): saved so, it is unchanged, never deleted for everyone, as on iOS
+            // and Android.
+            if (EmojiRules::isBlank(EmojiRules::typed(editableWords(caption)))) {
+                endEdit();
+                return;
+            }
             const bool allowed = editsFromMenu(caption);
             endEdit();
             if (!allowed) {

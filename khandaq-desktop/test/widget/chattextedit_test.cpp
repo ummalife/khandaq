@@ -95,6 +95,7 @@ private slots:
     void aFileCopiedInAFileManagerIsSent();
     void aLongTextIsPastedWholeAndTypingOnStaysQuick();
     void theStartOfTheFieldReadsAsItsWholeTextDoes();
+    void aRemovedEmojiTypedOrPastedDoesNotStay();
 };
 
 /**
@@ -419,6 +420,27 @@ void TestChatTextEdit::theStartOfTheFieldReadsAsItsWholeTextDoes()
         QCOMPARE(edit.textStart(length), whole.left(length));
     }
     QVERIFY(!edit.isBlank());
+}
+
+/**
+ * @brief KHANDAQ (task 27, docs/DESIGN-emoji.md): an emoji the rules remove, typed with the system's
+ * emoji picker or pasted, does not stay in the field, nor in a draft put back; the caret stays where
+ * the person typed, and a face stays, whatever Hide emoji of living beings says
+ */
+void TestChatTextEdit::aRemovedEmojiTypedOrPastedDoesNotStay()
+{
+    ChatTextEdit edit;
+    QTest::keyClicks(&edit, QStringLiteral("Hi "));
+    // As the system's emoji picker puts it into the field.
+    edit.insertPlainText(QStringLiteral("\U0001F37A"));
+    QCOMPARE(edit.toPlainText(), QStringLiteral("Hi "));
+    QCOMPARE(edit.textCursor().position(), 3);
+    QMimeData data;
+    data.setText(QStringLiteral("ok \U0001F3F3\uFE0F\u200D\U0001F308 \U0001F602"));
+    pasteWithoutClipboard(edit, data);
+    QCOMPARE(edit.toPlainText(), QStringLiteral("Hi ok  \U0001F602"));
+    edit.setPlainText(QStringLiteral("Draft \U0001F595\U0001F3FD"));
+    QCOMPARE(edit.toPlainText(), QStringLiteral("Draft "));
 }
 
 int main(int argc, char* argv[])

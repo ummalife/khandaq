@@ -239,6 +239,9 @@ button (the desktop).
 A random id is read as a tag once in 2^32 files at most, and then only as an album of which one item
 came: after 90 s it is drawn as that one photo (§2.6).
 
+The magic `4B 51 56` ("KQV") is the tag of a video message, a circle (docs/VIDEO-MESSAGES.md section 3): never an
+album's, and a circle is never an item of an album.
+
 ### 2.2 Where the tag goes
 
 The tag **is the id** the sender already chooses for each item, so it travels wherever the item does:

@@ -1,0 +1,138 @@
+"""Video messages, the round "circles" (task 26; docs/VIDEO-MESSAGES.md): the reference of what the clients share.
+
+A video message is an MP4 file sent as any file is, to a person or into a group. What makes it a circle travels in
+the 32-byte file id the sender chooses, as the album tag does (DESIGN-media-albums.md 2.2 and 2.4): every client keeps,
+compares and sends that id back and never parses it, so a client without circles shows the file as the video it is.
+
+    python3 -I tools/video-messages/video_messages.py --tag <64 hex>   reads one id
+"""
+
+import re
+import sys
+
+MAGIC = bytes.fromhex("4B5156")          # "KQV"
+VERSION = 0x01
+TAG_BYTES = 32
+RANDOM_AT = 12
+
+LIMITS = {
+    # Recording.
+    "min-ms": 1000,                      # a circle under a second is not sent
+    "max-ms": 60000,                     # recording stops at a minute
+    # The file.
+    "side-px": 480,                      # written square, 480 by 480
+    "fps": 30,
+    "video-kbps": 1000,                  # H.264, the target the encoder is given
+    "video-max-kbps": 1200,              # the peak it may reach
+    "audio-kbps": 64,                    # AAC-LC, one channel
+    "cap-bytes": 10485760,               # 10 MiB: larger is an ordinary video
+    "retry-video-kbps": 600,             # an encode over the cap is made once more at this target
+    # Reading a tag.
+    "tag-side-min": 1,
+    "tag-side-max": 2160,
+}
+
+# The kinds of a file by its name, as docs/PUSH_PREVIEWS.md and every client's file kind name them.
+VOICE_SUFFIX = ".file.m4a"
+VIDEO_EXTENSIONS = ("mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi")
+PHOTO_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "heic", "heif", "webp")
+NAME = re.compile(r"circle_[0-9a-f]{8}\.mp4")
+
+
+def write_tag(duration_ms, side, random20):
+    """The 32-byte id of a circle: "KQV", version 1, the length in milliseconds (4 bytes, big-endian), the side in
+    pixels (2 bytes, big-endian), flags 0, a byte 0, then 20 random bytes made anew for each circle."""
+    if not LIMITS["min-ms"] <= duration_ms <= LIMITS["max-ms"]:
+        raise ValueError("a circle is 1 s to 60 s long")
+    if not LIMITS["tag-side-min"] <= side <= LIMITS["tag-side-max"]:
+        raise ValueError("a circle's side is 1 to 2160 pixels")
+    if len(random20) != TAG_BYTES - RANDOM_AT:
+        raise ValueError("20 random bytes")
+    return (MAGIC + bytes([VERSION]) + duration_ms.to_bytes(4, "big") + side.to_bytes(2, "big") + b"\x00\x00" +
+            bytes(random20))
+
+
+def read_tag(file_id):
+    """What an id says: {"circle": True, "duration_ms", "side"} when its first four bytes are "KQV" 01, the length is
+    1 s to 60 s and the side 1 to 2160; else {"circle": False}, an ordinary id. Bytes 10 and 11 are 0 when written
+    and passed over when read; a later version of the tag is an ordinary id here."""
+    if len(file_id) != TAG_BYTES or file_id[:4] != MAGIC + bytes([VERSION]):
+        return {"circle": False}
+    duration = int.from_bytes(file_id[4:8], "big")
+    side = int.from_bytes(file_id[8:10], "big")
+    if not LIMITS["min-ms"] <= duration <= LIMITS["max-ms"]:
+        return {"circle": False}
+    if not LIMITS["tag-side-min"] <= side <= LIMITS["tag-side-max"]:
+        return {"circle": False}
+    return {"circle": True, "duration_ms": duration, "side": side}
+
+
+def kind_of_name(name):
+    """The kind of a file by its name alone, as every client reads it today: voice, video, photo or file."""
+    if name.endswith(VOICE_SUFFIX):
+        return "voice"
+    dot = name.rfind(".")
+    if dot <= 0:
+        return "file"
+    extension = name[dot + 1:].lower()
+    if extension in VIDEO_EXTENSIONS:
+        return "video"
+    return "photo" if extension in PHOTO_EXTENSIONS else "file"
+
+
+def kind_of(name, size, file_id):
+    """What a client shows for a file: a circle when its id reads as one, its name is a video's by kind_of_name with
+    the extension "mp4" (any case) and its size is 1 byte to the cap; else what its name says. {"kind",
+    "duration_ms" (a circle's, from its tag)}."""
+    tag = read_tag(file_id)
+    is_mp4 = kind_of_name(name) == "video" and name[name.rfind(".") + 1:].lower() == "mp4"
+    if tag["circle"] and is_mp4 and 0 < size <= LIMITS["cap-bytes"]:
+        return {"kind": "circle", "duration_ms": tag["duration_ms"]}
+    return {"kind": kind_of_name(name), "duration_ms": None}
+
+
+def file_name(random4):
+    """The name a circle is sent under: "circle_" and 8 lower-case hex digits of 4 random bytes, ".mp4"; a client
+    without circles shows this name on its video."""
+    if len(random4) != 4:
+        raise ValueError("4 random bytes")
+    return f"circle_{bytes(random4).hex()}.mp4"
+
+
+def after_recording(elapsed_ms, locked):
+    """What happens when a recording ends (the finger lifted, Stop on a locked one, or the minute reached): under a
+    second it is dropped; a held one is sent; a locked one goes to its preview."""
+    if elapsed_ms < LIMITS["min-ms"]:
+        return "drop"
+    return "preview" if locked else "send"
+
+
+def stops_at(elapsed_ms):
+    """Whether a recording stops by itself: at the minute."""
+    return elapsed_ms >= LIMITS["max-ms"]
+
+
+def budget_bytes(duration_ms, video_kbps=None, audio_kbps=None):
+    """The bytes of a circle at a bit rate (the target by default): (video + audio) kbit/s times the length, rounded
+    up; a minute at the target is 7,980,000 bytes, at the peak 9,480,000, both under the cap."""
+    video = LIMITS["video-kbps"] if video_kbps is None else video_kbps
+    audio = LIMITS["audio-kbps"] if audio_kbps is None else audio_kbps
+    return -(-(video + audio) * 1000 * duration_ms // 8000)
+
+
+def length_text(duration_ms):
+    """A length as it is shown and said: minutes and seconds, m:ss, the seconds rounded down but at least 0:01."""
+    seconds = max(1, duration_ms // 1000)
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def _main(argv):
+    if len(argv) == 3 and argv[1] == "--tag":
+        print(read_tag(bytes.fromhex(argv[2])))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv))

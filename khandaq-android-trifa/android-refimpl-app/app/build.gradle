@@ -84,6 +84,9 @@ android {
                 exclude 'com/zoffcc/applications/trifa/StartExportImportTest.java'
                 exclude 'com/zoffcc/applications/trifa/StartMainActivityWrapperTest.java'
             }
+            // KHANDAQ (task 18, A1): the shared vectors of the lock (spaces_vectors.json), read by
+            // LockCryptoNativeTest from the test APK's assets, from where every client reads them.
+            assets.srcDirs += ['../../../tools/spaces']
         }
     }
 

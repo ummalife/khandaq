@@ -392,8 +392,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 
 #### Pictures, files, voice, calls, places
 
-- **A photo, a video, an album, a map** fill the bubble from edge to edge and are cut by its corners, in a run
-  as well; the gaps inside an album grid stay 2. Where a name, a quote or a forwarded line stands above, it
+- **A photo, a video, an album, a map** fill the bubble from edge to edge and are cut by its corners (a clip or a
+  mask, never a corner painted over them: "Chat backgrounds", How it is drawn), in a run as well; the gaps inside an album grid stay 2. Where a name, a quote or a forwarded line stands above, it
   keeps the padding and the picture's top corners are square; the same at the bottom over a caption. The box
   of a picture is what each client gives it today, at most as wide as the widest bubble and at least
   `bubble-min` (120): a narrower picture is centred on the plate. The bubble is as wide as the picture.
@@ -2589,6 +2589,14 @@ grounds, and every text of the log stays on opaque bubbles and on `service-plate
 - A photo is aspect-filled and centred, never stretched; on the desktop it is cut again from the stored file when
   the window changes size. Over it lies `chat-ground` at the alpha of `dim` of the side drawn, so a photo fades
   towards the ground of the conversation by day and by night.
+- The corners of a picture in a bubble (a photo, a video, an album, a map) are masked, never
+  painted (06.12.2026): the picture is clipped to the bubble's outline (iOS a mask or `cornerRadius` with
+  `masksToBounds`; Android, whose `Outline` cannot clip four different radii, the corners cleared out of the
+  bubble's own hardware layer, so the work is done when its content changes and not at every frame of a scroll;
+  the desktop `QPainter::setClipPath`), so whatever wallpaper lies under
+  the log shows through at the corner. No client lays a corner in the colour of `chat-ground` or of any ground over
+  a picture; over a pattern, a gradient or a photo such a corner shows as an arc. Each client's tests read a corner
+  pixel of a picture bubble over a photo wallpaper: it is the wallpaper's, not a ground's.
 
 **Readable over any wallpaper.** Both bubbles must stand the separation of `blends` (0.03 in OKLab) from every
 colour the wallpaper shows (`derive.background_samples`): the ground; a tile pattern's mean, its ink at the alpha

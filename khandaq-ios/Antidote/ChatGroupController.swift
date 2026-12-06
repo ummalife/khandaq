@@ -1919,8 +1919,9 @@ private extension ChatGroupController {
 
         cell.setupWithTheme(theme, model: model)
 
-        // KHANDAQ (0.2.57, SPEC-community item 6): a file that waits for Accept has no bar.
-        let waits = KhandaqCommunity.fileHold(of: message, in: chat) != .none
+        // KHANDAQ (0.2.57, SPEC-community item 6): a file that waits for Accept has no bar; one still coming has
+        // (task 24).
+        let waits = KhandaqCommunity.fileHold(of: message, in: chat).hidesTransfer
 
         if !waits && messageFile.fileType == .loading && messageFile.groupTransferProgress > 0 {
             cell.updateProgress(CGFloat(messageFile.groupTransferProgress))
@@ -2028,7 +2029,8 @@ private extension ChatGroupController {
         // KHANDAQ (inbox #106, task 14): a file of a member is accepted or declined while it waits for a tap, cancelled
         // here while it comes, and asked for again once it stopped; nothing of it is said to the group. A file of
         // Khandaq Community held here has its own entry (KhandaqCommunity.shapeEntry).
-        if !message.isOutgoing() && hold == .none {
+        // KHANDAQ (task 24): one of Khandaq Community still coming has the actions of any other under way.
+        if !message.isOutgoing() && (hold == .none || hold == .coming) {
             ChatGroupController.offerMemberFileActions(model, message: message, groups: submanagerGroups)
         }
 
@@ -2110,8 +2112,23 @@ private extension ChatGroupController {
 
         // KHANDAQ (0.2.57, SPEC-community item 6): in Khandaq Community a file of someone else waits for
         // Accept: its name and size, nothing to see or play until the tap.
-        KhandaqCommunity.shapeEntry(model, hold: hold) { [weak self] in
+        // KHANDAQ (task 24): one that stopped before it was whole is asked for again, as in any other group.
+        let retry = hold == .dropped && messageFile.fileType == .canceled
+            ? ChatGroupController.memberFileFetch(message, groups: submanagerGroups) : nil
+        KhandaqCommunity.shapeEntry(model, hold: hold, retry: retry) { [weak self] in
             self?.takeCommunityFile(message)
+        }
+    }
+
+    /// Download again of a file of a member: its sender is asked for it (docs/LARGE-FILES.md section 5, Retry).
+    static func memberFileFetch(_ message: OCTMessageAbstract, groups: OCTSubmanagerGroups) -> () -> Void {
+        return { [weak groups] in
+            do {
+                try groups?.fetchGroupFile(forMessage: message)
+            }
+            catch let error as NSError {
+                handleErrorWithType(.acceptIncomingFile, error: error)
+            }
         }
     }
 
@@ -2123,14 +2140,7 @@ private extension ChatGroupController {
         guard let file = message.messageFile else {
             return
         }
-        let fetch: () -> Void = { [weak groups] in
-            do {
-                try groups?.fetchGroupFile(forMessage: message)
-            }
-            catch let error as NSError {
-                handleErrorWithType(.acceptIncomingFile, error: error)
-            }
-        }
+        let fetch = memberFileFetch(message, groups: groups)
         let stop: () -> Void = { [weak groups] in
             do {
                 try groups?.stopGroupFile(forMessage: message)

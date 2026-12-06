@@ -84,7 +84,7 @@ extension ChatGroupController {
         let incoming = !item.isOutgoing()
         let filled: ChatGenericFileCellModel = incoming ? ChatIncomingFileCellModel() : ChatOutgoingFileCellModel()
         prepareAlbumTile(ChatGroupController.albumScratchCell, andModel: filled, withMessage: item)
-        let waits = KhandaqCommunity.fileHold(of: item, in: chat) != .none
+        let waits = KhandaqCommunity.fileHold(of: item, in: chat).hidesTransfer
         let here = !waits && (item.isOutgoing() || file.fileType == .ready)
         let path = here ? file.filePath().flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil } : nil
         var tile = MediaAlbumTileModel(file: filled,

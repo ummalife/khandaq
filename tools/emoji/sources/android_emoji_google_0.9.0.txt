@@ -1,0 +1,3014 @@
+# The emoji of the picker on Android: com.vanniktech:emoji-google 0.9.0 (Emoji 13.0), every category in its order,
+# each emoji (base) followed by its skin-tone variants, as code points. Read through the JVM from the library's
+# categories; the Android tests compare the library with this file.
+SmileysAndPeople	base	1F600
+SmileysAndPeople	base	1F603
+SmileysAndPeople	base	1F604
+SmileysAndPeople	base	1F601
+SmileysAndPeople	base	1F606
+SmileysAndPeople	base	1F605
+SmileysAndPeople	base	1F923
+SmileysAndPeople	base	1F602
+SmileysAndPeople	base	1F642
+SmileysAndPeople	base	1F643
+SmileysAndPeople	base	1F609
+SmileysAndPeople	base	1F60A
+SmileysAndPeople	base	1F607
+SmileysAndPeople	base	1F970
+SmileysAndPeople	base	1F60D
+SmileysAndPeople	base	1F929
+SmileysAndPeople	base	1F618
+SmileysAndPeople	base	1F617
+SmileysAndPeople	base	263A FE0F
+SmileysAndPeople	base	1F61A
+SmileysAndPeople	base	1F619
+SmileysAndPeople	base	1F60B
+SmileysAndPeople	base	1F61B
+SmileysAndPeople	base	1F61C
+SmileysAndPeople	base	1F92A
+SmileysAndPeople	base	1F61D
+SmileysAndPeople	base	1F911
+SmileysAndPeople	base	1F917
+SmileysAndPeople	base	1F92D
+SmileysAndPeople	base	1F92B
+SmileysAndPeople	base	1F914
+SmileysAndPeople	base	1F910
+SmileysAndPeople	base	1F928
+SmileysAndPeople	base	1F610
+SmileysAndPeople	base	1F611
+SmileysAndPeople	base	1F636
+SmileysAndPeople	base	1F60F
+SmileysAndPeople	base	1F612
+SmileysAndPeople	base	1F644
+SmileysAndPeople	base	1F62C
+SmileysAndPeople	base	1F925
+SmileysAndPeople	base	1F60C
+SmileysAndPeople	base	1F614
+SmileysAndPeople	base	1F62A
+SmileysAndPeople	base	1F924
+SmileysAndPeople	base	1F634
+SmileysAndPeople	base	1F637
+SmileysAndPeople	base	1F912
+SmileysAndPeople	base	1F915
+SmileysAndPeople	base	1F922
+SmileysAndPeople	base	1F92E
+SmileysAndPeople	base	1F927
+SmileysAndPeople	base	1F975
+SmileysAndPeople	base	1F976
+SmileysAndPeople	base	1F974
+SmileysAndPeople	base	1F635
+SmileysAndPeople	base	1F92F
+SmileysAndPeople	base	1F920
+SmileysAndPeople	base	1F973
+SmileysAndPeople	base	1F60E
+SmileysAndPeople	base	1F913
+SmileysAndPeople	base	1F9D0
+SmileysAndPeople	base	1F615
+SmileysAndPeople	base	1F61F
+SmileysAndPeople	base	1F641
+SmileysAndPeople	base	2639 FE0F
+SmileysAndPeople	base	1F62E
+SmileysAndPeople	base	1F62F
+SmileysAndPeople	base	1F632
+SmileysAndPeople	base	1F633
+SmileysAndPeople	base	1F97A
+SmileysAndPeople	base	1F626
+SmileysAndPeople	base	1F627
+SmileysAndPeople	base	1F628
+SmileysAndPeople	base	1F630
+SmileysAndPeople	base	1F625
+SmileysAndPeople	base	1F622
+SmileysAndPeople	base	1F62D
+SmileysAndPeople	base	1F631
+SmileysAndPeople	base	1F616
+SmileysAndPeople	base	1F623
+SmileysAndPeople	base	1F61E
+SmileysAndPeople	base	1F613
+SmileysAndPeople	base	1F629
+SmileysAndPeople	base	1F62B
+SmileysAndPeople	base	1F971
+SmileysAndPeople	base	1F624
+SmileysAndPeople	base	1F621
+SmileysAndPeople	base	1F620
+SmileysAndPeople	base	1F92C
+SmileysAndPeople	base	1F608
+SmileysAndPeople	base	1F47F
+SmileysAndPeople	base	1F480
+SmileysAndPeople	base	2620 FE0F
+SmileysAndPeople	base	1F4A9
+SmileysAndPeople	base	1F921
+SmileysAndPeople	base	1F479
+SmileysAndPeople	base	1F47A
+SmileysAndPeople	base	1F47B
+SmileysAndPeople	base	1F47D
+SmileysAndPeople	base	1F47E
+SmileysAndPeople	base	1F916
+SmileysAndPeople	base	1F63A
+SmileysAndPeople	base	1F638
+SmileysAndPeople	base	1F639
+SmileysAndPeople	base	1F63B
+SmileysAndPeople	base	1F63C
+SmileysAndPeople	base	1F63D
+SmileysAndPeople	base	1F640
+SmileysAndPeople	base	1F63F
+SmileysAndPeople	base	1F63E
+SmileysAndPeople	base	1F648
+SmileysAndPeople	base	1F649
+SmileysAndPeople	base	1F64A
+SmileysAndPeople	base	1F48B
+SmileysAndPeople	base	1F48C
+SmileysAndPeople	base	1F498
+SmileysAndPeople	base	1F49D
+SmileysAndPeople	base	1F496
+SmileysAndPeople	base	1F497
+SmileysAndPeople	base	1F493
+SmileysAndPeople	base	1F49E
+SmileysAndPeople	base	1F495
+SmileysAndPeople	base	1F49F
+SmileysAndPeople	base	2763 FE0F
+SmileysAndPeople	base	1F494
+SmileysAndPeople	base	2764 FE0F
+SmileysAndPeople	base	1F9E1
+SmileysAndPeople	base	1F49B
+SmileysAndPeople	base	1F49A
+SmileysAndPeople	base	1F499
+SmileysAndPeople	base	1F49C
+SmileysAndPeople	base	1F90E
+SmileysAndPeople	base	1F5A4
+SmileysAndPeople	base	1F90D
+SmileysAndPeople	base	1F4AF
+SmileysAndPeople	base	1F4A2
+SmileysAndPeople	base	1F4A5
+SmileysAndPeople	base	1F4AB
+SmileysAndPeople	base	1F4A6
+SmileysAndPeople	base	1F4A8
+SmileysAndPeople	base	1F573 FE0F
+SmileysAndPeople	base	1F4A3
+SmileysAndPeople	base	1F4AC
+SmileysAndPeople	base	1F441 FE0F 200D 1F5E8 FE0F
+SmileysAndPeople	base	1F5E8 FE0F
+SmileysAndPeople	base	1F5EF FE0F
+SmileysAndPeople	base	1F4AD
+SmileysAndPeople	base	1F4A4
+SmileysAndPeople	base	1F44B
+SmileysAndPeople	variant	1F44B 1F3FB
+SmileysAndPeople	variant	1F44B 1F3FC
+SmileysAndPeople	variant	1F44B 1F3FD
+SmileysAndPeople	variant	1F44B 1F3FE
+SmileysAndPeople	variant	1F44B 1F3FF
+SmileysAndPeople	base	1F91A
+SmileysAndPeople	variant	1F91A 1F3FB
+SmileysAndPeople	variant	1F91A 1F3FC
+SmileysAndPeople	variant	1F91A 1F3FD
+SmileysAndPeople	variant	1F91A 1F3FE
+SmileysAndPeople	variant	1F91A 1F3FF
+SmileysAndPeople	base	1F590 FE0F
+SmileysAndPeople	variant	1F590 1F3FB
+SmileysAndPeople	variant	1F590 1F3FC
+SmileysAndPeople	variant	1F590 1F3FD
+SmileysAndPeople	variant	1F590 1F3FE
+SmileysAndPeople	variant	1F590 1F3FF
+SmileysAndPeople	base	270B
+SmileysAndPeople	variant	270B 1F3FB
+SmileysAndPeople	variant	270B 1F3FC
+SmileysAndPeople	variant	270B 1F3FD
+SmileysAndPeople	variant	270B 1F3FE
+SmileysAndPeople	variant	270B 1F3FF
+SmileysAndPeople	base	1F596
+SmileysAndPeople	variant	1F596 1F3FB
+SmileysAndPeople	variant	1F596 1F3FC
+SmileysAndPeople	variant	1F596 1F3FD
+SmileysAndPeople	variant	1F596 1F3FE
+SmileysAndPeople	variant	1F596 1F3FF
+SmileysAndPeople	base	1F44C
+SmileysAndPeople	variant	1F44C 1F3FB
+SmileysAndPeople	variant	1F44C 1F3FC
+SmileysAndPeople	variant	1F44C 1F3FD
+SmileysAndPeople	variant	1F44C 1F3FE
+SmileysAndPeople	variant	1F44C 1F3FF
+SmileysAndPeople	base	1F90F
+SmileysAndPeople	variant	1F90F 1F3FB
+SmileysAndPeople	variant	1F90F 1F3FC
+SmileysAndPeople	variant	1F90F 1F3FD
+SmileysAndPeople	variant	1F90F 1F3FE
+SmileysAndPeople	variant	1F90F 1F3FF
+SmileysAndPeople	base	270C FE0F
+SmileysAndPeople	variant	270C 1F3FB
+SmileysAndPeople	variant	270C 1F3FC
+SmileysAndPeople	variant	270C 1F3FD
+SmileysAndPeople	variant	270C 1F3FE
+SmileysAndPeople	variant	270C 1F3FF
+SmileysAndPeople	base	1F91E
+SmileysAndPeople	variant	1F91E 1F3FB
+SmileysAndPeople	variant	1F91E 1F3FC
+SmileysAndPeople	variant	1F91E 1F3FD
+SmileysAndPeople	variant	1F91E 1F3FE
+SmileysAndPeople	variant	1F91E 1F3FF
+SmileysAndPeople	base	1F91F
+SmileysAndPeople	variant	1F91F 1F3FB
+SmileysAndPeople	variant	1F91F 1F3FC
+SmileysAndPeople	variant	1F91F 1F3FD
+SmileysAndPeople	variant	1F91F 1F3FE
+SmileysAndPeople	variant	1F91F 1F3FF
+SmileysAndPeople	base	1F918
+SmileysAndPeople	variant	1F918 1F3FB
+SmileysAndPeople	variant	1F918 1F3FC
+SmileysAndPeople	variant	1F918 1F3FD
+SmileysAndPeople	variant	1F918 1F3FE
+SmileysAndPeople	variant	1F918 1F3FF
+SmileysAndPeople	base	1F919
+SmileysAndPeople	variant	1F919 1F3FB
+SmileysAndPeople	variant	1F919 1F3FC
+SmileysAndPeople	variant	1F919 1F3FD
+SmileysAndPeople	variant	1F919 1F3FE
+SmileysAndPeople	variant	1F919 1F3FF
+SmileysAndPeople	base	1F448
+SmileysAndPeople	variant	1F448 1F3FB
+SmileysAndPeople	variant	1F448 1F3FC
+SmileysAndPeople	variant	1F448 1F3FD
+SmileysAndPeople	variant	1F448 1F3FE
+SmileysAndPeople	variant	1F448 1F3FF
+SmileysAndPeople	base	1F449
+SmileysAndPeople	variant	1F449 1F3FB
+SmileysAndPeople	variant	1F449 1F3FC
+SmileysAndPeople	variant	1F449 1F3FD
+SmileysAndPeople	variant	1F449 1F3FE
+SmileysAndPeople	variant	1F449 1F3FF
+SmileysAndPeople	base	1F446
+SmileysAndPeople	variant	1F446 1F3FB
+SmileysAndPeople	variant	1F446 1F3FC
+SmileysAndPeople	variant	1F446 1F3FD
+SmileysAndPeople	variant	1F446 1F3FE
+SmileysAndPeople	variant	1F446 1F3FF
+SmileysAndPeople	base	1F595
+SmileysAndPeople	variant	1F595 1F3FB
+SmileysAndPeople	variant	1F595 1F3FC
+SmileysAndPeople	variant	1F595 1F3FD
+SmileysAndPeople	variant	1F595 1F3FE
+SmileysAndPeople	variant	1F595 1F3FF
+SmileysAndPeople	base	1F447
+SmileysAndPeople	variant	1F447 1F3FB
+SmileysAndPeople	variant	1F447 1F3FC
+SmileysAndPeople	variant	1F447 1F3FD
+SmileysAndPeople	variant	1F447 1F3FE
+SmileysAndPeople	variant	1F447 1F3FF
+SmileysAndPeople	base	261D FE0F
+SmileysAndPeople	variant	261D 1F3FB
+SmileysAndPeople	variant	261D 1F3FC
+SmileysAndPeople	variant	261D 1F3FD
+SmileysAndPeople	variant	261D 1F3FE
+SmileysAndPeople	variant	261D 1F3FF
+SmileysAndPeople	base	1F44D
+SmileysAndPeople	variant	1F44D 1F3FB
+SmileysAndPeople	variant	1F44D 1F3FC
+SmileysAndPeople	variant	1F44D 1F3FD
+SmileysAndPeople	variant	1F44D 1F3FE
+SmileysAndPeople	variant	1F44D 1F3FF
+SmileysAndPeople	base	1F44E
+SmileysAndPeople	variant	1F44E 1F3FB
+SmileysAndPeople	variant	1F44E 1F3FC
+SmileysAndPeople	variant	1F44E 1F3FD
+SmileysAndPeople	variant	1F44E 1F3FE
+SmileysAndPeople	variant	1F44E 1F3FF
+SmileysAndPeople	base	270A
+SmileysAndPeople	variant	270A 1F3FB
+SmileysAndPeople	variant	270A 1F3FC
+SmileysAndPeople	variant	270A 1F3FD
+SmileysAndPeople	variant	270A 1F3FE
+SmileysAndPeople	variant	270A 1F3FF
+SmileysAndPeople	base	1F44A
+SmileysAndPeople	variant	1F44A 1F3FB
+SmileysAndPeople	variant	1F44A 1F3FC
+SmileysAndPeople	variant	1F44A 1F3FD
+SmileysAndPeople	variant	1F44A 1F3FE
+SmileysAndPeople	variant	1F44A 1F3FF
+SmileysAndPeople	base	1F91B
+SmileysAndPeople	variant	1F91B 1F3FB
+SmileysAndPeople	variant	1F91B 1F3FC
+SmileysAndPeople	variant	1F91B 1F3FD
+SmileysAndPeople	variant	1F91B 1F3FE
+SmileysAndPeople	variant	1F91B 1F3FF
+SmileysAndPeople	base	1F91C
+SmileysAndPeople	variant	1F91C 1F3FB
+SmileysAndPeople	variant	1F91C 1F3FC
+SmileysAndPeople	variant	1F91C 1F3FD
+SmileysAndPeople	variant	1F91C 1F3FE
+SmileysAndPeople	variant	1F91C 1F3FF
+SmileysAndPeople	base	1F44F
+SmileysAndPeople	variant	1F44F 1F3FB
+SmileysAndPeople	variant	1F44F 1F3FC
+SmileysAndPeople	variant	1F44F 1F3FD
+SmileysAndPeople	variant	1F44F 1F3FE
+SmileysAndPeople	variant	1F44F 1F3FF
+SmileysAndPeople	base	1F64C
+SmileysAndPeople	variant	1F64C 1F3FB
+SmileysAndPeople	variant	1F64C 1F3FC
+SmileysAndPeople	variant	1F64C 1F3FD
+SmileysAndPeople	variant	1F64C 1F3FE
+SmileysAndPeople	variant	1F64C 1F3FF
+SmileysAndPeople	base	1F450
+SmileysAndPeople	variant	1F450 1F3FB
+SmileysAndPeople	variant	1F450 1F3FC
+SmileysAndPeople	variant	1F450 1F3FD
+SmileysAndPeople	variant	1F450 1F3FE
+SmileysAndPeople	variant	1F450 1F3FF
+SmileysAndPeople	base	1F932
+SmileysAndPeople	variant	1F932 1F3FB
+SmileysAndPeople	variant	1F932 1F3FC
+SmileysAndPeople	variant	1F932 1F3FD
+SmileysAndPeople	variant	1F932 1F3FE
+SmileysAndPeople	variant	1F932 1F3FF
+SmileysAndPeople	base	1F91D
+SmileysAndPeople	base	1F64F
+SmileysAndPeople	variant	1F64F 1F3FB
+SmileysAndPeople	variant	1F64F 1F3FC
+SmileysAndPeople	variant	1F64F 1F3FD
+SmileysAndPeople	variant	1F64F 1F3FE
+SmileysAndPeople	variant	1F64F 1F3FF
+SmileysAndPeople	base	270D FE0F
+SmileysAndPeople	variant	270D 1F3FB
+SmileysAndPeople	variant	270D 1F3FC
+SmileysAndPeople	variant	270D 1F3FD
+SmileysAndPeople	variant	270D 1F3FE
+SmileysAndPeople	variant	270D 1F3FF
+SmileysAndPeople	base	1F485
+SmileysAndPeople	variant	1F485 1F3FB
+SmileysAndPeople	variant	1F485 1F3FC
+SmileysAndPeople	variant	1F485 1F3FD
+SmileysAndPeople	variant	1F485 1F3FE
+SmileysAndPeople	variant	1F485 1F3FF
+SmileysAndPeople	base	1F933
+SmileysAndPeople	variant	1F933 1F3FB
+SmileysAndPeople	variant	1F933 1F3FC
+SmileysAndPeople	variant	1F933 1F3FD
+SmileysAndPeople	variant	1F933 1F3FE
+SmileysAndPeople	variant	1F933 1F3FF
+SmileysAndPeople	base	1F4AA
+SmileysAndPeople	variant	1F4AA 1F3FB
+SmileysAndPeople	variant	1F4AA 1F3FC
+SmileysAndPeople	variant	1F4AA 1F3FD
+SmileysAndPeople	variant	1F4AA 1F3FE
+SmileysAndPeople	variant	1F4AA 1F3FF
+SmileysAndPeople	base	1F9BE
+SmileysAndPeople	base	1F9BF
+SmileysAndPeople	base	1F9B5
+SmileysAndPeople	variant	1F9B5 1F3FB
+SmileysAndPeople	variant	1F9B5 1F3FC
+SmileysAndPeople	variant	1F9B5 1F3FD
+SmileysAndPeople	variant	1F9B5 1F3FE
+SmileysAndPeople	variant	1F9B5 1F3FF
+SmileysAndPeople	base	1F9B6
+SmileysAndPeople	variant	1F9B6 1F3FB
+SmileysAndPeople	variant	1F9B6 1F3FC
+SmileysAndPeople	variant	1F9B6 1F3FD
+SmileysAndPeople	variant	1F9B6 1F3FE
+SmileysAndPeople	variant	1F9B6 1F3FF
+SmileysAndPeople	base	1F442
+SmileysAndPeople	variant	1F442 1F3FB
+SmileysAndPeople	variant	1F442 1F3FC
+SmileysAndPeople	variant	1F442 1F3FD
+SmileysAndPeople	variant	1F442 1F3FE
+SmileysAndPeople	variant	1F442 1F3FF
+SmileysAndPeople	base	1F9BB
+SmileysAndPeople	variant	1F9BB 1F3FB
+SmileysAndPeople	variant	1F9BB 1F3FC
+SmileysAndPeople	variant	1F9BB 1F3FD
+SmileysAndPeople	variant	1F9BB 1F3FE
+SmileysAndPeople	variant	1F9BB 1F3FF
+SmileysAndPeople	base	1F443
+SmileysAndPeople	variant	1F443 1F3FB
+SmileysAndPeople	variant	1F443 1F3FC
+SmileysAndPeople	variant	1F443 1F3FD
+SmileysAndPeople	variant	1F443 1F3FE
+SmileysAndPeople	variant	1F443 1F3FF
+SmileysAndPeople	base	1F9E0
+SmileysAndPeople	base	1F9B7
+SmileysAndPeople	base	1F9B4
+SmileysAndPeople	base	1F440
+SmileysAndPeople	base	1F441 FE0F
+SmileysAndPeople	base	1F445
+SmileysAndPeople	base	1F444
+SmileysAndPeople	base	1F476
+SmileysAndPeople	variant	1F476 1F3FB
+SmileysAndPeople	variant	1F476 1F3FC
+SmileysAndPeople	variant	1F476 1F3FD
+SmileysAndPeople	variant	1F476 1F3FE
+SmileysAndPeople	variant	1F476 1F3FF
+SmileysAndPeople	base	1F9D2
+SmileysAndPeople	variant	1F9D2 1F3FB
+SmileysAndPeople	variant	1F9D2 1F3FC
+SmileysAndPeople	variant	1F9D2 1F3FD
+SmileysAndPeople	variant	1F9D2 1F3FE
+SmileysAndPeople	variant	1F9D2 1F3FF
+SmileysAndPeople	base	1F466
+SmileysAndPeople	variant	1F466 1F3FB
+SmileysAndPeople	variant	1F466 1F3FC
+SmileysAndPeople	variant	1F466 1F3FD
+SmileysAndPeople	variant	1F466 1F3FE
+SmileysAndPeople	variant	1F466 1F3FF
+SmileysAndPeople	base	1F467
+SmileysAndPeople	variant	1F467 1F3FB
+SmileysAndPeople	variant	1F467 1F3FC
+SmileysAndPeople	variant	1F467 1F3FD
+SmileysAndPeople	variant	1F467 1F3FE
+SmileysAndPeople	variant	1F467 1F3FF
+SmileysAndPeople	base	1F9D1
+SmileysAndPeople	variant	1F9D1 1F3FB
+SmileysAndPeople	variant	1F9D1 1F3FC
+SmileysAndPeople	variant	1F9D1 1F3FD
+SmileysAndPeople	variant	1F9D1 1F3FE
+SmileysAndPeople	variant	1F9D1 1F3FF
+SmileysAndPeople	base	1F471
+SmileysAndPeople	variant	1F471 1F3FB
+SmileysAndPeople	variant	1F471 1F3FC
+SmileysAndPeople	variant	1F471 1F3FD
+SmileysAndPeople	variant	1F471 1F3FE
+SmileysAndPeople	variant	1F471 1F3FF
+SmileysAndPeople	base	1F468
+SmileysAndPeople	variant	1F468 1F3FB
+SmileysAndPeople	variant	1F468 1F3FC
+SmileysAndPeople	variant	1F468 1F3FD
+SmileysAndPeople	variant	1F468 1F3FE
+SmileysAndPeople	variant	1F468 1F3FF
+SmileysAndPeople	base	1F9D4
+SmileysAndPeople	variant	1F9D4 1F3FB
+SmileysAndPeople	variant	1F9D4 1F3FC
+SmileysAndPeople	variant	1F9D4 1F3FD
+SmileysAndPeople	variant	1F9D4 1F3FE
+SmileysAndPeople	variant	1F9D4 1F3FF
+SmileysAndPeople	base	1F468 200D 1F9B0
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9B0
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9B0
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9B0
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9B0
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9B0
+SmileysAndPeople	base	1F468 200D 1F9B1
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9B1
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9B1
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9B1
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9B1
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9B1
+SmileysAndPeople	base	1F468 200D 1F9B3
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9B3
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9B3
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9B3
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9B3
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9B3
+SmileysAndPeople	base	1F468 200D 1F9B2
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9B2
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9B2
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9B2
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9B2
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9B2
+SmileysAndPeople	base	1F469
+SmileysAndPeople	variant	1F469 1F3FB
+SmileysAndPeople	variant	1F469 1F3FC
+SmileysAndPeople	variant	1F469 1F3FD
+SmileysAndPeople	variant	1F469 1F3FE
+SmileysAndPeople	variant	1F469 1F3FF
+SmileysAndPeople	base	1F469 200D 1F9B0
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9B0
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9B0
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9B0
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9B0
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9B0
+SmileysAndPeople	base	1F469 200D 1F9B1
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9B1
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9B1
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9B1
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9B1
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9B1
+SmileysAndPeople	base	1F469 200D 1F9B3
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9B3
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9B3
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9B3
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9B3
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9B3
+SmileysAndPeople	base	1F469 200D 1F9B2
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9B2
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9B2
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9B2
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9B2
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9B2
+SmileysAndPeople	base	1F471 200D 2640 FE0F
+SmileysAndPeople	variant	1F471 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F471 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F471 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F471 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F471 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F471 200D 2642 FE0F
+SmileysAndPeople	variant	1F471 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F471 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F471 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F471 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F471 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9D3
+SmileysAndPeople	variant	1F9D3 1F3FB
+SmileysAndPeople	variant	1F9D3 1F3FC
+SmileysAndPeople	variant	1F9D3 1F3FD
+SmileysAndPeople	variant	1F9D3 1F3FE
+SmileysAndPeople	variant	1F9D3 1F3FF
+SmileysAndPeople	base	1F474
+SmileysAndPeople	variant	1F474 1F3FB
+SmileysAndPeople	variant	1F474 1F3FC
+SmileysAndPeople	variant	1F474 1F3FD
+SmileysAndPeople	variant	1F474 1F3FE
+SmileysAndPeople	variant	1F474 1F3FF
+SmileysAndPeople	base	1F475
+SmileysAndPeople	variant	1F475 1F3FB
+SmileysAndPeople	variant	1F475 1F3FC
+SmileysAndPeople	variant	1F475 1F3FD
+SmileysAndPeople	variant	1F475 1F3FE
+SmileysAndPeople	variant	1F475 1F3FF
+SmileysAndPeople	base	1F64D
+SmileysAndPeople	variant	1F64D 1F3FB
+SmileysAndPeople	variant	1F64D 1F3FC
+SmileysAndPeople	variant	1F64D 1F3FD
+SmileysAndPeople	variant	1F64D 1F3FE
+SmileysAndPeople	variant	1F64D 1F3FF
+SmileysAndPeople	base	1F64D 200D 2642 FE0F
+SmileysAndPeople	variant	1F64D 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F64D 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F64D 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F64D 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F64D 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F64D 200D 2640 FE0F
+SmileysAndPeople	variant	1F64D 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F64D 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F64D 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F64D 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F64D 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F64E
+SmileysAndPeople	variant	1F64E 1F3FB
+SmileysAndPeople	variant	1F64E 1F3FC
+SmileysAndPeople	variant	1F64E 1F3FD
+SmileysAndPeople	variant	1F64E 1F3FE
+SmileysAndPeople	variant	1F64E 1F3FF
+SmileysAndPeople	base	1F64E 200D 2642 FE0F
+SmileysAndPeople	variant	1F64E 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F64E 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F64E 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F64E 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F64E 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F64E 200D 2640 FE0F
+SmileysAndPeople	variant	1F64E 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F64E 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F64E 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F64E 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F64E 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F645
+SmileysAndPeople	variant	1F645 1F3FB
+SmileysAndPeople	variant	1F645 1F3FC
+SmileysAndPeople	variant	1F645 1F3FD
+SmileysAndPeople	variant	1F645 1F3FE
+SmileysAndPeople	variant	1F645 1F3FF
+SmileysAndPeople	base	1F645 200D 2642 FE0F
+SmileysAndPeople	variant	1F645 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F645 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F645 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F645 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F645 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F645 200D 2640 FE0F
+SmileysAndPeople	variant	1F645 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F645 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F645 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F645 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F645 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F646
+SmileysAndPeople	variant	1F646 1F3FB
+SmileysAndPeople	variant	1F646 1F3FC
+SmileysAndPeople	variant	1F646 1F3FD
+SmileysAndPeople	variant	1F646 1F3FE
+SmileysAndPeople	variant	1F646 1F3FF
+SmileysAndPeople	base	1F646 200D 2642 FE0F
+SmileysAndPeople	variant	1F646 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F646 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F646 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F646 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F646 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F646 200D 2640 FE0F
+SmileysAndPeople	variant	1F646 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F646 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F646 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F646 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F646 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F481
+SmileysAndPeople	variant	1F481 1F3FB
+SmileysAndPeople	variant	1F481 1F3FC
+SmileysAndPeople	variant	1F481 1F3FD
+SmileysAndPeople	variant	1F481 1F3FE
+SmileysAndPeople	variant	1F481 1F3FF
+SmileysAndPeople	base	1F481 200D 2642 FE0F
+SmileysAndPeople	variant	1F481 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F481 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F481 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F481 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F481 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F481 200D 2640 FE0F
+SmileysAndPeople	variant	1F481 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F481 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F481 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F481 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F481 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F64B
+SmileysAndPeople	variant	1F64B 1F3FB
+SmileysAndPeople	variant	1F64B 1F3FC
+SmileysAndPeople	variant	1F64B 1F3FD
+SmileysAndPeople	variant	1F64B 1F3FE
+SmileysAndPeople	variant	1F64B 1F3FF
+SmileysAndPeople	base	1F64B 200D 2642 FE0F
+SmileysAndPeople	variant	1F64B 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F64B 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F64B 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F64B 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F64B 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F64B 200D 2640 FE0F
+SmileysAndPeople	variant	1F64B 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F64B 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F64B 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F64B 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F64B 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9CF
+SmileysAndPeople	variant	1F9CF 1F3FB
+SmileysAndPeople	variant	1F9CF 1F3FC
+SmileysAndPeople	variant	1F9CF 1F3FD
+SmileysAndPeople	variant	1F9CF 1F3FE
+SmileysAndPeople	variant	1F9CF 1F3FF
+SmileysAndPeople	base	1F9CF 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9CF 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CF 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F647
+SmileysAndPeople	variant	1F647 1F3FB
+SmileysAndPeople	variant	1F647 1F3FC
+SmileysAndPeople	variant	1F647 1F3FD
+SmileysAndPeople	variant	1F647 1F3FE
+SmileysAndPeople	variant	1F647 1F3FF
+SmileysAndPeople	base	1F647 200D 2642 FE0F
+SmileysAndPeople	variant	1F647 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F647 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F647 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F647 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F647 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F647 200D 2640 FE0F
+SmileysAndPeople	variant	1F647 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F647 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F647 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F647 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F647 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F926
+SmileysAndPeople	variant	1F926 1F3FB
+SmileysAndPeople	variant	1F926 1F3FC
+SmileysAndPeople	variant	1F926 1F3FD
+SmileysAndPeople	variant	1F926 1F3FE
+SmileysAndPeople	variant	1F926 1F3FF
+SmileysAndPeople	base	1F926 200D 2642 FE0F
+SmileysAndPeople	variant	1F926 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F926 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F926 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F926 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F926 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F926 200D 2640 FE0F
+SmileysAndPeople	variant	1F926 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F926 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F926 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F926 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F926 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F937
+SmileysAndPeople	variant	1F937 1F3FB
+SmileysAndPeople	variant	1F937 1F3FC
+SmileysAndPeople	variant	1F937 1F3FD
+SmileysAndPeople	variant	1F937 1F3FE
+SmileysAndPeople	variant	1F937 1F3FF
+SmileysAndPeople	base	1F937 200D 2642 FE0F
+SmileysAndPeople	variant	1F937 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F937 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F937 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F937 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F937 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F937 200D 2640 FE0F
+SmileysAndPeople	variant	1F937 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F937 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F937 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F937 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F937 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F468 200D 2695 FE0F
+SmileysAndPeople	variant	1F468 1F3FB 200D 2695 FE0F
+SmileysAndPeople	variant	1F468 1F3FC 200D 2695 FE0F
+SmileysAndPeople	variant	1F468 1F3FD 200D 2695 FE0F
+SmileysAndPeople	variant	1F468 1F3FE 200D 2695 FE0F
+SmileysAndPeople	variant	1F468 1F3FF 200D 2695 FE0F
+SmileysAndPeople	base	1F469 200D 2695 FE0F
+SmileysAndPeople	variant	1F469 1F3FB 200D 2695 FE0F
+SmileysAndPeople	variant	1F469 1F3FC 200D 2695 FE0F
+SmileysAndPeople	variant	1F469 1F3FD 200D 2695 FE0F
+SmileysAndPeople	variant	1F469 1F3FE 200D 2695 FE0F
+SmileysAndPeople	variant	1F469 1F3FF 200D 2695 FE0F
+SmileysAndPeople	base	1F468 200D 1F393
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F393
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F393
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F393
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F393
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F393
+SmileysAndPeople	base	1F469 200D 1F393
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F393
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F393
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F393
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F393
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F393
+SmileysAndPeople	base	1F468 200D 1F3EB
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F3EB
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F3EB
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F3EB
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F3EB
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F3EB
+SmileysAndPeople	base	1F469 200D 1F3EB
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F3EB
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F3EB
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F3EB
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F3EB
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F3EB
+SmileysAndPeople	base	1F468 200D 2696 FE0F
+SmileysAndPeople	variant	1F468 1F3FB 200D 2696 FE0F
+SmileysAndPeople	variant	1F468 1F3FC 200D 2696 FE0F
+SmileysAndPeople	variant	1F468 1F3FD 200D 2696 FE0F
+SmileysAndPeople	variant	1F468 1F3FE 200D 2696 FE0F
+SmileysAndPeople	variant	1F468 1F3FF 200D 2696 FE0F
+SmileysAndPeople	base	1F469 200D 2696 FE0F
+SmileysAndPeople	variant	1F469 1F3FB 200D 2696 FE0F
+SmileysAndPeople	variant	1F469 1F3FC 200D 2696 FE0F
+SmileysAndPeople	variant	1F469 1F3FD 200D 2696 FE0F
+SmileysAndPeople	variant	1F469 1F3FE 200D 2696 FE0F
+SmileysAndPeople	variant	1F469 1F3FF 200D 2696 FE0F
+SmileysAndPeople	base	1F468 200D 1F33E
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F33E
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F33E
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F33E
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F33E
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F33E
+SmileysAndPeople	base	1F469 200D 1F33E
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F33E
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F33E
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F33E
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F33E
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F33E
+SmileysAndPeople	base	1F468 200D 1F373
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F373
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F373
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F373
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F373
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F373
+SmileysAndPeople	base	1F469 200D 1F373
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F373
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F373
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F373
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F373
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F373
+SmileysAndPeople	base	1F468 200D 1F527
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F527
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F527
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F527
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F527
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F527
+SmileysAndPeople	base	1F469 200D 1F527
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F527
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F527
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F527
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F527
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F527
+SmileysAndPeople	base	1F468 200D 1F3ED
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F3ED
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F3ED
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F3ED
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F3ED
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F3ED
+SmileysAndPeople	base	1F469 200D 1F3ED
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F3ED
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F3ED
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F3ED
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F3ED
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F3ED
+SmileysAndPeople	base	1F468 200D 1F4BC
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F4BC
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F4BC
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F4BC
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F4BC
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F4BC
+SmileysAndPeople	base	1F469 200D 1F4BC
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F4BC
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F4BC
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F4BC
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F4BC
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F4BC
+SmileysAndPeople	base	1F468 200D 1F52C
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F52C
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F52C
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F52C
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F52C
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F52C
+SmileysAndPeople	base	1F469 200D 1F52C
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F52C
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F52C
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F52C
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F52C
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F52C
+SmileysAndPeople	base	1F468 200D 1F4BB
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F4BB
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F4BB
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F4BB
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F4BB
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F4BB
+SmileysAndPeople	base	1F469 200D 1F4BB
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F4BB
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F4BB
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F4BB
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F4BB
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F4BB
+SmileysAndPeople	base	1F468 200D 1F3A4
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F3A4
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F3A4
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F3A4
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F3A4
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F3A4
+SmileysAndPeople	base	1F469 200D 1F3A4
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F3A4
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F3A4
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F3A4
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F3A4
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F3A4
+SmileysAndPeople	base	1F468 200D 1F3A8
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F3A8
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F3A8
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F3A8
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F3A8
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F3A8
+SmileysAndPeople	base	1F469 200D 1F3A8
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F3A8
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F3A8
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F3A8
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F3A8
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F3A8
+SmileysAndPeople	base	1F468 200D 2708 FE0F
+SmileysAndPeople	variant	1F468 1F3FB 200D 2708 FE0F
+SmileysAndPeople	variant	1F468 1F3FC 200D 2708 FE0F
+SmileysAndPeople	variant	1F468 1F3FD 200D 2708 FE0F
+SmileysAndPeople	variant	1F468 1F3FE 200D 2708 FE0F
+SmileysAndPeople	variant	1F468 1F3FF 200D 2708 FE0F
+SmileysAndPeople	base	1F469 200D 2708 FE0F
+SmileysAndPeople	variant	1F469 1F3FB 200D 2708 FE0F
+SmileysAndPeople	variant	1F469 1F3FC 200D 2708 FE0F
+SmileysAndPeople	variant	1F469 1F3FD 200D 2708 FE0F
+SmileysAndPeople	variant	1F469 1F3FE 200D 2708 FE0F
+SmileysAndPeople	variant	1F469 1F3FF 200D 2708 FE0F
+SmileysAndPeople	base	1F468 200D 1F680
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F680
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F680
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F680
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F680
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F680
+SmileysAndPeople	base	1F469 200D 1F680
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F680
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F680
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F680
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F680
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F680
+SmileysAndPeople	base	1F468 200D 1F692
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F692
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F692
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F692
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F692
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F692
+SmileysAndPeople	base	1F469 200D 1F692
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F692
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F692
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F692
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F692
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F692
+SmileysAndPeople	base	1F46E
+SmileysAndPeople	variant	1F46E 1F3FB
+SmileysAndPeople	variant	1F46E 1F3FC
+SmileysAndPeople	variant	1F46E 1F3FD
+SmileysAndPeople	variant	1F46E 1F3FE
+SmileysAndPeople	variant	1F46E 1F3FF
+SmileysAndPeople	base	1F46E 200D 2642 FE0F
+SmileysAndPeople	variant	1F46E 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F46E 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F46E 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F46E 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F46E 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F46E 200D 2640 FE0F
+SmileysAndPeople	variant	1F46E 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F46E 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F46E 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F46E 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F46E 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F575 FE0F
+SmileysAndPeople	variant	1F575 1F3FB
+SmileysAndPeople	variant	1F575 1F3FC
+SmileysAndPeople	variant	1F575 1F3FD
+SmileysAndPeople	variant	1F575 1F3FE
+SmileysAndPeople	variant	1F575 1F3FF
+SmileysAndPeople	base	1F575 FE0F 200D 2642 FE0F
+SmileysAndPeople	variant	1F575 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F575 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F575 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F575 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F575 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F575 FE0F 200D 2640 FE0F
+SmileysAndPeople	variant	1F575 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F575 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F575 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F575 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F575 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F482
+SmileysAndPeople	variant	1F482 1F3FB
+SmileysAndPeople	variant	1F482 1F3FC
+SmileysAndPeople	variant	1F482 1F3FD
+SmileysAndPeople	variant	1F482 1F3FE
+SmileysAndPeople	variant	1F482 1F3FF
+SmileysAndPeople	base	1F482 200D 2642 FE0F
+SmileysAndPeople	variant	1F482 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F482 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F482 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F482 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F482 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F482 200D 2640 FE0F
+SmileysAndPeople	variant	1F482 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F482 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F482 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F482 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F482 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F477
+SmileysAndPeople	variant	1F477 1F3FB
+SmileysAndPeople	variant	1F477 1F3FC
+SmileysAndPeople	variant	1F477 1F3FD
+SmileysAndPeople	variant	1F477 1F3FE
+SmileysAndPeople	variant	1F477 1F3FF
+SmileysAndPeople	base	1F477 200D 2642 FE0F
+SmileysAndPeople	variant	1F477 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F477 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F477 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F477 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F477 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F477 200D 2640 FE0F
+SmileysAndPeople	variant	1F477 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F477 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F477 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F477 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F477 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F934
+SmileysAndPeople	variant	1F934 1F3FB
+SmileysAndPeople	variant	1F934 1F3FC
+SmileysAndPeople	variant	1F934 1F3FD
+SmileysAndPeople	variant	1F934 1F3FE
+SmileysAndPeople	variant	1F934 1F3FF
+SmileysAndPeople	base	1F478
+SmileysAndPeople	variant	1F478 1F3FB
+SmileysAndPeople	variant	1F478 1F3FC
+SmileysAndPeople	variant	1F478 1F3FD
+SmileysAndPeople	variant	1F478 1F3FE
+SmileysAndPeople	variant	1F478 1F3FF
+SmileysAndPeople	base	1F473
+SmileysAndPeople	variant	1F473 1F3FB
+SmileysAndPeople	variant	1F473 1F3FC
+SmileysAndPeople	variant	1F473 1F3FD
+SmileysAndPeople	variant	1F473 1F3FE
+SmileysAndPeople	variant	1F473 1F3FF
+SmileysAndPeople	base	1F473 200D 2642 FE0F
+SmileysAndPeople	variant	1F473 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F473 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F473 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F473 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F473 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F473 200D 2640 FE0F
+SmileysAndPeople	variant	1F473 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F473 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F473 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F473 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F473 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F472
+SmileysAndPeople	variant	1F472 1F3FB
+SmileysAndPeople	variant	1F472 1F3FC
+SmileysAndPeople	variant	1F472 1F3FD
+SmileysAndPeople	variant	1F472 1F3FE
+SmileysAndPeople	variant	1F472 1F3FF
+SmileysAndPeople	base	1F9D5
+SmileysAndPeople	variant	1F9D5 1F3FB
+SmileysAndPeople	variant	1F9D5 1F3FC
+SmileysAndPeople	variant	1F9D5 1F3FD
+SmileysAndPeople	variant	1F9D5 1F3FE
+SmileysAndPeople	variant	1F9D5 1F3FF
+SmileysAndPeople	base	1F935
+SmileysAndPeople	variant	1F935 1F3FB
+SmileysAndPeople	variant	1F935 1F3FC
+SmileysAndPeople	variant	1F935 1F3FD
+SmileysAndPeople	variant	1F935 1F3FE
+SmileysAndPeople	variant	1F935 1F3FF
+SmileysAndPeople	base	1F470
+SmileysAndPeople	variant	1F470 1F3FB
+SmileysAndPeople	variant	1F470 1F3FC
+SmileysAndPeople	variant	1F470 1F3FD
+SmileysAndPeople	variant	1F470 1F3FE
+SmileysAndPeople	variant	1F470 1F3FF
+SmileysAndPeople	base	1F930
+SmileysAndPeople	variant	1F930 1F3FB
+SmileysAndPeople	variant	1F930 1F3FC
+SmileysAndPeople	variant	1F930 1F3FD
+SmileysAndPeople	variant	1F930 1F3FE
+SmileysAndPeople	variant	1F930 1F3FF
+SmileysAndPeople	base	1F931
+SmileysAndPeople	variant	1F931 1F3FB
+SmileysAndPeople	variant	1F931 1F3FC
+SmileysAndPeople	variant	1F931 1F3FD
+SmileysAndPeople	variant	1F931 1F3FE
+SmileysAndPeople	variant	1F931 1F3FF
+SmileysAndPeople	base	1F47C
+SmileysAndPeople	variant	1F47C 1F3FB
+SmileysAndPeople	variant	1F47C 1F3FC
+SmileysAndPeople	variant	1F47C 1F3FD
+SmileysAndPeople	variant	1F47C 1F3FE
+SmileysAndPeople	variant	1F47C 1F3FF
+SmileysAndPeople	base	1F385
+SmileysAndPeople	variant	1F385 1F3FB
+SmileysAndPeople	variant	1F385 1F3FC
+SmileysAndPeople	variant	1F385 1F3FD
+SmileysAndPeople	variant	1F385 1F3FE
+SmileysAndPeople	variant	1F385 1F3FF
+SmileysAndPeople	base	1F936
+SmileysAndPeople	variant	1F936 1F3FB
+SmileysAndPeople	variant	1F936 1F3FC
+SmileysAndPeople	variant	1F936 1F3FD
+SmileysAndPeople	variant	1F936 1F3FE
+SmileysAndPeople	variant	1F936 1F3FF
+SmileysAndPeople	base	1F9B8
+SmileysAndPeople	variant	1F9B8 1F3FB
+SmileysAndPeople	variant	1F9B8 1F3FC
+SmileysAndPeople	variant	1F9B8 1F3FD
+SmileysAndPeople	variant	1F9B8 1F3FE
+SmileysAndPeople	variant	1F9B8 1F3FF
+SmileysAndPeople	base	1F9B8 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9B8 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B8 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9B9
+SmileysAndPeople	variant	1F9B9 1F3FB
+SmileysAndPeople	variant	1F9B9 1F3FC
+SmileysAndPeople	variant	1F9B9 1F3FD
+SmileysAndPeople	variant	1F9B9 1F3FE
+SmileysAndPeople	variant	1F9B9 1F3FF
+SmileysAndPeople	base	1F9B9 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9B9 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9B9 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9D9
+SmileysAndPeople	variant	1F9D9 1F3FB
+SmileysAndPeople	variant	1F9D9 1F3FC
+SmileysAndPeople	variant	1F9D9 1F3FD
+SmileysAndPeople	variant	1F9D9 1F3FE
+SmileysAndPeople	variant	1F9D9 1F3FF
+SmileysAndPeople	base	1F9D9 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9D9 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D9 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9DA
+SmileysAndPeople	variant	1F9DA 1F3FB
+SmileysAndPeople	variant	1F9DA 1F3FC
+SmileysAndPeople	variant	1F9DA 1F3FD
+SmileysAndPeople	variant	1F9DA 1F3FE
+SmileysAndPeople	variant	1F9DA 1F3FF
+SmileysAndPeople	base	1F9DA 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9DA 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DA 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9DB
+SmileysAndPeople	variant	1F9DB 1F3FB
+SmileysAndPeople	variant	1F9DB 1F3FC
+SmileysAndPeople	variant	1F9DB 1F3FD
+SmileysAndPeople	variant	1F9DB 1F3FE
+SmileysAndPeople	variant	1F9DB 1F3FF
+SmileysAndPeople	base	1F9DB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9DB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DB 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9DC
+SmileysAndPeople	variant	1F9DC 1F3FB
+SmileysAndPeople	variant	1F9DC 1F3FC
+SmileysAndPeople	variant	1F9DC 1F3FD
+SmileysAndPeople	variant	1F9DC 1F3FE
+SmileysAndPeople	variant	1F9DC 1F3FF
+SmileysAndPeople	base	1F9DC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9DC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DC 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9DD
+SmileysAndPeople	variant	1F9DD 1F3FB
+SmileysAndPeople	variant	1F9DD 1F3FC
+SmileysAndPeople	variant	1F9DD 1F3FD
+SmileysAndPeople	variant	1F9DD 1F3FE
+SmileysAndPeople	variant	1F9DD 1F3FF
+SmileysAndPeople	base	1F9DD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9DD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9DD 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9DE
+SmileysAndPeople	base	1F9DE 200D 2642 FE0F
+SmileysAndPeople	base	1F9DE 200D 2640 FE0F
+SmileysAndPeople	base	1F9DF
+SmileysAndPeople	base	1F9DF 200D 2642 FE0F
+SmileysAndPeople	base	1F9DF 200D 2640 FE0F
+SmileysAndPeople	base	1F486
+SmileysAndPeople	variant	1F486 1F3FB
+SmileysAndPeople	variant	1F486 1F3FC
+SmileysAndPeople	variant	1F486 1F3FD
+SmileysAndPeople	variant	1F486 1F3FE
+SmileysAndPeople	variant	1F486 1F3FF
+SmileysAndPeople	base	1F486 200D 2642 FE0F
+SmileysAndPeople	variant	1F486 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F486 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F486 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F486 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F486 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F486 200D 2640 FE0F
+SmileysAndPeople	variant	1F486 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F486 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F486 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F486 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F486 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F487
+SmileysAndPeople	variant	1F487 1F3FB
+SmileysAndPeople	variant	1F487 1F3FC
+SmileysAndPeople	variant	1F487 1F3FD
+SmileysAndPeople	variant	1F487 1F3FE
+SmileysAndPeople	variant	1F487 1F3FF
+SmileysAndPeople	base	1F487 200D 2642 FE0F
+SmileysAndPeople	variant	1F487 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F487 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F487 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F487 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F487 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F487 200D 2640 FE0F
+SmileysAndPeople	variant	1F487 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F487 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F487 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F487 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F487 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F6B6
+SmileysAndPeople	variant	1F6B6 1F3FB
+SmileysAndPeople	variant	1F6B6 1F3FC
+SmileysAndPeople	variant	1F6B6 1F3FD
+SmileysAndPeople	variant	1F6B6 1F3FE
+SmileysAndPeople	variant	1F6B6 1F3FF
+SmileysAndPeople	base	1F6B6 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F6B6 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B6 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9CD
+SmileysAndPeople	variant	1F9CD 1F3FB
+SmileysAndPeople	variant	1F9CD 1F3FC
+SmileysAndPeople	variant	1F9CD 1F3FD
+SmileysAndPeople	variant	1F9CD 1F3FE
+SmileysAndPeople	variant	1F9CD 1F3FF
+SmileysAndPeople	base	1F9CD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9CD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CD 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9CE
+SmileysAndPeople	variant	1F9CE 1F3FB
+SmileysAndPeople	variant	1F9CE 1F3FC
+SmileysAndPeople	variant	1F9CE 1F3FD
+SmileysAndPeople	variant	1F9CE 1F3FE
+SmileysAndPeople	variant	1F9CE 1F3FF
+SmileysAndPeople	base	1F9CE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9CE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9CE 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F468 200D 1F9AF
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9AF
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9AF
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9AF
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9AF
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9AF
+SmileysAndPeople	base	1F469 200D 1F9AF
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9AF
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9AF
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9AF
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9AF
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9AF
+SmileysAndPeople	base	1F468 200D 1F9BC
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9BC
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9BC
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9BC
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9BC
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9BC
+SmileysAndPeople	base	1F469 200D 1F9BC
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9BC
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9BC
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9BC
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9BC
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9BC
+SmileysAndPeople	base	1F468 200D 1F9BD
+SmileysAndPeople	variant	1F468 1F3FB 200D 1F9BD
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F9BD
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F9BD
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F9BD
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F9BD
+SmileysAndPeople	base	1F469 200D 1F9BD
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F9BD
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F9BD
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F9BD
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F9BD
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F9BD
+SmileysAndPeople	base	1F3C3
+SmileysAndPeople	variant	1F3C3 1F3FB
+SmileysAndPeople	variant	1F3C3 1F3FC
+SmileysAndPeople	variant	1F3C3 1F3FD
+SmileysAndPeople	variant	1F3C3 1F3FE
+SmileysAndPeople	variant	1F3C3 1F3FF
+SmileysAndPeople	base	1F3C3 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F3C3 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C3 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F483
+SmileysAndPeople	variant	1F483 1F3FB
+SmileysAndPeople	variant	1F483 1F3FC
+SmileysAndPeople	variant	1F483 1F3FD
+SmileysAndPeople	variant	1F483 1F3FE
+SmileysAndPeople	variant	1F483 1F3FF
+SmileysAndPeople	base	1F57A
+SmileysAndPeople	variant	1F57A 1F3FB
+SmileysAndPeople	variant	1F57A 1F3FC
+SmileysAndPeople	variant	1F57A 1F3FD
+SmileysAndPeople	variant	1F57A 1F3FE
+SmileysAndPeople	variant	1F57A 1F3FF
+SmileysAndPeople	base	1F574 FE0F
+SmileysAndPeople	variant	1F574 1F3FB
+SmileysAndPeople	variant	1F574 1F3FC
+SmileysAndPeople	variant	1F574 1F3FD
+SmileysAndPeople	variant	1F574 1F3FE
+SmileysAndPeople	variant	1F574 1F3FF
+SmileysAndPeople	base	1F46F
+SmileysAndPeople	base	1F46F 200D 2642 FE0F
+SmileysAndPeople	base	1F46F 200D 2640 FE0F
+SmileysAndPeople	base	1F9D6
+SmileysAndPeople	variant	1F9D6 1F3FB
+SmileysAndPeople	variant	1F9D6 1F3FC
+SmileysAndPeople	variant	1F9D6 1F3FD
+SmileysAndPeople	variant	1F9D6 1F3FE
+SmileysAndPeople	variant	1F9D6 1F3FF
+SmileysAndPeople	base	1F9D6 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9D6 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D6 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9D7
+SmileysAndPeople	variant	1F9D7 1F3FB
+SmileysAndPeople	variant	1F9D7 1F3FC
+SmileysAndPeople	variant	1F9D7 1F3FD
+SmileysAndPeople	variant	1F9D7 1F3FE
+SmileysAndPeople	variant	1F9D7 1F3FF
+SmileysAndPeople	base	1F9D7 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9D7 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D7 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F93A
+SmileysAndPeople	base	1F3C7
+SmileysAndPeople	variant	1F3C7 1F3FB
+SmileysAndPeople	variant	1F3C7 1F3FC
+SmileysAndPeople	variant	1F3C7 1F3FD
+SmileysAndPeople	variant	1F3C7 1F3FE
+SmileysAndPeople	variant	1F3C7 1F3FF
+SmileysAndPeople	base	26F7 FE0F
+SmileysAndPeople	base	1F3C2
+SmileysAndPeople	variant	1F3C2 1F3FB
+SmileysAndPeople	variant	1F3C2 1F3FC
+SmileysAndPeople	variant	1F3C2 1F3FD
+SmileysAndPeople	variant	1F3C2 1F3FE
+SmileysAndPeople	variant	1F3C2 1F3FF
+SmileysAndPeople	base	1F3CC FE0F
+SmileysAndPeople	variant	1F3CC 1F3FB
+SmileysAndPeople	variant	1F3CC 1F3FC
+SmileysAndPeople	variant	1F3CC 1F3FD
+SmileysAndPeople	variant	1F3CC 1F3FE
+SmileysAndPeople	variant	1F3CC 1F3FF
+SmileysAndPeople	base	1F3CC FE0F 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F3CC FE0F 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CC 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F3C4
+SmileysAndPeople	variant	1F3C4 1F3FB
+SmileysAndPeople	variant	1F3C4 1F3FC
+SmileysAndPeople	variant	1F3C4 1F3FD
+SmileysAndPeople	variant	1F3C4 1F3FE
+SmileysAndPeople	variant	1F3C4 1F3FF
+SmileysAndPeople	base	1F3C4 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F3C4 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F3C4 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F6A3
+SmileysAndPeople	variant	1F6A3 1F3FB
+SmileysAndPeople	variant	1F6A3 1F3FC
+SmileysAndPeople	variant	1F6A3 1F3FD
+SmileysAndPeople	variant	1F6A3 1F3FE
+SmileysAndPeople	variant	1F6A3 1F3FF
+SmileysAndPeople	base	1F6A3 200D 2642 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F6A3 200D 2640 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F6A3 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F3CA
+SmileysAndPeople	variant	1F3CA 1F3FB
+SmileysAndPeople	variant	1F3CA 1F3FC
+SmileysAndPeople	variant	1F3CA 1F3FD
+SmileysAndPeople	variant	1F3CA 1F3FE
+SmileysAndPeople	variant	1F3CA 1F3FF
+SmileysAndPeople	base	1F3CA 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F3CA 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CA 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	26F9 FE0F
+SmileysAndPeople	variant	26F9 1F3FB
+SmileysAndPeople	variant	26F9 1F3FC
+SmileysAndPeople	variant	26F9 1F3FD
+SmileysAndPeople	variant	26F9 1F3FE
+SmileysAndPeople	variant	26F9 1F3FF
+SmileysAndPeople	base	26F9 FE0F 200D 2642 FE0F
+SmileysAndPeople	variant	26F9 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	26F9 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	26F9 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	26F9 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	26F9 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	26F9 FE0F 200D 2640 FE0F
+SmileysAndPeople	variant	26F9 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	26F9 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	26F9 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	26F9 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	26F9 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F3CB FE0F
+SmileysAndPeople	variant	1F3CB 1F3FB
+SmileysAndPeople	variant	1F3CB 1F3FC
+SmileysAndPeople	variant	1F3CB 1F3FD
+SmileysAndPeople	variant	1F3CB 1F3FE
+SmileysAndPeople	variant	1F3CB 1F3FF
+SmileysAndPeople	base	1F3CB FE0F 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F3CB FE0F 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F3CB 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F6B4
+SmileysAndPeople	variant	1F6B4 1F3FB
+SmileysAndPeople	variant	1F6B4 1F3FC
+SmileysAndPeople	variant	1F6B4 1F3FD
+SmileysAndPeople	variant	1F6B4 1F3FE
+SmileysAndPeople	variant	1F6B4 1F3FF
+SmileysAndPeople	base	1F6B4 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F6B4 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B4 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F6B5
+SmileysAndPeople	variant	1F6B5 1F3FB
+SmileysAndPeople	variant	1F6B5 1F3FC
+SmileysAndPeople	variant	1F6B5 1F3FD
+SmileysAndPeople	variant	1F6B5 1F3FE
+SmileysAndPeople	variant	1F6B5 1F3FF
+SmileysAndPeople	base	1F6B5 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F6B5 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F6B5 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F938
+SmileysAndPeople	variant	1F938 1F3FB
+SmileysAndPeople	variant	1F938 1F3FC
+SmileysAndPeople	variant	1F938 1F3FD
+SmileysAndPeople	variant	1F938 1F3FE
+SmileysAndPeople	variant	1F938 1F3FF
+SmileysAndPeople	base	1F938 200D 2642 FE0F
+SmileysAndPeople	variant	1F938 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F938 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F938 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F938 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F938 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F938 200D 2640 FE0F
+SmileysAndPeople	variant	1F938 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F938 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F938 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F938 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F938 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F93C
+SmileysAndPeople	base	1F93C 200D 2642 FE0F
+SmileysAndPeople	base	1F93C 200D 2640 FE0F
+SmileysAndPeople	base	1F93D
+SmileysAndPeople	variant	1F93D 1F3FB
+SmileysAndPeople	variant	1F93D 1F3FC
+SmileysAndPeople	variant	1F93D 1F3FD
+SmileysAndPeople	variant	1F93D 1F3FE
+SmileysAndPeople	variant	1F93D 1F3FF
+SmileysAndPeople	base	1F93D 200D 2642 FE0F
+SmileysAndPeople	variant	1F93D 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F93D 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F93D 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F93D 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F93D 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F93D 200D 2640 FE0F
+SmileysAndPeople	variant	1F93D 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F93D 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F93D 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F93D 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F93D 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F93E
+SmileysAndPeople	variant	1F93E 1F3FB
+SmileysAndPeople	variant	1F93E 1F3FC
+SmileysAndPeople	variant	1F93E 1F3FD
+SmileysAndPeople	variant	1F93E 1F3FE
+SmileysAndPeople	variant	1F93E 1F3FF
+SmileysAndPeople	base	1F93E 200D 2642 FE0F
+SmileysAndPeople	variant	1F93E 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F93E 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F93E 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F93E 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F93E 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F93E 200D 2640 FE0F
+SmileysAndPeople	variant	1F93E 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F93E 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F93E 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F93E 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F93E 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F939
+SmileysAndPeople	variant	1F939 1F3FB
+SmileysAndPeople	variant	1F939 1F3FC
+SmileysAndPeople	variant	1F939 1F3FD
+SmileysAndPeople	variant	1F939 1F3FE
+SmileysAndPeople	variant	1F939 1F3FF
+SmileysAndPeople	base	1F939 200D 2642 FE0F
+SmileysAndPeople	variant	1F939 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F939 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F939 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F939 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F939 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F939 200D 2640 FE0F
+SmileysAndPeople	variant	1F939 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F939 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F939 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F939 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F939 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F9D8
+SmileysAndPeople	variant	1F9D8 1F3FB
+SmileysAndPeople	variant	1F9D8 1F3FC
+SmileysAndPeople	variant	1F9D8 1F3FD
+SmileysAndPeople	variant	1F9D8 1F3FE
+SmileysAndPeople	variant	1F9D8 1F3FF
+SmileysAndPeople	base	1F9D8 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FB 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FC 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FD 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FE 200D 2642 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FF 200D 2642 FE0F
+SmileysAndPeople	base	1F9D8 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FB 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FC 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FD 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FE 200D 2640 FE0F
+SmileysAndPeople	variant	1F9D8 1F3FF 200D 2640 FE0F
+SmileysAndPeople	base	1F6C0
+SmileysAndPeople	variant	1F6C0 1F3FB
+SmileysAndPeople	variant	1F6C0 1F3FC
+SmileysAndPeople	variant	1F6C0 1F3FD
+SmileysAndPeople	variant	1F6C0 1F3FE
+SmileysAndPeople	variant	1F6C0 1F3FF
+SmileysAndPeople	base	1F6CC
+SmileysAndPeople	variant	1F6CC 1F3FB
+SmileysAndPeople	variant	1F6CC 1F3FC
+SmileysAndPeople	variant	1F6CC 1F3FD
+SmileysAndPeople	variant	1F6CC 1F3FE
+SmileysAndPeople	variant	1F6CC 1F3FF
+SmileysAndPeople	base	1F9D1 200D 1F91D 200D 1F9D1
+SmileysAndPeople	variant	1F9D1 1F3FB 200D 1F91D 200D 1F9D1 1F3FB
+SmileysAndPeople	variant	1F9D1 1F3FC 200D 1F91D 200D 1F9D1 1F3FB
+SmileysAndPeople	variant	1F9D1 1F3FC 200D 1F91D 200D 1F9D1 1F3FC
+SmileysAndPeople	variant	1F9D1 1F3FD 200D 1F91D 200D 1F9D1 1F3FB
+SmileysAndPeople	variant	1F9D1 1F3FD 200D 1F91D 200D 1F9D1 1F3FC
+SmileysAndPeople	variant	1F9D1 1F3FD 200D 1F91D 200D 1F9D1 1F3FD
+SmileysAndPeople	variant	1F9D1 1F3FE 200D 1F91D 200D 1F9D1 1F3FB
+SmileysAndPeople	variant	1F9D1 1F3FE 200D 1F91D 200D 1F9D1 1F3FC
+SmileysAndPeople	variant	1F9D1 1F3FE 200D 1F91D 200D 1F9D1 1F3FD
+SmileysAndPeople	variant	1F9D1 1F3FE 200D 1F91D 200D 1F9D1 1F3FE
+SmileysAndPeople	variant	1F9D1 1F3FF 200D 1F91D 200D 1F9D1 1F3FB
+SmileysAndPeople	variant	1F9D1 1F3FF 200D 1F91D 200D 1F9D1 1F3FC
+SmileysAndPeople	variant	1F9D1 1F3FF 200D 1F91D 200D 1F9D1 1F3FD
+SmileysAndPeople	variant	1F9D1 1F3FF 200D 1F91D 200D 1F9D1 1F3FE
+SmileysAndPeople	variant	1F9D1 1F3FF 200D 1F91D 200D 1F9D1 1F3FF
+SmileysAndPeople	base	1F46D
+SmileysAndPeople	variant	1F46D 1F3FB
+SmileysAndPeople	variant	1F46D 1F3FC
+SmileysAndPeople	variant	1F46D 1F3FD
+SmileysAndPeople	variant	1F46D 1F3FE
+SmileysAndPeople	variant	1F46D 1F3FF
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F91D 200D 1F469 1F3FB
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F91D 200D 1F469 1F3FB
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F91D 200D 1F469 1F3FC
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F469 1F3FB
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F469 1F3FC
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F469 1F3FD
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F469 1F3FB
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F469 1F3FC
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F469 1F3FD
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F469 1F3FE
+SmileysAndPeople	base	1F46B
+SmileysAndPeople	variant	1F46B 1F3FB
+SmileysAndPeople	variant	1F46B 1F3FC
+SmileysAndPeople	variant	1F46B 1F3FD
+SmileysAndPeople	variant	1F46B 1F3FE
+SmileysAndPeople	variant	1F46B 1F3FF
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F91D 200D 1F468 1F3FD
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F91D 200D 1F468 1F3FE
+SmileysAndPeople	variant	1F469 1F3FB 200D 1F91D 200D 1F468 1F3FF
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F91D 200D 1F468 1F3FD
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F91D 200D 1F468 1F3FE
+SmileysAndPeople	variant	1F469 1F3FC 200D 1F91D 200D 1F468 1F3FF
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F91D 200D 1F468 1F3FE
+SmileysAndPeople	variant	1F469 1F3FD 200D 1F91D 200D 1F468 1F3FF
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F468 1F3FD
+SmileysAndPeople	variant	1F469 1F3FE 200D 1F91D 200D 1F468 1F3FF
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F468 1F3FD
+SmileysAndPeople	variant	1F469 1F3FF 200D 1F91D 200D 1F468 1F3FE
+SmileysAndPeople	base	1F46C
+SmileysAndPeople	variant	1F46C 1F3FB
+SmileysAndPeople	variant	1F46C 1F3FC
+SmileysAndPeople	variant	1F46C 1F3FD
+SmileysAndPeople	variant	1F46C 1F3FE
+SmileysAndPeople	variant	1F46C 1F3FF
+SmileysAndPeople	variant	1F468 1F3FC 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F468 1F3FD 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F468 1F3FE 200D 1F91D 200D 1F468 1F3FD
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F91D 200D 1F468 1F3FB
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F91D 200D 1F468 1F3FC
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F91D 200D 1F468 1F3FD
+SmileysAndPeople	variant	1F468 1F3FF 200D 1F91D 200D 1F468 1F3FE
+SmileysAndPeople	base	1F48F
+SmileysAndPeople	base	1F469 200D 2764 FE0F 200D 1F48B 200D 1F468
+SmileysAndPeople	base	1F468 200D 2764 FE0F 200D 1F48B 200D 1F468
+SmileysAndPeople	base	1F469 200D 2764 FE0F 200D 1F48B 200D 1F469
+SmileysAndPeople	base	1F491
+SmileysAndPeople	base	1F469 200D 2764 FE0F 200D 1F468
+SmileysAndPeople	base	1F468 200D 2764 FE0F 200D 1F468
+SmileysAndPeople	base	1F469 200D 2764 FE0F 200D 1F469
+SmileysAndPeople	base	1F46A
+SmileysAndPeople	base	1F468 200D 1F469 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F469 200D 1F467
+SmileysAndPeople	base	1F468 200D 1F469 200D 1F467 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F469 200D 1F466 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F469 200D 1F467 200D 1F467
+SmileysAndPeople	base	1F468 200D 1F468 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F468 200D 1F467
+SmileysAndPeople	base	1F468 200D 1F468 200D 1F467 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F468 200D 1F466 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F468 200D 1F467 200D 1F467
+SmileysAndPeople	base	1F469 200D 1F469 200D 1F466
+SmileysAndPeople	base	1F469 200D 1F469 200D 1F467
+SmileysAndPeople	base	1F469 200D 1F469 200D 1F467 200D 1F466
+SmileysAndPeople	base	1F469 200D 1F469 200D 1F466 200D 1F466
+SmileysAndPeople	base	1F469 200D 1F469 200D 1F467 200D 1F467
+SmileysAndPeople	base	1F468 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F466 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F467
+SmileysAndPeople	base	1F468 200D 1F467 200D 1F466
+SmileysAndPeople	base	1F468 200D 1F467 200D 1F467
+SmileysAndPeople	base	1F469 200D 1F466
+SmileysAndPeople	base	1F469 200D 1F466 200D 1F466
+SmileysAndPeople	base	1F469 200D 1F467
+SmileysAndPeople	base	1F469 200D 1F467 200D 1F466
+SmileysAndPeople	base	1F469 200D 1F467 200D 1F467
+SmileysAndPeople	base	1F5E3 FE0F
+SmileysAndPeople	base	1F464
+SmileysAndPeople	base	1F465
+SmileysAndPeople	base	1F463
+AnimalsAndNature	base	1F435
+AnimalsAndNature	base	1F412
+AnimalsAndNature	base	1F98D
+AnimalsAndNature	base	1F9A7
+AnimalsAndNature	base	1F436
+AnimalsAndNature	base	1F415
+AnimalsAndNature	base	1F9AE
+AnimalsAndNature	base	1F415 200D 1F9BA
+AnimalsAndNature	base	1F429
+AnimalsAndNature	base	1F43A
+AnimalsAndNature	base	1F98A
+AnimalsAndNature	base	1F99D
+AnimalsAndNature	base	1F431
+AnimalsAndNature	base	1F408
+AnimalsAndNature	base	1F981
+AnimalsAndNature	base	1F42F
+AnimalsAndNature	base	1F405
+AnimalsAndNature	base	1F406
+AnimalsAndNature	base	1F434
+AnimalsAndNature	base	1F40E
+AnimalsAndNature	base	1F984
+AnimalsAndNature	base	1F993
+AnimalsAndNature	base	1F98C
+AnimalsAndNature	base	1F42E
+AnimalsAndNature	base	1F402
+AnimalsAndNature	base	1F403
+AnimalsAndNature	base	1F404
+AnimalsAndNature	base	1F437
+AnimalsAndNature	base	1F416
+AnimalsAndNature	base	1F417
+AnimalsAndNature	base	1F43D
+AnimalsAndNature	base	1F40F
+AnimalsAndNature	base	1F411
+AnimalsAndNature	base	1F410
+AnimalsAndNature	base	1F42A
+AnimalsAndNature	base	1F42B
+AnimalsAndNature	base	1F999
+AnimalsAndNature	base	1F992
+AnimalsAndNature	base	1F418
+AnimalsAndNature	base	1F98F
+AnimalsAndNature	base	1F99B
+AnimalsAndNature	base	1F42D
+AnimalsAndNature	base	1F401
+AnimalsAndNature	base	1F400
+AnimalsAndNature	base	1F439
+AnimalsAndNature	base	1F430
+AnimalsAndNature	base	1F407
+AnimalsAndNature	base	1F43F FE0F
+AnimalsAndNature	base	1F994
+AnimalsAndNature	base	1F987
+AnimalsAndNature	base	1F43B
+AnimalsAndNature	base	1F428
+AnimalsAndNature	base	1F43C
+AnimalsAndNature	base	1F9A5
+AnimalsAndNature	base	1F9A6
+AnimalsAndNature	base	1F9A8
+AnimalsAndNature	base	1F998
+AnimalsAndNature	base	1F9A1
+AnimalsAndNature	base	1F43E
+AnimalsAndNature	base	1F983
+AnimalsAndNature	base	1F414
+AnimalsAndNature	base	1F413
+AnimalsAndNature	base	1F423
+AnimalsAndNature	base	1F424
+AnimalsAndNature	base	1F425
+AnimalsAndNature	base	1F426
+AnimalsAndNature	base	1F427
+AnimalsAndNature	base	1F54A FE0F
+AnimalsAndNature	base	1F985
+AnimalsAndNature	base	1F986
+AnimalsAndNature	base	1F9A2
+AnimalsAndNature	base	1F989
+AnimalsAndNature	base	1F9A9
+AnimalsAndNature	base	1F99A
+AnimalsAndNature	base	1F99C
+AnimalsAndNature	base	1F438
+AnimalsAndNature	base	1F40A
+AnimalsAndNature	base	1F422
+AnimalsAndNature	base	1F98E
+AnimalsAndNature	base	1F40D
+AnimalsAndNature	base	1F432
+AnimalsAndNature	base	1F409
+AnimalsAndNature	base	1F995
+AnimalsAndNature	base	1F996
+AnimalsAndNature	base	1F433
+AnimalsAndNature	base	1F40B
+AnimalsAndNature	base	1F42C
+AnimalsAndNature	base	1F41F
+AnimalsAndNature	base	1F420
+AnimalsAndNature	base	1F421
+AnimalsAndNature	base	1F988
+AnimalsAndNature	base	1F419
+AnimalsAndNature	base	1F41A
+AnimalsAndNature	base	1F40C
+AnimalsAndNature	base	1F98B
+AnimalsAndNature	base	1F41B
+AnimalsAndNature	base	1F41C
+AnimalsAndNature	base	1F41D
+AnimalsAndNature	base	1F41E
+AnimalsAndNature	base	1F997
+AnimalsAndNature	base	1F577 FE0F
+AnimalsAndNature	base	1F578 FE0F
+AnimalsAndNature	base	1F982
+AnimalsAndNature	base	1F99F
+AnimalsAndNature	base	1F9A0
+AnimalsAndNature	base	1F490
+AnimalsAndNature	base	1F338
+AnimalsAndNature	base	1F4AE
+AnimalsAndNature	base	1F3F5 FE0F
+AnimalsAndNature	base	1F339
+AnimalsAndNature	base	1F940
+AnimalsAndNature	base	1F33A
+AnimalsAndNature	base	1F33B
+AnimalsAndNature	base	1F33C
+AnimalsAndNature	base	1F337
+AnimalsAndNature	base	1F331
+AnimalsAndNature	base	1F332
+AnimalsAndNature	base	1F333
+AnimalsAndNature	base	1F334
+AnimalsAndNature	base	1F335
+AnimalsAndNature	base	1F33E
+AnimalsAndNature	base	1F33F
+AnimalsAndNature	base	2618 FE0F
+AnimalsAndNature	base	1F340
+AnimalsAndNature	base	1F341
+AnimalsAndNature	base	1F342
+AnimalsAndNature	base	1F343
+FoodAndDrink	base	1F347
+FoodAndDrink	base	1F348
+FoodAndDrink	base	1F349
+FoodAndDrink	base	1F34A
+FoodAndDrink	base	1F34B
+FoodAndDrink	base	1F34C
+FoodAndDrink	base	1F34D
+FoodAndDrink	base	1F96D
+FoodAndDrink	base	1F34E
+FoodAndDrink	base	1F34F
+FoodAndDrink	base	1F350
+FoodAndDrink	base	1F351
+FoodAndDrink	base	1F352
+FoodAndDrink	base	1F353
+FoodAndDrink	base	1F95D
+FoodAndDrink	base	1F345
+FoodAndDrink	base	1F965
+FoodAndDrink	base	1F951
+FoodAndDrink	base	1F346
+FoodAndDrink	base	1F954
+FoodAndDrink	base	1F955
+FoodAndDrink	base	1F33D
+FoodAndDrink	base	1F336 FE0F
+FoodAndDrink	base	1F952
+FoodAndDrink	base	1F96C
+FoodAndDrink	base	1F966
+FoodAndDrink	base	1F9C4
+FoodAndDrink	base	1F9C5
+FoodAndDrink	base	1F344
+FoodAndDrink	base	1F95C
+FoodAndDrink	base	1F330
+FoodAndDrink	base	1F35E
+FoodAndDrink	base	1F950
+FoodAndDrink	base	1F956
+FoodAndDrink	base	1F968
+FoodAndDrink	base	1F96F
+FoodAndDrink	base	1F95E
+FoodAndDrink	base	1F9C7
+FoodAndDrink	base	1F9C0
+FoodAndDrink	base	1F356
+FoodAndDrink	base	1F357
+FoodAndDrink	base	1F969
+FoodAndDrink	base	1F953
+FoodAndDrink	base	1F354
+FoodAndDrink	base	1F35F
+FoodAndDrink	base	1F355
+FoodAndDrink	base	1F32D
+FoodAndDrink	base	1F96A
+FoodAndDrink	base	1F32E
+FoodAndDrink	base	1F32F
+FoodAndDrink	base	1F959
+FoodAndDrink	base	1F9C6
+FoodAndDrink	base	1F95A
+FoodAndDrink	base	1F373
+FoodAndDrink	base	1F958
+FoodAndDrink	base	1F372
+FoodAndDrink	base	1F963
+FoodAndDrink	base	1F957
+FoodAndDrink	base	1F37F
+FoodAndDrink	base	1F9C8
+FoodAndDrink	base	1F9C2
+FoodAndDrink	base	1F96B
+FoodAndDrink	base	1F371
+FoodAndDrink	base	1F358
+FoodAndDrink	base	1F359
+FoodAndDrink	base	1F35A
+FoodAndDrink	base	1F35B
+FoodAndDrink	base	1F35C
+FoodAndDrink	base	1F35D
+FoodAndDrink	base	1F360
+FoodAndDrink	base	1F362
+FoodAndDrink	base	1F363
+FoodAndDrink	base	1F364
+FoodAndDrink	base	1F365
+FoodAndDrink	base	1F96E
+FoodAndDrink	base	1F361
+FoodAndDrink	base	1F95F
+FoodAndDrink	base	1F960
+FoodAndDrink	base	1F961
+FoodAndDrink	base	1F980
+FoodAndDrink	base	1F99E
+FoodAndDrink	base	1F990
+FoodAndDrink	base	1F991
+FoodAndDrink	base	1F9AA
+FoodAndDrink	base	1F366
+FoodAndDrink	base	1F367
+FoodAndDrink	base	1F368
+FoodAndDrink	base	1F369
+FoodAndDrink	base	1F36A
+FoodAndDrink	base	1F382
+FoodAndDrink	base	1F370
+FoodAndDrink	base	1F9C1
+FoodAndDrink	base	1F967
+FoodAndDrink	base	1F36B
+FoodAndDrink	base	1F36C
+FoodAndDrink	base	1F36D
+FoodAndDrink	base	1F36E
+FoodAndDrink	base	1F36F
+FoodAndDrink	base	1F37C
+FoodAndDrink	base	1F95B
+FoodAndDrink	base	2615
+FoodAndDrink	base	1F375
+FoodAndDrink	base	1F376
+FoodAndDrink	base	1F37E
+FoodAndDrink	base	1F377
+FoodAndDrink	base	1F378
+FoodAndDrink	base	1F379
+FoodAndDrink	base	1F37A
+FoodAndDrink	base	1F37B
+FoodAndDrink	base	1F942
+FoodAndDrink	base	1F943
+FoodAndDrink	base	1F964
+FoodAndDrink	base	1F9C3
+FoodAndDrink	base	1F9C9
+FoodAndDrink	base	1F9CA
+FoodAndDrink	base	1F962
+FoodAndDrink	base	1F37D FE0F
+FoodAndDrink	base	1F374
+FoodAndDrink	base	1F944
+FoodAndDrink	base	1F52A
+FoodAndDrink	base	1F3FA
+Activities	base	1F383
+Activities	base	1F384
+Activities	base	1F386
+Activities	base	1F387
+Activities	base	1F9E8
+Activities	base	2728
+Activities	base	1F388
+Activities	base	1F389
+Activities	base	1F38A
+Activities	base	1F38B
+Activities	base	1F38D
+Activities	base	1F38E
+Activities	base	1F38F
+Activities	base	1F390
+Activities	base	1F391
+Activities	base	1F9E7
+Activities	base	1F380
+Activities	base	1F381
+Activities	base	1F397 FE0F
+Activities	base	1F39F FE0F
+Activities	base	1F3AB
+Activities	base	1F396 FE0F
+Activities	base	1F3C6
+Activities	base	1F3C5
+Activities	base	1F947
+Activities	base	1F948
+Activities	base	1F949
+Activities	base	26BD
+Activities	base	26BE
+Activities	base	1F94E
+Activities	base	1F3C0
+Activities	base	1F3D0
+Activities	base	1F3C8
+Activities	base	1F3C9
+Activities	base	1F3BE
+Activities	base	1F94F
+Activities	base	1F3B3
+Activities	base	1F3CF
+Activities	base	1F3D1
+Activities	base	1F3D2
+Activities	base	1F94D
+Activities	base	1F3D3
+Activities	base	1F3F8
+Activities	base	1F94A
+Activities	base	1F94B
+Activities	base	1F945
+Activities	base	26F3
+Activities	base	26F8 FE0F
+Activities	base	1F3A3
+Activities	base	1F93F
+Activities	base	1F3BD
+Activities	base	1F3BF
+Activities	base	1F6F7
+Activities	base	1F94C
+Activities	base	1F3AF
+Activities	base	1FA80
+Activities	base	1FA81
+Activities	base	1F3B1
+Activities	base	1F52E
+Activities	base	1F9FF
+Activities	base	1F3AE
+Activities	base	1F579 FE0F
+Activities	base	1F3B0
+Activities	base	1F3B2
+Activities	base	1F9E9
+Activities	base	1F9F8
+Activities	base	2660 FE0F
+Activities	base	2665 FE0F
+Activities	base	2666 FE0F
+Activities	base	2663 FE0F
+Activities	base	265F FE0F
+Activities	base	1F0CF
+Activities	base	1F004
+Activities	base	1F3B4
+Activities	base	1F3AD
+Activities	base	1F5BC FE0F
+Activities	base	1F3A8
+Activities	base	1F9F5
+Activities	base	1F9F6
+TravelAndPlaces	base	1F30D
+TravelAndPlaces	base	1F30E
+TravelAndPlaces	base	1F30F
+TravelAndPlaces	base	1F310
+TravelAndPlaces	base	1F5FA FE0F
+TravelAndPlaces	base	1F5FE
+TravelAndPlaces	base	1F9ED
+TravelAndPlaces	base	1F3D4 FE0F
+TravelAndPlaces	base	26F0 FE0F
+TravelAndPlaces	base	1F30B
+TravelAndPlaces	base	1F5FB
+TravelAndPlaces	base	1F3D5 FE0F
+TravelAndPlaces	base	1F3D6 FE0F
+TravelAndPlaces	base	1F3DC FE0F
+TravelAndPlaces	base	1F3DD FE0F
+TravelAndPlaces	base	1F3DE FE0F
+TravelAndPlaces	base	1F3DF FE0F
+TravelAndPlaces	base	1F3DB FE0F
+TravelAndPlaces	base	1F3D7 FE0F
+TravelAndPlaces	base	1F9F1
+TravelAndPlaces	base	1F3D8 FE0F
+TravelAndPlaces	base	1F3DA FE0F
+TravelAndPlaces	base	1F3E0
+TravelAndPlaces	base	1F3E1
+TravelAndPlaces	base	1F3E2
+TravelAndPlaces	base	1F3E3
+TravelAndPlaces	base	1F3E4
+TravelAndPlaces	base	1F3E5
+TravelAndPlaces	base	1F3E6
+TravelAndPlaces	base	1F3E8
+TravelAndPlaces	base	1F3E9
+TravelAndPlaces	base	1F3EA
+TravelAndPlaces	base	1F3EB
+TravelAndPlaces	base	1F3EC
+TravelAndPlaces	base	1F3ED
+TravelAndPlaces	base	1F3EF
+TravelAndPlaces	base	1F3F0
+TravelAndPlaces	base	1F492
+TravelAndPlaces	base	1F5FC
+TravelAndPlaces	base	1F5FD
+TravelAndPlaces	base	26EA
+TravelAndPlaces	base	1F54C
+TravelAndPlaces	base	1F6D5
+TravelAndPlaces	base	1F54D
+TravelAndPlaces	base	26E9 FE0F
+TravelAndPlaces	base	1F54B
+TravelAndPlaces	base	26F2
+TravelAndPlaces	base	26FA
+TravelAndPlaces	base	1F301
+TravelAndPlaces	base	1F303
+TravelAndPlaces	base	1F3D9 FE0F
+TravelAndPlaces	base	1F304
+TravelAndPlaces	base	1F305
+TravelAndPlaces	base	1F306
+TravelAndPlaces	base	1F307
+TravelAndPlaces	base	1F309
+TravelAndPlaces	base	2668 FE0F
+TravelAndPlaces	base	1F3A0
+TravelAndPlaces	base	1F3A1
+TravelAndPlaces	base	1F3A2
+TravelAndPlaces	base	1F488
+TravelAndPlaces	base	1F3AA
+TravelAndPlaces	base	1F682
+TravelAndPlaces	base	1F683
+TravelAndPlaces	base	1F684
+TravelAndPlaces	base	1F685
+TravelAndPlaces	base	1F686
+TravelAndPlaces	base	1F687
+TravelAndPlaces	base	1F688
+TravelAndPlaces	base	1F689
+TravelAndPlaces	base	1F68A
+TravelAndPlaces	base	1F69D
+TravelAndPlaces	base	1F69E
+TravelAndPlaces	base	1F68B
+TravelAndPlaces	base	1F68C
+TravelAndPlaces	base	1F68D
+TravelAndPlaces	base	1F68E
+TravelAndPlaces	base	1F690
+TravelAndPlaces	base	1F691
+TravelAndPlaces	base	1F692
+TravelAndPlaces	base	1F693
+TravelAndPlaces	base	1F694
+TravelAndPlaces	base	1F695
+TravelAndPlaces	base	1F696
+TravelAndPlaces	base	1F697
+TravelAndPlaces	base	1F698
+TravelAndPlaces	base	1F699
+TravelAndPlaces	base	1F69A
+TravelAndPlaces	base	1F69B
+TravelAndPlaces	base	1F69C
+TravelAndPlaces	base	1F3CE FE0F
+TravelAndPlaces	base	1F3CD FE0F
+TravelAndPlaces	base	1F6F5
+TravelAndPlaces	base	1F9BD
+TravelAndPlaces	base	1F9BC
+TravelAndPlaces	base	1F6FA
+TravelAndPlaces	base	1F6B2
+TravelAndPlaces	base	1F6F4
+TravelAndPlaces	base	1F6F9
+TravelAndPlaces	base	1F68F
+TravelAndPlaces	base	1F6E3 FE0F
+TravelAndPlaces	base	1F6E4 FE0F
+TravelAndPlaces	base	1F6E2 FE0F
+TravelAndPlaces	base	26FD
+TravelAndPlaces	base	1F6A8
+TravelAndPlaces	base	1F6A5
+TravelAndPlaces	base	1F6A6
+TravelAndPlaces	base	1F6D1
+TravelAndPlaces	base	1F6A7
+TravelAndPlaces	base	2693
+TravelAndPlaces	base	26F5
+TravelAndPlaces	base	1F6F6
+TravelAndPlaces	base	1F6A4
+TravelAndPlaces	base	1F6F3 FE0F
+TravelAndPlaces	base	26F4 FE0F
+TravelAndPlaces	base	1F6E5 FE0F
+TravelAndPlaces	base	1F6A2
+TravelAndPlaces	base	2708 FE0F
+TravelAndPlaces	base	1F6E9 FE0F
+TravelAndPlaces	base	1F6EB
+TravelAndPlaces	base	1F6EC
+TravelAndPlaces	base	1FA82
+TravelAndPlaces	base	1F4BA
+TravelAndPlaces	base	1F681
+TravelAndPlaces	base	1F69F
+TravelAndPlaces	base	1F6A0
+TravelAndPlaces	base	1F6A1
+TravelAndPlaces	base	1F6F0 FE0F
+TravelAndPlaces	base	1F680
+TravelAndPlaces	base	1F6F8
+TravelAndPlaces	base	1F6CE FE0F
+TravelAndPlaces	base	1F9F3
+TravelAndPlaces	base	231B
+TravelAndPlaces	base	23F3
+TravelAndPlaces	base	231A
+TravelAndPlaces	base	23F0
+TravelAndPlaces	base	23F1 FE0F
+TravelAndPlaces	base	23F2 FE0F
+TravelAndPlaces	base	1F570 FE0F
+TravelAndPlaces	base	1F55B
+TravelAndPlaces	base	1F567
+TravelAndPlaces	base	1F550
+TravelAndPlaces	base	1F55C
+TravelAndPlaces	base	1F551
+TravelAndPlaces	base	1F55D
+TravelAndPlaces	base	1F552
+TravelAndPlaces	base	1F55E
+TravelAndPlaces	base	1F553
+TravelAndPlaces	base	1F55F
+TravelAndPlaces	base	1F554
+TravelAndPlaces	base	1F560
+TravelAndPlaces	base	1F555
+TravelAndPlaces	base	1F561
+TravelAndPlaces	base	1F556
+TravelAndPlaces	base	1F562
+TravelAndPlaces	base	1F557
+TravelAndPlaces	base	1F563
+TravelAndPlaces	base	1F558
+TravelAndPlaces	base	1F564
+TravelAndPlaces	base	1F559
+TravelAndPlaces	base	1F565
+TravelAndPlaces	base	1F55A
+TravelAndPlaces	base	1F566
+TravelAndPlaces	base	1F311
+TravelAndPlaces	base	1F312
+TravelAndPlaces	base	1F313
+TravelAndPlaces	base	1F314
+TravelAndPlaces	base	1F315
+TravelAndPlaces	base	1F316
+TravelAndPlaces	base	1F317
+TravelAndPlaces	base	1F318
+TravelAndPlaces	base	1F319
+TravelAndPlaces	base	1F31A
+TravelAndPlaces	base	1F31B
+TravelAndPlaces	base	1F31C
+TravelAndPlaces	base	1F321 FE0F
+TravelAndPlaces	base	2600 FE0F
+TravelAndPlaces	base	1F31D
+TravelAndPlaces	base	1F31E
+TravelAndPlaces	base	1FA90
+TravelAndPlaces	base	2B50
+TravelAndPlaces	variant	2B50 FE0F
+TravelAndPlaces	base	1F31F
+TravelAndPlaces	base	1F320
+TravelAndPlaces	base	1F30C
+TravelAndPlaces	base	2601 FE0F
+TravelAndPlaces	base	26C5
+TravelAndPlaces	base	26C8 FE0F
+TravelAndPlaces	base	1F324 FE0F
+TravelAndPlaces	base	1F325 FE0F
+TravelAndPlaces	base	1F326 FE0F
+TravelAndPlaces	base	1F327 FE0F
+TravelAndPlaces	base	1F328 FE0F
+TravelAndPlaces	base	1F329 FE0F
+TravelAndPlaces	base	1F32A FE0F
+TravelAndPlaces	base	1F32B FE0F
+TravelAndPlaces	base	1F32C FE0F
+TravelAndPlaces	base	1F300
+TravelAndPlaces	base	1F308
+TravelAndPlaces	base	1F302
+TravelAndPlaces	base	2602 FE0F
+TravelAndPlaces	base	2614
+TravelAndPlaces	base	26F1 FE0F
+TravelAndPlaces	base	26A1
+TravelAndPlaces	base	2744 FE0F
+TravelAndPlaces	base	2603 FE0F
+TravelAndPlaces	base	26C4
+TravelAndPlaces	base	2604 FE0F
+TravelAndPlaces	base	1F525
+TravelAndPlaces	base	1F4A7
+TravelAndPlaces	base	1F30A
+Objects	base	1F453
+Objects	base	1F576 FE0F
+Objects	base	1F97D
+Objects	base	1F97C
+Objects	base	1F9BA
+Objects	base	1F454
+Objects	base	1F455
+Objects	base	1F456
+Objects	base	1F9E3
+Objects	base	1F9E4
+Objects	base	1F9E5
+Objects	base	1F9E6
+Objects	base	1F457
+Objects	base	1F458
+Objects	base	1F97B
+Objects	base	1FA71
+Objects	base	1FA72
+Objects	base	1FA73
+Objects	base	1F459
+Objects	base	1F45A
+Objects	base	1F45B
+Objects	base	1F45C
+Objects	base	1F45D
+Objects	base	1F6CD FE0F
+Objects	base	1F392
+Objects	base	1F45E
+Objects	base	1F45F
+Objects	base	1F97E
+Objects	base	1F97F
+Objects	base	1F460
+Objects	base	1F461
+Objects	base	1FA70
+Objects	base	1F462
+Objects	base	1F451
+Objects	base	1F452
+Objects	base	1F3A9
+Objects	base	1F393
+Objects	base	1F9E2
+Objects	base	26D1 FE0F
+Objects	base	1F4FF
+Objects	base	1F484
+Objects	base	1F48D
+Objects	base	1F48E
+Objects	base	1F507
+Objects	base	1F508
+Objects	base	1F509
+Objects	base	1F50A
+Objects	base	1F4E2
+Objects	base	1F4E3
+Objects	base	1F4EF
+Objects	base	1F514
+Objects	base	1F515
+Objects	base	1F3BC
+Objects	base	1F3B5
+Objects	base	1F3B6
+Objects	base	1F399 FE0F
+Objects	base	1F39A FE0F
+Objects	base	1F39B FE0F
+Objects	base	1F3A4
+Objects	base	1F3A7
+Objects	base	1F4FB
+Objects	base	1F3B7
+Objects	base	1F3B8
+Objects	base	1F3B9
+Objects	base	1F3BA
+Objects	base	1F3BB
+Objects	base	1FA95
+Objects	base	1F941
+Objects	base	1F4F1
+Objects	base	1F4F2
+Objects	base	260E FE0F
+Objects	base	1F4DE
+Objects	base	1F4DF
+Objects	base	1F4E0
+Objects	base	1F50B
+Objects	base	1F50C
+Objects	base	1F4BB
+Objects	base	1F5A5 FE0F
+Objects	base	1F5A8 FE0F
+Objects	base	2328 FE0F
+Objects	base	1F5B1 FE0F
+Objects	base	1F5B2 FE0F
+Objects	base	1F4BD
+Objects	base	1F4BE
+Objects	base	1F4BF
+Objects	base	1F4C0
+Objects	base	1F9EE
+Objects	base	1F3A5
+Objects	base	1F39E FE0F
+Objects	base	1F4FD FE0F
+Objects	base	1F3AC
+Objects	base	1F4FA
+Objects	base	1F4F7
+Objects	base	1F4F8
+Objects	base	1F4F9
+Objects	base	1F4FC
+Objects	base	1F50D
+Objects	base	1F50E
+Objects	base	1F56F FE0F
+Objects	base	1F4A1
+Objects	base	1F526
+Objects	base	1F3EE
+Objects	base	1FA94
+Objects	base	1F4D4
+Objects	base	1F4D5
+Objects	base	1F4D6
+Objects	base	1F4D7
+Objects	base	1F4D8
+Objects	base	1F4D9
+Objects	base	1F4DA
+Objects	base	1F4D3
+Objects	base	1F4D2
+Objects	base	1F4C3
+Objects	base	1F4DC
+Objects	base	1F4C4
+Objects	base	1F4F0
+Objects	base	1F5DE FE0F
+Objects	base	1F4D1
+Objects	base	1F516
+Objects	base	1F3F7 FE0F
+Objects	base	1F4B0
+Objects	base	1F4B4
+Objects	base	1F4B5
+Objects	base	1F4B6
+Objects	base	1F4B7
+Objects	base	1F4B8
+Objects	base	1F4B3
+Objects	base	1F9FE
+Objects	base	1F4B9
+Objects	base	1F4B1
+Objects	base	1F4B2
+Objects	base	2709 FE0F
+Objects	base	1F4E7
+Objects	base	1F4E8
+Objects	base	1F4E9
+Objects	base	1F4E4
+Objects	base	1F4E5
+Objects	base	1F4E6
+Objects	base	1F4EB
+Objects	base	1F4EA
+Objects	base	1F4EC
+Objects	base	1F4ED
+Objects	base	1F4EE
+Objects	base	1F5F3 FE0F
+Objects	base	270F FE0F
+Objects	base	2712 FE0F
+Objects	base	1F58B FE0F
+Objects	base	1F58A FE0F
+Objects	base	1F58C FE0F
+Objects	base	1F58D FE0F
+Objects	base	1F4DD
+Objects	base	1F4BC
+Objects	base	1F4C1
+Objects	base	1F4C2
+Objects	base	1F5C2 FE0F
+Objects	base	1F4C5
+Objects	base	1F4C6
+Objects	base	1F5D2 FE0F
+Objects	base	1F5D3 FE0F
+Objects	base	1F4C7
+Objects	base	1F4C8
+Objects	base	1F4C9
+Objects	base	1F4CA
+Objects	base	1F4CB
+Objects	base	1F4CC
+Objects	base	1F4CD
+Objects	base	1F4CE
+Objects	base	1F587 FE0F
+Objects	base	1F4CF
+Objects	base	1F4D0
+Objects	base	2702 FE0F
+Objects	base	1F5C3 FE0F
+Objects	base	1F5C4 FE0F
+Objects	base	1F5D1 FE0F
+Objects	base	1F512
+Objects	base	1F513
+Objects	base	1F50F
+Objects	base	1F510
+Objects	base	1F511
+Objects	base	1F5DD FE0F
+Objects	base	1F528
+Objects	base	1FA93
+Objects	base	26CF FE0F
+Objects	base	2692 FE0F
+Objects	base	1F6E0 FE0F
+Objects	base	1F5E1 FE0F
+Objects	base	2694 FE0F
+Objects	base	1F52B
+Objects	base	1F3F9
+Objects	base	1F6E1 FE0F
+Objects	base	1F527
+Objects	base	1F529
+Objects	base	2699 FE0F
+Objects	base	1F5DC FE0F
+Objects	base	2696 FE0F
+Objects	base	1F9AF
+Objects	base	1F517
+Objects	base	26D3 FE0F
+Objects	base	1F9F0
+Objects	base	1F9F2
+Objects	base	2697 FE0F
+Objects	base	1F9EA
+Objects	base	1F9EB
+Objects	base	1F9EC
+Objects	base	1F52C
+Objects	base	1F52D
+Objects	base	1F4E1
+Objects	base	1F489
+Objects	base	1FA78
+Objects	base	1F48A
+Objects	base	1FA79
+Objects	base	1FA7A
+Objects	base	1F6AA
+Objects	base	1F6CF FE0F
+Objects	base	1F6CB FE0F
+Objects	base	1FA91
+Objects	base	1F6BD
+Objects	base	1F6BF
+Objects	base	1F6C1
+Objects	base	1FA92
+Objects	base	1F9F4
+Objects	base	1F9F7
+Objects	base	1F9F9
+Objects	base	1F9FA
+Objects	base	1F9FB
+Objects	base	1F9FC
+Objects	base	1F9FD
+Objects	base	1F9EF
+Objects	base	1F6D2
+Objects	base	1F6AC
+Objects	base	26B0 FE0F
+Objects	base	26B1 FE0F
+Objects	base	1F5FF
+Symbols	base	1F3E7
+Symbols	base	1F6AE
+Symbols	base	1F6B0
+Symbols	base	267F
+Symbols	base	1F6B9
+Symbols	base	1F6BA
+Symbols	base	1F6BB
+Symbols	base	1F6BC
+Symbols	base	1F6BE
+Symbols	base	1F6C2
+Symbols	base	1F6C3
+Symbols	base	1F6C4
+Symbols	base	1F6C5
+Symbols	base	26A0 FE0F
+Symbols	base	1F6B8
+Symbols	base	26D4
+Symbols	base	1F6AB
+Symbols	base	1F6B3
+Symbols	base	1F6AD
+Symbols	base	1F6AF
+Symbols	base	1F6B1
+Symbols	base	1F6B7
+Symbols	base	1F4F5
+Symbols	base	1F51E
+Symbols	base	2622 FE0F
+Symbols	base	2623 FE0F
+Symbols	base	2B06 FE0F
+Symbols	base	2197 FE0F
+Symbols	base	27A1 FE0F
+Symbols	base	2198 FE0F
+Symbols	base	2B07 FE0F
+Symbols	base	2199 FE0F
+Symbols	base	2B05 FE0F
+Symbols	base	2196 FE0F
+Symbols	base	2195 FE0F
+Symbols	base	2194 FE0F
+Symbols	base	21A9 FE0F
+Symbols	base	21AA FE0F
+Symbols	base	2934 FE0F
+Symbols	base	2935 FE0F
+Symbols	base	1F503
+Symbols	base	1F504
+Symbols	base	1F519
+Symbols	base	1F51A
+Symbols	base	1F51B
+Symbols	base	1F51C
+Symbols	base	1F51D
+Symbols	base	1F6D0
+Symbols	base	269B FE0F
+Symbols	base	1F549 FE0F
+Symbols	base	2721 FE0F
+Symbols	base	2638 FE0F
+Symbols	base	262F FE0F
+Symbols	base	271D FE0F
+Symbols	base	2626 FE0F
+Symbols	base	262A FE0F
+Symbols	base	262E FE0F
+Symbols	base	1F54E
+Symbols	base	1F52F
+Symbols	base	2648
+Symbols	base	2649
+Symbols	base	264A
+Symbols	base	264B
+Symbols	base	264C
+Symbols	base	264D
+Symbols	base	264E
+Symbols	base	264F
+Symbols	base	2650
+Symbols	base	2651
+Symbols	base	2652
+Symbols	base	2653
+Symbols	base	26CE
+Symbols	base	1F500
+Symbols	base	1F501
+Symbols	base	1F502
+Symbols	base	25B6 FE0F
+Symbols	base	23E9
+Symbols	base	23ED FE0F
+Symbols	base	23EF FE0F
+Symbols	base	25C0 FE0F
+Symbols	base	23EA
+Symbols	base	23EE FE0F
+Symbols	base	1F53C
+Symbols	base	23EB
+Symbols	base	1F53D
+Symbols	base	23EC
+Symbols	base	23F8 FE0F
+Symbols	base	23F9 FE0F
+Symbols	base	23FA FE0F
+Symbols	base	23CF FE0F
+Symbols	base	1F3A6
+Symbols	base	1F505
+Symbols	base	1F506
+Symbols	base	1F4F6
+Symbols	base	1F4F3
+Symbols	base	1F4F4
+Symbols	base	2640 FE0F
+Symbols	base	2642 FE0F
+Symbols	base	2695 FE0F
+Symbols	base	267E FE0F
+Symbols	base	267B FE0F
+Symbols	base	269C FE0F
+Symbols	base	1F531
+Symbols	base	1F4DB
+Symbols	base	1F530
+Symbols	base	2B55
+Symbols	base	2705
+Symbols	base	2611 FE0F
+Symbols	base	2714 FE0F
+Symbols	base	2716 FE0F
+Symbols	base	274C
+Symbols	base	274E
+Symbols	base	2795
+Symbols	base	2796
+Symbols	base	2797
+Symbols	base	27B0
+Symbols	base	27BF
+Symbols	base	303D FE0F
+Symbols	base	2733 FE0F
+Symbols	base	2734 FE0F
+Symbols	base	2747 FE0F
+Symbols	base	203C FE0F
+Symbols	base	2049 FE0F
+Symbols	base	2753
+Symbols	base	2754
+Symbols	base	2755
+Symbols	base	2757
+Symbols	base	3030 FE0F
+Symbols	base	A9 FE0F
+Symbols	base	AE FE0F
+Symbols	base	2122 FE0F
+Symbols	base	23 FE0F 20E3
+Symbols	base	2A FE0F 20E3
+Symbols	base	30 FE0F 20E3
+Symbols	base	31 FE0F 20E3
+Symbols	base	32 FE0F 20E3
+Symbols	base	33 FE0F 20E3
+Symbols	base	34 FE0F 20E3
+Symbols	base	35 FE0F 20E3
+Symbols	base	36 FE0F 20E3
+Symbols	base	37 FE0F 20E3
+Symbols	base	38 FE0F 20E3
+Symbols	base	39 FE0F 20E3
+Symbols	base	1F51F
+Symbols	base	1F520
+Symbols	base	1F521
+Symbols	base	1F522
+Symbols	base	1F523
+Symbols	base	1F524
+Symbols	base	1F170 FE0F
+Symbols	base	1F18E
+Symbols	base	1F171 FE0F
+Symbols	base	1F191
+Symbols	base	1F192
+Symbols	base	1F193
+Symbols	base	2139 FE0F
+Symbols	base	1F194
+Symbols	base	24C2 FE0F
+Symbols	base	1F195
+Symbols	base	1F196
+Symbols	base	1F17E FE0F
+Symbols	base	1F197
+Symbols	base	1F17F FE0F
+Symbols	base	1F198
+Symbols	base	1F199
+Symbols	base	1F19A
+Symbols	base	1F201
+Symbols	base	1F202 FE0F
+Symbols	base	1F237 FE0F
+Symbols	base	1F236
+Symbols	base	1F22F
+Symbols	base	1F250
+Symbols	base	1F239
+Symbols	base	1F21A
+Symbols	base	1F232
+Symbols	base	1F251
+Symbols	base	1F238
+Symbols	base	1F234
+Symbols	base	1F233
+Symbols	base	3297 FE0F
+Symbols	base	3299 FE0F
+Symbols	base	1F23A
+Symbols	base	1F235
+Symbols	base	1F534
+Symbols	base	1F7E0
+Symbols	base	1F7E1
+Symbols	base	1F7E2
+Symbols	base	1F535
+Symbols	base	1F7E3
+Symbols	base	1F7E4
+Symbols	base	26AB
+Symbols	base	26AA
+Symbols	base	1F7E5
+Symbols	base	1F7E7
+Symbols	base	1F7E8
+Symbols	base	1F7E9
+Symbols	base	1F7E6
+Symbols	base	1F7EA
+Symbols	base	1F7EB
+Symbols	base	2B1B
+Symbols	base	2B1C
+Symbols	base	25FC FE0F
+Symbols	base	25FB FE0F
+Symbols	base	25FE
+Symbols	base	25FD
+Symbols	base	25AA FE0F
+Symbols	base	25AB FE0F
+Symbols	base	1F536
+Symbols	base	1F537
+Symbols	base	1F538
+Symbols	base	1F539
+Symbols	base	1F53A
+Symbols	base	1F53B
+Symbols	base	1F4A0
+Symbols	base	1F518
+Symbols	base	1F533
+Symbols	base	1F532
+Flags	base	1F3C1
+Flags	base	1F6A9
+Flags	base	1F38C
+Flags	base	1F3F4
+Flags	base	1F3F3 FE0F
+Flags	base	1F3F3 FE0F 200D 1F308
+Flags	base	1F3F4 200D 2620 FE0F
+Flags	base	1F1E6 1F1E8
+Flags	base	1F1E6 1F1E9
+Flags	base	1F1E6 1F1EA
+Flags	base	1F1E6 1F1EB
+Flags	base	1F1E6 1F1EC
+Flags	base	1F1E6 1F1EE
+Flags	base	1F1E6 1F1F1
+Flags	base	1F1E6 1F1F2
+Flags	base	1F1E6 1F1F4
+Flags	base	1F1E6 1F1F6
+Flags	base	1F1E6 1F1F7
+Flags	base	1F1E6 1F1F8
+Flags	base	1F1E6 1F1F9
+Flags	base	1F1E6 1F1FA
+Flags	base	1F1E6 1F1FC
+Flags	base	1F1E6 1F1FD
+Flags	base	1F1E6 1F1FF
+Flags	base	1F1E7 1F1E6
+Flags	base	1F1E7 1F1E7
+Flags	base	1F1E7 1F1E9
+Flags	base	1F1E7 1F1EA
+Flags	base	1F1E7 1F1EB
+Flags	base	1F1E7 1F1EC
+Flags	base	1F1E7 1F1ED
+Flags	base	1F1E7 1F1EE
+Flags	base	1F1E7 1F1EF
+Flags	base	1F1E7 1F1F1
+Flags	base	1F1E7 1F1F2
+Flags	base	1F1E7 1F1F3
+Flags	base	1F1E7 1F1F4
+Flags	base	1F1E7 1F1F6
+Flags	base	1F1E7 1F1F7
+Flags	base	1F1E7 1F1F8
+Flags	base	1F1E7 1F1F9
+Flags	base	1F1E7 1F1FB
+Flags	base	1F1E7 1F1FC
+Flags	base	1F1E7 1F1FE
+Flags	base	1F1E7 1F1FF
+Flags	base	1F1E8 1F1E6
+Flags	base	1F1E8 1F1E8
+Flags	base	1F1E8 1F1E9
+Flags	base	1F1E8 1F1EB
+Flags	base	1F1E8 1F1EC
+Flags	base	1F1E8 1F1ED
+Flags	base	1F1E8 1F1EE
+Flags	base	1F1E8 1F1F0
+Flags	base	1F1E8 1F1F1
+Flags	base	1F1E8 1F1F2
+Flags	base	1F1E8 1F1F3
+Flags	base	1F1E8 1F1F4
+Flags	base	1F1E8 1F1F5
+Flags	base	1F1E8 1F1F7
+Flags	base	1F1E8 1F1FA
+Flags	base	1F1E8 1F1FB
+Flags	base	1F1E8 1F1FC
+Flags	base	1F1E8 1F1FD
+Flags	base	1F1E8 1F1FE
+Flags	base	1F1E8 1F1FF
+Flags	base	1F1E9 1F1EA
+Flags	base	1F1E9 1F1EC
+Flags	base	1F1E9 1F1EF
+Flags	base	1F1E9 1F1F0
+Flags	base	1F1E9 1F1F2
+Flags	base	1F1E9 1F1F4
+Flags	base	1F1E9 1F1FF
+Flags	base	1F1EA 1F1E6
+Flags	base	1F1EA 1F1E8
+Flags	base	1F1EA 1F1EA
+Flags	base	1F1EA 1F1EC
+Flags	base	1F1EA 1F1ED
+Flags	base	1F1EA 1F1F7
+Flags	base	1F1EA 1F1F8
+Flags	base	1F1EA 1F1F9
+Flags	base	1F1EA 1F1FA
+Flags	base	1F1EB 1F1EE
+Flags	base	1F1EB 1F1EF
+Flags	base	1F1EB 1F1F0
+Flags	base	1F1EB 1F1F2
+Flags	base	1F1EB 1F1F4
+Flags	base	1F1EB 1F1F7
+Flags	base	1F1EC 1F1E6
+Flags	base	1F1EC 1F1E7
+Flags	base	1F1EC 1F1E9
+Flags	base	1F1EC 1F1EA
+Flags	base	1F1EC 1F1EB
+Flags	base	1F1EC 1F1EC
+Flags	base	1F1EC 1F1ED
+Flags	base	1F1EC 1F1EE
+Flags	base	1F1EC 1F1F1
+Flags	base	1F1EC 1F1F2
+Flags	base	1F1EC 1F1F3
+Flags	base	1F1EC 1F1F5
+Flags	base	1F1EC 1F1F6
+Flags	base	1F1EC 1F1F7
+Flags	base	1F1EC 1F1F8
+Flags	base	1F1EC 1F1F9
+Flags	base	1F1EC 1F1FA
+Flags	base	1F1EC 1F1FC
+Flags	base	1F1EC 1F1FE
+Flags	base	1F1ED 1F1F0
+Flags	base	1F1ED 1F1F2
+Flags	base	1F1ED 1F1F3
+Flags	base	1F1ED 1F1F7
+Flags	base	1F1ED 1F1F9
+Flags	base	1F1ED 1F1FA
+Flags	base	1F1EE 1F1E8
+Flags	base	1F1EE 1F1E9
+Flags	base	1F1EE 1F1EA
+Flags	base	1F1EE 1F1F1
+Flags	base	1F1EE 1F1F2
+Flags	base	1F1EE 1F1F3
+Flags	base	1F1EE 1F1F4
+Flags	base	1F1EE 1F1F6
+Flags	base	1F1EE 1F1F7
+Flags	base	1F1EE 1F1F8
+Flags	base	1F1EE 1F1F9
+Flags	base	1F1EF 1F1EA
+Flags	base	1F1EF 1F1F2
+Flags	base	1F1EF 1F1F4
+Flags	base	1F1EF 1F1F5
+Flags	base	1F1F0 1F1EA
+Flags	base	1F1F0 1F1EC
+Flags	base	1F1F0 1F1ED
+Flags	base	1F1F0 1F1EE
+Flags	base	1F1F0 1F1F2
+Flags	base	1F1F0 1F1F3
+Flags	base	1F1F0 1F1F5
+Flags	base	1F1F0 1F1F7
+Flags	base	1F1F0 1F1FC
+Flags	base	1F1F0 1F1FE
+Flags	base	1F1F0 1F1FF
+Flags	base	1F1F1 1F1E6
+Flags	base	1F1F1 1F1E7
+Flags	base	1F1F1 1F1E8
+Flags	base	1F1F1 1F1EE
+Flags	base	1F1F1 1F1F0
+Flags	base	1F1F1 1F1F7
+Flags	base	1F1F1 1F1F8
+Flags	base	1F1F1 1F1F9
+Flags	base	1F1F1 1F1FA
+Flags	base	1F1F1 1F1FB
+Flags	base	1F1F1 1F1FE
+Flags	base	1F1F2 1F1E6
+Flags	base	1F1F2 1F1E8
+Flags	base	1F1F2 1F1E9
+Flags	base	1F1F2 1F1EA
+Flags	base	1F1F2 1F1EB
+Flags	base	1F1F2 1F1EC
+Flags	base	1F1F2 1F1ED
+Flags	base	1F1F2 1F1F0
+Flags	base	1F1F2 1F1F1
+Flags	base	1F1F2 1F1F2
+Flags	base	1F1F2 1F1F3
+Flags	base	1F1F2 1F1F4
+Flags	base	1F1F2 1F1F5
+Flags	base	1F1F2 1F1F6
+Flags	base	1F1F2 1F1F7
+Flags	base	1F1F2 1F1F8
+Flags	base	1F1F2 1F1F9
+Flags	base	1F1F2 1F1FA
+Flags	base	1F1F2 1F1FB
+Flags	base	1F1F2 1F1FC
+Flags	base	1F1F2 1F1FD
+Flags	base	1F1F2 1F1FE
+Flags	base	1F1F2 1F1FF
+Flags	base	1F1F3 1F1E6
+Flags	base	1F1F3 1F1E8
+Flags	base	1F1F3 1F1EA
+Flags	base	1F1F3 1F1EB
+Flags	base	1F1F3 1F1EC
+Flags	base	1F1F3 1F1EE
+Flags	base	1F1F3 1F1F1
+Flags	base	1F1F3 1F1F4
+Flags	base	1F1F3 1F1F5
+Flags	base	1F1F3 1F1F7
+Flags	base	1F1F3 1F1FA
+Flags	base	1F1F3 1F1FF
+Flags	base	1F1F4 1F1F2
+Flags	base	1F1F5 1F1E6
+Flags	base	1F1F5 1F1EA
+Flags	base	1F1F5 1F1EB
+Flags	base	1F1F5 1F1EC
+Flags	base	1F1F5 1F1ED
+Flags	base	1F1F5 1F1F0
+Flags	base	1F1F5 1F1F1
+Flags	base	1F1F5 1F1F2
+Flags	base	1F1F5 1F1F3
+Flags	base	1F1F5 1F1F7
+Flags	base	1F1F5 1F1F8
+Flags	base	1F1F5 1F1F9
+Flags	base	1F1F5 1F1FC
+Flags	base	1F1F5 1F1FE
+Flags	base	1F1F6 1F1E6
+Flags	base	1F1F7 1F1EA
+Flags	base	1F1F7 1F1F4
+Flags	base	1F1F7 1F1F8
+Flags	base	1F1F7 1F1FA
+Flags	base	1F1F7 1F1FC
+Flags	base	1F1F8 1F1E6
+Flags	base	1F1F8 1F1E7
+Flags	base	1F1F8 1F1E8
+Flags	base	1F1F8 1F1E9
+Flags	base	1F1F8 1F1EA
+Flags	base	1F1F8 1F1EC
+Flags	base	1F1F8 1F1ED
+Flags	base	1F1F8 1F1EE
+Flags	base	1F1F8 1F1EF
+Flags	base	1F1F8 1F1F0
+Flags	base	1F1F8 1F1F1
+Flags	base	1F1F8 1F1F2
+Flags	base	1F1F8 1F1F3
+Flags	base	1F1F8 1F1F4
+Flags	base	1F1F8 1F1F7
+Flags	base	1F1F8 1F1F8
+Flags	base	1F1F8 1F1F9
+Flags	base	1F1F8 1F1FB
+Flags	base	1F1F8 1F1FD
+Flags	base	1F1F8 1F1FE
+Flags	base	1F1F8 1F1FF
+Flags	base	1F1F9 1F1E6
+Flags	base	1F1F9 1F1E8
+Flags	base	1F1F9 1F1E9
+Flags	base	1F1F9 1F1EB
+Flags	base	1F1F9 1F1EC
+Flags	base	1F1F9 1F1ED
+Flags	base	1F1F9 1F1EF
+Flags	base	1F1F9 1F1F0
+Flags	base	1F1F9 1F1F1
+Flags	base	1F1F9 1F1F2
+Flags	base	1F1F9 1F1F3
+Flags	base	1F1F9 1F1F4
+Flags	base	1F1F9 1F1F7
+Flags	base	1F1F9 1F1F9
+Flags	base	1F1F9 1F1FB
+Flags	base	1F1F9 1F1FC
+Flags	base	1F1F9 1F1FF
+Flags	base	1F1FA 1F1E6
+Flags	base	1F1FA 1F1EC
+Flags	base	1F1FA 1F1F2
+Flags	base	1F1FA 1F1F3
+Flags	base	1F1FA 1F1F8
+Flags	base	1F1FA 1F1FE
+Flags	base	1F1FA 1F1FF
+Flags	base	1F1FB 1F1E6
+Flags	base	1F1FB 1F1E8
+Flags	base	1F1FB 1F1EA
+Flags	base	1F1FB 1F1EC
+Flags	base	1F1FB 1F1EE
+Flags	base	1F1FB 1F1F3
+Flags	base	1F1FB 1F1FA
+Flags	base	1F1FC 1F1EB
+Flags	base	1F1FC 1F1F8
+Flags	base	1F1FD 1F1F0
+Flags	base	1F1FE 1F1EA
+Flags	base	1F1FE 1F1F9
+Flags	base	1F1FF 1F1E6
+Flags	base	1F1FF 1F1F2
+Flags	base	1F1FF 1F1FC
+Flags	base	1F3F4 E0067 E0062 E0065 E006E E0067 E007F
+Flags	base	1F3F4 E0067 E0062 E0073 E0063 E0074 E007F
+Flags	base	1F3F4 E0067 E0062 E0077 E006C E0073 E007F

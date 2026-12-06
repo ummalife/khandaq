@@ -21,6 +21,9 @@ python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py" --self-test
+# Emoji (task 27): what is never offered or drawn, what Hide emoji of living beings takes away, and the vectors
+# every client tests against (docs/DESIGN-emoji.md).
+python3 -I "$ROOT/tools/emoji/build_emoji_vectors.py" --check
 
 # The changelog (task 21): every release and change has its Russian text, and the generator's tests.
 python3 "$ROOT/scripts/generate-changelog.py" --check

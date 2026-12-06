@@ -176,6 +176,9 @@ docs/**
 # KHANDAQ (video messages, task 26): the round video messages every client records or plays, with
 # tools/video-messages/ (vectors and the reference); it travels with the code, like the other contracts.
 !docs/VIDEO-MESSAGES.md
+# KHANDAQ (emoji, task 27): what no client offers or draws and what Hide emoji of living beings takes away, with
+# tools/emoji/ (the rules, the reference and the vectors); it travels with the code, like the other contracts.
+!docs/DESIGN-emoji.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

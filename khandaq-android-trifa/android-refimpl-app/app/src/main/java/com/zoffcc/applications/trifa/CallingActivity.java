@@ -41,6 +41,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.display.DisplayManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -2663,6 +2664,16 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     @Override
     protected void onDestroy()
     {
+        // KHANDAQ (task 23): a screen closed from picture in picture never passed the rest of onStop.
+        if (sensor_manager != null)
+        {
+            sensor_manager.unregisterListener(this);
+        }
+        final DisplayManager displays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (displays != null)
+        {
+            displays.unregisterDisplayListener(displayListener);
+        }
         // KHANDAQ (redesign, stage 3b): the access dialog goes with the screen, without closing it twice.
         dismiss_call_explanation();
         // KHANDAQ (sounds, 29.11): no ringback outlives the call screen; a screen that a new call already replaced
@@ -2722,7 +2733,17 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         // preset once the screen was left; a call records with one preset now on every route (native-audio-jni), so
         // the restart changed nothing but broke the sound each time the screen went (picture in picture, the lock).
 
-        sensor_manager.unregisterListener(this);
+        // KHANDAQ (task 23): picture in picture keeps the camera and sends it, so it keeps following how the phone is
+        // held; the frames we send went out at the last turn before it, sideways once the phone was turned. The
+        // proximity sensor goes either way; the rest goes in onStop.
+        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) && isInPictureInPictureMode())
+        {
+            sensor_manager.unregisterListener(this, proximity_sensor);
+        }
+        else
+        {
+            sensor_manager.unregisterListener(this);
+        }
 
         try
         {
@@ -2817,6 +2838,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         {
             return;
         }
+        // KHANDAQ (task 23): the screen is gone, picture in picture too: nothing is sent, nothing is followed.
+        sensor_manager.unregisterListener(this);
+        final DisplayManager displays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (displays != null)
+        {
+            displays.unregisterDisplayListener(displayListener);
+        }
         try
         {
             CameraWrapper.getInstance().doStopCamera();
@@ -2839,6 +2867,44 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     public void onConfigurationChanged(@NonNull final Configuration newConfig)
     {
         super.onConfigurationChanged(newConfig);
+        displayTurned();
+    }
+
+    /**
+     * KHANDAQ (task 23): a display turned half way round (landscape to the other landscape) changes no
+     * configuration, so onConfigurationChanged never heard of it and your preview stood upside down until the
+     * next one. The display's own changes turn it as well.
+     */
+    private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener()
+    {
+        private int lastRotation = -1;
+
+        @Override
+        public void onDisplayAdded(final int displayId)
+        {
+        }
+
+        @Override
+        public void onDisplayRemoved(final int displayId)
+        {
+        }
+
+        @Override
+        public void onDisplayChanged(final int displayId)
+        {
+            final int rotation = CameraWrapper.displayDegrees();
+            if (rotation == lastRotation)
+            {
+                return;
+            }
+            lastRotation = rotation;
+            displayTurned();
+        }
+    };
+
+    /** The display turned or the window was resized: your preview turns with it and the stage lays out again. */
+    private void displayTurned()
+    {
         CameraWrapper.refreshDisplayOrientation();
         if (call_stage != null)
         {
@@ -2854,6 +2920,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         HelperGeneric.logI(TAG, "onStart:01");
         org.khandaq.messenger.HelperCallNotification.cancel(this);
         super.onStart();
+        final DisplayManager displays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (displays != null)
+        {
+            displays.registerDisplayListener(displayListener, callactivity_handler);
+        }
 
         if (Callstate.accepted_call == 1)
         {

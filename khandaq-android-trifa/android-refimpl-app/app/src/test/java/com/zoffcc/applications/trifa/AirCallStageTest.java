@@ -346,6 +346,40 @@ public class AirCallStageTest
     }
 
     @Test
+    public void theFramesWeSendTurnByTheCameraAndHowThePhoneIsHeld()
+    {
+        // KHANDAQ (task 23): the turn a phone held upright, on its sides and upside down sends at; the same as before
+        // on a display that stays upright, the front sensor mounted at 270 and the back one at 90.
+        assertEquals(270, AirCallStage.sendRotation(true, 270, 0));
+        assertEquals(180, AirCallStage.sendRotation(true, 270, 90));
+        assertEquals(90, AirCallStage.sendRotation(true, 270, 180));
+        assertEquals(0, AirCallStage.sendRotation(true, 270, 270));
+        assertEquals(90, AirCallStage.sendRotation(false, 90, 0));
+        assertEquals(180, AirCallStage.sendRotation(false, 90, 90));
+        assertEquals(270, AirCallStage.sendRotation(false, 90, 180));
+        assertEquals(0, AirCallStage.sendRotation(false, 90, 270));
+        // A tablet whose sensor is mounted along its landscape side sends its natural posture as it comes.
+        assertEquals(0, AirCallStage.sendRotation(false, 0, 0));
+        assertEquals(0, AirCallStage.sendRotation(true, 0, 0));
+    }
+
+    @Test
+    public void aDragTheSystemTakesLeavesTheBoxInTheCornerItHad()
+    {
+        // KHANDAQ (task 23): thrown down and left from the top right, let go it lands bottom left; taken by the system
+        // at the same place and speed it goes back top right, and from the middle too, where the nearest was another.
+        final float[] area = {16f, 156f, 377f, 708f};
+        assertEquals(CORNER_BOTTOM_LEFT,
+                     AirCallStage.releaseCorner(false, CORNER_TOP_RIGHT, 179, 209.5f, 102, 181, -1200, 1200, area, NONE, 16));
+        assertEquals(CORNER_TOP_RIGHT,
+                     AirCallStage.releaseCorner(true, CORNER_TOP_RIGHT, 179, 209.5f, 102, 181, -1200, 1200, area, NONE, 16));
+        assertEquals(CORNER_BOTTOM_LEFT, AirCallStage.releaseCorner(false, CORNER_TOP_RIGHT, 40, 500, 102, 181, 0, 0, area,
+                                                                    NONE, 16));
+        assertEquals(CORNER_TOP_RIGHT, AirCallStage.releaseCorner(true, CORNER_TOP_RIGHT, 40, 500, 102, 181, 0, 0, area,
+                                                                   NONE, 16));
+    }
+
+    @Test
     public void aQuarterTurnTradesTheFramesSides()
     {
         assertArrayEquals(new int[]{720, 1280}, AirCallStage.shownFrame(1280, 720, 90));

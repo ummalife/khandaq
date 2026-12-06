@@ -360,6 +360,39 @@ final class AirCallStage
         return quarter(sensor - display + 360);
     }
 
+    /**
+     * KHANDAQ (task 23, 06.12.2026): the turn the frames we send need so the other person sees us upright,
+     * clockwise degrees: the camera's mounting (sensorOrientation) and how the phone is held (devicePosture, the 0,
+     * 90, 180 or 270 CallingActivity reads from the accelerometer in the phone's own axes). The display does not
+     * count: the camera's buffer is the sensor's whatever the display does, and adding the display's turn sent us
+     * sideways wherever the display turns with the phone (a tablet, a large screen, a window).
+     */
+    static int sendRotation(final boolean front, final int sensorOrientation, final int devicePosture)
+    {
+        final int held = quarter(360 - quarter(devicePosture));
+        final int sensor = quarter(sensorOrientation);
+        if (front)
+        {
+            return quarter(sensor + held);
+        }
+        return quarter(sensor - held + 360);
+    }
+
+    /**
+     * R6 and task 23: where the box lands when a drag ends. Let go, in the corner it was thrown at (snapCorner);
+     * taken by the system (ACTION_CANCEL: a gesture of the system, the screen leaving), in the corner it had.
+     */
+    static int releaseCorner(final boolean cancelled, final int corner, final float left, final float top,
+                             final float w, final float h, final float vx, final float vy, final float[] area,
+                             final float[][] obstacles, final float gap)
+    {
+        if (cancelled)
+        {
+            return corner;
+        }
+        return snapCorner(left, top, w, h, vx, vy, area, obstacles, gap);
+    }
+
     /** The frame as it shows after a preview turn, {width, height}: a quarter turn trades the sides. */
     static int[] shownFrame(final int width, final int height, final int orientation)
     {

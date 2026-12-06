@@ -1,0 +1,217 @@
+{
+  "about": "Which emoji Khandaq never offers or draws, and which ones Hide emoji of living beings takes away. The contract is docs/DESIGN-emoji.md; the reference is emoji_reference.py; the vectors every client tests against are emoji_vectors.json (build_emoji_vectors.py). A code point is written as hex, a range as FIRST..LAST, a sequence as its code points; anything after them on the line is a reminder for the reader and is not read.",
+  "version": 1,
+  "unicode": "17.0",
+  "quick_reactions": ["2764 FE0F", "1F44D", "1F44E", "1F602", "1F62E", "1F622", "1F525"],
+  "living": [
+    {
+      "id": "faces",
+      "why": "A face is the head of a being, drawn or stylised: every smiley, the cat faces, the monkeys, the skulls, the spirits and creatures that the removed list does not already take.",
+      "code_points": [
+        "2620 ☠", "2639 ☹", "263A ☺", "263B ☻",
+        "1F479..1F47F 👹..👿", "1F480 💀", "1F4A9 💩",
+        "1F600..1F64B 😀..🙋", "1F64D..1F64E 🙍 🙎",
+        "1F910..1F917 🤐..🤗", "1F920..1F92F 🤠..🤯",
+        "1F970..1F976 🥰..🥶", "1F978..1F97A 🥸..🥺", "1F9D0 🧐",
+        "1FAE0..1FAE5 🫠..🫥", "1FAE8..1FAEA 🫨..🫪"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "people",
+      "why": "People with a head: roles and professions, sports, couples and families, fantasy people. Every skin tone, gender sign and joined sequence of them follows its first person.",
+      "code_points": [
+        "26F7 ⛷", "26F9 ⛹", "1F385 🎅", "1F3C2..1F3C4 🏂..🏄", "1F3C7 🏇", "1F3CA..1F3CC 🏊..🏌",
+        "1F464..1F478 👤..👸", "1F481..1F483 💁..💃", "1F486..1F487 💆 💇", "1F48F 💏", "1F491 💑",
+        "1F574..1F575 🕴 🕵", "1F57A 🕺", "1F5E3 🗣",
+        "1F6A3 🚣", "1F6B4..1F6B6 🚴..🚶", "1F6C0 🛀", "1F6CC 🛌",
+        "1F930..1F931 🤰 🤱", "1F934..1F93A 🤴..🤺", "1F93C..1F93E 🤼..🤾", "1F977 🥷",
+        "1F9B8..1F9B9 🦸 🦹", "1F9CC..1F9CF 🧌..🧏", "1F9D1..1F9DF 🧑..🧟",
+        "1FAC2..1FAC5 🫂..🫅", "1FAC8 🫈"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "animals",
+      "why": "Every animal, mammal, bird, fish, reptile and insect, and the microbe; a fish on a line too. Animal parts without a head (paw prints, feather, wing, shell, bone, the pig's nose) are not here.",
+      "code_points": [
+        "1F3A3 🎣", "1F400..1F419 🐀..🐙", "1F41B..1F43C 🐛..🐼", "1F43F 🐿", "1F54A 🕊", "1F577 🕷",
+        "1F980..1F9A9 🦀..🦩", "1F9AB..1F9AE 🦫..🦮",
+        "1FAB0..1FAB3 🪰..🪳", "1FABC 🪼", "1FABF 🪿", "1FACD..1FACF 🫍..🫏"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "figures",
+      "why": "Things shaped as a being or carrying a face: dolls, the teddy bear, statues, masks, the snowman, the sun and moons with a face, the wind's face, the carousel horse, the carp streamer, the joker, the pinata.",
+      "code_points": [
+        "2603 ☃", "26C4 ⛄", "1F0CF 🃏", "1F31A..1F31E 🌚..🌞", "1F32C 🌬",
+        "1F383 🎃", "1F38E 🎎", "1F38F 🎏", "1F3A0 🎠", "1F3AD 🎭",
+        "1F5FD 🗽", "1F5FF 🗿", "1F9F8 🧸", "1FA85 🪅", "1FA86 🪆"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "signs",
+      "why": "Signs drawn with a person: the wheelchair, litter, pedestrians, children crossing, the restroom figures, the baby, passport control, customs, the place of worship.",
+      "code_points": [
+        "267F ♿", "1F6AE..1F6AF 🚮 🚯", "1F6B7..1F6BC 🚷..🚼", "1F6C2..1F6C3 🛂 🛃", "1F6D0 🛐"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "flags",
+      "why": "Flags whose design carries a person, an animal or a face, however small: eagles, lions, dragons, birds, the sun with a face of Argentina and Uruguay, the figures of Belize, the Virgin Islands, Montserrat and French Polynesia. The pirate flag carries the skull and follows it.",
+      "code_points": [],
+      "sequences": [
+        "1F1E6 1F1E8 🇦🇨", "1F1E6 1F1E9 🇦🇩", "1F1E6 1F1EE 🇦🇮", "1F1E6 1F1F1 🇦🇱", "1F1E6 1F1F7 🇦🇷",
+        "1F1E6 1F1F8 🇦🇸", "1F1E7 1F1F2 🇧🇲", "1F1E7 1F1F9 🇧🇹", "1F1E7 1F1FF 🇧🇿", "1F1E8 1F1F6 🇨🇶",
+        "1F1E8 1F1FD 🇨🇽", "1F1E9 1F1F2 🇩🇲", "1F1EA 1F1E6 🇪🇦", "1F1EA 1F1E8 🇪🇨", "1F1EA 1F1EC 🇪🇬",
+        "1F1EA 1F1F8 🇪🇸", "1F1EB 1F1EF 🇫🇯", "1F1EB 1F1F0 🇫🇰", "1F1EC 1F1F8 🇬🇸", "1F1EC 1F1F9 🇬🇹",
+        "1F1ED 1F1F7 🇭🇷", "1F1EF 1F1EA 🇯🇪", "1F1F0 1F1EE 🇰🇮", "1F1F0 1F1FE 🇰🇾", "1F1F0 1F1FF 🇰🇿",
+        "1F1F1 1F1F0 🇱🇰", "1F1F2 1F1E9 🇲🇩", "1F1F2 1F1EA 🇲🇪", "1F1F2 1F1F8 🇲🇸", "1F1F2 1F1F9 🇲🇹",
+        "1F1F2 1F1FD 🇲🇽", "1F1F5 1F1EB 🇵🇫", "1F1F5 1F1EC 🇵🇬", "1F1F7 1F1F8 🇷🇸", "1F1F8 1F1ED 🇸🇭",
+        "1F1F8 1F1FD 🇸🇽", "1F1F9 1F1E6 🇹🇦", "1F1F9 1F1E8 🇹🇨", "1F1FA 1F1EC 🇺🇬", "1F1FA 1F1FE 🇺🇾",
+        "1F1FB 1F1EC 🇻🇬", "1F1FB 1F1EE 🇻🇮", "1F1FF 1F1F2 🇿🇲", "1F1FF 1F1FC 🇿🇼",
+        "1F3F4 E0067 E0062 E0077 E006C E0073 E007F Wales"
+      ]
+    }
+  ],
+  "removed": [
+    {
+      "id": "lgbt",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "Imagery of same-sex relations and of changing one's sex, which Islam forbids: the rainbow and transgender flags, the transgender sign, same-sex couples, kisses, families and pairs holding hands, the man in a bridal veil, the woman with a beard and the pregnant man (Emoji 13.0 to 14.0 added the last three for that reason). The mixed and the gender-neutral couples and families stay, under the living beings.",
+      "code_points": ["26A7 ⚧", "1F46C 👬", "1F46D 👭", "1FAC3 🫃"],
+      "sequences": [
+        "1F3F3 200D 1F308 🏳‍🌈",
+        "1F468 200D 2764 200D 1F468 👨‍❤‍👨",
+        "1F469 200D 2764 200D 1F469 👩‍❤‍👩",
+        "1F468 200D 2764 200D 1F48B 200D 1F468 👨‍❤‍💋‍👨",
+        "1F469 200D 2764 200D 1F48B 200D 1F469 👩‍❤‍💋‍👩",
+        "1F468 200D 1F468 👨‍👨",
+        "1F469 200D 1F469 👩‍👩",
+        "1F468 200D 1F91D 200D 1F468 👨‍🤝‍👨",
+        "1F469 200D 1F91D 200D 1F469 👩‍🤝‍👩",
+        "1F470 200D 2642 👰‍♂",
+        "1F9D4 200D 2640 🧔‍♀"
+      ]
+    },
+    {
+      "id": "devils",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "Devils and demons: the horned faces, the ogre and the goblin (oni and tengu, demons of Japanese folklore), the ghost (the soul of the dead walking the earth, against the belief in the barzakh), and the sign of the horns, which stands for the devil's horns.",
+      "code_points": ["1F479 👹", "1F47A 👺", "1F47B 👻", "1F47F 👿", "1F608 😈", "1F918 🤘"],
+      "sequences": []
+    },
+    {
+      "id": "aliens",
+      "apply": true,
+      "decision": "kept as on Android and the desktop since 17.08.2026",
+      "why": "No religious ground of their own: removed since a user's request of 17.08.2026, with the devils. Left removed so that nothing comes back unasked; the owner may move them to the living beings.",
+      "code_points": ["1F47D 👽", "1F47E 👾"],
+      "sequences": []
+    },
+    {
+      "id": "intoxicants",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "Wine and every intoxicant (al-Ma'ida 5:90), with the toasts and celebrations built around them; pork (al-Baqara 2:173). Tea, coffee, milk, mate and soft drinks stay.",
+      "code_points": [
+        "1F376 🍶", "1F377 🍷", "1F378 🍸", "1F379 🍹", "1F37A 🍺", "1F37B 🍻", "1F37E 🍾",
+        "1F942 🥂", "1F943 🥃", "1F953 🥓"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "idols_and_fortune",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "Idols, amulets and fortune-telling: the moai statue, the nazar and the hamsa (amulets against the evil eye, tamima), the crystal ball and the zodiac (astrology, asking a soothsayer).",
+      "code_points": [
+        "1F5FF 🗿", "1F9FF 🧿", "1FAAC 🪬", "1F52E 🔮", "2648..2653 ♈..♓", "26CE ⛎"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "sorcery",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "Sorcery and the undead: the mage (sihr), the magic wand, the vampire and the zombie. Genies, fairies, elves, merpeople and trolls are fantasy and stay, under the living beings.",
+      "code_points": ["1F9D9 🧙", "1F9DB 🧛", "1F9DF 🧟", "1FA84 🪄"],
+      "sequences": []
+    },
+    {
+      "id": "obscene",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "The middle finger, an obscene insult; the love hotel, whose only meaning is a room rented for zina.",
+      "code_points": ["1F595 🖕", "1F3E9 🏩"],
+      "sequences": []
+    },
+    {
+      "id": "gambling",
+      "apply": true,
+      "decision": "owner, 06.12.2026 (task 27)",
+      "why": "Maysir (al-Ma'ida 5:90): the slot machine, which has no use but gambling. Dice, mahjong and hanafuda are kept (games_of_chance).",
+      "code_points": ["1F3B0 🎰"],
+      "sequences": []
+    },
+    {
+      "id": "worship_of_other_religions",
+      "apply": true,
+      "decision": "coordinator, 06.12.2026, the owner may overrule; removed on Android and the desktop since 17.08.2026",
+      "why": "Symbols and houses of the worship of other religions: crosses, the star of David, the menorah, om, the dharma wheel, yin and yang, the khanda, the church, synagogue, Hindu temple and Shinto shrine. The mosque, the Kaaba, the star and crescent, the prayer beads, the hands raised in dua and the place of worship (generic; Muslims use it for prayer) stay.",
+      "code_points": [
+        "2626 ☦", "262F ☯", "2638 ☸", "26E9 ⛩", "26EA ⛪", "271D ✝", "2721 ✡",
+        "1F52F 🔯", "1F549 🕉", "1F54D 🕍", "1F54E 🕎", "1F6D5 🛕", "1FAAF 🪯"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "festivals_of_other_religions",
+      "apply": true,
+      "decision": "coordinator, 06.12.2026, the owner may overrule",
+      "why": "Festivals of other religions: the Christmas tree, Father and Mother Christmas, the jack-o-lantern of Halloween, the tanabata tree and the kadomatsu (Shinto), the diya (Diwali). Removed although Russian speakers use the tree and Father Christmas for the New Year.",
+      "code_points": ["1F383 🎃", "1F384 🎄", "1F385 🎅", "1F38B 🎋", "1F38D 🎍", "1F936 🤶", "1FA94 🪔"],
+      "sequences": []
+    },
+    {
+      "id": "music",
+      "apply": false,
+      "decision": "coordinator, 06.12.2026: kept",
+      "why": "Instruments (ma'azif) and the bell: most of the classical scholars forbid playing and listening to them, others allow some, and the duff is allowed at a wedding; a picture of an instrument is neither playing nor listening, and the notes also stand for a nasheed. Khandaq plays sounds of its own. Kept.",
+      "code_points": [
+        "1F3B5 🎵", "1F3B6 🎶", "1F3B7 🎷", "1F3B8 🎸", "1F3B9 🎹", "1F3BA 🎺", "1F3BB 🎻", "1F3BC 🎼",
+        "1F941 🥁", "1F514 🔔", "1FA87 🪇", "1FA88 🪈", "1FA89 🪉", "1FA8A 🪊", "1FA95 🪕", "1FA97 🪗", "1FA98 🪘"
+      ],
+      "sequences": []
+    },
+    {
+      "id": "smoking",
+      "apply": true,
+      "decision": "coordinator, 06.12.2026",
+      "why": "Most contemporary fatwas forbid smoking for the harm it does (al-Baqara 2:195). The no-smoking sign stays.",
+      "code_points": ["1F6AC 🚬"],
+      "sequences": []
+    },
+    {
+      "id": "games_of_chance",
+      "apply": false,
+      "decision": "coordinator, 06.12.2026: kept",
+      "why": "Dice (nard, Muslim 2260), mahjong and hanafuda are played for stakes and without them, and the die stands for chance in everyday speech; unlike the slot machine they have a use other than gambling. Kept; the joker is under the living beings.",
+      "code_points": ["1F004 🀄", "1F3B2 🎲", "1F3B4 🎴"],
+      "sequences": []
+    },
+    {
+      "id": "swimwear",
+      "apply": true,
+      "decision": "coordinator, 06.12.2026",
+      "why": "Swimwear that does not cover the awra. Other clothes stay.",
+      "code_points": ["1F459 👙", "1FA71 🩱", "1FA72 🩲"],
+      "sequences": []
+    }
+  ]
+}

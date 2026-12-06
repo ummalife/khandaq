@@ -3,12 +3,20 @@
   "date": "2026-11-18",
   "title": "Invitations wait for an offline contact; voice messages from the desktop",
   "summary": "A contact who is offline can now be invited to a group: the invitation waits on your device and goes once they are online. The desktop apps send voice messages and emoji, paste pictures and files, and can make the whole interface larger. The author's name stands apart from the message, Khandaq Community keeps its sound and shows the Khandaq logo, and on Android the send button is visible again. Big group files keep going when a member's network changes or the sender's app restarts.",
+  "ru": {
+    "title": "Приглашения дожидаются контакта не в сети; голосовые сообщения с компьютера",
+    "summary": "Теперь в группу можно пригласить контакт, который не в сети: приглашение ждёт на вашем устройстве и уходит, как только он появится в сети. Версия для компьютера отправляет голосовые сообщения и эмодзи, вставляет картинки и файлы и умеет увеличивать весь интерфейс. Имя автора отделено от текста сообщения, Khandaq Community остаётся со звуком и показывает логотип Khandaq, а в Android снова видна кнопка отправки. Большие файлы в группах продолжают передаваться, когда у участника меняется сеть или приложение отправителя перезапускается."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Invite a contact who is offline",
       "description": "A group invitation goes only while both of you are online, so a contact who was offline could not be invited. Khandaq now keeps the invitation on your device for up to 30 days and sends it as soon as the contact is online. New group and the contact's menu offer offline contacts, and the notice after inviting says how many invitations went and how many wait.",
+      "ru": {
+        "title": "Приглашение контакта, который не в сети",
+        "description": "Приглашение в группу уходит, только пока вы оба в сети, поэтому пригласить контакт не в сети было нельзя. Теперь Khandaq хранит приглашение на вашем устройстве до 30 дней и отправляет его, как только контакт появится в сети. Экран «Новая группа» и меню контакта предлагают и контакты не в сети, а сообщение после приглашения показывает, сколько приглашений ушло и сколько ждёт отправки."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -21,6 +29,10 @@
       "severity": "important",
       "title": "Desktop: voice messages and emoji",
       "description": "The desktop apps could not send a voice message or an emoji. The microphone button next to the field records a voice message of up to five minutes, which the phones play like their own, and the list shows it as a voice message. The emoji button opens the emoji set.",
+      "ru": {
+        "title": "Компьютер: голосовые сообщения и эмодзи",
+        "description": "Версия для компьютера не умела отправлять голосовые сообщения и эмодзи. Кнопка микрофона рядом с полем ввода записывает голосовое сообщение длиной до пяти минут; телефоны воспроизводят его как свои, а в списке оно значится как голосовое сообщение. Кнопка эмодзи открывает набор эмодзи."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -31,6 +43,10 @@
       "severity": "medium",
       "title": "Desktop: interface size",
       "description": "Settings > Appearance > Interface size makes the whole window larger, from 100% to 200%, for screens where everything looked small. Khandaq offers to restart and comes back at the new size. A size the screen has no room for is not offered.",
+      "ru": {
+        "title": "Компьютер: размер интерфейса",
+        "description": "Пункт «Размер интерфейса» в «Настройках», в разделе «Оформление», увеличивает всё окно, от 100% до 200%, для экранов, где всё выглядело слишком мелким. Khandaq предлагает перезапуститься и открывается уже в новом размере. Размер, для которого на экране не хватает места, не предлагается."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -41,6 +57,10 @@
       "severity": "medium",
       "title": "Paste pictures and files",
       "description": "On the desktop, Ctrl+V pastes a picture into a group as it did in a chat, and a file copied in Finder or a Linux file manager is sent as the file instead of its name. On iPhone and Android, a pasted photo opens the send preview.",
+      "ru": {
+        "title": "Вставка картинок и файлов",
+        "description": "В версии для компьютера Ctrl+V вставляет картинку в группу так же, как в чат, а файл, скопированный в Finder или в файловом менеджере Linux, отправляется как файл, а не как его имя. На iPhone и Android вставленное фото открывает предпросмотр перед отправкой."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -53,6 +73,10 @@
       "severity": "medium",
       "title": "Big group files keep going",
       "description": "A member whose network address changes, for example from Wi-Fi to mobile data, is reached again at once instead of after about a minute, so a big file sent to them goes on. When the desktop or iPhone app that sent the file is restarted, it still sends a member the parts they are missing.",
+      "ru": {
+        "title": "Большие файлы в группах не прерываются",
+        "description": "С участником, у которого сменился сетевой адрес, например при переходе с Wi-Fi на мобильный интернет, связь восстанавливается сразу, а не примерно через минуту, поэтому отправленный ему большой файл продолжает передаваться. Если приложение для компьютера или iPhone, отправившее файл, перезапустить, оно всё равно досылает участнику недостающие части."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -65,6 +89,10 @@
       "severity": "low",
       "title": "Who wrote it",
       "description": "In chats and groups, the author's name now stands apart from the text under it, and You over your own messages takes the same colour as other names instead of reading as a line of the message.",
+      "ru": {
+        "title": "Кто написал",
+        "description": "В чатах и группах имя автора теперь отделено от текста под ним, а «Вы» над вашими сообщениями того же цвета, что и другие имена, и больше не читается как строка сообщения."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -77,6 +105,10 @@
       "severity": "low",
       "title": "Khandaq Community keeps its sound",
       "description": "Khandaq Community is no longer muted when you join it, and if an earlier version muted it, it is heard again once after this update. Its picture is the Khandaq logo.",
+      "ru": {
+        "title": "Khandaq Community остаётся со звуком",
+        "description": "При вступлении в Khandaq Community звук в группе больше не выключается, а если его выключила одна из прошлых версий, после этого обновления он однократно включится снова. В качестве фото у группы логотип Khandaq."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -89,6 +121,10 @@
       "severity": "low",
       "title": "Android: the send button",
       "description": "On Android 16 in the light theme, the send button was a black square with the arrow hardly visible. The arrow is back, and the bar that appears when you select messages matches the app.",
+      "ru": {
+        "title": "Android: кнопка отправки",
+        "description": "В Android 16 в светлой теме кнопка отправки выглядела как чёрный квадрат с едва заметной стрелкой. Стрелка снова видна, а панель, которая появляется при выборе сообщений, оформлена в стиле приложения."
+      },
       "platforms": [
         "android"
       ]
@@ -97,6 +133,10 @@
       "severity": "low",
       "title": "Rename a contact",
       "description": "On the desktop, a contact is renamed in place in the chat header, with the whole name in view. On iPhone and Android, Rename is in the menu of a contact in the list.",
+      "ru": {
+        "title": "Переименование контакта",
+        "description": "В версии для компьютера контакт переименовывается прямо в заголовке чата, и имя видно целиком. На iPhone и Android пункт «Переименовать» есть в меню контакта в списке."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -109,6 +149,10 @@
       "severity": "low",
       "title": "Desktop: profile and group header",
       "description": "Copy ID sits right under your ID in the profile, where you look for it. The group header no longer says that groups have no calls.",
+      "ru": {
+        "title": "Компьютер: профиль и заголовок группы",
+        "description": "Кнопка «Копировать ID» находится прямо под вашим ID в профиле, где её и ищут. Заголовок группы больше не сообщает, что в группах нет звонков."
+      },
       "platforms": [
         "windows",
         "macos",

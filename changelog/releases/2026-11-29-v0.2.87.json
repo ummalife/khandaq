@@ -3,12 +3,20 @@
   "date": "2026-11-29",
   "title": "Private messages in a group stay private, and the chat list after a delete, on Android",
   "summary": "On Android a private message of a group is never passed on with the group's history or kept as a message to everyone, the chat list shows the message left after a delete at once, and a contact's long status is shown in full. Android gets 0.2.87; the desktop stays at 0.2.85 and the iPhone at TestFlight build 143019 (1.4.34).",
+  "ru": {
+    "title": "На Android: личные сообщения в группе остаются личными, и список чатов после удаления",
+    "summary": "На Android личное сообщение в группе никогда не передаётся вместе с историей группы и не сохраняется как сообщение для всех, список чатов сразу показывает сообщение, оставшееся после удаления, а длинный статус контакта виден целиком. Для Android выходит 0.2.87; версия для компьютера остаётся на 0.2.85, приложение для iPhone на сборке 143019 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "critical",
       "title": "Android: a private message of a group stays private",
       "description": "A phone that serves a group's history to a member who joins or comes back now never serves a private message, sent or received, nor a row it only heard from another member, a message of ours that still waits for its id, or a row without its author. A history row that is a private message of the group is no longer kept as a public one, so a Reply to it cannot quote its words to everyone.",
+      "ru": {
+        "title": "Android: личное сообщение в группе остаётся личным",
+        "description": "Телефон, который передаёт историю группы вступившему или вернувшемуся участнику, теперь никогда не передаёт личные сообщения, ни отправленные, ни полученные, а также записи, о которых сам узнал только от другого участника, собственные сообщения, ещё ожидающие своего id, и записи без автора. Запись истории, которая является личным сообщением в группе, больше не сохраняется как общая, поэтому ответ на неё не может процитировать её текст для всех."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "medium",
       "title": "Android: the chat list after a delete",
       "description": "After a message was deleted, for you or for everyone, a chat's row in the list could keep its words and time: a member's delete in a group told only the open chat, and the list kept a group's newest message and every unread count for a second. Every delete now tells the list, which shows the message left at once, and a message that comes within a second of the one before reaches its row too.",
+      "ru": {
+        "title": "Android: список чатов после удаления",
+        "description": "После удаления сообщения, у себя или у всех, строка чата в списке могла сохранять его текст и время: об удалении, сделанном участником группы, узнавал только открытый чат, а список на секунду запоминал самое новое сообщение группы и каждый счётчик непрочитанных. Теперь о каждом удалении узнаёт и список, который сразу показывает оставшееся сообщение, а сообщение, пришедшее меньше чем через секунду после предыдущего, тоже попадает в свою строку."
+      },
       "platforms": [
         "android"
       ]
@@ -25,6 +37,10 @@
       "severity": "low",
       "title": "Android: a contact's long status in full",
       "description": "A contact's profile cut their status at two lines. It now shows the whole status, and the profile scrolls when it is taller than the screen.",
+      "ru": {
+        "title": "Android: длинный статус контакта целиком",
+        "description": "Профиль контакта обрезал его статус до двух строк. Теперь статус показывается целиком, а профиль прокручивается, если не помещается на экране."
+      },
       "platforms": [
         "android"
       ]

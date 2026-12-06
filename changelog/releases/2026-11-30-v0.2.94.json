@@ -3,12 +3,20 @@
   "date": "2026-11-30",
   "title": "Voice notes: a reply quotes \"Voice message\", no extra Accept, and a steady knob",
   "summary": "A reply to a voice note quotes \"Voice message\" instead of the name of its file, on the desktop and on Android. On the desktop a voice note no longer offers an Accept next to Listen, and one of up to 4 MB comes by itself, as on the phones. On Windows a notification plays only Khandaq's sound, once. On Android the knob of a voice note no longer goes back and forth after it is moved, and the author's own copy of a text a member relayed from a group's history names that text as theirs. Android and the desktop get 0.2.94.",
+  "ru": {
+    "title": "Голосовые сообщения: в ответе цитата «Голосовое сообщение», без лишнего «Принять» и с ровным ползунком",
+    "summary": "На компьютере и Android ответ на голосовое сообщение цитирует «Голосовое сообщение», а не имя его файла. На компьютере у голосового сообщения больше нет кнопки «Принять» рядом со «Слушать», а голосовые до 4 МБ приходят сами, как на телефонах. На Windows уведомление проигрывает только звук Khandaq, один раз. На Android ползунок голосового сообщения больше не прыгает туда-сюда после перемотки, а собственная копия автора подписывает его именем текст, который участник передал из истории группы. Версия 0.2.94 выходит для Android и компьютера."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "medium",
       "title": "A reply to a voice note quotes \"Voice message\"",
       "description": "A reply to a voice note showed the name of its file, such as voice_E4954286.file.m4a, in the quote over the reply and in the bar over the message field (inbox #84). The desktop now quotes a file as Android does: a voice note as \"Voice message\", a photo and a video by their kind, any other file by its name. Android and the desktop also show a quote that iOS or an older desktop sent with the name of a voice note's file as \"Voice message\", in the quote over the reply, in the bar over the field and in what a screen reader says. Which message a reply answers is found as before.",
+      "ru": {
+        "title": "Ответ на голосовое сообщение цитирует «Голосовое сообщение»",
+        "description": "Ответ на голосовое сообщение показывал имя его файла, например voice_E4954286.file.m4a, в цитате над ответом и на панели над полем ввода (inbox #84). Теперь версия для компьютера цитирует файлы так же, как Android: голосовое сообщение как «Голосовое сообщение», фото и видео по их типу, любой другой файл по имени. Кроме того, если iOS или старая версия для компьютера прислали цитату с именем файла голосового сообщения, Android и компьютер показывают её как «Голосовое сообщение»: в цитате над ответом, на панели над полем ввода и в том, что произносит программа чтения с экрана. То, на какое сообщение отвечает ответ, определяется как раньше."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -18,6 +26,10 @@
       "severity": "medium",
       "title": "Desktop: a voice note offers no Accept, and comes by itself as on the phones",
       "description": "An incoming voice note showed Accept next to its Listen, and the Accept went once the note was played, as Listen takes the note itself (inbox #86). A voice note that waits now offers Listen, and Decline in a chat with a person; one a group holds offers Listen alone. A voice note of up to 4 MB from a person now comes by itself into the folder of voice notes whatever \"Download attachments\" says, as on iOS and Android. One you declined or cancelled still comes only when you ask for it.",
+      "ru": {
+        "title": "Компьютер: у голосового сообщения нет кнопки «Принять», и оно приходит само, как на телефонах",
+        "description": "У входящего голосового сообщения рядом с кнопкой «Слушать» была кнопка «Принять», которая исчезала после прослушивания, ведь «Слушать» и так загружает сообщение (inbox #86). Теперь у ожидающего голосового сообщения есть кнопка «Слушать», а в чате с человеком ещё и «Отклонить»; у голосового сообщения в группе только «Слушать». Голосовое сообщение до 4 МБ от человека теперь само приходит в папку голосовых сообщений, какой бы ни была настройка «Загрузка вложений», как на iOS и Android. Голосовое, которое вы отклонили или отменили, по-прежнему приходит, только когда вы его запросите."
+      },
       "platforms": [
         "desktop"
       ]
@@ -26,6 +38,10 @@
       "severity": "medium",
       "title": "Windows: a notification plays only Khandaq's sound, once",
       "description": "On Windows a new message played Khandaq's sound and, with the notification, Windows' own sound as well (inbox #85); a reaction, which has no sound, still played Windows' one. The notification now comes silently, so only Khandaq's own sound plays, once. macOS and Linux are unchanged.",
+      "ru": {
+        "title": "Windows: уведомление проигрывает только звук Khandaq, один раз",
+        "description": "На Windows новое сообщение проигрывало звук Khandaq, а вместе с уведомлением ещё и системный звук Windows (inbox #85); реакция, у которой звука нет, всё равно проигрывала звук Windows. Теперь уведомление приходит беззвучно, поэтому звучит только собственный звук Khandaq, один раз. На macOS и Linux ничего не изменилось."
+      },
       "platforms": [
         "desktop"
       ]
@@ -34,6 +50,10 @@
       "severity": "medium",
       "title": "Android: the knob of a voice note no longer goes back and forth",
       "description": "When the knob of a voice note was moved, or the note started, it jumped back and forth until the sound played from the new place, further at 1.5x and 2x (inbox #82). The player reports the place it was asked for until its sound comes, and some phones report the old place for a moment. The knob now waits for a player that is a little behind it and ignores the old place for a moment after a move, and the time played follows the knob. The move itself, a tap, a drag and what TalkBack says are unchanged.",
+      "ru": {
+        "title": "Android: ползунок голосового сообщения больше не прыгает туда-сюда",
+        "description": "Когда ползунок голосового сообщения передвигали или сообщение начинало играть, ползунок прыгал туда-сюда, пока звук не начинал играть с нового места, а на 1,5x и 2x ещё сильнее (inbox #82). Пока звук не пошёл, плеер сообщает запрошенную позицию, а некоторые телефоны на мгновение сообщают старую. Теперь ползунок ждёт плеер, если тот немного отстаёт, и сразу после перемотки на мгновение игнорирует старую позицию, а счётчик прослушанного времени следует за ползунком. Сама перемотка, нажатие, перетаскивание и то, что произносит TalkBack, не изменились."
+      },
       "platforms": [
         "android"
       ]
@@ -42,6 +62,10 @@
       "severity": "low",
       "title": "Android: the author's own copy names a relayed text as theirs",
       "description": "A text a member relays from a group's history for an author who signs stays \"Author not confirmed\" until it is proved. On Android, when the author's own copy of that text then came live, the row stayed unnamed. The live copy now names it, when it comes under the same key with the same id and the same words, as on the desktop and iOS. A key that was ever yours, and the id 0, name nobody.",
+      "ru": {
+        "title": "Android: собственная копия автора подписывает его именем переданное сообщение",
+        "description": "Сообщение подписывающего автора, которое участник передаёт из истории группы, остаётся с подписью «Автор не подтверждён», пока авторство не доказано. Когда потом напрямую приходила собственная копия автора, на Android строка так и оставалась без имени. Теперь живая копия подписывает её именем автора, если приходит под тем же ключом, с тем же id и теми же словами, как на компьютере и iOS. Ключ, который когда-либо был вашим, и id 0 никого не называют."
+      },
       "platforms": [
         "android"
       ]

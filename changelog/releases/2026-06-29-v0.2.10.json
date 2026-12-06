@@ -3,54 +3,90 @@
   "date": "2026-06-29",
   "title": "Android — full Figma redesign: new headers, chat wallpaper, redesigned profile & settings, attachment-download control",
   "summary": "The Android app gets the new Khandaq look across the board — onboarding, the chats list, conversations, contacts, settings and profile — with single-row chat headers, brand-teal accents, grouped setting cards and a proper light/dark theme. Conversations now show the Khandaq doodle wallpaper. Profile gains full-screen Name/Status editing and a MyID QR pop-up; Settings adds an Attachment download control (Never / Wi-Fi only / Always) and a dark-theme switch; Contacts gets an add button, a restyled add screen and a 'share your MyID' empty state; group chats get the same clean single-row header (avatar + member count + ⋮ menu). Also fixes the header theme toggle that flipped straight back to its previous mode.",
+  "ru": {
+    "title": "Полный редизайн Android по Figma: новые заголовки, обои в чатах, переработанные профиль и настройки, управление загрузкой вложений",
+    "summary": "Приложение для Android получило новый облик Khandaq везде: на экранах первого запуска, в списке чатов, переписке, контактах, настройках и профиле. Заголовки чатов в одну строку, фирменные бирюзовые акценты, сгруппированные карточки настроек и полноценные светлая и тёмная темы. В переписке теперь фирменные обои Khandaq с рисованным узором. В профиле появились редактирование имени и статуса на весь экран и всплывающее окно с QR-кодом вашего ID. В Настройках добавлены выбор загрузки вложений («Никогда», «Только Wi-Fi», «Wi-Fi и моб. сеть») и переключатель тёмной темы. В контактах появились кнопка добавления, обновлённый экран добавления и пустой экран с предложением поделиться своим ID. У групповых чатов такой же аккуратный заголовок в одну строку (фото группы, число участников и меню с тремя точками). Также исправлен переключатель темы в заголовке, который сразу возвращал прежний режим."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android — full visual redesign to the new Khandaq look",
       "description": "Onboarding, the chats list, conversations, contacts, settings and profile have been restyled to the new design: single-row chat headers, brand-teal accents, grouped cards and consistent light/dark theming. Secondary screens (group create/info, maintenance, share, about and more) now use the same clean light headers.",
+      "ru": {
+        "title": "Android: полный визуальный редизайн в новом стиле Khandaq",
+        "description": "Экраны первого запуска, список чатов, переписка, контакты, настройки и профиль оформлены по новому дизайну: заголовки чатов в одну строку, фирменные бирюзовые акценты, сгруппированные карточки и единое оформление светлой и тёмной тем. Второстепенные экраны (создание группы и информация о ней, «Техническое обслуживание», «Поделиться», «О программе» и другие) теперь тоже с такими же аккуратными светлыми заголовками."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android — the header theme toggle now sticks",
       "description": "Tapping the sun/moon icon in the header switched the theme but flipped straight back a moment later. The dark-mode switch's saved state was re-firing the toggle on screen recreation; it no longer does, so light/dark switching is reliable.",
+      "ru": {
+        "title": "Android: переключатель темы в заголовке больше не сбрасывается",
+        "description": "Нажатие на значок солнца или луны в заголовке переключало тему, но через мгновение она возвращалась обратно. Сохранённое состояние переключателя тёмной темы заново срабатывало при пересоздании экрана. Теперь этого не происходит, и светлая и тёмная темы переключаются надёжно."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android — control how attachments download",
       "description": "A new Settings → 'Attachment download' option lets you choose Never, Wi-Fi only or Always. It applies to both 1:1 and group chats, so incoming group files follow your choice instead of always downloading.",
+      "ru": {
+        "title": "Android: управление загрузкой вложений",
+        "description": "Новый пункт «Загрузка вложений» в Настройках позволяет выбрать «Никогда», «Только Wi-Fi» или «Wi-Fi и моб. сеть». Он действует и в личных, и в групповых чатах, так что входящие файлы в группах загружаются по вашему выбору, а не всегда."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — chat wallpaper",
       "description": "Conversations (1:1, group and conference) now show the Khandaq doodle wallpaper behind messages, matching the design.",
+      "ru": {
+        "title": "Android: обои в чатах",
+        "description": "В переписке (личной, групповой и в конференциях) за сообщениями теперь фирменные обои Khandaq с рисованным узором, как в дизайне."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — redesigned profile",
       "description": "A card layout with avatar, full-screen Name and Status editing, a MyID card with copy-ID and a 'Show QR code' pop-up, the Tox capabilities row, and a Log out action.",
+      "ru": {
+        "title": "Android: переработанный профиль",
+        "description": "Карточки с фото профиля, редактирование имени и статуса на весь экран, карточка «Ваш ID» с копированием ID и всплывающим окном «Показать QR-код», строка возможностей Tox и действие «Выйти»."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — redesigned settings",
       "description": "Grouped cards with brand-teal switches (dark theme, notification preview, group system messages), profile export/import and the new attachment-download control.",
+      "ru": {
+        "title": "Android: переработанные настройки",
+        "description": "Сгруппированные карточки с фирменными бирюзовыми переключателями (тёмная тема, превью уведомлений, системные сообщения групп), экспорт и импорт профиля и новый выбор загрузки вложений."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — redesigned contacts",
       "description": "An add-contact button, a brand-aligned add-contact screen (with QR scan kept), and a 'you have no contacts yet' empty state that lets you copy your MyID or show your QR code so others can add you.",
+      "ru": {
+        "title": "Android: переработанные контакты",
+        "description": "Кнопка добавления контакта, экран добавления в фирменном стиле (сканирование QR-кода осталось) и пустой экран «Контактов пока нет», где можно скопировать свой ID или показать QR-код, чтобы другие могли вас добавить."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — group chat single-row header",
       "description": "Group chats now use the same clean one-row header as 1:1 chats: back, group avatar, name with member count, and a ⋮ menu holding search, members, add person and video.",
+      "ru": {
+        "title": "Android: заголовок группового чата в одну строку",
+        "description": "Групповые чаты теперь используют такой же аккуратный однострочный заголовок, как личные: кнопка «назад», фото группы, название с числом участников и меню с тремя точками, где собраны поиск, участники, добавление человека и видео."
+      },
       "platforms": ["android"]
     }
   ]

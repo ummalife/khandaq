@@ -3,12 +3,20 @@
   "date": "2026-12-03",
   "title": "Messages in bubbles on Android and the desktop; albums of up to 20 photos and videos; Attachments and Cancel on a file sent to a group on the desktop; a conversation that comes back at \"Unread messages\"; replies and forwards that name the right person",
   "summary": "On Android and the desktop messages now stand in bubbles, as on the iPhone: yours at one edge, theirs at the other. An album takes up to 20 photos and videos, with a counter, the progress of the whole album and Send again for what was not sent. The desktop gets Attachments, the files, audio and voice messages of a conversation, and Cancel on a file of yours that goes into a group. A conversation you come back to opens at \"Unread messages\". Replies and forwards name the right person. Android gets one microphone gesture in every chat. While your own device is offline, the header says so. Android gets 0.2.99 and the desktop 0.2.99; the iPhone is at TestFlight build 143031 (1.4.34).",
+  "ru": {
+    "title": "Сообщения в пузырях на Android и компьютере; альбомы до 20 фото и видео; на компьютере «Вложения» и «Отменить» для файла, отправляемого в группу; переписка, в которую вы вернулись, открывается на отметке «Непрочитанные сообщения»; в ответах и пересылках указан нужный человек",
+    "summary": "На Android и компьютере сообщения теперь в пузырях, как на iPhone: ваши у одного края, чужие у другого. В альбом помещается до 20 фото и видео, у него есть счётчик, прогресс всего альбома и «Отправить снова» для того, что не отправилось. На компьютере появились «Вложения» с файлами, аудио и голосовыми сообщениями переписки и «Отменить» для вашего файла, который отправляется в группу. Переписка, в которую вы возвращаетесь, открывается на отметке «Непрочитанные сообщения». В ответах и пересылках указан нужный человек. На Android во всех чатах теперь один и тот же жест микрофона. Пока ваше устройство не в сети, об этом сказано в шапке. Android и компьютер получают версию 0.2.99; на iPhone в TestFlight сейчас сборка 143031 (1.4.34)."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Messages stand in bubbles: yours at one edge, theirs at the other",
       "description": "On Android and the desktop, messages now stand in bubbles, as on the iPhone: yours at the end edge in your colour, theirs at the start edge, with the name and the picture of a member in a group. The time and the marks sit inside the bubble. A quote, a forwarded line, reactions, files, voice messages, calls and albums take the side and the colours of their bubble. One to three emoji stand large without a bubble; a private message in a group keeps its bubble, its lock and its note. The message whose menu is open stands out over the dimmed chat (#525, #528, #545).",
+      "ru": {
+        "title": "Сообщения в пузырях: ваши у одного края, чужие у другого",
+        "description": "На Android и компьютере сообщения теперь в пузырях, как на iPhone: ваши справа и в вашем цвете, чужие слева, а в группе с именем и фото профиля участника. Время и отметки стоят внутри пузыря. Цитата, строка о пересылке, реакции, файлы, голосовые сообщения, звонки и альбомы занимают сторону и цвета своего пузыря. От одного до трёх эмодзи показываются крупно, без пузыря; личное сообщение в группе сохраняет свой пузырь, замок и пометку. Сообщение, у которого открыто меню, выделяется на фоне затемнённого чата (#525, #528, #545)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -18,6 +26,10 @@
       "severity": "important",
       "title": "Albums of up to 20 photos and videos, with their progress and Send again",
       "description": "An album now takes up to 20 photos and videos in any mix; it was 10. Before sending you see \"Chosen: 7 of 20\"; over an album of yours while it goes, \"Sending: 7 of 20, 43%\"; over one that comes, \"Received: 7 of 20\"; and \"Not sent: 2\" when items of yours failed. Those can be sent again, each under its own id. On Android, photos and videos shared from another app go as one album with one caption. On the desktop the grid is as wide as the chat, and the viewer of an album saves the item shown. Khandaq 0.2.98 and older, and the iPhone until its next build, show an album of 11 to 20 item by item (#565, #566, #568).",
+      "ru": {
+        "title": "Альбомы до 20 фото и видео, с ходом отправки и «Отправить снова»",
+        "description": "В альбом теперь помещается до 20 фото и видео в любом сочетании; раньше было 10. Перед отправкой вы видите «Выбрано: 7 из 20», над вашим альбомом, пока он отправляется, «Отправка: 7 из 20, 43%», над входящим «Получено: 7 из 20», а если какие-то ваши элементы не ушли, «Не отправлено: 2». Их можно отправить снова, каждый под собственным id. На Android фото и видео, которыми поделились из другого приложения, уходят одним альбомом с одной подписью. На компьютере сетка альбома занимает всю ширину чата, а просмотрщик альбома сохраняет тот элемент, который сейчас открыт. Khandaq 0.2.98 и более ранних версий, а также iPhone до следующей сборки показывают альбом из 11-20 элементов по одному (#565, #566, #568)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -27,6 +39,10 @@
       "severity": "medium",
       "title": "Desktop: Attachments, the files, audio and voice messages of a conversation",
       "description": "The profile of a person (Files, Attachments) and the history of a group (Files) open a panel with the files, audio and voice messages of the conversation, the newest first, in the tabs Files, Audio and Voice. A file opens with a click or Enter, Show in folder opens the folder that holds it, and audio and voice messages play in the list. A file not downloaded yet, or no longer on the computer, is listed and says why it does not open (#535, #561).",
+      "ru": {
+        "title": "Компьютер: «Вложения» с файлами, аудио и голосовыми сообщениями переписки",
+        "description": "Из профиля человека («Файлы», «Вложения») и из истории группы («Файлы») открывается панель с файлами, аудио и голосовыми сообщениями переписки, сначала самые новые, на вкладках «Файлы», «Аудио» и «Голосовые». Файл открывается щелчком или клавишей Enter, «Показать в папке» открывает папку, где он лежит, а аудио и голосовые сообщения воспроизводятся прямо в списке. Файл, который ещё не скачан или которого уже нет на компьютере, остаётся в списке с пояснением, почему он не открывается (#535, #561)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -35,6 +51,10 @@
       "severity": "medium",
       "title": "Desktop: Cancel on a file of yours that goes into a group",
       "description": "A file of yours that goes into a group, or waits there for a member, stops on Cancel: nothing more of it goes, also to a member who asks for it later, after a restart too. An album of yours that still goes stops from its menu, Cancel sending (#539).",
+      "ru": {
+        "title": "Компьютер: «Отменить» для вашего файла, который отправляется в группу",
+        "description": "Ваш файл, который отправляется в группу или ждёт там участника, останавливается кнопкой «Отменить»: дальше он не уходит никому, в том числе участнику, который запросит его позже, и даже после перезапуска. Ваш альбом, который ещё отправляется, останавливается из его меню пунктом «Отменить отправку» (#539)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -43,6 +63,10 @@
       "severity": "medium",
       "title": "A conversation that was out of sight comes back at \"Unread messages\"",
       "description": "When you come back to a conversation that was hidden (a minimized window, another window over it, another screen of the app on top), it opens at \"Unread messages\" over the first message that came meanwhile, instead of jumping to the end (#534).",
+      "ru": {
+        "title": "Скрытая переписка открывается на отметке «Непрочитанные сообщения»",
+        "description": "Когда вы возвращаетесь к переписке, которая была скрыта (окно свёрнуто, поверх него другое окно или открыт другой экран приложения), она открывается на отметке «Непрочитанные сообщения» над первым сообщением, пришедшим за это время, а не перескакивает в конец (#534)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -52,6 +76,10 @@
       "severity": "medium",
       "title": "Replies and forwards name the right person",
       "description": "The line over a quote names its author as this device knows them, and says \"You\" only over a message that is yours. A forward names its author by their own name, not by a name you gave them, and the name of a group never goes to people. A reply to a photo or a video with a caption quotes the caption, and a tap on a quote lights the message it quotes (#530).",
+      "ru": {
+        "title": "В ответах и пересылках указан нужный человек",
+        "description": "Строка над цитатой называет автора так, как его знает это устройство, и пишет «Вы» только над вашим сообщением. При пересылке автор указывается под своим собственным именем, а не под именем, которое дали ему вы, и название группы никогда не передаётся людям. В ответе на фото или видео с подписью цитируется подпись, а нажатие на цитату подсвечивает сообщение, которое в ней процитировано (#530)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -61,6 +89,10 @@
       "severity": "medium",
       "title": "While your own device is offline, the header says so",
       "description": "While your device has no network or is still connecting, the header of a chat and of a group says \"No network\" or \"Connecting\" instead of who is online. On Android the line under the field says it first, and a message to a group waits on the phone until you are online, then goes by itself (#552, #553, #556).",
+      "ru": {
+        "title": "Пока ваше устройство не в сети, об этом сказано в шапке",
+        "description": "Пока у вашего устройства нет сети или оно ещё подключается, в шапке чата и группы вместо того, кто в сети, написано «Нет сети» или «Подключаемся». На Android первой об этом сообщает строка под полем ввода, а сообщение в группу ждёт на телефоне, пока вы не окажетесь в сети, и затем уходит само (#552, #553, #556)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -70,6 +102,10 @@
       "severity": "medium",
       "title": "Android: one microphone gesture in every chat",
       "description": "A tap on the microphone records hands-free. Hold it to record and let go to send; a hold shorter than 0.7 seconds is dropped with a hint. Slide toward the start edge to cancel, or up to lock. The same in a chat with a person and in a group, mirrored in Arabic (#551).",
+      "ru": {
+        "title": "Android: один жест микрофона во всех чатах",
+        "description": "Нажатие на микрофон запускает запись, которую не нужно удерживать. Если удерживать микрофон, идёт запись, а если отпустить, сообщение отправляется; удержание короче 0,7 секунды сбрасывается с подсказкой. Сдвиньте палец влево, чтобы отменить запись, или вверх, чтобы закрепить её. В чате с человеком и в группе всё одинаково, а в арабском интерфейсе зеркально (#551)."
+      },
       "platforms": [
         "android"
       ]
@@ -78,6 +114,10 @@
       "severity": "medium",
       "title": "Copy Link in the menu of a message",
       "description": "When a message holds a link, its menu offers Copy Link: the link you pressed, or the first one. On Android a web address followed by \"!\", a quotation mark or an ellipsis now opens whole (#517, #518, #524).",
+      "ru": {
+        "title": "«Копировать ссылку» в меню сообщения",
+        "description": "Если в сообщении есть ссылка, в его меню появляется «Копировать ссылку»: копируется ссылка, на которую вы нажали, или первая из них. На Android веб-адрес, за которым стоит «!», кавычка или многоточие, теперь открывается целиком (#517, #518, #524)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -87,6 +127,10 @@
       "severity": "medium",
       "title": "Desktop: a founder's group settings, a group's history cleared, a QR code read from a picture",
       "description": "The founder of a group sets who can write, the topic lock, the password and the member limit in its profile; a member reads them whole, and under \"Your role\" is told who writes. A group can be joined with its password, and a wrong password is no longer tried again without end. The history of a group can be cleared. New contact and joining a group read a QR code from a picture, the clipboard or the screen (#524, #542).",
+      "ru": {
+        "title": "Компьютер: настройки группы у основателя, очистка истории группы, QR-код с картинки",
+        "description": "Основатель группы задаёт в её профиле, кто может писать, блокировку темы, пароль и предел участников; участник видит эти настройки полностью, а в разделе «Ваша роль» ему сказано, кто пишет. В группу можно вступить по её паролю, а неверный пароль больше не пробуется заново без конца. Историю группы можно очистить. «Новый контакт» и вступление в группу считывают QR-код с картинки, из буфера обмена или с экрана (#524, #542)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -95,6 +139,10 @@
       "severity": "medium",
       "title": "Desktop: less energy in the background, and two crashes of calls fixed",
       "description": "With the window hidden, the desktop uses about a third less energy and hardly wakes the processor. Two crashes are fixed: choosing another sound output while a sound played, and quitting or leaving a profile during a call (#522).",
+      "ru": {
+        "title": "Компьютер: меньше расход энергии в фоне и исправлены два сбоя в звонках",
+        "description": "Когда окно скрыто, версия для компьютера тратит примерно на треть меньше энергии и почти не будит процессор. Исправлены два сбоя: при выборе другого устройства вывода звука во время воспроизведения и при выходе из приложения или из профиля во время звонка (#522)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -103,6 +151,10 @@
       "severity": "medium",
       "title": "Groups count their members by one rule",
       "description": "Android and the desktop count the members of a group by the same rule (docs/MEMBERS.md). A public group, such as Khandaq Community, says how many are online now rather than a total that differed from one device to another; a member who left without a word and came back is counted again (#536).",
+      "ru": {
+        "title": "Участники групп считаются по одному правилу",
+        "description": "Android и версия для компьютера считают участников группы по одному и тому же правилу (docs/MEMBERS.md). Открытая группа, например «Сообщество Khandaq», показывает, сколько участников в сети сейчас, а не общее число, которое различалось от устройства к устройству; участник, который пропал без предупреждения и вернулся, снова учитывается (#536)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -112,6 +164,10 @@
       "severity": "low",
       "title": "Android: the launch screen in the theme chosen in the app",
       "description": "With Dark chosen in Khandaq on a light phone, or Light on a dark one, the launch screen no longer flashes in the other theme (Android 12 and later) (#531).",
+      "ru": {
+        "title": "Android: экран запуска в теме, выбранной в приложении",
+        "description": "Если в Khandaq выбрана тема «Тёмная», а телефон в светлой теме, или «Светлая» при тёмной, экран запуска больше не мелькает в другой теме (Android 12 и новее) (#531)."
+      },
       "platforms": [
         "android"
       ]
@@ -120,6 +176,10 @@
       "severity": "low",
       "title": "A member who only reads a group is told so",
       "description": "Under \"Your role\", a member of a group where only the moderators or the founder write reads exactly that, as the bar in place of the field says (#532, #542).",
+      "ru": {
+        "title": "Участник, который может только читать группу, узнаёт об этом",
+        "description": "В группе, где пишут только модераторы или основатель, участник видит в разделе «Ваша роль» именно это, как и на панели, которая стоит на месте поля ввода (#532, #542)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -129,6 +189,10 @@
       "severity": "low",
       "title": "Names keep their order among words of another language",
       "description": "An Arabic name among Russian or English words, or a Latin name in Arabic, keeps its place and its order on the screen and for TalkBack or a screen reader (#540, #541).",
+      "ru": {
+        "title": "Имена сохраняют порядок среди слов на другом языке",
+        "description": "Арабское имя среди русских или английских слов, как и латинское имя в арабском тексте, остаётся на своём месте и сохраняет порядок на экране, а также для TalkBack или программы чтения с экрана (#540, #541)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -138,6 +202,10 @@
       "severity": "low",
       "title": "Desktop: numbers in the digits of the app's language",
       "description": "In Arabic the desktop writes times, dates, counts and sizes in Arabic-Indic digits, as Android does; names, links and IDs keep theirs (#544).",
+      "ru": {
+        "title": "Компьютер: числа цифрами языка приложения",
+        "description": "На арабском версия для компьютера пишет время, даты, количества и размеры арабско-индийскими цифрами, как и Android; в именах, ссылках и ID цифры остаются своими (#544)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -146,6 +214,10 @@
       "severity": "low",
       "title": "Desktop: a file of Khandaq Community that is here already says Show",
       "description": "A file of Khandaq Community that is already on this computer says Show instead of Accept, and an album of them offers Show all (#537).",
+      "ru": {
+        "title": "Компьютер: у файла из «Сообщества Khandaq», который уже есть на компьютере, кнопка «Показать»",
+        "description": "У файла из «Сообщества Khandaq», который уже есть на этом компьютере, вместо «Принять» стоит «Показать», а у альбома из таких файлов есть «Показать все» (#537)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -154,6 +226,10 @@
       "severity": "low",
       "title": "Desktop: Ctrl+P held is talk in the voice chat of an old group",
       "description": "Holding Ctrl+P (Command+P on macOS) keeps the microphone on without a stutter, and letting go leaves it as it was (#547).",
+      "ru": {
+        "title": "Компьютер: удержание Ctrl+P включает голос в голосовом чате группы старого типа",
+        "description": "Пока Ctrl+P (Command+P в macOS) удерживается, микрофон включён без прерываний, а когда клавиши отпускают, он возвращается в прежнее состояние (#547)."
+      },
       "platforms": [
         "desktop"
       ]
@@ -162,6 +238,10 @@
       "severity": "low",
       "title": "The plate of a pinned message has no stripe at its side",
       "description": "The plate of a pinned message is drawn as on the iPhone, without the coloured stripe at its start edge (#549).",
+      "ru": {
+        "title": "Плашка закреплённого сообщения без полосы сбоку",
+        "description": "Плашка закреплённого сообщения выглядит как на iPhone: без цветной полосы у левого края (#549)."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -171,6 +251,10 @@
       "severity": "low",
       "title": "Android: a video's preview and player no longer stay broken after a full storage",
       "description": "A copy out of the encrypted store is kept only when it is whole, so a preview or a player of a video cut short by a full storage no longer stays broken until the cache is cleared (#563).",
+      "ru": {
+        "title": "Android: превью и плеер видео больше не остаются сломанными после переполнения памяти",
+        "description": "Копия из зашифрованного хранилища сохраняется, только если она целая, поэтому превью или плеер видео, которое оборвалось из-за заполненной памяти, больше не остаются сломанными до очистки кэша (#563)."
+      },
       "platforms": [
         "android"
       ]

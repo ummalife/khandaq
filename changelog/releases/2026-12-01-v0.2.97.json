@@ -3,12 +3,20 @@
   "date": "2026-12-01",
   "title": "Albums, pinned chats, Khandaq links and cleaned names on Android",
   "summary": "Android catches up with the desktop: photos and videos picked together go as one album, chats are pinned with Saved Messages on top, a long press opens Telegram's message menu, a Khandaq link opens a card for the person or the group, and the names others choose are shown cleaned and told apart. The app icon brings back a chat left open, and a reply draft keeps the message it answers. Android gets 0.2.97; the desktop stays at 0.2.96 and the iPhone at TestFlight build 143029 (1.4.34).",
+  "ru": {
+    "title": "Альбомы, закреплённые чаты, ссылки Khandaq и очищенные имена на Android",
+    "summary": "Android догоняет версию для компьютера: фото и видео, выбранные вместе, уходят одним альбомом, чаты можно закреплять, а «Избранное» стоит сверху, долгое нажатие открывает меню сообщения как в Telegram, ссылка Khandaq открывает карточку человека или группы, а имена, которые выбирают другие, показываются очищенными и различимыми. Значок приложения возвращает чат, который остался открытым, а черновик ответа помнит, на какое сообщение он отвечает. Версия 0.2.97 выходит для Android; версия для компьютера остаётся на 0.2.96, а iPhone на сборке TestFlight 143029 (1.4.34)."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android: names others choose are shown cleaned and told apart",
       "description": "A name or a group name somebody else chose is kept as it came and shown cleaned: letters only, no markup, no invisible characters, no text turned around by a direction mark. Two members of one name are both listed, each with \" #\" and the end of their key, so a member who takes another's name no longer replaces them. Your own name is checked as you type it, and it goes out as standard UTF-8 (#461).",
+      "ru": {
+        "title": "Android: имена, которые выбирают другие, показываются очищенными и различимыми",
+        "description": "Имя или название группы, выбранные кем-то другим, хранятся в том виде, в каком пришли, а показываются очищенными: только буквы, без разметки, без невидимых символов и без текста, развёрнутого знаком направления письма. Если у двух участников одно имя, в списке видны оба, у каждого « #» и конец его ключа, поэтому участник, взявший чужое имя, больше не подменяет другого. Ваше собственное имя проверяется прямо при вводе и уходит в стандартной кодировке UTF-8 (#461)."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "medium",
       "title": "Android: photos and videos go as one album",
       "description": "Two to ten photos and videos picked at once go as one album, as on the desktop: in the preview they can be taken out, put in order by dragging and given a caption, or sent one by one with the switch Group. An album shows as a grid with its caption and reactions and notifies once; the viewer pages through it with \"2 of 5\" on top, and its menu offers Copy caption, Download all and Save all (#485).",
+      "ru": {
+        "title": "Android: фото и видео уходят одним альбомом",
+        "description": "От двух до десяти фото и видео, выбранных за раз, уходят одним альбомом, как на компьютере: в окне предпросмотра их можно убрать, упорядочить перетаскиванием и добавить подпись или отправить по одному, выключив переключатель «Группировать». Альбом показывается сеткой с подписью и реакциями, и уведомление о нём приходит один раз; в просмотре альбом листается, вверху видно «2 из 5», а в меню есть «Копировать подпись», «Скачать все» и «Сохранить все» (#485)."
+      },
       "platforms": [
         "android"
       ]
@@ -25,6 +37,10 @@
       "severity": "medium",
       "title": "Android: pinned chats, Saved Messages on top",
       "description": "A chat's menu offers Pin and Unpin; up to five chats are pinned above Requests, the one pinned last highest. Saved Messages stands first and can be unpinned too. Pins stay on this phone (#459).",
+      "ru": {
+        "title": "Android: закреплённые чаты и «Избранное» сверху",
+        "description": "В меню чата есть пункты «Закрепить» и «Открепить»; закрепить можно до пяти чатов, они стоят над «Запросами», последний закреплённый выше всех. «Избранное» стоит первым, и его тоже можно открепить. Закрепления хранятся на этом телефоне (#459)."
+      },
       "platforms": [
         "android"
       ]
@@ -33,6 +49,10 @@
       "severity": "medium",
       "title": "Android: the menu of a message as Telegram's",
       "description": "A long press on a message opens the quick reactions and Reply, Edit, Pin, Copy Text, Translate, Forward, Delete and Select; a group adds Report. Under your own message to one person the menu says when it was read, or delivered (#459).",
+      "ru": {
+        "title": "Android: меню сообщения как в Telegram",
+        "description": "Долгое нажатие на сообщение открывает быстрые реакции и пункты «Ответить», «Изменить», «Закрепить», «Копировать текст», «Перевести», «Переслать», «Удалить» и «Выделить»; в группе добавляется «Пожаловаться». Для вашего сообщения в личном чате меню показывает, когда оно было прочитано или доставлено (#459)."
+      },
       "platforms": [
         "android"
       ]
@@ -41,6 +61,10 @@
       "severity": "medium",
       "title": "Android: Khandaq links",
       "description": "A khandaq.org link, a khandaq: link or a tox: link opens a card for the person or the group; a contact request goes only when you tap Add. Your own link and its QR code are in the profile, with Share, Copy link and Reset link. A link that comes before you sign in waits up to seven days, and an invitation passed through the Google Play button opens after the install; the first launch also offers Paste, which reads the clipboard only on that tap (#475).",
+      "ru": {
+        "title": "Android: ссылки Khandaq",
+        "description": "Ссылка khandaq.org, khandaq: или tox: открывает карточку человека или группы; запрос на добавление в контакты уходит, только когда вы нажмёте «Добавить в контакты». Ваша собственная ссылка и её QR-код находятся в профиле, с кнопками «Поделиться профилем», «Скопировать ссылку» и «Сбросить ссылку». Ссылка, открытая до входа в профиль, ждёт до семи дней, а приглашение, переданное через кнопку Google Play, открывается после установки; кроме того, при первом запуске есть кнопка «Вставить ссылку-приглашение», которая читает буфер обмена только при нажатии на неё (#475)."
+      },
       "platforms": [
         "android"
       ]
@@ -49,6 +73,10 @@
       "severity": "medium",
       "title": "Android groups: a copy of a message changes nothing twice",
       "description": "A copy of a reaction no longer brings back an older one, an invitation to swap IDs you answered is not asked again, and a message from history already shown is not added a second time (#465).",
+      "ru": {
+        "title": "Группы на Android: копия сообщения ничего не меняет второй раз",
+        "description": "Копия реакции больше не возвращает более старую реакцию, приглашение обменяться ID, на которое вы уже ответили, не появляется снова, а сообщение из истории, которое уже показано, не добавляется второй раз (#465)."
+      },
       "platforms": [
         "android"
       ]
@@ -57,6 +85,10 @@
       "severity": "medium",
       "title": "Android: the app icon brings back the chat left open",
       "description": "A chat left open closed when Khandaq was opened again from its icon, though Recents kept it. The icon now brings the app back as it was left; a notification, a link or a dead app still open the way they did (#488, inbox #100).",
+      "ru": {
+        "title": "Android: значок приложения возвращает открытый чат",
+        "description": "Чат, оставленный открытым, закрывался, когда Khandaq снова открывали значком, хотя в списке недавних приложений он сохранялся. Теперь значок возвращает приложение в том виде, в каком его оставили; при открытии из уведомления, по ссылке или после того, как процесс приложения был завершён, всё работает как раньше (#488, inbox #100)."
+      },
       "platforms": [
         "android"
       ]
@@ -65,6 +97,10 @@
       "severity": "low",
       "title": "Android: a reply draft keeps the message it answers",
       "description": "A reply begun and left, back to the list, over to another chat or with the app closed, comes back with its bar over the field and goes out as that reply; before, only its words came back (#489, inbox #99).",
+      "ru": {
+        "title": "Android: черновик ответа помнит, на какое сообщение он отвечает",
+        "description": "Начатый и брошенный ответ, если вы вернулись к списку, перешли в другой чат или закрыли приложение, возвращается вместе с панелью над полем ввода и уходит именно как ответ на то сообщение; раньше возвращался только его текст (#489, inbox #99)."
+      },
       "platforms": [
         "android"
       ]

@@ -3,12 +3,20 @@
   "date": "2026-11-13",
   "title": "The Mac app is built for macOS 11 and later again",
   "summary": "Khandaq v0.2.47 for Mac asked for macOS 11 but did not open on macOS 11 to 15: its libraries had been built for macOS 26. This release builds them for macOS 11 and checks every file in the app before packing it. The Windows and Linux builds get the call checks written in August, which had never reached them, and pictures you receive are read with a fixed libexif on Windows and Mac.",
+  "ru": {
+    "title": "Приложение для Mac снова собрано для macOS 11 и новее",
+    "summary": "Khandaq v0.2.47 для Mac требовал macOS 11, но не открывался на macOS с 11 по 15: его библиотеки были собраны для macOS 26. В этом выпуске они собраны для macOS 11, а каждый файл приложения проверяется перед упаковкой. Сборки для Windows и Linux получают проверки звонков, написанные ещё в августе, которые до них так и не дошли, а получаемые картинки в Windows и на Mac читаются исправленной libexif."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "The Mac app is built for macOS 11 and later",
       "description": "v0.2.47 took its libraries from a package manager that builds them for the newest macOS, so on macOS 11 to 15 the app did not open. Every library in the app now targets macOS 11, and the build refuses to pack the app if any file in it needs a newer macOS or loads a library from outside the app. It has been run on macOS 26; on macOS 11 to 15 it is checked file by file, not yet by running it. Profiles and message history from v0.2.47 open as before. The app is still for Macs with Apple Silicon and is still not notarized.",
+      "ru": {
+        "title": "Приложение для Mac собрано для macOS 11 и новее",
+        "description": "В v0.2.47 библиотеки брались из менеджера пакетов, который собирает их под новейшую macOS, поэтому на macOS с 11 по 15 приложение не открывалось. Теперь все библиотеки в приложении рассчитаны на macOS 11, а сборка отказывается упаковывать приложение, если какому-либо его файлу нужна более новая macOS или файл загружает библиотеку не из самого приложения. Приложение запускалось на macOS 26; для macOS с 11 по 15 оно пока проверено пофайлово, без запуска. Профили и история сообщений из v0.2.47 открываются как раньше. Приложение по-прежнему рассчитано на Mac с Apple Silicon и по-прежнему не нотаризовано."
+      },
       "platforms": [
         "macos"
       ]
@@ -17,6 +25,10 @@
       "severity": "important",
       "title": "Calls on Windows and Linux get the packet checks",
       "description": "In August the app got checks on the packets that carry a call: a packet whose header claims more data than it holds is dropped before anything is copied, and so is an audio packet too short to carry any sound. Without them, a contact in a call could send packets that make the app write past the end of a buffer. The Windows and Linux builds compiled an unchanged copy of the network library and never got these checks. They are built from the patched copy now, like the Mac app.",
+      "ru": {
+        "title": "Звонки в Windows и Linux получили проверку пакетов",
+        "description": "В августе приложение получило проверки пакетов, по которым идёт звонок: пакет, в заголовке которого заявлено больше данных, чем в нём есть, отбрасывается ещё до копирования, как и аудиопакет, слишком короткий, чтобы нести звук. Без этих проверок собеседник во время звонка мог прислать пакеты, из-за которых приложение записывало данные за пределы буфера. Сборки для Windows и Linux компилировали неизменённую копию сетевой библиотеки и так и не получили эти проверки. Теперь они, как и приложение для Mac, собираются из исправленной копии."
+      },
       "platforms": [
         "windows",
         "linux"
@@ -26,6 +38,10 @@
       "severity": "important",
       "title": "Received pictures are read with libexif 0.6.26",
       "description": "To show a received photo the right way up, the app reads the camera information inside it with libexif. Up to 0.6.25, libexif could be made to crash, or to leak memory contents, by a picture carrying crafted Fuji or Olympus maker notes (CVE-2026-40386). 0.6.26 fixes that and two related bugs (CVE-2026-32775, CVE-2026-40385).",
+      "ru": {
+        "title": "Полученные картинки читаются с помощью libexif 0.6.26",
+        "description": "Чтобы показать полученное фото правильно повёрнутым, приложение читает записанные в нём сведения о камере с помощью libexif. До версии 0.6.25 включительно картинка со специально подготовленными служебными данными камер Fuji или Olympus могла вызвать сбой libexif или утечку содержимого памяти (CVE-2026-40386). В 0.6.26 это исправлено вместе с двумя связанными ошибками (CVE-2026-32775, CVE-2026-40385)."
+      },
       "platforms": [
         "windows",
         "macos"
@@ -35,6 +51,10 @@
       "severity": "medium",
       "title": "Less of FFmpeg and a newer PCRE2 in the Mac app",
       "description": "The Mac app used to carry all of FFmpeg. It now carries only the parts it uses for the camera, voice messages and video calls, with no network access and no filters. Its MP4 reader no longer reads three kinds of boxes a voice message never contains, which have known bugs and no fixed FFmpeg 8.1 release yet (CVE-2026-52297, CVE-2026-96611, CVE-2026-107678). PCRE2 moves to 10.49.",
+      "ru": {
+        "title": "Меньше FFmpeg и более новая PCRE2 в приложении для Mac",
+        "description": "Раньше приложение для Mac включало FFmpeg целиком. Теперь в нём только те части, что нужны для камеры, голосовых сообщений и видеозвонков, без сетевого доступа и без фильтров. Его модуль чтения MP4 больше не читает три вида блоков, которых никогда не бывает в голосовых сообщениях: в них есть известные ошибки, а выпуска FFmpeg 8.1 с исправлениями пока нет (CVE-2026-52297, CVE-2026-96611, CVE-2026-107678). PCRE2 обновлена до 10.49."
+      },
       "platforms": [
         "macos"
       ]

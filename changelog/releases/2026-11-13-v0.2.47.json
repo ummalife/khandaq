@@ -3,12 +3,20 @@
   "date": "2026-11-13",
   "title": "The new look on the computer, with requests that wait for your answer",
   "summary": "Khandaq for Windows, macOS and Linux gets the look the phones got in v0.2.46: one list with the people online now first, and a conversation that says before you send whether a message goes now or waits in transit. Rebuilding every screen turned up older problems as well, fixed here: the computer accepted every contact request by itself and threw its message away, turning off Keep history lost messages still waiting to be sent, and a profile with a few hundred contacts took half a minute to open. Replies, edits and reactions from phones now show on the computer, which does not send them yet.",
+  "ru": {
+    "title": "Новый облик на компьютере и запросы, которые ждут вашего ответа",
+    "summary": "Khandaq для Windows, macOS и Linux получает тот же облик, что телефоны получили в v0.2.46: единый список, в начале которого те, кто сейчас в сети, и чат, который ещё до отправки подсказывает, уйдёт сообщение сразу или будет ждать «В пути». Пока мы переделывали все экраны, всплыли и старые проблемы, они тоже исправлены в этом выпуске: версия для компьютера сама принимала любой запрос на добавление в контакты и выбрасывала приложенное к нему сообщение, после отключения «Хранить историю чатов» терялись сообщения, ещё ожидавшие отправки, а профиль с несколькими сотнями контактов открывался полминуты. Ответы, правки и реакции с телефонов теперь видны на компьютере, но сам он их пока не отправляет."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "One list, with the people online now first",
       "description": "Chats, contacts and groups are one list instead of tabs: people online now first, then everyone else, and your notes for yourself last. The line under your name says how this computer is connected: directly, through a relay, or not at all. An ID pasted into the search line opens New contact. The interface is set in IBM Plex Sans, in a light and a dark theme that follows the system unless you choose one, in place of the ten old colour schemes.",
+      "ru": {
+        "title": "Единый список, в начале которого те, кто сейчас в сети",
+        "description": "Чаты, контакты и группы теперь собраны в один список вместо вкладок: сначала те, кто сейчас в сети, затем все остальные, а в самом конце ваши заметки для себя. Строка под вашим именем показывает, как подключён этот компьютер: напрямую, через ретранслятор или никак. Если вставить ID в строку поиска, откроется «Новый контакт». Интерфейс набран шрифтом IBM Plex Sans, а вместо десяти старых цветовых схем теперь светлая и тёмная темы: какая из них включена, зависит от системы, если вы не выбрали тему сами."
+      },
       "platforms": [
         "desktop"
       ]
@@ -17,6 +25,10 @@
       "severity": "important",
       "title": "Contact requests wait for your answer",
       "description": "The computer used to accept every contact request by itself, without asking, and threw away the message that came with it. A request now waits as a card at the top of the list until you answer, with the person's message, the start of their key, Accept and Decline, and it is still there after a restart. Decline sends nothing and can be undone for 5 seconds. A group invitation comes as the same kind of card, with Join.",
+      "ru": {
+        "title": "Запросы на добавление в контакты ждут вашего ответа",
+        "description": "Раньше версия для компьютера сама, ничего не спрашивая, принимала любой запрос на добавление в контакты и выбрасывала приложенное к нему сообщение. Теперь запрос ждёт вашего ответа в виде карточки вверху списка: в ней сообщение человека, начало его ключа и кнопки «Принять» и «Отклонить», и карточка никуда не пропадает после перезапуска. «Отклонить» ничего не отправляет, и это действие можно отменить в течение 5 с. Приглашение в группу приходит такой же карточкой, с кнопкой «Вступить»."
+      },
       "platforms": [
         "desktop"
       ]
@@ -25,6 +37,10 @@
       "severity": "important",
       "title": "A message to someone offline waits in transit and goes once",
       "description": "A message for someone who is offline waits in a tray above the field and leaves on its own when they are back; before you send, the line under the field says which will happen. Waiting messages are kept in your profile, through this update too, even with Keep history turned off, which used to lose them when you quit. A message is no longer sent again and again when its receipt goes missing, or twice after a reconnect.",
+      "ru": {
+        "title": "Сообщение тому, кто не в сети, ждёт «В пути» и уходит один раз",
+        "description": "Сообщение для того, кто не в сети, ждёт в панели над полем ввода и само уходит, когда человек снова появится в сети; ещё до отправки строка под полем подсказывает, что произойдёт. Ожидающие сообщения хранятся в вашем профиле (и сохранятся при этом обновлении), даже если «Хранить историю чатов» выключено; раньше в таком случае они терялись при выходе из приложения. Сообщение больше не отправляется снова и снова, если потерялось подтверждение доставки, и не уходит дважды после переподключения."
+      },
       "platforms": [
         "desktop"
       ]
@@ -33,6 +49,10 @@
       "severity": "important",
       "title": "The contact card shows how you are connected",
       "description": "Clicking the name at the top of a conversation unfolds the person's card: whether you reach each other directly or through a relay, when they were online over the last day, Mute, key verification, their key with a QR code, the files you exchanged, and Block and Remove behind one question. These marks stay on this computer; requests from a blocked key are dropped, and Settings can unblock it. Remove now also deletes the conversation from this computer, as on the phones.",
+      "ru": {
+        "title": "Карточка контакта показывает, как вы связаны",
+        "description": "Щелчок по имени вверху чата раскрывает карточку человека: связаны ли вы напрямую или через ретранслятор, когда он был в сети за последние сутки, «Без звука», проверка ключа, его ключ с QR-кодом, файлы, которыми вы обменивались, а также «Заблокировать» и «Удалить» с одним подтверждением. Эти отметки остаются на этом компьютере; запросы от заблокированного ключа отбрасываются, а разблокировать его можно в настройках. «Удалить» теперь также удаляет чат с этого компьютера, как на телефонах."
+      },
       "platforms": [
         "desktop"
       ]
@@ -41,6 +61,10 @@
       "severity": "important",
       "title": "Moving a profile in no longer replaces one with the same name",
       "description": "Importing a profile copied the file under its own name and, after one question, replaced a profile with that name, leaving that profile's settings and history next to the new file; nothing showed whose profile it was, and it did not open afterwards. Move a profile from another device now reads the file first, asks for its password if it has one, shows the name and the ID, adds the profile under a name of its own and opens it.",
+      "ru": {
+        "title": "Перенос профиля больше не заменяет профиль с тем же именем",
+        "description": "Импорт профиля копировал файл под его собственным именем и после одного вопроса заменял профиль с таким же именем, оставляя рядом с новым файлом настройки и историю заменённого профиля; при этом нигде не было видно, чей это профиль, и потом он не открывался. Теперь «Перенести профиль с другого устройства» сначала читает файл, спрашивает пароль, если он есть, показывает имя и ID, добавляет профиль под отдельным именем и открывает его."
+      },
       "platforms": [
         "desktop"
       ]
@@ -49,6 +73,10 @@
       "severity": "important",
       "title": "A profile with hundreds of contacts opens in seconds",
       "description": "Opening a profile sorted the contact list again for every contact it loaded. In a test with 311 contacts and about 10,000 messages, the window now appears after about 3 seconds instead of 30, and Khandaq uses about 55 MB less memory.",
+      "ru": {
+        "title": "Профиль с сотнями контактов открывается за секунды",
+        "description": "При открытии профиля список контактов заново сортировался после загрузки каждого контакта. В тесте с 311 контактами и около 10 000 сообщений окно теперь появляется примерно через 3 с вместо 30, а Khandaq расходует приблизительно на 55 МБ меньше памяти."
+      },
       "platforms": [
         "desktop"
       ]
@@ -57,6 +85,10 @@
       "severity": "important",
       "title": "Logging out no longer ends in a crash",
       "description": "After Log out, closing the sign-in window made Khandaq crash as it quit. It now quits normally. Log out also says what it means before it happens, and from then on every start opens sign-in until you log in again, even with a saved password.",
+      "ru": {
+        "title": "Выход из профиля больше не заканчивается сбоем",
+        "description": "Если после «Выйти» закрыть окно входа, Khandaq падал при завершении. Теперь приложение закрывается нормально. Кроме того, «Выйти» заранее объясняет, что произойдёт, а после выхода каждый запуск открывает окно входа, пока вы снова не войдёте, даже если пароль сохранён."
+      },
       "platforms": [
         "desktop"
       ]
@@ -65,6 +97,10 @@
       "severity": "medium",
       "title": "Sign-in says why a profile did not open",
       "description": "Any failure at sign-in showed the same Wrong password box. Sign-in now tells apart a wrong password, a damaged profile file, a file it may not read, a profile already open in Khandaq on this computer and a proxy that did not work, and says under the field what to do. Forgot the password? says it cannot be recovered and what happens to the old file. A new profile takes three pages: a name, a password or none with what each means, and your ID.",
+      "ru": {
+        "title": "Окно входа объясняет, почему профиль не открылся",
+        "description": "При любой ошибке входа появлялось одно и то же окно «Неверный пароль». Теперь вход различает неверный пароль, повреждённый файл профиля, файл, который нельзя прочитать из-за прав доступа, профиль, уже открытый в Khandaq на этом компьютере, и неработающий прокси, а под полем подсказывает, что делать. «Забыли пароль?» сообщает, что пароль нельзя восстановить, и объясняет, что будет со старым файлом. Новый профиль создаётся на трёх страницах: имя, пароль или его отсутствие с пояснением, что означает каждый вариант, и ваш ID."
+      },
       "platforms": [
         "desktop"
       ]
@@ -73,6 +109,10 @@
       "severity": "medium",
       "title": "Files, voice messages and calls are part of the conversation",
       "description": "A file is an entry in the conversation with its state in words and its size in KB or MB, and a picture shows inside the conversation. A voice message from a phone shows its length, with Listen. A call runs in a bar at the top of the conversation and leaves an entry such as Call, 0:09, Missed call or No answer. Calling someone offline says the call will not get through and offers to wait and call; groups say they have no calls.",
+      "ru": {
+        "title": "Файлы, голосовые сообщения и звонки стали частью чата",
+        "description": "Файл стал записью в чате: его состояние описано словами, а размер указан в КБ или МБ; картинки видны прямо в чате. У голосового сообщения с телефона видна длительность и кнопка «Слушать». Звонок идёт в полосе вверху чата и оставляет запись вроде «Звонок, 0:09», «Пропущенный звонок» или «Без ответа». Если позвонить тому, кто не в сети, приложение предупредит, что звонок не дойдёт, и предложит дождаться человека и позвонить; в группах сказано, что звонков в них нет."
+      },
       "platforms": [
         "desktop"
       ]
@@ -81,6 +121,10 @@
       "severity": "medium",
       "title": "Groups say who gets a message now",
       "description": "A group's header counts members and who is online now, and a strip under it shows who gets a message right away. An observer sees Read only in place of the message field. The group card names roles in words, and the founder and moderators change roles and remove members after one question. New group is one panel with a name and a choice between By invitation only and open; before, every new group was open and called New group.",
+      "ru": {
+        "title": "Группы показывают, кто получит сообщение сразу",
+        "description": "В заголовке группы видно число участников и сколько из них сейчас в сети, а полоса под ним показывает, кто получит сообщение сразу. Наблюдатель вместо поля ввода видит «Только чтение». В карточке группы роли названы словами, а основатель и модераторы меняют роли и удаляют участников после одного подтверждения. «Новая группа» теперь одна панель с названием и выбором между «Только по приглашению» и открытой группой; раньше каждая новая группа была открытой и называлась «Новая группа»."
+      },
       "platforms": [
         "desktop"
       ]
@@ -89,6 +133,10 @@
       "severity": "medium",
       "title": "Replies, edits and reactions from phones show on the computer",
       "description": "A reply from a phone shows with the message it answers. In groups, edits, deletions and reactions from phones show too; in one-to-one chats they show for files, not yet for text. The computer does not send replies, edits or reactions yet: a quote from the computer reaches phones as plain text. A message in a form this version cannot show says so instead of showing its code.",
+      "ru": {
+        "title": "Ответы, правки и реакции с телефонов видны на компьютере",
+        "description": "Ответ с телефона показывается вместе с сообщением, на которое он отвечает. В группах видны также правки, удаления и реакции с телефонов; в личных чатах они видны для файлов, а для текста пока нет. Сама версия для компьютера пока не отправляет ответы, правки и реакции: цитата с компьютера приходит на телефоны обычным текстом. Если сообщение пришло в формате, который эта версия не умеет показывать, она так и пишет, а не выводит его код."
+      },
       "platforms": [
         "desktop"
       ]
@@ -97,6 +145,10 @@
       "severity": "medium",
       "title": "News from other chats comes inside the window",
       "description": "While Khandaq is in front, a message from another chat, a contact request or a group invitation slides in as a band under the top bar, and a click opens it; before, the system showed a notification even with the window open. A request no longer shows the sender's whole 64-character key as its title. Errors and questions appear over the Khandaq window and name what failed, instead of boxes in the middle of the screen.",
+      "ru": {
+        "title": "Новости из других чатов появляются внутри окна",
+        "description": "Пока окно Khandaq на переднем плане, сообщение из другого чата, запрос на добавление в контакты или приглашение в группу выезжает полосой под верхней панелью и открывается по щелчку; раньше система показывала уведомление, даже когда окно было открыто. В заголовке запроса больше не выводится весь 64-символьный ключ отправителя. Ошибки и вопросы появляются поверх окна Khandaq и называют, что именно не получилось, вместо окон посреди экрана."
+      },
       "platforms": [
         "desktop"
       ]
@@ -105,6 +157,10 @@
       "severity": "medium",
       "title": "Settings in plain sections",
       "description": "Settings are sections with each value at the right of its row: the theme as System, Light or Dark, notifications, privacy with blocked keys, profile transfer, network and About. Download attachments now works: Always, Small files up to a size you set, or Never; the old Accept files automatically box did nothing. Restoring defaults resets only the network settings; before, it deleted the profile's settings file with the names and notes you gave contacts. The update check box that did nothing is gone.",
+      "ru": {
+        "title": "Настройки разложены по понятным разделам",
+        "description": "Настройки разбиты на разделы, и значение каждого параметра стоит справа в его строке: тема («Как в системе», «Светлая» или «Тёмная»), уведомления, приватность с заблокированными ключами, перенос профиля, сеть и «О приложении». «Загрузка вложений» теперь работает: «Всегда», «Небольшие файлы» до заданного вами размера или «Никогда»; старый флажок «Автоматически принимать файлы» ничего не делал. Сброс к значениям по умолчанию возвращает только сетевые настройки; раньше он удалял файл настроек профиля вместе с именами и заметками, которые вы дали контактам. Флажок проверки обновлений, который ничего не делал, убран."
+      },
       "platforms": [
         "desktop"
       ]
@@ -113,6 +169,10 @@
       "severity": "medium",
       "title": "The connection, in words",
       "description": "Clicking the line under your name opens Network in Settings: how this computer is connected and what that means for messages, whether it has internet, and how many relays and contacts it reaches directly, with no IP addresses. While it looks for the network it offers Connect again and asks every 15 seconds, instead of about every second. The log for support starts with the state of the network, also without addresses.",
+      "ru": {
+        "title": "Подключение, описанное словами",
+        "description": "Щелчок по строке под вашим именем открывает раздел «Сеть» в настройках: как подключён этот компьютер и что это значит для сообщений, есть ли интернет, со сколькими ретрансляторами и контактами есть прямая связь, причём без IP-адресов. Пока компьютер ищет сеть, он предлагает «Подключиться заново» и проверяет сеть раз в 15 с, а не примерно каждую секунду. Журнал для поддержки начинается с состояния сети, тоже без адресов."
+      },
       "platforms": [
         "desktop"
       ]
@@ -121,6 +181,10 @@
       "severity": "medium",
       "title": "Every screen works from the keyboard",
       "description": "Tab goes through every screen in reading order and back to the start, and the control in focus always shows a ring; a panel open over the list or the conversation keeps Tab to itself until it closes. Screen readers get a name for every icon button, chat, request card and message. Every screen was checked at 1440 by 900, 1920 by 1080 and the smallest window, in both themes, and text that was cut off now wraps. With Reduce motion on, nothing slides.",
+      "ru": {
+        "title": "Каждым экраном можно управлять с клавиатуры",
+        "description": "Клавиша Tab проходит по каждому экрану в порядке чтения и возвращается к началу, а элемент в фокусе всегда обведён рамкой; панель, открытая поверх списка или чата, удерживает Tab внутри себя, пока не закроется. Программы чтения с экрана получают название каждой кнопки-значка, чата, карточки запроса и сообщения. Каждый экран проверен при размерах 1440 на 900, 1920 на 1080 и в самом маленьком окне, в обеих темах, а текст, который раньше обрезался, теперь переносится. Если включено «Уменьшить движение», ничего не выезжает."
+      },
       "platforms": [
         "desktop"
       ]
@@ -129,6 +193,10 @@
       "severity": "medium",
       "title": "Russian, Arabic and Chinese throughout",
       "description": "Every new string is in English, Russian, Arabic and Chinese, and the older ones in these languages were cleaned up: plural forms, labels left untranslated, and words the app no longer uses, such as friend, or account for the profile. Arabic runs right to left, and Russian or English text inside it keeps its own direction. German, French and the other older translations do not have the new strings yet, so the new screens show English in them.",
+      "ru": {
+        "title": "Русский, арабский и китайский во всём приложении",
+        "description": "Все новые строки есть на английском, русском, арабском и китайском, а старые переводы на эти языки вычищены: исправлены формы множественного числа, переведены надписи, оставшиеся без перевода, и убраны слова, которых в приложении больше нет, например «друг» или «аккаунт» в значении профиля. Арабский текст идёт справа налево, а русский или английский текст внутри него сохраняет своё направление. В немецком, французском и других старых переводах новых строк пока нет, поэтому новые экраны в них показываются на английском."
+      },
       "platforms": [
         "desktop"
       ]
@@ -137,6 +205,10 @@
       "severity": "low",
       "title": "Your ID as a QR code in You",
       "description": "Your photo, name and status are edited in place in You, beside a QR code of your ID with Copy ID, Copy QR code and Save QR code. New profiles start without a status, and the joke status that older versions set by themselves is cleared once; a status you wrote stays.",
+      "ru": {
+        "title": "Ваш ID в виде QR-кода в разделе «Вы»",
+        "description": "Фото профиля, имя и статус редактируются прямо в разделе «Вы», рядом с QR-кодом вашего ID и кнопками «Копировать ID», «Копировать QR-код» и «Сохранить QR-код». Новые профили создаются без статуса, а шуточный статус, который старые версии ставили сами, будет один раз удалён; статус, который вы написали сами, останется."
+      },
       "platforms": [
         "desktop"
       ]
@@ -145,6 +217,10 @@
       "severity": "low",
       "title": "Smaller fixes found while rebuilding the screens",
       "description": "Text between triple backticks now shows as code. A mention by a name written in Cyrillic or Arabic now highlights. Sizes count 1,000 bytes to the KB, as on the phones. The language menu names each language in its own words, and a request from a tox: link offers the greeting of New contact instead of the old joke text.",
+      "ru": {
+        "title": "Мелкие исправления, найденные при переделке экранов",
+        "description": "Текст между тройными обратными апострофами теперь показывается как код. Упоминание по имени, написанному кириллицей или арабским письмом, теперь подсвечивается. Размеры считаются из расчёта 1000 байт в КБ, как на телефонах. В меню языков каждый язык подписан на самом этом языке, а запрос по ссылке tox: предлагает приветствие, как в окне «Новый контакт», вместо старого шуточного текста."
+      },
       "platforms": [
         "desktop"
       ]

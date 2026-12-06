@@ -3,12 +3,20 @@
   "date": "2026-11-18",
   "title": "Big group files reach a member who lost the network",
   "summary": "A big file sent to a group now reaches a member whose network dropped for a few seconds while it came, on every platform. On Android, a group you leave or delete with nobody else online no longer comes back when Khandaq is closed right after. On the desktop, a friend's invite brings you into a group you joined by its ID. Over a reply to your own message, the bar now says In reply to yourself.",
+  "ru": {
+    "title": "Большие файлы в группе доходят до участника, у которого пропадала сеть",
+    "summary": "На всех платформах большой файл, отправленный в группу, теперь доходит до участника, у которого на несколько секунд пропала сеть, пока файл приходил. В Android группа, из которой вы вышли или которую удалили, когда больше никого не было в сети, не возвращается, если сразу после этого закрыть Khandaq. В версии для компьютера приглашение от контакта добавляет вас в группу, в которую вы вступили по её ID. Над ответом на собственное сообщение теперь написано «В ответ себе»."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Big files in groups reach everyone",
       "description": "A big file sent to a group stopped for a member who lost the network for a few seconds while it came, and the sender gave it up about a minute later. The Tox core library that all Khandaq apps share now keeps what arrives out of order, confirms what it got, and starts clean with a member who connects again. On Android, a file is no longer taken as downloaded while parts of it are missing, and it goes on when its sender is back. A member whose network address changes, for example from Wi-Fi to mobile data, is reached again after about a minute, and the file goes on from there.",
+      "ru": {
+        "title": "Большие файлы в группах доходят до всех",
+        "description": "Если у участника на несколько секунд пропадала сеть, пока приходил большой файл, отправленный в группу, передача останавливалась, а примерно через минуту отправитель от неё отказывался. Библиотека ядра Tox, общая для всех приложений Khandaq, теперь сохраняет части, пришедшие не по порядку, подтверждает полученное и начинает обмен с чистого листа, когда участник подключается снова. В Android файл больше не считается скачанным, пока в нём не хватает частей, и докачивается, когда отправитель возвращается. С участником, у которого сменился сетевой адрес, например при переходе с Wi-Fi на мобильный интернет, связь восстанавливается примерно через минуту, и передача файла продолжается с этого места."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -21,6 +29,10 @@
       "severity": "medium",
       "title": "Android: a group you leave stays left",
       "description": "A group you left or deleted while no other member was online could come back if Khandaq was closed right after. It now stays gone.",
+      "ru": {
+        "title": "Android: покинутая группа больше не возвращается",
+        "description": "Группа, из которой вы вышли или которую удалили, пока других участников не было в сети, могла вернуться, если сразу после этого закрыть Khandaq. Теперь она исчезает окончательно."
+      },
       "platforms": [
         "android"
       ]
@@ -29,6 +41,10 @@
       "severity": "medium",
       "title": "Desktop: joining a group by its ID",
       "description": "After you joined a group by its ID, an invite from a friend inside it did not bring you in, and you stayed out of the group. The invite now completes the join.",
+      "ru": {
+        "title": "Компьютер: вступление в группу по её ID",
+        "description": "Если вы вступали в группу по её ID, приглашение от контакта, который уже в ней, не впускало вас, и вы оставались вне группы. Теперь приглашение завершает вступление."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -39,6 +55,10 @@
       "severity": "low",
       "title": "In reply to yourself",
       "description": "Over a reply to your own message, the bar above the field said In reply to You, which read wrong in Russian. It now says In reply to yourself.",
+      "ru": {
+        "title": "В ответ себе",
+        "description": "Над ответом на собственное сообщение полоска над полем ввода показывала «В ответ Вы», что по-русски звучало неправильно. Теперь там написано «В ответ себе»."
+      },
       "platforms": [
         "windows",
         "macos",

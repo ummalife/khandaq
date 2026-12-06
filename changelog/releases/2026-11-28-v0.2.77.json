@@ -3,12 +3,20 @@
   "date": "2026-11-28",
   "title": "A shared place is a map on the desktop",
   "summary": "On the desktop a place someone shares is a small map with a marker that opens on OpenStreetMap, no longer a line of letters and numbers, and quotes, the chat list and notifications call it a location. On the iPhone a shared place is where you are, with a pin on its map. The desktop gets 0.2.77 and the iPhone TestFlight build 143017 (1.4.34); Android stays at 0.2.75.",
+  "ru": {
+    "title": "На компьютере геопозиция показывается картой",
+    "summary": "На компьютере место, которым с вами поделились, теперь показывается небольшой картой с меткой, которая открывается в OpenStreetMap, а не строкой из букв и цифр, а в цитатах, списке чатов и уведомлениях оно подписано «Геопозиция». На iPhone отправленное место теперь действительно там, где вы находитесь, и отмечено булавкой на карте. Для компьютера выходит 0.2.77, приложение для iPhone получает сборку 143017 (1.4.34) в TestFlight; Android остаётся на 0.2.75."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Desktop: a shared place is a map",
       "description": "A place shared from a phone showed on the desktop as the text khandaq-location: and its coordinates. It is now a map card: the map around the place with a marker on it, and under it Location and the coordinates; a click opens the place on openstreetmap.org. The map comes from OpenStreetMap through the proxy set in the app's settings, without cookies; while it loads, or when it cannot, the card keeps its place and tries again after a minute.",
+      "ru": {
+        "title": "Компьютер: отправленное место показывается картой",
+        "description": "Место, отправленное с телефона, на компьютере показывалось как текст khandaq-location: с координатами. Теперь это карточка с картой: участок карты вокруг места с меткой на нём, а под ним «Геопозиция» и координаты; щелчок открывает место на openstreetmap.org. Карта загружается из OpenStreetMap через прокси, заданный в настройках приложения, без cookie; пока она загружается или если загрузить её не удаётся, карточка остаётся на своём месте и через минуту пробует снова."
+      },
       "platforms": [
         "desktop"
       ]
@@ -17,6 +25,10 @@
       "severity": "medium",
       "title": "Desktop: a place is called a location everywhere",
       "description": "A reply to a place, the reply bar, search, export and the queue of unsent messages show Location and the coordinates; the chat list, notifications and in-app bands say Location, and a reaction to a place says it was to your location.",
+      "ru": {
+        "title": "Компьютер: место везде называется геопозицией",
+        "description": "Ответ на место, панель ответа, поиск, экспорт и очередь неотправленных сообщений показывают «Геопозиция» и координаты; в списке чатов, уведомлениях и всплывающих плашках в приложении написано «Геопозиция», а реакция на место подписана как реакция на вашу геопозицию."
+      },
       "platforms": [
         "desktop"
       ]
@@ -25,6 +37,10 @@
       "severity": "important",
       "title": "iPhone: a shared place is where you are",
       "description": "A place shared from the iPhone could be kilometres off, because the app asked for the reduced accuracy. It now waits up to 8 seconds for a fresh fix and sends the most accurate one; with Precise Location off for the app, it asks once for the exact place, and a share that gets no fix says so. The map in the chat has a pin on the place, with the coordinates as its caption; quotes, the chat list and notifications say Location, and holding a chat in the list shows its places, photos, videos and quotes as the chat does.",
+      "ru": {
+        "title": "iPhone: отправленное место там, где вы находитесь",
+        "description": "Место, отправленное с iPhone, могло отстоять от настоящего на километры, потому что приложение запрашивало пониженную точность. Теперь оно до 8 секунд ждёт свежих координат и отправляет самые точные; если для приложения выключена «Точная геопозиция», оно один раз запрашивает точное местоположение, а если координаты получить не удалось, сообщает об этом. На карте в чате место отмечено булавкой с координатами в подписи; в цитатах, списке чатов и уведомлениях написано «Геопозиция», а при удержании чата в списке его места, фото, видео и цитаты выглядят так же, как в самом чате."
+      },
       "platforms": [
         "ios"
       ]

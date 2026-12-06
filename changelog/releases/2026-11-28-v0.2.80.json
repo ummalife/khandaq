@@ -3,12 +3,20 @@
   "date": "2026-11-28",
   "title": "Messages start at the margin, their time at the end",
   "summary": "On every platform a message starts at the margin, with no column of times before it, and its time stands at the end of its last line; group messages from history no longer say the sender is not verified. On Android your video keeps its picture while it goes, and on Android and the desktop a file its sender cancelled says so. Android and the desktop get 0.2.80; the iPhone gets TestFlight build 143018 (1.4.34).",
+  "ru": {
+    "title": "Сообщения начинаются от края, а время стоит в конце",
+    "summary": "На всех платформах сообщение начинается от края, без столбца времени перед ним, а время стоит в конце его последней строки; сообщения группы из истории больше не помечены как сообщения от неподтверждённого отправителя. На Android ваше видео во время отправки показывает свою миниатюру, а на Android и компьютере файл, передачу которого отменил отправитель, сообщает об этом. Для Android и компьютера выходит 0.2.80; приложение для iPhone получает сборку 143018 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Messages start at the margin, their time at the end",
       "description": "A message no longer starts after a column of times: it starts at the margin, in a group after the tile of its author. Its time, the word edited and the mark of a message of yours stand at the end of its last line, or on a line of their own under it when that line is full; files, voice messages, photos and calls keep theirs at the bottom, at the far edge. Group messages that came from the history of other members no longer carry the yellow line Received from history, sender not verified: they look as any other message, with the tile of their author, which opens that member. Each paragraph keeps its own direction, so a paragraph of figures, such as a phone number or coordinates, reads left to right in an Arabic interface.",
+      "ru": {
+        "title": "Сообщения начинаются от края, а время стоит в конце",
+        "description": "Сообщение больше не начинается после столбца со временем: оно начинается от края, а в группе после фото профиля автора. Время, пометка «изменено» и отметка вашего сообщения стоят в конце его последней строки или, если строка заполнена, на отдельной строке под ней; у файлов, голосовых сообщений, фото и звонков они остаются внизу, у дальнего края. Сообщения группы, пришедшие из истории других участников, больше не несут жёлтую строку «Получено из истории, отправитель не подтверждён»: они выглядят как любое другое сообщение, с фото профиля автора, которое открывает этого участника. Каждый абзац сохраняет собственное направление письма, поэтому абзац из цифр, например номер телефона или координаты, в арабском интерфейсе читается слева направо."
+      },
       "platforms": [
         "android",
         "desktop",
@@ -19,6 +27,10 @@
       "severity": "important",
       "title": "Android: your video keeps its picture while it goes",
       "description": "While a video of yours was being sent, its entry showed a paper clip in place of the video. It now shows the picture of the video, how much is left to send and Cancel, and a tap plays it.",
+      "ru": {
+        "title": "Android: ваше видео во время отправки показывает миниатюру",
+        "description": "Пока ваше видео отправлялось, вместо него в чате была скрепка. Теперь там видны миниатюра видео, сколько осталось отправить и кнопка «Отменить», а нажатие запускает воспроизведение."
+      },
       "platforms": [
         "android"
       ]
@@ -27,6 +39,10 @@
       "severity": "medium",
       "title": "A file its sender cancelled says so",
       "description": "When the sender cancelled a file before it was whole, the person it went to read The download stopped and could not tell why, or whether anything on their side would bring it back. The entry now says The sender cancelled it, in the muted colour and without Retry. On Android it keeps saying so after a restart; on the desktop until the app is closed.",
+      "ru": {
+        "title": "Файл, передачу которого отменил отправитель, сообщает об этом",
+        "description": "Если отправитель отменял передачу файла до того, как тот пришёл целиком, получатель видел «Загрузка прервалась» и не мог понять ни почему, ни поможет ли что-нибудь с его стороны вернуть файл. Теперь в записи написано «Отправитель отменил отправку», приглушённым цветом и без кнопки «Повторить». На Android эта надпись сохраняется и после перезапуска, на компьютере до закрытия приложения."
+      },
       "platforms": [
         "android",
         "desktop"
@@ -36,6 +52,10 @@
       "severity": "low",
       "title": "Desktop: a sample of the smiley set",
       "description": "Under the smiley set in Settings, Appearance, Conversations, a few emoticons stand as a message shows them with that set, at the size chosen, so the sets can be told apart: the ASCII sets leave typed smileys as text, Classic has pictures of its own, and emojione and Universe are drawn differently.",
+      "ru": {
+        "title": "Компьютер: образец набора смайликов",
+        "description": "Под выбором набора смайликов в разделе «Настройки», «Оформление», «Разговоры» теперь показаны несколько смайликов так, как их покажет сообщение с этим набором и в выбранном размере, чтобы наборы можно было различить: наборы ASCII оставляют набранные смайлики текстом, у Classic свои картинки, а emojione и Universe нарисованы по-разному."
+      },
       "platforms": [
         "desktop"
       ]
@@ -44,6 +64,10 @@
       "severity": "low",
       "title": "A shorter line for the founder of a group",
       "description": "In the group's details, Your role reads You founded the group. You manage its members, moderators and settings.",
+      "ru": {
+        "title": "Более короткая строка для основателя группы",
+        "description": "В сведениях о группе в пункте «Ваша роль» теперь написано «Вы основали группу: управляете участниками, модераторами и настройками»."
+      },
       "platforms": [
         "android",
         "desktop",

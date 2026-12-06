@@ -3,48 +3,80 @@
   "date": "2026-06-30",
   "title": "Android — design polish, Profile → Details, hold-to-record voice, friend-accept fix",
   "summary": "More of the Android Figma pass plus a few fixes. The status bar now matches the toolbar (no more off-brand green), the bottom-nav icons are the new outlined set, photos and videos in chats are sized to hug the image instead of filling the row, and chats show the exact light/dark doodle wallpaper from the design. Profile gains a Details screen with an app lock (passcode + lock timeout), change password and delete profile. Voice messages switch to iOS-style hold-to-record — hold the mic to record, release to send, slide left to cancel — with a redesigned recording bar. The header theme toggle is gone (the Settings switch stays) and switching themes is now fast and smooth. Fixes a bug where messaging a contact who had just accepted your request was blocked with 'waiting for friend request'.",
+  "ru": {
+    "title": "Android: доработка дизайна, раздел «Детали» в профиле, запись голосовых удержанием, исправление после принятия запроса",
+    "summary": "Продолжение переноса дизайна из Figma на Android и несколько исправлений. Строка состояния теперь совпадает с панелью инструментов (больше никакого зелёного, выбивающегося из фирменных цветов), значки нижней навигации заменены новым контурным набором, фото и видео в чатах подстраиваются под размер изображения, а не растягиваются на всю строку, а в чатах теперь именно те светлые и тёмные обои с рисованным узором, что в дизайне. В профиле появился экран «Детали» с блокировкой приложения (код доступа и тайм-аут блокировки), сменой пароля и удалением профиля. Голосовые сообщения теперь записываются удержанием, как на iOS: удерживайте микрофон, чтобы записать, отпустите, чтобы отправить, проведите влево, чтобы отменить. Панель записи переработана. Переключатель темы из заголовка убран (переключатель в Настройках остался), а смена темы стала быстрой и плавной. Исправлена ошибка, из-за которой сообщения контакту, только что принявшему ваш запрос, блокировались с надписью «Ожидание принятия запроса в друзья»."
+  },
   "commits": ["c15d50a5"],
   "changes": [
     {
       "severity": "important",
       "title": "Android — Profile → Details (app lock, change password, delete profile)",
       "description": "A new Details screen under Profile: turn on an app lock that asks for your password when you reopen the app (with a lock-timeout option), change your password, or permanently delete the profile and all its data from the device.",
+      "ru": {
+        "title": "Android: раздел «Детали» в профиле (блокировка приложения, смена пароля, удаление профиля)",
+        "description": "Новый экран «Детали» в профиле: можно включить блокировку приложения, которая запрашивает пароль при повторном открытии (с настройкой тайм-аута блокировки), сменить пароль или безвозвратно удалить профиль и все его данные с устройства."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android — messaging a freshly-accepted contact no longer blocked",
       "description": "After you added someone and they accepted on their device, typing in the chat could still say 'Waiting for friend request to be accepted'. Messages now send and are delivered once the contact connects, instead of being blocked.",
+      "ru": {
+        "title": "Android: сообщения контакту, только что принявшему запрос, больше не блокируются",
+        "description": "После того как вы добавили человека и он принял запрос на своём устройстве, в чате всё ещё могла висеть надпись «Ожидание принятия запроса в друзья». Теперь сообщения отправляются и доставляются, как только контакт подключится, а не блокируются."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android — hold-to-record voice messages",
       "description": "Voice messages now work like on iOS: press and hold the microphone to record, release to send, and slide left to cancel. The recording bar was restyled to match — timer, a blinking record dot and a large microphone button.",
+      "ru": {
+        "title": "Android: запись голосовых сообщений удержанием",
+        "description": "Голосовые сообщения теперь работают как на iOS: нажмите и удерживайте микрофон, чтобы записать, отпустите, чтобы отправить, и проведите влево, чтобы отменить. Панель записи переработана в том же стиле: таймер, мигающая точка записи и крупная кнопка микрофона."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — photos and videos sized to fit",
       "description": "Media in chats no longer stretches across the whole row. Photos and videos now hug the image at a sensible size with rounded corners, keeping their aspect ratio, in both direct and group chats.",
+      "ru": {
+        "title": "Android: фото и видео по размеру изображения",
+        "description": "Медиа в чатах больше не растягиваются на всю ширину строки. Фото и видео теперь занимают разумный размер по изображению, со скруглёнными углами и с сохранением пропорций, и в личных, и в групповых чатах."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — faster, smoother theme switching",
       "description": "The sun/moon toggle was removed from the header (the dark-theme switch in Settings is enough), and switching between light and dark is now noticeably faster — it was rebuilding the screen twice.",
+      "ru": {
+        "title": "Android: более быстрая и плавная смена темы",
+        "description": "Переключатель с солнцем и луной убран из заголовка (переключателя тёмной темы в Настройках достаточно), а переход между светлой и тёмной темой стал заметно быстрее: раньше экран перестраивался дважды."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — design polish",
       "description": "The system status bar now matches the toolbar instead of showing an off-brand green, the bottom navigation uses the new outlined icons, chats show the exact light/dark doodle wallpaper from the design, the profile MyID is shown as plain text, and the contact picker rows use clean letter avatars with an online/offline label.",
+      "ru": {
+        "title": "Android: доработка дизайна",
+        "description": "Системная строка состояния теперь совпадает с панелью инструментов, а не зелёная, выбивающаяся из фирменных цветов; в нижней навигации новые контурные значки; в чатах именно те светлые и тёмные обои с рисованным узором, что в дизайне; «Ваш ID» в профиле показан обычным текстом; в строках выбора контакта аккуратные заглушки с буквой вместо фото профиля и подпись «в сети» или «не в сети»."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Android — cleaner media picker and import screen",
       "description": "Picking a photo or video now opens the modern system photo picker (or a media-only picker on older devices) without the file-manager tabs, and the import-profile screen now describes the Android file-picker flow instead of the iOS one.",
+      "ru": {
+        "title": "Android: более аккуратный выбор медиа и экран импорта",
+        "description": "При выборе фото или видео теперь открывается современное системное окно выбора фото (или окно только для медиа на старых устройствах) без вкладок файлового менеджера, а экран импорта профиля описывает выбор файла на Android, а не на iOS."
+      },
       "platforms": ["android"]
     }
   ]

@@ -32,7 +32,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REL = "web/changelog.json"
+# KHANDAQ (task 21, 06.12.2026): the generator writes the Russian changelog beside the English one,
+# and both are compared the same way.
+RELS = ("web/changelog.json", "web/ru/changelog.json")
 VOLATILE = ("generated_at",)
 
 
@@ -41,11 +43,11 @@ def content(payload: dict) -> dict:
     return {k: v for k, v in payload.items() if k not in VOLATILE}
 
 
-def committed() -> dict | None:
+def committed(rel: str) -> dict | None:
     """HEAD's version of the file, or None when it is not tracked yet."""
     try:
         raw = subprocess.check_output(
-            ["git", "-C", str(ROOT), "show", f"HEAD:{REL}"], stderr=subprocess.DEVNULL)
+            ["git", "-C", str(ROOT), "show", f"HEAD:{rel}"], stderr=subprocess.DEVNULL)
     except subprocess.CalledProcessError:
         return None
     return json.loads(raw.decode("utf-8"))
@@ -54,13 +56,16 @@ def committed() -> dict | None:
 def main() -> int:
     verify = "--verify" in sys.argv
 
-    generated = json.loads((ROOT / REL).read_text(encoding="utf-8"))
-    old = committed()
-    differs = old is None or content(old) != content(generated)
+    stale = []
+    for rel in RELS:
+        generated = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        old = committed(rel)
+        if old is None or content(old) != content(generated):
+            stale.append((rel, old, generated))
 
     if verify:
-        if differs:
-            print(f"::error::{REL} is stale. Run: python3 scripts/generate-changelog.py "
+        for rel, old, generated in stale:
+            print(f"::error::{rel} is stale. Run: python3 scripts/generate-changelog.py "
                   "and commit the result.")
             # Show WHICH top-level sections moved, so the failure names the fix instead of
             # printing a 70 KB diff nobody reads.
@@ -68,12 +73,13 @@ def main() -> int:
                 for key in sorted(set(content(old)) | set(content(generated))):
                     if content(old).get(key) != content(generated).get(key):
                         print(f"  changed section: {key}")
+        if stale:
             return 1
-        print(f"{REL} is up to date (content matches; generated_at ignored)")
+        print(f"{', '.join(RELS)} are up to date (content matches; generated_at ignored)")
         return 0
 
     # Non-verify mode: "is there anything worth committing?"
-    return 0 if differs else 1
+    return 0 if stale else 1
 
 
 if __name__ == "__main__":

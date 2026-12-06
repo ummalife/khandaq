@@ -3,12 +3,20 @@
   "date": "2026-11-28",
   "title": "A photo's caption stays with the photo in groups, on Android",
   "summary": "On Android a photo sent to a group with a caption comes as one message again, for the members and on the phone that sent it. Android gets 0.2.82; the desktop stays at 0.2.80 and the iPhone at TestFlight build 143018 (1.4.34).",
+  "ru": {
+    "title": "На Android подпись к фото в группах остаётся с фото",
+    "summary": "На Android фото с подписью, отправленное в группу, снова приходит одним сообщением, и у участников, и на телефоне отправителя. Для Android выходит 0.2.82; версия для компьютера остаётся на 0.2.80, приложение для iPhone на сборке 143018 (1.4.34) в TestFlight."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android: a caption stays with its photo in groups",
       "description": "A photo sent to a group with a caption came as two messages, the photo and then the caption, often with someone's \"joined the group\" between them, for the members and on the phone that sent it. The caption waited until the whole file had reached every member, long after the members had the photo's row. It now goes right after the photo is offered, so each member gets it right after the photo, and on the phone that sent it the caption stays under its photo however long the file takes to go.",
+      "ru": {
+        "title": "Android: в группах подпись остаётся со своим фото",
+        "description": "Фото с подписью, отправленное в группу, приходило двумя сообщениями, сначала фото, потом подпись, и часто между ними вклинивалось чьё-нибудь «вошёл(а) в группу», причём и у участников, и на телефоне отправителя. Подпись ждала, пока весь файл дойдёт до каждого участника, хотя строка с фото появлялась у них гораздо раньше. Теперь подпись уходит сразу после того, как фото предложено к передаче, поэтому каждый участник получает её сразу после фото, а на телефоне отправителя подпись остаётся под своим фото, сколько бы ни шла передача файла."
+      },
       "platforms": [
         "android"
       ]

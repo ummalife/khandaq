@@ -3,66 +3,110 @@
   "date": "2026-08-17",
   "title": "The call screen belongs to you again, emoji can be kept free of living beings, and attachments split into files, audio and voice",
   "summary": "A release driven almost entirely by what people reported. The video call screen was showing developer diagnostics to everyone — codec names, frame counters, an echo chip and two unlabelled sliders, one of which quietly set the volume of every later call; they are gone, and a tap on your own camera window now simply puts it away (a tap on the other person's video brings it back, a long press still enlarges it). At a user's request the emoji set can be kept free of images of living beings, with crosses, stars, zodiac signs, devils and LGBT symbols removed regardless of that setting, while the mosque, the Kaaba, the crescent and prayer beads stay. Attachments in a one-to-one chat can be listed as documents, audio or voice notes separately. And two things that made saving a photo pointless were fixed: the Save action no longer flashes and disappears, and a saved file really lands in Pictures / Movies / Download under a Khandaq folder, with the path shown, instead of a private directory no file manager opens.",
+  "ru": {
+    "title": "Экран звонка снова ваш, эмодзи можно оставить без изображений живых существ, а вложения разделены на файлы, аудио и голосовые",
+    "summary": "Этот выпуск почти целиком собран из того, о чём сообщили пользователи. На экране видеозвонка всем показывалась отладочная информация для разработчиков: названия кодеков, счётчики кадров, значок эхоподавления и два ползунка без подписей, один из которых незаметно менял громкость всех последующих звонков. Всё это убрано, а нажатие на окно своей камеры теперь просто прячет его (нажатие на видео собеседника возвращает окно, долгое нажатие по-прежнему увеличивает его). По просьбе пользователя набор эмодзи можно очистить от изображений живых существ. Кресты, звёзды, знаки зодиака, черти и ЛГБТ-символика убраны независимо от этой настройки, а мечеть, Кааба, полумесяц и чётки остаются. Вложения в личном чате можно смотреть по отдельности: документы, аудио или голосовые сообщения. И исправлены две проблемы, из-за которых сохранять фото было бессмысленно: кнопка «Сохранить» больше не мелькает и не исчезает, а сохранённый файл действительно попадает в папку Khandaq внутри Pictures, Movies или Download, и путь к нему показывается. Раньше файл уходил в закрытую папку приложения, которую не открывает ни один файловый менеджер."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "No more developer diagnostics on the call screen",
       "description": "During a video call the screen carried a row of numbers meant for debugging — codec, resolution and frame counters, an echo-cancellation chip and two sliders with no labels. One of those sliders was a call volume that persisted into every later call, so a curious tap could leave someone permanently quiet. All of it is now confined to debug builds.",
+      "ru": {
+        "title": "На экране звонка больше нет отладочной информации",
+        "description": "Во время видеозвонка на экране был ряд цифр для отладки: кодек, разрешение, счётчики кадров, значок эхоподавления и два ползунка без подписей. Один из этих ползунков задавал громкость звонка, и она сохранялась для всех последующих звонков, так что одно касание из любопытства могло навсегда оставить человека с тихим звуком в звонках. Теперь всё это есть только в отладочных сборках."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Tapping your own camera window puts it away",
       "description": "The little preview of your own camera used to react to a tap by growing, which read as \"my camera now shows the other person\" — the frame stayed on screen with the remote video showing through it. A tap now hides the preview and a tap on the other person's video brings it back at its normal size; a long press still enlarges it for anyone who used that.",
+      "ru": {
+        "title": "Нажатие на окно своей камеры прячет его",
+        "description": "Маленькое окно с изображением с вашей камеры от нажатия увеличивалось, и это выглядело так, будто «моя камера теперь показывает собеседника»: рамка оставалась на экране, а сквозь неё было видно видео собеседника. Теперь нажатие прячет окно, а нажатие на видео собеседника возвращает его в обычном размере. Долгое нажатие по-прежнему увеличивает окно, если кто-то этим пользовался."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Emoji without images of living beings",
       "description": "A setting in Settings removes faces, people and animals from the emoji picker. Independently of it — always — crosses, the Star of David, the six-pointed star, the menorah, yin-yang, om, the wheel of dharma, places of worship, all twelve zodiac signs, devils and demons, and pride and transgender flags including same-sex couples and families are gone from the set. The mosque, the Kaaba, the crescent with star, prayer beads and open hands remain.",
+      "ru": {
+        "title": "Эмодзи без изображений живых существ",
+        "description": "Параметр в настройках убирает из панели выбора эмодзи лица, людей и животных. Независимо от него, то есть всегда, из набора убраны кресты, звезда Давида, шестиконечная звезда, менора, инь-ян, ом, колесо дхармы, культовые сооружения, все двенадцать знаков зодиака, черти и демоны, а также радужный и трансгендерный флаги, включая однополые пары и семьи. Мечеть, Кааба, полумесяц со звездой, чётки и раскрытые ладони остаются."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Attachments: documents, audio and voice notes separately",
       "description": "The chat's ⋮ menu can now narrow a conversation down to documents, to audio files, or to voice notes, as well as back to everything. Voice notes are deliberately kept out of the audio list so the two are separate places to look rather than duplicates of each other.",
+      "ru": {
+        "title": "Вложения: документы, аудио и голосовые сообщения по отдельности",
+        "description": "В меню чата (значок с тремя точками) теперь можно оставить в переписке только документы, только аудиофайлы или только голосовые сообщения, а потом снова показать всё. Голосовые сообщения намеренно не входят в список аудио: это два отдельных места для поиска, а не копии друг друга."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Saving a received file actually saves it",
       "description": "Two defects met in the same place. The Save action appeared for a fraction of a second and vanished, and if you managed to hit it the message said the file had been saved to — with the path missing — while nothing had been written anywhere a file manager can reach. Files now go to Pictures, Movies or Download inside a Khandaq folder, the message names that folder, and a failure says so plainly instead of claiming success.",
+      "ru": {
+        "title": "Полученный файл теперь действительно сохраняется",
+        "description": "В одном месте сошлись две ошибки. Кнопка «Сохранить» появлялась на долю секунды и исчезала, а если всё же успеть на неё нажать, в сообщении было написано «Сохранено в» без пути, хотя на самом деле ничего не записывалось туда, куда может добраться файловый менеджер. Теперь файлы сохраняются в папку Khandaq внутри Pictures, Movies или Download, сообщение называет эту папку, а при ошибке так прямо и говорит, вместо того чтобы сообщать об успехе."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Cancelling a selection no longer reloads every photo",
       "description": "Leaving selection mode redrew the whole conversation, so every visible photo blanked and re-loaded from disk — a visible flicker on a screen full of images. Only the selection highlight is repainted now. Measured on a phone: 86% of the photo area changed before the fix, 0.3% after.",
+      "ru": {
+        "title": "Отмена выделения больше не перезагружает все фото",
+        "description": "При выходе из режима выделения перерисовывалась вся переписка: каждое фото на экране пропадало и заново загружалось с диска, и экран, полный картинок, заметно мерцал. Теперь перерисовывается только подсветка выделения. Замер на телефоне: до исправления менялось 86% площади фото, после него 0,3%."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Swipe between Chats, Groups and Favorites",
       "description": "The three chat-list tabs can be moved between with a horizontal swipe on the list, instead of reaching up to the tabs themselves. The swipe respects right-to-left layout and stops at both ends rather than wrapping around.",
+      "ru": {
+        "title": "Свайп между вкладками «Чаты», «Группы» и «Избранные»",
+        "description": "Между тремя вкладками списка чатов можно переходить горизонтальным свайпом по списку, не дотягиваясь до самих вкладок. Свайп учитывает раскладку справа налево и останавливается на крайних вкладках, а не переходит по кругу."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "The in-app language reaches the whole interface",
       "description": "Choosing a language in Settings changed the chat titles but left the bottom bar, the tab labels, the search field and the Edit button in the previous language, because those views had already been created by the time the language changed. The session is now rebuilt when the language changes, so everything follows it.",
+      "ru": {
+        "title": "Язык приложения теперь меняется во всём интерфейсе",
+        "description": "Выбор языка в настройках менял заголовки чатов, но нижняя панель, названия вкладок, поле поиска и кнопка редактирования оставались на прежнем языке: к моменту смены языка эти элементы уже были созданы. Теперь при смене языка сеанс пересоздаётся, и язык меняется везде."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "Half-finished sign-up no longer closes the app",
       "description": "If the app was relaunched while you were on the password step of creating an account, the screen came back but the name behind it did not, and continuing closed the app. It now returns you one screen back to retype the name.",
+      "ru": {
+        "title": "Незавершённая регистрация больше не закрывает приложение",
+        "description": "Если приложение перезапускалось, пока вы были на шаге ввода пароля при создании аккаунта, экран восстанавливался, а введённое до этого имя нет, и при попытке продолжить приложение закрывалось. Теперь оно возвращает вас на один экран назад, чтобы снова ввести имя."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "The active chat-list tab is announced to screen readers",
       "description": "Which of Chats / Groups / Favorites is selected was conveyed by colour alone. The active tab is now marked as selected, so assistive technology says so.",
+      "ru": {
+        "title": "Программы чтения с экрана сообщают, какая вкладка списка чатов активна",
+        "description": "Какая из вкладок «Чаты», «Группы» или «Избранные» выбрана, было видно только по цвету. Теперь активная вкладка помечена как выбранная, и вспомогательные технологии сообщают об этом."
+      },
       "platforms": ["ios"]
     }
   ]

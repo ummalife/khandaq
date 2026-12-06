@@ -3,96 +3,160 @@
   "date": "2026-06-11",
   "title": "Cross-platform messaging and UX stabilization",
   "summary": "Fix Linux↔macOS desktop delivery spinners, Android avatars/themes/media UX, iOS video send and presence, network hardening, and v0.2.6 release builds on khandaq.org and GitHub Releases.",
+  "ru": {
+    "title": "Переписка между платформами и стабилизация интерфейса",
+    "summary": "Исправлены зависающие индикаторы доставки в версиях для компьютера при переписке между Linux и macOS, фото профиля, темы и работа с медиа на Android, отправка видео и статус в сети на iOS. Сеть стала надёжнее. Релизные сборки v0.2.6 выложены на khandaq.org и в GitHub Releases."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "critical",
       "title": "Desktop Linux↔macOS messages stuck on spinner",
       "description": "Messages arrived but delivery indicators never cleared; macOS replies did not reach Linux. Outgoing traffic now uses Tox core only; toxext negotiation and receipt handling fixed.",
+      "ru": {
+        "title": "Компьютер: сообщения между Linux и macOS зависали с индикатором отправки",
+        "description": "Сообщения доходили, но индикаторы доставки так и не исчезали, а ответы с macOS не доходили до Linux. Исходящий трафик теперь идёт только через ядро Tox, исправлены согласование toxext и обработка подтверждений получения."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "critical",
       "title": "Android empty avatars in chat list",
       "description": "Friend list showed blank circles instead of avatars or initials. Glide cache cleared before placeholders; explicit avatar dimensions applied.",
+      "ru": {
+        "title": "Пустые фото профиля в списке чатов на Android",
+        "description": "В списке контактов вместо фото профиля или инициалов показывались пустые кружки. Кэш Glide теперь очищается до показа заглушек, размеры фото профиля задаются явно."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "critical",
       "title": "iOS crash when sending video",
       "description": "Video send ran on main thread with full-file memory load. Compression and upload moved to background with size limits and error UI.",
+      "ru": {
+        "title": "Сбой на iOS при отправке видео",
+        "description": "Видео отправлялось в главном потоке, а файл целиком загружался в память. Сжатие и отправка перенесены в фон, добавлены ограничения по размеру и сообщения об ошибках в интерфейсе."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "Android text messages blocked after emoji",
       "description": "After sending emoji-only messages, text sends hung with spinner in DM and groups. Message pipeline state fixed.",
+      "ru": {
+        "title": "Текстовые сообщения на Android блокировались после эмодзи",
+        "description": "После отправки сообщений из одних эмодзи текстовые сообщения зависали с индикатором отправки в личных чатах и группах. Исправлено состояние конвейера сообщений."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Cross-platform friend request mismatch",
       "description": "Desktop required manual accept while Android auto-accepted, leaving contacts stuck in pending. Auto-accept aligned on all desktop clients.",
+      "ru": {
+        "title": "Разная обработка запросов на добавление в контакты на разных платформах",
+        "description": "Версия для компьютера требовала принимать запрос вручную, а Android принимал его автоматически, и контакты зависали в ожидании. Автоматическое принятие согласовано во всех версиях для компьютера."
+      },
       "platforms": ["desktop", "android"]
     },
     {
       "severity": "important",
       "title": "Android dark theme unreadable chat text",
       "description": "Message bubbles, timestamps, date separators and input field used dark text on dark backgrounds in night mode. Theme colors corrected.",
+      "ru": {
+        "title": "Нечитаемый текст в чатах в тёмной теме на Android",
+        "description": "В ночном режиме пузыри сообщений, время, разделители дат и поле ввода показывали тёмный текст на тёмном фоне. Цвета темы исправлены."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Android invisible toolbar icons in light theme",
       "description": "Add-friend and hamburger menu used white icons on white header. Switched to DayNight ActionBar with adaptive tints.",
+      "ru": {
+        "title": "Невидимые значки на панели инструментов в светлой теме на Android",
+        "description": "Кнопка добавления контакта и кнопка меню были белыми на белом заголовке. Теперь используется ActionBar DayNight с адаптивными оттенками значков."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Network reconnection and bootstrap hardening",
       "description": "Long reconnect delays after WiFi/cellular/VPN changes and weak offline startup. Bootstrap refresh, backoff with jitter, and connectivity monitors added on mobile and desktop.",
+      "ru": {
+        "title": "Переподключение к сети и надёжность начальной загрузки",
+        "description": "После смены Wi-Fi, мобильной сети или VPN переподключение долго не происходило, а запуск без сети работал плохо. На телефонах и компьютерах добавлены обновление списка узлов начальной загрузки, повторные попытки с нарастающей задержкой и случайным разбросом, а также отслеживание состояния подключения."
+      },
       "platforms": ["android", "ios", "desktop"]
     },
     {
       "severity": "medium",
       "title": "Remove Tox identicon avatars",
       "description": "Generated Tox ID icons replaced with initials placeholders everywhere; profile ID badge section removed.",
+      "ru": {
+        "title": "Убраны сгенерированные значки Tox вместо фото профиля",
+        "description": "Сгенерированные по Tox ID значки везде заменены заглушками с инициалами. Раздел со значком ID в профиле удалён."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Media send preview before upload",
       "description": "Gallery picks sent immediately without confirmation. Preview screen with caption and cancel added on Android and iOS.",
+      "ru": {
+        "title": "Предпросмотр медиа перед отправкой",
+        "description": "Выбранные в галерее файлы отправлялись сразу, без подтверждения. На Android и iOS добавлен экран предпросмотра с подписью и кнопкой отмены."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "Telegram-style online status text",
       "description": "Colored debug dots replaced with readable presence strings in chat lists.",
+      "ru": {
+        "title": "Статус в сети как в Telegram",
+        "description": "Цветные отладочные точки в списках чатов заменены понятными надписями о статусе."
+      },
       "platforms": ["android", "ios"]
     },
     {
       "severity": "medium",
       "title": "Remove Khandaq Community auto-group",
       "description": "Built-in public group entry and auto-join removed from Android client.",
+      "ru": {
+        "title": "Убрана автоматическая группа «Сообщество Khandaq»",
+        "description": "Из приложения для Android убраны пункт встроенной открытой группы и автоматическое вступление в неё."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Linux .deb deploy mirror 404",
       "description": "Site deploy copied only unversioned .deb and picked stale 0.2.5 package. Deploy script now uploads latest .deb with versioned filename.",
+      "ru": {
+        "title": "Ошибка 404 на зеркале для пакета .deb для Linux",
+        "description": "При развёртывании сайта копировался только .deb без версии в имени, и подхватывался устаревший пакет 0.2.5. Теперь скрипт развёртывания загружает последний .deb с версией в имени файла."
+      },
       "platforms": ["infra"]
     },
     {
       "severity": "low",
       "title": "Message delivery checkmarks",
       "description": "Outgoing messages show sending/sent/delivered/read indicators in chats.",
+      "ru": {
+        "title": "Галочки доставки сообщений",
+        "description": "Исходящие сообщения в чатах показывают статусы: отправляется, отправлено, доставлено, прочитано."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "Site and README download links v0.2.6",
       "description": "Landing page, README, and mirror checksums updated to match GitHub Release v0.2.6.",
+      "ru": {
+        "title": "Ссылки на скачивание v0.2.6 на сайте и в README",
+        "description": "Главная страница, README и контрольные суммы на зеркале обновлены в соответствии с GitHub Release v0.2.6."
+      },
       "platforms": ["infra"]
     }
   ]

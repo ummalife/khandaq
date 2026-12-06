@@ -3,12 +3,20 @@
   "date": "2026-11-14",
   "title": "Leaving a group shows at once, and emoji are whole on the computer",
   "summary": "A member who leaves a group now tells the others, and Khandaq for the computer and for iPhone take them off the list at once instead of about a minute later. Closing the app is no longer taken for leaving. On the computer, emoji with a skin tone and joined emoji are drawn whole and as big as the others, and Listen plays a voice message without asking where to save it. iPhone build 142997 carries the iPhone side of these fixes.",
+  "ru": {
+    "title": "Выход из группы виден сразу, а эмодзи на компьютере показываются целиком",
+    "summary": "Участник, который выходит из группы, теперь сообщает об этом остальным, и версии Khandaq для компьютера и для iPhone сразу убирают его из списка, а не примерно через минуту. Закрытие приложения больше не принимается за выход. На компьютере эмодзи с оттенком кожи и составные эмодзи рисуются целиком и того же размера, что и остальные, а «Слушать» воспроизводит голосовое сообщение, не спрашивая, куда его сохранить. Часть этих исправлений, относящаяся к iPhone, вошла в сборку 142997 для iPhone."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "A member who leaves a group is gone at once",
       "description": "Leaving a group now sends the other members a short notice first. Khandaq for the computer and for iPhone take the member off the list and the count as soon as the notice arrives; before, the member stayed listed, as online, for about a minute. If the notice is lost on the way, as can happen through a relay, the member goes after that minute, as before. Closing the app is not leaving: a member who only closed it stays in the group, offline, and is not shown as having left.",
+      "ru": {
+        "title": "Вышедший из группы участник исчезает сразу",
+        "description": "При выходе из группы приложение теперь сначала отправляет остальным участникам короткое извещение. Версии Khandaq для компьютера и для iPhone убирают участника из списка и из счётчика, как только извещение приходит; раньше он ещё около минуты оставался в списке, причём как находящийся в сети. Если извещение потеряется по дороге, что бывает при связи через ретранслятор, участник исчезнет через ту же минуту, как и раньше. Закрыть приложение не значит выйти: участник, который просто закрыл его, остаётся в группе, только не в сети, и не показывается вышедшим."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -20,6 +28,10 @@
       "severity": "important",
       "title": "Emoji with a skin tone and joined emoji are whole on the computer",
       "description": "The computer drew 👍🏽 as a thumb and a coloured square, 🏴‍☠️ as a flag and a skull, and 👨‍⚕️ as a man and a staff, in messages, in the message field and in the row of a message on its way. Each is now one emoji, set in the system's colour emoji font and as big as the emoji around it. On the Mac and Linux so are flags and keycaps such as 🇹🇷 and 1️⃣. Windows has no colour flags, so there flags and keycaps stay in the font of the text around them, as before. A few joined emoji that the phones' emoji picker does not offer stay drawn apart, as on Android.",
+      "ru": {
+        "title": "Эмодзи с оттенком кожи и составные эмодзи на компьютере показываются целиком",
+        "description": "Версия для компьютера рисовала 👍🏽 как большой палец и цветной квадрат, 🏴‍☠️ как флаг и череп, а 👨‍⚕️ как мужчину и посох: в сообщениях, в поле ввода и в строке сообщения, которое ещё в пути. Теперь каждый из них отображается одним эмодзи, системным цветным шрифтом эмодзи и того же размера, что и соседние эмодзи. На Mac и в Linux то же относится к флагам и символам клавиш, например 🇹🇷 и 1️⃣. В Windows нет цветных флагов, поэтому там флаги и символы клавиш, как и раньше, остаются в шрифте окружающего текста. Несколько составных эмодзи, которых нет в панели выбора эмодзи на телефонах, по-прежнему рисуются по частям, как на Android."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -30,6 +42,10 @@
       "severity": "medium",
       "title": "Listen plays a voice message without asking where to save it",
       "description": "A voice message that waited for Accept had to be saved somewhere through a file dialog before Listen would play it. Listen now fetches it into the app's own folder and plays it when it is here; Accept fetches it the same way without playing. Nothing comes unless you press one of them.",
+      "ru": {
+        "title": "«Слушать» воспроизводит голосовое сообщение, не спрашивая, куда его сохранить",
+        "description": "Голосовое сообщение, ожидавшее нажатия «Принять», нужно было сначала куда-то сохранить через окно выбора файла, и только потом «Слушать» его воспроизводило. Теперь «Слушать» загружает его в собственную папку приложения и воспроизводит, как только оно загрузится; «Принять» загружает его так же, но без воспроизведения. Пока вы не нажмёте одну из этих кнопок, ничего не загружается."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -40,6 +56,10 @@
       "severity": "medium",
       "title": "No stray “_” after each message to an iPhone",
       "description": "Every message the computer sent to an iPhone came back as a new message from the iPhone that read only “_”. The iPhone sent a delivery receipt for a message that had nothing to confirm; it no longer does, and the computer ignores such receipts.",
+      "ru": {
+        "title": "Больше никаких лишних «_» после каждого сообщения на iPhone",
+        "description": "В ответ на каждое сообщение, отправленное с компьютера на iPhone, появлялось новое сообщение от iPhone, состоящее из одного «_». iPhone отправлял подтверждение доставки там, где подтверждать было нечего; теперь он этого не делает, а компьютер не обращает внимания на такие подтверждения."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -51,6 +71,10 @@
       "severity": "medium",
       "title": "Group messages that reach the computer count as delivered",
       "description": "The phones confirm every group message they show to its author, and the computer did not. A phone's message in a group of computers stayed at sent, and the phone kept asking the group for it again. The computer now confirms the messages it shows.",
+      "ru": {
+        "title": "Групповые сообщения, дошедшие до компьютера, считаются доставленными",
+        "description": "Телефоны подтверждают автору каждое групповое сообщение, которое показали, а версия для компьютера этого не делала. Сообщение с телефона в группе из компьютеров так и оставалось в статусе «отправлено», и телефон снова и снова запрашивал его у группы. Теперь компьютер подтверждает сообщения, которые показывает."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -61,6 +85,10 @@
       "severity": "medium",
       "title": "A contact whose request you accepted is not waiting for your reply",
       "description": "Right after you accepted someone's contact request, the computer and iPhone showed them as your own unanswered request until they first came online. They now read like any other offline contact. A contact you asked yourself still reads as waiting for a reply.",
+      "ru": {
+        "title": "Контакт, чей запрос вы приняли, больше не ждёт вашего ответа",
+        "description": "Сразу после того как вы принимали чей-то запрос на добавление в контакты, компьютер и iPhone показывали этого человека как ваш собственный запрос без ответа, пока он впервые не появлялся в сети. Теперь он выглядит как любой другой контакт не в сети. Контакт, которому запрос отправили вы сами, по-прежнему показывается как ожидающий ответа."
+      },
       "platforms": [
         "windows",
         "macos",
@@ -72,6 +100,10 @@
       "severity": "low",
       "title": "A caption sent with a photo stays with the photo on iPhone",
       "description": "On the iPhone that sent a photo with a caption, the caption often showed as a separate message above the photo. It now joins the photo's bubble.",
+      "ru": {
+        "title": "На iPhone подпись к фото остаётся вместе с фото",
+        "description": "На iPhone, с которого отправили фото с подписью, подпись часто показывалась отдельным сообщением над фото. Теперь она показывается в одном облачке с фото."
+      },
       "platforms": [
         "ios"
       ]
@@ -80,6 +112,10 @@
       "severity": "low",
       "title": "A group's online count on iPhone leaves you out",
       "description": "The chat list on iPhone counted you among a group's members online, one more than the group's header. It now counts only the others, like the computer and Android.",
+      "ru": {
+        "title": "На iPhone число участников группы в сети не учитывает вас",
+        "description": "В списке чатов на iPhone вы учитывались среди участников группы в сети, поэтому там было на одного больше, чем в заголовке группы. Теперь учитываются только остальные, как на компьютере и Android."
+      },
       "platforms": [
         "ios"
       ]
@@ -88,6 +124,10 @@
       "severity": "low",
       "title": "The paperclip menu on iPhone works with VoiceOver",
       "description": "Gallery, Camera, Audio, File and Location are read by name, VoiceOver stays inside the menu, and the escape gesture closes it. The rows of the message menu, the two cards of an empty contact list and the caption field before sending are read by name too.",
+      "ru": {
+        "title": "Меню скрепки на iPhone работает с VoiceOver",
+        "description": "«Галерея», «Камера», «Аудио», «Файл» и «Геолокация» зачитываются по названию, VoiceOver не выходит за пределы меню, а жест выхода закрывает его. По названию теперь зачитываются и пункты меню сообщения, две карточки пустого списка контактов и поле подписи перед отправкой."
+      },
       "platforms": [
         "ios"
       ]
@@ -96,6 +136,10 @@
       "severity": "low",
       "title": "Leave group in the computer's chat list speaks of the group",
       "description": "It opened the question for a contact, “Remove friend”. It now asks to leave the group, in the words of the group's page.",
+      "ru": {
+        "title": "Пункт «Выйти из группы» в списке чатов на компьютере теперь говорит о группе",
+        "description": "Раньше он открывал вопрос, предназначенный для контакта: «Удалить контакт». Теперь он спрашивает о выходе из группы теми же словами, что и на странице группы."
+      },
       "platforms": [
         "windows",
         "macos",

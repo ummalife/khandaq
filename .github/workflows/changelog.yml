@@ -23,6 +23,11 @@ jobs:
       - name: Generate changelog.json from git
         run: python3 scripts/generate-changelog.py
 
+      # KHANDAQ (task 21): the generator above already fails when a release lacks its Russian text;
+      # this states the rule on its own line of the run.
+      - name: Every release has its Russian text
+        run: python3 scripts/generate-changelog.py --check
+
       - name: Verify changelog.json on pull request
         if: github.event_name == 'pull_request'
         run: python3 scripts/changelog-content-diff.py --verify
@@ -56,13 +61,17 @@ jobs:
           # KHANDAQ (audit A17): create the commit through the GitHub API (createCommitOnBranch)
           # instead of `git push`, so GitHub SIGNS it (shows Verified). This lets the branch require
           # signed commits with NO bypass for this bot -- the auto-changelog commit is itself signed.
+          # KHANDAQ (task 21): the Russian changelog is generated beside it and goes in the same commit.
           contents="$(base64 -w0 web/changelog.json)"
+          contents_ru="$(base64 -w0 web/ru/changelog.json)"
           head_oid="$(git rev-parse HEAD)"
           gh api graphql \
-            -f query='mutation($repo:String!,$branch:String!,$oid:GitObjectID!,$path:String!,$contents:Base64String!,$msg:String!){createCommitOnBranch(input:{branch:{repositoryNameWithOwner:$repo,branchName:$branch},message:{headline:$msg},expectedHeadOid:$oid,fileChanges:{additions:[{path:$path,contents:$contents}]}}){commit{oid}}}' \
+            -f query='mutation($repo:String!,$branch:String!,$oid:GitObjectID!,$path:String!,$contents:Base64String!,$pathRu:String!,$contentsRu:Base64String!,$msg:String!){createCommitOnBranch(input:{branch:{repositoryNameWithOwner:$repo,branchName:$branch},message:{headline:$msg},expectedHeadOid:$oid,fileChanges:{additions:[{path:$path,contents:$contents},{path:$pathRu,contents:$contentsRu}]}}){commit{oid}}}' \
             -f repo="${GITHUB_REPOSITORY}" \
             -f branch="${GITHUB_REF_NAME}" \
             -f oid="${head_oid}" \
             -f path="web/changelog.json" \
             -f contents="${contents}" \
+            -f pathRu="web/ru/changelog.json" \
+            -f contentsRu="${contents_ru}" \
             -f msg="chore: regenerate changelog.json from git"

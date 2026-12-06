@@ -3,12 +3,20 @@
   "date": "2026-11-20",
   "title": "Old group messages arrive quietly; the All folder shows; a flick leaves the chat",
   "summary": "When a group catches up on the messages you missed, Android no longer notifies of each of them: a message from the group's history notifies only if it was sent in the last 45 seconds. The chat list shows All as its first folder, on iPhone and Android, so the sideways swipe goes between folders you can see. On iPhone a quick flick to the right across the messages leaves a chat or a group, the menu of a pinned message offers Unpin, and holding a chat in the list offers Delete.",
+  "ru": {
+    "title": "Старые сообщения группы приходят без уведомлений; папка «Все» на виду; быстрый свайп закрывает чат",
+    "summary": "Когда группа догружает пропущенные вами сообщения, Android больше не присылает уведомление о каждом: сообщение из истории группы вызывает уведомление, только если оно отправлено за последние 45 с. На iPhone и Android первой папкой в списке чатов теперь стоит «Все», так что свайп вбок переключает видимые папки. На iPhone быстрый свайп вправо по сообщениям закрывает чат или группу, в меню закреплённого сообщения есть пункт «Открепить», а долгое нажатие на чат в списке предлагает «Удалить»."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android: no notifications for old group messages",
       "description": "When a group caught up on the messages its members had exchanged while you were away, Android notified of every one of them, however old: a tester got notifications for messages from hours before. A message that comes from the group's history now goes into the chat without a notification when it was sent more than 45 seconds ago; one sent just now still notifies, as a message that arrives live does. iPhone and the desktop never notified of history.",
+      "ru": {
+        "title": "Android: без уведомлений о старых сообщениях группы",
+        "description": "Когда группа догружала сообщения, которыми участники обменивались в ваше отсутствие, Android присылал уведомление о каждом из них, каким бы старым оно ни было: один из тестировщиков получал уведомления о сообщениях многочасовой давности. Теперь сообщение из истории группы, отправленное более 45 с назад, попадает в чат без уведомления; о только что отправленном уведомление по-прежнему приходит, как и о сообщении, пришедшем в реальном времени. iPhone и версия для компьютера никогда не присылали уведомлений об истории."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "medium",
       "title": "The All folder is visible",
       "description": "The chat list had a folder for all chats with no button of its own: the sideways swipe and a second tap on a folder led to it, and it looked as if the folders changed by themselves. All now stands first among the folders, on iPhone and Android, and the swipe goes from one to the next.",
+      "ru": {
+        "title": "Папка «Все» теперь на виду",
+        "description": "В списке чатов была папка со всеми чатами, но без собственной кнопки: в неё попадали свайпом вбок и повторным нажатием на папку, и казалось, что папки переключаются сами. Теперь на iPhone и Android «Все» стоит первой среди папок, а свайп переключает их по порядку."
+      },
       "platforms": [
         "android",
         "ios"
@@ -26,6 +38,10 @@
       "severity": "medium",
       "title": "iPhone: a flick leaves the chat",
       "description": "Besides the swipe from the edge of the screen, a quick flick to the right anywhere on the messages now leaves a chat or a group, as in Telegram; in a right-to-left language it is a flick to the left. A slow short drag leaves the chat where it is, and a swipe the other way still answers a message.",
+      "ru": {
+        "title": "iPhone: быстрый свайп закрывает чат",
+        "description": "Помимо свайпа от края экрана, чат или группу теперь можно закрыть быстрым свайпом вправо в любом месте ленты сообщений, как в Telegram; в языках с письмом справа налево это свайп влево. Медленное короткое перетаскивание чат не закрывает, а свайп в другую сторону по-прежнему отвечает на сообщение."
+      },
       "platforms": [
         "ios"
       ]
@@ -34,6 +50,10 @@
       "severity": "low",
       "title": "iPhone: Unpin in the menu of a pinned message",
       "description": "Holding a pinned message offered Pin again. It now offers Unpin, in a chat and in a group, as the cross on the pinned strip does.",
+      "ru": {
+        "title": "iPhone: «Открепить» в меню закреплённого сообщения",
+        "description": "Долгое нажатие на закреплённое сообщение снова предлагало «Закрепить». Теперь там пункт «Открепить», и в чате, и в группе, так же как крестик на полоске закреплённого сообщения."
+      },
       "platforms": [
         "ios"
       ]
@@ -42,6 +62,10 @@
       "severity": "low",
       "title": "iPhone: Delete in the menu of a chat",
       "description": "Holding a chat in the list now offers Delete, with the same confirmation as before: the sideways swipe on the list goes between folders, so it does not delete.",
+      "ru": {
+        "title": "iPhone: «Удалить» в меню чата",
+        "description": "Долгое нажатие на чат в списке теперь предлагает «Удалить» с тем же подтверждением, что и раньше: свайп вбок в списке переключает папки, поэтому чаты он не удаляет."
+      },
       "platforms": [
         "ios"
       ]

@@ -3,84 +3,140 @@
   "date": "2026-06-25",
   "title": "iOS polish — no more duplicate group messages, day separators, offline voice, delivery ticks & call fixes",
   "summary": "A large iOS-focused round shipped to TestFlight (builds 142885–142899) from real-device QA. Headline fix: group messages no longer duplicate under different sender names. Chats gain Telegram-style day separators, inline photo/video previews with a play button, and sent/delivered ticks. Voice notes and files now queue while the recipient is offline and deliver once they reconnect (just like text). Names and nicknames stop resetting after a restart, video calls request camera access properly, the Licenses screen is readable in dark mode, and an empty-chat crash on the jump-to-latest button is fixed. Remote-camera display and call echo are still being worked on.",
+  "ru": {
+    "title": "iOS: больше нет дублей сообщений в группах, разделители по дням, голосовые для собеседника не в сети, галочки доставки и исправления звонков",
+    "summary": "Большой цикл исправлений для iOS по итогам проверки на реальных устройствах выпущен в TestFlight (сборки 142885-142899). Главное исправление: сообщения в группах больше не дублируются под разными именами отправителей. В чатах появились разделители по дням как в Telegram, превью фото и видео прямо в ленте с кнопкой воспроизведения и галочки «отправлено» и «доставлено». Голосовые сообщения и файлы теперь ждут в очереди, пока получатель не в сети, и доставляются, когда он снова подключится (так же, как текст). Имена и ники больше не сбрасываются после перезапуска, видеозвонки правильно запрашивают доступ к камере, экран «Лицензии» читается в тёмной теме, а сбой при нажатии кнопки перехода к последнему сообщению в пустом чате исправлен. Над показом камеры собеседника и эхом в звонках ещё работаем."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "iOS — group messages no longer duplicate",
       "description": "The top reported pain: in groups a single message could appear many times under different sender names/roles. Tox relays carry the same message under a volatile peer id, so the de-duplication now keys on the stable message id + text on both the live and history-sync paths. Messages appear exactly once.",
+      "ru": {
+        "title": "iOS: сообщения в группах больше не дублируются",
+        "description": "Самая частая жалоба: в группах одно сообщение могло появляться много раз под разными именами и ролями отправителей. Ретрансляторы Tox доставляют одно и то же сообщение с временным идентификатором участника, поэтому теперь дубли отсеиваются по постоянному идентификатору сообщения и тексту, как при получении в реальном времени, так и при синхронизации истории. Каждое сообщение появляется ровно один раз."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "iOS — voice notes & files deliver after the recipient comes back online",
       "description": "Previously a voice message or photo sent while the other person was offline simply failed. Now it queues (like text) and is retried automatically every few seconds, so it arrives within moments of them reconnecting.",
+      "ru": {
+        "title": "iOS: голосовые и файлы доставляются, когда получатель снова в сети",
+        "description": "Раньше голосовое сообщение или фото, отправленное, пока собеседник не в сети, просто не отправлялось. Теперь оно ставится в очередь (как текст) и автоматически отправляется повторно каждые несколько секунд, так что приходит почти сразу после того, как собеседник подключится."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "iOS — names and nicknames stop resetting after a restart",
       "description": "Custom nicknames and group member names persisted incorrectly and reverted on relaunch. They are now kept reliably across restarts (group peers are matched by their stable public key).",
+      "ru": {
+        "title": "iOS: имена и ники больше не сбрасываются после перезапуска",
+        "description": "Собственные ники контактов и имена участников групп сохранялись неправильно и после перезапуска возвращались к прежним. Теперь они надёжно сохраняются между перезапусками (участники групп сопоставляются по постоянному открытому ключу)."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "iOS — files/audio received from Android now download",
       "description": "Incoming audio and files from Android could fail with 'Download failed'. The file writer now ensures the destination exists, handles the placeholder cleanly and surfaces real errors, so transfers complete.",
+      "ru": {
+        "title": "iOS: файлы и аудио с Android теперь загружаются",
+        "description": "Входящие аудио и файлы с Android могли завершаться ошибкой «Загрузка не удалась». Теперь при записи файла проверяется, что место назначения существует, заглушка обрабатывается корректно, а настоящие ошибки показываются, так что передачи завершаются."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "important",
       "title": "iOS — crash fixed when tapping the jump-to-latest arrow in an empty chat",
       "description": "In a chat with no messages the down-arrow button wrongly appeared and tapping it crashed the app. It is now hidden when there is nothing to scroll to, and the jump is guarded against an empty list.",
+      "ru": {
+        "title": "iOS: исправлен сбой при нажатии стрелки перехода к последнему сообщению в пустом чате",
+        "description": "В чате без сообщений по ошибке появлялась кнопка со стрелкой вниз, и нажатие на неё приводило к падению приложения. Теперь она скрыта, когда прокручивать некуда, а переход защищён от пустого списка."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — Telegram-style day separators in chats",
       "description": "Messages are now grouped by day with a centered 'Today / Yesterday / date' chip above the first message of each day, in both 1:1 and group chats.",
+      "ru": {
+        "title": "iOS: разделители по дням в чатах как в Telegram",
+        "description": "Сообщения теперь сгруппированы по дням: над первым сообщением каждого дня по центру стоит плашка «Сегодня», «Вчера» или дата, и в личных, и в групповых чатах."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — photos and videos show inline previews",
       "description": "Sent and received images and videos render as a proper thumbnail (with a play button for video) instead of a generic file row, matching the design and Android.",
+      "ru": {
+        "title": "iOS: превью фото и видео прямо в чате",
+        "description": "Отправленные и полученные изображения и видео показываются нормальной миниатюрой (у видео с кнопкой воспроизведения), а не обычной строкой файла, как в дизайне и на Android."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — delivery ticks for outgoing messages",
       "description": "Outgoing messages now show a single tick when sent and a double tick once delivered.",
+      "ru": {
+        "title": "iOS: галочки доставки у исходящих сообщений",
+        "description": "Исходящие сообщения теперь показывают одну галочку после отправки и две после доставки."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — video call asks for camera access",
       "description": "Starting or turning on video in a call now requests camera permission up front and shows a clear 'open Settings' prompt if denied, instead of a generic internal error. (Showing the other person's camera and removing call echo are still in progress.)",
+      "ru": {
+        "title": "iOS: видеозвонок запрашивает доступ к камере",
+        "description": "Когда вы начинаете звонок с видео или включаете видео в звонке, приложение заранее запрашивает разрешение на камеру, а при отказе показывает понятное предложение «Открыть настройки» вместо непонятной внутренней ошибки. (Показ камеры собеседника и устранение эха в звонках ещё в работе.)"
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — Licenses screen readable in dark mode",
       "description": "The acknowledgements/licenses text rendered as black-on-black in the dark theme; it now uses the theme text color and is readable.",
+      "ru": {
+        "title": "iOS: экран «Лицензии» читается в тёмной теме",
+        "description": "Текст благодарностей и лицензий в тёмной теме был чёрным на чёрном. Теперь он использует цвет текста темы и читается."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — message captions shown even when the photo didn't load",
       "description": "A caption attached to a photo is now shown as a normal message when the photo itself isn't displayed inline, so replies and text aren't lost behind a failed image.",
+      "ru": {
+        "title": "iOS: подпись к фото видна, даже если фото не загрузилось",
+        "description": "Если само фото не показывается в чате, прикреплённая к нему подпись теперь показывается как обычное сообщение, так что ответы и текст не теряются за неудачно загруженным изображением."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — chat navigation and search polish",
       "description": "Global search across all chats with tap-to-jump to a message, a jump-to-latest button, auto-scroll to the newest message after you send, a selected reply that survives leaving and re-entering a chat, and smoother day-chip scrolling.",
+      "ru": {
+        "title": "iOS: доработки навигации по чатам и поиска",
+        "description": "Глобальный поиск по всем чатам с переходом к сообщению по нажатию, кнопка перехода к последнему сообщению, автопрокрутка к новому сообщению после отправки, выбранное для ответа сообщение сохраняется после выхода из чата и возврата в него, а плашки с датой прокручиваются плавнее."
+      },
       "platforms": ["ios"]
     },
     {
       "severity": "medium",
       "title": "iOS — UI and theme fixes",
       "description": "Filled the empty strip under the input bar, fixed the voice-recording bar overlap/background, kept the current tab when switching theme, restored chat-header avatars, tidied the navigation buttons, gave Saved Messages a bookmark icon, added a multi-line status field, and made MyID tap-to-copy.",
+      "ru": {
+        "title": "iOS: исправления интерфейса и тем",
+        "description": "Заполнена пустая полоса под полем ввода, исправлены наложение и фон панели записи голосового сообщения, при смене темы сохраняется текущая вкладка, в заголовки чатов вернулись фото профиля, приведены в порядок кнопки навигации, у «Избранного» появился значок закладки, поле статуса стало многострочным, а «Ваш ID» теперь копируется нажатием."
+      },
       "platforms": ["ios"]
     }
   ]

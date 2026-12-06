@@ -3,12 +3,20 @@
   "date": "2026-11-27",
   "title": "Calls without echo, and video that holds on a mobile link",
   "summary": "Calls: on Android the phone's own echo cancelling now runs on every call and the other side sees your camera again in a video call, and on Android and iPhone the video of a call follows what a mobile link carries instead of breaking into blocks. On Android a chat with a very long message opens without freezing. A group's name that members can change is called its name on every platform, and the desktop shows it as the group's title. The iPhone app gets TestFlight build 143014 (1.4.34); the desktop gets 0.2.73.",
+  "ru": {
+    "title": "Звонки без эха и видео, которое держится на мобильной связи",
+    "summary": "Звонки: на Android теперь в каждом звонке работает встроенное эхоподавление телефона, а собеседник снова видит вашу камеру в видеозвонке; на Android и iPhone видео в звонке подстраивается под то, что пропускает мобильная связь, и больше не рассыпается на квадраты. На Android чат с очень длинным сообщением открывается без зависания. Название группы, которое могут менять участники, теперь на всех платформах называется «Название группы», а версия для компьютера показывает его как заголовок группы. Приложение для iPhone получает сборку 143014 (1.4.34) в TestFlight; для компьютера выходит 0.2.73."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Calls: echo cancelling on Android",
       "description": "Testers heard themselves come back several times in a call. Android recorded calls in a low latency mode that turns the phone's own echo cancelling and noise suppression off, and pushed the microphone and the loudspeaker into clipping, an echo no canceller can take out. A call now records for voice communication on every route with the phone's processing on, without the extra gain on the microphone and the loudspeaker.",
+      "ru": {
+        "title": "Звонки: эхоподавление на Android",
+        "description": "Тестировщики слышали в звонке, как их собственный голос по нескольку раз возвращается к ним. Android записывал звонки в режиме низкой задержки, который отключает встроенные в телефон эхоподавление и шумоподавление, а микрофон и громкоговоритель доводил до перегрузки, и такое эхо не может убрать никакое эхоподавление. Теперь звонок при любом выводе звука записывается в режиме голосовой связи с включённой обработкой телефона и без дополнительного усиления микрофона и громкоговорителя."
+      },
       "platforms": [
         "android"
       ]
@@ -17,6 +25,10 @@
       "severity": "important",
       "title": "Android: the other side sees you in a video call",
       "description": "Since 0.2.70 the camera of a video call on Android never opened: its preview could start only once drawn, in a box that stayed hidden until the camera had opened. The box now shows from the start, the other side sees you, and an outgoing video call no longer waits 16 seconds before it rings.",
+      "ru": {
+        "title": "Android: собеседник видит вас в видеозвонке",
+        "description": "Начиная с 0.2.70 камера в видеозвонке на Android так и не открывалась: её превью могло запуститься, только когда оно отрисовано, а находилось оно в области, которая оставалась скрытой, пока камера не откроется. Теперь эта область видна с самого начала, собеседник вас видит, а исходящий видеозвонок больше не ждёт 16 секунд, прежде чем пойдёт вызов."
+      },
       "platforms": [
         "android"
       ]
@@ -25,6 +37,10 @@
       "severity": "important",
       "title": "Video that holds on a mobile link",
       "description": "The iPhone app asked its video encoder for a thousand times the rate it meant, so its video came out at the encoder's worst quality on every call; it now starts at 600 kbit/s and follows what the link lets through, between 150 and 1200. Android held its video at 1500 kbit/s at least at the default quality and let it climb to 2500 on a mobile network; it now goes down to 250 when the link loses and tops out at 1000 on mobile.",
+      "ru": {
+        "title": "Видео, которое держится на мобильной связи",
+        "description": "Приложение для iPhone запрашивало у видеокодера битрейт в тысячу раз выше задуманного, поэтому в каждом звонке видео выходило в самом плохом качестве, на какое способен кодер; теперь оно начинается с 600 кбит/с и следует за тем, что пропускает канал, в пределах от 150 до 1200. Android при качестве по умолчанию держал видео не ниже 1500 кбит/с и в мобильной сети позволял ему подниматься до 2500; теперь при потерях в канале битрейт опускается до 250, а в мобильной сети не превышает 1000."
+      },
       "platforms": [
         "android",
         "ios"
@@ -34,6 +50,10 @@
       "severity": "medium",
       "title": "Android: the screen stays on through a call",
       "description": "On Android 8.1 and later only the call buttons kept the screen on, so with them hidden, in picture in picture, the screen could go off in the middle of a call. The call screen now keeps it on, as on older Android, and leaving the call screen no longer restarts the sound.",
+      "ru": {
+        "title": "Android: экран не гаснет во время звонка",
+        "description": "На Android 8.1 и новее экран не давали погасить только кнопки звонка, поэтому, когда они были скрыты, в режиме «картинка в картинке», экран мог погаснуть посреди разговора. Теперь его держит включённым сам экран звонка, как на более старых версиях Android, а уход с экрана звонка больше не перезапускает звук."
+      },
       "platforms": [
         "android"
       ]
@@ -42,6 +62,10 @@
       "severity": "important",
       "title": "Android: a chat with a very long message opens without freezing",
       "description": "Android said that Khandaq was not responding in a chat with a long piece of code, as a tester found. The app looked for emoji in all of a long text, several times for each message and once for each typed character, and laid it out anew each time. It now looks only where emoji can be, sets a message's text once, and no longer lays out a long draft again for each key.",
+      "ru": {
+        "title": "Android: чат с очень длинным сообщением открывается без зависания",
+        "description": "В чате с длинным фрагментом кода Android сообщал, что Khandaq не отвечает, как обнаружил тестировщик. Приложение искало эмодзи во всём длинном тексте, по нескольку раз для каждого сообщения и ещё раз на каждый введённый символ, и каждый раз заново раскладывало текст по строкам. Теперь оно ищет эмодзи только там, где они могут быть, задаёт текст сообщения один раз и больше не раскладывает длинный черновик заново при каждом нажатии клавиши."
+      },
       "platforms": [
         "android"
       ]
@@ -50,6 +74,10 @@
       "severity": "medium",
       "title": "A group has one name",
       "description": "A group's settings called the name that members can change its topic, so it read as a second name, as a tester wrote. On Android, iPhone and the desktop the settings now call it the group's name and show the name the group goes by. On the desktop that name is now the group's title, as on the phones: the name a group was created with no longer covers a rename. Rename is offered only where your role may change the name, and a refused rename says so and keeps the name.",
+      "ru": {
+        "title": "У группы одно название",
+        "description": "В настройках группы название, которое могут менять участники, называлось «Тема», и это выглядело как второе название, как написал тестировщик. На Android, iPhone и компьютере настройки теперь называют его «Название группы» и показывают то название, под которым группа известна. В версии для компьютера это название теперь стало заголовком группы, как на телефонах: название, с которым группа была создана, больше не перекрывает переименование. Переименовать группу предлагается, только если ваша роль позволяет менять название, а если в переименовании отказано, приложение сообщает об этом и оставляет прежнее название."
+      },
       "platforms": [
         "android",
         "ios",

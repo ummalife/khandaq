@@ -3,12 +3,20 @@
   "date": "2026-11-12",
   "title": "A new look built around one question: will your message get through",
   "summary": "Khandaq on iPhone and Android has a new look. The main screen puts the people who are online now first, a message to someone who is offline waits in transit and leaves on its own once they are back, and the line under the message field says which will happen before you send. Rebuilding every screen turned up older problems as well, fixed here: on iPhone a voice message could go on recording after you let go of the button, and on Android a profile file that could not be read made the app start under a new ID. The desktop app gets the same look in its own release.",
+  "ru": {
+    "title": "Новый дизайн, построенный вокруг одного вопроса: дойдёт ли ваше сообщение",
+    "summary": "Khandaq на iPhone и Android получил новый дизайн. На главном экране первыми идут те, кто сейчас в сети, сообщение человеку не в сети ждёт в пути и уходит само, как только он вернётся, а строка под полем ввода ещё до отправки говорит, что именно произойдёт. Пока мы переделывали каждый экран, нашлись и старые проблемы, они исправлены в этом выпуске: на iPhone голосовое сообщение могло продолжать записываться после того, как вы отпустили кнопку, а на Android нечитаемый файл профиля заставлял приложение запускаться под новым ID. Версия для компьютера получает такой же дизайн в отдельном выпуске."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "One list, with the people online now first",
       "description": "Chats, contacts and requests are one list instead of tabs. People who are online now come first, then everyone else, and your notes for yourself stay last. Requests, messages in transit and Favorites each have a filter over the list. The line under your name says how your phone is connected: directly, through a relay, or not at all. The interface is set in IBM Plex Sans, in a light and a dark theme that follows the system unless you choose one.",
+      "ru": {
+        "title": "Один список, и первыми в нём те, кто сейчас в сети",
+        "description": "Чаты, контакты и запросы теперь в одном списке, а не на вкладках. Сначала идут те, кто сейчас в сети, затем все остальные, а ваши заметки для себя всегда в конце. Над списком есть отдельные фильтры «Запросы», «В пути» и «Избранные». Строка под вашим именем показывает, как подключён телефон: напрямую, через ретранслятор или никак. Интерфейс набран шрифтом IBM Plex Sans, есть светлая и тёмная темы, и тема следует за системной, если вы не выберете её сами."
+      },
       "platforms": [
         "android",
         "ios"
@@ -18,6 +26,10 @@
       "severity": "important",
       "title": "A message to someone offline waits in transit and goes on its own",
       "description": "Before you send, the line under the message field says whether the message goes right away or waits because the person is offline. A waiting message stays on your phone in a tray above the field and leaves on its own when they come online; the tray says how many are waiting. A message the network refused is marked Not sent, with Retry.",
+      "ru": {
+        "title": "Сообщение человеку не в сети ждёт в пути и уходит само",
+        "description": "Ещё до отправки строка под полем ввода показывает, уйдёт ли сообщение сразу или будет ждать, потому что человек не в сети. Ожидающее сообщение остаётся на вашем телефоне, на панели над полем ввода, и уходит само, когда человек появится в сети, а на панели видно, сколько сообщений ждёт. Сообщение, которое сеть не приняла, помечается «Не отправлено» с кнопкой «Повторить»."
+      },
       "platforms": [
         "android",
         "ios"
@@ -27,6 +39,10 @@
       "severity": "important",
       "title": "The contact card shows how you are connected",
       "description": "Tapping a name in a conversation opens its card: whether your devices reach each other directly or through a relay right now, when the person was online over the last day as seen from this device, their key for verification, the files you exchanged, Mute, and Block and Remove behind a confirmation. Mute and Block stay on this device.",
+      "ru": {
+        "title": "Карточка контакта показывает, как вы связаны",
+        "description": "Нажатие на имя в переписке открывает карточку контакта. В ней видно, связываются ли ваши устройства сейчас напрямую или через ретранслятор, когда человек был в сети за последние сутки (по данным этого устройства), его ключ для проверки и файлы, которыми вы обменивались. Там же есть «Без звука», а также «Заблокировать» и «Удалить» с подтверждением. «Без звука» и блокировка действуют только на этом устройстве."
+      },
       "platforms": [
         "android",
         "ios"
@@ -36,6 +52,10 @@
       "severity": "important",
       "title": "A voice message records only while you hold the button",
       "description": "The first time you held the microphone button, iPhone asked for access to the microphone. The answer came after your finger had left the button, and the recording started anyway and went on with nothing on screen until the next hold. A recording now starts only while the button is still held, and with access denied a hold says why and offers Settings.",
+      "ru": {
+        "title": "Голосовое сообщение записывается, только пока вы держите кнопку",
+        "description": "Когда вы впервые удерживали кнопку микрофона, iPhone запрашивал доступ к микрофону. Ответ приходил уже после того, как палец отпустил кнопку, но запись всё равно начиналась и продолжалась без каких-либо признаков на экране до следующего удержания. Теперь запись начинается, только если кнопка всё ещё удерживается, а если доступ запрещён, при удержании кнопки приложение объясняет причину и предлагает открыть настройки."
+      },
       "platforms": [
         "ios"
       ]
@@ -44,6 +64,10 @@
       "severity": "important",
       "title": "Sharing into Khandaq works on iPhone",
       "description": "Choosing Khandaq in another app's share sheet never got past Preparing share: the extension had no storage shared with the app to leave things in. It now passes on a link, text, photo or file, and Khandaq asks which chat it goes to, in the order of Forward. A long text goes in parts that each fit a message. iOS does not let a share extension open its app, so it says to open Khandaq.",
+      "ru": {
+        "title": "На iPhone заработала отправка в Khandaq через «Поделиться»",
+        "description": "Если в меню «Поделиться» другого приложения выбрать Khandaq, дело не шло дальше надписи «Подготовка...»: у расширения не было общего с приложением хранилища, куда можно было бы положить данные. Теперь оно передаёт ссылку, текст, фото или файл, а Khandaq спрашивает, в какой чат их отправить, и показывает чаты в том же порядке, что и при пересылке. Длинный текст уходит частями, каждая из которых помещается в одно сообщение. iOS не позволяет расширению открыть своё приложение, поэтому расширение подсказывает открыть Khandaq."
+      },
       "platforms": [
         "ios"
       ]
@@ -52,6 +76,10 @@
       "severity": "important",
       "title": "An unreadable profile file no longer starts the app under a new ID",
       "description": "When the profile file could not be read, a saved session still opened by itself and the network started without your profile, under a new ID with no contacts. The app now checks the profile files before it opens them, stops on sign-in with No access to the profile file and a code for support, and writes nothing to the disk.",
+      "ru": {
+        "title": "Из-за нечитаемого файла профиля приложение больше не запускается под новым ID",
+        "description": "Если файл профиля не удавалось прочитать, сохранённый сеанс всё равно открывался сам, и сеть запускалась без вашего профиля, под новым ID и без контактов. Теперь приложение проверяет файлы профиля перед открытием, останавливается на экране входа с сообщением «Нет доступа к файлу профиля» и кодом для поддержки и ничего не записывает на диск."
+      },
       "platforms": [
         "android"
       ]
@@ -60,6 +88,10 @@
       "severity": "important",
       "title": "Forgot the password removes everything it should",
       "description": "Forgot the password left the stored files and the network save behind, so the next profile stopped on Wrong credentials. It now removes them, sign-in explains what happened, and Delete and create new starts a clean profile with a new ID. A phone that is stuck after the old flow gets out the same way.",
+      "ru": {
+        "title": "Пункт «Забыли пароль?» удаляет всё, что нужно",
+        "description": "Пункт «Забыли пароль?» оставлял сохранённые файлы и файл сохранения сети, поэтому следующий профиль останавливался на ошибке «Неверные учетные данные». Теперь они удаляются, экран входа объясняет, что произошло, а кнопка «Удалить и создать новый» начинает чистый профиль с новым ID. Телефон, который застрял после старого сценария, выходит из этого состояния так же."
+      },
       "platforms": [
         "android"
       ]
@@ -68,6 +100,10 @@
       "severity": "medium",
       "title": "A profile without a password is sealed with a key from a secure source",
       "description": "Khandaq on Android seals a profile created without a password with a random key that the Android Keystore protects. That key came from a general-purpose random generator; it now comes from SecureRandom. Profiles created earlier keep the key they have; setting a password in Settings seals such a profile again with your password.",
+      "ru": {
+        "title": "Профиль без пароля шифруется ключом из надёжного источника",
+        "description": "Khandaq на Android шифрует профиль, созданный без пароля, случайным ключом под защитой Android Keystore. Раньше этот ключ давал генератор случайных чисел общего назначения, теперь его даёт SecureRandom. Профили, созданные раньше, сохраняют свой ключ, а если задать пароль в настройках, такой профиль будет заново зашифрован вашим паролем."
+      },
       "platforms": [
         "android"
       ]
@@ -76,6 +112,10 @@
       "severity": "medium",
       "title": "Group headers show who is online as it changes",
       "description": "On iPhone the network engine reported changes in a group, such as members joining or coming online, where no screen was listening. A group opened on a real profile kept the members and presence it found on opening, so right after joining it said 1 member. The header, the member list and the chat list now follow those changes.",
+      "ru": {
+        "title": "Заголовок группы показывает, кто в сети, по мере изменений",
+        "description": "На iPhone сетевой движок сообщал об изменениях в группе, например о том, что участники вошли или появились в сети, туда, где их не слушал ни один экран. Группа, открытая на реальном профиле, так и показывала участников и их статус на момент открытия, поэтому сразу после входа в ней значился 1 участник. Теперь заголовок, список участников и список чатов следят за этими изменениями."
+      },
       "platforms": [
         "ios"
       ]
@@ -84,6 +124,10 @@
       "severity": "medium",
       "title": "Screens adapt to the largest text sizes",
       "description": "Every screen was checked at the largest accessibility text sizes and in Arabic and Chinese. Text wraps at its words instead of being cut or broken inside a word. On iPhone the time moves above the message and secondary lines fold away so the conversation keeps room, and holding a button or a cut name shows it large, as the system bars do.",
+      "ru": {
+        "title": "Экраны подстраиваются под самые крупные размеры текста",
+        "description": "Каждый экран проверили с самыми крупными размерами текста из специальных возможностей, а также на арабском и китайском. Текст переносится по словам, а не обрезается и не разрывается посреди слова. На iPhone время переезжает над сообщением, а второстепенные строки сворачиваются, чтобы переписке хватало места, а если удерживать кнопку или обрезанное имя, оно показывается крупно, как в системных панелях."
+      },
       "platforms": [
         "android",
         "ios"
@@ -93,6 +137,10 @@
       "severity": "medium",
       "title": "No network shows within seconds",
       "description": "On Android the line under your name said No network only once the network engine gave up, about 25 seconds after the phone lost its connection. It now follows the phone's own network and says so in about 2.5 seconds.",
+      "ru": {
+        "title": "«Нет сети» показывается за считаные секунды",
+        "description": "На Android строка под вашим именем сообщала «Нет сети», только когда сетевой движок сдавался, примерно через 25 с после потери связи. Теперь она следит за сетью самого телефона и сообщает об этом примерно через 2,5 с."
+      },
       "platforms": [
         "android"
       ]
@@ -101,6 +149,10 @@
       "severity": "medium",
       "title": "Leaving a member's screen keeps your draft",
       "description": "Leaving the screen of a group member sent whatever was typed in the private message field, even half a sentence, and cleared it even when sending failed. Leaving now keeps the draft; only Send sends.",
+      "ru": {
+        "title": "При выходе с экрана участника черновик сохраняется",
+        "description": "При выходе с экрана участника группы всё, что было набрано в поле личного сообщения, отправлялось, даже полфразы, а поле очищалось, даже если отправить не удалось. Теперь при выходе черновик сохраняется, а отправляет только кнопка «Отправить»."
+      },
       "platforms": [
         "android"
       ]
@@ -109,6 +161,10 @@
       "severity": "medium",
       "title": "Replies from iPhone read as replies",
       "description": "A reply whose header arrived without its closing marker showed on Android as plain text with the header in it. It is now read as a reply, as iPhone reads it.",
+      "ru": {
+        "title": "Ответы с iPhone распознаются как ответы",
+        "description": "Ответ, заголовок которого пришёл без закрывающего маркера, показывался на Android как обычный текст вместе с этим заголовком. Теперь он распознаётся как ответ, так же как на iPhone."
+      },
       "platforms": [
         "android"
       ]
@@ -117,6 +173,10 @@
       "severity": "low",
       "title": "Permission requests name every use, in your language",
       "description": "The microphone request on iPhone named only calls; it now names voice messages and videos too. In Arabic and Chinese the camera, microphone, photos, Face ID and location requests were in English and are now translated.",
+      "ru": {
+        "title": "Запросы разрешений называют все цели и написаны на вашем языке",
+        "description": "Запрос доступа к микрофону на iPhone упоминал только звонки, теперь в нём названы также голосовые сообщения и видео. На арабском и китайском запросы доступа к камере, микрофону, фото, Face ID и геопозиции были на английском, теперь они переведены."
+      },
       "platforms": [
         "ios"
       ]
@@ -125,6 +185,10 @@
       "severity": "low",
       "title": "Smaller fixes found while rebuilding the screens",
       "description": "In Arabic the back arrows on iPhone point the right way and About names Khandaq. On Android a group joined from an invitation shows its name before it connects instead of a code, a mention stays visible in the dark theme, and a link in an older group chat asks in your language before it opens.",
+      "ru": {
+        "title": "Мелкие исправления, найденные при переделке экранов",
+        "description": "На арабском стрелки назад на iPhone смотрят в правильную сторону, а в разделе «О приложении» указано название Khandaq. На Android группа, в которую вы вошли по приглашению, ещё до подключения показывает своё название, а не код, упоминание остаётся видимым в тёмной теме, а ссылка в старом групповом чате перед открытием спрашивает подтверждение на вашем языке."
+      },
       "platforms": [
         "android",
         "ios"
@@ -134,6 +198,10 @@
       "severity": "low",
       "title": "khandaq.org has the new look",
       "description": "The site shares the apps' colours and type, works without JavaScript, follows the system theme, and shows screens of the new app in English and Russian.",
+      "ru": {
+        "title": "Новый дизайн khandaq.org",
+        "description": "У сайта те же цвета и шрифты, что и у приложений, он работает без JavaScript, следует системной теме и показывает экраны нового приложения на английском и русском."
+      },
       "platforms": [
         "web"
       ]

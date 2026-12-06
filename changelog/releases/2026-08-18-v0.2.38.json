@@ -3,18 +3,30 @@
   "date": "2026-08-18",
   "title": "Quieter, steadier background work",
   "summary": "Three places threw an exception on every pass and caught it again — harmless in themselves, but they filled the log with stack traces and made real problems hard to see. Found by watching a phone's log for a minute rather than by reading code.",
+  "ru": {
+    "title": "Фоновая работа стала тише и стабильнее",
+    "summary": "В трёх местах при каждом проходе выбрасывалось исключение и тут же перехватывалось. Само по себе это безвредно, но журнал заполнялся трассировками стека, и настоящие проблемы было трудно заметить. Нашли это, минуту понаблюдав за журналом телефона, а не читая код."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "medium",
       "title": "Group maintenance no longer throws on every group",
       "description": "The periodic check asked the database for a group's row and took the first result without checking there was one. For a group the network knows about but the database does not — which happens for a moment right after creating one — that threw, and the check runs for every group on every pass. It now asks for a single row and looks. If a group really has no database row, the log says so plainly instead of printing a stack trace: that state means the group cannot appear in the chat list, and it is worth seeing.",
+      "ru": {
+        "title": "Обслуживание групп больше не выбрасывает исключение на каждой группе",
+        "description": "Периодическая проверка запрашивала у базы данных строку группы и брала первый результат, не убедившись, что он есть. Для группы, о которой сеть знает, а база данных нет (так бывает на мгновение сразу после создания группы), это приводило к исключению, а проверка выполняется для каждой группы при каждом проходе. Теперь она запрашивает одну строку и проверяет, есть ли она. Если у группы действительно нет строки в базе данных, в журнале об этом прямо сказано вместо трассировки стека: в таком состоянии группа не может появиться в списке чатов, и это стоит видеть."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "No more exception on every screen resume",
       "description": "Returning to the app hid a loading indicator that may not exist yet, throwing a null-pointer exception each time, and read the settings database before it was open — twice, once for the push token. All three are guarded now. The push token was already re-read later, so nothing was lost, but the app no longer starts by throwing three exceptions.",
+      "ru": {
+        "title": "Больше никаких исключений при каждом возврате на экран",
+        "description": "При возврате в приложение оно скрывало индикатор загрузки, которого могло ещё не быть, и каждый раз получало исключение null-pointer, а ещё дважды читало базу настроек до того, как она открыта (один раз ради push-токена). Теперь все три места защищены. Push-токен и так перечитывался позже, поэтому ничего не терялось, но приложение больше не начинает работу с трёх исключений."
+      },
       "platforms": ["android"]
     }
   ]

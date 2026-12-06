@@ -3,24 +3,40 @@
   "date": "2026-08-26",
   "title": "The app could stop responding, and nothing could bring it back",
   "summary": "Google Play measures how often an app stops responding. For Khandaq that figure had risen well past the level Play considers acceptable, while the number of outright crashes stayed at zero — nothing was failing, something was getting stuck. It was one wait that had no way of ever finishing. The same release also removes two pieces of work the app was doing on the screen's own thread that it did not need to do at all.",
+  "ru": {
+    "title": "Приложение могло перестать отвечать, и вернуть его к жизни было нечем",
+    "summary": "Google Play следит за тем, как часто приложение перестаёт отвечать. У Khandaq этот показатель заметно превысил уровень, который Play считает допустимым, а число явных сбоев оставалось нулевым: ничего не падало, что-то зависало. Причиной оказалось одно ожидание, которое никак не могло завершиться. Кроме того, в этом выпуске убраны две задачи, которые приложение выполняло в потоке отрисовки экрана, хотя выполнять их было вовсе не нужно."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Leaving a group call can no longer freeze the app",
       "description": "When a call starts, one part of the app waits for the device's audio engine to come up before it begins recording. That wait watched a single signal — and that signal is set by a different part of the app, only once the engine has actually started. On a device where the engine failed to start, it was never set, and the wait had no other way to end: asking it to stop set something the wait did not look at, and shutting the engine down set the very value it was waiting to leave. Closing the call screen then waited for that stuck part to finish before doing anything else, with no time limit, so the whole app stopped responding and stayed that way. The wait now stops when it is asked to and gives up after a few seconds, the audio system is released instead of being left unusable until the app is restarted, and every place where the screen waits for a background task to finish now has a time limit. Nothing else about calls changes.",
+      "ru": {
+        "title": "Выход из группового звонка больше не может заморозить приложение",
+        "description": "Когда начинается звонок, одна из частей приложения ждёт, пока запустится аудиодвижок устройства, и только потом начинает запись. Это ожидание следило за единственным сигналом, а его выставляет другая часть приложения и только после того, как движок действительно запустился. На устройстве, где движок не запускался, сигнал так и не выставлялся, а другого способа закончить ожидание не было: просьба остановиться меняла то, на что ожидание не смотрело, а остановка движка выставляла как раз то значение, при котором ожидание продолжалось. Закрытие экрана звонка затем ждало, пока эта зависшая часть завершится, прежде чем делать что-либо ещё, причём без ограничения по времени, поэтому всё приложение переставало отвечать и так и оставалось. Теперь ожидание прекращается по запросу и сдаётся через несколько секунд, аудиосистема освобождается, а не остаётся непригодной до перезапуска приложения, и везде, где экран ждёт завершения фоновой задачи, теперь есть ограничение по времени. Больше в звонках ничего не меняется."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Sending a group message no longer goes through the whole member list first",
       "description": "Every message sent to a group was checked for mentions by walking the group's entire membership before looking at the message at all — work that reads from the encrypted database and grows with the size of the group, done on the same thread that draws the screen, for messages that mention nobody. A mention has to start with an @ sign, so a message without one is now recognised as having no mentions without any of that work. Mentions themselves behave exactly as before.",
+      "ru": {
+        "title": "Перед отправкой сообщения в группу приложение больше не перебирает весь список участников",
+        "description": "Каждое сообщение в группу проверялось на упоминания: приложение перебирало всех участников группы, ещё даже не заглянув в само сообщение. Эта работа читает данные из зашифрованной базы, растёт вместе с размером группы и выполнялась в том же потоке, который рисует экран, даже для сообщений, где никто не упомянут. Упоминание обязательно начинается со знака @, поэтому сообщение без него теперь сразу признаётся сообщением без упоминаний, без всей этой работы. Сами упоминания работают точно так же, как раньше."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "medium",
       "title": "Setting up notifications no longer slows the rest of the app down",
       "description": "The previous releases added a separate notification permission for each contact, registered in the background. Each registration waited for a reply from the notification server by re-reading the local database four times a second for up to thirty seconds, and one of these ran per contact at the same time. All of them share a single connection to that database with the screen itself, and requests are served strictly in the order they arrive, so the screen ended up queued behind them — which is what made the delays above long enough to be noticed. The reply is now passed directly to whatever is waiting for it, the database is consulted only occasionally as a fallback, and no more than two registrations run at once. Notifications are unaffected; a registration that does not get through is retried the next time that contact comes online, exactly as before.",
+      "ru": {
+        "title": "Настройка уведомлений больше не замедляет остальное приложение",
+        "description": "В предыдущих выпусках для каждого контакта появилось отдельное разрешение на уведомления, которое регистрируется в фоне. Каждая регистрация ждала ответа от сервера уведомлений, перечитывая локальную базу данных четыре раза в секунду, до тридцати секунд подряд, и такие регистрации шли одновременно, по одной на каждый контакт. Все они вместе с самим экраном пользуются одним подключением к этой базе, а запросы обслуживаются строго в порядке поступления, поэтому экран оказывался в очереди за ними. Именно из-за этого задержки, описанные выше, становились достаточно долгими, чтобы их заметить. Теперь ответ сразу передаётся тому, кто его ждёт, база данных проверяется лишь изредка, на всякий случай, и одновременно выполняется не больше двух регистраций. На уведомлениях это не сказывается: если регистрация не прошла, она повторяется, когда этот контакт в следующий раз появится в сети, точно как раньше."
+      },
       "platforms": ["android"]
     }
   ]

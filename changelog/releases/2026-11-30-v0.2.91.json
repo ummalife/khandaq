@@ -3,72 +3,120 @@
   "date": "2026-11-30",
   "title": "Calls on the desktop without echo, and an invite list that knows who is in the group",
   "summary": "On the desktop a call no longer sends the other person their own voice back, and video starts at a rate a mobile link carries. On Android a member you remove from a group is out of it at once, and your phone sends them no more notifications of its messages. On Android and the desktop the invite list of a group shows the contacts who are in it already, and the search of its members stays while you use it. The desktop keeps the members of a group it knew over a restart. The desktop shows a text relayed from a group's history as \"Author not confirmed\" until its author's copy comes, and each message of a member under the name they have now, and its window no longer waits for a file it reads for a preview. Android and the desktop get 0.2.91; the iPhone stays at TestFlight build 143024 (1.4.34).",
+  "ru": {
+    "title": "Звонки на компьютере без эха, а список приглашения знает, кто уже в группе",
+    "summary": "На компьютере собеседник в звонке больше не слышит собственный голос, а видео начинается с битрейта, который выдерживает мобильная связь. На Android участник, которого вы удалили из группы, сразу перестаёт в ней состоять, и ваш телефон больше не шлёт ему уведомлений о её сообщениях. На Android и компьютере список приглашения в группу показывает контакты, которые уже в ней, а поиск по участникам не пропадает, пока вы им пользуетесь. Версия для компьютера помнит известных ей участников группы после перезапуска. Кроме того, она показывает текст, переданный из истории группы, с подписью «Автор не подтверждён», пока не придёт копия от самого автора, подписывает каждое сообщение участника его нынешним именем, а её окно больше не ждёт, пока прочитается файл для превью. Версия 0.2.91 выходит для Android и компьютера; iPhone остаётся на сборке TestFlight 143024 (1.4.34)."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Desktop: a call no longer sends the other person their own voice",
       "description": "The desktop sent the microphone as it came, so in a call the other person heard themselves back from your speakers. It now takes the sound of the speakers out of the microphone, as the phones do. \"Echo cancellation\" in the audio settings turns it off. Video in a call now starts at 600 kbit/s, as on the phones, instead of 2500, more than a mobile link carries.",
+      "ru": {
+        "title": "Компьютер: собеседник больше не слышит в звонке свой голос",
+        "description": "Версия для компьютера передавала звук микрофона как есть, поэтому в звонке собеседник слышал себя из ваших динамиков. Теперь она вычитает из звука микрофона звук динамиков, как это делают телефоны. Отключить это можно параметром «Подавление эха» в настройках звука. Видео в звонке теперь начинается с 600 кбит/с, как на телефонах, а не с 2500 кбит/с, что больше, чем выдерживает мобильная связь."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "important",
       "title": "Android: a member you remove is out of the group at once",
       "description": "When you removed a member yourself, toxcore told the app nothing, so Android kept them: in the member list and the count in the group's header, and among those your phone wakes for the group's new messages. A removed member who is your contact could still get notifications with the start of your new texts in the group and the names of your files. The member is now out of the list, the count and those notifications at once, as on the iPhone. A reaction of yours to a message of a member who left or was removed no longer sends them a notification either. A member removed while your phone was offline is not known to it as removed.",
+      "ru": {
+        "title": "Android: удалённый вами участник сразу исчезает из группы",
+        "description": "Когда вы сами удаляли участника, toxcore ничего не сообщал приложению, и Android продолжал его учитывать: в списке участников, в счётчике в шапке группы и среди тех, кого ваш телефон будит при новых сообщениях группы. Удалённый участник, который есть у вас в контактах, мог по-прежнему получать уведомления с началом ваших новых сообщений в группе и именами ваших файлов. Теперь участник сразу пропадает из списка, из счётчика и из этих уведомлений, как на iPhone. Ваша реакция на сообщение участника, который вышел или был удалён, тоже больше не отправляет ему уведомление. Если участника удалили, пока ваш телефон был не в сети, телефон не узнает, что он удалён."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "important",
       "title": "Desktop: a text relayed from a group's history names nobody until its author's copy comes",
       "description": "A member who relays a group's history to you could put words under another member's name, and the desktop showed them under that name, with its colour and avatar letter, in replies and in the export. A text relayed by a member other than its author now shows \"Author not confirmed\", with no colour, avatar letter or author menu, and a reply to it names nobody. The author's own copy, live or relayed by them, gives the row the author's name in place, with no second row. Such rows never notify. As on the iPhone and Android.",
+      "ru": {
+        "title": "Компьютер: текст, переданный из истории группы, никому не приписывается, пока не придёт копия автора",
+        "description": "Участник, который передаёт вам историю группы, мог приписать слова другому участнику, и версия для компьютера показывала их под этим именем, с его цветом и инициалом, в ответах и в экспорте. Текст, переданный не самим автором, теперь подписан «Автор не подтверждён»: без цвета, инициала и меню автора, а ответ на него никого не называет. Когда приходит собственная копия автора, напрямую или переданная им самим, строка получает имя автора прямо на своём месте, и второй строки не появляется. Такие строки никогда не вызывают уведомлений. Так же, как на iPhone и Android."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "important",
       "title": "Desktop: the window no longer hangs on a file it cannot read at once",
       "description": "The desktop read the files of a chat for their previews in the window's own thread, so the window hung while macOS asked for access to \"Downloads\" after an update, and on a file in iCloud or on a network volume that does not answer. Previews are now made in the background, only for the files on the screen, and the offers and files of groups touch the disk in the background too, in the order they came. On macOS the question about \"Downloads\" may still come after the update: the window does not wait for it, and the previews come once you allow it. A file of Khandaq Community you accept is written only under a name no file has, and only whole.",
+      "ru": {
+        "title": "Компьютер: окно больше не зависает на файле, который не удаётся прочитать сразу",
+        "description": "Версия для компьютера читала файлы чата для превью в потоке самого окна, поэтому окно зависало, пока macOS после обновления спрашивала разрешение на доступ к папке «Загрузки», а также на файле в iCloud или на сетевом томе, который не отвечает. Теперь превью создаются в фоне и только для файлов, которые видны на экране, а предложения файлов и файлы в группах тоже работают с диском в фоне, в порядке поступления. На macOS вопрос о папке «Загрузки» после обновления всё ещё может появиться: окно его не ждёт, а превью появятся, как только вы дадите доступ. Принятый файл из Khandaq Community записывается только под именем, которого нет ни у одного файла, и только целиком."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "medium",
       "title": "Android and desktop: the invite list shows who is in the group already",
       "description": "In \"Invite to group\" a contact who was a member already could be chosen again, and the app said the invitation was sent, though it went nowhere. A contact who joined by your invitation, or whom the group's exchange of contacts shows to be a member, is now marked \"already in the group\" and cannot be chosen. On the desktop the \"Invite to group\" menu of a contact shows such a group greyed out. A contact on an older version is not marked.",
+      "ru": {
+        "title": "Android и компьютер: список приглашения показывает, кто уже в группе",
+        "description": "В окне «Пригласить в группу» можно было снова выбрать контакт, который уже состоит в группе, и приложение сообщало, что приглашение отправлено, хотя оно никуда не уходило. Контакт, который вошёл по вашему приглашению или который, судя по обмену контактами в группе, в ней состоит, теперь отмечен как «уже в группе», и выбрать его нельзя. На компьютере в меню контакта «Пригласить в группу» такая группа показана серой. Контакт со старой версией приложения не отмечается."
+      },
       "platforms": ["android", "desktop"]
     },
     {
       "severity": "medium",
       "title": "Desktop: a group keeps the members it knew over a restart",
       "description": "After a start the desktop listed only the members who had reconnected, so a group of 19 showed 7 and grew back slowly. It now keeps the members it saw on this device and shows the others offline, under the name they had, until they reconnect.",
+      "ru": {
+        "title": "Компьютер: группа помнит своих участников после перезапуска",
+        "description": "После запуска версия для компьютера показывала только тех участников, кто уже переподключился, поэтому в группе из 19 человек было видно 7, и список восстанавливался медленно. Теперь она помнит участников, которых видела на этом устройстве, и показывает остальных не в сети, под прежним именем, пока они не переподключатся."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "medium",
       "title": "Desktop: a member's messages show the name they have now",
       "description": "A member who renamed themselves kept their old name on older messages, and only the new ones showed the new name. Every message of a member now shows the name they have in the group now, and the open chat changes it at once when they rename. A message under \"Author not confirmed\" still names nobody.",
+      "ru": {
+        "title": "Компьютер: сообщения участника подписаны его нынешним именем",
+        "description": "Если участник менял имя, на старых сообщениях оставалось прежнее, и новое имя было видно только на новых. Теперь все сообщения участника подписаны тем именем, которое у него в группе сейчас, а в открытом чате имя меняется сразу после переименования. Сообщение с подписью «Автор не подтверждён» по-прежнему никого не называет."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "medium",
       "title": "Android: a message another member relays for an author who signs is kept, and takes the author's name",
       "description": "A phone that had been away lost for good each message another member relayed for an author whose signing key it had seen in the last day, since only the author signs their own copies. A reply quoting such a message then pointed at nothing. Such a copy is now kept and shown as \"Author not confirmed\" until the author's own signed copy comes; then it takes the author's name, whenever the member relayed it, and the author gets its delivery receipt, as on the iPhone.",
+      "ru": {
+        "title": "Android: сообщение подписывающего автора, переданное другим участником, сохраняется и получает имя автора",
+        "description": "Телефон, который какое-то время был не в сети, навсегда терял каждое сообщение, переданное другим участником за автора, чей ключ подписи телефон видел за последние сутки: свои копии подписывает только сам автор. Ответ с цитатой такого сообщения после этого ни на что не указывал. Теперь такая копия сохраняется и показывается с подписью «Автор не подтверждён», пока не придёт подписанная копия самого автора; тогда она получает имя автора, когда бы участник её ни передал, а автор получает отчёт о доставке, как на iPhone."
+      },
       "platforms": ["android"]
     },
     {
       "severity": "low",
       "title": "Android and desktop: the search of a group's members stays while you use it",
       "description": "\"Find a member\" is offered from 20 members on, and it went away, with what you typed, as soon as the list fell under 20. It now stays while the group's details are open.",
+      "ru": {
+        "title": "Android и компьютер: поиск по участникам группы не пропадает, пока вы им пользуетесь",
+        "description": "Поле «Найти участника» появляется в группах от 20 участников и пропадало вместе с введённым текстом, как только в списке оставалось меньше 20. Теперь оно остаётся, пока открыты сведения о группе."
+      },
       "platforms": ["android", "desktop"]
     },
     {
       "severity": "low",
       "title": "Desktop: the members of a big group stay where you scrolled them",
       "description": "A big group brings its members again every few seconds, and a member who came or went above the rows on the screen moved them all by a row. The list now keeps the rows you are reading in place.",
+      "ru": {
+        "title": "Компьютер: список участников большой группы остаётся там, куда вы его прокрутили",
+        "description": "Большая группа заново присылает своих участников каждые несколько секунд, и если кто-то приходил или уходил выше видимых строк, все они сдвигались на одну строку. Теперь строки, которые вы читаете, остаются на месте."
+      },
       "platforms": ["desktop"]
     },
     {
       "severity": "low",
       "title": "Groups: the note on who gets a message says it leaves you out",
       "description": "The header of a group counts every member, you included, while the note under \"Who gets a message now\" counts those a message goes to, so \"32 members\" beside \"8 of 31\" read as one member missing. The note now says \"not counting you\".",
+      "ru": {
+        "title": "Группы: подсказка о том, кто получит сообщение, уточняет, что вас она не считает",
+        "description": "Шапка группы считает всех участников, включая вас, а подсказка под «Кто получит сообщение сейчас» считает тех, кому уходит сообщение, поэтому «32 участника» рядом с «8 из 31» выглядело так, будто одного участника не хватает. Теперь в подсказке написано «не считая вас»."
+      },
       "platforms": ["android", "desktop"]
     }
   ]

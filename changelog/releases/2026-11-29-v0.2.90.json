@@ -3,12 +3,20 @@
   "date": "2026-11-29",
   "title": "Android connects to the network on the Tox thread",
   "summary": "On Android a bootstrap pass, which hands Tox its nodes and TCP relays, now runs on the thread that drives Tox, so a change of network, a push that wakes the app or a group join no longer changes the list of relays while Tox walks it. Android gets 0.2.90; the desktop stays at 0.2.89 and the iPhone at TestFlight build 143021 (1.4.34).",
+  "ru": {
+    "title": "Android подключается к сети в потоке Tox",
+    "summary": "На Android проход начальной загрузки, который передаёт Tox узлы и TCP-ретрансляторы, теперь выполняется в том потоке, который управляет Tox. Поэтому смена сети, push-пробуждение приложения или вход в группу больше не меняют список ретрансляторов, пока Tox его обходит. Версия 0.2.90 выходит для Android; версия для компьютера остаётся на 0.2.89, а iPhone на сборке TestFlight 143021 (1.4.34)."
+  },
   "commits": [],
   "changes": [
     {
       "severity": "important",
       "title": "Android: a bootstrap pass runs on the Tox thread",
       "description": "When the network changed, a push woke the app or a group was joined, Khandaq handed Tox its bootstrap nodes and TCP relays from another thread while the Tox thread walked the same list of relays. Toxcore reallocates that list when a relay is added, so the walk could read memory already freed and the app could crash. Each pass now waits for the Tox thread and runs between two of its rounds; the nodes, the pace and the limits stay as they were. The race was found by reading the code and was not seen on a device.",
+      "ru": {
+        "title": "Android: проход начальной загрузки выполняется в потоке Tox",
+        "description": "При смене сети, push-пробуждении приложения или входе в группу Khandaq передавал Tox узлы начальной загрузки и TCP-ретрансляторы из другого потока, пока поток Tox обходил тот же список ретрансляторов. Toxcore заново выделяет память под этот список, когда добавляется ретранслятор, поэтому при обходе могла читаться уже освобождённая память, и приложение могло упасть. Теперь каждый проход ждёт поток Tox и выполняется между двумя его циклами; узлы, темп и ограничения остались прежними. Эту гонку нашли при чтении кода, на устройствах она не встречалась."
+      },
       "platforms": [
         "android"
       ]

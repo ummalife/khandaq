@@ -857,6 +857,16 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 backgroundWork.setSummary(AirBatteryQuestion.allowed(activity) ? R.string.air_pref_background_work_on
                                                                               : R.string.air_pref_background_work_off);
             }
+            // KHANDAQ (task 18, A4; DESIGN-spaces.md 9.7): below Android 13 the lock keeps screenshots out with the
+            // recent apps, and Block screenshots says so while the lock is on.
+            final Preference screenshots = findPreference(ScreenshotGuard.PREF_KEY);
+            if (screenshots != null && activity != null)
+            {
+                final boolean byLock = ScreenshotGuard.lockHidesScreenshots() && ScreenshotGuard.lockOn(
+                        PreferenceManager.getDefaultSharedPreferences(activity));
+                screenshots.setSummary(byLock ? R.string.air_pref_screenshots_lock_summary
+                                              : R.string.air_pref_screenshots_summary);
+            }
             refreshAirRows();
         }
 

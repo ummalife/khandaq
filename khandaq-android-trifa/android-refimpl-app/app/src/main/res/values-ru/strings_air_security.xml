@@ -51,4 +51,11 @@
     <string name="air_lock_change_pin">Сменить PIN-код</string>
     <string name="air_lock_change_password">Сменить пароль блокировки</string>
     <string name="air_lock_changed">Блокировка изменена.</string>
+    <string name="air_lock_title">Блокировка</string>
+    <string name="air_lock_now">Заблокировать</string>
+    <string name="air_lock_recents_note">Пока блокировка включена, в недавних приложениях Khandaq выглядит пустым.</string>
+    <string name="air_lock_recents_note_secure">Пока блокировка включена, в недавних приложениях Khandaq выглядит пустым, а на этой версии Android снимки и запись экрана тоже запрещены.</string>
+    <string name="air_pref_screenshots_lock_summary">Включено, пока включена блокировка: на этой версии Android скрыть чаты из недавних приложений можно только вместе со снимками экрана.</string>
+    <string name="pd_timeout_15m">Через 15 минут</string>
+    <string name="pd_timeout_1h">Через 1 час</string>
 </resources>

@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/build-site-languages.py: khandaq.org in 32 languages (task 25).
+
+The English pages are the templates of every generated language, so the tests hold the round trip (a
+catalog that maps every piece to itself gives back the English page, but for what a language changes:
+its lang and direction, its addresses, the picker), the placeholders a translation must keep, and what
+a generated page is made of. Offline, standard library and node:
+
+    python3 scripts/test_build_site_languages.py
+"""
+from __future__ import annotations
+
+import html
+import importlib.util
+import os
+import re
+import sys
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+# KQ_BUILDER runs the same tests against another copy of the generator (a mutant).
+BUILDER = Path(os.environ.get("KQ_BUILDER", SCRIPTS / "build-site-languages.py"))
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("build_site_languages", BUILDER)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules["build_site_languages"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+bs = _load()
+
+
+class Identity(bs.Catalog):
+    """A catalog that answers every piece with its own English."""
+
+    def __init__(self):
+        super().__init__("xx", False)
+        self.entries = {}
+
+    def get(self, key, where):
+        self.used.add(key)
+        return bs.EXTRA.get(key, key)
+
+
+class Fixed(bs.Catalog):
+    def __init__(self, entries):
+        super().__init__("xx", False)
+        self.entries = entries
+
+
+def generate(rel: str, group: str, code: str, catalog) -> str:
+    page = bs.Page(rel, (bs.WEB / rel).read_text(encoding="utf-8"))
+    return bs.Writer(page, bs.BY_CODE[code], catalog, group).element(page.tree)
+
+
+class Reading(unittest.TestCase):
+    def test_runs_keep_inline_markup_as_placeholders(self):
+        page = bs.Page("t.html", '<p>Read the <a href="/privacy.html#push">privacy policy</a> and run '
+                                 '<code>khandaq</code> v0.2.100, build 143033.</p>')
+        self.assertEqual([u.key for u in page.units],
+                         ["Read the <t1>privacy policy</t1> and run <t2/> {0}, build {1}."])
+        self.assertEqual(page.units[0].values, ["v0.2.100", "143033"])
+
+    def test_links_side_by_side_are_separate_pieces(self):
+        page = bs.Page("t.html", '<nav><a href="/#how">How it works</a>\n <a href="/changelog">Changelog</a></nav>')
+        self.assertEqual([u.key for u in page.units], ["How it works", "Changelog"])
+
+    def test_keys_addresses_and_numbers_are_not_words(self):
+        page = bs.Page("t.html", "<p>F610 617C</p><p>khandaq.org</p><p>support@khandaq.org</p><p>21:03</p><p>OK</p>")
+        self.assertEqual([u.key for u in page.units], ["OK"])
+
+    def test_attributes_and_meta_are_pieces(self):
+        page = bs.Page("t.html", '<head><meta name="description" content="A messenger."><meta name="robots" '
+                                 'content="index, follow"></head><img alt="An icon" src="/a.png">')
+        self.assertEqual(sorted(u.key for u in page.attr_units.values()), ["A messenger.", "An icon"])
+
+    def test_the_language_picker_and_other_languages_are_not_translated(self):
+        page = bs.Page("t.html", '<details data-lang-pick><summary aria-label="Language">x</summary>'
+                                 '<span lang="en">Russian</span></details><div lang="ru"><p>Привет</p></div>')
+        self.assertEqual(page.units, [])
+        self.assertEqual(page.attr_units, {})
+
+
+class RoundTrip(unittest.TestCase):
+    def test_the_english_words_give_back_the_english_page(self):
+        for group, rel in bs.TEMPLATES.items():
+            english = (bs.WEB / rel).read_text(encoding="utf-8")
+            made = generate(rel, group, "tr", Identity())
+            # What a language changes, put back: html lang, addresses, canonical and Open Graph, the
+            # Russian block of the 404 page, the structured data. The rest must be the same bytes.
+            # The regions every page shares are written per language and compared elsewhere.
+            regions = re.compile(re.escape(bs.HEAD_BEGIN) + ".*?" + re.escape(bs.HEAD_END) + "|"
+                                 + re.escape(bs.PICK_BEGIN) + ".*?" + re.escape(bs.PICK_END), re.S)
+            made, english = regions.sub("", made), regions.sub("", english)
+            made = made.replace('<html lang="tr">', '<html lang="en">')
+            made = re.sub(r'(href|content)="(https://khandaq\.org)?/tr/', r'\1="\2/', made)
+            made = made.replace('href="/changelog.html', 'href="/changelog')
+            made = made.replace('content="tr_TR"', 'content="en_US"')
+            english = english.replace('content="ru_RU"', 'content="en_US"')
+            english = re.sub(r'\n *<div lang="ru" class="nf">.*?</div>', "\n", english, flags=re.S)
+            made = made.replace("khandaq.org/changelog.html", "khandaq.org/changelog")
+            # Entities and the characters they stand for are the same text.
+            lines = lambda text: [line for line in html.unescape(text).splitlines() if line.strip()]  # noqa: E731
+            self.assertEqual(lines(made), lines(english), rel)
+
+    def test_a_right_to_left_language_gets_its_direction(self):
+        made = generate("404.html", "notfound", "ar", Identity())
+        self.assertIn('<html lang="ar" dir="rtl">', made)
+        made = generate("404.html", "notfound", "zh", Identity())
+        self.assertIn('<html lang="zh-Hans">', made)
+
+    def test_addresses_of_the_site_move_into_the_language_folder(self):
+        made = generate("404.html", "notfound", "de", Identity())
+        links = re.search(r'<p class="nf-links">(.*?)</p>', made).group(1)
+        self.assertEqual(re.findall(r'href="([^"]*)"', links),
+                         ["/de/", "/de/changelog.html", "/de/downloads/", "/de/privacy.html"])
+        self.assertIn('<a class="brand" href="/de/">', made)
+        self.assertNotIn("Такой страницы", made)
+
+
+class Translations(unittest.TestCase):
+    def test_a_translation_is_used_with_its_markup_and_numbers(self):
+        page = bs.Page("t.html", '<p>Read the <a href="/privacy.html">policy</a> of v0.2.100.</p>')
+        catalog = Fixed({"Read the <t1>policy</t1> of {0}.": "Die <t1>Richtlinie</t1> von {0} lesen."})
+        made = bs.Writer(page, bs.BY_CODE["de"], catalog, "home").element(page.tree)
+        self.assertEqual(made, '<p>Die <a href="/de/privacy.html">Richtlinie</a> von v0.2.100 lesen.</p>')
+
+    def test_a_translation_that_loses_or_breaks_a_placeholder_is_refused(self):
+        bad = {
+            "dropped": "Die Richtlinie von {0} lesen.",
+            "unclosed": "Die <t1>Richtlinie von {0} lesen.",
+            "number": "Die <t1>Richtlinie</t1> lesen.",
+            "dash": "Die <t1>Richtlinie</t1> — von {0}.",
+            "empty": " ",
+        }
+        for why, text in bad.items():
+            catalog = Fixed({"Read the <t1>policy</t1> of {0}.": text})
+            page = bs.Page("t.html", '<p>Read the <a href="/privacy.html">policy</a> of v0.2.100.</p>')
+            bs.Writer(page, bs.BY_CODE["de"], catalog, "home").element(page.tree)
+            self.assertEqual(len(catalog.broken), 1, why)
+
+    def test_named_placeholders_of_the_scripts_must_stay(self):
+        catalog = Fixed({"@cl.count": "Änderungen: {n}"})
+        catalog.get("@cl.count", "test")
+        self.assertEqual(len(catalog.broken), 1)
+
+    def test_a_missing_translation_is_named(self):
+        catalog = Fixed({})
+        catalog.get("Download Khandaq", "index.html")
+        self.assertEqual(catalog.missing, ["index.html: Download Khandaq"])
+
+
+class Repository(unittest.TestCase):
+    def test_every_language_and_its_pages_are_complete_and_written(self):
+        files, problems, _ = bs.build(False)
+        self.assertEqual(problems, [])
+        stale = [str(p) for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
+        self.assertEqual(stale, [])
+        self.assertEqual(len(bs.LANGS), 32)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

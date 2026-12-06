@@ -27,7 +27,9 @@
   var DENIED = 'denied';
 
   /* The same rule as site.js: the page's own language, English otherwise. The brief question is what
-     a phone shows (style.css): two lines at most from 320 px up, in both languages. */
+     a phone shows (style.css): two lines at most from 320 px up, in both languages. A page in one of the
+     generated languages (scripts/build-site-languages.py) carries its words in a JSON block,
+     id="kq-text", under "stats". */
   var TEXT = {
     en: {
       label: 'Visit statistics',
@@ -226,8 +228,18 @@
     return { notice: notice, accept: accept, decline: decline };
   }
 
+  function pageText() {
+    var node = document.getElementById('kq-text');
+    try {
+      var words = node ? JSON.parse(node.textContent).stats : null;
+      return words && words.accept ? words : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   function start() {
-    var text = TEXT[document.documentElement.lang === 'ru' ? 'ru' : 'en'];
+    var text = TEXT[document.documentElement.lang] || pageText() || TEXT.en;
     var ui = build(text);
     var notice = ui.notice;
     var root = document.documentElement;

@@ -87,10 +87,17 @@ CSP_MUST_CONTAIN = ("default-src 'none'", "object-src 'none'", "base-uri 'none'"
 # KHANDAQ (SEO, 2026-11-13): a <script> of a data type (the JSON-LD for search engines) is never
 # executed and the CSP does not apply to it, so it carries no hash. The same list and the same
 # reading of the type attribute as scripts/generate-security-headers.py, which writes the policy.
-DATA_SCRIPT_TYPES = ("application/ld+json",)
+# KHANDAQ (task 25): application/json too, the words a page in a generated language gives its scripts
+# (scripts/build-site-languages.py, id="kq-text").
+DATA_SCRIPT_TYPES = ("application/ld+json", "application/json")
 SCRIPT_TYPE = re.compile(r"(?:^|\s)type\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))", re.I)
 # The pages served at these paths, between them, link every long-cached file of the site.
 PAGES = ("/", "/changelog", "/privacy.html", "/ru/", "/ru/changelog.html", "/ru/privacy.html")
+# KHANDAQ (task 25): the pages of every language scripts/build-site-languages.py generates.
+GENERATED_LANGUAGES = [lang["code"] for lang in json.loads((ROOT / "tools" / "site-i18n" / "languages.json")
+                                                           .read_text(encoding="utf-8"))["languages"]
+                       if lang["code"] not in ("en", "ru")]
+PAGES += tuple(f"/{code}/{page}" for code in GENERATED_LANGUAGES for page in ("", "changelog.html", "privacy.html"))
 VERSIONED_LINK = re.compile(r"""\s(?:src|href)=(["'])(/[^"'?#\s]+)\?v=([0-9a-f]+)\1""")
 # The names Google Search Console and Yandex Webmaster give their ownership files in web/.
 OWNERSHIP_FILE = re.compile(r"(?:google[0-9a-f]+|yandex_[0-9a-f]+)\.html")
@@ -806,6 +813,17 @@ def main() -> int:
     # The 404 page is served `internal;`, so it cannot be fetched by its own path — asking for it
     # directly is itself a 404. The body of a real miss is the only way to see what it sends.
     check_csp_covers_inline(base, f"/definitely-not-a-real-path-{probe}", expect=404)
+    # KHANDAQ (task 25): a miss inside a generated language's folder answers with that language's 404.
+    wrong = 0
+    for code in GENERATED_LANGUAGES:
+        status, _, body = get(f"{base}/{code}/definitely-not-a-real-path-{probe}")
+        said = re.search(r'<html lang="([^"]+)"', body.decode("utf-8", "replace") if body else "")
+        if status != 404 or not said or said.group(1).split("-")[0] != code:
+            wrong += 1
+            fail(f"/{code}/<missing> answers {status} in {said.group(1) if said else 'no language'}, "
+                 f"not 404 in {code}")
+    if not wrong:
+        ok(f"a miss in each of the {len(GENERATED_LANGUAGES)} generated languages answers 404 in that language")
 
     print("-- long-cached files against the stamps the pages carry")
     check_versioned_assets(base)

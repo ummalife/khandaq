@@ -31,6 +31,7 @@ counters (privacy policy, "This website"). That promise breaks quietly, with not
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -45,6 +46,13 @@ HEADERS = ROOT / "infra" / "nginx" / "khandaq-security-headers.conf"
 CONTENT_PAGES = ("index.html", "ru/index.html", "changelog.html", "ru/changelog.html",
                  "privacy.html", "ru/privacy.html")
 POLICIES = {"privacy.html": "/privacy.html#website", "ru/privacy.html": "/ru/privacy.html#website"}
+# KHANDAQ (task 25): the languages scripts/build-site-languages.py generates have the same three content
+# pages each, and their notice links their own policy (the JSON block id="kq-text" of the page).
+_GENERATED = [lang["code"] for lang in json.loads((ROOT / "tools" / "site-i18n" / "languages.json")
+                                                  .read_text(encoding="utf-8"))["languages"]
+              if lang["code"] not in ("en", "ru")]
+CONTENT_PAGES += tuple(f"{code}/{page}" for code in _GENERATED for page in ("index.html", "changelog.html", "privacy.html"))
+POLICIES.update({f"{code}/privacy.html": f"/{code}/privacy.html#website" for code in _GENERATED})
 
 COUNTER_HOSTS = re.compile(r"mc\.yandex\.|yandex\.ru/an/|googletagmanager\.com|google-analytics\.com|"
                            r"analytics\.google\.com", re.I)
@@ -395,7 +403,13 @@ def main() -> int:
         if not re.search(r"<button\b[^>]*\bdata-visit-stats-open\b[^>]*\bhidden\b", html):
             failures.append(f"web/{name} has no hidden button marked data-visit-stats-open, so a "
                             f"visitor could not bring the notice back to withdraw")
-        if f"'{href}'" not in loader:
+        code = name.split("/")[0]
+        if code in _GENERATED:
+            for page_name in ("index.html", "changelog.html", "privacy.html"):
+                own = (WEB / code / page_name).read_text(encoding="utf-8") if (WEB / code / page_name).is_file() else ""
+                if f'"href":"{href}"' not in own:
+                    failures.append(f"web/{code}/{page_name} does not link its notice to {href}")
+        elif f"'{href}'" not in loader:
             failures.append(f"visit-stats.js does not link the notice to {href}")
 
     # 3. The counters reach their own hosts and nothing around them.

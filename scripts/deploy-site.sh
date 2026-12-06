@@ -123,6 +123,9 @@ python3 "$ROOT/scripts/version-site-assets.py" --check
 # as the project does, and assetlinks.json exactly the app's package and its two certificates. Any of
 # them stale or wrong stops the deploy.
 python3 "$ROOT/scripts/generate-link-page.py" --check
+# KHANDAQ (task 25): the site in 32 languages. The generated pages must be those of the English ones
+# as they are now, every translation present and whole, and nginx's list of languages the same.
+python3 "$ROOT/scripts/build-site-languages.py" --check
 python3 "$ROOT/scripts/check-link-page.py"
 python3 "$ROOT/scripts/generate-app-links.py" --check
 
@@ -513,7 +516,13 @@ scp -pr "$WEB/assets" "$REMOTE:$INCOMING/"
 scp -pr "$PUBLISHED"/* "$REMOTE:$INCOMING/"
 # KHANDAQ (redesign 2026-11): the Russian site is its own folder (/ru/), so it needs its own copy;
 # verify-site-deploy.py checks the /ru/ pages and fails the deploy if this line goes missing.
-scp -pr "$WEB/ru" "$REMOTE:$INCOMING/"
+# KHANDAQ (task 25): so is every language scripts/build-site-languages.py generates, one folder each
+# (tools/site-i18n/languages.json, every code but en).
+SITE_LANGS=()
+while IFS= read -r code; do
+  SITE_LANGS+=("$WEB/$code")
+done < <(python3 -c 'import json, sys; [print(l["code"]) for l in json.load(open(sys.argv[1]))["languages"] if l["code"] != "en"]' "$ROOT/tools/site-i18n/languages.json")
+scp -pr "${SITE_LANGS[@]}" "$REMOTE:$INCOMING/"
 scp -p "$WEB/.well-known/security.txt" "$REMOTE:$INCOMING/.well-known/security.txt"
 # KHANDAQ (links, task 11): what iOS reads before it opens khandaq.org links in the app
 # (scripts/generate-app-links.py); verify-site-deploy.py checks it is served 200, application/json,

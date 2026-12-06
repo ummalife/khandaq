@@ -8,6 +8,10 @@
    - The ruler under the example ID fills once.
    - Recent releases on the home page and the whole changelog page, drawn from /changelog.json, or
      from the page language's own copy where the release notes are written in it (/ru/changelog.json).
+     English and Russian words are below; a page in another language (scripts/build-site-languages.py)
+     carries its words in a JSON block, id="kq-text".
+   - The language picker in the header: a search over the 32 languages, and the choice remembered
+     (localStorage kq-lang), which the English pages read before the first paint.
 
    Only transform and opacity move, and under prefers-reduced-motion nothing moves at all: the
    stylesheet then shows the final state of the live screen by itself. */
@@ -15,7 +19,7 @@
   'use strict';
 
   var root = document.documentElement;
-  var lang = root.lang === 'ru' ? 'ru' : 'en';
+  var lang = root.lang || 'en';
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function each(list, fn) {
@@ -404,7 +408,56 @@
     }
   };
 
-  var text = TEXT[lang];
+  function fillIn(template, values) {
+    return String(template).replace(/\{(\w+)\}/g, function (all, name) {
+      return Object.prototype.hasOwnProperty.call(values, name) ? values[name] : all;
+    });
+  }
+
+  /* The changelog's words for a generated language, from the page (scripts/build-site-languages.py). */
+  function pageText() {
+    var node = document.getElementById('kq-text');
+    var words = null;
+    try {
+      words = node ? JSON.parse(node.textContent).changelog : null;
+    } catch (e) {
+      words = null;
+    }
+    if (!words) {
+      return null;
+    }
+    var platform = {};
+    for (var name in TEXT.en.platform) {
+      platform[name] = words.platform[name] || TEXT.en.platform[name];
+    }
+    return {
+      page: words.page,
+      months: null,
+      level: words.level,
+      filter: words.filter,
+      filterGroup: words.filterGroup,
+      platform: platform,
+      count: function (total, parts) {
+        return fillIn(parts.length ? words.countParts : words.count, { total: total, parts: parts.join(words.sep) });
+      },
+      part: function (n, level) {
+        return fillIn(words.part, { n: n, level: level });
+      },
+      partLevel: words.partLevel,
+      commits: words.commits,
+      nothing: words.nothing,
+      shown: function (n) {
+        return fillIn(words.shown, { n: n });
+      },
+      failed: words.failed,
+      fallback: words.fallback,
+      generated: function (date) {
+        return fillIn(words.generated, { date: date });
+      }
+    };
+  }
+
+  var text = TEXT[lang] || pageText() || TEXT.en;
 
   /* The release notes are written elsewhere and can carry typography this site does not use:
      dashes, the one-character ellipsis, arrows, the middle dot. They are rewritten in plain
@@ -428,6 +481,15 @@
     var parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     if (!parts) {
       return iso || '';
+    }
+    if (!text.months) {
+      /* A generated language: the browser writes the date the way that language does. */
+      try {
+        return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+          .format(new Date(Date.UTC(+parts[1], +parts[2] - 1, +parts[3])));
+      } catch (e) {
+        return parts[0];
+      }
     }
     return parseInt(parts[3], 10) + '\u00a0' + text.months[parseInt(parts[2], 10) - 1] + '\u00a0' + parts[1];
   }
@@ -683,7 +745,80 @@
     observer.observe(list.parentNode);
   }
 
+  /* ---- the language picker ---------------------------------------------------------------------- */
+
+  /* The picker is a <details> the script makes better: a search over the names, Escape and a click
+     outside close it, and the language chosen is remembered for the pages that do not name one. */
+  function initLanguages() {
+    var picker = document.querySelector('[data-lang-pick]');
+    if (!picker) {
+      return;
+    }
+    var search = picker.querySelector('[data-lang-search]');
+    var none = picker.querySelector('[data-lang-none]');
+    var items = picker.querySelectorAll('[data-lang-list] li');
+    var summary = picker.querySelector('summary');
+
+    function filter() {
+      var query = (search.value || '').trim().toLowerCase();
+      var shown = 0;
+      each(items, function (item) {
+        var names = (item.firstElementChild.getAttribute('data-names') || '').toLowerCase();
+        var match = !query || names.indexOf(query) !== -1;
+        item.hidden = !match;
+        shown += match ? 1 : 0;
+      });
+      if (none) {
+        none.hidden = shown !== 0;
+      }
+    }
+
+    if (search) {
+      search.hidden = false;
+      search.addEventListener('input', filter);
+      search.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          var first = picker.querySelector('[data-lang-list] li:not([hidden]) [data-lang]');
+          if (first) {
+            event.preventDefault();
+            first.click();
+          }
+        }
+      });
+    }
+    picker.addEventListener('toggle', function () {
+      if (picker.open && search && !window.matchMedia('(pointer: coarse)').matches) {
+        search.focus();
+      }
+      if (!picker.open && search && search.value) {
+        search.value = '';
+        filter();
+      }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && picker.open) {
+        picker.open = false;
+        summary.focus();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (picker.open && !picker.contains(event.target)) {
+        picker.open = false;
+      }
+    });
+    each(picker.querySelectorAll('[data-lang]'), function (link) {
+      link.addEventListener('click', function () {
+        try {
+          window.localStorage.setItem('kq-lang', link.getAttribute('data-lang'));
+        } catch (e) {
+          /* Storage is off: the address the link goes to names the language anyway. */
+        }
+      });
+    });
+  }
+
   initTheme();
+  initLanguages();
   initActions(initDownloads());
   initAir();
   initRuler();

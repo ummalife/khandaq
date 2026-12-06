@@ -113,6 +113,11 @@ jobs:
       # KHANDAQ (task 21): the changelog generator refuses a release without its Russian text.
       - name: The changelog generator and its Russian text are tested
         run: python3 -W error scripts/test_generate_changelog.py
+      # KHANDAQ (task 25): the site in 32 languages, its generator and every translation.
+      - name: The site's languages are generated and complete
+        run: |
+          python3 scripts/build-site-languages.py --check
+          python3 -W error scripts/test_build_site_languages.py
 
   compose-parses:
     # KHANDAQ (production deploy 2026-08-21): a compose file that docker cannot load is an outage with

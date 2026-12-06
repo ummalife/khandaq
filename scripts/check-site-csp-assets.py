@@ -11,6 +11,7 @@ Two things are asserted here:
   1. no `data:` image is referenced while img-src lacks `data:`;
   2. every local asset URL in the CSS actually exists in the tree, and is one deploy-site.sh copies.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -33,7 +34,10 @@ data_allowed = "data:" in img_src
 
 sources = [(CSS.name, css)]
 # KHANDAQ (redesign E23, 2026-11-11): web/ru/ holds the Russian pages, served under the same policy.
-for html in sorted(WEB.glob("*.html")) + sorted((WEB / "ru").glob("*.html")):
+# KHANDAQ (task 25): and every language scripts/build-site-languages.py generates.
+_LANGS = [lang["code"] for lang in json.loads((ROOT / "tools" / "site-i18n" / "languages.json")
+                                              .read_text(encoding="utf-8"))["languages"] if lang["code"] != "en"]
+for html in sorted(WEB.glob("*.html")) + [page for code in _LANGS for page in sorted((WEB / code).rglob("*.html"))]:
     sources.append((html.relative_to(WEB).as_posix(), html.read_text(encoding="utf-8", errors="replace")))
 
 for name, text in sources:

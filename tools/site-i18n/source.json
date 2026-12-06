@@ -1,0 +1,2562 @@
+{
+ "comment": "The English of khandaq.org to translate, written by scripts/build-site-languages.py --source. Keys are the English itself; <tN>...</tN>, <tN/> and {N} must stay in a translation.",
+ "strings": [
+  {
+   "key": "Khandaq Messenger: private chat on Tox, no phone number",
+   "where": [
+    "index.html: html > head > title"
+   ]
+  },
+  {
+   "key": "Skip to content",
+   "where": [
+    "changelog.html: html > body > a.skip",
+    "index.html: html > body > a.skip",
+    "privacy.html: html > body > a.skip"
+   ]
+  },
+  {
+   "key": "Khandaq",
+   "where": [
+    "404.html: html > body > header.site-head > div.wrap > a.brand > img @alt",
+    "404.html: html > body > header.site-head > div.wrap > a.brand > span",
+    "changelog.html: html > body > header.site-head > div.wrap > a.brand > img @alt",
+    "changelog.html: html > body > header.site-head > div.wrap > a.brand > span",
+    "downloads/index.html: html > body > header.site-head > div.wrap > a.brand > img @alt",
+    "downloads/index.html: html > body > header.site-head > div.wrap > a.brand > span"
+   ]
+  },
+  {
+   "key": "How it works",
+   "where": [
+    "changelog.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-wide",
+    "index.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-wide",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn-quiet",
+    "privacy.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-wide"
+   ]
+  },
+  {
+   "key": "Download",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "changelog.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-mid",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "index.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-mid",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "privacy.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-mid"
+   ]
+  },
+  {
+   "key": "Changelog",
+   "where": [
+    "404.html: main#main > p.nf-links > a",
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "changelog.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-mid",
+    "changelog.html: main#main > div.wrap > div.page-head > h1",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-mid"
+   ]
+  },
+  {
+   "key": "Source",
+   "where": [
+    "changelog.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-wide",
+    "index.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-wide",
+    "privacy.html: html > body > header.site-head > div.wrap > nav.nav > a.nav-wide"
+   ]
+  },
+  {
+   "key": "A messenger with no phone number and no servers",
+   "where": [
+    "index.html: h1#hero-title"
+   ]
+  },
+  {
+   "key": "There is no Khandaq server between you: messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. If they are offline, the message waits on your device and leaves by itself when they come online.",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-lead"
+   ]
+  },
+  {
+   "key": "Download Khandaq",
+   "where": [
+    "index.html: h2#download-title",
+    "index.html: main#main > div.thumb-bar > a.btn",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn"
+   ]
+  },
+  {
+   "key": "Free and open source, for Android, iPhone, Windows, macOS and Linux.",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
+   ]
+  },
+  {
+   "key": "Online now <t1/>",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > p.kq-sec-head",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > p.kq-sec-head"
+   ],
+   "note": "A section heading of the chat list; <t1/> is the count of people."
+  },
+  {
+   "key": "YK",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-tile",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-tile"
+   ],
+   "note": "Avatar initials of Yusuf Karimov: the first letter of the first name and of the surname, as you write the names. Where letters join (Arabic script), put a space between them."
+  },
+  {
+   "key": "Yusuf Karimov",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name"
+   ],
+   "note": "A made-up person in the example chat. Write the name the way your language writes this Muslim name (transliterate into your script)."
+  },
+  {
+   "key": "online",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach"
+   ]
+  },
+  {
+   "key": "And the stove, if yours is in for repair",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-last",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-last"
+   ]
+  },
+  {
+   "key": "OK",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-tile",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-tile"
+   ],
+   "note": "Avatar initials of Omar Khasanov (not the word OK)."
+  },
+  {
+   "key": "Omar Khasanov",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name"
+   ],
+   "note": "A made-up person; transliterate."
+  },
+  {
+   "key": "online, relay",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach"
+   ],
+   "note": "Status under a contact's name: online, reached through a relay."
+  },
+  {
+   "key": "Voice message, 0:42",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-last",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-last"
+   ]
+  },
+  {
+   "key": "Offline <t1/>",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > p.kq-sec-head",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > p.kq-sec-head"
+   ],
+   "note": "A section heading of the chat list; <t1/> is the count of people."
+  },
+  {
+   "key": "AS",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-head > span.kq-tile",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-tile",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-tile"
+   ],
+   "note": "Avatar initials of Amina Safina."
+  },
+  {
+   "key": "Amina Safina",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-head > span.air-chat-who > b",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name"
+   ],
+   "note": "A made-up person; transliterate."
+  },
+  {
+   "key": "25 min ago",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach"
+   ],
+   "note": "Last seen 25 minutes ago, short form as in a chat list."
+  },
+  {
+   "key": "2 in transit",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-last"
+   ],
+   "note": "Two messages waiting on your device to be delivered (the app's 'In transit' state)."
+  },
+  {
+   "key": "KY",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-tile",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-tile"
+   ],
+   "note": "Avatar initials of Khadija Yunusova."
+  },
+  {
+   "key": "Khadija Yunusova",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-row-name"
+   ],
+   "note": "A made-up person; transliterate."
+  },
+  {
+   "key": "3 d ago",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-top > span.kq-reach"
+   ],
+   "note": "Last seen 3 days ago, short form as in a chat list."
+  },
+  {
+   "key": "no messages yet",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-last",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-before > div.kq-row > span.kq-row-main > span.kq-row-last"
+   ]
+  },
+  {
+   "key": "And remind me how much water to take",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > div.kq-entry > span.kq-entry-text",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-queue > div.kq-entry > span.kq-entry-text",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-list > div.air-swap > div.is-after > div.kq-row > span.kq-row-main > span.kq-row-last"
+   ]
+  },
+  {
+   "key": "offline for 25 minutes",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-head > span.air-chat-who > span.air-swap > span.kq-hint"
+   ]
+  },
+  {
+   "key": "online, direct",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-head > span.air-chat-who > span.air-swap > span.kq-hint"
+   ]
+  },
+  {
+   "key": "Yesterday",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > p.kq-day",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-log > p.kq-day"
+   ]
+  },
+  {
+   "key": "Amina",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > div.kq-entry > span > span.kq-entry-who",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-log > div.kq-entry > span > span.kq-entry-who"
+   ],
+   "note": "The same Amina, first name only."
+  },
+  {
+   "key": "I will send the packing list tonight",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > div.kq-entry > span > span.kq-entry-text",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-log > div.kq-entry > span > span.kq-entry-text"
+   ]
+  },
+  {
+   "key": "You",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > div.kq-entry > span > span.kq-entry-who",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-log > div.kq-entry > span > span.kq-entry-who"
+   ],
+   "note": "The sender label of your own message in a chat."
+  },
+  {
+   "key": "Fine, thanks!",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > div.kq-entry > span > span.kq-entry-text",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-log > div.kq-entry > span > span.kq-entry-text"
+   ]
+  },
+  {
+   "key": "In transit: 2 messages",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-queue > div.kq-queue-head > b"
+   ]
+  },
+  {
+   "key": "Waiting for Amina. Her phone will get a wake signal without your text and pick them up itself.",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-queue > div.kq-queue-head > span"
+   ]
+  },
+  {
+   "key": "Amina, is the list still on? I want to stop by the shop after work",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > div.kq-entry > span.kq-entry-text",
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-before > div.kq-queue > div.kq-entry > span.kq-entry-text"
+   ]
+  },
+  {
+   "key": "Today",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-chat-body > div.air-swap > div.is-after > div.kq-log > p.kq-day"
+   ]
+  },
+  {
+   "key": "Message",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-composer > div.air-compose > span"
+   ],
+   "note": "The placeholder of the message field."
+  },
+  {
+   "key": "Send",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-composer > div.air-compose > span.air-send"
+   ],
+   "note": "The send button."
+  },
+  {
+   "key": "Will wait in transit: Amina is offline. It leaves by itself once there is a link",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-composer > div.air-swap > span.kq-hint"
+   ]
+  },
+  {
+   "key": "Leaves at once: Amina is online",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > div.air-window > div.air-chat > div.air-composer > div.air-swap > span.kq-hint"
+   ]
+  },
+  {
+   "key": "An example chat, drawn with the app’s own parts; the people in it are made up. While Amina is offline, two messages wait in the In transit tray on your device. When she comes online, they leave by themselves, one after another, and get the delivered mark.",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > figure.air > figcaption"
+   ]
+  },
+  {
+   "key": "How it works without a server",
+   "where": [
+    "index.html: h2#how-title"
+   ]
+  },
+  {
+   "key": "Where other messengers have a phone number and a server, Khandaq has an ID and a path between two devices.",
+   "where": [
+    "index.html: div#features > p.lead"
+   ]
+  },
+  {
+   "key": "An ID instead of a phone number",
+   "where": [
+    "index.html: h3#ch-id"
+   ]
+  },
+  {
+   "key": "Nobody asks for your number, email or name. On first launch the app makes a key pair on your device; the public half is the first part of your ID, and the secret half never leaves the device. You give the ID to the people you want to hear from, as text or as a QR code.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > p"
+   ]
+  },
+  {
+   "key": "<t1>Key</t1>, 64 characters. People compare it to be sure it is really you.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > figure.id > dl.id-parts > div.id-part > dd"
+   ]
+  },
+  {
+   "key": "<t1>Anti-spam</t1>, 8 characters. Change them, and your old ID stops accepting new requests.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > figure.id > dl.id-parts > div.id-part > dd"
+   ]
+  },
+  {
+   "key": "<t1>Checksum</t1>, 4 characters. It shows a typo.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > figure.id > dl.id-parts > div.id-part > dd"
+   ]
+  },
+  {
+   "key": "An example ID. Its last four characters really are its checksum, worked out from the first 72.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > figure.id > figcaption.id-note"
+   ]
+  },
+  {
+   "key": "Install Khandaq and create a profile. A password is optional: without one, the profile simply opens on this device. If you set one, write it down: nobody can reset it, us included.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ol.steps > li"
+   ]
+  },
+  {
+   "key": "Send your ID to someone you trust, or let them scan your QR code.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ol.steps > li"
+   ]
+  },
+  {
+   "key": "They paste it into the line at the top and send a request. Once you accept, you are contacts.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ol.steps > li"
+   ]
+  },
+  {
+   "key": "One line at the top searches your chats and takes an ID. With no match, it reminds you that a whole ID is 76 characters.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+   ]
+  },
+  {
+   "key": "Filters over the list: Requests, In transit, Favorites. Below, under Just for you, is Saved Messages.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+   ]
+  },
+  {
+   "key": "A path instead of a server",
+   "where": [
+    "index.html: h3#ch-path"
+   ]
+  },
+  {
+   "key": "No Khandaq server receives or stores your messages. Devices find each other through the public Tox network, which volunteers run, and then talk directly. The app shows which of three paths a message has right now.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > p"
+   ]
+  },
+  {
+   "key": "Direct",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ul.paths > li.path > b"
+   ]
+  },
+  {
+   "key": "Your device and theirs, with nothing in between.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ul.paths > li.path > p"
+   ]
+  },
+  {
+   "key": "Via a relay",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ul.paths > li.path > b"
+   ]
+  },
+  {
+   "key": "When a direct link cannot be made, a volunteer’s node passes the encrypted traffic along. It can see that two devices talk, not what they say.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ul.paths > li.path > p"
+   ]
+  },
+  {
+   "key": "Offline",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ul.paths > li.path > b"
+   ]
+  },
+  {
+   "key": "No path yet. Messages wait in transit on your device and leave by themselves when the person comes online.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > ul.paths > li.path > p"
+   ]
+  },
+  {
+   "key": "To reach a phone that is asleep, Khandaq runs one small service, the wake relay at push.khandaq.org. It sends a signal with no message text in it; the phone wakes up and fetches the message from the sender. The <t1>privacy policy</t1> lists exactly what it sees.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > p"
+   ]
+  },
+  {
+   "key": "Your own link, at the top: online, via a relay. Yusuf is offline, so four messages wait in transit.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+   ]
+  },
+  {
+   "key": "In transit, dark theme: everything delivered.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+   ]
+  },
+  {
+   "key": "Your profile lives on your device",
+   "where": [
+    "index.html: h3#ch-device"
+   ]
+  },
+  {
+   "key": "Your profile, contacts, history and received files are kept in a database on your device, and you can lock it with a password. There is no copy anywhere else.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > p"
+   ]
+  },
+  {
+   "key": "That has two sides. A forgotten password cannot be reset by anyone. And moving to a new phone means exporting the profile as a file and importing it there: the ID and contacts come along, the chat history stays behind. A profile runs on one device at a time.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.chapter-text > p"
+   ]
+  },
+  {
+   "key": "Profile transfer in Settings: export and import.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+   ]
+  },
+  {
+   "key": "The dark theme follows the system or your choice.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > figcaption"
+   ]
+  },
+  {
+   "key": "All six screens are from the iPhone app; the people in them are made up.",
+   "where": [
+    "index.html: section#how > div.wrap > p.shots-note"
+   ]
+  },
+  {
+   "key": "Free on every platform. Phones install it from Google Play or TestFlight; computers download it from GitHub, with a signature you can check.",
+   "where": [
+    "index.html: div#start > p.lead"
+   ]
+  },
+  {
+   "key": "Every desktop file is also on the <t1>khandaq.org mirror</t1>.",
+   "where": [
+    "index.html: div#start > p.small"
+   ]
+  },
+  {
+   "key": "Your device",
+   "where": [
+    "index.html: li#dl-android > div.dl-info > p.dl-yours",
+    "index.html: li#dl-ios > div.dl-info > p.dl-yours",
+    "index.html: li#dl-linux > div.dl-info > p.dl-yours",
+    "index.html: li#dl-macos > div.dl-info > p.dl-yours",
+    "index.html: li#dl-windows > div.dl-info > p.dl-yours",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Android",
+   "where": [
+    "index.html: li#dl-android > div.dl-info > h3",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "From Google Play, which also keeps it up to date. Android 8+. Package <t1/>.",
+   "where": [
+    "index.html: li#dl-android > div.dl-info > p"
+   ]
+  },
+  {
+   "key": "{0}, GPL-3.0",
+   "where": [
+    "index.html: li#dl-android > div.dl-info > span.meta",
+    "link.html: data-en"
+   ],
+   "note": "Version and licence; usually stays as it is."
+  },
+  {
+   "key": "Open Google Play",
+   "where": [
+    "index.html: li#dl-android > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "iPhone and iPad",
+   "where": [
+    "index.html: li#dl-ios > div.dl-info > h3",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "A public beta through Apple TestFlight. Install TestFlight from the App Store, then open the invitation on your phone. iOS 15 or later.",
+   "where": [
+    "index.html: li#dl-ios > div.dl-info > p",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "{0}, TestFlight build {1}, MPL-2.0",
+   "where": [
+    "index.html: li#dl-ios > div.dl-info > span.meta",
+    "link.html: data-en"
+   ],
+   "note": "{0} is the iOS version, {1} the build number."
+  },
+  {
+   "key": "Open TestFlight",
+   "where": [
+    "index.html: li#dl-ios > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Windows",
+   "where": [
+    "index.html: li#dl-windows > div.dl-info > h3",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings › Apps removes it. The portable zip installs nothing: unzip it and run <t1/>.",
+   "where": [
+    "index.html: li#dl-windows > div.dl-info > p"
+   ]
+  },
+  {
+   "key": "{0} release on GitHub, GPL-3.0",
+   "where": [
+    "index.html: li#dl-linux > div.dl-info > span.meta",
+    "index.html: li#dl-macos > div.dl-info > span.meta",
+    "index.html: li#dl-windows > div.dl-info > span.meta",
+    "link.html: data-en"
+   ],
+   "note": "{0} is a version tag like v0.2.100."
+  },
+  {
+   "key": "Download installer (.exe)",
+   "where": [
+    "index.html: li#dl-windows > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Portable .zip",
+   "where": [
+    "index.html: li#dl-windows > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Mirror on khandaq.org",
+   "where": [
+    "index.html: li#dl-linux > div.dl-actions > a.btn-quiet",
+    "index.html: li#dl-macos > div.dl-actions > a.btn-quiet",
+    "index.html: li#dl-windows > div.dl-actions > a.btn-quiet",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "macOS",
+   "where": [
+    "index.html: li#dl-macos > div.dl-info > h3",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "<t1/> in a zip archive, for Macs with Apple Silicon and macOS 11 or later. Tested on macOS 26.",
+   "where": [
+    "index.html: li#dl-macos > div.dl-info > p"
+   ]
+  },
+  {
+   "key": "Download .zip",
+   "where": [
+    "index.html: li#dl-macos > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Linux",
+   "where": [
+    "index.html: li#dl-linux > div.dl-info > h3",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Debian 13 and Ubuntu 24.04 or newer: a <t1/> package. Other distributions with glibc 2.38 or newer: a portable archive with its own libraries. amd64.",
+   "where": [
+    "index.html: li#dl-linux > div.dl-info > p"
+   ]
+  },
+  {
+   "key": "Download .deb",
+   "where": [
+    "index.html: li#dl-linux > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Portable .tar.gz",
+   "where": [
+    "index.html: li#dl-linux > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Check a download before you run it",
+   "where": [
+    "index.html: h3#sha-github"
+   ]
+  },
+  {
+   "key": "Every desktop file is signed with a key published in the source repository, a different place from this website. A checksum alone cannot help here: whoever could replace the download could replace the checksum beside it. A signature made with a key this server does not hold can.",
+   "where": [
+    "index.html: div#verify > p"
+   ]
+  },
+  {
+   "key": "Get the signer list from the repository, not from this page:",
+   "where": [
+    "index.html: div#verify > ol > li"
+   ]
+  },
+  {
+   "key": "Download the file and its <t1/>, then check them:",
+   "where": [
+    "index.html: div#verify > ol > li"
+   ]
+  },
+  {
+   "key": "<t1/> means the file is the one we built. Anything else means: do not run it, and please tell us.",
+   "where": [
+    "index.html: div#verify > ol > li"
+   ]
+  },
+  {
+   "key": "<t1/> is already on macOS and Linux and comes with Git for Windows. <t2/> is still published, <t3>on GitHub</t3> and <t4>on this site</t4>, as an integrity check rather than a trust anchor: <t5/>.",
+   "where": [
+    "index.html: p#sha-mirror"
+   ]
+  },
+  {
+   "key": "Installation notes",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > h3"
+   ]
+  },
+  {
+   "key": "Android: Google Play",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Open <t1>Khandaq on Google Play</t1>.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Tap Install. Updates arrive through Google Play.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Coming from an old sideloaded or debug build? Export your profile, uninstall the old app, install from Google Play and import the profile. The signing key is different, so the new app cannot update the old one in place.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Windows: the installer, the portable zip and the unknown publisher warning",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Download the installer and its signature, <t1/>, and check it as shown above, in Git Bash: <t2/>. Then run it. It asks for administrator rights, installs Khandaq into Program Files and adds it to the Start menu; its last page has a checkbox for a desktop shortcut. To remove Khandaq, use Settings › Apps.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "No administrator rights, or rather not install anything? Take the portable zip: check its signature the same way, unzip it and run <t1/>. It opens the same profile as the installed app, unless you turned on <t2>Keep the profile next to the app</t2> in its settings.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Windows will warn that the publisher is unknown: the desktop build is <t1>not yet Authenticode-signed</t1>, and we are not going to pretend that is fine. Checking the signature is what tells you the file is genuine; the Windows warning says something true, which is that Windows cannot check that for you.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "We are not asking you to add antivirus exceptions. If your antivirus objects to a file whose signature checks out, please tell us: that is a false positive worth chasing, not something to switch off.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "macOS: an app that is not notarized",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Check the signature as shown above, then unzip and move <t1/> to Applications.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "The build is <t1>not yet notarized by Apple</t1>, so Gatekeeper will not open it on a first double-click. On macOS 15 and later, try to open it once, then go to <t2>System Settings › Privacy & Security</t2>, click <t3>Open Anyway</t3> and confirm. On macOS 14 and earlier, right-click the app, choose <t4>Open</t4> and confirm. These are Apple’s documented ways to run an app Gatekeeper cannot vouch for, and they keep the rest of Gatekeeper working.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Earlier versions of this page suggested <t1/>. It is no longer recommended: it strips the quarantine flag from everything in the bundle and turns off exactly the check you would want on the day a download is not genuine.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Debian and Ubuntu: the .deb package",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Download <t1/> and check its signature.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Start <t1>Khandaq</t1> from the app menu or run <t2/>.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Other Linux: the portable archive",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Keep <t1/>, <t2/>, <t3/> and <t4/> together; <t5/> in the archive explains why.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Recommended: install under <t1/> and link <t2/> to it.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "iPhone and iPad: TestFlight",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Install <t1>TestFlight</t1> from the App Store.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Open the <t1>public TestFlight link</t1> on your iPhone or iPad.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Accept the invitation and install Khandaq. Updates arrive through TestFlight.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Recent releases",
+   "where": [
+    "index.html: h2#changes-title"
+   ]
+  },
+  {
+   "key": "Every release is written up with its date: what was broken, what changed and on which platforms.",
+   "where": [
+    "index.html: section#changes > div.wrap > div.band-head > p.lead"
+   ]
+  },
+  {
+   "key": "Open the changelog",
+   "where": [
+    "index.html: section#changes > div.wrap > p.recent-more > a.btn"
+   ]
+  },
+  {
+   "key": "Open source",
+   "where": [
+    "index.html: h2#source-title"
+   ]
+  },
+  {
+   "key": "The Android, iPhone and desktop apps, the wake relay and this website are all on GitHub. Khandaq speaks the open Tox protocol and stays compatible with the public Tox network. It adds group chats, editing and deleting messages for both sides, reactions, voice messages, signed group history and a wake relay that carries no message content.",
+   "where": [
+    "index.html: div#open-source > p"
+   ]
+  },
+  {
+   "key": "Source code on GitHub",
+   "where": [
+    "index.html: div#open-source > ul.link-list > li > a"
+   ]
+  },
+  {
+   "key": "Latest release",
+   "where": [
+    "index.html: div#open-source > ul.link-list > li > a"
+   ]
+  },
+  {
+   "key": "Security policy",
+   "where": [
+    "index.html: div#open-source > ul.link-list > li > a"
+   ]
+  },
+  {
+   "key": "Public infrastructure",
+   "where": [
+    "index.html: section#source > div.wrap > div.source-text > h3.sub"
+   ]
+  },
+  {
+   "key": "Bootstrap: the public Tox DHT (nodes.tox.chat), with no bootstrap nodes of our own",
+   "where": [
+    "index.html: section#source > div.wrap > div.source-text > ul.link-list > li"
+   ]
+  },
+  {
+   "key": "<t1/>: the wake-only push relay, no message body",
+   "where": [
+    "index.html: section#source > div.wrap > div.source-text > ul.link-list > li"
+   ]
+  },
+  {
+   "key": "Open-source foundations: qTox (desktop), TRIfA (Android), Antidote (iOS)",
+   "where": [
+    "index.html: section#source > div.wrap > div.source-text > ul.link-list > li"
+   ]
+  },
+  {
+   "key": "Questions",
+   "where": [
+    "index.html: h2#questions-title"
+   ]
+  },
+  {
+   "key": "Do I need a phone number or email to sign up?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "No. There is no account and no sign-up. You create a profile on your device and get an ID; share it with people you trust to connect. No phone number, email or other personal detail is asked for or collected.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Do you store my messages?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "No. Message content stays on your devices. The only service Khandaq runs is the push wake relay, described in the <t1>repository</t1> and in the <t2>privacy policy</t2>. Bootstrap discovery runs on the public Tox DHT, which we do not operate.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Is it really end-to-end encrypted?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Yes. Every message, file and call is end-to-end encrypted by the <t1>Tox</t1> protocol (NaCl cryptography), directly between devices. No one in the middle, us included, can read your messages or see your contacts.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "I sent a message but it was not delivered. Why?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "There is no central server holding your messages. A message is delivered when your contact’s device is reachable. If they are offline, it waits in transit and is sent automatically once either of you reconnects, so a message can take a while if the other person has not opened the app. Keeping the app open, or allowing background work and push, makes delivery near-instant.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Why don’t I get notifications when the app is closed?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Because Khandaq is peer-to-peer, a closed app has no live connection. A small push wake service nudges your device to reconnect and fetch the message; it never carries the message content, only a wake signal. Make sure notifications are allowed for Khandaq in system settings and that the app is not force-stopped or battery-restricted. On Android, Google Play builds get these wakes automatically.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Do voice and video calls work between Android and iPhone?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Yes. One-to-one audio and video calls work across Android and iOS: both sides see each other’s camera, upright and full-screen. Calls are peer-to-peer and end-to-end encrypted like messages.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "I forgot my profile password. Can you reset it?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "No, and no one can. Your profile’s encryption keys are derived from that password, and no server stores it, so there is no reset. If it is lost, you will need a new profile and a new ID. Write the password down somewhere safe when you create the profile.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "How do I move my profile to a new phone?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Export your profile on the old device and import it on the new one, so you keep the same ID and contacts. A profile is meant for one active device at a time: running the same one on two devices at once is not supported by the Tox protocol.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Where do I download Khandaq?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated. <t3>iPhone and iPad:</t3> <t4>TestFlight</t4>, while iOS is in beta. <t5>Windows, macOS, Linux:</t5> the <t6>Download</t6> section above.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "How do I report a bug?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Is Khandaq the same as Matrix or Element?",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > summary"
+   ]
+  },
+  {
+   "key": "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.",
+   "where": [
+    "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
+   ]
+  },
+  {
+   "key": "Khandaq Messenger",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "index.html: html > head > meta @content",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2"
+   ]
+  },
+  {
+   "key": "Encrypted messaging on the Tox network. Free and open source.",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > p",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > p",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > p"
+   ]
+  },
+  {
+   "key": "All platforms",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "link.html: data-en",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Android on Google Play",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "iPhone on TestFlight",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Project",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2"
+   ]
+  },
+  {
+   "key": "Source code",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Privacy policy",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Security",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Tox protocol",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Telegram channel",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "VK community",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Support",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2"
+   ]
+  },
+  {
+   "key": "Report a problem",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Report a vulnerability",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "Privacy questions",
+   "where": [
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a"
+   ]
+  },
+  {
+   "key": "© Khandaq, <t1/>. Open source, Tox-compatible.",
+   "where": [
+    "404.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright",
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright",
+    "downloads/index.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright"
+   ]
+  },
+  {
+   "key": "Owner and developer: <t1>Isa Dagestani</t1>",
+   "where": [
+    "404.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright > span.credit",
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright > span.credit",
+    "downloads/index.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright > span.credit",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright > span.credit",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-base > p.copyright > span.credit",
+    "privacy.html: main#main > article.wrap > p.doc-foot > span.credit"
+   ]
+  },
+  {
+   "key": "Theme",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > legend",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > legend",
+    "link.html: data-en",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > legend"
+   ]
+  },
+  {
+   "key": "Match system",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label",
+    "link.html: data-en",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label"
+   ]
+  },
+  {
+   "key": "Light",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label",
+    "link.html: data-en",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label"
+   ]
+  },
+  {
+   "key": "Dark",
+   "where": [
+    "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label",
+    "index.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label",
+    "link.html: data-en",
+    "privacy.html: html > body > footer.site-foot > div.wrap > div.foot-base > fieldset.seg > span.seg-options > label"
+   ]
+  },
+  {
+   "key": "Open-source messenger for Android, iPhone, Windows, macOS and Linux. End-to-end encrypted over the Tox network. No phone number, account or message server.",
+   "where": [
+    "index.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Khandaq Messenger: no phone number, no message server",
+   "where": [
+    "index.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. Android, iPhone, Windows, macOS, Linux.",
+   "where": [
+    "index.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "The Khandaq app icon",
+   "where": [
+    "changelog.html: html > head > meta @content",
+    "downloads/index.html: html > head > meta @content",
+    "index.html: html > head > meta @content",
+    "privacy.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "An open-source messenger on the Tox network: no phone number, no message server.",
+   "where": [
+    "index.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Main",
+   "where": [
+    "404.html: html > body > header.site-head > div.wrap > nav.nav @aria-label",
+    "changelog.html: html > body > header.site-head > div.wrap > nav.nav @aria-label",
+    "downloads/index.html: html > body > header.site-head > div.wrap > nav.nav @aria-label",
+    "index.html: html > body > header.site-head > div.wrap > nav.nav @aria-label",
+    "privacy.html: html > body > header.site-head > div.wrap > nav.nav @aria-label"
+   ]
+  },
+  {
+   "key": "Search on iPhone: no match for zzqx, a note that a whole ID is 76 characters, and a button that shows all chats again.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+   ]
+  },
+  {
+   "key": "The chat list on iPhone with the Favorites filter on: Amina and the Hiking club are online now, and Saved Messages sits below, just for you.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+   ]
+  },
+  {
+   "key": "The top of the chat list on iPhone: your own link reads online, via a relay, and the In transit filter shows four messages waiting for Yusuf, who is offline.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+   ]
+  },
+  {
+   "key": "The same chat list in the dark theme: the In transit filter with everything delivered.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+   ]
+  },
+  {
+   "key": "Profile transfer in the iPhone settings: export and import of the profile, and a note that the file holds your ID and contacts while the chat history stays on the device.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+   ]
+  },
+  {
+   "key": "Appearance in the iPhone settings, in the dark theme: the theme matches the system or is set to light or dark, then the language and group system messages.",
+   "where": [
+    "index.html: section#how > div.wrap > div.chapters > article.chapter > div.shots > figure.shot > picture > img @alt"
+   ]
+  },
+  {
+   "key": "Install from Google Play",
+   "where": [
+    "index.html: li#dl-android @data-cta",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "Android 8 or later, from Google Play. The other platforms are below.",
+   "where": [
+    "index.html: li#dl-android @data-note"
+   ]
+  },
+  {
+   "key": "Install with TestFlight",
+   "where": [
+    "index.html: li#dl-ios @data-cta",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "A public beta on TestFlight: install TestFlight first, then open the invitation.",
+   "where": [
+    "index.html: li#dl-ios @data-note"
+   ]
+  },
+  {
+   "key": "Download for Windows",
+   "where": [
+    "index.html: li#dl-windows @data-cta",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "Windows 10 and 11, x64. The installer is not Authenticode-signed yet: check its signature as shown below.",
+   "where": [
+    "index.html: li#dl-windows @data-note"
+   ]
+  },
+  {
+   "key": "Download for macOS",
+   "where": [
+    "index.html: li#dl-macos @data-cta",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "For Macs with Apple Silicon and macOS 11 or later. Not notarized yet: the first launch takes one more step.",
+   "where": [
+    "index.html: li#dl-macos @data-note"
+   ]
+  },
+  {
+   "key": "Download for Linux",
+   "where": [
+    "index.html: li#dl-linux @data-cta",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "A .deb package for Debian 13 and Ubuntu 24.04 or newer, a portable archive for the other distributions.",
+   "where": [
+    "index.html: li#dl-linux @data-note"
+   ]
+  },
+  {
+   "key": "Changelog: Khandaq Messenger",
+   "where": [
+    "changelog.html: html > head > meta @content",
+    "changelog.html: html > head > title"
+   ]
+  },
+  {
+   "key": "Every release with its date: what was broken, what changed and on which platforms. The level says how serious a change is, from critical to low.",
+   "where": [
+    "changelog.html: main#main > div.wrap > div.page-head > p.lead"
+   ]
+  },
+  {
+   "key": "This list is drawn from <t1/> by a script, and scripts are off in this browser. The same releases are on <t2>GitHub</t2>.",
+   "where": [
+    "changelog.html: main#main > div.wrap > div.cl-root > noscript > p.cl-status"
+   ]
+  },
+  {
+   "key": "Every Khandaq Messenger release with its date: what was fixed and what changed on Android, iPhone, Windows, macOS and Linux, rated from critical to low.",
+   "where": [
+    "changelog.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Privacy Policy: Khandaq",
+   "where": [
+    "privacy.html: html > head > meta @content",
+    "privacy.html: html > head > title"
+   ]
+  },
+  {
+   "key": "Privacy Policy",
+   "where": [
+    "privacy.html: main#main > article.wrap > h1"
+   ]
+  },
+  {
+   "key": "Last updated: 1 December 2026",
+   "where": [
+    "privacy.html: main#main > article.wrap > p.doc-date"
+   ]
+  },
+  {
+   "key": "Khandaq is a free, open-source, peer-to-peer messenger built on the <t1>Tox</t1> protocol. It is engineered so that <t2>we cannot read your messages even if we wanted to</t2>. This policy explains, in plain language, what that means.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "<t1>The short version.</t1> No account. No phone number. No email. No advertising. No behavioural analytics. Your messages, calls, and files are end-to-end encrypted and travel directly between you and the people you talk to. Khandaq operates no central server that stores your conversations. The exceptions to “no servers” are notifications and desktop updates. Waking a phone requires Google’s push service and a small Khandaq wake relay, which see delivery data but never message content they can read (see <t2>Push notifications</t2>). The desktop app asks khandaq.org whether a new version is out, an anonymous request you can switch off (see <t3>Desktop updates</t3>). All of this is about the app. The website, khandaq.org, counts its visits with Yandex Metrica and Google Analytics, and only if you allow it (see <t4>This website</t4>).",
+   "where": [
+    "privacy.html: main#main > article.wrap > div.doc-note"
+   ]
+  },
+  {
+   "key": "What we do NOT collect",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "<t1>No registration data.</t1> Khandaq does not ask for a name, phone number, email, or any personal identifier to create a profile. Your identity is a locally generated Tox key pair; the secret half never leaves your device, and you decide who you hand the public half to.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>No message content.</t1> Messages, voice/video calls, and file transfers are end-to-end encrypted using the Tox protocol (NaCl/libsodium). They are readable only by you and your conversation partner. We have no servers that receive or store them.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>No advertising or behavioural analytics in the app.</t1> The Khandaq app contains no advertising SDKs, no usage or behavioural analytics, no crash-reporting upload, and no third-party trackers. There is Google code in the app, and it is there for three things. The first is <t2>Firebase Cloud Messaging</t2>, which delivers notifications and is described under <t3>Push notifications</t3>. The second, on Android only, is <t4>Google’s ML Kit barcode scanner</t4>, used to read a Tox ID QR code from the camera or from a picture you choose. That scanner is the fully on-device build: its recognition model is packaged inside the app rather than fetched from Google Play services, and no image, camera frame or scan result leaves your phone. The third, on Android {0} and later, is <t5>Google Play’s Install Referrer library</t5>: once, after the app is installed from Google Play, it asks the Play Store app on the phone whether the install came from a Khandaq invitation, and itself sends nothing (see <t6>Invitation links</t6>). The first two pull in Google’s Play services base library as a dependency. One further library, Firebase’s own diagnostics component on iOS, would otherwise report SDK configuration and usage back to Google; we switch it off in the app’s configuration, so it sends nothing.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>No address-book upload.</t1> Khandaq does not read or upload your device contacts. You add contacts manually by exchanging Tox IDs.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "Data stored on your device",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "Your profile, contacts, message history, and received files are stored <t1>locally on your device only</t1>. Deleting the app removes all of it.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "Media you explicitly <t1>save to your gallery</t1> is the exception. It is written into the phone’s shared photo and file storage (<t2>Pictures/Khandaq</t2>, <t3>Movies/Khandaq</t3> and <t4>Download/Khandaq</t4> on Android, the Photos app on iOS), which is outside the app and therefore survives uninstalling Khandaq. Delete those items from your gallery or file manager if you want them gone.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Encrypted at rest.</t1> On Android and iOS your profile and message history are always stored encrypted, and on Android so are received files. If you set a password, the key is derived from it; if you continue without one, the app makes a random key and keeps it in the phone’s protected key store (the Android Keystore; on iOS, the keychain, on this device only). The desktop app encrypts your profile and history only if you set a password. Khandaq never transmits your password or that key anywhere.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "How the network works",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "Khandaq connects through the <t1>decentralized Tox DHT</t1>: a network made up of its own users and volunteer bootstrap/relay nodes that we do not control. These nodes help two devices find each other; they cannot read the end-to-end encrypted traffic that flows between you.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "As with any internet communication, network intermediaries (such as your ISP or a Tox relay) can observe that a connection exists and basic technical metadata (e.g. IP address), but not the content of your conversations.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "Push notifications",
+   "where": [
+    "privacy.html: h2#push"
+   ]
+  },
+  {
+   "key": "Because Khandaq is peer-to-peer, no server is holding your messages and no server can tell your phone that one is waiting. To make notifications work at all, two things are involved.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "<t1>Google Firebase Cloud Messaging (FCM)</t1> delivers the notification to your device. It is used on <t2>both Android and iOS</t2>; on iOS, FCM passes the notification on to Apple’s APNs for the final hop to your phone. Google processes a per-device registration token (an identifier for the app installation, not for you) and, like any network service, sees your device’s IP address while the push connection is up. Google does not receive anything you have written in a form it can read: a preview a wake carries passes through as ciphertext (see below). It does see one identifier beyond the token: the wake push carries the <t3>sender’s</t3> Tox public key so the receiving app can open the right chat, and that value passes through Google’s servers on its way to the device.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>A wake relay operated by Khandaq</t1> at push.khandaq.org. When you send a message to someone who is offline, <t2>your</t2> device calls the relay so that their device is woken up and can fetch the message peer-to-peer.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "The relay receives: the recipient’s push token (so it knows which device to wake), optionally the sender’s Tox public key (so the app can open the right chat; this is the public key only, not the full Tox ID), and the IP address of the sender’s device, as any web server would see. It does <t1>not</t1> receive message text it can read, files, call audio or video, or the recipient’s Tox identity.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "From Android {0} and iOS {1} the sender’s app can seal a short <t1>preview</t1> into the wake: the first words of a message, or that it is a voice message, a video, a photo or a file (with the file’s name), or a reaction to one of your messages. It is encrypted on the sender’s device with ChaCha20-Poly1305 under a key that only your device and that contact hold: your phone keeps a secret that never leaves it and gives each contact, over the encrypted Tox link, a key derived from it for that contact alone. The relay, Google and Apple pass the preview on as ciphertext they cannot open; your phone opens it and shows who wrote and the preview, or only who wrote when message text in notifications is turned off. A wake from a contact on an older version, or one whose preview cannot be opened, carries a fixed title, “Khandaq”, and a fixed text, “New message”. Once the app has fetched and decrypted the message peer-to-peer it posts its own notification with the real sender and text, unless the preview has already shown it. On iOS, if the app was still running in the background, it then removes the generic wake banner, so you are left with the one contentful notification; if you had force-quit the app, the banner stays generic until you open Khandaq. On Android the generic banner is posted by Google’s messaging component under an identifier the app does not know, so the app cannot take it away; there you briefly see two notifications, the generic wake one and the contentful one, until you tap or dismiss them.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Your own wake address is a URL that contains your notification token, and <t1>your device sends it to your contacts</t1> over the encrypted Tox link, because their devices are the ones that have to wake yours. So each contact you add holds an identifier for your app installation, and your device in turn calls the wake addresses your contacts gave it. Both apps refuse to call anything outside a fixed list. That list is the Khandaq relay plus legacy relay addresses inherited from the upstream project the apps are built on: two of them on Android (<t2/> and <t3/>) and one on iOS (<t4/>). Those are only ever reached if a contact’s app handed you a wake address hosted there; Khandaq itself only ever issues addresses on its own relay. On Android you can additionally switch on a third-party push server (ntfy, UnifiedPush or Mozilla’s) in the settings; it is off unless you turn it on. The token changes if you reinstall the app or clear its data.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "The relay keeps one piece of state: a truncated hash of the push token together with the time it last woke that device. This is used only to suppress duplicates: without it, a sender retrying delivery produces a stream of identical banners. These rows are deleted once they are older than 24 hours, are not linked to an account or a Tox ID, and are not used for statistics. A wake that carries a preview is de-duplicated per event instead: the relay keeps a truncated hash of the push token with a hash of the event id the sender attached, for at most six hours, so that a retry of the same event does not show the same preview twice. Separately, the relay’s web server writes ordinary access logs (the calling IP address, the time, the request and its result), as any web server does. The server is configured to strip secret parameters out of the logged line. From Android {0} and iOS build {1} the apps send the wake as a POST whose body carries the token and whose signature travels in a header, so the token is not part of the request line a web server writes down at all. Installations still on an older build use the earlier form, where the token and the sender’s public key sit in the URL and therefore do appear in that log line; that endpoint is scheduled for retirement and the schedule is published in the project repository. These logs are rotated off the server in the normal course, are never joined to the wake table, and are used only for fault-finding and abuse handling.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "You can turn notifications off at any time in your device’s system settings.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Desktop updates",
+   "where": [
+    "privacy.html: h2#updates"
+   ]
+  },
+  {
+   "key": "The desktop app for Windows, macOS and Linux checks whether a newer version is out: a few minutes after it starts, and then once a day (an hour later, if a check did not go through). It downloads two small files from khandaq.org, a description of the latest desktop release and its signature. The request is anonymous: it carries no account, no Tox ID, no contact and no identifier of your device, and it names the app only as “Khandaq”, without its version. Like any website, khandaq.org sees the IP address the request comes from (your proxy’s, if you set one in the app) and when it came. The visit statistics of the website play no part in it: the app fetches two files, not a page.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "The app installs nothing on its own. It shows that a new version is available, and only when you press Update does it download that version from khandaq.org. Before the download is used, the app checks it against the description, which must carry the signature of the Khandaq release key.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "To stop the check, open Settings, then About, and switch off “Check for updates”. “Check now” beside it checks at once, even when the switch is off. Test builds do not check at all.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Invitation links",
+   "where": [
+    "privacy.html: h2#links"
+   ]
+  },
+  {
+   "key": "A Khandaq link, one that starts with <t1>khandaq.org/u#</t1> or <t2>khandaq.org/g#</t2>, carries the public half of a Tox ID (for a group, the group’s public key), the name its owner chose if they included one, and a short checksum. It is meant to be handed to people and gives nobody access to your messages: whoever opens it can send you a contact request, which you are free to ignore.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "<t1>The invitation page.</t1> When a link opens in a browser rather than in the app, khandaq.org shows an invitation page. Everything after the # stays in your browser: browsers never send that part to a server, so khandaq.org does not learn which ID or group the link names. The page loads no visit statistics and nothing from other sites, and sends no referrer when you leave it.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Google Play.</t1> On Android, the page’s Google Play button passes the link, without the name, to Google Play as the <t2>install referrer</t2>, so that the app can show the invitation after it is installed. Google Play therefore receives that public ID or group key and keeps it with the Google account that installs the app. From Android {0}, on the first start after you create a profile, Khandaq asks the Play Store app on the phone for it, once. If it is a Khandaq link, the app shows the person or the group as a card, as it does for any link, for up to seven days after the install began. Nothing is sent, and no contact request goes until you press it. Any other referrer, such as Google Play’s own, is dropped. Apart from that link, the app keeps only the fact that it asked.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>iPhone and the desktop.</t1> The App Store and the desktop downloads cannot carry a link through the install. When you press the page’s download button there, the page copies the link to your clipboard, and the app reads the clipboard only when you press Paste on its “Have an invitation link?” screen.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "Device permissions",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "Khandaq asks for a permission only when you use the feature that needs it. The full list of permissions you are prompted for:",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "<t1>Microphone</t1>: voice and video calls, and voice messages.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Camera</t1>: video calls, taking a photo to send, and scanning a Tox ID QR code.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Photos and media</t1>: two separate things, reading your gallery so you can pick an image or video to send, and adding to it so you can save a file someone sent you. On Android these are the photo/video and storage permissions; on iOS they are the two photo-library permissions.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Location</t1>: only when you choose to send your position to a chat.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Notifications</t1>: on iOS, and on Android 13 and later, to show message notifications at all.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Face ID or Touch ID</t1>: on iOS, to unlock the app instead of typing your PIN. The check happens on the device; Khandaq never sees biometric data.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "All of these are used on the device. None of the data they give access to is sent to us.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Android also declares permissions the system never puts a prompt in front of. Naming all of them, so the list above is not read as the whole story: <t1>internet</t1> and <t2>network state</t2>; <t3>wake lock</t3>, <t4>foreground service</t4>, <t5>special-use foreground service</t5> and <t6>run at boot</t6>, which keep the peer-to-peer connection alive in the background; <t7>modify audio settings</t7> for calls; <t8>full-screen intent</t8>, so an incoming call can take over the lock screen; <t9>exact alarm</t9>, so the background connection is re-established on schedule rather than whenever the system feels like it; the Google messaging receive permission that Firebase Cloud Messaging needs; from {0}, the <t10>install referrer</t10> permission that Google Play’s library declares, so the app can ask the Play Store app for an invitation link (see <t11>Invitation links</t11>); <t12>Bluetooth</t12> and <t13>nearby devices</t13>, so a call can be routed to a connected headset (declared, but the app never puts a prompt in front of you for them); and a signature-level permission the app defines for its own internal broadcasts. None of these read personal data. Khandaq does <t14>not</t14> declare “all files access” or “ignore battery optimisations”.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Location deserves a note: your position is read only when you choose to send it, and it then travels end-to-end encrypted like any other message. Both apps draw a small map preview for a location message, which means the map provider (OpenStreetMap on Android, Apple Maps on iOS) receives a request for the map imagery around those coordinates, and with it your device’s IP address. Khandaq does not receive either.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Children",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "Khandaq is not directed to children under 17. Because it provides unrestricted, unmoderated communication, it is rated accordingly on the App Store.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Third parties",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "Khandaq does not sell or rent personal data to anyone, and it runs no advertising or analytics business: the app contains no analytics code, and the visit statistics of the website (see <t1>This website</t1>) are not sold either. There is no profile to sell: we hold no account, no contact list, and no message content. A small number of services are unavoidably involved in making the app work, and each of them is listed here, followed by the two the website uses if you allow it.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "<t1>Google (Firebase Cloud Messaging)</t1>: delivers notifications on Android and iOS. Handles a per-device registration token, your IP address, and the sender’s Tox public key carried inside the wake push; no message content it can read (a preview travels end-to-end encrypted). Governed by Google’s own privacy policy. Google’s ML Kit barcode scanner is also in the Android app, but it runs on-device and sends nothing. From Android {0}, so is Google Play’s Install Referrer library, which asks the Play Store app on the phone for an invitation link once and sends nothing.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Apple (APNs)</t1>: the final delivery hop for notifications on iOS, reached through FCM. Same limits: no message content.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>The Khandaq wake relay</t1> (push.khandaq.org): see <t2>Push notifications</t2> for exactly what it receives and keeps. Run by us, not by a third party.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: the desktop app asks it whether a new version is out, and downloads an update from it when you ask; see <t2>Desktop updates</t2>. Run by us, not by a third party.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Legacy wake relays and optional push servers</t1>: the upstream relay addresses listed under <t2>Push notifications</t2>, and, on Android only if you switch one on yourself, ntfy / UnifiedPush / Mozilla’s push service. They receive the same wake call the Khandaq relay would, and nothing more.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>OpenStreetMap and Apple Maps</t1>: only when a location message is displayed, to fetch the map preview. They see the requested coordinates and your IP address.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Tox bootstrap and relay nodes</t1>: run by volunteers, not by us. They help devices find each other and cannot read end-to-end encrypted traffic.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>The App Store and Google Play</t1>: distribute the app and report their own aggregate install statistics to us. We add no identifier of our own to those, with one exception: the Google Play button of an invitation page passes Google Play the link it was opened with, without the name (see <t2>Invitation links</t2>).",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "<t1>Yandex (Metrica) and Google (Analytics)</t1>: on the website khandaq.org only, and only if you allow it; see <t2>This website</t2>. The apps use neither.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "Khandaq is open source, and the Tox protocol libraries it builds on are open source and community-audited, so these claims can be checked against the code rather than taken on trust.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "This website: visit statistics",
+   "where": [
+    "privacy.html: h2#website"
+   ]
+  },
+  {
+   "key": "Everything above is about the Khandaq app. This section is about the website, khandaq.org, and none of it applies to the app: the apps do not use Yandex Metrica or Google Analytics, and nothing from your profile, contacts or messages reaches either of them.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "To see which pages people read and how they find the site, the website can count its visits with <t1>Yandex Metrica</t1> and <t2>Google Analytics</t2>, but only if you allow it. Until you choose <t3>Accept</t3> in the notice at the bottom of the page, the site loads nothing from Yandex or Google, and <t4>Decline</t4> keeps it that way. With scripts turned off, nothing is loaded and nothing is asked. Your choice is kept in your browser, in this site’s local storage.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "If you accept, the pages of khandaq.org you open send both services:",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "the address of the page, and the site or search that brought you to it;",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "your type of device, operating system, browser, screen size and language;",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "your IP address, from which each service works out an approximate location;",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "random identifiers stored in cookies, which let each service recognise the same browser on a later visit; they carry no name, email or phone number;",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "how you use the page: how far you scroll, which links to other sites or files you follow, and how long you stay.",
+   "where": [
+    "privacy.html: main#main > article.wrap > ul > li"
+   ]
+  },
+  {
+   "key": "Metrica’s Webvisor, which records sessions and forms, is off, and so is its click map. Google signals and ad personalisation are off too, Google is told not to use the data for advertising, and the site blocks Metrica’s requests to Yandex’s advertising network. After you accept, Metrica also checks whether an ad blocker is on and syncs Yandex’s own cookies, and Yandex and Google may set cookies on their own domains; this site cannot delete those, but you can, in your browser’s settings. Yandex and Google process this data under their own policies: the <t1>Yandex privacy policy</t1>, the <t2>Google privacy policy</t2> and <t3>how Google uses information from sites that use its services</t3>.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "You can change your mind at any time with the button below. If you decline after accepting, the site stops both counters, deletes the cookies and the stored data they left on khandaq.org, and reloads the page without them; statistics already sent stay in the reports. Clearing this site’s data in your browser also clears your choice, and the notice asks again.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Change your choice",
+   "where": [
+    "privacy.html: main#main > article.wrap > p > button.btn"
+   ]
+  },
+  {
+   "key": "Changes to this policy",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ]
+  },
+  {
+   "key": "If this policy changes, the updated version will be posted on this page with a new “Last updated” date.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "Contact",
+   "where": [
+    "privacy.html: main#main > article.wrap > h2"
+   ],
+   "note": "A heading of the privacy policy: how to reach us about privacy."
+  },
+  {
+   "key": "Questions about privacy? Email <t1/>.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p"
+   ]
+  },
+  {
+   "key": "© 2026 Khandaq. Khandaq is free and open-source software. Portions of this text are derived from <t1/>, licensed under CC BY-SA 4.0.",
+   "where": [
+    "privacy.html: main#main > article.wrap > p.doc-foot"
+   ]
+  },
+  {
+   "key": "Khandaq privacy policy: a peer-to-peer, end-to-end encrypted messenger built on Tox. No accounts, phone numbers, ads or behavioural analytics in the app.",
+   "where": [
+    "privacy.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Khandaq privacy policy. Khandaq is a peer-to-peer, end-to-end encrypted messenger built on Tox. No accounts, no phone numbers, no ads and no behavioural analytics in the app.",
+   "where": [
+    "privacy.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Downloads: Khandaq Messenger",
+   "where": [
+    "downloads/index.html: html > head > meta @content",
+    "downloads/index.html: html > head > title"
+   ]
+  },
+  {
+   "key": "Back to the download page",
+   "where": [
+    "downloads/index.html: html > body > header.site-head > div.wrap > nav.nav > a"
+   ]
+  },
+  {
+   "key": "Direct download mirror",
+   "where": [
+    "downloads/index.html: main#main > h1"
+   ]
+  },
+  {
+   "key": "Hosted on khandaq.org. Before you run a file, check its signature as shown under <t1>Check a download</t1>; the signer list comes from the source repository, not from this server.",
+   "where": [
+    "downloads/index.html: main#main > p.lead"
+   ]
+  },
+  {
+   "key": "<t1>Android on Google Play</t1> (official)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: Windows, installer (<t2>signature</t2>)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: Windows, portable (<t2>signature</t2>)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: macOS (<t2>signature</t2>)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: Linux, portable (<t2>signature</t2>)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: Linux, .deb (<t2>signature</t2>)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "<t1/>: checksums, an integrity check rather than a trust anchor",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ]
+  },
+  {
+   "key": "Primary release hosting: <t1>GitHub Releases</t1>.",
+   "where": [
+    "downloads/index.html: main#main > p"
+   ]
+  },
+  {
+   "key": "Direct download mirror for Khandaq Messenger on khandaq.org: Windows, macOS and Linux builds, each with a signature to check before you run it.",
+   "where": [
+    "downloads/index.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Page not found: Khandaq",
+   "where": [
+    "404.html: html > head > title"
+   ]
+  },
+  {
+   "key": "404: no path to this page",
+   "where": [
+    "404.html: main#main > p.kq-hint"
+   ]
+  },
+  {
+   "key": "That page is not here",
+   "where": [
+    "404.html: main#main > h1"
+   ]
+  },
+  {
+   "key": "The link may be old, or the address mistyped. Nothing was removed for security reasons.",
+   "where": [
+    "404.html: main#main > p.lead"
+   ]
+  },
+  {
+   "key": "Go to the home page",
+   "where": [
+    "404.html: main#main > p.nf-links > a.btn"
+   ]
+  },
+  {
+   "key": "Downloads",
+   "where": [
+    "404.html: main#main > p.nf-links > a"
+   ]
+  },
+  {
+   "key": "Privacy",
+   "where": [
+    "404.html: main#main > p.nf-links > a"
+   ]
+  },
+  {
+   "key": "That page does not exist on khandaq.org.",
+   "where": [
+    "404.html: html > head > meta @content"
+   ]
+  },
+  {
+   "key": "Language",
+   "where": [
+    "link.html: data-en-label"
+   ]
+  },
+  {
+   "key": "Khandaq invitation",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Open in your browser",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Copy link",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Your invitation link",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Copy",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "From Google Play, which also keeps it up to date. Android 8+. Package com.khandaq.messenger.",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings > Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "khandaq.app in a zip archive, for Macs with Apple Silicon and macOS 11 or later. Tested on macOS 26.",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Debian 13 and Ubuntu 24.04 or newer: a .deb package. Other distributions with glibc 2.38 or newer: a portable archive with its own libraries. amd64.",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "How to check a download before you run it",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "This page does not know who invited you: the part of the link after # stays in your browser, which checks it here and sends it nowhere.",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Open source, Tox-compatible.",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "Owner and developer:",
+   "where": [
+    "link.html: data-en"
+   ]
+  },
+  {
+   "key": "You’re invited to Khandaq",
+   "where": [
+    "link.js: titleChecking",
+    "link.js: titleUser"
+   ]
+  },
+  {
+   "key": "You’re invited to a group on Khandaq",
+   "where": [
+    "link.js: titleGroup"
+   ]
+  },
+  {
+   "key": "Update Khandaq to open this link",
+   "where": [
+    "link.js: titleUpdate"
+   ]
+  },
+  {
+   "key": "This link is damaged",
+   "where": [
+    "link.js: titleDamaged"
+   ]
+  },
+  {
+   "key": "Opening Khandaq",
+   "where": [
+    "link.js: titleOpening"
+   ]
+  },
+  {
+   "key": "@link.contact",
+   "where": [
+    "extra",
+    "link.js: labelUser"
+   ],
+   "en": "Contact",
+   "note": "On the invitation page, before a key label: 'Contact #A1B2C3' (a person to add)."
+  },
+  {
+   "key": "@link.group",
+   "where": [
+    "extra",
+    "link.js: labelGroup"
+   ],
+   "en": "Group",
+   "note": "On the invitation page, before a key label: 'Group #A1B2C3'."
+  },
+  {
+   "key": "Install Khandaq and create a profile: the app opens the contact’s card. No contact request goes out until you tap “Add to contacts” yourself.",
+   "where": [
+    "link.js: leadUser"
+   ]
+  },
+  {
+   "key": "Install Khandaq and create a profile: the app opens the group’s card. You join only when you tap “Join the group” yourself.",
+   "where": [
+    "link.js: leadGroup"
+   ]
+  },
+  {
+   "key": "This link needs a newer version of Khandaq. Update the app.",
+   "where": [
+    "link.js: leadUpdate"
+   ]
+  },
+  {
+   "key": "The link is damaged or cut short. Ask for it to be sent again.",
+   "where": [
+    "link.js: leadDamaged"
+   ]
+  },
+  {
+   "key": "Install Khandaq to open the invitation.",
+   "where": [
+    "link.js: leadChecking"
+   ]
+  },
+  {
+   "key": "If your browser asks, let it open Khandaq. If the app is not installed, how to get it appears here in a moment.",
+   "where": [
+    "link.js: leadOpening"
+   ]
+  },
+  {
+   "key": "This browser cannot check the link. Install Khandaq and open the link in the app.",
+   "where": [
+    "link.js: leadUnchecked"
+   ]
+  },
+  {
+   "key": "Open in Khandaq",
+   "where": [
+    "link.js: openApp"
+   ]
+  },
+  {
+   "key": "Installed already? Open in Khandaq",
+   "where": [
+    "link.js: openInstalled"
+   ]
+  },
+  {
+   "key": "Link copied.",
+   "where": [
+    "link.js: copied"
+   ]
+  },
+  {
+   "key": "The invitation link is copied. Paste it into Khandaq once it is installed.",
+   "where": [
+    "link.js: copiedInstall"
+   ]
+  },
+  {
+   "key": "It could not be copied automatically. Select the link and copy it.",
+   "where": [
+    "link.js: copyFailed"
+   ]
+  },
+  {
+   "key": "This link is open inside {app}, where Khandaq may not open by itself. Open it in your browser: from the app’s menu (the three dots) or with the button below.",
+   "where": [
+    "link.js: inApp"
+   ]
+  },
+  {
+   "key": "This link is open inside {app}, where Khandaq may not open by itself. Open it in your browser from the app’s menu (the three dots): “Open in browser”.",
+   "where": [
+    "link.js: inAppNoButton"
+   ]
+  },
+  {
+   "key": "another app",
+   "where": [
+    "link.js: someApp"
+   ],
+   "note": "Used in 'This link is open inside {app}' when the app is not recognised."
+  },
+  {
+   "key": "Install Khandaq.",
+   "where": [
+    "link.js: stepsPhone[0]"
+   ]
+  },
+  {
+   "key": "Create a profile.",
+   "where": [
+    "link.js: stepsCopy[1]",
+    "link.js: stepsPhone[1]"
+   ]
+  },
+  {
+   "key": "Khandaq shows the invitation by itself. If it does not, come back here and tap “Open in Khandaq”.",
+   "where": [
+    "link.js: stepsPhone[2]"
+   ]
+  },
+  {
+   "key": "Install Khandaq: the link is copied when you press the install button.",
+   "where": [
+    "link.js: stepsCopy[0]"
+   ]
+  },
+  {
+   "key": "Paste the link on the “Have an invitation link?” screen, or come back here and press “Open in Khandaq”.",
+   "where": [
+    "link.js: stepsCopy[2]"
+   ]
+  },
+  {
+   "key": "Show changes by level",
+   "where": [
+    "site.js: filterGroup"
+   ]
+  },
+  {
+   "key": "Commits",
+   "where": [
+    "site.js: commits"
+   ]
+  },
+  {
+   "key": "No release has changes at this level.",
+   "where": [
+    "site.js: nothing"
+   ]
+  },
+  {
+   "key": "The changelog could not be loaded right now.",
+   "where": [
+    "site.js: failed"
+   ]
+  },
+  {
+   "key": "Releases on GitHub",
+   "where": [
+    "site.js: fallback"
+   ]
+  },
+  {
+   "key": "Critical",
+   "where": [
+    "site.js: filter.critical",
+    "site.js: level.critical"
+   ],
+   "note": "A level of a change and its filter button (also used as plural label on the filter)."
+  },
+  {
+   "key": "critical",
+   "where": [
+    "site.js: partLevel.critical"
+   ],
+   "note": "Lower-case level word used inside 'critical: 2'."
+  },
+  {
+   "key": "Important",
+   "where": [
+    "site.js: filter.important",
+    "site.js: level.important"
+   ]
+  },
+  {
+   "key": "important",
+   "where": [
+    "site.js: partLevel.important"
+   ]
+  },
+  {
+   "key": "Medium",
+   "where": [
+    "site.js: filter.medium",
+    "site.js: level.medium"
+   ]
+  },
+  {
+   "key": "medium",
+   "where": [
+    "site.js: partLevel.medium"
+   ]
+  },
+  {
+   "key": "Low",
+   "where": [
+    "site.js: filter.low",
+    "site.js: level.low"
+   ]
+  },
+  {
+   "key": "low",
+   "where": [
+    "site.js: partLevel.low"
+   ]
+  },
+  {
+   "key": "All",
+   "where": [
+    "site.js: filter.all"
+   ]
+  },
+  {
+   "key": "Desktop",
+   "where": [
+    "site.js: platform.desktop"
+   ],
+   "note": "The platform name for the computer app (Windows, macOS, Linux)."
+  },
+  {
+   "key": "Website",
+   "where": [
+    "site.js: platform.web"
+   ],
+   "note": "The platform 'this website'."
+  },
+  {
+   "key": "Network",
+   "where": [
+    "site.js: platform.network"
+   ],
+   "note": "The platform 'network' (Tox network, relays)."
+  },
+  {
+   "key": "Infrastructure",
+   "where": [
+    "site.js: platform.infra"
+   ],
+   "note": "The platform 'servers and infrastructure'."
+  },
+  {
+   "key": "Visit statistics",
+   "where": [
+    "visit-stats.js: label"
+   ]
+  },
+  {
+   "key": "We count visits to this website with Yandex Metrica and Google Analytics, but only if you allow it. This does not concern the app. Details are in the",
+   "where": [
+    "visit-stats.js: before"
+   ],
+   "note": "The start of a sentence that goes on with the link text 'privacy policy' and ends with '.'; make the three pieces read as one sentence in your language."
+  },
+  {
+   "key": "privacy policy",
+   "where": [
+    "visit-stats.js: link"
+   ],
+   "note": "Link text inside the visit-statistics sentence (see '.' and 'We count visits')."
+  },
+  {
+   "key": ".",
+   "where": [
+    "visit-stats.js: after"
+   ],
+   "note": "The end of the visit-statistics sentence, after the link 'privacy policy'. The sentence is built as: 'We count visits ... Details are in the ' + 'privacy policy' + '.'"
+  },
+  {
+   "key": "Allow Yandex Metrica and Google Analytics on this site?",
+   "where": [
+    "visit-stats.js: brief"
+   ],
+   "note": "The short question on a phone, followed by the link 'Details'."
+  },
+  {
+   "key": "Details",
+   "where": [
+    "visit-stats.js: briefLink"
+   ]
+  },
+  {
+   "key": "Accept",
+   "where": [
+    "visit-stats.js: accept"
+   ]
+  },
+  {
+   "key": "Decline",
+   "where": [
+    "visit-stats.js: decline"
+   ]
+  },
+  {
+   "key": "@pick.label",
+   "where": [
+    "extra"
+   ],
+   "en": "Language",
+   "note": "The name of the language menu in the page header (screen readers say it before the current language)."
+  },
+  {
+   "key": "@pick.search",
+   "where": [
+    "extra"
+   ],
+   "en": "Search for a language",
+   "note": "The accessible name of the search field in the language menu. Its placeholder stays 'Поиск / Search / بحث'."
+  },
+  {
+   "key": "@pick.none",
+   "where": [
+    "extra"
+   ],
+   "en": "No language by that name.",
+   "note": "Shown in the language menu when the search finds no language."
+  },
+  {
+   "key": "@cl.note",
+   "where": [
+    "extra"
+   ],
+   "en": "The release notes are written in English and Russian, so on this page they are in English.",
+   "note": "Under the heading of the changelog page in your language: the release notes below it are in English."
+  },
+  {
+   "key": "@cl.count",
+   "where": [
+    "extra"
+   ],
+   "en": "Changes: {total}",
+   "note": "Above the list of changes of one release. {total} is a number. Phrase it so no plural form is needed (a label and a colon)."
+  },
+  {
+   "key": "@cl.countParts",
+   "where": [
+    "extra"
+   ],
+   "en": "Changes: {total} ({parts})",
+   "note": "The same with a breakdown: {parts} is a list like 'important: 2, medium: 8'."
+  },
+  {
+   "key": "@cl.part",
+   "where": [
+    "extra"
+   ],
+   "en": "{level}: {n}",
+   "note": "One item of that breakdown: {level} is the level word in lower case (critical, important, medium, low), {n} a number."
+  },
+  {
+   "key": "@cl.sep",
+   "where": [
+    "extra"
+   ],
+   "en": ", ",
+   "note": "What separates the items of a list in your language: ', ' in English, '، ' in Arabic, '、' in Japanese and Chinese."
+  },
+  {
+   "key": "@cl.shown",
+   "where": [
+    "extra"
+   ],
+   "en": "Releases shown: {n}.",
+   "note": "Read by screen readers after a filter is chosen. {n} is a number; phrase it without a plural form."
+  },
+  {
+   "key": "@cl.generated",
+   "where": [
+    "extra"
+   ],
+   "en": "Drawn from the repository on {date}.",
+   "note": "At the end of the changelog. {date} is a date already written in your language."
+  },
+  {
+   "key": "@privacy.translation",
+   "where": [
+    "extra"
+   ],
+   "en": "This is a translation of the <t1>English version</t1>. Where the two differ, the English version applies.",
+   "note": "Under the date of the privacy policy in your language. <t1>...</t1> is a link to the English policy."
+  }
+ ]
+}

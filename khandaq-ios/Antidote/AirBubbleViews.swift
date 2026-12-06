@@ -156,6 +156,45 @@ final class AirBubbleCoverView: AirBubbleShapeView {
     fileprivate override func makeImage(_ color: UIColor, corners: AirBubbleCorners, scale: CGFloat) -> UIImage {
         return AirBubbleImages.cover(color, corners: corners, scale: scale)
     }
+
+    /// KHANDAQ (task 16, stage 3, part 3, design/DESIGN.md "Chat backgrounds"): the corners of `bubble` over its
+    /// picture. Where the wallpaper under the log is one flat colour (none, a solid colour) they are painted in it, which
+    /// costs nothing as the log scrolls; over a gradient, a pattern or a photo the views in `cut` (the picture and its
+    /// strip) are cut by the bubble's path instead, so the wallpaper shows in the corners: a pass off screen for each
+    /// such bubble, only there.
+    func showCorners(of bubble: UIView, _ corners: AirBubbleCorners, cut views: [UIView]) {
+        let flat = ChatWallpaperView.isFlat(around: bubble)
+        alpha = flat ? 1 : 0
+        if flat {
+            show(ChatWallpaperView.logGround(around: bubble), corners: corners)
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for view in views {
+            AirBubbleCutLayer.cut(view, of: bubble, by: flat ? nil : corners)
+        }
+        CATransaction.commit()
+    }
+}
+
+/// KHANDAQ (task 16, stage 3, part 3): the mask that cuts a picture of a bubble (and its strip) by the bubble's path,
+/// over a wallpaper that is not one flat colour (AirBubbleCoverView.showCorners).
+final class AirBubbleCutLayer: CAShapeLayer {
+    /// `view` cut by the path of `bubble` with `corners`; nil takes off a cut this class made (no other mask).
+    static func cut(_ view: UIView, of bubble: UIView, by corners: AirBubbleCorners?) {
+        guard let corners = corners else {
+            if view.layer.mask is AirBubbleCutLayer {
+                view.layer.mask = nil
+            }
+            return
+        }
+        let mask = view.layer.mask as? AirBubbleCutLayer ?? AirBubbleCutLayer()
+        mask.frame = view.bounds
+        mask.path = corners.path(in: bubble.convert(bubble.bounds, to: view)).cgPath
+        if view.layer.mask !== mask {
+            view.layer.mask = mask
+        }
+    }
 }
 
 // MARK: - Service plate

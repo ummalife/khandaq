@@ -935,6 +935,12 @@
 "settings_wallpaper_same_as_all" = "مثل كل الدردشات";
 "chat_wallpaper_item" = "الخلفية";
 "chat_wallpaper_reset" = "إعادة تعيين لهذه الدردشة";
+"settings_wallpaper_photo" = "صورتك";
+"settings_wallpaper_photo_another" = "اختر صورة أخرى";
+"settings_wallpaper_photo_failed" = "تعذّر فتح هذه الصورة";
+"settings_wallpaper_dim" = "التعتيم";
+"settings_wallpaper_blur" = "التمويه";
+"settings_wallpaper_photo_blur_note" = "لتغيير التمويه، اختر الصورة مجددًا";
 "settings_choice_current" = "الحالي: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

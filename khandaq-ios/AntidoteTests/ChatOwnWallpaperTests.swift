@@ -62,13 +62,13 @@ final class ChatOwnWallpaperTests: XCTestCase {
     }
 
     @discardableResult
-    private func open(_ document: [String: Any]) throws -> Store {
+    private func open(_ document: [String: Any], wallpapers: URL? = nil) throws -> Store {
         var object = document
         object["format"] = AppearanceDocument.format
         let store = Store()
         store.kept = String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
                             as: UTF8.self)
-        ThemeAppearance.openProfile(stored: store.kept, before: .system) { json in
+        ThemeAppearance.openProfile(stored: store.kept, before: .system, wallpapers: wallpapers) { json in
             store.kept = json
             store.saves += 1
         }
@@ -191,7 +191,8 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertTrue(own.hasOwnEntry)
         XCTAssertTrue(isShown(own.resetButton), "Reset for this chat while the chat has its own entry")
         XCTAssertTrue(own.bar.isHidden)
-        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all + [.solid], "Solid colour last")
+        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all.filter { $0 != .photo } + [.solid, .photo],
+                       "Solid colour, then Your photo last")
 
         let other = screen(target(ChatOwnWallpaperTests.bilal, name: "Bilal"))
         XCTAssertEqual(other.title, "Bilal")
@@ -505,6 +506,114 @@ final class ChatOwnWallpaperTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 3): a conversation on Your photo, the wallpaper of every chat: the stored picture
+    /// (made by the test) drawn under the dim of its side and never mirrored, its sun at the top left in Arabic too,
+    /// the wallpaper's pixels the same in both directions, the corners of a place's map cut so the photo shows in them;
+    /// a chat whose own photo lost its file draws its plain ground with those corners painted in it, its row says None
+    /// and its entry stays. In light and dark, English and Arabic; with a folder, both side by side.
+    func testAConversationOnAPhotoAndAChatWhosePhotoIsGone() throws {
+        let wallpapers = FileManager.default.temporaryDirectory
+            .appendingPathComponent("own-photo-\(UUID().uuidString)", isDirectory: true)
+        directories.append(wallpapers)
+        let id = "00000000000000a7", gone = "00000000000000b8"
+        let data = try XCTUnwrap(ChatWallpaperPhotos.encode(try ChatPhotoTests.scene(900, 1600)))
+        try ChatWallpaperPhotos.write(data, id: id, in: wallpapers)
+        for dark in [false, true] {
+            var layers: [UIImage] = []
+            for code in ["en", "ar"] {
+                language(code)
+                let message = "\(dark ? "dark" : "light") \(code)"
+                let store = try open(["mode": dark ? "dark" : "light",
+                                      "background": ["kind": "photo", "photo": id, "dim": ["light": 0.1, "dark": 0.35]],
+                                      "chats": [ChatOwnWallpaperTests.bilal: ["kind": "photo", "photo": gone]]],
+                                     wallpapers: wallpapers)
+                XCTAssertEqual(ChatWallpaperTarget.rowValue(chat: ChatOwnWallpaperTests.bilal), AirWallpaperTileKind.none.name,
+                               "\(message): the row of a photo without its file")
+                let profile = try makeProfile()
+                let pictures = try [ChatOwnWallpaperTests.amina, ChatOwnWallpaperTests.bilal].map { key -> UIImage in
+                    try withConversation(profile, key: key, dark: dark, place: true) { (screen: ChatPrivateController, window: UIWindow) -> UIImage in
+                        let wallpaper = try XCTUnwrap(firstView(ChatWallpaperView.self, in: screen.view), message)
+                        defer {
+                            // The corners of the place's map show what the wallpaper draws there: cut over the photo,
+                            // painted over the plain ground.
+                            // A mask is a pass off screen: over the plain ground the log has none, over the photo only the
+                            // cuts of the place's picture.
+                            if let log = firstView(UITableView.self, in: screen.view) {
+                                var layers = [log.layer], masked: [CALayer] = []
+                                while let layer = layers.popLast() {
+                                    if layer.mask != nil {
+                                        masked.append(layer)
+                                    }
+                                    layers.append(contentsOf: layer.sublayers ?? [])
+                                }
+                                let cuts = masked.filter { $0.mask is AirBubbleCutLayer }
+                                XCTAssertEqual(cuts.count, masked.count, "\(message): a mask other than a cut in the log: \(masked)")
+                                if key == ChatOwnWallpaperTests.amina {
+                                    XCTAssertFalse(cuts.isEmpty, "\(message): the place's corners cut over the photo")
+                                }
+                                else {
+                                    XCTAssertTrue(masked.isEmpty, "\(message): no mask over the plain ground")
+                                }
+                            }
+                            if let place = allViews(BubbleView.self, in: screen.view).first(where: { $0.pictureView != nil }) {
+                                let cut = place.pictureView?.layer.mask is AirBubbleCutLayer
+                                XCTAssertEqual(cut, key == ChatOwnWallpaperTests.amina, "\(message): the corners cut over a photo only")
+                                for tip in [CGPoint(x: 1, y: 1), CGPoint(x: place.bounds.width - 2, y: 1)] {
+                                    let drawn = KQDerive.channels(ChatOwnWallpaperTests.pixel(of: screen.view, at: place.convert(tip, to: screen.view)))
+                                    let ground = KQDerive.channels(ChatOwnWallpaperTests.pixel(of: wallpaper, at: place.convert(tip, to: wallpaper)))
+                                    let off = abs(drawn.red - ground.red) + abs(drawn.green - ground.green) + abs(drawn.blue - ground.blue)
+                                    XCTAssertLessThanOrEqual(off, 6, "\(message), \(key == ChatOwnWallpaperTests.amina ? "Amina" : "Bilal"): "
+                                                             + "the corner of the map is \(drawn), the wallpaper \(ground)")
+                                }
+                            }
+                            else {
+                                XCTFail("\(message): no place's map in the conversation")
+                            }
+                        }
+                        if key == ChatOwnWallpaperTests.amina {
+                            XCTAssertEqual(wallpaper.background.photo, id, message)
+                            let deadline = Date().addingTimeInterval(10)
+                            while wallpaper.photoDrawn == nil, Date() < deadline {
+                                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+                                wallpaper.layoutIfNeeded()
+                            }
+                            XCTAssertNotNil(wallpaper.photoDrawn, "\(message): the stored picture drawn")
+                            let sun = ChatOwnWallpaperTests.sunniest(wallpaper)
+                            XCTAssertGreaterThan(sun.left, sun.right + 60, "\(message): the sun at the top left, never mirrored")
+                            layers.append(ChatOwnWallpaperTests.layer(of: wallpaper))
+                        }
+                        else {
+                            XCTAssertEqual(wallpaper.background, KQBackground.none, "\(message): its photo's file is gone")
+                            XCTAssertNil(wallpaper.photoDrawn, message)
+                        }
+                        return render(window)
+                    }
+                }
+                if let folder = shots, pictures.count == 2 {
+                    try writeSideBySide(pictures, to: folder.appendingPathComponent("pair-photo-\(dark ? "dark" : "light")-\(code).png"))
+                }
+                XCTAssertEqual((try chats(store)[ChatOwnWallpaperTests.bilal] as? [String: Any])?["photo"] as? String, gone,
+                               "\(message): the entry stays")
+                ThemeAppearance.closeProfile()
+            }
+            XCTAssertEqual(layers.count, 2)
+            // The same picture in both directions: over the rows both logs have (the composer is not as tall in
+            // every language), every pixel within a few levels (the picture is decoded at the size of the first layout).
+            if layers.count == 2, let en = layers[0].cgImage, let ar = layers[1].cgImage {
+                XCTAssertEqual(en.width, ar.width, "\(dark ? "dark" : "light"): the wallpaper's width")
+                let a = ChatWallpaperPhotos.pixels(en), b = ChatWallpaperPhotos.pixels(ar)
+                let rows = Swift.min(en.height, ar.height)
+                var worst = 0
+                for index in 0..<Swift.min(rows * en.width, a.count, b.count) where a[index] != b[index] {
+                    let x = KQDerive.channels(a[index]), y = KQDerive.channels(b[index])
+                    worst = Swift.max(worst, abs(x.red - y.red) + abs(x.green - y.green) + abs(x.blue - y.blue))
+                }
+                XCTAssertLessThanOrEqual(worst, 8, "\(dark ? "dark" : "light"): the wallpaper the same right to left")
+            }
+        }
+        XCTAssertEqual(ChatWallpaperPhotos.names(in: wallpapers), ["\(id).jpg"])
     }
 
     /// Apply and Reset for this chat on the chat's screen, opened from the dossier's row: the conversation under it,
@@ -987,8 +1096,10 @@ final class ChatOwnWallpaperTests: XCTestCase {
         return Profile(manager: manager, realm: manager.realm)
     }
 
-    /// A contact and their chat, with a few messages a minute apart.
-    private func friendChat(_ profile: Profile, key: String, name: String) throws -> (friend: OCTFriend, chat: OCTChat) {
+    /// A contact and their chat, with a few messages a minute apart; then a place they sent (a bubble whose picture is
+    /// the map's tile) when asked.
+    private func friendChat(_ profile: Profile, key: String, name: String,
+                            place: Bool = false) throws -> (friend: OCTFriend, chat: OCTChat) {
         let friendClass = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self)
         if let found = OCTFriend.objects(in: profile.realm, with: NSPredicate(format: "publicKey == %@", key)).firstObject() as? OCTFriend,
            let chat = profile.manager.getOrCreateChat(with: found) {
@@ -1003,7 +1114,7 @@ final class ChatOwnWallpaperTests: XCTestCase {
         let texts: [(String, Bool)] = [
             ("As-salamu alaykum! Are you coming on Friday?", false), ("Wa alaykum as-salam, yes, after Jumu'ah", true),
             ("السلام عليكم، نلتقي بعد الصلاة", false), ("Отлично, до встречи", true),
-        ]
+        ] + (place ? [(LocationMessage.payload(latitude: 41.00824, longitude: 28.97836), false)] : [])
         let start: TimeInterval = 1_800_000_000
         profile.realm.beginWriteTransaction()
         for (index, text) in texts.enumerated() {
@@ -1024,6 +1135,12 @@ final class ChatOwnWallpaperTests: XCTestCase {
         return (friend, chat)
     }
 
+    private func allViews<T: UIView>(_ type: T.Type, in view: UIView) -> [T] {
+        return view.subviews.flatMap { subview -> [T] in
+            ((subview as? T).map { [$0] } ?? []) + allViews(type, in: subview)
+        }
+    }
+
     /// The group Book club, joined as a member.
     private func groupChat(_ profile: Profile) throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
@@ -1041,9 +1158,10 @@ final class ChatOwnWallpaperTests: XCTestCase {
     /// A conversation with the contact of `key` in a window of a phone's size on a side, laid out, given to `body`;
     /// then taken apart: out of its window, the window hidden, the screen let go and checked gone before its managers go.
     @discardableResult
-    private func withConversation<T>(_ profile: Profile, key: String, dark: Bool,
+    private func withConversation<T>(_ profile: Profile, key: String, dark: Bool, place: Bool = false,
                                      _ body: (ChatPrivateController, UIWindow) throws -> T) throws -> T {
-        let pair = try friendChat(profile, key: key, name: key == ChatOwnWallpaperTests.amina ? "Amina" : "Bilal")
+        let pair = try friendChat(profile, key: key, name: key == ChatOwnWallpaperTests.amina ? "Amina" : "Bilal",
+                                  place: place)
         let user = OCTSubmanagerUserMock()
         let chats = OCTSubmanagerChatsMock(realm: profile.realm)
         let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
@@ -1123,6 +1241,48 @@ final class ChatOwnWallpaperTests: XCTestCase {
 
     private static func solidWord(_ code: String) -> String {
         return code == "ar" ? "لون واحد" : "Solid colour"
+    }
+
+    /// A view's layers as they stand, at one pixel a point.
+    private static func layer(of view: UIView) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        return UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            view.layer.render(in: context.cgContext)
+        }
+    }
+
+    /// The most sun-like value (red and green over blue) in the top half of a view's left third and of its right third.
+    private static func sunniest(_ view: UIView) -> (left: Int, right: Int) {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            view.layer.render(in: context.cgContext)
+        }
+        guard let picture = image.cgImage else {
+            return (0, 0)
+        }
+        let pixels = ChatWallpaperPhotos.pixels(picture)
+        let width = picture.width, height = picture.height
+        var left = 0, right = 0
+        for y in stride(from: 0, to: height / 2, by: 2) {
+            for x in stride(from: 0, to: width, by: 2) where x < width / 3 || x >= width - width / 3 {
+                guard pixels.indices.contains(y * width + x) else {
+                    continue
+                }
+                let c = KQDerive.channels(pixels[y * width + x])
+                let sunny = c.red + c.green - c.blue
+                if x < width / 3 {
+                    left = Swift.max(left, sunny)
+                }
+                else {
+                    right = Swift.max(right, sunny)
+                }
+            }
+        }
+        return (left, right)
     }
 
     /// The colour of a pixel of a view's layers as they stand, rendered at one pixel a point, #RRGGBBAA.

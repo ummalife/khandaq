@@ -948,6 +948,12 @@
 "settings_wallpaper_same_as_all" = "Как у всех чатов";
 "chat_wallpaper_item" = "Обои";
 "chat_wallpaper_reset" = "Сбросить для этого чата";
+"settings_wallpaper_photo" = "Ваше фото";
+"settings_wallpaper_photo_another" = "Выбрать другое фото";
+"settings_wallpaper_photo_failed" = "Не удалось открыть это изображение";
+"settings_wallpaper_dim" = "Затемнение";
+"settings_wallpaper_blur" = "Размытие";
+"settings_wallpaper_photo_blur_note" = "Чтобы изменить размытие, выберите фото снова";
 "settings_choice_current" = "Сейчас: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

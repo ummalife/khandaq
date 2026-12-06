@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import PhotosUI
 import SnapKit
 import UIKit
+import UniformTypeIdentifiers
 
 /// KHANDAQ (task 16, stage 3, part 2): a solid colour's colour of each side, #RRGGBBAA: what the Solid colour tile
 /// shows and chooses.
@@ -34,22 +36,27 @@ struct AirSolidColour: Equatable {
 }
 
 /// KHANDAQ (task 16, stage 3): a tile of Chat wallpaper (design/DESIGN.md, "Chat backgrounds"): None, Gradient,
-/// Radial, a pattern of the set, or Solid colour on a chat's screen (part 2). Your photo has no tile yet: a wallpaper
-/// of it marks none.
+/// Radial, a pattern of the set, Solid colour on a chat's screen (part 2) and Your photo (part 3).
 enum AirWallpaperTileKind: Equatable {
     case none
     case gradient(radial: Bool)
     case pattern(String)
     case solid
+    case photo
 
-    /// The tiles of the screen of every chat in their order: None, Gradient, Radial, the nine patterns.
-    static var all: [AirWallpaperTileKind] {
+    /// None, Gradient, Radial and the nine patterns.
+    private static var drawn: [AirWallpaperTileKind] {
         return [.none, .gradient(radial: false), .gradient(radial: true)] + KQBackgroundTokens.order.map { .pattern($0) }
     }
 
-    /// The tiles of a chat's screen: those of every chat, then Solid colour (design/DESIGN.md, the order of the kinds).
+    /// The tiles of the screen of every chat in their order: None, Gradient, Radial, the nine patterns, Your photo.
+    static var all: [AirWallpaperTileKind] {
+        return drawn + [.photo]
+    }
+
+    /// The tiles of a chat's screen in the order of the kinds: those of every chat with Solid colour before Your photo.
     static var forChat: [AirWallpaperTileKind] {
-        return all + [.solid]
+        return drawn + [.solid, .photo]
     }
 
     /// Its name on the tile and on the row of Appearance.
@@ -63,6 +70,8 @@ enum AirWallpaperTileKind: Equatable {
                 return KQBackgrounds.name(id, language: AppLanguage.current)
             case .solid:
                 return String(localized: "settings_wallpaper_solid")
+            case .photo:
+                return String(localized: "settings_wallpaper_photo")
         }
     }
 
@@ -76,11 +85,12 @@ enum AirWallpaperTileKind: Equatable {
                 return id
             case .solid:
                 return "solid"
+            case .photo:
+                return "photo"
         }
     }
 
-    /// The tile of a wallpaper; nil for a photo, which has none yet, and for a solid colour where the screen has no
-    /// tile of it (the screen of every chat).
+    /// The tile of a wallpaper; nil for a solid colour where the screen has no tile of it (the screen of every chat).
     static func of(_ background: KQBackground, offersSolid: Bool = false) -> AirWallpaperTileKind? {
         switch background.kind {
             case .none:
@@ -92,13 +102,14 @@ enum AirWallpaperTileKind: Equatable {
             case .solid:
                 return offersSolid ? .solid : nil
             case .photo:
-                return nil
+                return .photo
         }
     }
 
     /// The wallpaper of this tile at the settings carried between the tiles (derive.tile_entry): what is not carried
     /// yet at its default, a pattern's own intensity; Solid colour in `solid`, else the standard sand.
-    func background(_ settings: AirWallpaperSettings, solid: AirSolidColour? = nil) -> KQBackground {
+    func background(_ settings: AirWallpaperSettings, solid: AirSolidColour? = nil,
+                    photo: KQBackground? = nil) -> KQBackground {
         let brightness = settings.brightness ?? KQBackgroundTokens.defaults.brightness
         switch self {
             case .none:
@@ -113,11 +124,15 @@ enum AirWallpaperTileKind: Equatable {
                 let colour = solid ?? AirSolidColour.standard
                 return KQBackground.solid(light: KQDerive.hex(colour.light), dark: KQDerive.hex(colour.dark),
                                           brightness: brightness)
+            case .photo:
+                // The photo the tile holds; a photo without one is chosen through the picker first.
+                return photo ?? KQBackground(kind: .photo)
         }
     }
 
     /// What the row of Appearance says of the wallpaper of every chat, and the dossier's row of a chat's own: the name
-    /// of its tile; "Solid colour" for a solid colour; None for a photo, which this version draws as none.
+    /// of its tile; "Solid colour" for a solid colour; "Your photo" for a photo whose file is there (a caller passes what
+    /// draws, so a photo without its file is None).
     static func rowValue(_ background: KQBackground) -> String {
         return (of(background, offersSolid: true) ?? AirWallpaperTileKind.none).name
     }
@@ -165,6 +180,10 @@ enum AirWallpaperSetting: String, CaseIterable {
     case intensity
     case scale
     case brightness
+    /// A photo's dim of the side in force (part 3).
+    case dim
+    /// A photo's blur, before it is written (part 3).
+    case blur
 
     var title: String {
         switch self {
@@ -174,6 +193,10 @@ enum AirWallpaperSetting: String, CaseIterable {
                 return String(localized: "settings_wallpaper_scale")
             case .brightness:
                 return String(localized: "settings_wallpaper_brightness")
+            case .dim:
+                return String(localized: "settings_wallpaper_dim")
+            case .blur:
+                return String(localized: "settings_wallpaper_blur")
         }
     }
 
@@ -185,6 +208,10 @@ enum AirWallpaperSetting: String, CaseIterable {
                 return KQBackgroundTokens.scaleRange
             case .brightness:
                 return KQBackgroundTokens.brightnessRange
+            case .dim:
+                return KQBackgroundTokens.dimRange
+            case .blur:
+                return KQBackgroundTokens.blurRange
         }
     }
 
@@ -197,6 +224,10 @@ enum AirWallpaperSetting: String, CaseIterable {
                 return KQBackgroundTokens.steps.scale
             case .brightness:
                 return KQBackgroundTokens.steps.brightness
+            case .dim:
+                return KQBackgroundTokens.steps.dim
+            case .blur:
+                return KQBackgroundTokens.steps.blur
         }
     }
 
@@ -210,6 +241,10 @@ enum AirWallpaperSetting: String, CaseIterable {
     /// The value as the row's end says it, in the app's digits: a whole percent, the brightness signed ("35 %",
     /// "100 %", "+4 %", "0 %", "-20 %" as the language writes a percent).
     func words(_ value: Double, language: String = AppLanguage.current) -> String {
+        // A blur is thousandths of the picture's longer side: a whole number in the app's digits, no unit (#902).
+        if self == .blur {
+            return AppDigits.number(Int(value.rounded()), language: language)
+        }
         let formatter = NumberFormatter()
         formatter.numberStyle = .percent
         // The language's own percent, as the text size writes it, whatever the phone's region writes ("%35" in
@@ -225,8 +260,8 @@ enum AirWallpaperSetting: String, CaseIterable {
         return AppDigits.local(text, language: language)
     }
 
-    /// Its value in a wallpaper.
-    func value(of background: KQBackground) -> Double? {
+    /// Its value in a wallpaper, a photo's dim that of the side drawn.
+    func value(of background: KQBackground, dark: Bool = false) -> Double? {
         switch self {
             case .intensity:
                 return background.intensity
@@ -234,6 +269,10 @@ enum AirWallpaperSetting: String, CaseIterable {
                 return background.scale
             case .brightness:
                 return background.brightness
+            case .dim:
+                return dark ? background.dimDark : background.dimLight
+            case .blur:
+                return background.blur.map(Double.init)
         }
     }
 }
@@ -245,6 +284,10 @@ final class AirWallpaperTile: UIControl {
     let wallpaper = ChatWallpaperView()
     private let nameLabel = AirKit.label(.label, weight: 500, color: KQColor.ink2)
     private let ring = CAShapeLayer()
+    /// KHANDAQ (task 16, stage 3, part 3): Your photo before a photo is chosen, or without its file: `sunken` with the
+    /// plus in `ink-3`; and the ring of the work on a picture.
+    let emptyPlate = UIView()
+    let progress = UIActivityIndicatorView(activityIndicatorStyle: .medium)
 
     var isMarked = false {
         didSet {
@@ -261,6 +304,8 @@ final class AirWallpaperTile: UIControl {
         accessibilityIdentifier = "settings.wallpaper.tile.\(kind.identifier)"
         accessibilityLabel = kind.name
         wallpaper.tiles = tiles
+        // The screen gives Your photo its picture (two bitmaps at most): the tile decodes none of its own.
+        wallpaper.loadsStoredPhoto = false
         wallpaper.layer.cornerRadius = KQRadius.card
         wallpaper.layer.borderWidth = KQStroke.hairline
         nameLabel.text = kind.name
@@ -272,6 +317,29 @@ final class AirWallpaperTile: UIControl {
         layer.addSublayer(ring)
         addSubview(wallpaper)
         addSubview(nameLabel)
+        emptyPlate.backgroundColor = KQColor.sunken
+        emptyPlate.layer.cornerRadius = KQRadius.card
+        emptyPlate.isUserInteractionEnabled = false
+        emptyPlate.isHidden = true
+        let plus = UIImageView(image: AirIcon.image("plus"))
+        plus.tintColor = KQColor.ink3
+        plus.contentMode = .scaleAspectFit
+        emptyPlate.addSubview(plus)
+        plus.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.icon)
+        }
+        addSubview(emptyPlate)
+        emptyPlate.snp.makeConstraints {
+            $0.edges.equalTo(wallpaper)
+        }
+        progress.hidesWhenStopped = true
+        progress.color = KQColor.ink2
+        progress.isUserInteractionEnabled = false
+        addSubview(progress)
+        progress.snp.makeConstraints {
+            $0.center.equalTo(wallpaper)
+        }
         wallpaper.snp.makeConstraints {
             $0.top.leading.trailing.equalToSuperview()
             $0.width.equalTo(KQSize.themeCard)
@@ -287,6 +355,19 @@ final class AirWallpaperTile: UIControl {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 3): Your photo's tile: the picture as the side in force draws it, or the empty
+    /// plate; the ring while a picture is being made.
+    func showPhoto(_ picture: CGImage?, working: Bool) {
+        emptyPlate.isHidden = picture != nil
+        wallpaper.photoImage = picture
+        if working {
+            progress.startAnimating()
+        }
+        else {
+            progress.stopAnimating()
+        }
     }
 
     private func showMark() {
@@ -622,6 +703,31 @@ final class AirChatWallpaperController: AirScrollController {
     /// The colours of the Solid colour tile: the chat's own solid colour, the one chosen here, else the standard sand.
     private(set) var solid = AirSolidColour.standard
     private var startSolid = AirSolidColour.standard
+    /// KHANDAQ (task 16, stage 3, part 3): Your photo: the photo the tile holds (its entry: id, dims, blur, samples)
+    /// and the one the screen opened with; the picture of a photo chosen here (upright and scaled, unblurred) and the
+    /// preview (blurred as it will be stored, or the stored file decoded): two bitmaps at most.
+    private(set) var photo: KQBackground?
+    private var startPhoto: KQBackground?
+    private var photoPicture: CGImage?
+    private(set) var photoPreview: CGImage?
+    /// Whether the photo was chosen on this screen and is not written yet: Blur stands for it alone.
+    private(set) var photoIsNew = false
+    /// Whether a picture is being decoded, blurred or encoded, and whether Apply waits for it.
+    private(set) var working = false
+    private(set) var applyWaiting = false
+    /// The work on pictures by generation: what an older one gives (Cancel, another photo) is dropped.
+    private var photoGeneration = 0
+    /// Whether the last picture chosen did not open.
+    private(set) var photoFailed = false
+    /// The picker; a test stands in. It gives the bytes of the file chosen, nil when cancelled.
+    lazy var pickPhoto: (@escaping (Data?) -> Void) -> Void = { [weak self] picked in
+        self?.presentPhotoPicker(picked)
+    }
+    private var photoPicked: ((Data?) -> Void)?
+    /// The screen's longer side in pixels, the most a photo is kept at.
+    var screenLongest = Int(Swift.max(UIScreen.main.nativeBounds.width, UIScreen.main.nativeBounds.height))
+    /// The work on pictures done at once on the main thread: a test.
+    var photoWorkAtOnce = false
     /// What the fit of the last choice gave; nil when no choice was fitted (as opened, after Cancel and Apply).
     private(set) var fit: KQBackgroundFit?
     /// Set back: the person's own values, the fit's moves put back.
@@ -646,6 +752,11 @@ final class AirChatWallpaperController: AirScrollController {
     let sliders: [AirWallpaperSlider] = AirWallpaperSetting.allCases.map { AirWallpaperSlider(setting: $0) }
     private var slidersSection: UIStackView?
     let resetButton = AirButton(style: .normal, title: String(localized: "chat_wallpaper_reset"))
+    /// KHANDAQ (task 16, stage 3, part 3): "This picture could not be opened", "To change the blur, choose the photo
+    /// again" and "Choose another photo".
+    let photoLine = AirKit.label(.label, weight: 400, color: KQColor.ink, lines: 0)
+    let blurNote = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    let choosePhotoButton = AirButton(style: .normal, title: String(localized: "settings_wallpaper_photo_another"))
     private var resetSection: UIStackView?
     let bar = AirThemePreviewBar()
 
@@ -663,12 +774,16 @@ final class AirChatWallpaperController: AirScrollController {
         super.viewDidLoad()
         view.accessibilityIdentifier = chat == nil ? "settings.wallpaper.screen" : "chat.wallpaper.screen"
         adjustsForKeyboard = false
+        // The screen gives the preview its picture (two bitmaps at most): it decodes none of its own.
+        preview.wallpaper.loadsStoredPhoto = false
         takeStart()
 
         fitList.accessibilityIdentifier = "settings.wallpaper.fit"
         warningLabel.accessibilityIdentifier = "settings.wallpaper.warning"
         solidWarnings.accessibilityIdentifier = "settings.wallpaper.solid.warnings"
-        addSection(nil, views: [preview, fitList, warningLabel, solidWarnings])
+        photoLine.accessibilityIdentifier = "settings.wallpaper.photo.line"
+        photoLine.text = String(localized: "settings_wallpaper_photo_failed")
+        addSection(nil, views: [preview, fitList, warningLabel, solidWarnings, photoLine])
         addSection(nil, views: [grid])
         for tile in tiles {
             tile.addTarget(self, action: #selector(tileChosen(_:)), for: .touchUpInside)
@@ -683,7 +798,15 @@ final class AirChatWallpaperController: AirScrollController {
                 self?.choose(slider.setting, value)
             }
         }
-        slidersSection = addSection(nil, views: [solidGroup] + sliders)
+        blurNote.accessibilityIdentifier = "settings.wallpaper.photo.blur-note"
+        blurNote.text = String(localized: "settings_wallpaper_photo_blur_note")
+        choosePhotoButton.accessibilityIdentifier = "settings.wallpaper.photo.another"
+        choosePhotoButton.addTarget(self, action: #selector(choosePhotoTapped), for: .touchUpInside)
+        // As wide as its words, at the start of the line.
+        choosePhotoButton.snp.makeConstraints {
+            $0.width.equalTo(0).priority(1.0)
+        }
+        slidersSection = addSection(nil, views: [solidGroup] + sliders + [blurNote, AirKit.leading(choosePhotoButton)])
         if chat != nil {
             resetButton.accessibilityIdentifier = "chat.wallpaper.reset"
             resetButton.addTarget(self, action: #selector(resetChosen), for: .touchUpInside)
@@ -717,9 +840,13 @@ final class AirChatWallpaperController: AirScrollController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        // Back: what the screen opened with, nothing written.
+        // Back: what the screen opened with, nothing written; the work on a picture dropped and its bitmaps gone.
         if isMovingFromParentViewController {
             cancel()
+            photoGeneration += 1
+            working = false
+            photoPicture = nil
+            photoPreview = nil
         }
     }
 
@@ -740,14 +867,32 @@ final class AirChatWallpaperController: AirScrollController {
 
     /// What the screen opens on, as written: the wallpaper of every chat, or what the chat draws.
     private func takeStart() {
+        // What draws: a photo whose file is not there opens as none (part 3).
         if let chat = chat {
-            start = ThemeAppearance.background(forChat: chat.key)
+            start = ThemeAppearance.drawnBackground(forChat: chat.key)
             hasOwnEntry = ThemeAppearance.hasOwnBackground(chat: chat.key)
         }
         else {
-            start = ThemeAppearance.background
+            start = ThemeAppearance.drawnBackground(forChat: nil)
             hasOwnEntry = false
         }
+        photoGeneration += 1
+        working = false
+        applyWaiting = false
+        photoFailed = false
+        photoPicture = nil
+        photoPreview = nil
+        photoIsNew = false
+        if start.kind == .photo {
+            // The samples the entry keeps, else taken again from the file in memory, written only at Apply.
+            start.samples = KQPhotos.storedSamples(ThemeAppearance.storedEntry(forChat: chat?.key))
+            startPhoto = start
+            loadStoredPreview()
+        }
+        else {
+            startPhoto = nil
+        }
+        photo = startPhoto
         startSettings = AirWallpaperSettings().taking(start)
         startSolid = AirSolidColour.of(start) ?? AirSolidColour.standard
         tile = AirWallpaperTileKind.of(start, offersSolid: chat != nil)
@@ -785,7 +930,15 @@ final class AirChatWallpaperController: AirScrollController {
 
     /// The wallpaper with the person's own values.
     var chosen: KQBackground {
-        return tile.map { $0.background(settings, solid: solid) } ?? start
+        return tile.map { $0.background(settings, solid: solid, photo: photo) } ?? start
+    }
+
+    /// A photo's two samples as colours, what the fit and the warnings of a photo read; nil for another kind.
+    private func photoSamples(of background: KQBackground) -> [UInt32]? {
+        guard background.kind == .photo else {
+            return nil
+        }
+        return (background.samples ?? photo?.samples)?.compactMap(KQDerive.colour)
     }
 
     /// What the preview shows and Apply writes: the fit's wallpaper, or after Set back the person's own.
@@ -803,7 +956,8 @@ final class AirChatWallpaperController: AirScrollController {
 
     /// The sides on which the bubbles blend into what is shown.
     var blendingSides: [KQVariant] {
-        return KQBackgrounds.blending(palettes, shown)
+        let shown = self.shown
+        return KQBackgrounds.blending(palettes, shown, photoSamples: photoSamples(of: shown))
     }
 
     /// The fix of a solid colour shown that blends, on each side it blends on (nil where none clears it); empty for
@@ -835,6 +989,11 @@ final class AirChatWallpaperController: AirScrollController {
         guard kind != .solid || chat != nil else {
             return
         }
+        // Your photo before a photo: the picker; a photo chosen there marks the tile.
+        guard kind != .photo || photo != nil else {
+            openPicker()
+            return
+        }
         settings = settings.taking(shown)
         tile = kind
         refit()
@@ -851,6 +1010,21 @@ final class AirChatWallpaperController: AirScrollController {
                 settings.scale = value
             case .brightness:
                 settings.brightness = value
+            case .dim:
+                // The side in force; the other side keeps what the sliders show.
+                guard var held = photoShown() else {
+                    return
+                }
+                if showsDark {
+                    held.dimDark = value
+                }
+                else {
+                    held.dimLight = value
+                }
+                photo = held
+            case .blur:
+                chooseBlur(Int(value.rounded()))
+                return
         }
         refit()
     }
@@ -911,13 +1085,25 @@ final class AirChatWallpaperController: AirScrollController {
         showState()
     }
 
-    /// Cancel: what the screen opened with, the bar gone; nothing is written.
+    /// Cancel: what the screen opened with, the bar gone; nothing is written. The work on a picture is dropped.
     func cancel() {
+        let hadNewPhoto = photoIsNew
         tile = AirWallpaperTileKind.of(start, offersSolid: chat != nil)
         settings = startSettings
         solid = startSolid
         fit = nil
         heldBack = false
+        photoGeneration += 1
+        working = false
+        applyWaiting = false
+        photoFailed = false
+        photoPicture = nil
+        photoIsNew = false
+        photo = startPhoto
+        if hadNewPhoto {
+            photoPreview = nil
+            loadStoredPreview()
+        }
         showState()
     }
 
@@ -933,6 +1119,70 @@ final class AirChatWallpaperController: AirScrollController {
             leaveForGone()
             return false
         }
+        // KHANDAQ (task 16, stage 3, part 3): a photo chosen here goes to its file first: Apply pressed while a picture
+        // is still being made is taken, and the file, the document and the sweep follow in that order.
+        if shown.kind == .photo && photoIsNew {
+            applyWaiting = true
+            if !working {
+                writePhotoFile()
+            }
+            showState()
+            return true
+        }
+        return writeApplied()
+    }
+
+    /// The new photo encoded by the ladder and written to its file off the main thread, then the document.
+    private func writePhotoFile() {
+        guard isThere else {
+            applyWaiting = false
+            leaveForGone()
+            return
+        }
+        guard let id = shown.photo, let folder = ChatWallpaperPhotos.folder, let picture = photoPreview else {
+            applyWaiting = false
+            ChatWallpaperPhotoLog.note("Wallpaper photo: nothing to write")
+            return
+        }
+        working = true
+        let generation = photoGeneration
+        // Held from its file to its entry: a sweep meanwhile passes over it.
+        ChatWallpaperPhotos.hold(id)
+        runPhotoWork({ () -> Bool in
+            guard let data = ChatWallpaperPhotos.encode(picture) else {
+                ChatWallpaperPhotoLog.note("Wallpaper photo: the encoding failed (\(picture.width) x \(picture.height) px)")
+                return false
+            }
+            return (try? ChatWallpaperPhotos.write(data, id: id, in: folder)) != nil
+        }, then: { [weak self] written in
+            guard let self = self, self.photoGeneration == generation else {
+                // Dropped (Cancel, another photo, the screen gone): a file that landed goes with a sweep, now.
+                ChatWallpaperPhotos.release(id)
+                ThemeAppearance.sweepPhotos()
+                return
+            }
+            self.working = false
+            self.applyWaiting = false
+            guard written, self.isThere else {
+                ChatWallpaperPhotos.release(id)
+                ThemeAppearance.sweepPhotos()
+                self.showState()
+                if !self.isThere {
+                    self.leaveForGone()
+                }
+                return
+            }
+            // Written: the picture kept for a new photo goes; Blur gives way to its line.
+            self.photoIsNew = false
+            self.photoPicture = nil
+            self.writeApplied()
+            ChatWallpaperPhotos.release(id)
+        })
+    }
+
+    /// The document written with what is shown, and the sweep after it (ThemeAppearance).
+    @discardableResult
+    private func writeApplied() -> Bool {
         let written = shown
         if let chat = chat {
             guard ThemeAppearance.applyChatBackground(written, chat: chat.key) else {
@@ -945,6 +1195,10 @@ final class AirChatWallpaperController: AirScrollController {
         startSolid = AirSolidColour.of(written) ?? solid
         settings = startSettings
         solid = startSolid
+        if written.kind == .photo {
+            startPhoto = written
+            photo = written
+        }
         tile = AirWallpaperTileKind.of(written, offersSolid: chat != nil)
         fit = nil
         heldBack = false
@@ -986,8 +1240,163 @@ final class AirChatWallpaperController: AirScrollController {
     /// The choice fitted on both sides at once, once.
     private func refit() {
         heldBack = false
-        fit = tile == nil ? nil : KQBackgrounds.fitBoth(palettes, chosen, seeds: seedsInForce)
+        let chosen = self.chosen
+        fit = tile == nil ? nil : KQBackgrounds.fitBoth(palettes, chosen, photoSamples: photoSamples(of: chosen),
+                                                       seeds: seedsInForce)
         showState()
+    }
+
+    // MARK: - Your photo
+
+    /// The photo as the sliders show it (a dim the fit moved included); nil without a photo.
+    private func photoShown() -> KQBackground? {
+        guard var held = photo else {
+            return nil
+        }
+        if shown.kind == .photo {
+            held.dimLight = shown.dimLight ?? held.dimLight
+            held.dimDark = shown.dimDark ?? held.dimDark
+        }
+        return held
+    }
+
+    /// The work on a picture off the main thread, its result on the main thread; at once in a test.
+    private func runPhotoWork<T>(_ work: @escaping () -> T, then: @escaping (T) -> Void) {
+        if photoWorkAtOnce {
+            then(work())
+            return
+        }
+        ChatWallpaperPhotos.queue.async {
+            let result = work()
+            DispatchQueue.main.async {
+                then(result)
+            }
+        }
+    }
+
+    /// The stored photo's file decoded for the preview and the tile, and its samples taken again when the entry has
+    /// none (in memory, written only at Apply).
+    private func loadStoredPreview() {
+        guard let id = startPhoto?.photo else {
+            return
+        }
+        let generation = photoGeneration, side = screenLongest
+        let needsSamples = startPhoto?.samples == nil
+        working = true
+        runPhotoWork({ () -> (CGImage?, [String]?) in
+            let image = ChatWallpaperPhotos.load(id, maxPixel: side)
+            return (image, needsSamples ? image.flatMap(ChatWallpaperPhotos.samples) : nil)
+        }, then: { [weak self] result in
+            guard let self = self, self.photoGeneration == generation else {
+                return
+            }
+            self.working = false
+            self.photoPreview = result.0
+            if let samples = result.1 {
+                self.startPhoto?.samples = samples
+                self.start.samples = samples
+                if self.photo?.photo == id {
+                    self.photo?.samples = samples
+                }
+            }
+            self.showState()
+        })
+    }
+
+    /// The picker opened, unless the chat or what the screen was opened from went.
+    func openPicker() {
+        guard isThere else {
+            leaveForGone()
+            return
+        }
+        pickPhoto { [weak self] data in
+            self?.takePicked(data)
+        }
+    }
+
+    /// The bytes of a picture chosen: decoded at the size it is kept at, upright, off the main thread; then the tile
+    /// holds it at blur 0 with the dim of the photo it replaces (KQPhotos.photoEntry). Nil (cancelled) changes nothing;
+    /// a picture that does not decode says so in the screen's line, the screen as it was.
+    func takePicked(_ data: Data?) {
+        guard let data = data, isThere else {
+            return
+        }
+        photoGeneration += 1
+        let generation = photoGeneration, side = screenLongest
+        let replaced = photoShown()?.fields
+        working = true
+        photoFailed = false
+        showState()
+        runPhotoWork({ () -> (CGImage, [String]?)? in
+            guard let picture = ChatWallpaperPhotos.decode(data, screenLongest: side) else {
+                return nil
+            }
+            return (picture, ChatWallpaperPhotos.samples(picture))
+        }, then: { [weak self] result in
+            guard let self = self, self.photoGeneration == generation, self.isThere else {
+                return
+            }
+            self.working = false
+            guard let (picture, samples) = result, let taken = samples else {
+                self.photoFailed = true
+                self.showState()
+                return
+            }
+            self.photoPicture = picture
+            self.photoPreview = picture
+            self.photoIsNew = true
+            self.photo = KQPhotos.photoEntry(photo: ChatWallpaperPhotos.newId(), samples: taken, replaced: replaced)
+            self.settings = self.settings.taking(self.shown)
+            self.tile = .photo
+            self.refit()
+        })
+    }
+
+    /// Blur on a photo chosen here: the preview blurred again off the main thread, its samples taken again.
+    private func chooseBlur(_ blur: Int) {
+        guard photoIsNew, let picture = photoPicture, var held = photoShown() else {
+            return
+        }
+        photoGeneration += 1
+        let generation = photoGeneration
+        held.blur = blur
+        photo = held
+        working = true
+        showState()
+        runPhotoWork({ () -> (CGImage, [String]?)? in
+            guard let preview = ChatWallpaperPhotos.blurred(picture, blur: blur) else {
+                return nil
+            }
+            return (preview, ChatWallpaperPhotos.samples(preview))
+        }, then: { [weak self] result in
+            guard let self = self, self.photoGeneration == generation, self.isThere else {
+                return
+            }
+            self.working = false
+            if let (preview, samples) = result {
+                self.photoPreview = preview
+                self.photo?.samples = samples ?? self.photo?.samples
+            }
+            self.refit()
+            if self.applyWaiting {
+                self.writePhotoFile()
+            }
+        })
+    }
+
+    @objc private func choosePhotoTapped() {
+        openPicker()
+    }
+
+    private func presentPhotoPicker(_ picked: @escaping (Data?) -> Void) {
+        // Images only, one; no Photos permission is asked for it.
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        photoPicked = picked
+        present(picker, animated: true, completion: nil)
     }
 
     // MARK: - Showing
@@ -1036,11 +1445,16 @@ final class AirChatWallpaperController: AirScrollController {
         }
         let shown = self.shown
         preview.wallpaper.shown = shown
-        // Every tile at the settings as the sliders show them.
+        preview.wallpaper.photoImage = shown.kind == .photo ? photoPreview : nil
+        // Every tile at the settings as the sliders show them; Your photo with its picture, or empty.
         let carried = settings.taking(shown)
+        let heldPhoto = tile == .photo && shown.kind == .photo ? shown : photo
         for tileView in tiles {
-            tileView.wallpaper.shown = tileView.kind.background(carried, solid: solid)
+            tileView.wallpaper.shown = tileView.kind.background(carried, solid: solid, photo: heldPhoto)
             tileView.isMarked = tileView.kind == tile
+            if tileView.kind == .photo {
+                tileView.showPhoto(photo == nil ? nil : photoPreview, working: working)
+            }
         }
         let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
         fitList.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -1066,24 +1480,31 @@ final class AirChatWallpaperController: AirScrollController {
         let settingsShown: [AirWallpaperSetting]
         switch shown.kind {
             case .pattern:
-                settingsShown = AirWallpaperSetting.allCases
+                settingsShown = [.intensity, .scale, .brightness]
             case .gradient:
                 settingsShown = [.brightness]
             case .solid:
                 settingsShown = chat == nil ? [] : [.brightness]
-            case .none, .photo:
+            case .photo:
+                // Dim of the side in force; Blur only for a photo chosen here and not written yet (#902).
+                settingsShown = photoIsNew ? [.dim, .blur] : [.dim]
+            case .none:
                 settingsShown = []
         }
         for slider in sliders {
             slider.isHidden = !settingsShown.contains(slider.setting)
-            slider.show(slider.setting.value(of: shown) ?? 0)
+            slider.show(slider.setting.value(of: shown, dark: showsDark) ?? 0)
         }
+        let showsPhoto = tile == .photo && photo != nil
+        blurNote.isHidden = !(showsPhoto && !photoIsNew)
+        choosePhotoButton.superview?.isHidden = !showsPhoto
+        photoLine.isHidden = !photoFailed
         let showsSolid = chat != nil && tile == .solid
         solidGroup.isHidden = !showsSolid
         if showsSolid {
             solidGroup.show(inDark: showsDark, light: solid.light, dark: solid.dark)
         }
-        slidersSection?.isHidden = settingsShown.isEmpty && !showsSolid
+        slidersSection?.isHidden = settingsShown.isEmpty && !showsSolid && !showsPhoto
         resetSection?.isHidden = !hasOwnEntry
         bar.isHidden = !hasChanges
         bar.showNote(false)
@@ -1176,6 +1597,26 @@ final class AirChatWallpaperController: AirScrollController {
         picker.delegate = self
         picking = picked
         present(picker, animated: true, completion: nil)
+    }
+}
+
+extension AirChatWallpaperController: PHPickerViewControllerDelegate {
+    /// The file of the item chosen is read at once (it goes when this returns); a Live Photo gives its still.
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true, completion: nil)
+        let picked = photoPicked
+        photoPicked = nil
+        guard let provider = results.first?.itemProvider else {
+            picked?(nil)
+            return
+        }
+        provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, _ in
+            // Empty bytes: a file that could not be read says so, as one that does not decode.
+            let data = url.flatMap { try? Data(contentsOf: $0) } ?? Data()
+            DispatchQueue.main.async {
+                picked?(data)
+            }
+        }
     }
 }
 

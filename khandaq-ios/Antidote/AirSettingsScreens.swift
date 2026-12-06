@@ -122,7 +122,7 @@ final class AirAppearanceController: AirScrollController {
     func showThemes() {
         themeCards.showMarks()
         yourColoursRow.setValue(ThemeAppearance.isCustom ? String(localized: "settings_your_colours_on") : nil)
-        wallpaperRow.setValue(AirWallpaperTileKind.rowValue(ThemeAppearance.background))
+        wallpaperRow.setValue(AirWallpaperTileKind.rowValue(ThemeAppearance.drawnBackground(forChat: nil)))
         previewBar.isHidden = ThemeAppearance.previewTheme == nil
         view.setNeedsLayout()
     }

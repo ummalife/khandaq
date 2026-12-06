@@ -586,7 +586,9 @@ private extension AppCoordinator {
         // Both manual login and auto-login end up here.
         KhandaqBranding.clearLegacyDefaultStatus(of: manager.user)
         // KHANDAQ (task 16): the profile's own theme, before its first screen is made.
-        ThemeAppearance.openProfile(manager.objects)
+        // KHANDAQ (task 16, stage 3, part 3): and its folder, which holds its photos.
+        let profileFolder = (manager.configuration().fileStorage.pathForToxSaveFile as NSString).deletingLastPathComponent
+        ThemeAppearance.openProfile(manager.objects, profileFolder: profileFolder)
         takeThemeInForce()
 
         let coordinator = RunningCoordinator(theme: theme,

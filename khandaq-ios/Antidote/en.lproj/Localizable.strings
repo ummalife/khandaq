@@ -946,6 +946,12 @@
 "settings_wallpaper_same_as_all" = "Same as all chats";
 "chat_wallpaper_item" = "Wallpaper";
 "chat_wallpaper_reset" = "Reset for this chat";
+"settings_wallpaper_photo" = "Your photo";
+"settings_wallpaper_photo_another" = "Choose another photo";
+"settings_wallpaper_photo_failed" = "This picture could not be opened";
+"settings_wallpaper_dim" = "Dim";
+"settings_wallpaper_blur" = "Blur";
+"settings_wallpaper_photo_blur_note" = "To change the blur, choose the photo again";
 "settings_choice_current" = "Now: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

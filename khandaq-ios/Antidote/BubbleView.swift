@@ -780,11 +780,13 @@ class BubbleView: UIView {
         if let picture = pictureView, let rect = layout.picture {
             picture.frame = rect
             pictureCover?.frame = bounds
-            // The corners over a picture in the ground of the log (`chat-ground`, task 16; the ground its wallpaper
-            // moved, stage 3; the chat's own wallpaper, part 2).
-            pictureCover?.show(ChatWallpaperView.logGround(around: self), corners: corners)
         }
         placePictureGround(layout.pictureGround)
+        if let picture = pictureView, layout.picture != nil {
+            // The corners over a picture in the ground of the log (`chat-ground`, task 16; the ground its wallpaper
+            // moved, stage 3; the chat's own wallpaper, part 2) where that ground is flat, else cut (part 3).
+            pictureCover?.showCorners(of: self, corners, cut: [picture] + [pictureGround].compactMap { $0 })
+        }
         if let body = bodyView, let rect = layout.body {
             body.frame = rect
         }
@@ -824,6 +826,15 @@ class BubbleView: UIView {
         }
         let layout = self.layout(widest: widest)
         return layout.picture?.height == layout.size.height ? .picture : .fill
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 3): a bubble laid out before its row joined the log (a row measured first) takes
+    /// the corners of the wallpaper it now stands over.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, pictureView != nil {
+            setNeedsLayout()
+        }
     }
 
     /// Runs `draw` without the corners of the log's colour over a picture, for a copy of the bubble that stands elsewhere.

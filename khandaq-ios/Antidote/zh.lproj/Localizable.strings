@@ -935,6 +935,12 @@
 "settings_wallpaper_same_as_all" = "与所有聊天相同";
 "chat_wallpaper_item" = "壁纸";
 "chat_wallpaper_reset" = "重置此聊天";
+"settings_wallpaper_photo" = "你的照片";
+"settings_wallpaper_photo_another" = "选择其他照片";
+"settings_wallpaper_photo_failed" = "无法打开此图片";
+"settings_wallpaper_dim" = "调暗";
+"settings_wallpaper_blur" = "模糊";
+"settings_wallpaper_photo_blur_note" = "如需更改模糊，请重新选择照片";
 "settings_choice_current" = "当前：%@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

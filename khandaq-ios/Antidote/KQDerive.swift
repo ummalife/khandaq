@@ -362,7 +362,7 @@ enum KQDerive {
     // MARK: - Fitting
 
     /// The sum of Python 3.12 and later: compensated (Neumaier), so a mean on a threshold falls where it does there.
-    private static func sum(_ values: [Double]) -> Double {
+    static func sum(_ values: [Double]) -> Double {
         var total = 0.0, compensation = 0.0
         for value in values {
             let next = total + value

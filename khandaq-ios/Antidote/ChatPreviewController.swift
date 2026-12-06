@@ -557,7 +557,7 @@ private final class BubbleCell: UITableViewCell {
         }
         mediaView.frame = picture
         mediaCover.frame = bubble.bounds
-        mediaCover.show(ChatWallpaperView.logGround(around: bubble), corners: corners)
+        mediaCover.showCorners(of: bubble, corners, cut: [mediaView])
         mediaGlyph.frame = picture
         placeDuration(in: picture, rightToLeft: row.rightToLeft)
     }

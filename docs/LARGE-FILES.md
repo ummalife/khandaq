@@ -6,7 +6,9 @@ a person and in a group:
 - the group protocol for a file over 200 MiB;
 - storage, resume, cancel and retry;
 - progress, speed and time left;
-- the texts, the old clients, and the tests.
+- the texts, the old clients, and the tests;
+- a file of theirs before its bytes are here, drawn as media, and why one stopped (section 11, task 24, 6 December
+  2026).
 
 The rules are given as a reference implementation with vectors in `tools/large-files/build_large_file_vectors.py`. That
 script writes `large_file_vectors.json`, and the tests of each client read that file. Run it with `--check` to compare
@@ -342,6 +344,10 @@ frozen; nothing runs for a file off screen, and one back on screen is drawn agai
 | Waiting for the connection | Ждёт связи | بانتظار الاتصال | 等待连接 |
 | Keep Khandaq open until the file is sent | Не закрывайте Khandaq, пока файл не отправится | أبقِ Khandaq مفتوحًا حتى يُرسَل الملف | 请保持 Khandaq 打开，直到文件发送完成 |
 | %1 did not send it again. It may no longer be on their device. | %1 не отправил(а) файл снова. Возможно, его уже нет на устройстве. | لم يُرسل %1 الملف مجددًا. ربما لم يعد على جهازه. | %1 没有再次发送此文件。它可能已不在对方的设备上。 |
+| You stopped the download. | Вы остановили загрузку. | أوقفتَ التنزيل. | 你停止了下载。 |
+| The download stopped when Khandaq was closed. | Загрузка прервалась, когда Khandaq был закрыт. | توقّف التنزيل عند إغلاق Khandaq. | Khandaq 关闭时下载已停止。 |
+| %1 is offline. Download it again when they are back. | %1 не в сети. Скачайте снова, когда он(а) вернётся. | %1 غير متصل. نزّله مجددًا عند عودته. | %1 已离线。等对方回来后再下载。 |
+| Nothing came from %1 for a minute. | От %1 ничего не приходило целую минуту. | لم يصل شيء من %1 منذ دقيقة. | 一分钟内没有收到 %1 的任何数据。 |
 
 - Names are isolated (U+2068 and U+2069). A name that holds `%2` stays a name.
 - The minutes and hours take the plural rules of each platform.
@@ -419,3 +425,58 @@ answers nothing otherwise (vectors `reofferServes`):
 
 Constants (vectors `constants`): `reofferPacketId` 164, `reofferFileGapMs` 60,000, `reofferWindowMs` 600,000,
 `reofferWindowMax` 8, `reofferWaitMs` 30,000.
+
+## 11. A file of theirs before its bytes are here, and why it stopped (task 24)
+
+The owner's screenshot of 6 December 2026: in Khandaq Community a video of 155 MB that a member sent from a computer
+stood on an iPhone as a file row (the icon of a file, its name, "155.1 MB") with a red "The download stopped" and no
+button, while a video from a phone above it stood as a video with its picture and its length. Nothing on the wire tells
+a video from a file, on any client: the receiver tells it by the name, and reads the picture and the length from the
+bytes once they are all here. A phone's video came at once (iOS makes a video smaller before it goes); the computer's
+went whole, and 155 MB to 186 members at the pace of a group (section 3) take hours. Meanwhile every client drew the
+entry as a file, and iOS took the file still coming for one whose bytes were gone (its bytes wait in a part file).
+
+### 11.1 Media before its bytes
+
+- **Kind by name.** Before its bytes are here, a file of theirs (a person's or a group's) is a photo or a video by the
+  letters after the last dot of its name, in any case: photo `jpg`, `jpeg`, `png`, `gif`, `webp`, `heic`, `heif`;
+  video `mp4`, `mov`, `m4v`, `3gp`, `3gpp`, `webm`, `mkv`, `avi`. Anything else, a name without a dot, and a voice
+  note (`.file.m4a`) are files. Once the bytes are here, each client keeps its own reading of the file (a picture its
+  system cannot decode is drawn as a file then). Vectors: `fileKind`.
+- **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
+  the chat, 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`, `box`), on the plate of
+  a picture, with one mark in its middle: a play mark for a video and a picture mark for a photo while it waits for a
+  tap, the share that came while it comes, and the mark of Download again once it stopped. Its size, and while it comes
+  how much is left, stand under the box as for any picture under way. Its caption folds under it as under a picture.
+- **The tap** on the box does what the first action of the entry does: Accept (or Show in Khandaq Community, where the
+  box shows nothing of the file before that tap), Cancel while it comes, Download again once it stopped; once it is
+  here, it opens, as a picture does.
+- **Its picture and its length** come once its bytes are here, as today. Before that a client draws none: the picture
+  and the length of a video before its bytes need a field on the wire (D1, decided on 6 December 2026, a part of its
+  own: a tail after the 315 bytes of a BEGIN of v1).
+
+### 11.2 Why it stopped
+
+A file of theirs that stopped coming says why, by the first that holds, and offers Download again (sections 5 and 10):
+
+| Holds | Says (section 7) | Vectors |
+|---|---|---|
+| The person stopped it here, or declined it | You stopped the download. | `byYou` |
+| It was under way when the app was closed, and nothing of it is kept across a start | The download stopped when Khandaq was closed. | `appClosed` |
+| Its sender is offline now | %1 is offline. Download it again when they are back. | `senderOffline` |
+| Otherwise: nothing came from its sender for the time the client waits (a minute) | Nothing came from %1 for a minute. | `silence` |
+
+- `%1` is the sender as this device names them (docs/NAMES.md), isolated.
+- The words follow the sender's presence: a file that stopped while its sender was away says "Nothing came from %1 for
+  a minute." once they are back, when Download again can work.
+- "%1 did not send it again. It may no longer be on their device." (section 10) still comes first after a Download
+  again that came to nothing.
+- Vectors: `stoppedNote` (the first three columns as booleans, the key as the result).
+
+**Khandaq Community (iOS, part A2).** A file of someone else still coming has its bar and Cancel, with nothing of it to
+see, and says Show once it is whole; the specification of the Community said a waiting file has no bar, but a bar shows
+nothing of the file, and the entry said "The download stopped" for the whole transfer instead. One that stopped offers
+Download again, as in any other group.
+
+**Not changed here (D2, the owner's to decide):** a send to a group asks first only for a file over 500 MB (section 3),
+whatever the time the pace takes; 155 MB to 186 members went without a question.

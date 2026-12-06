@@ -208,6 +208,47 @@ def reoffer_budget(events):
     return out
 
 
+# KHANDAQ (task 24, section 11): what a file of a person or a group is before its bytes are here, told by its name.
+PHOTO_NAMES = ("jpg", "jpeg", "png", "gif", "webp", "heic", "heif")
+VIDEO_NAMES = ("mp4", "mov", "m4v", "3gp", "3gpp", "webm", "mkv", "avi")
+# The box of a picture whose shape is not known yet: width by height.
+PHOTO_BOX = (4, 3)
+VIDEO_BOX = (16, 9)
+
+
+def file_kind(name):
+    """"photo", "video" or "file": by the letters after the last dot of the name, in any case. A voice note
+    (.file.m4a) and a name without a dot are files."""
+    stem, dot, ext = name.strip().rpartition(".")
+    if not dot or not stem:
+        return "file"
+    ext = ext.lower()
+    if ext in PHOTO_NAMES:
+        return "photo"
+    if ext in VIDEO_NAMES:
+        return "video"
+    return "file"
+
+
+def tile_box(name):
+    """The box a photo or a video is drawn in before its shape is known; None for a file."""
+    kind = file_kind(name)
+    return list(PHOTO_BOX) if kind == "photo" else list(VIDEO_BOX) if kind == "video" else None
+
+
+def stopped_note(by_you, app_closed, sender_online):
+    """Why a file of theirs stopped coming, as its entry says it (section 11.2): "byYou" when the person stopped or
+    declined it here; "appClosed" when it was under way as the app closed; "senderOffline" while its sender is offline
+    now; "silence" otherwise, nothing having come from its sender for the time its client waits."""
+    if by_you:
+        return "byYou"
+    if app_closed:
+        return "appClosed"
+    if not sender_online:
+        return "senderOffline"
+    return "silence"
+
+
 def free_space_needed(size):
     return size + max(size * 5 // 100, SPACE_MARGIN_MIN)
 
@@ -260,6 +301,9 @@ def build():
                            "deletedHere": d, "expect": reoffer_serves(o, h, m, c, f, d)}
                           for o, h, m, c, f, d in REOFFER_SERVE_CASES],
         "reofferBudget": [{"events": ev, "expect": reoffer_budget(ev)} for ev in REOFFER_BUDGET_CASES],
+        "fileKind": [{"name": n, "expect": {"kind": file_kind(n), "box": tile_box(n)}} for n in FILE_KIND_CASES],
+        "stoppedNote": [{"byYou": y, "appClosed": c, "senderOnline": o, "expect": stopped_note(y, c, o)}
+                        for y, c, o in STOPPED_CASES],
         "beginV2": {"msgIdHex": msg_id.hex(), "name": "clip.mp4", "size": 1_200_000_000,
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
@@ -308,6 +352,21 @@ LONG_SEND_CASES = [
 ]
 
 
+FILE_KIND_CASES = ["IMG_2041.JPG", "photo.jpeg", "scan.png", "a.gif", "pic.webp", "IMG_0001.HEIC", "x.heif",
+                   "how to get round the blocks.mp4", "clip.MOV", "v.m4v", "call.3gp", "w.webm", "film.mkv",
+                   "old.avi", "notes.pdf", "voice.file.m4a", "mp4", ".mp4", "archive.mp4.zip", "noname"]
+
+STOPPED_CASES = [
+    # stopped here, under way as the app closed, its sender online now
+    (True, True, False),
+    (True, False, True),
+    (False, True, False),
+    (False, True, True),
+    (False, False, False),
+    (False, False, True),
+]
+
+
 REOFFER_PARSE_CASES = [
     reoffer_packet(bytes(range(32))).hex(),
     reoffer_packet(bytes(range(32))).hex()[:-2],
@@ -353,6 +412,9 @@ HAND = {
     "beginLength": 6 + 2 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8,
     "autoDownload": ["auto", "tap", "tap", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "tap",
                      "refuse", "refuse", "auto", "tap", "auto", "auto", "tap", "auto", "tap"],
+    "fileKind": ["photo"] * 7 + ["video"] * 7 + ["file"] * 6,
+    "fileBox.video": [16, 9],
+    "stoppedNote": ["byYou", "byYou", "appClosed", "appClosed", "senderOffline", "silence"],
     "longSend.ask": [False, True, True, True, True, True, True, False, True],
     "longSend.seconds": [954, 954, 5_723, 32_768, 36_864, 4_096, 122_880, 8_584, 4_960],
     "longSend.words": [["minutes", 16], ["minutes", 16], ["hoursMinutes", 1, 35], ["hoursMinutes", 9, 6],
@@ -382,6 +444,9 @@ def check_hand(v):
     same("reofferParse", [c["expect"] for c in v["reofferParse"]], HAND["reofferParse"])
     same("reofferServes", [c["expect"] for c in v["reofferServes"]], HAND["reofferServes"])
     same("reofferBudget", [c["expect"] for c in v["reofferBudget"]], HAND["reofferBudget"])
+    same("fileKind", [c["expect"]["kind"] for c in v["fileKind"]], HAND["fileKind"])
+    same("fileBox.video", v["fileKind"][7]["expect"]["box"], HAND["fileBox.video"])
+    same("stoppedNote", [c["expect"] for c in v["stoppedNote"]], HAND["stoppedNote"])
     return errors
 
 

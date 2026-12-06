@@ -286,7 +286,7 @@ extension ActiveSessionCoordinator: KhandaqLinkSession, AirLinkCardDelegate {
                 })
             case .update:
                 alert.addAction(UIAlertAction(title: String(localized: "link_error_update_action"), style: .default) { _ in
-                    // The download section of the site, a fixed address: TestFlight today, the App Store later.
+                    // The download section of the site, a fixed address: its iPhone row leads to the App Store.
                     if let url = URL(string: "https://" + KhandaqLink.host + "/#download") {
                         UIApplication.shared.open(url, options: [:], completionHandler: nil)
                     }

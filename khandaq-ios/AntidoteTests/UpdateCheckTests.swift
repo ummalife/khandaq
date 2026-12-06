@@ -656,9 +656,9 @@ final class UpdateCheckTests: XCTestCase {
     }
 
     func testUpdateOpensOnlyTheAddressesCompiledIn() {
-        XCTAssertEqual(UpdateCheck.appStoreURL.absoluteString, "https://apps.apple.com/app/id6778094710")
+        XCTAssertEqual(UpdateCheck.appStoreURL.absoluteString, "https://apps.apple.com/app/id6778094710",
+                       "the App Store page without a country: the store picks the person's own")
         XCTAssertEqual(UpdateCheck.testFlightURL.absoluteString, "itms-beta://beta.itunes.apple.com/v1/app/6778094710")
-        XCTAssertEqual(UpdateCheck.testFlightJoinURL.absoluteString, "https://testflight.apple.com/join/4ppS8ZN5")
     }
 
     func testAFileMovesWhileItsProgressIsRecent() {
@@ -782,7 +782,7 @@ final class UpdateCheckTests: XCTestCase {
                        "a busy offer waits only while the main screen is in front")
     }
 
-    func testUpdateOnTestFlightFallsBackToThePublicPageAndSaysWhenNeitherOpens() {
+    func testUpdateOnTestFlightFallsBackToTheAppStorePageAndSaysWhenNeitherOpens() {
         let flow = UpdateFlow(check: check())
         flow.busy = {
             return false
@@ -796,8 +796,9 @@ final class UpdateCheckTests: XCTestCase {
         flow.update(channel: UpdatePolicy.testFlight) { store in
             failedStore = store
         }
-        XCTAssertEqual(opened, [UpdateCheck.testFlightURL, UpdateCheck.testFlightJoinURL])
-        XCTAssertEqual(failedStore, UpdateFlow.testFlightName)
+        XCTAssertEqual(opened, [UpdateCheck.testFlightURL, UpdateCheck.appStoreURL],
+                       "the TestFlight app, then the App Store page, never the public TestFlight invitation")
+        XCTAssertEqual(failedStore, UpdateFlow.appStoreName)
     }
 
     func testTheWindowsTurnUpdateOffWhileBusyAndTheRequiredScreenOffersContinueAfterAFailure() throws {

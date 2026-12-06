@@ -488,7 +488,7 @@ and "TestFlight" are not translated.
 | Platform | Channel or kind | Update does | Data |
 |---|---|---|---|
 | iOS | `appstore` | Opens `https://apps.apple.com/app/id6778094710` with `UIApplication.open`. The App Store id is compiled in, never taken from the manifest. | The store keeps the app container. |
-| iOS | `testflight` | Opens `itms-beta://beta.itunes.apple.com/v1/app/6778094710` (the TestFlight app). If that fails, `https://testflight.apple.com/join/4ppS8ZN5`. Both compiled in. The exact `itms-beta` form is to be checked by hand. | The same. |
+| iOS | `testflight` | Opens `itms-beta://beta.itunes.apple.com/v1/app/6778094710` (the TestFlight app). If that fails, the App Store page `https://apps.apple.com/app/id6778094710` (since 07.12.2026, when Khandaq went on the App Store; it was the public TestFlight invitation). Both compiled in. The exact `itms-beta` form is to be checked by hand. | The same. |
 | Android | `play` | When Play said available: Play Core's flexible flow for `prompt` (Play downloads while the person keeps chatting; the restart into the new version waits until nothing is busy), the immediate flow for `required`. When Play cannot answer, or the flow fails: `market://details?id=com.khandaq.messenger` with `setPackage("com.android.vending")`, and if that fails the https Play page (today's `openStorePage`, moved to a shared helper). | Play keeps app data: same package, same Play signing key. |
 | Android | `direct` | Opens `https://khandaq.org/#dl-android` (compiled in). Today no APK is published, so the manifest has no `direct` entry and tester APKs are never asked. | Only an APK signed with the same key installs over it. Play and direct are never crossed: that would need an uninstall, and an uninstall loses the profile. |
 | Windows | `installer` | Today's flow: download, check SHA-256 and size, NSIS `/S /UPDATE /WAITPID`, elevated, after the person's yes. | The profile lives in `%APPDATA%`, which the installer does not touch. |
@@ -599,7 +599,11 @@ opens is deleted without a commit):
 - `play`: the highest versionCode of the production track whose release is `completed` or `inProgress` (a staged
   release, with its `userFraction`); `halted` and `draft` are not live.
 - `appstore`: the build of the App Store version `READY_FOR_SALE`. A phased release limits only automatic updates;
-  anyone can update by hand from the page.
+  anyone can update by hand from the page. Without the key the App Store is asked by Apple's public lookup
+  (`https://itunes.apple.com/lookup?id=6778094710`), which gives the version on sale but no build: an App Store version
+  has one build, so when it is the project's `MARKETING_VERSION` the build is the project's `CURRENT_PROJECT_VERSION`,
+  and otherwise there is no `appstore` entry. With the key, App Store Connect and the lookup must name the same
+  version, or the entry is left out (07.12.2026).
 - `testflight`: the highest build that is `VALID` and not expired in the group "Khandaq Alpha".
 - The generator refuses a store state older than a day, or ahead of its clock.
 

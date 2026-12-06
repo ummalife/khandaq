@@ -30,10 +30,12 @@ final class UpdateCheck {
     static let daySeconds: Int64 = 24 * 3600
     static let retrySeconds: Int64 = 6 * 3600
     /// What Update opens (docs/UPDATES.md section 9), compiled in, never taken from the manifest: the App Store page
-    /// of Khandaq on the appstore channel; on the testflight channel the TestFlight app, else its public page.
+    /// of Khandaq on the appstore channel; on the testflight channel the TestFlight app, else the App Store page. The
+    /// page is the https form without a country (UIApplication.open hands it to the App Store app, which picks the
+    /// person's own store); since 07.12.2026 Khandaq is on the App Store, so the public TestFlight invitation is no
+    /// longer offered anywhere.
     static let appStoreURL = URL(string: "https://apps.apple.com/app/id6778094710")!
     static let testFlightURL = URL(string: "itms-beta://beta.itunes.apple.com/v1/app/6778094710")!
-    static let testFlightJoinURL = URL(string: "https://testflight.apple.com/join/4ppS8ZN5")!
 
     /// What About says of the last check.
     enum Status {

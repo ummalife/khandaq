@@ -19,6 +19,13 @@ khandaq-android-trifa/scripts/play-api.py does. It runs on the release machine, 
 service account and the App Store Connect key those scripts use; a store it cannot ask is left out,
 and the generator then keeps that store's entry as the live manifest has it.
 
+KHANDAQ (07.12.2026): the App Store is also asked without any key, by Apple's public lookup
+(https://itunes.apple.com/lookup?id=6778094710), which says the version on sale but not its build. An
+App Store version has exactly one build, so when that version is the project's MARKETING_VERSION the
+build on sale is the project's CURRENT_PROJECT_VERSION; when it is another version, the project's
+build is not on sale and the appstore entry is left out. With the key, App Store Connect's answer is
+taken, and the public one must agree with it on the version.
+
     update-store-state.py --out FILE
     update-store-state.py --self-test
 """
@@ -125,6 +132,46 @@ def ask_app_store() -> dict:
     return out
 
 
+APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?id=6778094710"
+PBX = ROOT / "khandaq-ios" / "Antidote.xcodeproj" / "project.pbxproj"
+
+
+def public_appstore_state(answer: dict, project: dict) -> dict | None:
+    """The public lookup's answer to the appstore state: the project's build when the version on sale is the
+    project's version; None when another version is on sale or the answer is not about Khandaq."""
+    results = answer.get("results") if isinstance(answer, dict) else None
+    if not results:
+        return None
+    app = results[0]
+    if str(app.get("trackId")) != "6778094710" or app.get("bundleId") != "org.khandaq.messenger":
+        return None
+    if app.get("version") != project["version"]:
+        return None
+    return {"build": project["build"], "version": project["version"]}
+
+
+def project_ios() -> dict:
+    import re
+
+    text = PBX.read_text(encoding="utf-8")
+    versions = set(re.findall(r"^\s*MARKETING_VERSION = ([0-9.]+);", text, re.M))
+    builds = set(re.findall(r"^\s*CURRENT_PROJECT_VERSION = (\d+);", text, re.M))
+    if len(versions) != 1 or len(builds) != 1:
+        raise ValueError(f"the project's iOS version {sorted(versions)} or build {sorted(builds)} is not one value")
+    return {"version": versions.pop(), "build": int(builds.pop())}
+
+
+def ask_app_store_public() -> tuple[dict | None, str | None]:
+    """(the appstore state the public lookup supports, the version it says is on sale)."""
+    import urllib.request
+
+    request = urllib.request.Request(APP_STORE_LOOKUP, headers={"User-Agent": "khandaq-store-state"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        answer = json.loads(response.read().decode("utf-8"))
+    on_sale = ((answer.get("results") or [{}])[0]).get("version")
+    return public_appstore_state(answer, project_ios()), on_sale
+
+
 def ask(now: datetime.datetime) -> dict:
     state = {"checked": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
     try:
@@ -133,12 +180,26 @@ def ask(now: datetime.datetime) -> dict:
             state["android"] = {"play": play}
     except Exception as exc:  # noqa: BLE001 - a store that cannot be asked is left out, never guessed
         print(f"    note: Google Play was not asked ({type(exc).__name__}: {exc})", file=sys.stderr)
+    ios = {}
     try:
         ios = ask_app_store()
-        if ios:
-            state["ios"] = ios
     except Exception as exc:  # noqa: BLE001
         print(f"    note: App Store Connect was not asked ({type(exc).__name__}: {exc})", file=sys.stderr)
+    try:
+        public, on_sale = ask_app_store_public()
+        print(f"    the App Store's public lookup: {on_sale} on sale", file=sys.stderr)
+        if "appstore" in ios:
+            if ios["appstore"].get("version") != on_sale:
+                # The two answers disagree (one of them lags): neither is taken.
+                print(f"    note: App Store Connect says {ios['appstore'].get('version')} is on sale, the public "
+                      f"lookup {on_sale}; the appstore entry is left out", file=sys.stderr)
+                del ios["appstore"]
+        elif public is not None:
+            ios["appstore"] = public
+    except Exception as exc:  # noqa: BLE001
+        print(f"    note: the App Store's public lookup was not asked ({type(exc).__name__}: {exc})", file=sys.stderr)
+    if ios:
+        state["ios"] = ios
     return state
 
 
@@ -172,6 +233,16 @@ def self_test() -> int:
               {"attributes": {"version": "143029", "processingState": "VALID", "expired": False}}]
     if testflight_state(builds) != {"build": 143031}:
         failures.append(f"testflight: {testflight_state(builds)}")
+    project = {"version": "1.4.34", "build": 143033}
+    sale = {"results": [{"trackId": 6778094710, "bundleId": "org.khandaq.messenger", "version": "1.4.34"}]}
+    if public_appstore_state(sale, project) != {"build": 143033, "version": "1.4.34"}:
+        failures.append(f"public: the project's version on sale: {public_appstore_state(sale, project)}")
+    behind = {"results": [{"trackId": 6778094710, "bundleId": "org.khandaq.messenger", "version": "1.4.33"}]}
+    if public_appstore_state(behind, project) is not None:
+        failures.append("public: an older version on sale was taken for the project's build")
+    other = {"results": [{"trackId": 1, "bundleId": "com.example", "version": "1.4.34"}]}
+    if public_appstore_state(other, project) is not None or public_appstore_state({"results": []}, project) is not None:
+        failures.append("public: an answer about another app, or none, was taken")
     for failure in failures:
         print(f"FAIL: {failure}", file=sys.stderr)
     if not failures:

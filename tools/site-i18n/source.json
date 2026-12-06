@@ -526,7 +526,7 @@
    ]
   },
   {
-   "key": "Free on every platform. Phones install it from Google Play or TestFlight; computers download it from GitHub, with a signature you can check.",
+   "key": "Free on every platform. Phones install it from Google Play or the App Store; computers download it from GitHub, with a signature you can check.",
    "where": [
     "index.html: div#start > p.lead"
    ]
@@ -584,22 +584,21 @@
    ]
   },
   {
-   "key": "A public beta through Apple TestFlight. Install TestFlight from the App Store, then open the invitation on your phone. iOS 15 or later.",
+   "key": "From the App Store, which also keeps it up to date. iPhone and iPad with iOS 15 or later.",
    "where": [
     "index.html: li#dl-ios > div.dl-info > p",
     "link.html: data-en"
    ]
   },
   {
-   "key": "{0}, TestFlight build {1}, MPL-2.0",
+   "key": "{0} on the App Store, MPL-2.0",
    "where": [
     "index.html: li#dl-ios > div.dl-info > span.meta",
     "link.html: data-en"
-   ],
-   "note": "{0} is the iOS version, {1} the build number."
+   ]
   },
   {
-   "key": "Open TestFlight",
+   "key": "Open the App Store",
    "where": [
     "index.html: li#dl-ios > div.dl-actions > a.btn",
     "link.html: data-en"
@@ -855,25 +854,19 @@
    ]
   },
   {
-   "key": "iPhone and iPad: TestFlight",
+   "key": "iPhone and iPad: the App Store",
    "where": [
     "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
    ]
   },
   {
-   "key": "Install <t1>TestFlight</t1> from the App Store.",
+   "key": "Open <t1>Khandaq on the App Store</t1> on your iPhone or iPad.",
    "where": [
     "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
    ]
   },
   {
-   "key": "Open the <t1>public TestFlight link</t1> on your iPhone or iPad.",
-   "where": [
-    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
-   ]
-  },
-  {
-   "key": "Accept the invitation and install Khandaq. Updates arrive through TestFlight.",
+   "key": "Tap Get. Updates arrive through the App Store.",
    "where": [
     "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
    ]
@@ -1059,7 +1052,7 @@
    ]
   },
   {
-   "key": "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated. <t3>iPhone and iPad:</t3> <t4>TestFlight</t4>, while iOS is in beta. <t5>Windows, macOS, Linux:</t5> the <t6>Download</t6> section above.",
+   "key": "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated. <t3>iPhone and iPad:</t3> the <t4>App Store</t4>, which also keeps it updated. <t5>Windows, macOS, Linux:</t5> the <t6>Download</t6> section above.",
    "where": [
     "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
    ]
@@ -1123,7 +1116,7 @@
    ]
   },
   {
-   "key": "iPhone on TestFlight",
+   "key": "iPhone on the App Store",
    "where": [
     "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
     "index.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > ul > li > a",
@@ -1366,14 +1359,14 @@
    ]
   },
   {
-   "key": "Install with TestFlight",
+   "key": "Install from the App Store",
    "where": [
     "index.html: li#dl-ios @data-cta",
     "link.html: data-cta-en"
    ]
   },
   {
-   "key": "A public beta on TestFlight: install TestFlight first, then open the invitation.",
+   "key": "iPhone and iPad with iOS 15 or later, from the App Store. The other platforms are below.",
    "where": [
     "index.html: li#dl-ios @data-note"
    ]

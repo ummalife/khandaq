@@ -15,6 +15,11 @@
     "releaseTag": "v0.2.100"
   },
   "ios": {
+    "appStore": {
+      "id": "6778094710",
+      "url": "https://apps.apple.com/app/id6778094710",
+      "version": "1.4.33"
+    },
     "buildNumber": "143033",
     "bundleId": "org.khandaq.messenger",
     "marketingVersion": "1.4.34"

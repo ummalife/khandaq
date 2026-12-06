@@ -766,14 +766,20 @@ def main() -> int:
         android = manifest["android"]["versionName"]
         ios_build = manifest["ios"]["buildNumber"]
         ios_ver = manifest["ios"]["marketingVersion"]
+        # KHANDAQ (07.12.2026): the iPhone row names the App Store's version (ios.appStore); a manifest from
+        # before it (a rollback) is held to the project's build as it was then.
+        app_store = (manifest["ios"].get("appStore") or {}).get("version")
+        ios_en = [f"{app_store} on the App Store"] if app_store else [ios_build, ios_ver]
+        ios_ru = [f"{app_store} в&nbsp;App Store"] if app_store else [ios_build, ios_ver]
+        ios_said = f"App Store {app_store}" if app_store else f"iOS {ios_ver}/{ios_build}"
         if f"v{android}" in html or android in html:
             ok(f"домашняя страница называет Android {android}")
         else:
             fail(f"на домашней странице нет версии Android {android} из манифеста")
-        if ios_build in html or ios_ver in html:
-            ok(f"домашняя страница называет iOS {ios_ver}/{ios_build}")
+        if any(claim in html for claim in ios_en):
+            ok(f"домашняя страница называет {ios_said}")
         else:
-            fail(f"на домашней странице нет сборки iOS {ios_build} из манифеста")
+            fail(f"на домашней странице нет {ios_said} из манифеста")
         # KHANDAQ (redesign E23, 2026-11-11): the Russian home page /ru/ carries the same numbers.
         status, _, body = get(f"{base}/ru/", allow_redirect=True)
         html = body.decode("utf-8", "replace") if body else ""
@@ -781,10 +787,10 @@ def main() -> int:
             ok(f"the Russian home page /ru/ names Android {android}")
         else:
             fail(f"the Russian home page /ru/ does not name Android {android} from the manifest")
-        if ios_build in html or ios_ver in html:
-            ok(f"the Russian home page /ru/ names iOS {ios_ver}/{ios_build}")
+        if any(claim in html for claim in ios_ru):
+            ok(f"the Russian home page /ru/ names {ios_said}")
         else:
-            fail(f"the Russian home page /ru/ does not name iOS build {ios_build} from the manifest")
+            fail(f"the Russian home page /ru/ does not name {ios_said} from the manifest")
 
     # KHANDAQ (task 21, 06.12.2026): the Russian pages draw the release notes in Russian from
     # /ru/changelog.json, which scripts/generate-changelog.py writes beside /changelog.json. A deploy

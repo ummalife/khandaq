@@ -1243,6 +1243,11 @@ extension ChatPrivateController: LocationSharingChat {
 extension ChatPrivateController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         tableReadMessageCount = messages.count
+        // KHANDAQ (06.12.2026): a row is drawn from the managers (a file's state), which the screen holds weakly; once
+        // they went, it draws no message, as the group screen (#820).
+        guard managersAreThere else {
+            return PortraitChatController.emptyRow()
+        }
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
             return rowGoneFromTheSource(of: tableView)
         }
@@ -3243,7 +3248,19 @@ private extension ChatPrivateController {
     }
 
     func updateLastReadDate() {
-        submanagerObjects.change(chat, lastReadDateInterval: Date().timeIntervalSince1970)
+        // KHANDAQ (06.12.2026): nothing to write to once the managers went (managersAreThere).
+        guard managersAreThere, let objects = submanagerObjects else {
+            return
+        }
+        objects.change(chat, lastReadDateInterval: Date().timeIntervalSince1970)
+    }
+
+    /// KHANDAQ (06.12.2026): whether the managers the screen holds weakly are still there. A logout, or a test that let
+    /// its managers go, leaves the screen alive a moment longer, and what it hears then (the app becoming active, a
+    /// change of the Realm, a timer, a reload of the log) unwrapped a manager that was gone (iOS batch 20, a run of the
+    /// unit tests), as on the group screen (#820): then it writes nothing, reports nothing and draws no message.
+    var managersAreThere: Bool {
+        return submanagerObjects != nil && submanagerChats != nil && submanagerFiles != nil
     }
 
     func imageCellWithMessage(_ message: OCTMessageAbstract, incoming: Bool) -> (ChatMovableDateCellModel, ChatMovableDateCell) {
@@ -3289,7 +3306,7 @@ private extension ChatPrivateController {
         }
         model.personOnline = isFriendOnline
         // KHANDAQ (inbox #106, task 14): asked for it again, the person did not offer it in time.
-        model.notSentAgain = submanagerFiles.fileWasNotSentAgain(message)
+        model.notSentAgain = submanagerFiles?.fileWasNotSentAgain(message) ?? false
 
         // Telegram-style merged caption (the text message sent right after this file).
         if messageSearchQuery.isEmpty {
@@ -4022,10 +4039,11 @@ extension ChatPrivateController {
                                        sceneActive: sceneActive,
                                        lockScreenShown: PinAuthorizationCoordinator.isLockScreenShown,
                                        isSaved: chat.isSavedMessages,
-                                       receiptsOn: UserDefaultsManager().sendReadReceipts) else {
+                                       receiptsOn: UserDefaultsManager().sendReadReceipts),
+              managersAreThere, let chats = submanagerChats else {
             return
         }
-        submanagerChats.reportSeen(in: chat)
+        chats.reportSeen(in: chat)
     }
 
     /// KHANDAQ (0.2.57): reportSeenIfVisible once the Realm change being handled is through. The report
@@ -4493,8 +4511,9 @@ extension ChatPrivateController {
     }
 
     fileprivate func trayMessage(id: String) -> OCTMessageAbstract? {
-        guard trayIds.contains(id),
-              let message = submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract,
+        // The managers may have gone (managersAreThere): a change of the failed sends is heard all the same.
+        guard trayIds.contains(id), managersAreThere, let objects = submanagerObjects,
+              let message = objects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract,
               !message.isInvalidated,
               message.messageText?.isDelivered == false || message.messageFile?.fileType == .waitingConfirmation else {
             return nil

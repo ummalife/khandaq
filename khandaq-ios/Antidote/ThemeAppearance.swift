@@ -247,16 +247,39 @@ struct AppearanceDocument {
     }
 
     /// KHANDAQ (task 16, stage 3): Apply of Chat wallpaper (design/DESIGN.md, "Chat backgrounds"): `background` with
-    /// only the fields of its kind; a key of the entry this version does not know stays as a newer version wrote it.
+    /// only the fields of its kind; a key of the entry this version does not know stays as a newer version wrote it
+    /// (derive.write_background); `chats` stays as it is.
     mutating func setBackground(_ background: KQBackground) {
-        var entry = object["background"] as? [String: Any] ?? [:]
-        for key in KQBackground.knownFields {
-            entry.removeValue(forKey: key)
+        object = KQBackgrounds.writeBackground(object, background.fields)
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): the wallpaper under a chat's conversation (derive.resolve_background): the
+    /// chat's own entry in `chats`, else the wallpaper of every chat; with no key, the wallpaper of every chat.
+    func background(forChat chat: String?) -> KQBackground {
+        return KQBackgrounds.resolve(object, chat: chat).background
+    }
+
+    /// Whether the chat has an entry of its own in `chats`.
+    func hasOwnBackground(chat: String?) -> Bool {
+        return KQBackgrounds.hasOwnEntry(object, chat: chat)
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Apply of a chat's Wallpaper: its entry in `chats` under the key in upper case,
+    /// any other spelling gone, the keys of the entry this version does not know kept (derive.write_chat_background).
+    mutating func setChatBackground(_ background: KQBackground, chat: String) {
+        object = KQBackgrounds.writeChatBackground(object, chat: chat, background.fields)
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Reset for this chat, and a chat that goes: every spelling of the key leaves
+    /// `chats` (derive.reset_chat_background). False when the chat had no entry: nothing changed.
+    @discardableResult
+    mutating func resetChatBackground(chat: String) -> Bool {
+        let written = KQBackgrounds.resetChatBackground(object, chat: chat)
+        guard NSDictionary(dictionary: written) != NSDictionary(dictionary: object) else {
+            return false
         }
-        for (key, value) in background.fields {
-            entry[key] = value
-        }
-        object["background"] = entry
+        object = written
+        return true
     }
 
     private static func authored(_ theme: String?) -> String? {
@@ -483,6 +506,56 @@ enum ThemeAppearance {
             NotificationCenter.default.post(name: wallpaperDidChangeNotification, object: nil)
         }
         return true
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): a chat's own wallpaper was applied or reset, or went with its chat: the
+    /// conversations of that chat draw it at once, without making the app again (ChatWallpaperView), and its dossier's
+    /// row says it. The chat's key, in upper case, is in the user info under `chatKeyInfo`.
+    static let chatWallpaperDidChangeNotification = Notification.Name("KhandaqChatOwnWallpaperDidChange")
+    static let chatKeyInfo = "chat"
+
+    /// KHANDAQ (task 16, stage 3, part 2): what a chat's conversation draws in the open profile: its own entry, else
+    /// the wallpaper of every chat; none before a profile opens.
+    static func background(forChat chat: String?) -> KQBackground {
+        return profile?.document.background(forChat: chat) ?? .none
+    }
+
+    /// Whether the chat has a wallpaper of its own in the open profile.
+    static func hasOwnBackground(chat: String?) -> Bool {
+        return profile?.document.hasOwnBackground(chat: chat) ?? false
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Apply on a chat's Wallpaper: its entry written into the open profile
+    /// (AppearanceDocument.setChatBackground), and that chat's conversations told. False with no profile open or no key.
+    @discardableResult
+    static func applyChatBackground(_ background: KQBackground, chat: String) -> Bool {
+        guard var open = profile, !chat.isEmpty else {
+            return false
+        }
+        open.document.setChatBackground(background, chat: chat)
+        profile = open
+        open.save(open.document.json)
+        tellChatWallpaper(chat)
+        return true
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Reset for this chat, and a chat that goes (a contact removed, a group deleted
+    /// or left): its entry leaves the open profile, and its conversations draw the wallpaper of every chat. False when
+    /// it had none: nothing is written.
+    @discardableResult
+    static func resetChatBackground(chat: String?) -> Bool {
+        guard var open = profile, let chat = chat, !chat.isEmpty, open.document.resetChatBackground(chat: chat) else {
+            return false
+        }
+        profile = open
+        open.save(open.document.json)
+        tellChatWallpaper(chat)
+        return true
+    }
+
+    private static func tellChatWallpaper(_ chat: String) {
+        NotificationCenter.default.post(name: chatWallpaperDidChangeNotification, object: nil,
+                                        userInfo: [chatKeyInfo: chat.uppercased()])
     }
 
     /// What Your colours opens with: the base in force (the theme's, or the base of `custom`) and the colours stored

@@ -5,16 +5,51 @@
 import SnapKit
 import UIKit
 
+/// KHANDAQ (task 16, stage 3, part 2): a solid colour's colour of each side, #RRGGBBAA: what the Solid colour tile
+/// shows and chooses.
+struct AirSolidColour: Equatable {
+    var light: UInt32
+    var dark: UInt32
+
+    /// The colour of a side.
+    func side(dark isDark: Bool) -> UInt32 {
+        return isDark ? dark : light
+    }
+
+    /// What the tile shows while a chat has no solid colour of its own: the ground swatch of Your colours at
+    /// backgrounds.defaults.solid-hue (a sand).
+    static var standard: AirSolidColour {
+        let swatches = KQDerive.swatches(.ground)
+        let swatch = swatches.first { abs($0.hue - KQBackgroundTokens.solidHue) < 1e-9 } ?? swatches.first
+        return AirSolidColour(light: swatch?.light ?? 0xFFFFFFFF, dark: swatch?.dark ?? 0x000000FF)
+    }
+
+    /// The colours of a solid wallpaper; nil for another kind.
+    static func of(_ background: KQBackground) -> AirSolidColour? {
+        guard let light = background.solidColour(dark: false), let dark = background.solidColour(dark: true) else {
+            return nil
+        }
+        return AirSolidColour(light: light, dark: dark)
+    }
+}
+
 /// KHANDAQ (task 16, stage 3): a tile of Chat wallpaper (design/DESIGN.md, "Chat backgrounds"): None, Gradient,
-/// Radial or a pattern of the set. Solid colour and Your photo have no tile in part 1: a wallpaper of those marks none.
+/// Radial, a pattern of the set, or Solid colour on a chat's screen (part 2). Your photo has no tile yet: a wallpaper
+/// of it marks none.
 enum AirWallpaperTileKind: Equatable {
     case none
     case gradient(radial: Bool)
     case pattern(String)
+    case solid
 
-    /// The tiles in the order of the screen: None, Gradient, Radial, the nine patterns.
+    /// The tiles of the screen of every chat in their order: None, Gradient, Radial, the nine patterns.
     static var all: [AirWallpaperTileKind] {
         return [.none, .gradient(radial: false), .gradient(radial: true)] + KQBackgroundTokens.order.map { .pattern($0) }
+    }
+
+    /// The tiles of a chat's screen: those of every chat, then Solid colour (design/DESIGN.md, the order of the kinds).
+    static var forChat: [AirWallpaperTileKind] {
+        return all + [.solid]
     }
 
     /// Its name on the tile and on the row of Appearance.
@@ -26,6 +61,8 @@ enum AirWallpaperTileKind: Equatable {
                 return String(localized: radial ? "settings_wallpaper_radial" : "settings_wallpaper_gradient")
             case .pattern(let id):
                 return KQBackgrounds.name(id, language: AppLanguage.current)
+            case .solid:
+                return String(localized: "settings_wallpaper_solid")
         }
     }
 
@@ -37,11 +74,14 @@ enum AirWallpaperTileKind: Equatable {
                 return radial ? "radial" : "gradient"
             case .pattern(let id):
                 return id
+            case .solid:
+                return "solid"
         }
     }
 
-    /// The tile of a wallpaper; nil for a solid colour and a photo, which have none yet.
-    static func of(_ background: KQBackground) -> AirWallpaperTileKind? {
+    /// The tile of a wallpaper; nil for a photo, which has none yet, and for a solid colour where the screen has no
+    /// tile of it (the screen of every chat).
+    static func of(_ background: KQBackground, offersSolid: Bool = false) -> AirWallpaperTileKind? {
         switch background.kind {
             case .none:
                 return AirWallpaperTileKind.none
@@ -49,51 +89,73 @@ enum AirWallpaperTileKind: Equatable {
                 return .gradient(radial: background.isRadial)
             case .pattern:
                 return background.pattern.map { .pattern($0) }
-            case .solid, .photo:
+            case .solid:
+                return offersSolid ? .solid : nil
+            case .photo:
                 return nil
         }
     }
 
-    /// The wallpaper of this tile at the settings carried between the tiles.
-    func background(_ settings: AirWallpaperSettings) -> KQBackground {
+    /// The wallpaper of this tile at the settings carried between the tiles (derive.tile_entry): what is not carried
+    /// yet at its default, a pattern's own intensity; Solid colour in `solid`, else the standard sand.
+    func background(_ settings: AirWallpaperSettings, solid: AirSolidColour? = nil) -> KQBackground {
+        let brightness = settings.brightness ?? KQBackgroundTokens.defaults.brightness
         switch self {
             case .none:
                 return KQBackground.none
             case .gradient(let radial):
-                return KQBackground.gradient(radial: radial, brightness: settings.brightness)
+                return KQBackground.gradient(radial: radial, brightness: brightness)
             case .pattern(let id):
-                return KQBackground.pattern(id, intensity: settings.intensity, scale: settings.scale,
-                                            brightness: settings.brightness)
+                return KQBackground.pattern(id, intensity: settings.intensity ?? KQBackgrounds.defaultIntensity(id),
+                                            scale: settings.scale ?? KQBackgroundTokens.defaults.scale,
+                                            brightness: brightness)
+            case .solid:
+                let colour = solid ?? AirSolidColour.standard
+                return KQBackground.solid(light: KQDerive.hex(colour.light), dark: KQDerive.hex(colour.dark),
+                                          brightness: brightness)
         }
     }
 
-    /// What the row of Appearance says of the wallpaper of every chat: the name of its tile; "Solid colour" for an entry
-    /// a newer version wrote; None for a photo, which this version draws as none.
+    /// What the row of Appearance says of the wallpaper of every chat, and the dossier's row of a chat's own: the name
+    /// of its tile; "Solid colour" for a solid colour; None for a photo, which this version draws as none.
     static func rowValue(_ background: KQBackground) -> String {
-        if background.kind == .solid {
-            return String(localized: "settings_wallpaper_solid")
-        }
-        return (of(background) ?? AirWallpaperTileKind.none).name
+        return (of(background, offersSolid: true) ?? AirWallpaperTileKind.none).name
     }
 }
 
-/// The settings carried between the tiles (design/DESIGN.md, "Settings"): the brightness across the gradients and the
-/// patterns, the intensity and the scale across the patterns; the defaults until something sets them.
+/// The settings carried between the tiles (design/DESIGN.md, "Settings", derive.carry_settings): the brightness across
+/// the gradients, the patterns and the solid colour, the intensity and the scale across the patterns; nil until
+/// something sets them, when a tile takes its default (a pattern its own intensity).
 struct AirWallpaperSettings: Equatable {
-    var intensity = KQBackgroundTokens.defaults.intensity
-    var scale = KQBackgroundTokens.defaults.scale
-    var brightness = KQBackgroundTokens.defaults.brightness
+    var intensity: Double?
+    var scale: Double?
+    var brightness: Double?
+
+    init(intensity: Double? = nil, scale: Double? = nil, brightness: Double? = nil) {
+        self.intensity = intensity
+        self.scale = scale
+        self.brightness = brightness
+    }
 
     /// These settings with what a wallpaper holds laid over them.
     func taking(_ background: KQBackground) -> AirWallpaperSettings {
         var out = self
-        if background.kind == .gradient || background.kind == .pattern {
+        if [.gradient, .pattern, .solid].contains(background.kind) {
             out.brightness = background.brightness ?? out.brightness
         }
         if background.kind == .pattern {
             out.intensity = background.intensity ?? out.intensity
             out.scale = background.scale ?? out.scale
         }
+        return out
+    }
+
+    /// The settings carried, as the reference writes them: only those set.
+    var carried: [String: Double] {
+        var out: [String: Double] = [:]
+        out["intensity"] = intensity
+        out["scale"] = scale
+        out["brightness"] = brightness
         return out
     }
 }
@@ -530,57 +592,107 @@ final class AirWallpaperFitLine: UIView {
 /// preview shows is what Apply writes. Opening fits nothing; nothing is written until Apply, which makes the app again
 /// on the new wallpaper; Cancel, Back, leaving the screen and the app going to the background put back what it opened
 /// with.
+///
+/// KHANDAQ (task 16, stage 3, part 2, "A wallpaper for one chat, in detail"): the same screen for one chat, titled with
+/// its name, opening on what the chat draws (its own entry, else the wallpaper of every chat), with Solid colour last
+/// among the tiles (the ground swatches of Your colours, a swatch for both sides, Other colour for the side in force,
+/// and Brightness; a warning row per side it blends on, with Fix) and Reset for this chat at the bottom while the chat
+/// has its own entry. Apply writes the chat's entry only (derive.write_chat_background) and the chat's conversations
+/// draw it at once, without making the app again; Reset for this chat acts at once. Once the chat or what the screen
+/// was opened from went, Apply and Reset write nothing.
 final class AirChatWallpaperController: AirScrollController {
     /// Apply makes the app again on the wallpaper applied; a test keeps the app around it as it is.
     var announcesChanges = true
+    /// "Other colour": the system's picker without alpha, from the colour shown; a test stands in.
+    lazy var pickColour: (UInt32, @escaping (UInt32) -> Void) -> Void = { [weak self] colour, picked in
+        self?.presentPicker(colour, picked: picked)
+    }
 
-    /// The wallpaper the screen opened with, as written.
+    /// The chat whose own wallpaper the screen sets; nil for the wallpaper of every chat.
+    let chat: ChatWallpaperTarget?
+
+    /// The wallpaper the screen opened with, as written: on a chat's screen, what the chat draws.
     private(set) var start = KQBackground.none
     private var startSettings = AirWallpaperSettings()
-    /// The tile chosen; nil while the wallpaper has no tile (a solid colour, a photo).
+    /// Whether the chat has an entry of its own: Reset for this chat stands then.
+    private(set) var hasOwnEntry = false
+    /// The tile chosen; nil while the wallpaper has no tile (a photo; a solid colour on the screen of every chat).
     private(set) var tile: AirWallpaperTileKind?
     private(set) var settings = AirWallpaperSettings()
+    /// The colours of the Solid colour tile: the chat's own solid colour, the one chosen here, else the standard sand.
+    private(set) var solid = AirSolidColour.standard
+    private var startSolid = AirSolidColour.standard
     /// What the fit of the last choice gave; nil when no choice was fitted (as opened, after Cancel and Apply).
     private(set) var fit: KQBackgroundFit?
     /// Set back: the person's own values, the fit's moves put back.
     private(set) var heldBack = false
+    /// The fixes of a solid colour that blends, by side, kept for the wallpaper and the palettes they were found for.
+    private var solidFixCache: (background: KQBackground, palettes: [KQVariant: [UInt32]], fixes: [KQVariant: UInt32?])?
+    private var picking: ((UInt32) -> Void)?
 
     /// The tiles draw from their own bitmaps, not the two a conversation keeps.
     private let tileBitmaps = KQPatternTiles(limit: 2 * KQBackgroundTokens.order.count)
     let preview = AirWallpaperPreview()
     let fitList = AirKit.column([], spacing: KQSpace.x8)
     let warningLabel = AirKit.label(.label, weight: 400, color: KQColor.ink, lines: 0)
-    private(set) lazy var tiles: [AirWallpaperTile] = AirWallpaperTileKind.all.map {
+    /// A solid colour's warnings, a row per side it blends on, each with Fix when there is a fix.
+    let solidWarnings = AirKit.column([], spacing: KQSpace.x8)
+    private(set) lazy var tiles: [AirWallpaperTile] = (chat == nil ? AirWallpaperTileKind.all : AirWallpaperTileKind.forChat).map {
         AirWallpaperTile(kind: $0, tiles: tileBitmaps)
     }
     private(set) lazy var grid = AirWallpaperTileGrid(tiles: tiles)
+    /// The ground swatches of Your colours and Other colour, for the Solid colour of a chat.
+    let solidGroup = AirColourGroup(seed: .ground, offersThemes: false)
     let sliders: [AirWallpaperSlider] = AirWallpaperSetting.allCases.map { AirWallpaperSlider(setting: $0) }
     private var slidersSection: UIStackView?
+    let resetButton = AirButton(style: .normal, title: String(localized: "chat_wallpaper_reset"))
+    private var resetSection: UIStackView?
     let bar = AirThemePreviewBar()
+
+    init(chat: ChatWallpaperTarget? = nil) {
+        self.chat = chat
+        super.init(nibName: nil, bundle: nil)
+        title = chat?.name ?? String(localized: "settings_chat_wallpaper")
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "settings_chat_wallpaper")
-        view.accessibilityIdentifier = "settings.wallpaper.screen"
+        view.accessibilityIdentifier = chat == nil ? "settings.wallpaper.screen" : "chat.wallpaper.screen"
         adjustsForKeyboard = false
-        start = ThemeAppearance.background
-        startSettings = AirWallpaperSettings().taking(start)
-        tile = AirWallpaperTileKind.of(start)
-        settings = startSettings
+        takeStart()
 
         fitList.accessibilityIdentifier = "settings.wallpaper.fit"
         warningLabel.accessibilityIdentifier = "settings.wallpaper.warning"
-        addSection(nil, views: [preview, fitList, warningLabel])
+        solidWarnings.accessibilityIdentifier = "settings.wallpaper.solid.warnings"
+        addSection(nil, views: [preview, fitList, warningLabel, solidWarnings])
         addSection(nil, views: [grid])
         for tile in tiles {
             tile.addTarget(self, action: #selector(tileChosen(_:)), for: .touchUpInside)
         }
+        solidGroup.accessibilityIdentifier = "settings.wallpaper.solid"
+        for chip in solidGroup.swatchChips {
+            chip.addTarget(self, action: #selector(swatchChosen(_:)), for: .touchUpInside)
+        }
+        solidGroup.otherChip.addTarget(self, action: #selector(otherChosen), for: .touchUpInside)
         for slider in sliders {
             slider.onChoose = { [weak self] value in
                 self?.choose(slider.setting, value)
             }
         }
-        slidersSection = addSection(nil, views: sliders)
+        slidersSection = addSection(nil, views: [solidGroup] + sliders)
+        if chat != nil {
+            resetButton.accessibilityIdentifier = "chat.wallpaper.reset"
+            resetButton.addTarget(self, action: #selector(resetChosen), for: .touchUpInside)
+            resetSection = addSection(nil, views: [AirKit.leading(resetButton)])
+            // As wide as its words, at the start of the line: an AirButton has no width of its own.
+            resetButton.snp.makeConstraints {
+                $0.width.equalTo(0).priority(1.0)
+            }
+        }
 
         view.addSubview(bar)
         bar.snp.makeConstraints {
@@ -621,6 +733,30 @@ final class AirChatWallpaperController: AirScrollController {
 
     // MARK: - What the screen holds
 
+    /// Whether the chat and what the screen was opened from are still there; always for the screen of every chat.
+    var isThere: Bool {
+        return chat?.isThere() ?? true
+    }
+
+    /// What the screen opens on, as written: the wallpaper of every chat, or what the chat draws.
+    private func takeStart() {
+        if let chat = chat {
+            start = ThemeAppearance.background(forChat: chat.key)
+            hasOwnEntry = ThemeAppearance.hasOwnBackground(chat: chat.key)
+        }
+        else {
+            start = ThemeAppearance.background
+            hasOwnEntry = false
+        }
+        startSettings = AirWallpaperSettings().taking(start)
+        startSolid = AirSolidColour.of(start) ?? AirSolidColour.standard
+        tile = AirWallpaperTileKind.of(start, offersSolid: chat != nil)
+        settings = startSettings
+        solid = startSolid
+        fit = nil
+        heldBack = false
+    }
+
     /// The light side and the night side in force (dark, or black when the profile asks for it) of the palette in
     /// force: what a choice is fitted on.
     var palettes: [KQVariant: [UInt32]] {
@@ -629,9 +765,27 @@ final class AirChatWallpaperController: AirScrollController {
         return [.light: palette.light, night: palette.dark]
     }
 
+    /// The seeds of the palette in force by side, the person's colours laid over their base: what a solid colour's
+    /// fix is found over (the fix of the ground seed of Your colours).
+    private var seedsInForce: [KQVariant: KQSeeds] {
+        let colours = ThemeAppearance.coloursToEdit()
+        let custom = ThemeAppearance.isCustom
+        var out: [KQVariant: KQSeeds] = [:]
+        for variant in palettes.keys {
+            let own = custom ? (variant == .light ? colours.light : colours.dark) : KQSeeds()
+            out[variant] = KQDerive.themeSeeds(colours.base, variant: variant).laying(own)
+        }
+        return out
+    }
+
+    /// Whether the screen draws the dark side.
+    private var showsDark: Bool {
+        return (viewIfLoaded?.traitCollection ?? traitCollection).userInterfaceStyle == .dark
+    }
+
     /// The wallpaper with the person's own values.
     var chosen: KQBackground {
-        return tile.map { $0.background(settings) } ?? start
+        return tile.map { $0.background(settings, solid: solid) } ?? start
     }
 
     /// What the preview shows and Apply writes: the fit's wallpaper, or after Set back the person's own.
@@ -652,6 +806,22 @@ final class AirChatWallpaperController: AirScrollController {
         return KQBackgrounds.blending(palettes, shown)
     }
 
+    /// The fix of a solid colour shown that blends, on each side it blends on (nil where none clears it); empty for
+    /// another kind or none that blends.
+    var solidFixes: [KQVariant: UInt32?] {
+        let shown = self.shown, palettes = self.palettes
+        guard shown.kind == .solid else {
+            return [:]
+        }
+        if let cached = solidFixCache, cached.background == shown, cached.palettes == palettes {
+            return cached.fixes
+        }
+        let sides = KQBackgrounds.blending(palettes, shown)
+        let fixes = sides.isEmpty ? [:] : KQBackgrounds.solidFixes(shown, sides: sides, seeds: seedsInForce)
+        solidFixCache = (shown, palettes, fixes)
+        return fixes
+    }
+
     /// Whether what is shown differs from what the screen opened with: the bar stands then.
     var hasChanges: Bool {
         return shown != start
@@ -662,6 +832,9 @@ final class AirChatWallpaperController: AirScrollController {
     /// A tile: its wallpaper at the settings carried, fitted. What carries is what the sliders show: a value the fit
     /// moved, unless Set back put the person's back.
     func choose(_ kind: AirWallpaperTileKind) {
+        guard kind != .solid || chat != nil else {
+            return
+        }
         settings = settings.taking(shown)
         tile = kind
         refit()
@@ -682,6 +855,53 @@ final class AirChatWallpaperController: AirScrollController {
         refit()
     }
 
+    /// KHANDAQ (task 16, stage 3, part 2): a ground swatch of Your colours: its light and its dark colour, both sides,
+    /// as the Solid colour chosen.
+    func chooseSwatch(_ index: Int) {
+        guard chat != nil, solidGroup.swatches.indices.contains(index) else {
+            return
+        }
+        let swatch = solidGroup.swatches[index]
+        settings = settings.taking(shown)
+        solid = AirSolidColour(light: swatch.light, dark: swatch.dark)
+        tile = .solid
+        refit()
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Other colour: the colour of the side in force only; the other side keeps what
+    /// it had.
+    func chooseOther(_ colour: UInt32) {
+        guard chat != nil else {
+            return
+        }
+        settings = settings.taking(shown)
+        if showsDark {
+            solid.dark = colour | 0xFF
+        }
+        else {
+            solid.light = colour | 0xFF
+        }
+        tile = .solid
+        refit()
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Fix on a solid colour's warning of a side: that side's colour becomes the fix
+    /// (derive.fit_both); the other side stays.
+    func fixSolid(_ side: KQVariant) {
+        guard chat != nil, shown.kind == .solid, let fix = solidFixes[side] ?? nil else {
+            return
+        }
+        settings = settings.taking(shown)
+        if side == .light {
+            solid.light = fix
+        }
+        else {
+            solid.dark = fix
+        }
+        tile = .solid
+        refit()
+    }
+
     /// Set back: the person's values, which Apply then writes; the warning stays.
     func setBack() {
         guard fit != nil, !heldBack else {
@@ -693,35 +913,80 @@ final class AirChatWallpaperController: AirScrollController {
 
     /// Cancel: what the screen opened with, the bar gone; nothing is written.
     func cancel() {
-        tile = AirWallpaperTileKind.of(start)
+        tile = AirWallpaperTileKind.of(start, offersSolid: chat != nil)
         settings = startSettings
+        solid = startSolid
         fit = nil
         heldBack = false
         showState()
     }
 
-    /// Apply: what the preview shows written as the wallpaper of every chat, and the app made again on it.
+    /// Apply: what the preview shows written as the wallpaper of every chat, and the app made again on it; on a chat's
+    /// screen as the chat's entry, which its conversations draw at once. Nothing once the chat or what the screen was
+    /// opened from went.
     @discardableResult
     func apply() -> Bool {
         guard hasChanges else {
             return false
         }
+        guard isThere else {
+            leaveForGone()
+            return false
+        }
         let written = shown
+        if let chat = chat {
+            guard ThemeAppearance.applyChatBackground(written, chat: chat.key) else {
+                return false
+            }
+            hasOwnEntry = true
+        }
         start = written
         startSettings = settings.taking(written)
+        startSolid = AirSolidColour.of(written) ?? solid
         settings = startSettings
-        tile = AirWallpaperTileKind.of(written)
+        solid = startSolid
+        tile = AirWallpaperTileKind.of(written, offersSolid: chat != nil)
         fit = nil
         heldBack = false
         showState()
-        ThemeAppearance.applyBackground(written, announce: announcesChanges)
+        if chat == nil {
+            ThemeAppearance.applyBackground(written, announce: announcesChanges)
+        }
         return true
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): Reset for this chat: at once, without a question, the chat's entry goes; the
+    /// screen stays and shows the wallpaper of every chat, the bar gone. Nothing once the chat or what the screen was
+    /// opened from went.
+    @discardableResult
+    func resetForChat() -> Bool {
+        guard let chat = chat, hasOwnEntry else {
+            return false
+        }
+        guard isThere else {
+            leaveForGone()
+            return false
+        }
+        guard ThemeAppearance.resetChatBackground(chat: chat.key) else {
+            return false
+        }
+        takeStart()
+        showState()
+        return true
+    }
+
+    /// The chat or what the screen was opened from went: the screen goes, writing nothing.
+    private func leaveForGone() {
+        guard let navigation = navigationController, navigation.topViewController === self else {
+            return
+        }
+        navigation.popViewController(animated: true)
     }
 
     /// The choice fitted on both sides at once, once.
     private func refit() {
         heldBack = false
-        fit = tile == nil ? nil : KQBackgrounds.fitBoth(palettes, chosen)
+        fit = tile == nil ? nil : KQBackgrounds.fitBoth(palettes, chosen, seeds: seedsInForce)
         showState()
     }
 
@@ -774,11 +1039,11 @@ final class AirChatWallpaperController: AirScrollController {
         // Every tile at the settings as the sliders show them.
         let carried = settings.taking(shown)
         for tileView in tiles {
-            tileView.wallpaper.shown = tileView.kind.background(carried)
+            tileView.wallpaper.shown = tileView.kind.background(carried, solid: solid)
             tileView.isMarked = tileView.kind == tile
         }
-        fitList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        fitList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for (index, move) in moves.enumerated() {
             var button: AirButton?
             if index == 0 {
@@ -797,25 +1062,67 @@ final class AirChatWallpaperController: AirScrollController {
             fitList.addArrangedSubview(line)
         }
         fitList.isHidden = fitList.arrangedSubviews.isEmpty
-        warningLabel.text = AirChatWallpaperController.warning(blendingSides)
-        warningLabel.isHidden = warningLabel.text == nil
+        showWarnings(shown, rightToLeft: rightToLeft)
         let settingsShown: [AirWallpaperSetting]
         switch shown.kind {
             case .pattern:
                 settingsShown = AirWallpaperSetting.allCases
             case .gradient:
                 settingsShown = [.brightness]
-            case .none, .solid, .photo:
+            case .solid:
+                settingsShown = chat == nil ? [] : [.brightness]
+            case .none, .photo:
                 settingsShown = []
         }
         for slider in sliders {
             slider.isHidden = !settingsShown.contains(slider.setting)
             slider.show(slider.setting.value(of: shown) ?? 0)
         }
-        slidersSection?.isHidden = settingsShown.isEmpty
+        let showsSolid = chat != nil && tile == .solid
+        solidGroup.isHidden = !showsSolid
+        if showsSolid {
+            solidGroup.show(inDark: showsDark, light: solid.light, dark: solid.dark)
+        }
+        slidersSection?.isHidden = settingsShown.isEmpty && !showsSolid
+        resetSection?.isHidden = !hasOwnEntry
         bar.isHidden = !hasChanges
         bar.showNote(false)
         view.setNeedsLayout()
+    }
+
+    /// The warning of the sides that blend; for a chat's solid colour a row per side instead, with Fix where there is
+    /// a fix.
+    private func showWarnings(_ shown: KQBackground, rightToLeft: Bool) {
+        solidWarnings.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let sides = blendingSides
+        guard chat != nil, shown.kind == .solid else {
+            warningLabel.text = AirChatWallpaperController.warning(sides)
+            warningLabel.isHidden = warningLabel.text == nil
+            solidWarnings.isHidden = true
+            return
+        }
+        warningLabel.text = nil
+        warningLabel.isHidden = true
+        let fixes = solidFixes
+        // The light side, then the night side in force.
+        for side in KQVariant.allCases where sides.contains(side) {
+            var button: AirButton?
+            let text = AirChatWallpaperController.warning([side]) ?? ""
+            if (fixes[side] ?? nil) != nil {
+                let fix = AirButton(style: .normal, title: String(localized: "settings_colours_fix"))
+                fix.accessibilityIdentifier = "settings.wallpaper.solid.fix.\(side.rawValue)"
+                fix.accessibilityHint = text
+                fix.onTap { [weak self] in
+                    self?.fixSolid(side)
+                }
+                button = fix
+            }
+            let line = AirWallpaperFitLine(text: text, setBack: button)
+            line.words.accessibilityIdentifier = "settings.wallpaper.solid.warning.\(side.rawValue)"
+            AirChatWallpaperController.direct(line, rightToLeft: rightToLeft)
+            solidWarnings.addArrangedSubview(line)
+        }
+        solidWarnings.isHidden = solidWarnings.arrangedSubviews.isEmpty
     }
 
     /// `view` and everything in it in one direction.
@@ -830,6 +1137,23 @@ final class AirChatWallpaperController: AirScrollController {
         choose(sender.kind)
     }
 
+    @objc private func swatchChosen(_ sender: AirColourChip) {
+        if let index = solidGroup.swatchChips.firstIndex(where: { $0 === sender }) {
+            chooseSwatch(index)
+        }
+    }
+
+    /// Other colour opens on the colour of the side in force (the sand while the chat has no solid colour).
+    @objc private func otherChosen() {
+        pickColour(solid.side(dark: showsDark)) { [weak self] colour in
+            self?.chooseOther(colour)
+        }
+    }
+
+    @objc private func resetChosen() {
+        resetForChat()
+    }
+
     @objc private func cancelChosen() {
         cancel()
     }
@@ -841,5 +1165,34 @@ final class AirChatWallpaperController: AirScrollController {
     /// The app going to the background is Cancel: the changes go, the screen stays.
     @objc private func wentToBackground() {
         cancel()
+    }
+
+    // MARK: - Other colour
+
+    private func presentPicker(_ colour: UInt32, picked: @escaping (UInt32) -> Void) {
+        let picker = UIColorPickerViewController()
+        picker.supportsAlpha = false
+        picker.selectedColor = KQColor.rgba(colour)
+        picker.delegate = self
+        picking = picked
+        present(picker, animated: true, completion: nil)
+    }
+}
+
+extension AirChatWallpaperController: UIColorPickerViewControllerDelegate {
+    func colorPickerViewController(_ viewController: UIColorPickerViewController, didSelect color: UIColor,
+                                   continuously: Bool) {
+        // A drag tells every colour it passes; the one it stops at, or a swatch tapped, is the choice.
+        guard !continuously, let colour = AirYourColoursController.srgb(color) else {
+            return
+        }
+        picking?(colour)
+    }
+
+    func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
+        if let colour = AirYourColoursController.srgb(viewController.selectedColor) {
+            picking?(colour)
+        }
+        picking = nil
     }
 }

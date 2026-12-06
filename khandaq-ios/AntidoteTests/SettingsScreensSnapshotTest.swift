@@ -264,6 +264,61 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// KHANDAQ (task 16, stage 3, part 2): a chat's own wallpaper on its screen, titled with the chat's name: Solid colour
+    /// chosen with the ground swatches of Your colours and Other colour, Brightness, Reset for this chat at the bottom
+    /// and the bar up; in English and Arabic, light and dark.
+    func testAChatsWallpaperWithItsSolidColour() {
+        defer {
+            ThemeAppearance.closeProfile()
+            ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        }
+        let key = String(repeating: "2B6B", count: 16)
+        for language in ["en", "ar"] {
+            Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+            UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
+            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            for dark in [false, true] {
+                let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "mode": dark ? "dark" : "light",
+                                               "chats": [key: ["kind": "pattern", "pattern": "arcs"]]]
+                guard let data = try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys]) else {
+                    XCTFail("\(document) is no JSON")
+                    continue
+                }
+                ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                // The bars in the profile's theme, as the app sets them when a profile opens (AppCoordinator).
+                ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
+                let controller = AirChatWallpaperController(chat: ChatWallpaperTarget(key: key, name: "Amina", isThere: { true }))
+                controller.announcesChanges = false
+                // In a navigation stack, so its title, the chat's name, shows.
+                host(UINavigationController(rootViewController: controller), size: CGSize(width: 390, height: 1620),
+                     style: dark ? .dark : .light)
+                if language == "ar" {
+                    controller.view.forceRightToLeft()
+                }
+                controller.choose(.solid)
+                controller.chooseSwatch(4)
+                controller.choose(.brightness, -0.04)
+                XCTAssertEqual(controller.tile, .solid)
+                XCTAssertFalse(controller.bar.isHidden, "the bar from the first change on")
+                XCTAssertFalse(controller.resetButton.isHidden || controller.resetButton.superview?.superview?.isHidden == true,
+                               "Reset for this chat while the chat has its own entry")
+                guard let shown = window else {
+                    XCTFail("no window")
+                    continue
+                }
+                shown.setNeedsLayout()
+                shown.layoutIfNeeded()
+                shown.layoutIfNeeded()
+                FBSnapshotVerifyView(shown, identifier: "\(language)-\(dark ? "dark" : "light")")
+                window?.isHidden = true
+                window = nil
+            }
+        }
+    }
+
     /// KHANDAQ (task 16, stage 3): the conversation of the text settings, the real bubbles, on every wallpaper at its
     /// default settings (None, Gradient, Radial, the nine patterns) in light, dark and black, in English and Arabic. At
     /// one pixel a point, as the matrix of themes.

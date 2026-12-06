@@ -781,8 +781,8 @@ class BubbleView: UIView {
             picture.frame = rect
             pictureCover?.frame = bounds
             // The corners over a picture in the ground of the log (`chat-ground`, task 16; the ground its wallpaper
-            // moved, stage 3).
-            pictureCover?.show(ChatWallpaperView.logGround, corners: corners)
+            // moved, stage 3; the chat's own wallpaper, part 2).
+            pictureCover?.show(ChatWallpaperView.logGround(around: self), corners: corners)
         }
         placePictureGround(layout.pictureGround)
         if let body = bodyView, let rect = layout.body {

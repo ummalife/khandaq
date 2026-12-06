@@ -94,16 +94,21 @@ final class ChatPreviewController: UIViewController {
     private let tile: AirTileView.Style
     private let photo: UIImage?
     private let entries: [ChatPreviewEntry]
+    /// KHANDAQ (task 16, stage 3, part 2): the key of the chat (ChatWallpaperTarget), whose own wallpaper the preview
+    /// stands on; nil for every chat's.
+    private let chatKey: String?
 
     private let tableView = UITableView(frame: .zero, style: .plain)
 
     /// tile and photo are those of the chat's row in the list (ChatListContent.tileStyle).
-    init(theme: Theme, title: String, tile: AirTileView.Style, photo: UIImage?, entries: [ChatPreviewEntry]) {
+    init(theme: Theme, title: String, tile: AirTileView.Style, photo: UIImage?, entries: [ChatPreviewEntry],
+         chatKey: String? = nil) {
         self.theme = theme
         self.titleText = title
         self.tile = tile
         self.photo = photo
         self.entries = entries
+        self.chatKey = chatKey
 
         super.init(nibName: nil, bundle: nil)
 
@@ -132,8 +137,9 @@ final class ChatPreviewController: UIViewController {
         tableView.rowHeight = UITableViewAutomaticDimension
         tableView.register(BubbleCell.self, forCellReuseIdentifier: BubbleCell.reuseId)
         view.addSubview(tableView)
-        // KHANDAQ (task 16, stage 3): the conversation's wallpaper under its log, as in the conversation itself.
-        ChatWallpaperView.install(under: tableView, in: view)
+        // KHANDAQ (task 16, stage 3): the conversation's wallpaper under its log, as in the conversation itself, the
+        // chat's own included (part 2).
+        ChatWallpaperView.install(under: tableView, in: view, chat: chatKey)
 
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: view.topAnchor),
@@ -551,7 +557,7 @@ private final class BubbleCell: UITableViewCell {
         }
         mediaView.frame = picture
         mediaCover.frame = bubble.bounds
-        mediaCover.show(ChatWallpaperView.logGround, corners: corners)
+        mediaCover.show(ChatWallpaperView.logGround(around: bubble), corners: corners)
         mediaGlyph.frame = picture
         placeDuration(in: picture, rightToLeft: row.rightToLeft)
     }

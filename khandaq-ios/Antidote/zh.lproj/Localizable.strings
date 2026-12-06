@@ -932,6 +932,9 @@
 "settings_wallpaper_blends_light" = "浅色主题中的消息与背景融为一体";
 "settings_wallpaper_blends_dark" = "深色主题中的消息与背景融为一体";
 "settings_wallpaper_set_back" = "恢复原值";
+"settings_wallpaper_same_as_all" = "与所有聊天相同";
+"chat_wallpaper_item" = "壁纸";
+"chat_wallpaper_reset" = "重置此聊天";
 "settings_choice_current" = "当前：%@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

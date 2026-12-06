@@ -151,6 +151,9 @@ final class AirColourChip: UIControl {
     private let plus = UIImageView(image: AirIcon.image("plus"))
     private let titleLabel = AirKit.label(.label, color: KQColor.ink)
     private let ring = CAShapeLayer()
+    /// A pill's ground and hairline, drawn as a path: a layer's border round a curve was drawn with straight bits at its
+    /// ends where the layer is rendered into a picture (the dots of #883 had the same).
+    private let plate = CAShapeLayer()
     /// The colour shown, #RRGGBBAA; nil for none (a plus).
     private(set) var colour: UInt32?
 
@@ -181,9 +184,9 @@ final class AirColourChip: UIControl {
                 }
             case .pill(let title):
                 accessibilityLabel = title
-                backgroundColor = KQColor.raised
+                plate.lineWidth = KQStroke.hairline
+                layer.insertSublayer(plate, at: 0)
                 layer.cornerRadius = KQSize.chip / 2
-                layer.borderWidth = KQStroke.hairline
                 titleLabel.text = title
                 titleLabel.isUserInteractionEnabled = false
                 addSubview(plus)
@@ -243,11 +246,21 @@ final class AirColourChip: UIControl {
 
     private func restyle() {
         ring.strokeColor = KQColor.ink.resolvedColor(with: traitCollection).cgColor
-        layer.borderColor = KQColor.lineStrong.resolvedColor(with: traitCollection).cgColor
+        plate.fillColor = KQColor.raised.resolvedColor(with: traitCollection).cgColor
+        plate.strokeColor = KQColor.lineStrong.resolvedColor(with: traitCollection).cgColor
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // A pill is round at both ends at the height it has: taller than KQSize.chip (its words, a large text size), a
+        // fixed radius left a straight stroke at each end.
+        if case .pill = kind {
+            layer.cornerRadius = bounds.height / 2
+            plate.frame = bounds
+            let inset = KQStroke.hairline / 2
+            plate.path = UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset),
+                                      cornerRadius: max(0, bounds.height / 2 - inset)).cgPath
+        }
         // As the ring of a theme card: 2 apart, 2 wide, round with the chip.
         let away = KQSpace.x2 + KQStroke.focus / 2
         ring.frame = bounds
@@ -281,9 +294,11 @@ final class AirColourGroup: UIView {
     let swatchChips: [AirColourChip]
     let otherChip = AirColourChip(kind: .pill(String(localized: "settings_colours_other")))
     let swatches: [(hue: Double, light: UInt32, dark: UInt32)]
+    /// Whether "Theme's" stands first: not in the Solid colour of a chat's wallpaper (task 16, stage 3, part 2).
+    let offersThemes: Bool
 
     var chips: [AirColourChip] {
-        return [themesChip] + swatchChips + [otherChip]
+        return (offersThemes ? [themesChip] : []) + swatchChips + [otherChip]
     }
 
     /// The name of the group of a seed, as a heading and in a warning.
@@ -300,8 +315,9 @@ final class AirColourGroup: UIView {
         }
     }
 
-    init(seed: KQSeed) {
+    init(seed: KQSeed, offersThemes: Bool = true) {
         self.seed = seed
+        self.offersThemes = offersThemes
         swatches = KQDerive.swatches(seed)
         swatchChips = swatches.map { _ in AirColourChip(kind: .swatch) }
         super.init(frame: .zero)
@@ -332,6 +348,24 @@ final class AirColourGroup: UIView {
             }
         }
         otherChip.show(marked == nil ? chosen : nil)
+        for chip in chips {
+            chip.isMarked = chip === (marked ?? otherChip)
+        }
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): what the group shows for a colour of each side (the Solid colour of a chat's
+    /// wallpaper, design/DESIGN.md "The Solid colour's choice"): the swatches of the side in force; the ring on the
+    /// swatch whose light and dark colours both are these, else on "Other colour", which then shows the colour of the
+    /// side in force.
+    func show(inDark: Bool, light: UInt32, dark: UInt32) {
+        var marked: AirColourChip?
+        for (chip, swatch) in zip(swatchChips, swatches) {
+            chip.show(inDark ? swatch.dark : swatch.light)
+            if marked == nil, swatch.light == light, swatch.dark == dark {
+                marked = chip
+            }
+        }
+        otherChip.show(marked == nil ? (inDark ? dark : light) : nil)
         for chip in chips {
             chip.isMarked = chip === (marked ?? otherChip)
         }

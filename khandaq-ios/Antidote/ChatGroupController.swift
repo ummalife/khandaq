@@ -268,7 +268,8 @@ class ChatGroupController: PortraitChatController {
         tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
         tableView.register(AirSystemLineCell.self, forCellReuseIdentifier: AirSystemLineCell.reuseIdentifier)
         view.addSubview(tableView)
-        ChatWallpaperView.install(under: tableView, in: view)
+        // KHANDAQ (task 16, stage 3, part 2): the group's own wallpaper, else that of every chat.
+        ChatWallpaperView.install(under: tableView, in: view, chat: ChatWallpaperTarget.key(of: chat))
 
         // KHANDAQ (#G5 reaction-row): custom Telegram-style long-press popup (reaction bar + action menu
         // together) for groups too — parity with 1:1. Replaces the system context menu (see

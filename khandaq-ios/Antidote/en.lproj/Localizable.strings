@@ -943,6 +943,9 @@
 "settings_wallpaper_blends_light" = "Messages blend into the background in the light theme";
 "settings_wallpaper_blends_dark" = "Messages blend into the background in the dark theme";
 "settings_wallpaper_set_back" = "Set back";
+"settings_wallpaper_same_as_all" = "Same as all chats";
+"chat_wallpaper_item" = "Wallpaper";
+"chat_wallpaper_reset" = "Reset for this chat";
 "settings_choice_current" = "Now: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

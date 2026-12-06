@@ -855,6 +855,13 @@ def ios_background_lines(tokens):
         f"    static let defaults = (intensity: {swift_double(defaults['intensity'])}, scale: {swift_double(defaults['scale'])}, "
         f"brightness: {swift_double(defaults['brightness'])}, dimLight: {swift_double(defaults['dim']['light'])}, "
         f"dimDark: {swift_double(defaults['dim']['dark'])}, blur: {swift_double(defaults['blur'])})",
+        "    /// The intensity of the patterns that start at their own (aurora's shapes cover the view, so they start",
+        "    /// fainter); every other pattern starts at defaults.intensity.",
+        "    static let patternIntensity: [String: Double] = ["
+        + (", ".join(f"{swift_string(pattern)}: {swift_double(value)}"
+                     for pattern, value in sorted(defaults.get("pattern-intensity", {}).items())) or ":") + "]",
+        "    /// The hue of the ground swatch of Your colours the Solid colour tile shows while a chat has no solid colour.",
+        f"    static let solidHue = {swift_double(defaults['solid-hue'])}",
         "    /// Where each setting is clamped.",
         f"    static let intensityRange = {span('intensity')}",
         f"    static let scaleRange = {span('scale')}",

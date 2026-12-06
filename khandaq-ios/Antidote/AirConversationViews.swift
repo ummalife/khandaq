@@ -1237,6 +1237,8 @@ struct AirDossierContent {
     let key: String
     /// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): the contact's whole ID once it is known (OCTFriend.address).
     var address: String? = nil
+    /// KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper (ChatWallpaperTarget.rowValue); nil: no row.
+    var wallpaper: String? = nil
 
     /// What Copy puts: the ID once it is known, else the key with the line that says the ID is to come.
     var copy: AirContactCopy {
@@ -1255,6 +1257,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     var onShowQR: (() -> Void)?
     var onRename: (() -> Void)?
     var onAttachments: (() -> Void)?
+    /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, which opens the chat's screen.
+    var onWallpaper: (() -> Void)?
     /// KHANDAQ (task 19C, CNT-12): Clear history, which asks first.
     var onClearHistory: (() -> Void)?
     var onRemove: (() -> Void)?
@@ -1270,6 +1274,9 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     /// KHANDAQ (mute for a time, 30.11.2026): the row Notifications, in place of the switch "Mute"; its owner gives
     /// the items of its menu (menuProvider).
     let notifyRow = AirNotifyRow(inset: 0)
+    /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper right under Notifications (design/DESIGN.md, "Where
+    /// Wallpaper is"): the chat's own wallpaper by its name, or "Same as all chats".
+    let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"), inset: 0)
     private var isOpen = false
 
     override init(frame: CGRect) {
@@ -1346,6 +1353,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         gripArea.addGestureRecognizer(gripPan)
 
         notifyRow.accessibilityIdentifier = "air.chat.dossier.notify"
+        wallpaperRow.accessibilityIdentifier = "air.chat.dossier.wallpaper"
+        wallpaperRow.addTarget(self, action: #selector(wallpaperTapped), for: .touchUpInside)
 
         panel.layer.mask = reveal
     }
@@ -1385,10 +1394,13 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         ]))
 
         notifyRow.setValue(model.notifyValue)
-        content.addArrangedSubview(section(title: String(localized: "air_dossier_notifications_title"), views: [
-            bodyLabel(model.notifications),
-            notifyRow,
-        ]))
+        var notificationViews: [UIView] = [bodyLabel(model.notifications), notifyRow]
+        if let wallpaper = model.wallpaper {
+            wallpaperRow.setValue(wallpaper)
+            notificationViews.append(wallpaperRow)
+        }
+        content.addArrangedSubview(section(title: String(localized: "air_dossier_notifications_title"),
+                                           views: notificationViews))
 
         let verifyButton: UIView
         if model.isVerified {
@@ -1499,6 +1511,11 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         }
         rename.setContentCompressionResistancePriority(.required, for: .horizontal)
         rename.setContentHuggingPriority(.required, for: .horizontal)
+        // The name takes the room of the line. Rename has no width of its own (its hugging holds nothing), and the
+        // words inside it hug as the name does: the room went to either, and a head made again while the
+        // conversation was under another screen (a chat's own wallpaper applied, task 16 stage 3 part 2) put the
+        // room into Rename, its word right after the name.
+        name.setContentHuggingPriority(UILayoutPriority(rawValue: UILayoutPriority.defaultLow.rawValue - 1), for: .horizontal)
         return row
     }
 
@@ -1688,6 +1705,10 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
     @objc private func attachmentsTapped() {
         onAttachments?()
+    }
+
+    @objc private func wallpaperTapped() {
+        onWallpaper?()
     }
 
     @objc private func clearHistoryTapped() {

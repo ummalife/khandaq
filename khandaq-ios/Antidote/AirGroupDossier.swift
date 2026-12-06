@@ -32,6 +32,9 @@ final class AirGroupDossierController: AirScrollController {
     /// KHANDAQ (mute for a time, 30.11.2026): the row Notifications, in place of the switch "Mute" (docs/SOUNDS.md,
     /// rule 11).
     let notifyRow = AirNotifyRow(inset: KQSpace.x16)
+    /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, on the plate of Notifications right under its row
+    /// (design/DESIGN.md, "Where Wallpaper is"): the group's own wallpaper by its name, or "Same as all chats".
+    let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"))
     private let muteNote = AirKit.note("")
     private var memberRows: [AirGroupMemberRow] = []
     /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (reloadMembers).
@@ -134,6 +137,9 @@ final class AirGroupDossierController: AirScrollController {
             })
         }
 
+        wallpaperRow.accessibilityIdentifier = "air.group.dossier.wallpaper"
+        wallpaperRow.addTarget(self, action: #selector(wallpaperTapped), for: .touchUpInside)
+
         let center = NotificationCenter.default
         let chatId = chat.uniqueIdentifier
         // KHANDAQ (mute for a time, 30.11.2026): muted or unmuted here or in the list, or a mute ran out.
@@ -142,6 +148,11 @@ final class AirGroupDossierController: AirScrollController {
                 self?.updateMute()
             })
         }
+        // KHANDAQ (task 16, stage 3, part 2): the group's own wallpaper applied or reset on its screen.
+        observers.append(center.addObserver(forName: ThemeAppearance.chatWallpaperDidChangeNotification, object: nil,
+                                            queue: .main) { [weak self] _ in
+            self?.updateWallpaper()
+        })
         observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
             if let id = note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String, id != chatId {
                 return
@@ -296,9 +307,14 @@ final class AirGroupDossierController: AirScrollController {
             }
         }
 
-        // Notifications.
-        let notifications = addSection(String(localized: "air_dossier_notifications_title"), rows: [notifyRow])
+        // Notifications, and Wallpaper under it.
+        var notificationRows: [UIView] = [notifyRow]
+        if ChatWallpaperTarget.key(of: chat) != nil {
+            notificationRows.append(wallpaperRow)
+        }
+        let notifications = addSection(String(localized: "air_dossier_notifications_title"), rows: notificationRows)
         updateMute()
+        updateWallpaper()
         notifications.addArrangedSubview(muteNote)
 
         // The history.
@@ -644,6 +660,23 @@ final class AirGroupDossierController: AirScrollController {
         muteNote.text = String(localized: notified ? "air_group_unmuted_note" : "air_group_muted_note")
     }
 
+    /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper's value, as the group's own entry stands now.
+    private func updateWallpaper() {
+        guard !chat.isInvalidated, let key = ChatWallpaperTarget.key(of: chat) else {
+            return
+        }
+        wallpaperRow.setValue(ChatWallpaperTarget.rowValue(chat: key))
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): the group's screen of Wallpaper, pushed over the dossier, so Back returns to
+    /// it. Nothing once the group went; the screen itself writes nothing after that.
+    @objc private func wallpaperTapped() {
+        guard !chat.isInvalidated, let target = ChatWallpaperTarget.of(chat) else {
+            return
+        }
+        navigationController?.pushViewController(AirChatWallpaperController(chat: target), animated: true)
+    }
+
     @objc private func copyKey() {
         // The founder may have closed the group a moment ago: its key is not handed out then.
         guard privacy == .openById else {
@@ -826,6 +859,8 @@ final class AirGroupDossierController: AirScrollController {
             KhandaqCommunity.willLeave(chat)
             // KHANDAQ (mute for a time, 30.11.2026): and its muted_until and sound on this device.
             ChatNotifications.forget(chat)
+            // KHANDAQ (task 16, stage 3, part 2): and its own wallpaper.
+            ThemeAppearance.resetChatBackground(chat: ChatWallpaperTarget.key(of: chat))
             // KHANDAQ (0.2.60): our invitations to it that wait for their contacts go too.
             AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
             // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.

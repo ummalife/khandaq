@@ -932,6 +932,9 @@
 "settings_wallpaper_blends_light" = "تختلط الرسائل بالخلفية في السمة الفاتحة";
 "settings_wallpaper_blends_dark" = "تختلط الرسائل بالخلفية في السمة الداكنة";
 "settings_wallpaper_set_back" = "إرجاع";
+"settings_wallpaper_same_as_all" = "مثل كل الدردشات";
+"chat_wallpaper_item" = "الخلفية";
+"chat_wallpaper_reset" = "إعادة تعيين لهذه الدردشة";
 "settings_choice_current" = "الحالي: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */

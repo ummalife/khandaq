@@ -227,6 +227,7 @@
 		B3KQDT020512000000000001 /* KQDeriveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3KQDT010512000000000001 /* KQDeriveTests.swift */; };
 		B3CMGT020612000000000001 /* ChatManagersGoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CMGT010612000000000001 /* ChatManagersGoneTests.swift */; };
 		B3AWPT020612000000000001 /* AppearanceWallpaperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3AWPT010612000000000001 /* AppearanceWallpaperTests.swift */; };
+		B3COWT020612000000000002 /* ChatOwnWallpaperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3COWT010612000000000002 /* ChatOwnWallpaperTests.swift */; };
 		B3CWPT020612000000000001 /* ChatWallpaperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CWPT010612000000000001 /* ChatWallpaperTests.swift */; };
 		B3KQBT020612000000000001 /* KQBackgroundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3KQBT010612000000000001 /* KQBackgroundTests.swift */; };
 		B2BRDN020412000000000001 /* AirRowDensityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BRDN010412000000000001 /* AirRowDensityTests.swift */; };
@@ -950,6 +951,7 @@
 		B3KQDT010512000000000001 /* KQDeriveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQDeriveTests.swift; sourceTree = "<group>"; };
 		B3CMGT010612000000000001 /* ChatManagersGoneTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatManagersGoneTests.swift; sourceTree = "<group>"; };
 		B3AWPT010612000000000001 /* AppearanceWallpaperTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppearanceWallpaperTests.swift; sourceTree = "<group>"; };
+		B3COWT010612000000000002 /* ChatOwnWallpaperTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatOwnWallpaperTests.swift; sourceTree = "<group>"; };
 		B3CWPT010612000000000001 /* ChatWallpaperTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatWallpaperTests.swift; sourceTree = "<group>"; };
 		B3KQBT010612000000000001 /* KQBackgroundTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQBackgroundTests.swift; sourceTree = "<group>"; };
 		B2BRDN010412000000000001 /* AirRowDensityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirRowDensityTests.swift; sourceTree = "<group>"; };
@@ -1450,6 +1452,7 @@
 				B3KQDT010512000000000001 /* KQDeriveTests.swift */,
 				B3CMGT010612000000000001 /* ChatManagersGoneTests.swift */,
 				B3AWPT010612000000000001 /* AppearanceWallpaperTests.swift */,
+				B3COWT010612000000000002 /* ChatOwnWallpaperTests.swift */,
 				B3CWPT010612000000000001 /* ChatWallpaperTests.swift */,
 				B3KQBT010612000000000001 /* KQBackgroundTests.swift */,
 				B2BRDN010412000000000001 /* AirRowDensityTests.swift */,
@@ -3115,6 +3118,7 @@
 				B3KQDT020512000000000001 /* KQDeriveTests.swift in Sources */,
 				B3CMGT020612000000000001 /* ChatManagersGoneTests.swift in Sources */,
 				B3AWPT020612000000000001 /* AppearanceWallpaperTests.swift in Sources */,
+				B3COWT020612000000000002 /* ChatOwnWallpaperTests.swift in Sources */,
 				B3CWPT020612000000000001 /* ChatWallpaperTests.swift in Sources */,
 				B3KQBT020612000000000001 /* KQBackgroundTests.swift in Sources */,
 				B2BRDN020412000000000001 /* AirRowDensityTests.swift in Sources */,

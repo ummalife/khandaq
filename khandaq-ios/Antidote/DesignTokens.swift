@@ -1810,6 +1810,11 @@ enum KQBackgroundTokens {
     static let inkAlpha = (base: 0.04, perIntensity: 0.16, soft: 0.5)
     /// What a setting left out reads as.
     static let defaults = (intensity: 0.5, scale: 1.0, brightness: 0.0, dimLight: 0.0, dimDark: 0.35, blur: 0.0)
+    /// The intensity of the patterns that start at their own (aurora's shapes cover the view, so they start
+    /// fainter); every other pattern starts at defaults.intensity.
+    static let patternIntensity: [String: Double] = ["aurora": 0.4]
+    /// The hue of the ground swatch of Your colours the Solid colour tile shows while a chat has no solid colour.
+    static let solidHue = 60.0
     /// Where each setting is clamped.
     static let intensityRange = (low: 0.0, high: 1.0)
     static let scaleRange = (low: 0.75, high: 1.5)

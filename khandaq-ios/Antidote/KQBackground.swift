@@ -41,8 +41,8 @@ struct KQPatternDot: Equatable {
     let radius: Double
 }
 
-/// A soft shape of aurora, in fractions of the view: an ellipse fading from its colour at the ink's alpha in the middle
-/// to nothing at its edge, in our bubble's colour or the seen mark's.
+/// A soft shape of aurora, in fractions of the view: an ellipse fading from its colour at the soft share of the ink's
+/// alpha in the middle to nothing at its edge, in our bubble's colour or the seen mark's.
 struct KQPatternBlob: Equatable {
     let x: Double
     let y: Double
@@ -87,8 +87,10 @@ struct KQBackground: Equatable {
     var scale: Double?
     /// The ground's OKLCH lightness moves by this much (a solid, a gradient, a pattern).
     var brightness: Double?
-    /// A solid's colour, #rrggbb in lower case.
-    var colour: String?
+    /// A solid's colour of the light side and of the night side (dark and black), #rrggbb in lower case. KHANDAQ (task
+    /// 16, stage 3, part 2): one stored colour reads as both; a side without a well formed colour takes the other's.
+    var colourLight: String?
+    var colourDark: String?
     /// A photo's id, 16 lower case hexadecimal digits.
     var photo: String?
     var dimLight: Double?
@@ -96,15 +98,16 @@ struct KQBackground: Equatable {
     var blur: Int?
 
     init(kind: Kind = .none, gradient: String? = nil, pattern: String? = nil, intensity: Double? = nil,
-         scale: Double? = nil, brightness: Double? = nil, colour: String? = nil, photo: String? = nil,
-         dimLight: Double? = nil, dimDark: Double? = nil, blur: Int? = nil) {
+         scale: Double? = nil, brightness: Double? = nil, colourLight: String? = nil, colourDark: String? = nil,
+         photo: String? = nil, dimLight: Double? = nil, dimDark: Double? = nil, blur: Int? = nil) {
         self.kind = kind
         self.gradient = gradient
         self.pattern = pattern
         self.intensity = intensity
         self.scale = scale
         self.brightness = brightness
-        self.colour = colour
+        self.colourLight = colourLight
+        self.colourDark = colourDark
         self.photo = photo
         self.dimLight = dimLight
         self.dimDark = dimDark
@@ -119,11 +122,27 @@ struct KQBackground: Equatable {
         return KQBackground(kind: .gradient, gradient: radial ? "radial" : "linear", brightness: brightness)
     }
 
-    /// A pattern of the set at its settings.
-    static func pattern(_ id: String, intensity: Double = KQBackgroundTokens.defaults.intensity,
-                        scale: Double = KQBackgroundTokens.defaults.scale,
+    /// A pattern of the set at its settings; with no intensity, the pattern's own default (KQBackgrounds.defaultIntensity).
+    static func pattern(_ id: String, intensity: Double? = nil, scale: Double = KQBackgroundTokens.defaults.scale,
                         brightness: Double = KQBackgroundTokens.defaults.brightness) -> KQBackground {
-        return KQBackground(kind: .pattern, pattern: id, intensity: intensity, scale: scale, brightness: brightness)
+        return KQBackground(kind: .pattern, pattern: id, intensity: intensity ?? KQBackgrounds.defaultIntensity(id),
+                            scale: scale, brightness: brightness)
+    }
+
+    /// KHANDAQ (task 16, stage 3, part 2): a solid colour for one chat, a colour per side (#rrggbb, any case), at a
+    /// brightness.
+    static func solid(light: String, dark: String,
+                      brightness: Double = KQBackgroundTokens.defaults.brightness) -> KQBackground {
+        return KQBackground(kind: .solid, brightness: brightness, colourLight: light.lowercased(),
+                            colourDark: dark.lowercased())
+    }
+
+    /// A solid's colour on a side, #RRGGBBAA; nil for another kind or a colour not well formed.
+    func solidColour(dark: Bool) -> UInt32? {
+        guard kind == .solid else {
+            return nil
+        }
+        return (dark ? colourDark : colourLight).flatMap(KQDerive.colour)
     }
 
     /// Whether this is a radial gradient.
@@ -138,7 +157,11 @@ struct KQBackground: Equatable {
             case .none:
                 break
             case .solid:
-                out["colour"] = colour
+                // Always both sides (design/DESIGN.md, "The Solid colour's choice").
+                var sides: [String: Any] = [:]
+                sides["light"] = colourLight
+                sides["dark"] = colourDark
+                out["colour"] = sides
                 out["brightness"] = brightness
             case .gradient:
                 out["gradient"] = gradient
@@ -244,10 +267,18 @@ enum KQBackgrounds {
             case .none:
                 return .none
             case .solid:
-                guard isColour(entry["colour"]), let colour = entry["colour"] as? String else {
+                // One colour for both sides, or one per side; a side without a well formed colour takes the other's.
+                let colour = entry["colour"]
+                let sides = colour as? [String: Any] ?? colour.map { ["light": $0, "dark": $0] } ?? [:]
+                let side = { (name: String) -> String? in
+                    isColour(sides[name]) ? (sides[name] as? String)?.lowercased() : nil
+                }
+                let light = side("light"), dark = side("dark")
+                guard light != nil || dark != nil else {
                     return .none
                 }
-                return KQBackground(kind: .solid, brightness: brightness, colour: colour.lowercased())
+                return KQBackground(kind: .solid, brightness: brightness, colourLight: light ?? dark,
+                                    colourDark: dark ?? light)
             case .gradient:
                 let form = entry["gradient"] as? String
                 return KQBackground(kind: .gradient, gradient: form == "radial" ? "radial" : "linear",
@@ -257,7 +288,7 @@ enum KQBackgrounds {
                     return .none
                 }
                 return KQBackground(kind: .pattern, pattern: id,
-                                    intensity: round4(number(entry["intensity"], T.intensityRange, T.defaults.intensity)),
+                                    intensity: round4(number(entry["intensity"], T.intensityRange, defaultIntensity(id))),
                                     scale: round4(number(entry["scale"], T.scaleRange, T.defaults.scale)),
                                     brightness: brightness)
             case .photo:
@@ -277,16 +308,90 @@ enum KQBackgrounds {
 
     /// The wallpaper under a conversation (derive.resolve_background): the chat's own entry in `chats` (a stored key
     /// matches the chat's in any case), else `background`, the wallpaper of every chat, else none. The scope is "chat"
-    /// or "all". KHANDAQ (task 16, stage 3, part 1): the conversations ask with no key until a chat can have its own
-    /// (part 2).
+    /// or "all". KHANDAQ (task 16, stage 3, part 2): a conversation asks with its chat's key (ChatWallpaperTarget); with
+    /// several spellings of the key, the one in upper case first (the reference takes the first of the document).
     static func resolve(_ document: [String: Any], chat: String?) -> (scope: String, background: KQBackground) {
         let chats = document["chats"] as? [String: Any] ?? [:]
-        if let key = chat?.uppercased() {
-            for (stored, entry) in chats where stored.uppercased() == key && entry is [String: Any] {
-                return ("chat", read(entry))
+        if let key = chat?.uppercased(), !key.isEmpty {
+            let spellings = chats.keys.filter { $0.uppercased() == key }
+                .sorted { ($0 == key ? 0 : 1, $0) < ($1 == key ? 0 : 1, $1) }
+            for stored in spellings {
+                if let entry = chats[stored] as? [String: Any] {
+                    return ("chat", read(entry))
+                }
             }
         }
         return ("all", read(document["background"]))
+    }
+
+    /// A pattern's intensity when none is set (derive.default_intensity): its own (aurora's shapes cover the view, so
+    /// they start fainter), else the default of every pattern.
+    static func defaultIntensity(_ pattern: String?) -> Double {
+        return pattern.flatMap { KQBackgroundTokens.patternIntensity[$0] } ?? KQBackgroundTokens.defaults.intensity
+    }
+
+    // MARK: - Writing the document
+
+    /// The keys of an entry this version knows (derive.KNOWN_ENTRY_KEYS): what Apply replaces.
+    static var knownEntryKeys: Set<String> {
+        return KQBackground.knownFields
+    }
+
+    /// What Apply writes for a wallpaper (derive.write_entry): the fields chosen, and every key of the stored entry
+    /// this version does not know, as it was; the known fields of another kind go.
+    static func writeEntry(_ stored: Any?, _ chosen: [String: Any]) -> [String: Any] {
+        var out = (stored as? [String: Any] ?? [:]).filter { !knownEntryKeys.contains($0.key) }
+        for (key, value) in chosen {
+            out[key] = value
+        }
+        return out
+    }
+
+    /// The screen of every chat applies (derive.write_background): `background` written as writeEntry says, the rest
+    /// of the document, `chats` included, as it was.
+    static func writeBackground(_ document: [String: Any], _ chosen: [String: Any]) -> [String: Any] {
+        var out = document
+        out["background"] = writeEntry(document["background"], chosen)
+        return out
+    }
+
+    /// A chat's screen applies (derive.write_chat_background): its entry in `chats` under the key in upper case, any
+    /// other spelling of the key gone, the keys of the entry this version does not know kept (those of the spelling in
+    /// upper case when there are several), the rest of the document as it was.
+    static func writeChatBackground(_ document: [String: Any], chat: String, _ chosen: [String: Any]) -> [String: Any] {
+        var out = document
+        var chats = document["chats"] as? [String: Any] ?? [:]
+        let key = chat.uppercased()
+        var stored: [String: Any]?
+        // The spelling in upper case first, then the others in a fixed order, so the same document always writes the
+        // same entry.
+        let spellings = chats.keys.filter { $0.uppercased() == key }.sorted { ($0 == key ? 0 : 1, $0) < ($1 == key ? 0 : 1, $1) }
+        for name in spellings {
+            let entry = chats.removeValue(forKey: name)
+            if stored == nil, let object = entry as? [String: Any] {
+                stored = object
+            }
+        }
+        chats[key] = writeEntry(stored, chosen)
+        out["chats"] = chats
+        return out
+    }
+
+    /// Reset for this chat (derive.reset_chat_background): every spelling of the chat's key leaves `chats`; an empty
+    /// `chats` stays an empty object, a document without `chats` stays without it.
+    static func resetChatBackground(_ document: [String: Any], chat: String) -> [String: Any] {
+        guard let chats = document["chats"] as? [String: Any] else {
+            return document
+        }
+        let key = chat.uppercased()
+        var out = document
+        out["chats"] = chats.filter { $0.key.uppercased() != key }
+        return out
+    }
+
+    /// Whether the document holds an entry of its own for the chat (any spelling of its key, an object).
+    static func hasOwnEntry(_ document: [String: Any], chat: String?) -> Bool {
+        return resolve(document, chat: chat).scope == "chat"
     }
 
     // MARK: - Colours
@@ -361,14 +466,14 @@ enum KQBackgrounds {
             case .none:
                 return [role(palette, .chatGround)]
             case .solid:
-                return [ground(background.colour.flatMap(KQDerive.colour) ?? role(palette, .chatGround),
+                return [ground(background.solidColour(dark: side != .light) ?? role(palette, .chatGround),
                                brightness: brightness)]
             case .gradient:
                 let stops = gradientStops(palette, brightness: brightness)
                 return [stops.top, stops.bottom]
             case .pattern:
                 let floor = ground(role(palette, .chatGround), brightness: brightness)
-                var alpha = patternAlpha(background.intensity ?? KQBackgroundTokens.defaults.intensity)
+                var alpha = patternAlpha(background.intensity ?? defaultIntensity(background.pattern))
                 var inks: [KQColorRole] = [.ink3]
                 switch background.pattern.flatMap({ KQBackgroundTokens.geometry[$0] }) {
                     case .some(.tile(let tile)):
@@ -376,8 +481,9 @@ enum KQBackgrounds {
                         // is the tile's mean, the ink at its alpha times the share of the tile it covers.
                         alpha *= tile.coverage(scale: background.scale ?? KQBackgroundTokens.defaults.scale)
                     case .some(.blobs):
-                        // A shape fades linearly from its middle to its edge: its mean is a third of the middle.
-                        alpha *= KQBackgroundTokens.blobMean
+                        // A shape takes the soft share of the alpha, as the waves do (task 16, stage 3, part 2), and
+                        // fades linearly from its middle to its edge: its mean is a third of the middle.
+                        alpha *= KQBackgroundTokens.inkAlpha.soft * KQBackgroundTokens.blobMean
                         inks = [.bubbleOwn, .markSeen]
                     case .some(.bands(let bands)):
                         let soft = alpha * KQBackgroundTokens.inkAlpha.soft
@@ -427,7 +533,7 @@ enum KQBackgrounds {
             move("brightness", from: brightness, step: fit.brightnessStep, until: 0) { drawn.brightness = $0 }
         }
         if drawn.kind == .pattern {
-            move("intensity", from: drawn.intensity ?? KQBackgroundTokens.defaults.intensity, step: fit.intensityStep,
+            move("intensity", from: drawn.intensity ?? defaultIntensity(drawn.pattern), step: fit.intensityStep,
                  until: 0) { drawn.intensity = $0 }
         } else if drawn.kind == .photo {
             let top = KQBackgroundTokens.dimRange.high
@@ -441,7 +547,7 @@ enum KQBackgrounds {
         }
         var warnings: [KQBackgroundWarning] = []
         if !isApart() {
-            if drawn.kind == .solid, let colour = drawn.colour.flatMap(KQDerive.colour) {
+            if let colour = drawn.solidColour(dark: side != .light) {
                 var trial = seeds ?? KQDeriveTokens.seeds(theme: "air", dark: side.isDark)
                 trial.ground = colour
                 warnings.append(KQBackgroundWarning(code: .blends, sides: [side], hasFix: true,
@@ -497,7 +603,7 @@ enum KQBackgrounds {
             shift("brightness", step: fit.brightnessStep, until: 0, get: { brightness }, put: { drawn.brightness = $0 })
         }
         if drawn.kind == .pattern {
-            let intensity = drawn.intensity ?? KQBackgroundTokens.defaults.intensity
+            let intensity = drawn.intensity ?? defaultIntensity(drawn.pattern)
             shift("intensity", step: fit.intensityStep, until: 0, get: { intensity }, put: { drawn.intensity = $0 })
         } else if drawn.kind == .photo {
             let top = KQBackgroundTokens.dimRange.high
@@ -516,19 +622,31 @@ enum KQBackgrounds {
         var warnings: [KQBackgroundWarning] = []
         let left = blending(palettes, drawn, photoSamples: photoSamples)
         if !left.isEmpty {
-            if drawn.kind == .solid, let colour = drawn.colour.flatMap(KQDerive.colour) {
-                var fixes: [KQVariant: UInt32?] = [:]
-                for variant in left {
-                    var trial = seeds?[variant] ?? KQDeriveTokens.seeds(theme: "air", dark: variant.isDark)
-                    trial.ground = colour
-                    fixes[variant] = .some(KQDerive.fix(trial, variant: variant, seed: .ground))
-                }
-                warnings.append(KQBackgroundWarning(code: .blends, sides: left, hasFix: true, fixes: fixes))
+            if drawn.kind == .solid {
+                warnings.append(KQBackgroundWarning(code: .blends, sides: left, hasFix: true,
+                                                    fixes: solidFixes(drawn, sides: left, seeds: seeds)))
             } else {
                 warnings.append(KQBackgroundWarning(code: .blends, sides: left, hasFix: false, fixes: [:]))
             }
         }
         return KQBackgroundFit(background: drawn, moved: moved, warnings: warnings)
+    }
+
+    /// The fix of a solid colour on each of `sides` (derive.fit_both): the fix of the ground seed of Your colours over
+    /// that side's own colour, with the other seeds of `seeds` of that side (Air's by default); nil where none clears it.
+    static func solidFixes(_ background: KQBackground, sides: [KQVariant],
+                           seeds: [KQVariant: KQSeeds]? = nil) -> [KQVariant: UInt32?] {
+        var fixes: [KQVariant: UInt32?] = [:]
+        for variant in sides {
+            guard let colour = background.solidColour(dark: variant != .light) else {
+                fixes[variant] = .some(nil)
+                continue
+            }
+            var trial = seeds?[variant] ?? KQDeriveTokens.seeds(theme: "air", dark: variant.isDark)
+            trial.ground = colour
+            fixes[variant] = .some(KQDerive.fix(trial, variant: variant, seed: .ground))
+        }
+        return fixes
     }
 
     // MARK: - Names

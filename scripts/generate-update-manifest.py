@@ -98,7 +98,13 @@ def phone_entry(root: Path, platform: str, channel: str, wanted: dict, before: d
         raise Refused(f"{key}: the policy names build {build}, below the {before['build']} the manifest before "
                       f"offers; apps never go back")
     if before is not None and build == before["build"]:
-        return copy.deepcopy(before), True
+        kept = copy.deepcopy(before)
+        # What the store says of that build still caps a staged Play release (play_rollout): without it a
+        # second deploy during the rollout gave the policy's rollout (06.12.2026: 20 became 100).
+        store = um.store_confirms(stores, platform, channel, build)
+        if store is not None:
+            kept["_store"] = store
+        return kept, True
     if build != truth["build"]:
         raise Refused(f"{key}: the policy names build {build}, and the project builds {truth['build']}; name the "
                       f"build that is live, from the commit that built it")
@@ -422,6 +428,12 @@ def self_test() -> int:
                          stores=stores(play={"build": 10840, "status": "inProgress", "userFraction": 0.5}))
         if paused["platforms"]["android"]["channels"]["play"]["rollout"] != 0:
             failures.append("rollout 0 in the policy did not pause a staged Play release")
+        # A deploy during the same staged release keeps the share: the build is the one before, the store the same.
+        still, _ = make(stores=stores(play={"build": 10840, "status": "inProgress", "userFraction": 0.123}),
+                        previous=staged, clock=CLOCK + 3600)
+        if still["platforms"]["android"]["channels"]["play"]["rollout"] != 13 or still["serial"] != staged["serial"]:
+            failures.append(f"a deploy during the staged release: rollout "
+                            f"{still['platforms']['android']['channels']['play']['rollout']}, serial {still['serial']}")
 
         # 4. The same inputs again: the same serial; the file and its signature stay.
         again, _ = make(stores=confirmed, previous=second, clock=CLOCK + 3600)

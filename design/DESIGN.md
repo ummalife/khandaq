@@ -2548,11 +2548,12 @@ of one faith and one state, and nobody should meet it by default; the honeycomb 
 group's chat id, upper case hex as `docs/NAMES.md` keys them; a stored key matches in any case) to a wallpaper of its
 own, which wins. An entry is `{"kind", ...}`: `none`; `gradient` with `gradient` (`linear` or `radial`) and
 `brightness`; `pattern` with `pattern` (an id of the set), `intensity`, `scale` and `brightness`; `solid` with
-`colour` (`#rrggbb`) and `brightness`; `photo` with `photo` (the file's id, 16 lower case hex digits), `dim`
+`colour` (`{"light", "dark"}`, each `#rrggbb`, or one `#rrggbb` for both; a side without a well formed colour takes
+the other's) and `brightness`; `photo` with `photo` (the file's id, 16 lower case hex digits), `dim`
 (`{"light", "dark"}`, a number for both), `blur` and `samples` (below). Read as every stored value: a kind not known,
 a solid without its colour, a pattern not in the set and a photo without a well formed id read as none; a number
 is clamped to its range (`backgrounds.ranges`) and a missing one takes its default (`backgrounds.defaults`: intensity
-0.5, scale 1, brightness 0, dim 0 light and 0.35 dark, blur 0); a chat's entry that is not an object is passed over;
+0.5, aurora's own 0.4 (`pattern-intensity`), scale 1, brightness 0, dim 0 light and 0.35 dark, blur 0); a chat's entry that is not an object is passed over;
 `{"kind": "none"}` for a chat is the plain ground there whatever every chat has. A photo whose file is not on this
 device (a restored backup, a moved profile) also draws as none, and its entry stays. The reference is
 `derive.resolve_background`, its vectors `backgrounds.documents` in `theme_vectors.json`. With no `background` and no
@@ -2575,7 +2576,8 @@ grounds, and every text of the log stays on opaque bubbles and on `service-plate
   view, in either direction. Each client draws it once at the screen's scale with its own path API (Core Graphics,
   `Canvas` and `Path`, `QPainterPath`) and repeats it (`UIColor(patternImage:)`, a `BitmapShader` with `REPEAT`, a
   textured `QBrush`). Aurora's shapes are elliptical radial fades, linear from `bubble-own` or `mark-seen` (the
-  colours with a hue in every theme) at that alpha in their middle to nothing at their edge; dunes fill under each
+  colours with a hue in every theme) at half of that alpha (the soft share, as the waves) in their middle to nothing
+  at their edge; dunes fill under each
   wave, a path through its value every `draw.wave-step` (4) points, dp or px across the view and straight down to
   the bottom corners, in `ink-3` at half of that alpha, so the waves stack. Both are drawn once per view size.
 - A gradient goes from the ground to the ground's own lightness in the hue of `bubble-own` (of `accent` when our
@@ -2592,7 +2594,7 @@ grounds, and every text of the log stays on opaque bubbles and on `service-plate
 colour the wallpaper shows (`derive.background_samples`): the ground; a tile pattern's mean, its ink at the alpha
 times the share of the tile it covers (`coverage` in `patterns.json`, measured once by `patterns.py`; the strokes
 cover their share over the scale, the dots the same share), since a stroke is thinner than any text and no bubble
-stands on one alone; aurora's colours at `draw.blob-mean` (a third, the mean of a linear fade) of its alpha; the
+stands on one alone; aurora's colours at `draw.blob-mean` (a third, the mean of a linear fade) of its soft alpha; the
 dunes where all four stack; the two stops of a gradient; a photo's two samples under the veil of its dim. The samples of a photo are the mean colours of its darkest and its lightest 5 % by OKLab lightness, taken once
 from the stored picture and kept in its entry (`samples`, two `#rrggbb`; taken again when missing). When the
 bubbles blend, the client moves the person's setting the least that clears it (`derive.fit_background`, vectors
@@ -2642,14 +2644,17 @@ on every client: None, a pattern's name, Gradient, Radial, Solid colour (an entr
 - the line of what the fit moved, with Set back, and the warnings, as under Your colours;
 - the wallpapers as tiles, each drawn as it will be: None, Gradient, Radial, the nine patterns, Your photo (it opens
   the picker; with a photo chosen, its tile shows it and Choose another photo comes under the controls);
-- between tiles the settings carry over: the brightness across the gradients and the patterns, the intensity and
-  the scale across the patterns (a person who dimmed one pattern finds the next one dim, and every tile shows them);
+- between tiles the settings carry over: the brightness across the gradients, the patterns and the solid colour, the
+  intensity and the scale across the patterns (a person who dimmed one pattern finds the next one dim, and every
+  tile shows them);
   a tile starts at the defaults only when nothing was set before it. Tiles carry and draw the values the sliders
   show: the fitted ones, or the person's after Set back (`derive.carry_settings` and `derive.tile_entry`, vectors
   `backgrounds.carry`);
 - the settings of the one chosen: a pattern Intensity, Scale and Brightness; a gradient Brightness; a photo Dim (of
-  the side in force) and, before Apply, Blur; a solid colour (for a chat) the ground swatches of Your colours,
-  Other colour and Brightness. A slider moves by the steps of `backgrounds.steps`, which are those of the fit
+  the side in force) and, before Apply, Blur; a solid colour (for a chat) the ground swatches of Your colours (a
+  swatch is its light and dark colour, written for both sides), Other colour (the system's picker as under Your
+  colours, written for the side in force only) and Brightness; its tile shows the chat's own solid colour, else
+  the ground swatch at `backgrounds.defaults.solid-hue` (60, a sand); vectors `backgrounds.carry`. A slider moves by the steps of `backgrounds.steps`, which are those of the fit
   (intensity and dim 0.05, scale 0.05, brightness 0.02, blur 1), and shows its value at the row's end as a whole
   percent in the percent format of the app's language, as the rows of the text size already do on every client
   (English "35%", Russian "35 %", Arabic "٣٥٪"): intensity, scale and dim, and brightness signed as a percent of
@@ -2662,6 +2667,23 @@ Solid colour among the tiles and **Reset for this chat** at the bottom (the chat
 wallpaper of every chat again). Restore default appearance removes `background` and `chats` and deletes every
 photo, as part 2 says.
 
+**A wallpaper for one chat, in detail** (part 2, 06.12.2026):
+
+- The chat's key is the person's public key or the group's chat id, upper case hex (`docs/NAMES.md`). The
+  conversation draws `derive.resolve_background(document, key)`: the chat's entry, else the wallpaper of every chat.
+- The chat's screen opens on what the chat draws: its own entry, or the wallpaper of every chat (then Reset for this
+  chat is not shown); the fit and the bar work as on the screen of every chat. Apply writes the chat's entry
+  (`derive.write_chat_background`): under the key in upper case, any other spelling of the same key gone, the fields
+  of its kind only and the unknown keys of the entry kept (`derive.write_entry`); the screen of every chat writes
+  `background` the same way (`derive.write_background`) and never touches `chats`. Vectors `backgrounds.writes`.
+- Reset for this chat acts at once, without a question (choosing again is as easy): every spelling of the key leaves
+  `chats` (`derive.reset_chat_background`, vectors `backgrounds.resets`), the screen stays and shows the wallpaper of
+  every chat, the bar goes. It is plain, not in the danger style: nothing is lost that the screen cannot give back.
+- The dossier's row **Wallpaper** says the chat's own wallpaper by the names of the row of Appearance, or **Same as
+  all chats** when it has none.
+- When a chat goes (a contact removed, a group left or deleted, as each client already deletes them), its entry goes
+  with it; clearing a chat's history keeps its wallpaper.
+
 **The order of the work**, a commit per client for each part, each with its tests first:
 
 1. **Wallpapers for every chat:** the document's `background` read through the vectors (`resolve_background` ported
@@ -2669,7 +2691,8 @@ photo, as part 2 says.
    from generated tables (build.py writes the geometry, the names and the constants of `backgrounds` per client),
    the fit, and the screen without photos.
 2. **A wallpaper for one chat:** `chats`, Wallpaper in the chat's menu and dossier, Solid colour, Reset for this
-   chat, a deleted chat taking its entry with it.
+   chat, a deleted chat taking its entry with it; aurora's own default and soft share (06.12.2026); the gradients
+   against `backgrounds.gradients_by_brightness`.
 3. **Your photo:** the picker, the picture's way to its file, the samples, Dim and Blur, the storage, the sweep and
    the backups as above.
 
@@ -2677,7 +2700,8 @@ photo, as part 2 says.
 `gradients` and `inks` (within `tolerance`), `fit` (what is drawn, what moved, the warnings); the tile drawn once and
 repeated (one bitmap per pattern, scale and screen scale, two kept at most); grabs or snapshots of a conversation on
 each wallpaper in light, dark and black, in English and Arabic (the wallpaper layer the same in both); the scope (a
-chat's entry wins, Reset for this chat, deleting a chat); a photo's way (its longer side, its size under 1.5 MB, no
+chat's entry wins, Reset for this chat, deleting a chat; `backgrounds.writes` and `resets` exactly; a solid colour per
+side; `gradients_by_brightness` within `tolerance`); a photo's way (its longer side, its size under 1.5 MB, no
 metadata left, the samples), its folder, the sweep and Restore deleting it. Performance is that of "Performance"
 below: no work per row, nothing at rest.
 
@@ -2707,6 +2731,7 @@ patterns are in tokens.json):
 | | Messages blend into the background in the dark theme | Сообщения сливаются с фоном в тёмной теме | تختلط الرسائل بالخلفية في السمة الداكنة | 深色主题中的消息与背景融为一体 |
 | Its button | Set back | Вернуть | إرجاع | 恢复原值 |
 | A chat's own | Reset for this chat | Сбросить для этого чата | إعادة تعيين لهذه الدردشة | 重置此聊天 |
+| The dossier, none of its own | Same as all chats | Как у всех чатов | مثل كل الدردشات | 与所有聊天相同 |
 
 ### Bubbles in a theme
 

@@ -634,10 +634,15 @@ def read_background(model, entry):
     out = {"kind": kind}
     brightness = round(_number(entry.get("brightness"), *ranges["brightness"], defaults["brightness"]), 4)
     if kind == "solid":
+        # One colour for both sides, or one per side; a side without a well formed colour takes the other's.
         colour = entry.get("colour")
-        if not (isinstance(colour, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", colour)):
+        sides = colour if isinstance(colour, dict) else {"light": colour, "dark": colour}
+        good = {side: sides[side].lower() for side in SCHEMES
+                if isinstance(sides.get(side), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", sides[side])}
+        if not good:
             return {"kind": "none"}
-        out.update({"colour": colour.lower(), "brightness": brightness})
+        out.update({"colour": {side: good.get(side) or next(iter(good.values())) for side in SCHEMES},
+                    "brightness": brightness})
     elif kind == "gradient":
         out.update({"gradient": entry.get("gradient") if entry.get("gradient") in ("linear", "radial") else "linear",
                     "brightness": brightness})
@@ -645,7 +650,8 @@ def read_background(model, entry):
         if entry.get("pattern") not in spec["order"]:
             return {"kind": "none"}
         out.update({"pattern": entry["pattern"],
-                    "intensity": round(_number(entry.get("intensity"), *ranges["intensity"], defaults["intensity"]), 4),
+                    "intensity": round(_number(entry.get("intensity"), *ranges["intensity"],
+                                               default_intensity(model, entry["pattern"])), 4),
                     "scale": round(_number(entry.get("scale"), *ranges["scale"], defaults["scale"]), 4),
                     "brightness": brightness})
     elif kind == "photo":
@@ -659,6 +665,13 @@ def read_background(model, entry):
                             for side in SCHEMES},
                     "blur": int(round(_number(entry.get("blur"), *ranges["blur"], defaults["blur"])))})
     return out
+
+
+def default_intensity(model, pattern):
+    """A pattern's intensity when none is set: backgrounds.defaults.pattern-intensity for the patterns that have
+    their own (aurora's shapes cover the view, so they start fainter), else the default of every pattern."""
+    defaults = model.tokens["backgrounds"]["defaults"]
+    return defaults.get("pattern-intensity", {}).get(pattern, defaults["intensity"])
 
 
 def resolve_background(model, document, chat_key):
@@ -734,7 +747,8 @@ def background_samples(model, palette, background, side, photo_samples=None):
     if kind == "none":
         return [palette["chat-ground"]]
     if kind == "solid":
-        return [ground_of({"chat-ground": background["colour"]}, background["brightness"])]
+        colour = background["colour"]["light" if side == "light" else "dark"]
+        return [ground_of({"chat-ground": colour}, background["brightness"])]
     if kind == "gradient":
         return gradient_stops(model, palette, background["brightness"])
     if kind == "pattern":
@@ -747,9 +761,9 @@ def background_samples(model, palette, background, side, photo_samples=None):
             alpha *= tile_coverage(model, geometry, background["scale"])
             inks = ["ink-3"]
         elif geometry["kind"] == "blobs":
-            # A shape fades linearly from its middle to its edge: its mean over the ellipse is a third of the middle
-            # (backgrounds.draw.blob-mean).
-            alpha *= model.tokens["backgrounds"]["draw"]["blob-mean"]
+            # A shape takes the soft share of the alpha, as the waves do, and fades linearly from its middle to its
+            # edge: its mean over the ellipse is a third of the middle (backgrounds.draw.blob-mean).
+            alpha *= model.tokens["backgrounds"]["ink-alpha"]["soft"] * model.tokens["backgrounds"]["draw"]["blob-mean"]
             inks = ["bubble-own", "mark-seen"]
         else:
             soft = alpha * model.tokens["backgrounds"]["ink-alpha"]["soft"]
@@ -818,7 +832,7 @@ def fit_background(model, palette, background, side, photo_samples=None, seeds=N
         if kind == "solid":
             trial = dict(seeds if seeds is not None else model.tokens["themes"]["air"][
                 "light" if side == "light" else "dark"])
-            trial["ground"] = drawn["colour"]
+            trial["ground"] = drawn["colour"]["light" if side == "light" else "dark"]
             warning["fix"] = model.fix(trial, side, "ground")
         warnings.append(warning)
     return {"background": drawn, "moved": moved, "warnings": warnings}
@@ -875,7 +889,7 @@ def fit_both(model, palettes, background, photo_samples=None, seeds=None):
             for variant in left:
                 trial = dict((seeds or {}).get(variant) or model.tokens["themes"]["air"][
                     "light" if variant == "light" else "dark"])
-                trial["ground"] = drawn["colour"]
+                trial["ground"] = drawn["colour"]["light" if variant == "light" else "dark"]
                 fixes[variant] = model.fix(trial, variant, "ground")
             warning["fix"] = fixes
         warnings.append(warning)
@@ -884,11 +898,11 @@ def fit_both(model, palettes, background, photo_samples=None, seeds=None):
 
 def carry_settings(carried, shown):
     """What the screen carries to the next tile (DESIGN.md "Chat backgrounds", Settings): the settings as the sliders
-    show them (fitted, or the person's after Set back), the brightness of a gradient or a pattern, the intensity and
-    the scale of a pattern; what a kind has not is kept from before."""
+    show them (fitted, or the person's after Set back), the brightness of a gradient, a pattern or a solid colour,
+    the intensity and the scale of a pattern; what a kind has not is kept from before."""
     out = dict(carried)
     kind = shown.get("kind")
-    if kind in ("gradient", "pattern"):
+    if kind in ("gradient", "pattern", "solid"):
         out["brightness"] = shown["brightness"]
     if kind == "pattern":
         out["intensity"] = shown["intensity"]
@@ -896,19 +910,73 @@ def carry_settings(carried, shown):
     return out
 
 
-def tile_entry(model, carried, kind, gradient=None, pattern=None):
+def tile_entry(model, carried, kind, gradient=None, pattern=None, colour=None):
     """The entry a tile shows and a tap chooses: its kind with the carried settings, the defaults for any not carried
-    yet."""
+    yet (a pattern's own default intensity). A solid colour (a chat's screen only) takes colour, {"light", "dark"}:
+    the chat's own solid colour or the one chosen on the screen, else the ground swatch of Your colours at
+    backgrounds.defaults.solid-hue."""
     defaults = model.tokens["backgrounds"]["defaults"]
+    if kind == "solid":
+        if colour is None:
+            swatch = next(s for s in model.swatches()["ground"] if s["hue"] == defaults["solid-hue"])
+            colour = {side: swatch[side] for side in SCHEMES}
+        return {"kind": "solid", "colour": dict(colour),
+                "brightness": carried.get("brightness", defaults["brightness"])}
     if kind == "gradient":
         return {"kind": "gradient", "gradient": gradient or "linear",
                 "brightness": carried.get("brightness", defaults["brightness"])}
     if kind == "pattern":
         return {"kind": "pattern", "pattern": pattern,
-                "intensity": carried.get("intensity", defaults["intensity"]),
+                "intensity": carried.get("intensity", default_intensity(model, pattern)),
                 "scale": carried.get("scale", defaults["scale"]),
                 "brightness": carried.get("brightness", defaults["brightness"])}
     return {"kind": "none"}
+
+
+KNOWN_ENTRY_KEYS = ("kind", "colour", "gradient", "pattern", "intensity", "scale", "brightness", "photo", "dim",
+                    "blur", "samples")
+
+
+def write_entry(stored, chosen):
+    """What Apply writes for a wallpaper: the fields of the chosen kind (read_background's), and every key of the
+    stored entry this version does not know, as it was; the known fields of another kind go."""
+    out = {key: value for key, value in (stored if isinstance(stored, dict) else {}).items()
+           if key not in KNOWN_ENTRY_KEYS}
+    out.update(chosen)
+    return out
+
+
+def write_background(document, chosen):
+    """The screen of every chat applies: "background" written as write_entry says, the rest as it was."""
+    doc = json.loads(json.dumps(document if isinstance(document, dict) else {}))
+    doc["background"] = write_entry(doc.get("background"), chosen)
+    return doc
+
+
+def write_chat_background(document, chat_key, chosen):
+    """A chat's screen applies: its entry in "chats" under the key in upper case (any other spelling of the key goes,
+    its unknown keys kept), the rest of the document as it was."""
+    doc = json.loads(json.dumps(document if isinstance(document, dict) else {}))
+    chats = doc.get("chats") if isinstance(doc.get("chats"), dict) else {}
+    key = chat_key.upper()
+    stored = None
+    for name in [name for name in chats if isinstance(name, str) and name.upper() == key]:
+        entry = chats.pop(name)
+        stored = entry if isinstance(entry, dict) and (stored is None or name == key) else stored
+    chats[key] = write_entry(stored, chosen)
+    doc["chats"] = chats
+    return doc
+
+
+def reset_chat_background(document, chat_key):
+    """Reset for this chat: every spelling of the chat's key leaves "chats"; an empty "chats" stays an empty object."""
+    doc = json.loads(json.dumps(document if isinstance(document, dict) else {}))
+    chats = doc.get("chats")
+    if isinstance(chats, dict):
+        key = chat_key.upper()
+        doc["chats"] = {name: entry for name, entry in chats.items()
+                        if not (isinstance(name, str) and name.upper() == key)}
+    return doc
 
 
 def authored(model):

@@ -17,7 +17,8 @@ the samples it shows, each colour within "tolerance"; "fit" what the fit of one 
 and its warnings; "fit_both" the same for what Apply writes, the light side and the night side fitted at once. In
 both, "stored" is the entry as the document holds it and "background" what is drawn (and written) after the fit.
 "carry" (exactly): from what the screen shows (after the fit, or Set back), what it carries and the entry each tile
-then shows. "gradients_by_brightness" the stops of every authored palette at each brightness of GRADIENT_BRIGHTNESS
+then shows. "writes" what Apply writes into the document, for every chat or for one, and "resets" what Reset for this
+chat leaves (exactly). "gradients_by_brightness" the stops of every authored palette at each brightness of GRADIENT_BRIGHTNESS
 (within "tolerance"): at 0 the chroma stop is often the first or a round one, which a wrong chroma step still meets. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
@@ -249,6 +250,33 @@ BACKGROUND_DOCUMENTS = [
     ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: {"kind": "none"}}}, KEY),
     ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: "zellij"}}, KEY),
     ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {"B" * 64: {"kind": "gradient"}}}, KEY),
+    ({"background": {"kind": "pattern", "pattern": "aurora"}}, KEY),
+    ({"chats": {KEY: {"kind": "solid", "colour": {"light": "#F4E9DC", "dark": "#1E2622"}, "brightness": -0.04}}}, KEY),
+    ({"chats": {KEY: {"kind": "solid", "colour": {"light": "#f4e9dc", "dark": "black"}}}}, KEY),
+    ({"chats": {KEY: {"kind": "solid", "colour": {"dark": "#1e2622"}}}}, KEY),
+    ({"chats": {KEY: {"kind": "solid", "colour": {"light": 7}}}}, KEY),
+]
+# What Apply writes (DESIGN.md "Chat backgrounds"): (the document, the chat's key or None for every chat, the entry
+# chosen as the screen shows it).
+BACKGROUND_WRITES = [
+    ({}, None, {"kind": "pattern", "pattern": "khatam", "intensity": 0.5, "scale": 1.0, "brightness": 0.0}),
+    ({"background": {"kind": "pattern", "pattern": "khatam", "intensity": 0.5, "scale": 1.0, "brightness": 0.0,
+                     "shimmer": True}, "mode": "dark"},
+     None, {"kind": "gradient", "gradient": "radial", "brightness": 0.04}),
+    ({"background": {"kind": "photo", "photo": "0123456789abcdef", "dim": 0.3, "samples": ["#000000", "#ffffff"]}},
+     None, {"kind": "none"}),
+    ({}, KEY.lower(), {"kind": "solid", "colour": {"light": "#f4e9dc", "dark": "#1e2622"}, "brightness": 0.0}),
+    ({"chats": {KEY.lower(): {"kind": "pattern", "pattern": "dots", "later": 1}, "B" * 64: {"kind": "none"}}},
+     KEY, {"kind": "pattern", "pattern": "zellij", "intensity": 0.3, "scale": 1.25, "brightness": 0.0}),
+    ({"chats": {KEY.lower(): {"kind": "none", "first": 1}, KEY: {"kind": "none", "second": 2}}},
+     KEY, {"kind": "gradient", "gradient": "linear", "brightness": 0.0}),
+]
+# Reset for this chat: (the document, the chat's key).
+BACKGROUND_RESETS = [
+    ({"chats": {KEY: {"kind": "pattern", "pattern": "dots"}, "B" * 64: {"kind": "none"}}}, KEY),
+    ({"chats": {KEY.lower(): {"kind": "none"}, KEY: {"kind": "gradient"}}, "background": {"kind": "none"}}, KEY),
+    ({"chats": {"B" * 64: {"kind": "none"}}}, KEY),
+    ({}, KEY),
 ]
 # What the fit keeps apart: (theme, side, the stored wallpaper, a photo's two samples).
 BACKGROUND_FITS = [
@@ -322,14 +350,18 @@ def background_vectors(model):
         ("a gradient before, nothing else", {}, {"kind": "gradient", "gradient": "radial", "brightness": -0.1}),
         ("none: what was carried stays", {"brightness": -0.06, "intensity": 0.3, "scale": 1.25}, {"kind": "none"}),
         ("nothing yet", {}, {"kind": "none"}),
+        ("a solid colour: its brightness carries", {"intensity": 0.3},
+         {"kind": "solid", "colour": {"light": "#f4e9dc", "dark": "#1e2622"}, "brightness": -0.04}),
     ]
-    taps = [("none", None, None), ("gradient", "linear", None), ("gradient", "radial", None),
-            ("pattern", None, "khatam"), ("pattern", None, "aurora")]
+    # The solid tile (a chat's screen only) with no colour of its own, and with the one the screen shows.
+    taps = [("none", None, None, None), ("gradient", "linear", None, None), ("gradient", "radial", None, None),
+            ("pattern", None, "khatam", None), ("pattern", None, "aurora", None), ("solid", None, None, None),
+            ("solid", None, None, {"light": "#f4e9dc", "dark": "#1e2622"})]
     for name, before, shown in starts:
         carried = derive.carry_settings(before, shown)
         carry.append({"case": name, "carried_before": before, "shown": shown, "carried": carried,
-                      "tiles": [derive.tile_entry(model, carried, kind, gradient, pattern)
-                                for kind, gradient, pattern in taps]})
+                      "tiles": [derive.tile_entry(model, carried, kind, gradient, pattern, colour)
+                                for kind, gradient, pattern, colour in taps]})
     return {
         "documents": [{"document": document, "chat": chat, "background": derive.resolve_background(model, document,
                                                                                                     chat)}
@@ -342,6 +374,12 @@ def background_vectors(model):
         "fit": fits,
         "fit_both": both,
         "carry": carry,
+        "writes": [{"document": document, "chat": chat, "chosen": chosen,
+                    "written": derive.write_background(document, chosen) if chat is None else
+                    derive.write_chat_background(document, chat, chosen)}
+                   for document, chat, chosen in BACKGROUND_WRITES],
+        "resets": [{"document": document, "chat": chat, "written": derive.reset_chat_background(document, chat)}
+                   for document, chat in BACKGROUND_RESETS],
     }
 
 

@@ -5689,6 +5689,72 @@
     "theme": "air",
     "night": "dark",
     "stored": {
+     "kind": "solid",
+     "colour": {
+      "light": "#d9efea",
+      "dark": "#163836"
+     }
+    },
+    "photo_samples": null,
+    "background": {
+     "kind": "solid",
+     "colour": {
+      "light": "#d9efea",
+      "dark": "#163836"
+     },
+     "brightness": 0.0
+    },
+    "moved": [],
+    "warnings": [
+     {
+      "code": "blends",
+      "sides": [
+       "light",
+       "dark"
+      ],
+      "fix": {
+       "light": "#cfe4df",
+       "dark": "#0d302e"
+      }
+     }
+    ]
+   },
+   {
+    "theme": "air",
+    "night": "dark",
+    "stored": {
+     "kind": "solid",
+     "colour": {
+      "light": "#f4e9dc",
+      "dark": "#1e2622"
+     }
+    },
+    "photo_samples": null,
+    "background": {
+     "kind": "solid",
+     "colour": {
+      "light": "#f4e9dc",
+      "dark": "#1e2622"
+     },
+     "brightness": 0.0
+    },
+    "moved": [],
+    "warnings": [
+     {
+      "code": "blends",
+      "sides": [
+       "dark"
+      ],
+      "fix": {
+       "dark": "#212925"
+      }
+     }
+    ]
+   },
+   {
+    "theme": "air",
+    "night": "dark",
+    "stored": {
      "kind": "photo",
      "photo": "0123456789abcdef",
      "dim": 0

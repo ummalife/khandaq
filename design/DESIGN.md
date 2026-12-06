@@ -2673,7 +2673,8 @@ photo, as part 2 says.
 - The chat's key is the person's public key or the group's chat id, upper case hex. The conversation draws
   `derive.resolve_background(document, key)`: the chat's entry, else the wallpaper of every chat. Only a person and
   a group have Wallpaper: Saved Messages (neither, with no key of a contact), the private messages with a member of
-  a group and the old conferences have no Wallpaper and no entry, and draw the wallpaper of every chat.
+  a group and the old conferences have no Wallpaper and no entry, and draw the wallpaper of every chat. Nor has a
+  group the device has left, where a client still shows it: leaving took its entry, and a new one would outlive it.
 - Where Wallpaper is (06.12.2026): on Android in the conversation's overflow menu after the log filters and before
   Mute notifications; on iOS, whose conversation has no overflow menu (its title opens the dossier), in the menu of
   the chat's row in the list after Pin and before Mute notifications (on the iPad too); on the desktop in the menu of

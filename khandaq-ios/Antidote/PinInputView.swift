@@ -8,12 +8,17 @@ import UIKit
 protocol PinInputViewDelegate: class {
     func pinInputView(_ view: PinInputView, numericButtonPressed i: Int)
     func pinInputViewDeleteButtonPressed(_ view: PinInputView)
+    /// KHANDAQ (task 18, I3): Return in the password field of a lock that takes a password.
+    func pinInputView(_ view: PinInputView, passwordEntered password: String)
 }
 
 /// The PIN pad (redesign stage 4, E20): the title and the line under it, the cells of the PIN
 /// (.kq-pin) that take a dot for each digit, and the keypad of 64 pt circles in the thumb's reach.
 /// On the lock ground, dark in both themes, it is white on the translucent controls of the call
 /// screens; in a sheet it is ink on the sunken colour. The keypad keeps its order in every language.
+///
+/// KHANDAQ (task 18, I3; docs/DESIGN-spaces.md 7.2, 7.4): 4 or 6 cells, or, with a pinLength of 0, a password field in
+/// their place and no keypad: secure entry (no suggestions, no learning), Return submits.
 class PinInputView: UIView {
     enum Ground {
         case lock
@@ -37,6 +42,7 @@ class PinInputView: UIView {
         set {
             titleLabel.text = newValue
             cellsView.accessibilityLabel = newValue
+            passwordField?.accessibilityLabel = newValue
         }
     }
 
@@ -57,8 +63,12 @@ class PinInputView: UIView {
                 key.isEnabled = keysEnabled
             }
             deleteButton.isEnabled = keysEnabled
+            passwordField?.isEnabled = keysEnabled
         }
     }
+
+    /// The password field of a lock that takes a password; nil for a PIN.
+    private(set) var passwordField: UITextField?
 
     private let pinLength: Int
     private let ground: Ground
@@ -87,6 +97,8 @@ class PinInputView: UIView {
         for _ in 0..<pinLength {
             cells.append(AirPinCell(ground: ground))
         }
+        let field = pinLength == 0 ? makePasswordField() : nil
+        passwordField = field
         cellsView.axis = .horizontal
         cellsView.spacing = KQSpace.x8
         cellsView.semanticContentAttribute = .forceLeftToRight
@@ -96,7 +108,16 @@ class PinInputView: UIView {
 
         let words = AirKit.column([titleLabel, descriptionLabel], spacing: KQSpace.x6)
         words.alignment = .fill
-        let column = AirKit.column([words, cellsView, makeKeypad()], spacing: KQSpace.x24)
+        let column: UIStackView
+        if let field = field {
+            column = AirKit.column([words, field], spacing: KQSpace.x24)
+            field.snp.makeConstraints {
+                $0.width.equalToSuperview()
+                $0.height.greaterThanOrEqualTo(KQSize.pinCell)
+            }
+        } else {
+            column = AirKit.column([words, cellsView, makeKeypad()], spacing: KQSpace.x24)
+        }
         column.alignment = .center
         column.setCustomSpacing(KQSpace.x32, after: cellsView)
         addSubview(column)
@@ -118,9 +139,68 @@ class PinInputView: UIView {
         updateCells()
     }
 
-    /// A wrong PIN: the cells shake once.
+    /// A wrong PIN: the cells shake once (the field, for a password).
     func shake() {
-        cellsView.airShakeOnce()
+        if let field = passwordField {
+            field.airShakeOnce()
+        } else {
+            cellsView.airShakeOnce()
+        }
+    }
+
+    /// The password field emptied, after an answer.
+    func clearPassword() {
+        passwordField?.text = ""
+    }
+
+    /// The keyboard up for the password field.
+    func focusPassword() {
+        passwordField?.becomeFirstResponder()
+    }
+
+    private func makePasswordField() -> UITextField {
+        let field = UITextField()
+        field.isSecureTextEntry = true
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .none
+        field.spellCheckingType = .no
+        field.smartDashesType = .no
+        field.smartQuotesType = .no
+        field.smartInsertDeleteType = .no
+        // Not offered to a password manager: the lock's password is not the profile's.
+        field.textContentType = UITextContentType(rawValue: "")
+        field.returnKeyType = .go
+        field.enablesReturnKeyAutomatically = true
+        field.font = KQFont.font(.body)
+        field.adjustsFontForContentSizeCategory = true
+        // A password is written left to right in every language, as on Android.
+        field.semanticContentAttribute = .forceLeftToRight
+        field.textAlignment = .left
+        field.layer.cornerRadius = KQRadius.field
+        field.layer.borderWidth = KQStroke.hairline
+        field.leftView = UIView(frame: CGRect(x: 0, y: 0, width: KQSpace.x12, height: 1))
+        field.leftViewMode = .always
+        field.accessibilityIdentifier = "air.pin.password"
+        switch ground {
+            case .lock:
+                field.backgroundColor = KQColor.mediaControl
+                field.textColor = KQColor.fixedWhite
+                field.tintColor = KQColor.fixedWhite
+                field.layer.borderColor = airCGColor(KQColor.fixedWhite)
+            case .sheet:
+                field.backgroundColor = KQColor.surface
+                field.textColor = KQColor.ink
+                field.layer.borderColor = airCGColor(KQColor.lineStrong)
+        }
+        field.addTarget(self, action: #selector(passwordReturn), for: .editingDidEndOnExit)
+        return field
+    }
+
+    @objc private func passwordReturn() {
+        guard let text = passwordField?.text, !text.isEmpty else {
+            return
+        }
+        delegate?.pinInputView(self, passwordEntered: text)
     }
 
     @objc private func keyTapped(_ key: AirPinKey) {
@@ -136,7 +216,9 @@ class PinInputView: UIView {
             cell.isFilled = index < enteredNumbersCount
             cell.isCurrent = index == enteredNumbersCount
         }
-        cellsView.accessibilityValue = String(localized: "air_pin_entered_format", enteredNumbersCount, pinLength)
+        if pinLength > 0 {
+            cellsView.accessibilityValue = String(localized: "air_pin_entered_format", enteredNumbersCount, pinLength)
+        }
     }
 
     /// 1 to 9 in three rows, then 0 with Delete after it.

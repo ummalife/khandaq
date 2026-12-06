@@ -1714,7 +1714,7 @@
 "air_export_needs_password_title" = "请先设置密码";
 "air_export_needs_password_message" = "没有密码的档案只能用这部 iPhone 的密钥打开，它的文件在其他设备上打不开。设置密码后，文件就能用密码打开。";
 "air_you_logout_message_device" = "档案会留在这台设备上，之后无需密码即可再次打开，但只能在这部 iPhone 上。";
-"air_pin_set_note" = "PIN 码无法找回。连续输错十次后，会暂时无法输入，且每次锁定时间更长。";
+"air_pin_set_note" = "PIN 码无法找回。连续输错五次后，需要等待才能再次输入，且每次等待更长。";
 "air_pin_entered_format" = "已输入 %1$ld 位，共 %2$ld 位";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
@@ -1844,3 +1844,16 @@
 "air_forward_deleted" = "已删除的消息未转发";
 "air_forward_read_only" = "只读";
 "air_forward_files_away" = "尚未下载到此设备的文件无法转发";
+
+/* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
+"air_lock_enter_password" = "输入密码";
+"air_lock_wrong_password" = "密码错误。";
+"air_lock_wait" = "尝试次数过多。请在 %@ 后重试。";
+"air_lock_no_answer" = "手机的密钥库没有响应，请重试。";
+"air_lock_cannot_use_pin" = "无法使用此 PIN 码，请换一个。";
+"air_lock_cannot_use_password" = "无法使用此密码，请换一个。";
+"air_lock_not_written" = "未写入任何内容，请重试。";
+"air_lock_change_pin" = "更改 PIN 码";
+"air_lock_current_pin" = "输入当前 PIN 码";
+"air_lock_new_pin" = "新 PIN 码";
+"air_lock_changed" = "应用锁已更改。";

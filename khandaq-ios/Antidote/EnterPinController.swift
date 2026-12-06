@@ -5,24 +5,32 @@
 import SnapKit
 import UIKit
 
-private struct Constants {
-    static let PinLength = 4
-}
-
 protocol EnterPinControllerDelegate: class {
     func enterPinController(_ controller: EnterPinController, successWithPin pin: String)
 
     // This method may be called only for ValidatePin state.
     func enterPinControllerFailure(_ controller: EnterPinController)
+
+    /// KHANDAQ (task 18, I3): the .unlock state: what was typed, for the delegate to try at the lock. The answer comes
+    /// back through `refuse`, `showWait` or the delegate closing the screen.
+    func enterPinController(_ controller: EnterPinController, entered: String)
 }
 
 /// A PIN screen (redesign stage 4, E20): the lock that opens the app, on the lock ground of the call
 /// screens, or the sheet that sets the PIN and confirms it. What the PIN does, how it is checked and
 /// Face ID or Touch ID before it stay as they were; only the screens changed.
+///
+/// KHANDAQ (task 18, I3; docs/DESIGN-spaces.md 7): 4 or 6 cells, which submit at the last digit, or a password field,
+/// which submits with Return. At the lock (.unlock) the delegate tries what was typed (LockSession, off the main thread)
+/// and answers no earlier than 600 ms after the last key; every refusal has the same shake (none with reduced motion),
+/// the same haptic (UINotificationFeedbackGenerator .error) and its words under the input.
 class EnterPinController: UIViewController {
     enum State {
+        /// The repetition of a new PIN: compared here with the first entry, as the lock's format reads both.
         case validatePin(validPin: String)
         case setPin
+        /// The lock, or the current PIN of a change: the delegate tries it.
+        case unlock
     }
 
     weak var delegate: EnterPinControllerDelegate?
@@ -85,10 +93,17 @@ class EnterPinController: UIViewController {
 
     private var enteredString: String = ""
 
+    /// The input of the lock: LockVault.formatFour (the PIN of the builds before), formatSix or formatPassword.
+    let format: UInt8
+    private var pinLength: Int {
+        return format == LockVault.formatPassword ? 0 : Int(format)
+    }
+
     /// `lock`: the screen that opens the app, dark in both themes. Without it, a sheet in the app.
-    init(theme: Theme, state: State, lock: Bool = false) {
+    init(theme: Theme, state: State, lock: Bool = false, format: UInt8 = LockVault.formatFour) {
         self.state = state
         self.isLock = lock
+        self.format = format
 
         super.init(nibName: nil, bundle: nil)
     }
@@ -107,7 +122,7 @@ class EnterPinController: UIViewController {
         }
         view.accessibilityIdentifier = isLock ? "air.pin.lock" : "air.pin.sheet"
 
-        pinInputView = PinInputView(pinLength: Constants.PinLength, ground: isLock ? .lock : .sheet)
+        pinInputView = PinInputView(pinLength: pinLength, ground: isLock ? .lock : .sheet)
         pinInputView.delegate = self
         pinInputView.keysEnabled = inputEnabled
 
@@ -174,9 +189,38 @@ class EnterPinController: UIViewController {
         return UIInterfaceOrientationMask.portrait
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if inputEnabled {
+            pinInputView.focusPassword()
+        }
+    }
+
     func resetEnteredPin() {
         enteredString = ""
         pinInputView.enteredNumbersCount = enteredString.count
+        pinInputView.clearPassword()
+    }
+
+    /// The same reaction for every refusal (7.3): the input shakes once (not with reduced motion), the haptic of an
+    /// error, the words under it; then it empties.
+    func refuse(_ words: String) {
+        loadViewIfNeeded()
+        pinInputView.shake()
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+        descriptionText = words
+        resetEnteredPin()
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
+    }
+
+    /// A wait of section 6 under the input, the keys off until it ends; nil gives the keys back.
+    func showWait(_ words: String?) {
+        loadViewIfNeeded()
+        inputEnabled = words == nil
+        if let words = words {
+            descriptionText = words
+            resetEnteredPin()
+        }
     }
 
     @objc private func closeTapped() {
@@ -190,26 +234,43 @@ extension EnterPinController: PinInputViewDelegate {
             return
         }
 
-        guard enteredString.count < Constants.PinLength else {
+        guard pinLength > 0, enteredString.count < pinLength else {
             return
         }
 
         enteredString += "\(i)"
         pinInputView.enteredNumbersCount = enteredString.count
 
-        if enteredString.count == Constants.PinLength {
-            switch state {
-                case .validatePin(let validPin):
-                    if enteredString == validPin {
-                        delegate?.enterPinController(self, successWithPin: enteredString)
-                    }
-                    else {
-                        pinInputView.shake()
-                        delegate?.enterPinControllerFailure(self)
-                    }
-                case .setPin:
-                    delegate?.enterPinController(self, successWithPin: enteredString)
-            }
+        if enteredString.count == pinLength {
+            submit(enteredString)
+        }
+    }
+
+    func pinInputView(_ view: PinInputView, passwordEntered password: String) {
+        guard inputEnabled else {
+            return
+        }
+        submit(password)
+    }
+
+    private func submit(_ typed: String) {
+        switch state {
+            case .validatePin(let validPin):
+                // The two entries as the lock reads them (5.2): the same digits in any numerals, the same password.
+                let same = LockVault.normalizeInput(typed, format: format).map {
+                    $0 == LockVault.normalizeInput(validPin, format: format)
+                } ?? false
+                if same {
+                    delegate?.enterPinController(self, successWithPin: typed)
+                }
+                else {
+                    pinInputView.shake()
+                    delegate?.enterPinControllerFailure(self)
+                }
+            case .setPin:
+                delegate?.enterPinController(self, successWithPin: typed)
+            case .unlock:
+                delegate?.enterPinController(self, entered: typed)
         }
     }
 

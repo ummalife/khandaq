@@ -3,23 +3,14 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import Foundation
-import AudioToolbox
 import Darwin
 import LocalAuthentication
 
 fileprivate struct Constants {
-    static let pinAttemptsNumber = 10
-
-    // KHANDAQ (audit #11): each batch of failed attempts blocks the pin screen for longer. The batch
-    // number (1 after 10 wrong pins, 2 after 20, ...) picks the interval, anything past the list gets
-    // the max one.
-    //
-    // The deadline is wall-clock and is deliberately NOT anchored to a monotonic/boot-relative clock:
-    // this is brute-force friction for a 4-digit pin, not a security boundary. An attacker who can
-    // move the device clock forward already holds an unlocked phone (Settings is right there), and a
-    // boot anchor would still fall to a reboot while adding a new way to lock the owner out for real.
-    static let pinLockoutIntervals: [TimeInterval] = [60.0, 300.0, 900.0]
-    static let pinLockoutMaxInterval: TimeInterval = 3600.0
+    /// No answer to a try comes before this long after its last key (DESIGN-spaces.md 7.3).
+    static let answerFloor: TimeInterval = 0.6
+    /// The running clock is written about once a minute while the lock is up (section 6).
+    static let clockWrite: TimeInterval = 60
 }
 
 protocol PinAuthorizationCoordinatorDelegate: class {
@@ -59,13 +50,18 @@ class PinAuthorizationCoordinator: NSObject {
 
     fileprivate var state: State
 
-    // KHANDAQ (audit #11): ticks the remaining lockout time on the pin screen and re-enables it.
-    fileprivate var lockoutTimer: Timer?
+    /// KHANDAQ (task 18, I3; DESIGN-spaces.md 6, 7): the lock's work, one at a time and off the main thread: Argon2id,
+    /// the Secure Enclave, lock/state. The wrong tries and their waits are lock/state's (LockSession), on the phone's
+    /// running time; the lockout of audit #11, on the wall clock with a log out after ten, is replaced by them, and its
+    /// counters are carried into lock/state once (LockStateStore.app).
+    static let work = DispatchQueue(label: "org.khandaq.lock")
 
-    // KHANDAQ (audit #11): the deadline is read from the keychain once, when the pin screen is
-    // presented (and written when a new lockout starts) — the 1s tick must not hit the keychain on
-    // the main thread.
-    fileprivate var lockedUntil: TimeInterval?
+    /// Ticks the wait on the lock screen and gives the keys back when it ends.
+    fileprivate var waitTimer: Timer?
+    /// When the wait ends, on ProcessInfo.systemUptime; nil without a wait.
+    fileprivate var waitEnds: TimeInterval?
+    /// Writes the running clock about once a minute while the lock is up.
+    fileprivate var clockTimer: Timer?
 
     var preventFromLocking: Bool = false {
         didSet {
@@ -109,7 +105,14 @@ class PinAuthorizationCoordinator: NSObject {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
-        lockoutTimer?.invalidate()
+        waitTimer?.invalidate()
+        clockTimer?.invalidate()
+    }
+
+    /// The lock of this phone with the PIN record of this profile, read here on the main thread: the background work
+    /// gets a copy of it, and taking it away (the move into a vault, 14) goes back to the main thread.
+    func lockSession() -> LockSession {
+        return LockSession.app(oldPin: ProfileOldPin(objects: submanagerObjects))
     }
 
     /// KHANDAQ (App Review 2.1(a), 2026-10-21): under the scene lifecycle a window built from a frame
@@ -150,39 +153,24 @@ extension PinAuthorizationCoordinator: CoordinatorProtocol {
 
 extension PinAuthorizationCoordinator: EnterPinControllerDelegate {
     func enterPinController(_ controller: EnterPinController, successWithPin pin: String) {
-        unlock()
+        // Only the states of setting a PIN answer here; the lock answers through `entered`.
     }
 
     func enterPinControllerFailure(_ controller: EnterPinController) {
-        let keychainManager = KeychainManager()
+    }
 
-        var failedAttempts = keychainManager.failedPinAttemptsNumber ?? 0
-        failedAttempts += 1
-
-        keychainManager.failedPinAttemptsNumber = failedAttempts
-
-        guard failedAttempts % Constants.pinAttemptsNumber != 0 else {
-            // KHANDAQ (audit #11): keep the counter (it used to be dropped here) and block the pin
-            // screen until the deadline — the log out below auto-logs the user back in from the
-            // keychain, so without this an attacker just repeats batches of ten, unlimited.
-            let deadline = Date().timeIntervalSince1970 + lockoutInterval(failedAttempts)
-            lockedUntil = deadline
-            keychainManager.pinLockedUntil = Int(deadline)
-
-            // The log out below is asynchronous (profile teardown + recreate), so THIS controller stays
-            // on screen for a while — lock it right now or the attacker keeps typing through the window.
-            refreshLockoutState(controller)
-
-            handleErrorWithType(.pinLogOut)
-
-            delegate?.pinAuthorizationCoordinatorDidLogout(self)
-            return
+    /// One try at the lock, off the main thread; its answer not before 600 ms after the last key (7.3).
+    func enterPinController(_ controller: EnterPinController, entered: String) {
+        controller.inputEnabled = false
+        let lastKey = ProcessInfo.processInfo.systemUptime
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let result = session.attempt(entered)
+            let early = lastKey + Constants.answerFloor - ProcessInfo.processInfo.systemUptime
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, early)) {
+                self?.answered(result, controller: controller)
+            }
         }
-
-        controller.resetEnteredPin()
-        controller.topText = String(localized: "pin_incorrect")
-        controller.descriptionText = failedAttemptsText(failedAttempts)
-        AudioServicesPlayAlertSound(SystemSoundID(kSystemSoundID_Vibrate))
     }
 }
 
@@ -201,7 +189,7 @@ private extension PinAuthorizationCoordinator {
     }
 
     func lockIfNeeded(_ lockTime: PinLockMoment) {
-        guard submanagerObjects.getProfileSettings().unlockPinCode != nil else {
+        guard lockSession().hasLock else {
             return
         }
 
@@ -231,14 +219,16 @@ private extension PinAuthorizationCoordinator {
     }
 
     func unlock() {
-        let keychainManager = KeychainManager()
-        keychainManager.failedPinAttemptsNumber = nil
-        // KHANDAQ (audit #11): a successful unlock (pin or Touch ID) means the owner is here, drop the
-        // lockout with the counter.
-        keychainManager.pinLockedUntil = nil
-        lockedUntil = nil
-
-        stopLockoutTimer()
+        if window.rootViewController is EnterPinController {
+            // Section 6: the running clock written as the lock leaves the screen.
+            let session = lockSession()
+            PinAuthorizationCoordinator.work.async {
+                _ = session.waitLeft()
+            }
+        }
+        stopWaitTimer()
+        clockTimer?.invalidate()
+        clockTimer = nil
         state = .unlocked
         window.isHidden = true
         NotificationCenter.default.post(name: .khandaqLockScreenDidHide, object: self)
@@ -276,8 +266,9 @@ private extension PinAuthorizationCoordinator {
     }
 
     func showValidatePinController() {
-        let settings = submanagerObjects.getProfileSettings()
-        guard let pin = settings.unlockPinCode else {
+        let session = lockSession()
+        guard let format = session.format else {
+            let settings = submanagerObjects.getProfileSettings()
             if settings.useTouchID {
                 settings.useTouchID = false
                 submanagerObjects.saveProfileSettings(settings)
@@ -286,114 +277,115 @@ private extension PinAuthorizationCoordinator {
             return
         }
 
-        // KHANDAQ (audit #11): single keychain read per presentation, the tick uses the cached value.
-        lockedUntil = KeychainManager().pinLockedUntil.map { TimeInterval($0) }
-
-        let controller = EnterPinController(theme: ThemeAppearance.systemTheme(), state: .validatePin(validPin: pin),
-                                            lock: true)
+        let controller = EnterPinController(theme: ThemeAppearance.systemTheme(), state: .unlock, lock: true,
+                                            format: format)
         // KHANDAQ (Figma): the unlock screen shows the Khandaq wordmark on top.
         controller.showLogo = true
+        controller.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
+                                                                                  : "pin_enter_to_unlock")
         controller.delegate = self
         window.rootViewController = controller
 
-        // KHANDAQ (audit #11): sets the normal texts, or the locked-out ones if a lockout is running
-        // (it must show up on a freshly presented screen too).
-        refreshLockoutState(controller)
-    }
-
-    /// KHANDAQ (audit #11): the stored counter is cumulative now (it drives the backoff), but the screen
-    /// keeps showing the attempts within the current batch — 1...9, exactly like shipped builds — instead
-    /// of a lifetime total that would read as broken.
-    func failedAttemptsText(_ failedAttempts: Int) -> String? {
-        let attemptsInBatch = failedAttempts % Constants.pinAttemptsNumber
-
-        guard attemptsInBatch > 0 else {
-            return nil
-        }
-
-        return String(localized: "pin_failed_attempts", AppDigits.number(attemptsInBatch))
-    }
-
-    /// KHANDAQ (audit #11): interval to block the pin screen for after `failedAttempts` wrong pins.
-    func lockoutInterval(_ failedAttempts: Int) -> TimeInterval {
-        let batch = max(failedAttempts / Constants.pinAttemptsNumber, 1)
-
-        guard batch <= Constants.pinLockoutIntervals.count else {
-            return Constants.pinLockoutMaxInterval
-        }
-
-        return Constants.pinLockoutIntervals[batch - 1]
-    }
-
-    func lockoutRemainingTime() -> TimeInterval {
-        guard let lockedUntil = lockedUntil else {
-            return 0.0
-        }
-
-        let remaining = lockedUntil - Date().timeIntervalSince1970
-
-        // A deadline further out than the longest interval can only come from a clock moved BACKWARDS
-        // after it was written — treat it as expired, otherwise the owner never gets the screen back
-        // (clamping the remaining time would keep it pinned at the cap forever).
-        guard remaining > 0.0 && remaining <= Constants.pinLockoutMaxInterval else {
-            return 0.0
-        }
-
-        return remaining
-    }
-
-    /// KHANDAQ (audit #11): keeps the pin screen in its locked state (keypad ignored, remaining time
-    /// shown) until the deadline passes, then hands it back to the user without a relaunch.
-    func refreshLockoutState(_ controller: EnterPinController) {
-        let remaining = lockoutRemainingTime()
-
-        guard remaining > 0.0 else {
-            let keychainManager = KeychainManager()
-
-            if lockedUntil != nil {
-                lockedUntil = nil
-                keychainManager.pinLockedUntil = nil
-            }
-
-            stopLockoutTimer()
-
-            controller.inputEnabled = true
-            controller.topText = String(localized: "pin_enter_to_unlock")
-            controller.descriptionText = failedAttemptsText(keychainManager.failedPinAttemptsNumber ?? 0)
-            return
-        }
-
-        controller.inputEnabled = false
-        controller.topText = String(localized: "pin_locked_out")
-        controller.descriptionText = String(localized: "pin_locked_out_remaining", String(timeInterval: remaining))
-        controller.resetEnteredPin()
-
-        startLockoutTimer()
-    }
-
-    func startLockoutTimer() {
-        guard lockoutTimer == nil else {
-            return
-        }
-
-        lockoutTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] timer in
-            guard let self = self else {
-                timer.invalidate()
+        // Section 6: the running clock written each time the lock is shown, and about once a minute while it is up;
+        // a wait still running shows at once.
+        checkWait(controller)
+        clockTimer?.invalidate()
+        clockTimer = Timer.scheduledTimer(withTimeInterval: Constants.clockWrite, repeats: true) { [weak self] _ in
+            guard let self = self, self.window.rootViewController is EnterPinController else {
                 return
             }
-
-            guard let controller = self.window.rootViewController as? EnterPinController else {
-                self.stopLockoutTimer()
-                return
+            let session = self.lockSession()
+            PinAuthorizationCoordinator.work.async {
+                _ = session.waitLeft()
             }
-
-            self.refreshLockoutState(controller)
         }
     }
 
-    func stopLockoutTimer() {
-        lockoutTimer?.invalidate()
-        lockoutTimer = nil
+    /// The answer of a try: the lock opens, or the same refusal for every wrong PIN, with the wait of section 6.
+    func answered(_ result: LockSession.Result, controller: EnterPinController) {
+        guard window.rootViewController === controller else {
+            return
+        }
+        controller.inputEnabled = waitEnds == nil
+        if result.right {
+            unlock()
+            return
+        }
+        if result.noAnswer {
+            controller.refuse(String(localized: "air_lock_no_answer"))
+            return
+        }
+        if result.refusedByWait {
+            startWait(result.wait, controller: controller)
+            return
+        }
+        controller.refuse(String(localized: controller.format == LockVault.formatPassword ? "air_lock_wrong_password"
+                                                                                          : "pin_incorrect"))
+        if result.wait > 0 {
+            startWait(result.wait, controller: controller)
+        }
+    }
+
+    /// The lock asked what is left of a wait, which also writes its running clock.
+    func checkWait(_ controller: EnterPinController) {
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let left = session.waitLeft()
+            DispatchQueue.main.async {
+                guard let self = self, self.window.rootViewController === controller else {
+                    return
+                }
+                if left > 0 {
+                    self.startWait(left, controller: controller)
+                } else if self.waitEnds != nil {
+                    self.endWait(controller)
+                }
+            }
+        }
+    }
+
+    /// A wait: said once, then counted down under the input with the keys off until it ends.
+    func startWait(_ seconds: Int64, controller: EnterPinController) {
+        let announce = waitEnds == nil
+        waitEnds = ProcessInfo.processInfo.systemUptime + TimeInterval(seconds)
+        let words = PinAuthorizationCoordinator.waitWords(seconds)
+        controller.showWait(words)
+        if announce {
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
+        }
+        guard waitTimer == nil else {
+            return
+        }
+        waitTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self = self, let ends = self.waitEnds,
+                  let controller = self.window.rootViewController as? EnterPinController else {
+                self?.stopWaitTimer()
+                return
+            }
+            let left = Int64((ends - ProcessInfo.processInfo.systemUptime).rounded(.up))
+            if left > 0 {
+                controller.descriptionText = PinAuthorizationCoordinator.waitWords(left)
+            } else {
+                // The lock has the last word on whether the wait is over; waitEnds stays until it says so.
+                self.waitTimer?.invalidate()
+                self.waitTimer = nil
+                self.checkWait(controller)
+            }
+        }
+    }
+
+    func stopWaitTimer() {
+        waitTimer?.invalidate()
+        waitTimer = nil
+        waitEnds = nil
+    }
+
+    /// The wait over: the keys back, the words gone.
+    func endWait(_ controller: EnterPinController) {
+        stopWaitTimer()
+        controller.showWait(nil)
+        controller.descriptionText = nil
+        controller.inputEnabled = true
     }
 
     func shouldUseTouchID() -> Bool {
@@ -410,6 +402,12 @@ private extension PinAuthorizationCoordinator {
 }
 
 extension PinAuthorizationCoordinator {
+    /// "Too many tries. Try again in 4:59." in the app's numerals (section 6).
+    static func waitWords(_ seconds: Int64) -> String {
+        let time = AppDigits.local(String(format: "%lld:%02lld", seconds / 60, seconds % 60))
+        return String(localized: "air_lock_wait", time)
+    }
+
     /// Whether the profile's auto-lock interval passed since lockTime, by the clocks of `clock` (the tests ask it too).
     func isPinDateExpired(_ lockTime: PinLockMoment) -> Bool {
         return PinLockMoment.hasIntervalPassed(submanagerObjects.getProfileSettings().lockTimeout, since: lockTime,
@@ -463,5 +461,66 @@ struct PinLockMoment: Equatable {
                 interval = 60 * 5
         }
         return now.continuous - lockTime.continuous > interval || now.wall - lockTime.wall > interval
+    }
+}
+
+/**
+ KHANDAQ (task 18, I3; DESIGN-spaces.md 14): the PIN record of the builds before the vault, ProfileSettings.unlockPinCode
+ of the open profile, as LockSession reads it. It is read when this is made, on the main thread, since the profile's
+ settings live in its database; the lock's work off the main thread reads that copy. Taking it away, at the move into
+ a vault, goes back to the main thread, and maps the intervals the new list has not (30 seconds and 2 minutes) to the
+ nearest shorter one (immediately and 1 minute), so the lock never comes later than the person chose.
+ */
+final class ProfileOldPin: LockOldPin {
+    private weak var objects: OCTSubmanagerObjects?
+    private var pin: String?
+
+    init(objects: OCTSubmanagerObjects?) {
+        self.objects = objects
+        self.pin = objects?.getProfileSettings().unlockPinCode
+    }
+
+    var has: Bool {
+        return pin != nil
+    }
+
+    func verify(_ typed: String) -> Bool {
+        guard let pin = pin else {
+            return false
+        }
+        let a = Array(pin.utf8), b = Array(typed.utf8)
+        guard a.count == b.count else {
+            return false
+        }
+        return zip(a, b).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
+    }
+
+    func clear() {
+        pin = nil
+        let objects = self.objects
+        let take = {
+            guard let objects = objects else {
+                return
+            }
+            let settings = objects.getProfileSettings()
+            guard settings.unlockPinCode != nil else {
+                return
+            }
+            settings.unlockPinCode = nil
+            switch settings.lockTimeout {
+                case .Seconds30:
+                    settings.lockTimeout = .Immediately
+                case .Minute2:
+                    settings.lockTimeout = .Minute1
+                default:
+                    break
+            }
+            objects.saveProfileSettings(settings)
+        }
+        if Thread.isMainThread {
+            take()
+        } else {
+            DispatchQueue.main.async(execute: take)
+        }
     }
 }

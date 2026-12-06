@@ -37,6 +37,53 @@ class KhandaqCommunityFilesTests: XCTestCase {
         XCTAssertEqual(hold(outgoing: true), .none, "our own files")
     }
 
+    /// KHANDAQ (task 24): a file still coming has nothing under its name: its bytes wait in a hidden part file until
+    /// the last chunk. It is coming, not gone.
+    func testAFileStillComingIsNotOneWhoseBytesAreGone() {
+        XCTAssertEqual(hold(type: .loading, bytes: .missing), .coming)
+        XCTAssertEqual(hold(type: .waitingConfirmation, bytes: .missing), .coming)
+        XCTAssertEqual(hold(type: .canceled, bytes: .missing), .dropped, "it stopped before it was whole")
+        XCTAssertEqual(hold(bytes: .missing), .dropped, "its bytes went to make room")
+        XCTAssertEqual(hold(type: .loading, bytes: .taken), .none)
+        XCTAssertTrue(KhandaqCommunity.FileHold.held.hidesTransfer)
+        XCTAssertTrue(KhandaqCommunity.FileHold.dropped.hidesTransfer)
+        XCTAssertFalse(KhandaqCommunity.FileHold.coming.hidesTransfer, "a file under way has its bar")
+        XCTAssertFalse(KhandaqCommunity.FileHold.none.hidesTransfer)
+    }
+
+    /// KHANDAQ (task 24): the entry of a file still coming keeps its bar and its Cancel, with nothing of it to see; one
+    /// that stopped offers Download again.
+    func testAnEntryStillComingKeepsItsBarAndOneThatStoppedIsAskedForAgain() {
+        let coming = ChatIncomingFileCellModel()
+        coming.previewSize = CGSize(width: 16, height: 9)
+        coming.caption = "a caption"
+        coming.state = .loading
+        coming.transferProgress = 0.4
+        var stopped = 0
+        coming.cancelHandle = { stopped += 1 }
+        coming.openHandle = {}
+        KhandaqCommunity.shapeEntry(coming, hold: .coming) {}
+        XCTAssertEqual(coming.state, .loading)
+        XCTAssertEqual(coming.transferProgress, 0.4)
+        XCTAssertNil(coming.previewSize, "no picture")
+        XCTAssertNil(coming.caption)
+        XCTAssertNil(coming.openHandle)
+        XCTAssertFalse(coming.showsOnTap)
+        coming.cancelHandle?()
+        XCTAssertEqual(stopped, 1)
+
+        let gone = ChatIncomingFileCellModel()
+        gone.state = .cancelled
+        var asked = 0
+        KhandaqCommunity.shapeEntry(gone, hold: .dropped, retry: { asked += 1 }) {}
+        XCTAssertEqual(gone.state, .cancelled)
+        gone.retryHandle?()
+        XCTAssertEqual(asked, 1)
+        let text = AirFileEntryText.make(state: gone.state, incoming: true, bytesTotal: 1, progress: 0,
+                                         available: [.retry], personName: nil, personOnline: true)
+        XCTAssertEqual(text.actions, [.retry])
+    }
+
     func testTheDiskIsAskedOnlyAboutAFileThatMayWait() {
         var asked = 0
         let bytes: () -> KhandaqCommunity.FileBytes = {

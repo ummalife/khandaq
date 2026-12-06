@@ -6162,3 +6162,96 @@ private final class FrameCount: NSObject {
         frames += 1
     }
 }
+
+/**
+ KHANDAQ (task 24): a file of someone else in Khandaq Community says what happens to it. Its bytes wait in a hidden part
+ file until the last chunk (OCTNgcGroupFileTransfer), so the entry took one still coming for one whose bytes were gone:
+ "The download stopped", with no button, for the whole of a transfer of hours (a video of 155 MB from a computer, paced for
+ 186 members). One that stopped, after a minute of silence or at a start of the app, could not be asked for again.
+ */
+final class CommunityFileUnderWayTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAFileStillComingSaysHowFarItCameWithCancel() throws {
+        let (chat, realmManager) = try community()
+        let coming = try storeMemberFile(type: .loading, progress: 0.25, in: chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+
+        let words = try shownWords(of: coming, in: screen)
+        XCTAssertFalse(words.contains(String(localized: "air_file_failed_incoming")), "a file under way said it stopped: \(words)")
+        XCTAssertNil(try button(.retry, of: coming, in: screen))
+        let cancel = try XCTUnwrap(try button(.cancel, of: coming, in: screen), "a file under way cannot be stopped: \(words)")
+        cancel.sendActions(for: .touchUpInside)
+        XCTAssertEqual(groups.stoppedGroupFiles.map { $0.uniqueIdentifier }, [coming.uniqueIdentifier])
+    }
+
+    func testAFileThatStoppedIsAskedForAgain() throws {
+        let (chat, realmManager) = try community()
+        let stopped = try storeMemberFile(type: .canceled, progress: 0, in: chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+
+        let words = try shownWords(of: stopped, in: screen)
+        XCTAssertTrue(words.contains(String(localized: "air_file_failed_incoming")), "\(words)")
+        let retry = try XCTUnwrap(try button(.retry, of: stopped, in: screen), "a file that stopped had no Download again: \(words)")
+        retry.sendActions(for: .touchUpInside)
+        XCTAssertEqual(groups.fetchedGroupFiles.map { $0.uniqueIdentifier }, [stopped.uniqueIdentifier])
+    }
+
+    /// The button of `action` on the entry of `message`, nil for none.
+    private func button(_ action: AirFileAction, of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> UIControl? {
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = screen.tableView(table, cellForRowAt: IndexPath(row: try row(of: message, in: screen).display, section: 0))
+        // The row's actions go to the cell, which holds them weakly: the cell stays while the test taps.
+        kept.append(cell)
+        let identifier = "air.file." + AirFileRowView.identifier(for: action)
+        func controls(_ view: UIView) -> [UIControl] {
+            return [view as? UIControl].compactMap { $0 } + view.subviews.flatMap(controls)
+        }
+        return controls(cell).first { $0.accessibilityIdentifier == identifier }
+    }
+
+    /// Khandaq Community, by its id.
+    private func community() throws -> (OCTChat, OCTRealmManager) {
+        let (chat, realmManager) = try group()
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        chat.groupChatIdHex = KhandaqCommunity.chatIdHex
+        chat.groupName = "Khandaq Community"
+        try realm.commitWriteTransaction()
+        return (chat, realmManager)
+    }
+
+    /// A video of 155 MB of another member, as objcTox keeps one: nothing under its name, its bytes in its part file.
+    private func storeMemberFile(type: OCTMessageFileType, progress: Float, in chat: OCTChat,
+                                 _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "lesson.mp4"
+        file.internalFilePath = "Documents/community-file-tests/\(UUID().uuidString)/lesson.mp4"
+        file.fileType = type
+        file.fileSize = 155_100_000
+        file.groupTransferProgress = progress
+        file.groupSenderPubkey = String(repeating: "C3", count: 32)
+        file.groupMsgIdHashHex = String(repeating: "D4", count: 32)
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = lastRead - 60
+        message.sortTimestamp = lastRead - 60
+        message.groupSenderPeerId = 7
+        message.messageFile = file
+        realmManager.add(message)
+        return message
+    }
+}

@@ -25,8 +25,17 @@ extension KhandaqCommunity {
         case none
         /// A file of someone else in the group that waits for Accept.
         case held
+        /// KHANDAQ (task 24): one that is still coming. Its bytes are in a hidden part file until the last chunk
+        /// (OCTNgcGroupFileTransfer), so nothing is under its name yet: it says how far it came, with Cancel, and
+        /// waits for Show once it is whole. It said "The download stopped" with no button for the whole transfer.
+        case coming
         /// One that waited and whose bytes are gone: they went to make room, or never came whole.
         case dropped
+
+        /// The entry has no bar: a file that waits for the tap, or one whose bytes are gone.
+        var hidesTransfer: Bool {
+            return self == .held || self == .dropped
+        }
     }
 
     /// What is on the disk for the file of an entry.
@@ -71,7 +80,8 @@ extension KhandaqCommunity {
             case .taken:
                 return .none
             case .missing:
-                return .dropped
+                // KHANDAQ (task 24): nothing under its name while it comes; it went only once it stopped or was whole.
+                return fileType == .loading || fileType == .waitingConfirmation ? .coming : .dropped
             case .waiting:
                 return fileType == .canceled ? .dropped : .held
         }
@@ -106,9 +116,13 @@ extension KhandaqCommunity {
     }
 
     /// The entry of a held file: its name and size with Show alone (#106: it is here already, Accept told of a
-    /// file still to come); of one whose bytes are gone, "The download stopped". No picture, no bar, no voice note to
-    /// play.
-    static func shapeEntry(_ model: ChatGenericFileCellModel, hold: FileHold, accept: @escaping () -> Void) {
+    /// file still to come); of one that is still coming, its bar and the actions of a member's file under way
+    /// (task 24); of one whose bytes are gone, "The download stopped" with Download again, `retry`, which asks its
+    /// sender for it as in any other group (task 24: it had no button). No picture and no voice note to play.
+    static func shapeEntry(_ model: ChatGenericFileCellModel,
+                           hold: FileHold,
+                           retry: (() -> Void)? = nil,
+                           accept: @escaping () -> Void) {
         guard hold != .none else {
             return
         }
@@ -117,23 +131,26 @@ extension KhandaqCommunity {
         model.isVoiceMessage = false
         model.isAudioFile = false
         model.voiceDuration = 0
-        model.transferProgress = 0
         model.voiceTransferProgress = 0
         model.openHandle = nil
         model.voicePlayToggleHandle = nil
         model.voiceSeekHandle = nil
-        model.cancelHandle = nil
-        model.retryHandle = nil
         model.pauseOrResumeHandle = nil
+        model.showsOnTap = hold == .held
+        guard hold != .coming else {
+            return
+        }
+        model.transferProgress = 0
+        model.cancelHandle = nil
         switch hold {
             case .held:
                 model.state = .waitingConfirmation
                 model.startLoadingHandle = accept
-                model.showsOnTap = true
-            case .dropped, .none:
+                model.retryHandle = nil
+            case .dropped, .coming, .none:
                 model.state = .cancelled
                 model.startLoadingHandle = nil
-                model.showsOnTap = false
+                model.retryHandle = retry
         }
     }
 

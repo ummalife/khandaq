@@ -257,6 +257,56 @@ def check_translated_changelog(base: str) -> None:
         ok(f"/ru/changelog.json: {len(versions)} releases, every one in Russian")
 
 
+ANCHOR = re.compile(r"<a\b[^>]*>", re.IGNORECASE)
+ATTR = re.compile(r'([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"')
+PAGE_RELEASE = re.compile(r"var release = '(v[0-9][0-9.]*)';")
+PAGE_FILES = re.compile(r"var files = \[([^\]]*)\]", re.DOTALL)
+
+
+def download_buttons(base: str, html: str) -> list[tuple[str, str]]:
+    """The addresses the download buttons of a home page lead to once its script has run: (what, url).
+
+    A link that names its file in data-asset is rewritten by the page's own script to the GitHub release of
+    `var release` when that file is on the script's list (web/index.html); every other link into /downloads/
+    keeps its href. Both kinds are what a person ends up clicking."""
+    release = PAGE_RELEASE.search(html)
+    listed = PAGE_FILES.search(html)
+    files = set(re.findall(r"'([^']+)'", listed.group(1))) if listed else set()
+    found: list[tuple[str, str]] = []
+    for tag in ANCHOR.findall(html):
+        attrs = dict(ATTR.findall(tag))
+        href, asset = attrs.get("href", ""), attrs.get("data-asset")
+        if asset and release and asset in files:
+            found.append((asset, f"https://github.com/ummalife/khandaq/releases/download/{release.group(1)}/{asset}"))
+        elif href.startswith("/downloads/"):
+            found.append((href, base + href))
+    return found
+
+
+def check_download_buttons(base: str) -> None:
+    """Does every download button of / and /ru/ lead to a file that answers 200 (or 206 to a range)?
+
+    0.2.100 (06.12.2026): master named a GitHub release that did not exist yet, so the buttons the page script
+    points at GitHub would have answered 404 while every other check passed. One byte of each is asked for."""
+    for path in ("/", "/ru/"):
+        status, _, body = get(f"{base}{path}", allow_redirect=True)
+        html = body.decode("utf-8", "replace") if body else ""
+        buttons = download_buttons(base, html)
+        if not buttons:
+            fail(f"{path}: no download buttons found")
+            continue
+        bad = []
+        for what, url in sorted(set(buttons)):
+            code, _, _ = get(url, allow_redirect=True, headers={"Range": "bytes=0-0"})
+            if code not in (200, 206):
+                bad.append(f"{what} -> {url} answers {code}")
+        if bad:
+            for line in bad:
+                fail(f"{path}: download button {line}")
+        else:
+            ok(f"{path}: {len(set(buttons))} download buttons answer 200/206")
+
+
 def check_versioned_assets(base: str) -> None:
     """Does every long-cached file a page links arrive as the bytes its ?v= stamp names?
 
@@ -734,6 +784,10 @@ def main() -> int:
     # that leaves it out shows the Russian changelog as "could not be loaded".
     print("-- the changelog in Russian")
     check_translated_changelog(base)
+
+    # KHANDAQ (06.12.2026): the download buttons as the page script leaves them, on / and /ru/.
+    print("-- download buttons")
+    check_download_buttons(base)
 
     # 3. header baseline across the five response classes nginx handles differently
     print("-- заголовки безопасности")

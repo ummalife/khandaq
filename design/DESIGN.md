@@ -2674,9 +2674,10 @@ photo, as part 2 says.
   `derive.resolve_background(document, key)`: the chat's entry, else the wallpaper of every chat. Only a person and
   a group have Wallpaper: Saved Messages (neither, with no key of a contact), the private messages with a member of
   a group and the old conferences have no Wallpaper and no entry, and draw the wallpaper of every chat.
-- Where Wallpaper is (06.12.2026): in the conversation's overflow menu after the log filters and before Mute
-  notifications on Android and iOS; on the desktop in the menu of the chat's row in the list, after Pin, Mute and
-  Favourite; in the dossier right after Notifications: a row right under it where
+- Where Wallpaper is (06.12.2026): on Android in the conversation's overflow menu after the log filters and before
+  Mute notifications; on iOS, whose conversation has no overflow menu (its title opens the dossier), in the menu of
+  the chat's row in the list after Pin and before Mute notifications (on the iPad too); on the desktop in the menu of
+  the chat's row in the list, after Pin, Mute and Favourite; in the dossier right after Notifications: a row right under it where
   Notifications is a row (the person's dossier on Android), else a plate or a section of its own after that of
   Notifications (the group's dossier on Android, the desktop's dossier). Back from the chat's screen returns where
   it was opened from, the conversation or the dossier.

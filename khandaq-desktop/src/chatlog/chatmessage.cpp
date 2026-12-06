@@ -397,7 +397,11 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     msg->addColumn(authorLabel(look), ColumnFormat());
     msg->addColumn(new ChatLineContentProxy(grid, 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
-    msg->addColumn(timeLabel(date), ColumnFormat());
+    // KHANDAQ (task 24): its caption may be edited, and its time says so then (updateMarks).
+    AirLabel* const time = timeLabel(date);
+    time->setLead(editedLead(marks));
+    msg->addColumn(time, ColumnFormat());
+    msg->editable = true;
     if (look.hasMark) {
         msg->addColumn(new AirMark(look.status), ColumnFormat());
     }

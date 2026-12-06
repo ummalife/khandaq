@@ -451,6 +451,12 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
     const ChatLogItem& item = chatLog.at(idx);
     Air::MessageFacts facts = messageFacts(idx);
     facts.canReport = canReportEntry(idx);
+    // KHANDAQ (task 24): the menu of a photo, a video or a file of ours edits the caption under it,
+    // by the rules of a text.
+    ChatLogIdx caption{0};
+    facts.editsCaption = item.getContentType() == ChatLogItem::ContentType::fileTransfer
+                         && chatWidget->captionOf(idx, &caption) && editsFromMenu(caption);
+    const bool editsCaption = facts.editsCaption;
     // KHANDAQ (parity MSG-06): of the visible words, so never one of the head of a reply.
     QVector<Air::MessageLink> wordLinks;
     if (item.getContentType() == ChatLogItem::ContentType::message) {
@@ -478,7 +484,13 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
             break;
         case Air::MessageAction::Edit:
             actions.append({QStringLiteral("edit"), 0, AirStrings::text(AirText::MessageEdit), false,
-                            false, [this, idx] { startEdit(idx); }});
+                            false, [this, idx, caption, editsCaption] {
+                                if (editsCaption) {
+                                    startCaptionEdit(caption);
+                                } else {
+                                    startEdit(idx);
+                                }
+                            }});
             break;
         case Air::MessageAction::Pin:
         case Air::MessageAction::Unpin:
@@ -962,6 +974,9 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
     QVector<MenuAction> actions;
     Air::MessageFacts facts = messageFacts(first);
     facts.canReport = canReportEntry(first);
+    // KHANDAQ (task 24): an album of ours edits its caption, the album's one (section 2.3).
+    ChatLogIdx captionIdx{0};
+    facts.editsCaption = chatWidget->captionOf(first, &captionIdx) && editsFromMenu(captionIdx);
     for (const Air::MessageAction action : Air::messageActions(facts)) {
         switch (action) {
         case Air::MessageAction::Reply:
@@ -1052,12 +1067,16 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
                             false, false, [this, anchor] { selection->start(anchor); }});
             break;
         case Air::MessageAction::Edit:
+            // KHANDAQ (task 24): Edit changes the caption of the album.
+            actions.append({QStringLiteral("edit"), 0, AirStrings::text(AirText::MessageEdit), false,
+                            false, [this, captionIdx] { startCaptionEdit(captionIdx); }});
+            break;
         case Air::MessageAction::CopyText:
         case Air::MessageAction::CopyLink:
         case Air::MessageAction::CopyPhoto:
         case Air::MessageAction::Translate:
-            // An album is not edited, and its caption is copied as Copy caption. A link pressed in
-            // the caption opens the menu of a message, which copies it (showMessageMenu).
+            // The caption of an album is copied as Copy caption. A link pressed in the caption
+            // opens the menu of a message, which copies it (showMessageMenu).
             break;
         }
     }

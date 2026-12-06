@@ -4568,28 +4568,36 @@ std::vector<ChatLogIdx> ChatWidget::forgetQuotesNear(ChatLogIdx idx)
 QString ChatWidget::captionWords(ChatLogIdx idx) const
 {
     ChatLogIdx caption{0};
-    if (const Air::Album::Grid* const album = albums->gridOf(idx)) {
-        if (album->caption < 0) {
-            return QString();
-        }
-        caption = ChatLogIdx(static_cast<size_t>(album->caption));
-    } else {
-        // The caption of a photo that is not here yet stands for itself.
-        const auto found = captions.find(idx);
-        const ChatLine::Ptr line = lineDrawing(idx);
-        const ChatLineContent* const body = line ? line->getContent(1) : nullptr;
-        if (found == captions.end() || !body || body->picture().height <= 0) {
-            return QString();
-        }
-        caption = found->second;
-    }
-    if (caption < chatLog.getFirstIdx() || caption >= chatLog.getNextIdx()) {
+    if (!captionOf(idx, &caption)) {
         return QString();
     }
-    const ChatLogItem& item = chatLog.at(caption);
-    return item.getContentType() == ChatLogItem::ContentType::message
-               ? AirStrings::quotedWords(item.getContentAsMessage().message.content)
-               : QString();
+    return AirStrings::quotedWords(chatLog.at(caption).getContentAsMessage().message.content);
+}
+
+bool ChatWidget::captionOf(ChatLogIdx idx, ChatLogIdx* caption) const
+{
+    ChatLogIdx found{0};
+    if (const Air::Album::Grid* const album = albums->gridOf(idx)) {
+        if (album->caption < 0) {
+            return false;
+        }
+        found = ChatLogIdx(static_cast<size_t>(album->caption));
+    } else {
+        // The caption of a photo that is not here yet stands for itself.
+        const auto joined = captions.find(idx);
+        const ChatLine::Ptr line = lineDrawing(idx);
+        const ChatLineContent* const body = line ? line->getContent(1) : nullptr;
+        if (joined == captions.end() || !body || body->picture().height <= 0) {
+            return false;
+        }
+        found = joined->second;
+    }
+    if (found < chatLog.getFirstIdx() || found >= chatLog.getNextIdx()
+        || chatLog.at(found).getContentType() != ChatLogItem::ContentType::message) {
+        return false;
+    }
+    *caption = found;
+    return true;
 }
 
 qint64 ChatWidget::replyLocalId(const ChatLogItem& item)
@@ -5193,14 +5201,18 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
         replyHeader = first.getContentAsFile().file.replyHeader;
     }
     QString caption;
+    bool captionEdited = false;
     if (grid->caption >= 0) {
         const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(grid->caption)));
         if (words.getContentType() == ChatLogItem::ContentType::message) {
             caption = AirStrings::transcriptWords(words.getContentAsMessage().message.content);
             marks.append(words.getContentAsMessage().marks);
+            captionEdited = words.getContentAsMessage().marks.edited;
         }
     }
-    const Air::EntryMarks merged = Air::Album::mergedMarks(marks);
+    Air::EntryMarks merged = Air::Album::mergedMarks(marks);
+    // KHANDAQ (task 24): an album whose caption was edited says so before its time, as a text does.
+    merged.edited = captionEdited && !caption.trimmed().isEmpty();
     // The mark of an album of ours: two checks once every item has them.
     ChatMessage::AirLook albumLook = look;
     if (look.hasMark) {

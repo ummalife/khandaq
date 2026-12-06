@@ -40,7 +40,7 @@ QVector<MessageAction> messageActions(const MessageFacts& facts)
     if (facts.canReply) {
         actions.append(MessageAction::Reply);
     }
-    if (facts.ours && facts.editable && text) {
+    if ((facts.ours && facts.editable && text) || facts.editsCaption) {
         actions.append(MessageAction::Edit);
     }
     actions.append(facts.pinned ? MessageAction::Unpin : MessageAction::Pin);

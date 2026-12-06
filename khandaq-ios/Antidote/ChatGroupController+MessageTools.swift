@@ -651,13 +651,25 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// opened on, as its other actions take theirs. KHANDAQ (28.11.2026): in the field, with the "Editing" bar over it
     /// (ChatMessageEditor); it was a one-line alert. The rules are asked again here: the 48 hours may have run out
     /// since the menu was drawn, and a message gone meanwhile is left alone (audit #11).
-    func presentGroupMessageEditor(for message: OCTMessageAbstract) {
+    /// KHANDAQ (task 24): `isCaption`, the message is the caption of a photo, a video, a file or an album, edited from the
+    /// menu of its picture; saved empty, it goes.
+    func presentGroupMessageEditor(for message: OCTMessageAbstract, isCaption: Bool = false) {
         guard ChatMessageEditRules.canEditGroupMessage(message), let text = message.messageText?.text else {
             AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
         mentionPicker.hide()
-        messageEditor.begin(message, parts: GroupMentionHelper.editableParts(text), isSaved: false)
+        messageEditor.begin(message, parts: GroupMentionHelper.editableParts(text), isSaved: false, isCaption: isCaption)
+    }
+
+    /// KHANDAQ (task 24): the caption Edit in the menu of `message` changes: the one under the picture of a photo, a video
+    /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
+    func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
+        guard !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty, let caption = captionShown(under: message),
+              ChatMessageEditRules.canEditGroupMessage(caption) else {
+            return nil
+        }
+        return caption
     }
 
     // KHANDAQ (#192): Telegram-style horizontal reaction bar above the group message (chip-tap path).
@@ -766,6 +778,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         // KHANDAQ (ideas 1): Edit, on the terms of a chat with one person: the cell offers it for a text of
         // your own that went out with the group's message ID, not for a reply or a location (#208).
         facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
+        // KHANDAQ (task 24): the menu of a photo, a video, a file or an album edits its caption.
+        let caption = editableCaption(under: message, cell: cell)
+        facts.canEdit = facts.canEdit || caption != nil
         let messageId = message.uniqueIdentifier
         facts.isPinned = ChatPinStore.isPinned(messageId: messageId, inChat: chat.uniqueIdentifier)
         facts.copied = copied
@@ -792,6 +807,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                 case .reply:
                     self.startReply(to: message, quoting: album.map(MediaAlbumActions.quote(of:)))
                 case .edit:
+                    if let caption = caption {
+                        self.presentGroupMessageEditor(for: caption, isCaption: true)
+                        return
+                    }
                     self.presentGroupMessageEditor(for: message)
                 case .pin:
                     guard !message.isInvalidated else { return }

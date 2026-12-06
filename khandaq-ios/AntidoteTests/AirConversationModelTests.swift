@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import UIKit.UIGestureRecognizerSubclass
 import XCTest
 @testable import Antidote
 
@@ -6253,5 +6254,410 @@ final class CommunityFileUnderWayTests: XCTestCase, GroupScreenTesting {
         message.messageFile = file
         realmManager.add(message)
         return message
+    }
+}
+
+/**
+ KHANDAQ (task 24): the caption of a photo, a video, a file or an album of ours is edited from the menu of its picture, by
+ the rules of a text (ours, with the group's message id, within 48 hours): the caption is a text of its own that goes
+ right after its file, and an edit of it goes as the edit of any text (0x41). The menu acted on the file, which has no
+ words, so it had no Edit. A caption saved empty goes for everyone (the owner's decision D3, 06.12.2026), and an edited
+ caption says "edited" by the time of its picture.
+ */
+final class GroupCaptionEditTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testThePictureOfOursEditsItsCaption() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let caption = try store("At the lake", at: lastRead - 39, in: chat, realmManager, messageId: 51)
+        let theirs = try storePicture(of: amina, at: lastRead - 20, in: chat, realmManager)
+        let theirCaption = try storeWords("Their lake", of: amina, at: lastRead - 19, in: chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        try assertCaption(caption, of: photo, in: screen, "ours")
+        try assertCaption(theirCaption, of: theirs, in: screen, "theirs")
+        XCTAssertNil(try editAction(of: theirs, in: screen), "Edit on someone else's photo")
+
+        let edit = try XCTUnwrap(try editAction(of: photo, in: screen), "no Edit on our photo with a caption")
+        screen.chatInputView.text = "A draft"
+        edit.handler()
+        XCTAssertTrue(screen.messageEditor.isEditing)
+        XCTAssertEqual(screen.chatInputView.text, "At the lake", "the field holds the caption")
+        screen.chatInputView.text = "At the river"
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+
+        XCTAssertEqual(groups.editedMessages.map { $0.messageId }, [caption.uniqueIdentifier])
+        XCTAssertEqual(groups.editedMessages.first?.text, "At the river")
+        XCTAssertFalse(screen.messageEditor.isEditing)
+        XCTAssertEqual(screen.chatInputView.text, "A draft", "the draft did not come back")
+    }
+
+    func testACaptionSavedEmptyGoesForEveryone() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let caption = try store("At the lake", at: lastRead - 39, in: chat, realmManager, messageId: 51)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        try XCTUnwrap(try editAction(of: photo, in: screen)).handler()
+        screen.chatInputView.text = ""
+        XCTAssertTrue(screen.chatInputView.savesEmpty, "an empty caption cannot be saved")
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+
+        XCTAssertEqual(groups.deletedForEveryone, [caption.uniqueIdentifier])
+        XCTAssertTrue(groups.editedMessages.isEmpty, "an empty edit went")
+        XCTAssertFalse(screen.messageEditor.isEditing)
+        XCTAssertFalse(screen.chatInputView.savesEmpty)
+    }
+
+    /// KHANDAQ (task 27 with task 24): an edited caption lets no removed emoji through, as an edited text does: the field
+    /// drops it (EmojiRules.typed), and a caption of nothing but such emoji is not taken for one saved empty.
+    func testAnEditedCaptionLetsNoRemovedEmojiThrough() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let caption = try store("At the lake", at: lastRead - 39, in: chat, realmManager, messageId: 51)
+        let flagged = try storePicture(of: nil, at: lastRead - 20, in: chat, realmManager, peer: 0)
+        _ = try store("\u{1F3F3}\u{FE0F}\u{200D}\u{1F308}", at: lastRead - 19, in: chat, realmManager, messageId: 52)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        try XCTUnwrap(try editAction(of: photo, in: screen)).handler()
+        screen.chatInputView.text = "At the river \u{1F3F3}\u{FE0F}\u{200D}\u{1F308}"
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+        XCTAssertEqual(groups.editedMessages.map { $0.messageId }, [caption.uniqueIdentifier])
+        let sent = groups.editedMessages.first?.text ?? ""
+        XCTAssertFalse(sent.contains("\u{1F308}"), "a removed emoji went in an edited caption: \(sent)")
+        XCTAssertEqual(sent.trimmingCharacters(in: .whitespaces), "At the river")
+
+        if let edit = try editAction(of: flagged, in: screen) {
+            edit.handler()
+            screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+        }
+        XCTAssertTrue(groups.deletedForEveryone.isEmpty, "a caption of removed emoji alone went for everyone")
+    }
+
+    func testACaptionOutOfTheRulesOfATextIsNotEdited() throws {
+        let (chat, realmManager) = try group()
+        let waiting = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        _ = try store("Still waiting", at: lastRead - 39, in: chat, realmManager)
+        let old = try storePicture(of: nil, at: lastRead - ChatMessageEditRules.window - 60, in: chat, realmManager, peer: 0)
+        _ = try store("Two days ago", at: lastRead - ChatMessageEditRules.window - 59, in: chat, realmManager, messageId: 52)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertNil(try editAction(of: waiting, in: screen), "Edit on a caption still waiting for its ID")
+        XCTAssertNil(try editAction(of: old, in: screen), "Edit on a caption sent more than 48 hours ago")
+    }
+
+    func testAnEditedCaptionSaysSo() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let caption = try store("At the river", at: lastRead - 39, in: chat, realmManager, messageId: 51)
+        let plain = try storePicture(of: nil, at: lastRead - 20, in: chat, realmManager, peer: 0)
+        _ = try store("Not edited", at: lastRead - 19, in: chat, realmManager, messageId: 53)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        caption.edited = true
+        try realm.commitWriteTransaction()
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        let marker = String(localized: "message_edited_marker")
+        XCTAssertTrue(try shownWords(of: photo, in: screen).contains { $0.hasPrefix(marker) }, "the edited caption says nothing")
+        XCTAssertFalse(try shownWords(of: plain, in: screen).contains { $0.hasPrefix(marker) })
+    }
+
+    func testTheMenuOfAnAlbumOfOursEditsItsCaption() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        for (index, id) in plan.itemIds.enumerated() {
+            try storePicture(of: nil, at: lastRead - 40 + TimeInterval(index), in: chat, realmManager, id: id, peer: 0)
+        }
+        let caption = try store("The garden", at: lastRead - 38, in: chat, realmManager, messageId: 54)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the feed has no album")
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
+        let anchor = screen.messageEntry(atDisplayIndex: row).message
+        let actions = screen.groupContextActions(for: cell, message: anchor, indexPath: IndexPath(row: row, section: 0))
+        let edit = try XCTUnwrap(actions.first { $0.title == String(localized: "chat_edit_action") }, "no Edit on our album")
+
+        edit.handler()
+        XCTAssertEqual(screen.chatInputView.text, "The garden")
+        screen.chatInputView.text = "The orchard"
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+        XCTAssertEqual(groups.editedMessages.map { $0.messageId }, [caption.uniqueIdentifier])
+        XCTAssertEqual(groups.editedMessages.first?.text, "The orchard")
+    }
+
+    /// With TEST_RUNNER_CAPTION_SHOTS set to a folder, pictures for the eyes: a photo of ours with its caption, its menu
+    /// held down with Edit, the caption in the field under "Editing", and the caption edited, "edited" by its time.
+    func testShotsOfTheMenuAndAnEditedCaption() throws {
+        guard let folder = ProcessInfo.processInfo.environment["CAPTION_SHOTS"].map({ URL(fileURLWithPath: $0) }) else {
+            throw XCTSkip("pictures for the eyes, only with TEST_RUNNER_CAPTION_SHOTS")
+        }
+        let (chat, realmManager) = try group()
+        let relative = "Documents/caption-shots-\(UUID().uuidString)/lake.jpg"
+        let picture = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(relative)
+        try FileManager.default.createDirectory(at: picture.deletingLastPathComponent(), withIntermediateDirectories: true)
+        directories.append(picture.deletingLastPathComponent())
+        let drawn = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 480)).image { context in
+            UIColor(red: 0.16, green: 0.42, blue: 0.62, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 640, height: 300))
+            UIColor(red: 0.20, green: 0.52, blue: 0.30, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 300, width: 640, height: 180))
+        }
+        try XCTUnwrap(UIImageJPEGRepresentation(drawn, 0.8)).write(to: picture)
+        _ = try store("Here is the lake we spoke of", at: lastRead - 120, in: chat, realmManager, peer: 7, messageId: 50)
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        photo.messageFile?.internalFilePath = relative
+        try realm.commitWriteTransaction()
+        let caption = try store("At the lake", at: lastRead - 39, in: chat, realmManager, messageId: 51)
+        let screen = try open(chat, realmManager)
+        settle(for: 1.0)
+        let window = try XCTUnwrap(self.window)
+        func shoot(_ name: String) throws {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { context in
+                window.layer.render(in: context.cgContext)
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: folder.appendingPathComponent("ios-\(name).png"))
+        }
+        try shoot("caption-1-photo")
+
+        // The long press on the photo, as the table's recognizer hands it over.
+        let table = try XCTUnwrap(screen.tableView)
+        let row = try self.row(of: photo, in: screen).display
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)), "the photo is not on the screen")
+        let press = HeldPress(at: table.convert(CGPoint(x: cell.bounds.maxX - 80, y: cell.bounds.midY), from: cell))
+        screen.longPressOnGroupTable(press)
+        settle(for: 0.8)
+        XCTAssertTrue(screen.reactionPopup.isVisible, "the menu did not open")
+        try shoot("caption-2-menu")
+        screen.reactionPopup.dismiss(animated: false)
+        settle(for: 0.3)
+
+        try XCTUnwrap(try editAction(of: photo, in: screen)).handler()
+        settle(for: 0.5)
+        try shoot("caption-3-editing")
+        screen.chatInputView.text = "At the lake, before the rain"
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+        // The edit as it comes back from objcTox, which the mock does not write.
+        realm.beginWriteTransaction()
+        caption.messageText?.text = "At the lake, before the rain"
+        caption.edited = true
+        try realm.commitWriteTransaction()
+        settle(for: 1.0)
+        screen.chatInputView.resignFirstResponder()
+        settle(for: 0.6)
+        try shoot("caption-4-edited")
+    }
+
+    /// Edit in the menu of the entry of `message`, nil for none.
+    private func editAction(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> ChatContextMenuAction? {
+        let table = try XCTUnwrap(screen.tableView)
+        let display = try row(of: message, in: screen).display
+        let indexPath = IndexPath(row: display, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell)
+        return screen.groupContextActions(for: cell, message: message, indexPath: indexPath)
+            .first { $0.title == String(localized: "chat_edit_action") }
+    }
+}
+
+/// A long press held down at a point, as the table's recognizer hands it to the screen.
+private final class HeldPress: UILongPressGestureRecognizer {
+    private let point: CGPoint
+
+    init(at point: CGPoint) {
+        self.point = point
+        super.init(target: nil, action: nil)
+    }
+
+    override var state: UIGestureRecognizer.State {
+        get {
+            return .began
+        }
+        set {}
+    }
+
+    override func location(in view: UIView?) -> CGPoint {
+        return point
+    }
+}
+
+/**
+ KHANDAQ (task 24): in a chat with one person the caption of a photo or an album of ours is edited from the menu of its
+ picture as a text is (packet 186, by its msgV3 id, within 48 hours), and saved empty it goes for both (187).
+ */
+final class PersonCaptionEditTests: XCTestCase {
+    private var directories: [URL] = []
+    private var screen: ChatPrivateController?
+    private var kept: [AnyObject] = []
+
+    override func tearDown() {
+        screen = nil
+        kept = []
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        super.tearDown()
+    }
+
+    func testThePictureOfOursEditsItsCaptionAndAnEmptyOneGoes() throws {
+        let (screen, photo, caption, realm) = try conversation(album: false)
+        let field = try XCTUnwrap(find(ChatInputView.self, in: screen.view), "the chat has no field")
+        let edit = try XCTUnwrap(try editAction(of: photo, in: screen), "no Edit on our photo with a caption")
+        edit.handler()
+        XCTAssertTrue(field.editsMessage)
+        XCTAssertEqual(field.text, "At the lake")
+        field.text = "At the river"
+        field.delegate?.chatInputViewSendButtonPressed(field)
+        XCTAssertEqual(caption.messageText?.text, "At the river")
+        XCTAssertTrue(caption.edited)
+        settle()
+        let marker = String(localized: "message_edited_marker")
+        XCTAssertTrue(try shownWords(of: photo, in: screen).contains { $0.hasPrefix(marker) }, "the edited caption says nothing")
+
+        try XCTUnwrap(try editAction(of: photo, in: screen), "no Edit after an edit").handler()
+        field.text = ""
+        XCTAssertTrue(field.savesEmpty, "an empty caption cannot be saved")
+        field.delegate?.chatInputViewSendButtonPressed(field)
+        XCTAssertTrue(caption.isInvalidated, "a caption saved empty stayed")
+        XCTAssertFalse(photo.isInvalidated)
+        _ = realm
+    }
+
+    func testTheMenuOfAnAlbumOfOursEditsItsCaption() throws {
+        let (screen, anchor, caption, _) = try conversation(album: true)
+        let field = try XCTUnwrap(find(ChatInputView.self, in: screen.view), "the chat has no field")
+        let edit = try XCTUnwrap(try editAction(of: anchor, in: screen), "no Edit on our album")
+        edit.handler()
+        XCTAssertEqual(field.text, "At the lake")
+        field.text = "The orchard"
+        field.delegate?.chatInputViewSendButtonPressed(field)
+        XCTAssertEqual(caption.messageText?.text, "The orchard")
+    }
+
+    private func settle() {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: 30)
+    }
+
+    private func entryRow(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> (UITableView, Int) {
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
+        }, "the chat has no such entry")
+        return (table, row)
+    }
+
+    private func editAction(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> ChatContextMenuAction? {
+        let (table, row) = try entryRow(of: message, in: screen)
+        let indexPath = IndexPath(row: row, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell)
+        return screen.contextActions(for: cell, indexPath: indexPath).first { $0.title == String(localized: "chat_edit_action") }
+    }
+
+    private func shownWords(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> [String] {
+        let (table, row) = try entryRow(of: message, in: screen)
+        let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+        func words(_ view: UIView) -> [String] {
+            return [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 } + view.subviews.flatMap(words)
+        }
+        return words(cell)
+    }
+
+    /// A chat with Amina: a photo of ours (or an album of two) with a caption of ours a second after it.
+    private func conversation(album: Bool) throws -> (ChatPrivateController, OCTMessageAbstract, OCTMessageAbstract, RLMRealm) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-caption-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let start = Date().timeIntervalSince1970 - 60
+        let plan = album ? MediaAlbum.plan(count: 2, videos: 0, hasCaption: true) : nil
+
+        func add(at date: TimeInterval, file: OCTMessageFile? = nil, text: OCTMessageText? = nil) throws -> OCTMessageAbstract {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = date
+            message.sortTimestamp = date
+            message.messageFile = file
+            message.messageText = text
+            realmManager.add(message)
+            return message
+        }
+        var first: OCTMessageAbstract?
+        for index in 0..<(album ? 2 : 1) {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo_\(index).jpg"
+            file.internalFilePath = "Documents/person-caption/photo_\(index).jpg"
+            file.fileType = .ready
+            file.fileIdHex = plan?.itemIds[index]
+            let row = try add(at: start + TimeInterval(index), file: file)
+            first = first ?? row
+        }
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = "At the lake"
+        text.isDelivered = true
+        text.msgv3HashHex = plan?.captionId ?? String(repeating: "C4", count: 32)
+        let caption = try add(at: start + 2, text: text)
+
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        return (screen, try XCTUnwrap(first), caption, realm)
+    }
+
+    private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
     }
 }

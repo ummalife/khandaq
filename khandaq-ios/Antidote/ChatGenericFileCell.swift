@@ -297,7 +297,9 @@ class ChatGenericFileCell: ChatMovableDateCell {
         bubbleView.showPicture(picture?.view, size: picture?.size ?? .zero)
         fileBody.setNeedsLayout()
         bubbleView.showBody(fileBody.isEmpty ? nil : fileBody)
-        entry.showMeta(time: model.timeText.isEmpty ? model.dateString : model.timeText)
+        // KHANDAQ (task 24): an edited caption says so, as an edited text does.
+        entry.showMeta(time: model.timeText.isEmpty ? model.dateString : model.timeText,
+                       edited: model.captionEdited && !(model.caption ?? "").isEmpty)
     }
 
     override func createViews() {

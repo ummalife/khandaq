@@ -59,6 +59,8 @@ extension ChatGroupController {
         model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
         model.count = album.grid.shape.count
         model.caption = album.captionText
+        // KHANDAQ (task 24): an edited caption says so.
+        model.captionEdited = album.caption?.edited ?? false
         model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
         // An album sent as a reply carries the reply on item 0 (section 5.1).
         let first = album.replyTarget

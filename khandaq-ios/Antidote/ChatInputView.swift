@@ -181,6 +181,16 @@ class ChatInputView: UIView {
             applyEditsMessage()
         }
     }
+    /// KHANDAQ (task 24): the edit is of a caption, which may be saved empty: the caption then goes (ChatMessageEditor).
+    /// The send button stays while the field is empty.
+    var savesEmpty = false {
+        didSet {
+            guard savesEmpty != oldValue else {
+                return
+            }
+            updateViews()
+        }
+    }
     /// The photos a paste takes outside an edit (onPasteImages), kept while the field holds one.
     private var pasteImagesOutsideEdit: (([UIImage]) -> Void)?
     /// The paperclip is hidden: the chat attaches nothing, or a message is edited.
@@ -924,11 +934,13 @@ private extension ChatInputView {
         cameraButton.isEnabled = cameraButtonEnabled
         // Typing turns the mic into the send button (Telegram/Android behaviour); empty text shows
         // the mic (when voice is available for this chat).
-        sendButton.isHidden = !hasText
-        sendButton.isEnabled = hasText && !sendBlocked && fieldEnabled
+        // KHANDAQ (task 24): an empty caption is saved too.
+        let saves = hasText || (editsMessage && savesEmpty)
+        sendButton.isHidden = !saves
+        sendButton.isEnabled = saves && !sendBlocked && fieldEnabled
         if isAirStyle {
             sendButton.alpha = sendButton.isEnabled ? 1 : 0.4
-            if hasText {
+            if saves {
                 sendButton.accessibilityHint = sendBlocked ? String(localized: "air_compose_send_blocked") : nil
             }
         }

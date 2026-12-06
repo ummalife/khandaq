@@ -447,6 +447,13 @@ class ChatGroupController: PortraitChatController {
             }
             AirToast.show(notice, in: self.view, above: self.replyController.previewView)
         }
+        // KHANDAQ (task 24): a caption saved empty goes for everyone, as Delete takes a text of ours.
+        messageEditor.remove = { [weak self] caption in
+            guard let self = self, !caption.isInvalidated else {
+                return
+            }
+            self.submanagerGroups.deleteGroupMessage(forBoth: caption, in: self.chat)
+        }
         inputViewManager?.messageEditor = messageEditor
 
         ngcVideoOverlay.onQualityToggle = { [weak self] in
@@ -1978,9 +1985,11 @@ private extension ChatGroupController {
             // KHANDAQ (#52): strip reply/mention wire markup so a reply sent as a media caption shows
             // its clean body, not the raw "[KQ|…][KQ/end]" header.
             model.caption = captionMsg.flatMap { MessageReplyHelper.plainBody(for: $0) }
+            model.captionEdited = captionMsg?.edited ?? false
         }
         else {
             model.caption = nil
+            model.captionEdited = false
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.

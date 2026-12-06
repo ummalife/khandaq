@@ -2630,6 +2630,11 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         emit row->chatroomWidgetClicked(row);
         friendForm->showDossier();
     });
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper opens the chat with its Wallpaper page over it.
+    connect(widget, &FriendWidget::wallpaperRequested, friendForm, [friendForm](FriendWidget* row) {
+        emit row->chatroomWidgetClicked(row);
+        friendForm->openWallpaper();
+    });
     connect(widget, &FriendWidget::contextMenuCalled, widget, &FriendWidget::onContextMenuCalled);
     connect(widget, SIGNAL(removeFriend(const ToxPk&)), this, SLOT(removeFriend(const ToxPk&)));
 
@@ -3096,6 +3101,9 @@ void Widget::addGroupDialog(const Group* group, ContentDialog* dialog)
 #endif
     connect(groupWidget, &GroupWidget::removeGroup, this, removeGroup);
     connect(groupWidget, &GroupWidget::chatroomWidgetClicked, chatForm, &GroupChatForm::focusInput);
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper from the row in the chat window, as from the list.
+    connect(groupWidget, &GroupWidget::wallpaperRequested, chatForm,
+            [chatForm](GroupWidget*) { chatForm->openWallpaper(); });
     connect(groupWidget, &GroupWidget::middleMouseClicked, dialog,
             [=]() { dialog->removeGroup(groupId); });
     connect(groupWidget, &GroupWidget::chatroomWidgetClicked, chatForm, &ChatForm::focusInput);
@@ -5999,6 +6007,9 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
             newMemberHistory->onLeft(groupId.getByteArray());
         }
         unpinGoneChat(AirSource::groupEntryId(groupId));
+        // KHANDAQ (task 16, stage 3, part 2): a group left or deleted takes its wallpaper along; a
+        // contact's goes with its settings (Settings::removeFriendSettings).
+        settings.resetChatWallpaperOf(groupId.toString());
     }
     // KHANDAQ (0.2.57): the files it held for a tap go with its conversation, and those that came.
     removeHeldFiles(heldGroupFiles.forgetGroup(groupId.getByteArray()));
@@ -6246,6 +6257,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
         }
     });
     connect(widget, &GroupWidget::chatroomWidgetClicked, form, &ChatForm::focusInput);
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper opens the group with its Wallpaper page over it.
+    connect(widget, &GroupWidget::wallpaperRequested, form, [form](GroupWidget* row) {
+        emit row->chatroomWidgetClicked(row);
+        form->openWallpaper();
+    });
     connect(newgroup, &Group::titleChangedByUser, this, &Widget::titleChangedByUser);
     // A rename of the profile passes to the group unless it has a name of our own
     // (Core::setUsername).

@@ -257,7 +257,10 @@ signals:
      * the person's colours too, while they are drawn.
      */
     void appearancePaletteChanged();
-    /** KHANDAQ (task 16, stage 3): the wallpaper of every chat changed: Apply, Restore, another profile. */
+    /**
+     * KHANDAQ (task 16, stage 3): the wallpaper of every chat or of a single chat changed: Apply, Reset for this
+     * chat, a chat that went, Restore, another profile.
+     */
     void chatWallpaperChanged();
     void stylePreferenceChanged(StyleType type);
     void timestampFormatChanged(const QString& format);
@@ -628,6 +631,19 @@ public:
     Air::Wallpaper::Entry getChatWallpaper() const;
     /** Apply in Chat wallpaper: `background` with the fields of its kind, the keys not known here kept. */
     void setChatWallpaper(const Air::Wallpaper::Entry& wallpaper);
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the wallpaper under a chat (derive.resolve_background): its own entry in
+     * `chats`, else the wallpaper of every chat. chatKey is the person's public key or the group's chat id; none for
+     * a chat that has no Wallpaper (Saved Messages).
+     */
+    Air::Wallpaper::Resolved getChatWallpaperOf(const QString& chatKey) const;
+    /** Apply on a chat's screen: its entry under the key in upper case (derive.write_chat_background). */
+    void setChatWallpaperOf(const QString& chatKey, const Air::Wallpaper::Entry& wallpaper);
+    /**
+     * Reset for this chat, and a chat that goes (a contact removed, a group left or deleted): every spelling of its
+     * key leaves `chats` (derive.reset_chat_background).
+     */
+    void resetChatWallpaperOf(const QString& chatKey);
     /** The document as stored, for the tests of what Apply writes. */
     QByteArray getAppearanceDocument() const;
     /**
@@ -807,8 +823,9 @@ private:
         /** The person's colours, and whether they are drawn (part 3). */
         bool custom;
         AppearanceDocument::Colours colours;
-        /** The wallpaper of every chat (stage 3). */
+        /** The wallpaper of every chat (stage 3), and those of single chats as stored (part 2). */
         Air::Wallpaper::Entry wallpaper;
+        QJsonValue chatWallpapers;
     };
     AppearanceInForce appearanceInForce() const;
     void announceAppearance(const AppearanceInForce& before);

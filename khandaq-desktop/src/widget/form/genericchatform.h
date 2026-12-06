@@ -33,6 +33,9 @@
 #include <QStringList>
 #include <QWidget>
 
+#include <functional>
+#include <memory>
+
 /**
  * Spacing in px inserted when the author of the last message changes
  * @note Why the hell is this a thing? surely the different font is enough?
@@ -57,8 +60,10 @@ class Widget;
 class AirDayPlate;
 // KHANDAQ (wave 1, 30.11.2026): the menu of a message, the pinned message and the choice of
 // messages (genericchatformmenu.cpp).
+class AirCoveredFocus;
 class AirLocal;
 class AirPinnedBar;
+class AirWallpaperPage;
 class AirSelectionBar;
 class AirSelectionGutter;
 class ChatSelection;
@@ -177,6 +182,17 @@ public:
      * Send: not deleted since, and its files still on this device.
      */
     bool stillForwardable(const Air::ForwardItem& item) const;
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the chat's Wallpaper (design/DESIGN.md, "A wallpaper for
+     * one chat, in detail"), a page over the conversation titled with the chat's name. Back closes
+     * it and then runs back, which returns where it was opened from (the dossier); without one it
+     * returns to the conversation. Nothing for a chat without Wallpaper (Saved Messages).
+     */
+    void openWallpaper(std::function<void()> back = std::function<void()>());
+    /** The chat's Wallpaper page; null until it was first opened. */
+    AirWallpaperPage* wallpaperPage() const;
+    /** The chat's key its wallpaper is kept under: the person's public key or the group's chat id; empty for none. */
+    QString wallpaperKey() const;
 
 signals:
     void messageInserted();
@@ -623,4 +639,13 @@ private:
     bool forwarding = false;
     bool forwardWent = false;
     QStringList forwardRefusals;
+    /** KHANDAQ (task 16, stage 3, part 2): Back of the Wallpaper page: the page goes, then wallpaperBack. */
+    void closeWallpaper();
+    /** The person or the group shown, whose name titles its Wallpaper page; null for Saved Messages. */
+    const Chat* wallpaperChat = nullptr;
+    QString wallpaperChatKey;
+    AirWallpaperPage* wallpaper = nullptr;
+    std::function<void()> wallpaperBack;
+    /** The conversation under the page, out of the Tab chain while it is open. */
+    std::unique_ptr<AirCoveredFocus> wallpaperCovered;
 };

@@ -270,7 +270,7 @@ void AirColourChip::paintEvent(QPaintEvent*)
 
 // ---- AirColourGroup ----
 
-AirColourGroup::AirColourGroup(Derive::Seed seed_, QWidget* parent)
+AirColourGroup::AirColourGroup(Derive::Seed seed_, QWidget* parent, bool offersThemes)
     : QWidget(parent)
     , groupSeed{seed_}
     , swatches{Derive::swatchesOf(seed_)}
@@ -283,7 +283,11 @@ AirColourGroup::AirColourGroup(Derive::Seed seed_, QWidget* parent)
     themes = new AirColourChip(AirColourChip::Kind::Pill, this);
     themes->setObjectName(QStringLiteral("coloursThemes_") + name);
     connect(themes, &QAbstractButton::clicked, this, &AirColourGroup::themesPicked);
-    chips.append(themes);
+    if (offersThemes) {
+        chips.append(themes);
+    } else {
+        themes->hide();
+    }
     for (int index = 0; index < swatches.size(); ++index) {
         auto* const swatch = new AirColourChip(AirColourChip::Kind::Swatch, this);
         swatch->setObjectName(QStringLiteral("coloursSwatch_%1_%2").arg(name).arg(index));
@@ -343,6 +347,26 @@ void AirColourGroup::showSide(bool dark, QRgb themesColour, QRgb chosen)
     }
     other->setColour(chosen != 0 && !onSwatch ? chosen : 0);
     other->setMarked(chosen != 0 && !onSwatch);
+}
+
+void AirColourGroup::showBothSides(bool dark, QRgb light, QRgb darkColour)
+{
+    const QRgb shown = dark ? darkColour : light;
+    themes->setMarked(false);
+    bool onSwatch = false;
+    for (size_t index = 0; index < swatchChips.size(); ++index) {
+        const AirTokens::Derive::Swatch& swatch = swatches.at(static_cast<int>(index));
+        AirColourChip* const chip = swatchChips[index];
+        chip->setColour(dark ? swatch.dark : swatch.light);
+        // The ring only where both sides are this swatch's: a colour of one side alone is Other colour's.
+        const bool both = (swatch.light & 0xffffffu) == (light & 0xffffffu)
+                          && (swatch.dark & 0xffffffu) == (darkColour & 0xffffffu);
+        chip->setMarked(both && !onSwatch);
+        onSwatch = onSwatch || chip->isMarked();
+        chip->setAccessibleName(hexOf(chip->colour()));
+    }
+    other->setColour(onSwatch ? 0 : shown);
+    other->setMarked(!onSwatch);
 }
 
 void AirColourGroup::retranslate()

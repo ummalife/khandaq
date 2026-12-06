@@ -135,6 +135,13 @@ AirDossier::AirDossier(QWidget* parent)
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(mutedNote);
 
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper, a section after Notifications: its button says
+    // the chat's own wallpaper, or Same as all chats, and opens the chat's Wallpaper page.
+    body = section(right, &wallpaperTitle);
+    wallpaperButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    wallpaperButton->setObjectName(QStringLiteral("dossierWallpaper"));
+    body->addWidget(wallpaperButton, 0, Qt::AlignLeading);
+
     // Key check.
     body = section(right, &verifyTitle);
     verifyText = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
@@ -234,6 +241,10 @@ AirDossier::AirDossier(QWidget* parent)
         copyButton->updateGeometry();
     });
     connect(qrButton, &AirButton::clicked, this, &AirDossier::showQr);
+    connect(wallpaperButton, &AirButton::clicked, this, [this] {
+        close();
+        emit wallpaperRequested();
+    });
     connect(clearButton, &AirButton::clicked, this, [this] {
         // Asked once, with what waits for the person named; the verb in the danger colour.
         AirDialog::confirm(this, AirStrings::text(Text::DossierClearHistoryTitle),
@@ -296,6 +307,7 @@ void AirDossier::retranslate()
     noWake->setText(AirStrings::text(Text::DossierNoWake));
     muteButton->setText(AirStrings::text(Text::MuteNotifications));
     mutedNote->setText(AirStrings::text(Text::DossierMutedNote));
+    wallpaperTitle->setText(AirStrings::text(Text::WallpaperMenu));
     verifyTitle->setText(AirStrings::text(Text::DossierVerifyTitle));
     verifyMessage->setText(AirStrings::text(Text::VerifyMessage));
     matchButton->setText(AirStrings::text(Text::VerifyMatch));
@@ -335,6 +347,7 @@ void AirDossier::restyle()
         {linkTitle, TextRole::Label, Color::Ink3},
         {linkText, TextRole::Caption, Color::Ink2},
         {notifyTitle, TextRole::Label, Color::Ink3},
+        {wallpaperTitle, TextRole::Label, Color::Ink3},
         {noWake, TextRole::Caption, Color::Ink2},
         {mutedNote, TextRole::Caption, Color::Ink2},
         {verifyTitle, TextRole::Label, Color::Ink3},
@@ -377,6 +390,13 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
     }
 
     mutedNote->setVisible(info.muted);
+    // None given: the chat has no wallpaper of its own.
+    const QString wallpaper =
+        info.wallpaper.isEmpty() ? AirStrings::text(Text::WallpaperSameAsAll) : info.wallpaper;
+    wallpaperButton->setText(wallpaper);
+    // A screen reader hears the row whole: Wallpaper, then its value.
+    wallpaperButton->setAccessibleName(AirStrings::text(Text::WallpaperMenu));
+    wallpaperButton->setAccessibleDescription(wallpaper);
 
     const bool verified = !info.verifiedDate.isEmpty();
     verifyText->setText(verified ? AirStrings::text(Text::DossierVerified).arg(info.verifiedDate)

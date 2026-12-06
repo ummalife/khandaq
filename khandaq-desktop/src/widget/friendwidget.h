@@ -87,6 +87,11 @@ signals:
      * its dossier unfolded.
      */
     void detailsRequested(FriendWidget* widget);
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): Wallpaper from the menu of the list: the chat opens with its
+     * Wallpaper page over it.
+     */
+    void wallpaperRequested(FriendWidget* widget);
     void updateFriendActivity(Friend& frnd);
 
 public slots:

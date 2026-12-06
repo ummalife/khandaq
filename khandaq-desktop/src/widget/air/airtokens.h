@@ -1826,6 +1826,7 @@ constexpr double defaultBrightness = 0;
 constexpr double defaultDimLight = 0;
 constexpr double defaultDimDark = 0.35;
 constexpr double defaultBlur = 0;
+constexpr int defaultSolidHue = 60;
 constexpr double intensityMin = 0;
 constexpr double intensityMax = 1;
 constexpr double scaleMin = 0.75;
@@ -1875,6 +1876,17 @@ constexpr const char* patternIds[patternCount] = {
     "aurora",
     "dunes",
     "brand",
+};
+constexpr double patternDefaultIntensity[patternCount] = {
+    0.5, // khatam
+    0.5, // honeycomb
+    0.5, // zellij
+    0.5, // dots
+    0.5, // lines
+    0.5, // arcs
+    0.4, // aurora
+    0.5, // dunes
+    0.5, // brand
 };
 
 // The names of the patterns in the languages of the themes' names (themeNameLanguages); UTF-8.

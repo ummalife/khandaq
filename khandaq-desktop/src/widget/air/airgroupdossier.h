@@ -95,6 +95,11 @@ struct AirGroupInfo
      * show; a member without one keeps the initials.
      */
     QHash<QString, QPixmap> memberPhotos;
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper, the group's own wallpaper
+     * by the names of the row of Appearance, or Same as all chats (AirWallpaperPage::chatValueOf).
+     */
+    QString wallpaper;
 };
 
 /**
@@ -176,6 +181,8 @@ signals:
     void passwordAsked();
     /** KHANDAQ (parity GRP-06): each asked once; clearing folds the dossier. */
     void clearHistoryRequested();
+    /** KHANDAQ (task 16, stage 3, part 2): Wallpaper was clicked; the dossier is closing. */
+    void wallpaperRequested();
     void removeSystemMessagesRequested();
     /** KHANDAQ (parity MSG-14): a file of Attachments was opened, as from the transcript. */
     void fileOpenRequested(const QString& path);
@@ -295,6 +302,8 @@ private:
     QLabel* muteLabel = nullptr;
     AirSwitch* muteSwitch = nullptr;
     QLabel* mutedNote = nullptr;
+    QLabel* wallpaperTitle = nullptr;
+    AirButton* wallpaperButton = nullptr;
 
     AirButton* leaveButton = nullptr;
     QLabel* leaveNote = nullptr;

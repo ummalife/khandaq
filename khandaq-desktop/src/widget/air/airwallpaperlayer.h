@@ -62,7 +62,11 @@ struct Look
     bool operator!=(const Look& other) const;
 };
 
-Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& palette);
+/**
+ * The look of entry over palette; dark says the palette is of the night side (dark or black), whose colour a solid
+ * colour of its own shows.
+ */
+Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& palette, bool dark);
 /** Every colour role as AirStyle draws it now. */
 Air::Derive::Palette paletteInForce();
 

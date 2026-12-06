@@ -75,13 +75,14 @@ private:
 
 /**
  * A group of Your colours: "Theme's", the swatches of its seed and "Other colour", wrapped to the
- * width given, 8 apart both ways.
+ * width given, 8 apart both ways. KHANDAQ (task 16, stage 3, part 2): the Solid colour of a chat's
+ * wallpaper offers the swatches of the ground and Other colour without "Theme's" (offersThemes false).
  */
 class AirColourGroup : public QWidget
 {
     Q_OBJECT
 public:
-    AirColourGroup(Air::Derive::Seed seed, QWidget* parent = nullptr);
+    AirColourGroup(Air::Derive::Seed seed, QWidget* parent = nullptr, bool offersThemes = true);
 
     Air::Derive::Seed seed() const;
     /**
@@ -90,6 +91,13 @@ public:
      * swatch of that colour, else on Other colour.
      */
     void showSide(bool dark, QRgb themesColour, QRgb chosen);
+    /**
+     * What the group shows for a colour of both sides (a chat's Solid colour, design/DESIGN.md "A
+     * wallpaper for one chat, in detail"): the swatches as on the side shown (dark true: the dark
+     * one); the ring on the swatch whose light and dark colours both are these, else on Other
+     * colour, which shows the colour of the side shown.
+     */
+    void showBothSides(bool dark, QRgb light, QRgb darkColour);
     AirColourChip* themesChip() const;
     AirColourChip* swatchChip(int index) const;
     AirColourChip* otherChip() const;

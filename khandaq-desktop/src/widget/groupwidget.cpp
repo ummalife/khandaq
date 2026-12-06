@@ -97,8 +97,12 @@ void GroupWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>
 
     if (!leadingActions.isEmpty()) {
         menu.addActions(leadingActions);
-        menu.addSeparator();
     }
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper, after Pin, Mute and Favourite (design/DESIGN.md,
+    // "A wallpaper for one chat, in detail").
+    QAction* const wallpaper = menu.addAction(AirStrings::text(AirStrings::Text::WallpaperMenu));
+    connect(wallpaper, &QAction::triggered, this, [this] { emit wallpaperRequested(this); });
+    menu.addSeparator();
 
     QAction* openChatWindow = nullptr;
     if (chatroom->possibleToOpenInNewWindow() ) {

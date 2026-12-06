@@ -19,7 +19,9 @@
 
 #include "airwallpaperpage.h"
 
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
+#include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtextpreview.h"
@@ -27,8 +29,10 @@
 #include "src/widget/translator.h"
 
 #include <QBoxLayout>
+#include <QColorDialog>
 #include <QEvent>
 #include <QFontMetrics>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLocale>
 #include <QMouseEvent>
@@ -70,6 +74,7 @@ const char colorProperty[] = "airColor";
 const QString noneId = QStringLiteral("none");
 const QString gradientId = QStringLiteral("gradient");
 const QString radialId = QStringLiteral("radial");
+const QString solidId = QStringLiteral("solid");
 
 QLabel* styledLabel(TextRole role, Color color, QWidget* parent)
 {
@@ -83,17 +88,21 @@ QLabel* styledLabel(TextRole role, Color color, QWidget* parent)
     return made;
 }
 
-/** The tiles in their order: None, Gradient, Radial, then the nine patterns of tokens.json. */
+/**
+ * The tiles in the order of the kinds: None, Gradient, Radial, the nine patterns of tokens.json, then Solid colour,
+ * shown on a chat's page only.
+ */
 QStringList tileIds()
 {
     QStringList ids{noneId, gradientId, radialId};
     for (int index = 0; index < Backgrounds::patternCount; ++index) {
         ids.append(QLatin1String(Backgrounds::patternIds[index]));
     }
+    ids.append(solidId);
     return ids;
 }
 
-/** The tile of an entry; none for a kind this part offers no tile for (a solid colour, a photo). */
+/** The tile of an entry; none for a kind no part so far offers a tile for (a photo). */
 QString tileIdOf(const Wallpaper::Entry& entry)
 {
     switch (entry.kind) {
@@ -104,6 +113,7 @@ QString tileIdOf(const Wallpaper::Entry& entry)
     case Wallpaper::Kind::Pattern:
         return Wallpaper::patternId(entry.pattern);
     case Wallpaper::Kind::Solid:
+        return solidId;
     case Wallpaper::Kind::Photo:
         break;
     }
@@ -120,6 +130,9 @@ QString tileName(const QString& id)
     }
     if (id == radialId) {
         return AirStrings::text(Text::WallpaperRadial);
+    }
+    if (id == solidId) {
+        return AirStrings::text(Text::WallpaperSolid);
     }
     Wallpaper::Pattern pattern = Wallpaper::Pattern::Khatam;
     return Wallpaper::patternOf(id, &pattern) ? AirStrings::patternName(pattern) : QString();
@@ -198,6 +211,13 @@ public:
         tiles.append(tile);
     }
 
+    /** A tile shown or hidden: the others take their places again. */
+    void relayout()
+    {
+        updateGeometry();
+        place(width(), true);
+    }
+
     bool hasHeightForWidth() const override
     {
         return true;
@@ -241,14 +261,20 @@ private:
         const int across = std::max(1, width_ / size.width());
         const bool rtl = layoutDirection() == Qt::RightToLeft;
         int rows = 0;
-        for (int index = 0; index < tiles.size(); ++index) {
-            const int column = index % across;
-            const int row = index / across;
+        // A hidden tile (Solid colour on the page of every chat) takes no place.
+        int shown = 0;
+        for (QWidget* const tile : tiles) {
+            if (tile->isHidden()) {
+                continue;
+            }
+            const int column = shown % across;
+            const int row = shown / across;
+            ++shown;
             rows = row + 1;
             if (lay) {
                 const int x = rtl ? width_ - (column + 1) * size.width() : column * size.width();
-                tiles.at(index)->setGeometry(x, row * (size.height() + Space::s8), size.width(),
-                                             size.height());
+                tile->setGeometry(x, row * (size.height() + Space::s8), size.width(),
+                                  size.height());
             }
         }
         return rows * size.height() + std::max(0, rows - 1) * Space::s8;
@@ -503,11 +529,19 @@ QString AirWallpaperPage::nameOf(const Wallpaper::Entry& entry)
     return tileName(id.isEmpty() ? noneId : id);
 }
 
+QString AirWallpaperPage::chatValueOf(const Wallpaper::Resolved& resolved)
+{
+    return resolved.chat ? nameOf(resolved.entry) : AirStrings::text(Text::WallpaperSameAsAll);
+}
+
 AirWallpaperPage::AirWallpaperPage(Settings& settings_, QWidget* parent)
     : QWidget(parent)
     , settings{settings_}
 {
     setObjectName(QStringLiteral("settingsPane_wallpaper"));
+    pickColour = [](const QColor& initial, QWidget* over) {
+        return QColorDialog::getColor(initial, over, AirStrings::text(Text::ColoursOtherColour));
+    };
     build();
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirWallpaperPage::restyle);
     restyle();
@@ -515,7 +549,10 @@ AirWallpaperPage::AirWallpaperPage(Settings& settings_, QWidget* parent)
     open();
 }
 
-AirWallpaperPage::~AirWallpaperPage() = default;
+AirWallpaperPage::~AirWallpaperPage()
+{
+    Translator::unregister(this);
+}
 
 void AirWallpaperPage::build()
 {
@@ -584,14 +621,22 @@ void AirWallpaperPage::build()
     for (size_t index = 1; index < tiles.size(); ++index) {
         setTabOrder(tiles[index - 1], tiles[index]);
     }
+    // Solid colour is a chat's own (setChat).
+    tile(solidId)->hide();
     rows->addWidget(flow);
 
-    // The settings of the one chosen: a pattern's Intensity, Scale and Brightness, a gradient's Brightness.
+    // The settings of the one chosen: a pattern's Intensity, Scale and Brightness, a gradient's Brightness; a solid
+    // colour's ground swatches of Your colours and Other colour, over its Brightness.
     settingRows = new QWidget(holder);
     settingRows->setObjectName(QStringLiteral("wallpaperSettings"));
     auto* const settingBox = new QVBoxLayout(settingRows);
     settingBox->setContentsMargins(0, 0, 0, 0);
     settingBox->setSpacing(Space::s16);
+    solidGroup = new AirColourGroup(Air::Derive::Seed::Ground, settingRows, false);
+    solidGroup->setObjectName(QStringLiteral("wallpaperSolidColours"));
+    settingBox->addWidget(solidGroup);
+    connect(solidGroup, &AirColourGroup::swatchPicked, this, &AirWallpaperPage::pickSwatch);
+    connect(solidGroup, &AirColourGroup::otherPicked, this, &AirWallpaperPage::pickOther);
     const struct
     {
         const char* name;
@@ -639,6 +684,14 @@ void AirWallpaperPage::build()
     }
     rows->addWidget(settingRows);
 
+    // Reset for this chat, at the bottom while the chat has an entry of its own: plain, nothing is lost that the page
+    // cannot give back.
+    resetButton = new AirButton(AirButton::Kind::Plain, holder);
+    resetButton->setObjectName(QStringLiteral("wallpaperReset"));
+    rows->addWidget(resetButton, 0, Qt::AlignLeading);
+    connect(resetButton, &AirButton::clicked, this, &AirWallpaperPage::resetChat);
+    resetButton->hide();
+
     // The bar of part 2 under the scroll, so it covers nothing: Cancel at the start, Apply at the end.
     bar = new WallpaperBar(this);
     bar->setObjectName(QStringLiteral("wallpaperBar"));
@@ -658,10 +711,37 @@ void AirWallpaperPage::build()
     bar->hide();
 }
 
+void AirWallpaperPage::setChat(const QString& chatKey_, const QString& chatName_)
+{
+    // Over a chat's form no Settings page tells it of a new language: it hears it itself.
+    if (chatKey.isEmpty() && !chatKey_.isEmpty()) {
+        Translator::registerHandler([this] { retranslate(); }, this);
+    }
+    chatKey = chatKey_;
+    chatName = chatName_;
+    tile(solidId)->setVisible(!chatKey.isEmpty());
+    static_cast<TileFlow*>(tileFlow)->relayout();
+    open();
+    retranslate();
+}
+
+QString AirWallpaperPage::chat() const
+{
+    return chatKey;
+}
+
 void AirWallpaperPage::open()
 {
     refreshPalettes();
-    opened = settings.getChatWallpaper();
+    if (chatKey.isEmpty()) {
+        opened = settings.getChatWallpaper();
+        ownEntry = false;
+    } else {
+        // What the chat draws: its own entry, else the wallpaper of every chat.
+        const Wallpaper::Resolved resolved = settings.getChatWallpaperOf(chatKey);
+        opened = resolved.entry;
+        ownEntry = resolved.chat;
+    }
     cancel();
 }
 
@@ -675,6 +755,9 @@ void AirWallpaperPage::cancel()
     fitted = Wallpaper::Fit();
     fitted.drawn = opened;
     heldBack = true;
+    // The Solid colour tile shows the chat's own solid colour, else the sand of solid-hue.
+    hasSolidColour = opened.kind == Wallpaper::Kind::Solid;
+    solidColour = hasSolidColour ? opened.colour : Wallpaper::SolidColour();
     showState();
 }
 
@@ -684,8 +767,15 @@ void AirWallpaperPage::apply()
         return;
     }
     const Wallpaper::Entry written = shown();
-    settings.setChatWallpaper(written);
-    opened = settings.getChatWallpaper();
+    if (chatKey.isEmpty()) {
+        settings.setChatWallpaper(written);
+        opened = settings.getChatWallpaper();
+    } else {
+        settings.setChatWallpaperOf(chatKey, written);
+        const Wallpaper::Resolved resolved = settings.getChatWallpaperOf(chatKey);
+        opened = resolved.entry;
+        ownEntry = resolved.chat;
+    }
     person = opened;
     fitted = Wallpaper::Fit();
     fitted.drawn = opened;
@@ -698,6 +788,16 @@ void AirWallpaperPage::setBack()
     heldBack = true;
     carry(person);
     showState();
+}
+
+void AirWallpaperPage::resetChat()
+{
+    if (chatKey.isEmpty()) {
+        return;
+    }
+    // At once, without a question: choosing again is as easy.
+    settings.resetChatWallpaperOf(chatKey);
+    open();
 }
 
 bool AirWallpaperPage::hasChanges() const
@@ -735,6 +835,11 @@ Side AirWallpaperPage::nightSide() const
     return settings.getBlackBackground() ? Side::Black : Side::Dark;
 }
 
+Side AirWallpaperPage::sideInForce() const
+{
+    return showsDark() ? night : Side::Light;
+}
+
 Air::Derive::Palette AirWallpaperPage::paletteOf(Side side) const
 {
     // The palette the profile draws on that side: its theme, or the person's colours over their base.
@@ -754,11 +859,31 @@ Air::Derive::Palette AirWallpaperPage::paletteOf(Side side) const
     return palette;
 }
 
+Air::Derive::Seeds AirWallpaperPage::seedsOf(Side side) const
+{
+    // The seeds of the theme, the person's colours over them while their theme is drawn (derive.custom_palette).
+    const AirTokens::Theme base = AirStyle::themeOf(settings.getAppearanceBase());
+    Air::Derive::Seeds seeds = Air::Derive::themeSeeds(base, side);
+    if (settings.getAppearanceTheme() == QLatin1String("custom")) {
+        const AppearanceDocument::Colours colours = settings.getAppearanceColours();
+        const Air::Derive::Colours own =
+            Air::Derive::coloursOf(side == Side::Light ? colours.light : colours.dark);
+        for (size_t seed = 0; seed < own.size(); ++seed) {
+            if (own[seed] != 0) {
+                seeds.colours[seed] = own[seed];
+            }
+        }
+    }
+    return seeds;
+}
+
 void AirWallpaperPage::refreshPalettes()
 {
     night = nightSide();
     dayPalette = paletteOf(Side::Light);
     nightPalette = paletteOf(night);
+    daySeeds = seedsOf(Side::Light);
+    nightSeeds = seedsOf(night);
 }
 
 const Air::Derive::Palette& AirWallpaperPage::paletteFor(Side side) const
@@ -780,6 +905,12 @@ Wallpaper::Entry AirWallpaperPage::entryOf(const QString& id) const
         return Wallpaper::tileEntry(carried, Wallpaper::Kind::Pattern, Wallpaper::Gradient::Linear,
                                     pattern);
     }
+    if (id == solidId) {
+        // The chat's own solid colour or the one chosen on the page, else the sand of solid-hue.
+        return Wallpaper::tileEntry(carried, Wallpaper::Kind::Solid, Wallpaper::Gradient::Linear,
+                                    Wallpaper::Pattern::Khatam,
+                                    hasSolidColour ? &solidColour : nullptr);
+    }
     return Wallpaper::tileEntry(carried, Wallpaper::Kind::None);
 }
 
@@ -792,10 +923,58 @@ void AirWallpaperPage::choose(const Wallpaper::Entry& entry)
 {
     // Both sides at once, the light one and the night one in force: the entry holds one value for both.
     person = entry;
-    fitted = Wallpaper::fitBoth(dayPalette, nightPalette, night, entry);
+    fitted = Wallpaper::fitBoth(dayPalette, nightPalette, night, entry, QVector<QRgb>(), &daySeeds,
+                                &nightSeeds);
     heldBack = false;
+    if (entry.kind == Wallpaper::Kind::Solid) {
+        hasSolidColour = true;
+        solidColour = entry.colour;
+    }
     carry(shown());
     showState();
+}
+
+void AirWallpaperPage::pickSwatch(int index)
+{
+    const QVector<AirTokens::Derive::Swatch> swatches =
+        Air::Derive::swatchesOf(Air::Derive::Seed::Ground);
+    if (index < 0 || index >= swatches.size()) {
+        return;
+    }
+    // A swatch is its light and its dark colour: both sides.
+    Wallpaper::Entry entry = shown().kind == Wallpaper::Kind::Solid ? shown() : entryOf(solidId);
+    entry.colour.light = swatches.at(index).light;
+    entry.colour.dark = swatches.at(index).dark;
+    choose(entry);
+}
+
+void AirWallpaperPage::pickOther()
+{
+    Wallpaper::Entry entry = shown().kind == Wallpaper::Kind::Solid ? shown() : entryOf(solidId);
+    const Side side = sideInForce();
+    // It opens on the colour of the side in force and writes that side only; the other keeps what it had.
+    const QColor picked =
+        pickColour ? pickColour(QColor::fromRgb(entry.colour.on(side)), window()) : QColor();
+    if (!picked.isValid()) {
+        return;
+    }
+    const QRgb colour = qRgb(picked.red(), picked.green(), picked.blue());
+    (side == Side::Light ? entry.colour.light : entry.colour.dark) = colour;
+    choose(entry);
+}
+
+void AirWallpaperPage::fixSide(Side side)
+{
+    for (const Wallpaper::Blend& blend : solidBlends) {
+        if (blend.side != side || !blend.hasFix) {
+            continue;
+        }
+        // That side takes the fix of fit_both; the other stays.
+        Wallpaper::Entry entry = shown();
+        (side == Side::Light ? entry.colour.light : entry.colour.dark) = blend.fix;
+        choose(entry);
+        return;
+    }
 }
 
 void AirWallpaperPage::slid(Slider which, bool held)
@@ -855,6 +1034,16 @@ QStringList AirWallpaperPage::noticeLines() const
     }
     const bool byDay = blendingSides.contains(Side::Light);
     const bool byNight = blendingSides.contains(Side::Dark) || blendingSides.contains(Side::Black);
+    // A solid colour has a row for each side it blends on, as each has its Fix.
+    if (shown().kind == Wallpaper::Kind::Solid) {
+        if (byDay) {
+            lines.append(AirStrings::text(Text::WallpaperBlendsLight));
+        }
+        if (byNight) {
+            lines.append(AirStrings::text(Text::WallpaperBlendsDark));
+        }
+        return lines;
+    }
     if (byDay && byNight) {
         lines.append(AirStrings::text(Text::ColoursBlends));
     } else if (byDay) {
@@ -878,6 +1067,7 @@ void AirWallpaperPage::showNotices()
     }
     const QStringList lines = noticeLines();
     const int movedCount = heldBack ? 0 : fitted.moved.size();
+    const bool solid = shown().kind == Wallpaper::Kind::Solid;
     for (int index = 0; index < lines.size(); ++index) {
         auto* const row = new QWidget(notices);
         row->setObjectName(QStringLiteral("wallpaperNotice%1").arg(index));
@@ -897,6 +1087,21 @@ void AirWallpaperPage::showNotices()
             connect(setBackButton, &AirButton::clicked, this, &AirWallpaperPage::setBack);
             box->addWidget(setBackButton);
         }
+        // The warning of a side a solid colour blends on offers Fix, where there is one, at the end of its row.
+        const int warning = index - movedCount;
+        if (solid && warning >= 0 && warning < blendingSides.size()) {
+            const Side side = blendingSides.at(warning);
+            for (const Wallpaper::Blend& blend : solidBlends) {
+                if (blend.side == side && blend.hasFix) {
+                    auto* const fixButton = new AirButton(AirButton::Kind::Quiet, row);
+                    fixButton->setObjectName(side == Side::Light ? QStringLiteral("wallpaperFixLight")
+                                                                 : QStringLiteral("wallpaperFixDark"));
+                    fixButton->setText(AirStrings::text(Text::ColoursFix));
+                    connect(fixButton, &AirButton::clicked, this, [this, side] { fixSide(side); });
+                    box->addWidget(fixButton);
+                }
+            }
+        }
         noticeRows->addWidget(row);
     }
     notices->setVisible(!lines.isEmpty());
@@ -907,25 +1112,42 @@ void AirWallpaperPage::showState()
     const Wallpaper::Entry now = shown();
     // Once per choice: the sides the wallpaper shown blends on, the preview's look and the tiles'.
     blendingSides.clear();
+    solidBlends.clear();
     for (const Side side : {Side::Light, night}) {
         if (Wallpaper::blends(paletteFor(side), now, side)) {
             blendingSides.append(side);
+            if (now.kind == Wallpaper::Kind::Solid && !chatKey.isEmpty()) {
+                // Opening fits nothing, yet a solid colour's warning offers its Fix all the same.
+                Wallpaper::Blend blend;
+                blend.side = side;
+                blend.hasFix = Wallpaper::solidFix(
+                    now, side, side == Side::Light ? &daySeeds : &nightSeeds, &blend.fix);
+                solidBlends.append(blend);
+            }
         }
     }
     const Air::Derive::Palette inForce = AirWallpaper::paletteInForce();
-    preview->drawOver(AirWallpaper::lookOf(now, inForce));
+    const bool dark = showsDark();
+    preview->drawOver(AirWallpaper::lookOf(now, inForce, dark));
     const QString chosenId = tileIdOf(now);
     for (AirWallpaperTile* const made : tiles) {
         const bool marked = made->id() == chosenId;
-        made->setLook(AirWallpaper::lookOf(marked ? now : entryOf(made->id()), inForce));
+        made->setLook(AirWallpaper::lookOf(marked ? now : entryOf(made->id()), inForce, dark));
         made->setMarked(marked);
     }
     const bool pattern = now.kind == Wallpaper::Kind::Pattern;
     const bool gradient = now.kind == Wallpaper::Kind::Gradient;
+    // A solid colour is a chat's own: the page of every chat offers no setting for one a newer version wrote.
+    const bool solid = now.kind == Wallpaper::Kind::Solid && !chatKey.isEmpty();
     sliderRows[static_cast<size_t>(Slider::Intensity)]->setVisible(pattern);
     sliderRows[static_cast<size_t>(Slider::Scale)]->setVisible(pattern);
-    sliderRows[static_cast<size_t>(Slider::Brightness)]->setVisible(pattern || gradient);
-    settingRows->setVisible(pattern || gradient);
+    sliderRows[static_cast<size_t>(Slider::Brightness)]->setVisible(pattern || gradient || solid);
+    solidGroup->setVisible(solid);
+    if (solid) {
+        solidGroup->showBothSides(dark, now.colour.light, now.colour.dark);
+    }
+    settingRows->setVisible(pattern || gradient || solid);
+    resetButton->setVisible(!chatKey.isEmpty() && ownEntry);
     const double values[] = {now.intensity, now.scale, now.brightness};
     for (int which = 0; which < 3; ++which) {
         QSlider* const slider = sliders[static_cast<size_t>(which)];
@@ -943,7 +1165,14 @@ void AirWallpaperPage::showState()
 void AirWallpaperPage::retranslate()
 {
     back->setText(AirStrings::text(Text::SettingsBack));
-    title->setText(AirStrings::text(Text::SettingsChatWallpaper));
+    // A chat's page is titled with the chat's name.
+    title->setText(chatKey.isEmpty() ? AirStrings::text(Text::SettingsChatWallpaper)
+                                     : Names::isolate(chatName));
+    // At the start edge of the interface, whatever script the chat's name is in.
+    title->setAlignment(
+        QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+    resetButton->setText(AirStrings::text(Text::WallpaperResetChat));
+    solidGroup->retranslate();
     for (AirWallpaperTile* const made : tiles) {
         made->setText(tileName(made->id()));
         made->setAccessibleName(made->text());
@@ -962,6 +1191,52 @@ void AirWallpaperPage::retranslate()
 void AirWallpaperPage::setMargins(const QMargins& margins)
 {
     column->setContentsMargins(margins);
+}
+
+void AirWallpaperPage::paintEvent(QPaintEvent* event)
+{
+    if (chatKey.isEmpty()) {
+        QWidget::paintEvent(event);
+        return;
+    }
+    QPainter painter(this);
+    painter.fillRect(rect(), air().color(Color::Surface));
+}
+
+void AirWallpaperPage::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    if (!chatKey.isEmpty()) {
+        back->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void AirWallpaperPage::hideEvent(QHideEvent* event)
+{
+    // As Settings does for the page of every chat: hidden, the page writes nothing and stays.
+    if (!chatKey.isEmpty()) {
+        cancel();
+    }
+    QWidget::hideEvent(event);
+}
+
+void AirWallpaperPage::changeEvent(QEvent* event)
+{
+    if (event->type() == QEvent::LayoutDirectionChange) {
+        title->setAlignment(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+    }
+    QWidget::changeEvent(event);
+}
+
+void AirWallpaperPage::keyPressEvent(QKeyEvent* event)
+{
+    if (!chatKey.isEmpty() && event->key() == Qt::Key_Escape) {
+        emit backRequested();
+        event->accept();
+        return;
+    }
+    QWidget::keyPressEvent(event);
 }
 
 void AirWallpaperPage::restyle()

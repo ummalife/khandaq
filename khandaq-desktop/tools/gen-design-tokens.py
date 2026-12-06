@@ -406,6 +406,11 @@ def backgrounds_lines(tokens, languages):
         f"constexpr double defaultDimDark = {number(defaults['dim']['dark'])};",
         f"constexpr double defaultBlur = {number(defaults['blur'])};",
     ]
+    # The Solid colour tile with no colour of its own shows the ground swatch of Your colours at this hue (part 2).
+    hue = defaults["solid-hue"]
+    if isinstance(hue, bool) or not isinstance(hue, int):
+        raise TokenError(f"backgrounds.defaults.solid-hue {hue!r} is not a whole hue")
+    lines.append(f"constexpr int defaultSolidHue = {hue};")
     for name in ("intensity", "scale", "brightness", "dim", "blur"):
         low, high = ranges[name]
         lines += [f"constexpr double {name}Min = {number(low)};", f"constexpr double {name}Max = {number(high)};"]
@@ -431,6 +436,14 @@ def backgrounds_lines(tokens, languages):
     lines += [f"    {pascal(name)}," for name in order]
     lines += ["};", f"constexpr int patternCount = {len(order)};", "constexpr const char* patternIds[patternCount] = {"]
     lines += [f'    "{name}",' for name in order]
+    # A pattern's intensity when none is set: its own (aurora's shapes cover the view, so they start fainter), else
+    # the default of every pattern (derive.default_intensity).
+    own = defaults.get("pattern-intensity", {})
+    unknown = sorted(set(own) - set(order))
+    if unknown:
+        raise TokenError(f"backgrounds.defaults.pattern-intensity names patterns not in the set: {unknown}")
+    lines += ["};", "constexpr double patternDefaultIntensity[patternCount] = {"]
+    lines += [f"    {number(own.get(name, defaults['intensity']))}, // {name}" for name in order]
     lines += ["};", "", "// The names of the patterns in the languages of the themes' names (themeNameLanguages); UTF-8.",
               "constexpr const char* patternNames[patternCount][themeNameLanguageCount] = {"]
     for name in order:

@@ -20,7 +20,8 @@
 // KHANDAQ (task 16, stage 3): the wallpaper of every chat under the log (design/DESIGN.md, "Chat
 // backgrounds"): a tile drawn once and repeated, two kept at most; no crossing darker than one
 // stroke; the black side plain black; the same layer in Arabic as in English; never moving with the
-// lines; the entry drawn as it is written.
+// lines; the entry drawn as it is written. Part 2: a chat's own wallpaper, a solid colour of each side,
+// Reset for this chat, a chat that goes taking its entry, and aurora at the soft share of the ink.
 
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/documentcache.h"
@@ -49,9 +50,12 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPainter>
 #include <QScreen>
 #include <QScrollBar>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QVBoxLayout>
@@ -210,10 +214,21 @@ private slots:
     void theWallpaperStaysWhereItIsAsTheLogScrolls();
     void theLogDrawsTheEntryAsItIsWritten();
     void conversationShots();
+    void aChatsOwnWallpaperWinsAnotherChatDrawsEveryChats();
+    void aChatThatGoesTakesItsWallpaperAClearedHistoryKeepsIt();
+    void auroraTakesTheSoftShareOfTheInk();
+    void conversationPairShots();
 
 private:
     /** A chat with a person of count messages, theirs and ours by turns, with the plate of a day over it. */
     void open(int count);
+    /** Two chats side by side, with the person and with Omar, each with the plate of a day over it. */
+    void openPair(int count);
+    /** count messages of a chat with from, theirs and ours by turns. */
+    void fill(SessionChatLog& chatLog, const ToxPk& from, int count);
+    /** The plate of a day over a log, as a chat form stands them, into a column of parent. */
+    ChatWidget* column(QWidget* parent, QBoxLayout* into, SessionChatLog& chatLog,
+                       AirDayPlate** dayPlate);
     void settle();
     void setWallpaper(const Wallpaper::Entry& entry);
 
@@ -229,10 +244,14 @@ private:
     FriendList friendList;
     GroupList groupList;
     std::unique_ptr<SessionChatLog> log;
+    std::unique_ptr<SessionChatLog> otherLog;
     std::unique_ptr<QWidget> host;
     AirDayPlate* plate = nullptr;
     ChatWidget* view = nullptr;
+    AirDayPlate* otherPlate = nullptr;
+    ChatWidget* otherView = nullptr;
     const ToxPk person = keyOf(0x33);
+    const ToxPk omar = keyOf(0x44);
     size_t nextDispatch = 0;
 };
 
@@ -255,6 +274,9 @@ void TestChatWallpaper::initTestCase()
     Friend* const amina = friendList.addFriend(0, person, *settings);
     QVERIFY(amina);
     amina->setName(QStringLiteral("Amina"));
+    Friend* const other = friendList.addFriend(1, omar, *settings);
+    QVERIFY(other);
+    other->setName(QStringLiteral("Omar"));
     // A core that is never started or told of a node: it stays off every network.
     core = Core::makeToxCore({}, coreSettings, noNodes);
 }
@@ -271,10 +293,15 @@ void TestChatWallpaper::cleanup()
 {
     view = nullptr;
     plate = nullptr;
+    otherView = nullptr;
+    otherPlate = nullptr;
     host.reset();
     log.reset();
+    otherLog.reset();
     if (settings) {
         settings->setChatWallpaper(Wallpaper::Entry());
+        settings->resetChatWallpaperOf(person.toString());
+        settings->resetChatWallpaperOf(omar.toString());
         settings->setAppearanceTheme(QStringLiteral("air"));
         settings->setBlackBackground(false);
         settings->setThemeMode(Settings::ThemeMode::Light);
@@ -288,12 +315,8 @@ void TestChatWallpaper::setWallpaper(const Wallpaper::Entry& entry)
     QCoreApplication::processEvents();
 }
 
-void TestChatWallpaper::open(int count)
+void TestChatWallpaper::fill(SessionChatLog& chatLog, const ToxPk& from, int count)
 {
-    view = nullptr;
-    plate = nullptr;
-    host.reset();
-    log.reset(new SessionChatLog(*core, friendList, groupList));
     const qint64 start = QDateTime::currentMSecsSinceEpoch() - (count + 10) * 60000LL;
     const QString words[] = {QStringLiteral("Assalamu alaikum! Are we still on for Friday?"),
                              QStringLiteral("Wa alaikum assalam, yes, after the prayer."),
@@ -305,31 +328,83 @@ void TestChatWallpaper::open(int count)
         const Message message =
             textAt(words[i % 6], start + i * 60000LL, QByteArray::number(i).rightJustified(32, '0'));
         if (i % 2 == 0) {
-            log->onMessageReceived(person, message);
+            chatLog.onMessageReceived(from, message);
         } else {
             const DispatchedMessageId id(nextDispatch++);
-            log->onMessageSent(id, message);
-            log->onMessageComplete(id);
+            chatLog.onMessageSent(id, message);
+            chatLog.onMessageComplete(id);
         }
     }
-    host.reset(new QWidget());
-    auto* const layout = new QVBoxLayout(host.get());
+}
+
+ChatWidget* TestChatWallpaper::column(QWidget* parent, QBoxLayout* into, SessionChatLog& chatLog,
+                                      AirDayPlate** dayPlate)
+{
+    auto* const layout = new QVBoxLayout();
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     // As a chat form stands them: the plate of the day over the log, one wallpaper under both.
-    plate = new AirDayPlate(host.get());
-    plate->setText(QStringLiteral("Friday"));
-    view = new ChatWidget(*log, *core, *documents, *smileys, *settings, style, messages, host.get(),
-                          ChatWidget::Kind::Person);
-    view->setWallpaperPlate(plate);
-    ChatWidget* const under = view;
-    AirDayPlate* const over = plate;
-    plate->setGround([under, over](QPainter& painter, const QRect& rect) {
+    auto* const over = new AirDayPlate(parent);
+    over->setText(QStringLiteral("Friday"));
+    auto* const under = new ChatWidget(chatLog, *core, *documents, *smileys, *settings, style,
+                                       messages, parent, ChatWidget::Kind::Person);
+    under->setWallpaperPlate(over);
+    over->setGround([under, over](QPainter& painter, const QRect& rect) {
         under->paintWallpaper(painter, over, rect);
     });
-    layout->addWidget(plate);
-    layout->addWidget(view);
+    layout->addWidget(over);
+    layout->addWidget(under);
+    into->addLayout(layout, 1);
+    *dayPlate = over;
+    return under;
+}
+
+void TestChatWallpaper::open(int count)
+{
+    view = nullptr;
+    plate = nullptr;
+    otherView = nullptr;
+    otherPlate = nullptr;
+    host.reset();
+    log.reset(new SessionChatLog(*core, friendList, groupList));
+    fill(*log, person, count);
+    host.reset(new QWidget());
+    auto* const layout = new QHBoxLayout(host.get());
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    view = column(host.get(), layout, *log, &plate);
+    // KHANDAQ (task 16, stage 3, part 2): the chat's key, as GenericChatForm gives it.
+    view->setWallpaperChat(person.toString());
     host->resize(560, 640);
+    host->show();
+    QVERIFY(QTest::qWaitForWindowExposed(host.get()));
+    settle();
+}
+
+void TestChatWallpaper::openPair(int count)
+{
+    view = nullptr;
+    plate = nullptr;
+    otherView = nullptr;
+    otherPlate = nullptr;
+    host.reset();
+    log.reset(new SessionChatLog(*core, friendList, groupList));
+    otherLog.reset(new SessionChatLog(*core, friendList, groupList));
+    fill(*log, person, count);
+    fill(*otherLog, omar, count);
+    host.reset(new QWidget());
+    host->setAutoFillBackground(true);
+    QPalette parting = host->palette();
+    parting.setColor(QPalette::Window, Qt::black);
+    host->setPalette(parting);
+    auto* const layout = new QHBoxLayout(host.get());
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(8);
+    view = column(host.get(), layout, *log, &plate);
+    view->setWallpaperChat(person.toString());
+    otherView = column(host.get(), layout, *otherLog, &otherPlate);
+    otherView->setWallpaperChat(omar.toString());
+    host->resize(1128, 640);
     host->show();
     QVERIFY(QTest::qWaitForWindowExposed(host.get()));
     settle();
@@ -383,7 +458,7 @@ void TestChatWallpaper::aTileIsDrawnOncePerPatternScaleAndScreenScaleTwoKeptAtMo
     // A view paints many times from one tile.
     const AirWallpaper::Look look =
         AirWallpaper::lookOf(patternEntry(Wallpaper::Pattern::Zellij),
-                             paletteOf(AirTokens::Theme::Air, Side::Light));
+                             paletteOf(AirTokens::Theme::Air, Side::Light), false);
     tiles.clear();
     for (int round = 0; round < 5; ++round) {
         std::ignore = painted(look, QSize(300, 200), 2.0);
@@ -394,7 +469,7 @@ void TestChatWallpaper::aTileIsDrawnOncePerPatternScaleAndScreenScaleTwoKeptAtMo
     layers.clear();
     const AirWallpaper::Look dunes =
         AirWallpaper::lookOf(patternEntry(Wallpaper::Pattern::Dunes),
-                             paletteOf(AirTokens::Theme::Air, Side::Light));
+                             paletteOf(AirTokens::Theme::Air, Side::Light), false);
     for (int round = 0; round < 3; ++round) {
         std::ignore = painted(dunes, QSize(1600, 1200), 2.0);
     }
@@ -422,7 +497,8 @@ void TestChatWallpaper::whereStrokesCrossTheTileIsNoDarkerThanOneStroke()
             for (const double scale : {0.75, 1.0, 1.5}) {
                 Wallpaper::Entry entry = patternEntry(static_cast<Wallpaper::Pattern>(index), 1.0);
                 entry.scale = scale;
-                const AirWallpaper::Look look = AirWallpaper::lookOf(entry, palette);
+                const AirWallpaper::Look look =
+                    AirWallpaper::lookOf(entry, palette, side != Side::Light);
                 const QImage image = painted(look, QSize(240, 200), 2.0);
                 const QRgb ground = look.ground;
                 const QRgb stroke = oneStroke(look);
@@ -462,7 +538,7 @@ void TestChatWallpaper::noneAndAGradientOnTheBlackSideArePlainBlack()
     for (const Wallpaper::Entry& entry :
          {Wallpaper::Entry(), gradientEntry(Wallpaper::Gradient::Linear),
           gradientEntry(Wallpaper::Gradient::Radial)}) {
-        const AirWallpaper::Look look = AirWallpaper::lookOf(entry, black);
+        const AirWallpaper::Look look = AirWallpaper::lookOf(entry, black, true);
         QVERIFY(look.plain());
         const QImage image = painted(look, QSize(120, 160), 2.0);
         for (int y = 0; y < image.height(); ++y) {
@@ -639,6 +715,220 @@ void TestChatWallpaper::conversationShots()
             }
         }
     }
+}
+
+/**
+ * design/DESIGN.md, "A wallpaper for one chat, in detail": the conversation draws its chat's own
+ * entry (its key in any case, written in upper case), another chat the wallpaper of every chat; a
+ * solid colour shows the colour of the side drawn; Reset for this chat gives the conversation the
+ * wallpaper of every chat at once.
+ */
+void TestChatWallpaper::aChatsOwnWallpaperWinsAnotherChatDrawsEveryChats()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    const Wallpaper::Entry dots = patternEntry(Wallpaper::Pattern::Dots);
+    const Wallpaper::Entry zellij = patternEntry(Wallpaper::Pattern::Zellij, 0.8);
+    setWallpaper(dots);
+    settings->setChatWallpaperOf(person.toString().toLower(), zellij);
+    openPair(4);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY(view->wallpaper().entry == zellij);
+    QVERIFY(otherView->wallpaper().entry == dots);
+    const QJsonObject chats = QJsonDocument::fromJson(settings->getAppearanceDocument())
+                                  .object()
+                                  .value(QStringLiteral("chats"))
+                                  .toObject();
+    QCOMPARE(chats.keys(), QStringList{person.toString().toUpper()});
+
+    // A solid colour of its own: the colour of the side drawn, as written.
+    const Wallpaper::Entry solid = Wallpaper::read(QJsonDocument::fromJson(
+        R"({"kind":"solid","colour":{"light":"#f4e9dc","dark":"#1e2622"},"brightness":0})").object());
+    settings->setChatWallpaperOf(person.toString(), solid);
+    QCoreApplication::processEvents();
+    QVERIFY(view->wallpaper().entry == solid);
+    QCOMPARE(view->wallpaper().ground, qRgb(0xf4, 0xe9, 0xdc));
+    QCOMPARE(view->backgroundBrush().color().rgb(), qRgb(0xf4, 0xe9, 0xdc));
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    QCoreApplication::processEvents();
+    QCOMPARE(view->wallpaper().ground, qRgb(0x1e, 0x26, 0x22));
+    QVERIFY(otherView->wallpaper().entry == dots);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+
+    // Reset for this chat: at once, the wallpaper of every chat again.
+    settings->resetChatWallpaperOf(person.toString());
+    QCoreApplication::processEvents();
+    QVERIFY(view->wallpaper().entry == dots);
+    QVERIFY(!settings->getChatWallpaperOf(person.toString()).chat);
+    // {"kind": "none"} of a chat is the plain ground there, whatever every chat has.
+    settings->setChatWallpaperOf(omar.toString(), Wallpaper::Entry());
+    QCoreApplication::processEvents();
+    QVERIFY(otherView->wallpaper().plain());
+    QVERIFY(view->wallpaper().entry == dots);
+}
+
+/**
+ * A chat that goes takes its wallpaper along: a contact removed for good (FriendList::removeFriend,
+ * Settings::removeFriendSettings), a group left or deleted (Widget::discardGroup resets its key);
+ * a contact taken off a list for a moment (fake) and a cleared history keep it.
+ */
+void TestChatWallpaper::aChatThatGoesTakesItsWallpaperAClearedHistoryKeepsIt()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    const Wallpaper::Entry zellij = patternEntry(Wallpaper::Pattern::Zellij, 0.8);
+    const Wallpaper::Entry radial = gradientEntry(Wallpaper::Gradient::Radial);
+    settings->setChatWallpaperOf(person.toString(), zellij);
+    open(4);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    // Clearing the history keeps it.
+    std::ignore = log->clearHistory();
+    QVERIFY(settings->getChatWallpaperOf(person.toString()).chat);
+    QVERIFY(view->wallpaper().entry == zellij);
+
+    const ToxPk passing = keyOf(0x55);
+    const ToxPk leaving = keyOf(0x56);
+    std::unique_ptr<Friend> first(friendList.addFriend(5, passing, *settings));
+    std::unique_ptr<Friend> second(friendList.addFriend(6, leaving, *settings));
+    settings->setChatWallpaperOf(passing.toString(), radial);
+    settings->setChatWallpaperOf(leaving.toString(), radial);
+    // Both leave the list before anything is checked: the test owns them from here on.
+    friendList.removeFriend(passing, *settings, true);
+    const bool passingKept = settings->getChatWallpaperOf(passing.toString()).chat;
+    QSignalSpy changed(settings.get(), &Settings::chatWallpaperChanged);
+    friendList.removeFriend(leaving, *settings, false);
+    QVERIFY(passingKept);
+    QVERIFY(!settings->getChatWallpaperOf(leaving.toString()).chat);
+    QCOMPARE(changed.count(), 1);
+    // The other chats keep theirs.
+    QVERIFY(settings->getChatWallpaperOf(person.toString()).chat);
+    QVERIFY(settings->getChatWallpaperOf(passing.toString()).chat);
+
+    // A group's, under its chat id in any case: every spelling goes.
+    const QString group = QStringLiteral("ab12").repeated(16);
+    settings->setChatWallpaperOf(group, radial);
+    settings->resetChatWallpaperOf(group.toUpper());
+    QVERIFY(!settings->getChatWallpaperOf(group).chat);
+    settings->resetChatWallpaperOf(passing.toString());
+    const QJsonObject document = QJsonDocument::fromJson(settings->getAppearanceDocument()).object();
+    QCOMPARE(document.value(QStringLiteral("chats")).toObject().keys(),
+             QStringList{person.toString()});
+}
+
+/**
+ * Aurora's shapes take the soft share of the ink's alpha (half of it, as the waves): in the middle
+ * of a shape no other reaches, the colour over the ground at that share and no more.
+ */
+void TestChatWallpaper::auroraTakesTheSoftShareOfTheInk()
+{
+    Wallpaper::Pattern aurora = Wallpaper::Pattern::Khatam;
+    QVERIFY(Wallpaper::patternOf(QStringLiteral("aurora"), &aurora));
+    AirWallpaper::Look look;
+    look.entry = patternEntry(aurora, 1.0);
+    look.ground = qRgb(255, 255, 255);
+    look.own = qRgb(255, 0, 0);
+    look.seen = qRgb(0, 0, 255);
+    look.ink = qRgb(0, 0, 0);
+    look.alpha = Wallpaper::patternAlpha(1.0);
+    AirWallpaper::Layers::shared().clear();
+    const QSize size(400, 300);
+    const QImage image = painted(look, size, 1.0);
+    const Spec::PatternSpec& spec = Spec::patterns[static_cast<int>(aurora)];
+    int checked = 0;
+    for (int index = spec.firstBlob; index < spec.firstBlob + spec.blobCount; ++index) {
+        const Spec::Blob& blob = Spec::blobs[index];
+        // Only a middle no other shape reaches tells one shape's alpha.
+        bool alone = true;
+        for (int other = spec.firstBlob; other < spec.firstBlob + spec.blobCount; ++other) {
+            const Spec::Blob& shape = Spec::blobs[other];
+            const double dx = (blob.x - shape.x) / shape.rx;
+            const double dy = (blob.y - shape.y) / shape.ry;
+            alone = alone && (other == index || dx * dx + dy * dy >= 1.0);
+        }
+        if (!alone) {
+            continue;
+        }
+        const QRgb colour = blob.role == Spec::BlobRole::Own ? look.own : look.seen;
+        const QRgb want = Air::Derive::composite(
+            Wallpaper::withAlpha(colour, look.alpha * Spec::inkAlphaSoft), look.ground);
+        const QPoint at(qRound(blob.x * size.width()), qRound(blob.y * size.height()));
+        const QRgb got = image.pixel(at);
+        QVERIFY2(std::abs(qRed(got) - qRed(want)) <= 2 && std::abs(qGreen(got) - qGreen(want)) <= 2
+                     && std::abs(qBlue(got) - qBlue(want)) <= 2,
+                 qPrintable(QStringLiteral("shape %1: %2, the soft share gives %3")
+                                .arg(index)
+                                .arg(QColor(got).name(), QColor(want).name())));
+        ++checked;
+    }
+    QVERIFY(checked >= 2);
+}
+
+/**
+ * Two conversations side by side, the first with a wallpaper of its own (a pattern, then a solid
+ * colour), the second with the wallpaper of every chat; light and dark, English and Arabic; and
+ * aurora at its default on Air's light side. Into the folder KHANDAQ_WALLPAPER_SHOTS names.
+ */
+void TestChatWallpaper::conversationPairShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_WALLPAPER_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_WALLPAPER_SHOTS names no folder for the pictures");
+    }
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    const QDir into(folder);
+    const Wallpaper::Entry solid = Wallpaper::read(QJsonDocument::fromJson(
+        R"({"kind":"solid","colour":{"light":"#e7f8f4","dark":"#030e0b"}})").object());
+    const std::pair<const char*, Wallpaper::Entry> own[] = {
+        {"khatam", patternEntry(Wallpaper::Pattern::Khatam)}, {"solid", solid}};
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        for (const char* const side : {"light", "dark"}) {
+            settings->setThemeMode(QLatin1String(side) == QLatin1String("light")
+                                       ? Settings::ThemeMode::Light
+                                       : Settings::ThemeMode::Dark);
+            setWallpaper(patternEntry(Wallpaper::Pattern::Dots));
+            for (const auto& chosen : own) {
+                settings->setChatWallpaperOf(person.toString(), chosen.second);
+                openPair(6);
+                if (QTest::currentTestFailed()) {
+                    return;
+                }
+                host->setLayoutDirection(QLatin1String(language) == QLatin1String("ar")
+                                             ? Qt::RightToLeft
+                                             : Qt::LeftToRight);
+                plate->show();
+                otherPlate->show();
+                QTest::qWait(30);
+                const QString name = QStringLiteral("pair-%1-%2-%3.png")
+                                         .arg(QLatin1String(language), QLatin1String(side),
+                                              QLatin1String(chosen.first));
+                QVERIFY2(host->grab().save(into.filePath(name)), qPrintable(name));
+            }
+        }
+    }
+    settings->resetChatWallpaperOf(person.toString());
+    Translator::translate(QStringLiteral("en"));
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    Wallpaper::Pattern aurora = Wallpaper::Pattern::Khatam;
+    QVERIFY(Wallpaper::patternOf(QStringLiteral("aurora"), &aurora));
+    setWallpaper(Wallpaper::tileEntry(Wallpaper::Carried(), Wallpaper::Kind::Pattern,
+                                      Wallpaper::Gradient::Linear, aurora));
+    open(6);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    plate->show();
+    QTest::qWait(30);
+    QVERIFY(host->grab().save(into.filePath(QStringLiteral("aurora-default-air-light.png"))));
 }
 
 int main(int argc, char* argv[])

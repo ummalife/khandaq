@@ -64,6 +64,11 @@ struct AirDossierInfo
     int waiting = 0;
     /** The date the key was verified on, as the interface writes dates; empty while it is not. */
     QString verifiedDate;
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper, the chat's own wallpaper by
+     * the names of the row of Appearance, or Same as all chats (AirWallpaperPage::chatValueOf).
+     */
+    QString wallpaper;
     /** The language of the interface, for sizes and what a screen reader says. */
     QLocale locale;
 };
@@ -103,6 +108,8 @@ signals:
     void verifiedChanged(bool verified);
     /** KHANDAQ (task 19C, CNT-12): Clear history was confirmed; the dossier is closing. */
     void clearHistoryRequested();
+    /** KHANDAQ (task 16, stage 3, part 2): Wallpaper was clicked; the dossier is closing. */
+    void wallpaperRequested();
     /** Remove was confirmed: the contact and the conversation go from this device. */
     void removeRequested();
     /** Block was confirmed: the key goes on the block list, then the contact is removed. */
@@ -136,6 +143,9 @@ private:
     QLabel* noWake = nullptr;
     AirButton* muteButton = nullptr;
     QLabel* mutedNote = nullptr;
+
+    QLabel* wallpaperTitle = nullptr;
+    AirButton* wallpaperButton = nullptr;
 
     QLabel* verifyTitle = nullptr;
     QLabel* verifyText = nullptr;

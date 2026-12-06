@@ -46,6 +46,8 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airvoicerecorder.h"
+#include "src/widget/air/airwallpaperpage.h"
+#include "src/widget/air/airwidgets.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/contentdialog.h"
 #include "src/widget/contentdialogmanager.h"
@@ -240,6 +242,13 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     dateInfo->setGround([this](QPainter& painter, const QRect& rect) {
         chatWidget->paintWallpaper(painter, dateInfo, rect);
     });
+    // KHANDAQ (task 16, stage 3, part 2): a person and a group have a wallpaper of their own, under their key;
+    // Saved Messages has none and draws the wallpaper of every chat.
+    if (chat && chatWidgetKind(chat) != ChatWidget::Kind::Notes) {
+        wallpaperChat = chat;
+        wallpaperChatKey = chat->getPersistentId().toString();
+        chatWidget->setWallpaperChat(wallpaperChatKey);
+    }
 
     // settings
     connect(&settings, &Settings::emojiFontPointSizeChanged, chatWidget, &ChatWidget::forceRelayout);
@@ -1593,6 +1602,61 @@ void GenericChatForm::resizeEvent(QResizeEvent* event)
 {
     adjustFileMenuPosition();
     QWidget::resizeEvent(event);
+    if (wallpaper) {
+        wallpaper->setGeometry(rect());
+    }
+}
+
+void GenericChatForm::openWallpaper(std::function<void()> back)
+{
+    if (!wallpaperChat || wallpaperChatKey.isEmpty()) {
+        return;
+    }
+    if (!wallpaper) {
+        wallpaper = new AirWallpaperPage(settings, this);
+        wallpaper->setObjectName(QStringLiteral("chatWallpaper"));
+        wallpaper->setMargins(QMargins(AirTokens::Space::s32, AirTokens::Space::s24,
+                                       AirTokens::Space::s32, AirTokens::Space::s48));
+        wallpaper->hide();
+        connect(wallpaper, &AirWallpaperPage::backRequested, this, &GenericChatForm::closeWallpaper);
+        wallpaperCovered.reset(new AirCoveredFocus());
+    }
+    wallpaperBack = std::move(back);
+    wallpaper->setChat(wallpaperChatKey, wallpaperChat->getDisplayedName());
+    wallpaper->setGeometry(rect());
+    // Once while it is open: the conversation of a form not shown just now counts as covered still.
+    if (wallpaper->isHidden()) {
+        wallpaperCovered->cover(this, wallpaper);
+    }
+    wallpaper->show();
+    wallpaper->raise();
+}
+
+void GenericChatForm::closeWallpaper()
+{
+    if (!wallpaper) {
+        return;
+    }
+    // Hidden, the page puts back what it opened with: nothing is written.
+    wallpaper->hide();
+    wallpaperCovered->uncover();
+    const std::function<void()> back = std::move(wallpaperBack);
+    wallpaperBack = std::function<void()>();
+    if (back) {
+        back();
+    } else {
+        msgEdit->setFocus();
+    }
+}
+
+AirWallpaperPage* GenericChatForm::wallpaperPage() const
+{
+    return wallpaper;
+}
+
+QString GenericChatForm::wallpaperKey() const
+{
+    return wallpaperChatKey;
 }
 
 bool GenericChatForm::eventFilter(QObject* object, QEvent* event)

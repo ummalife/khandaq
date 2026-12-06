@@ -1218,6 +1218,9 @@ const Source sources[] = {
     {Text::WallpaperBlendsLight, QT_TRANSLATE_NOOP3("Air", "Messages blend into the background in the light theme", "Settings, Chat wallpaper: warning of the light side")},
     {Text::WallpaperBlendsDark, QT_TRANSLATE_NOOP3("Air", "Messages blend into the background in the dark theme", "Settings, Chat wallpaper: warning of the dark side")},
     {Text::WallpaperSetBack, QT_TRANSLATE_NOOP3("Air", "Set back", "Settings, Chat wallpaper: button of what the fit moved, the person's values back")},
+    {Text::WallpaperMenu, QT_TRANSLATE_NOOP3("Air", "Wallpaper", "A chat's menu in the list and its dossier: the item and the section that open the chat's wallpaper")},
+    {Text::WallpaperResetChat, QT_TRANSLATE_NOOP3("Air", "Reset for this chat", "A chat's wallpaper: the button that removes the chat's own wallpaper")},
+    {Text::WallpaperSameAsAll, QT_TRANSLATE_NOOP3("Air", "Same as all chats", "A chat's dossier, Wallpaper: the value when the chat has no wallpaper of its own")},
     {Text::SettingsAutorun, QT_TRANSLATE_NOOP3("Air", "Open Khandaq when you log in to the computer", "Settings, Startup and window: switch")},
     {Text::SettingsTray, QT_TRANSLATE_NOOP3("Air", "Khandaq icon", "Settings, Startup and window: group of the icon in the menu bar or the tray")},
 #ifdef Q_OS_MACOS

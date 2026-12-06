@@ -19,7 +19,9 @@
 
 // KHANDAQ (task 16, stage 3): the chat wallpapers against what every client reads (design/DESIGN.md, "Chat
 // backgrounds"): the reading of a document, the gradients, the inks and the samples, the fit of one side and of
-// both, the geometry of tools/appearance/patterns.json and the constants and names of tokens.json.
+// both, the geometry of tools/appearance/patterns.json and the constants and names of tokens.json. Part 2: what
+// Apply writes for every chat and for one, Reset for this chat, the solid colour per side, aurora's own default
+// and soft share, and the gradients at every brightness.
 
 #include "src/model/air/airwallpaper.h"
 #include "src/persistence/appearancedocument.h"
@@ -211,6 +213,10 @@ private slots:
     void theNamesAndConstantsAreTokensJson();
     void applyWritesTheFieldsOfItsKindAndKeepsUnknownKeys();
     void restoreRemovesTheBackgrounds();
+    void writesAndResetsAreTheVectors();
+    void gradientsAtEveryBrightnessAreTheVectors();
+    void aSolidColourHasAColourForEachSide();
+    void auroraStartsFainterAtTheSoftShare();
 };
 
 void TestAirWallpaper::initTestCase()
@@ -445,9 +451,13 @@ void TestAirWallpaper::theTilesCarryWhatTheSlidersShow()
         QVERIFY2(jsonOf(carried) == item.value(QStringLiteral("carried")).toObject(),
                  qPrintable(where));
         const QJsonArray tiles = item.value(QStringLiteral("tiles")).toArray();
-        QCOMPARE(tiles.size(), 5);
+        QCOMPARE(tiles.size(), 7);
         Wallpaper::Pattern aurora = Wallpaper::Pattern::Khatam;
         QVERIFY(Wallpaper::patternOf(QStringLiteral("aurora"), &aurora));
+        // The Solid colour tile (a chat's page) with no colour of its own, then with the one the page shows.
+        Wallpaper::SolidColour chosen;
+        chosen.light = rgba(QStringLiteral("#f4e9dc"));
+        chosen.dark = rgba(QStringLiteral("#1e2622"));
         const Wallpaper::Entry shown[] =
             {Wallpaper::tileEntry(carried, Wallpaper::Kind::None),
              Wallpaper::tileEntry(carried, Wallpaper::Kind::Gradient, Wallpaper::Gradient::Linear),
@@ -455,7 +465,10 @@ void TestAirWallpaper::theTilesCarryWhatTheSlidersShow()
              Wallpaper::tileEntry(carried, Wallpaper::Kind::Pattern, Wallpaper::Gradient::Linear,
                                   Wallpaper::Pattern::Khatam),
              Wallpaper::tileEntry(carried, Wallpaper::Kind::Pattern, Wallpaper::Gradient::Linear,
-                                  aurora)};
+                                  aurora),
+             Wallpaper::tileEntry(carried, Wallpaper::Kind::Solid),
+             Wallpaper::tileEntry(carried, Wallpaper::Kind::Solid, Wallpaper::Gradient::Linear,
+                                  Wallpaper::Pattern::Khatam, &chosen)};
         for (int index = 0; index < tiles.size(); ++index) {
             QVERIFY2(Wallpaper::toJson(shown[index]) == tiles.at(index).toObject(),
                      qPrintable(where + QStringLiteral(", tile %1").arg(index)));
@@ -688,6 +701,208 @@ void TestAirWallpaper::restoreRemovesTheBackgrounds()
     QVERIFY(!restored.contains(QStringLiteral("chats")));
     QCOMPARE(restored.value(QStringLiteral("x-top")).toInt(), 1);
     QCOMPARE(document.restored().background().kind, Wallpaper::Kind::None);
+}
+
+namespace {
+/** A document of the vectors as the profile keeps it: with its format and version. */
+QJsonObject kept(const QJsonObject& document)
+{
+    QJsonObject out = document;
+    out.insert(QStringLiteral("format"), QStringLiteral("khandaq-appearance"));
+    out.insert(QStringLiteral("version"), 1);
+    return out;
+}
+} // namespace
+
+/**
+ * backgrounds.writes and backgrounds.resets, exactly: what Apply writes for every chat (write_background) and for one
+ * (write_chat_background: the key in upper case, every other spelling gone, the entry's unknown keys kept), and what
+ * Reset for this chat leaves; through the port and through the profile's document.
+ */
+void TestAirWallpaper::writesAndResetsAreTheVectors()
+{
+    const QJsonArray writes = backgroundVectors().value(QStringLiteral("writes")).toArray();
+    QVERIFY(writes.size() >= 6);
+    int chats = 0;
+    for (const QJsonValue& value : writes) {
+        const QJsonObject item = value.toObject();
+        const QJsonObject document = item.value(QStringLiteral("document")).toObject();
+        const Wallpaper::Entry chosen = Wallpaper::read(item.value(QStringLiteral("chosen")));
+        const QJsonObject written = item.value(QStringLiteral("written")).toObject();
+        const QString where = QString::fromUtf8(QJsonDocument(item).toJson(QJsonDocument::Compact));
+        AppearanceDocument stored;
+        QVERIFY(stored.read(QJsonDocument(kept(document)).toJson()));
+        QJsonObject got;
+        if (item.value(QStringLiteral("chat")).isNull()) {
+            got = Wallpaper::writeBackground(document, chosen);
+            stored.setBackground(chosen);
+        } else {
+            const QString chat = item.value(QStringLiteral("chat")).toString();
+            got = Wallpaper::writeChatBackground(document, chat, chosen);
+            stored.setChatBackground(chat, chosen);
+            ++chats;
+        }
+        QVERIFY2(got == written,
+                 qPrintable(where + QStringLiteral(" -> ")
+                            + QString::fromUtf8(QJsonDocument(got).toJson(QJsonDocument::Compact))));
+        QVERIFY2(QJsonDocument::fromJson(stored.toJson()).object() == kept(written), qPrintable(where));
+    }
+    QVERIFY(chats >= 3);
+    const QJsonArray resets = backgroundVectors().value(QStringLiteral("resets")).toArray();
+    QVERIFY(resets.size() >= 4);
+    for (const QJsonValue& value : resets) {
+        const QJsonObject item = value.toObject();
+        const QJsonObject document = item.value(QStringLiteral("document")).toObject();
+        const QString chat = item.value(QStringLiteral("chat")).toString();
+        const QJsonObject written = item.value(QStringLiteral("written")).toObject();
+        const QString where = QString::fromUtf8(QJsonDocument(item).toJson(QJsonDocument::Compact));
+        QVERIFY2(Wallpaper::resetChatBackground(document, chat) == written, qPrintable(where));
+        AppearanceDocument stored;
+        QVERIFY(stored.read(QJsonDocument(kept(document)).toJson()));
+        QCOMPARE(stored.resetChatBackground(chat), written != document);
+        QVERIFY2(QJsonDocument::fromJson(stored.toJson()).object() == kept(written), qPrintable(where));
+        // What a conversation of that chat draws next: the wallpaper of every chat.
+        QVERIFY(!stored.resolveBackground(chat).chat);
+    }
+}
+
+/**
+ * backgrounds.gradients_by_brightness: the two stops of every authored palette at each brightness, within the
+ * tolerance; a chroma step other than 0.005 misses some of them.
+ */
+void TestAirWallpaper::gradientsAtEveryBrightnessAreTheVectors()
+{
+    const QJsonObject all =
+        backgroundVectors().value(QStringLiteral("gradients_by_brightness")).toObject();
+    QCOMPARE(all.size(), AirTokens::themeCount * AirTokens::sideCount);
+    int checked = 0;
+    for (auto palette = all.constBegin(); palette != all.constEnd(); ++palette) {
+        const QString key = palette.key();
+        const int theme = themeNamed(key.section(QLatin1Char('-'), 0, 0));
+        QVERIFY2(theme >= 0, qPrintable(key));
+        const Side side = sideNamed(key.section(QLatin1Char('-'), 1));
+        const QJsonObject byBrightness = palette.value().toObject();
+        QVERIFY(byBrightness.size() >= 8);
+        for (auto item = byBrightness.constBegin(); item != byBrightness.constEnd(); ++item) {
+            bool ok = false;
+            const double brightness = item.key().toDouble(&ok);
+            QVERIFY2(ok, qPrintable(item.key()));
+            const std::array<QRgb, 2> stops =
+                Wallpaper::gradientStops(paletteOf(theme, side), brightness);
+            const QJsonArray expected = item.value().toArray();
+            for (int index = 0; index < 2; ++index) {
+                const QRgb want = rgba(expected.at(index).toString());
+                QVERIFY2(near(stops[static_cast<size_t>(index)], want, tolerance()),
+                         qPrintable(key + QStringLiteral(" ") + item.key() + QStringLiteral(" ")
+                                    + hex(stops[static_cast<size_t>(index)]) + QStringLiteral(" ")
+                                    + hex(want)));
+            }
+            ++checked;
+        }
+    }
+    QCOMPARE(checked, AirTokens::themeCount * AirTokens::sideCount * 8);
+}
+
+/**
+ * A solid colour of a chat (design/DESIGN.md, "The document"): {"light", "dark"} or one colour for
+ * both, a bad side taking the other's; it shows the colour of the side drawn (black the dark one),
+ * written always as {"light", "dark"}; its fit and Fix are per side (derive.fit_both, Air: white by
+ * day blends and is fixed to #f4f4f4, #2c392e by night to #2d3a2f; over Sand's seeds to #243126).
+ */
+void TestAirWallpaper::aSolidColourHasAColourForEachSide()
+{
+    const auto readOf = [](const char* json) {
+        return Wallpaper::read(QJsonDocument::fromJson(QByteArray(json)).object());
+    };
+    const Wallpaper::Entry one = readOf(R"({"kind":"solid","colour":"#F4E9DC"})");
+    QCOMPARE(one.kind, Wallpaper::Kind::Solid);
+    QCOMPARE(one.colour.light, rgba(QStringLiteral("#f4e9dc")));
+    QCOMPARE(one.colour.dark, rgba(QStringLiteral("#f4e9dc")));
+    const Wallpaper::Entry two =
+        readOf(R"({"kind":"solid","colour":{"light":"#ffffff","dark":"#2c392e"}})");
+    QCOMPARE(two.colour.light, rgba(QStringLiteral("#ffffff")));
+    QCOMPARE(two.colour.dark, rgba(QStringLiteral("#2c392e")));
+    QCOMPARE(readOf(R"({"kind":"solid","colour":{"light":"white","dark":"#2c392e"}})").colour.light,
+             rgba(QStringLiteral("#2c392e")));
+    QCOMPARE(readOf(R"({"kind":"solid","colour":{"light":"#ffffff"}})").colour.dark,
+             rgba(QStringLiteral("#ffffff")));
+    QCOMPARE(readOf(R"({"kind":"solid","colour":{"light":7,"dark":"x"}})").kind, Wallpaper::Kind::None);
+    // Written always as both sides.
+    const QJsonObject written = Wallpaper::toJson(one).value(QStringLiteral("colour")).toObject();
+    QCOMPARE(written.value(QStringLiteral("light")).toString(), QStringLiteral("#f4e9dc"));
+    QCOMPARE(written.value(QStringLiteral("dark")).toString(), QStringLiteral("#f4e9dc"));
+
+    // The colour of the side drawn; black draws the dark one.
+    const int air = static_cast<int>(AirTokens::Theme::Air);
+    QCOMPARE(Wallpaper::samples(paletteOf(air, Side::Light), two, Side::Light),
+             QVector<QRgb>{rgba(QStringLiteral("#ffffff"))});
+    QCOMPARE(Wallpaper::samples(paletteOf(air, Side::Dark), two, Side::Dark),
+             QVector<QRgb>{rgba(QStringLiteral("#2c392e"))});
+    QCOMPARE(Wallpaper::samples(paletteOf(air, Side::Black), two, Side::Black),
+             QVector<QRgb>{rgba(QStringLiteral("#2c392e"))});
+
+    // The fit and Fix by side.
+    const Air::Derive::Seeds airLight = Air::Derive::themeSeeds(AirTokens::Theme::Air, Side::Light);
+    const Air::Derive::Seeds airDark = Air::Derive::themeSeeds(AirTokens::Theme::Air, Side::Dark);
+    const Wallpaper::Fit fit = Wallpaper::fitBoth(paletteOf(air, Side::Light), paletteOf(air, Side::Dark),
+                                                  Side::Dark, two, QVector<QRgb>(), &airLight, &airDark);
+    QVERIFY(fit.drawn == two);
+    QCOMPARE(fit.blending.size(), 2);
+    QCOMPARE(fit.blending.at(0).side, Side::Light);
+    QVERIFY(fit.blending.at(0).hasFix);
+    QVERIFY2(near(fit.blending.at(0).fix, rgba(QStringLiteral("#f4f4f4")), tolerance()),
+             qPrintable(hex(fit.blending.at(0).fix)));
+    QCOMPARE(fit.blending.at(1).side, Side::Dark);
+    QVERIFY(fit.blending.at(1).hasFix);
+    QVERIFY2(near(fit.blending.at(1).fix, rgba(QStringLiteral("#2d3a2f")), tolerance()),
+             qPrintable(hex(fit.blending.at(1).fix)));
+    QRgb fix = 0;
+    QVERIFY(Wallpaper::solidFix(two, Side::Dark, &airDark, &fix));
+    QCOMPARE(fix, fit.blending.at(1).fix);
+    const Air::Derive::Seeds sandDark = Air::Derive::themeSeeds(AirTokens::Theme::Sand, Side::Dark);
+    QVERIFY(Wallpaper::solidFix(two, Side::Dark, &sandDark, &fix));
+    QVERIFY2(near(fix, rgba(QStringLiteral("#243126")), tolerance()), qPrintable(hex(fix)));
+    // The other way round neither side blends: the dark side's white stands apart from Air's dark bubbles.
+    const Wallpaper::Entry swapped =
+        readOf(R"({"kind":"solid","colour":{"light":"#f4e9dc","dark":"#ffffff"}})");
+    QVERIFY(Wallpaper::fitBoth(paletteOf(air, Side::Light), paletteOf(air, Side::Dark), Side::Dark,
+                               swapped, QVector<QRgb>(), &airLight, &airDark)
+                .blending.isEmpty());
+
+    // With no colour of its own the Solid colour tile is the ground swatch of Your colours at solid-hue 60.
+    const Wallpaper::SolidColour sand = Wallpaper::defaultSolidColour();
+    QCOMPARE(sand.light, rgba(QStringLiteral("#fdf1e8")));
+    QCOMPARE(sand.dark, rgba(QStringLiteral("#110904")));
+}
+
+/**
+ * Aurora (06.12.2026): its shapes take the soft share of the ink's alpha, as the waves do, and it
+ * starts at its own default 0.4 (backgrounds.defaults.pattern-intensity), so at the defaults the
+ * fit leaves it on Air's light side (derive.fit_both: nothing moved).
+ */
+void TestAirWallpaper::auroraStartsFainterAtTheSoftShare()
+{
+    Wallpaper::Pattern aurora = Wallpaper::Pattern::Khatam;
+    QVERIFY(Wallpaper::patternOf(QStringLiteral("aurora"), &aurora));
+    QCOMPARE(Wallpaper::defaultIntensityOf(aurora), 0.4);
+    QCOMPARE(Wallpaper::defaultIntensityOf(Wallpaper::Pattern::Khatam), 0.5);
+    const Wallpaper::Entry tile = Wallpaper::tileEntry(Wallpaper::Carried(), Wallpaper::Kind::Pattern,
+                                                       Wallpaper::Gradient::Linear, aurora);
+    QCOMPARE(tile.intensity, 0.4);
+    const int air = static_cast<int>(AirTokens::Theme::Air);
+    const Wallpaper::Fit fit = Wallpaper::fitBoth(paletteOf(air, Side::Light),
+                                                  paletteOf(air, Side::Dark), Side::Dark, tile);
+    QVERIFY(fit.moved.isEmpty());
+    QVERIFY(fit.blending.isEmpty());
+    // derive.background_samples, Air light, aurora at the defaults: the ground, then its colours.
+    const QVector<QRgb> samples = Wallpaper::samples(paletteOf(air, Side::Light), tile, Side::Light);
+    const QStringList want{QStringLiteral("#f3f4f6"), QStringLiteral("#f3f4f6"),
+                           QStringLiteral("#eff2f4")};
+    QCOMPARE(samples.size(), want.size());
+    for (int index = 0; index < want.size(); ++index) {
+        QVERIFY2(near(samples.at(index), rgba(want.at(index)), tolerance()),
+                 qPrintable(hex(samples.at(index))));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirWallpaper)

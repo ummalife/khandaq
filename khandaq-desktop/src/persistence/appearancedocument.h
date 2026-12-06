@@ -24,6 +24,7 @@
 
 #include <QByteArray>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QMap>
 #include <QString>
 
@@ -176,9 +177,21 @@ public:
     void setBackground(const Air::Wallpaper::Entry& background);
     /**
      * The wallpaper under a chat (derive.resolve_background): its own entry in `chats` (its key in any case), else
-     * `background`. Part 1 of stage 3 draws `background` alone; a chat's own is part 2's.
+     * `background`.
      */
     Air::Wallpaper::Resolved resolveBackground(const QString& chatKey) const;
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): Apply on a chat's screen (derive.write_chat_background): the chat's entry
+     * under its key in upper case, the fields of its kind and its unknown keys kept, every other spelling gone.
+     */
+    void setChatBackground(const QString& chatKey, const Air::Wallpaper::Entry& background);
+    /**
+     * Reset for this chat, and a chat that goes (derive.reset_chat_background): every spelling of its key leaves
+     * `chats`. False when the document held none.
+     */
+    bool resetChatBackground(const QString& chatKey);
+    /** `chats` as stored: the wallpapers of single chats, for telling a change. */
+    QJsonValue chatBackgrounds() const;
     /**
      * Restore default appearance (design/DESIGN.md, "Themes on the clients"): a new document, as
      * a new profile starts with, holding every key at the top of this one that this version does

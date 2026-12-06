@@ -389,7 +389,7 @@ auto_test(widget airdayplate "res/air.qrc" "")
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
 # KHANDAQ (task 19A, 03.12.2026): the menu of a person's row offers what the app does.
-auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "")
+auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 19A, 03.12.2026): the Edit menu of macOS acts on the widget with the focus.
 auto_test(widget aireditmenu "" "")
 # KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.

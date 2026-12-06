@@ -859,7 +859,8 @@ Settings::AppearanceInForce Settings::appearanceInForce() const
                              appearance.black(),
                              custom,
                              custom ? appearance.colours() : AppearanceDocument::Colours(),
-                             appearance.background()};
+                             appearance.background(),
+                             appearance.chatBackgrounds()};
 }
 
 void Settings::announceAppearance(const AppearanceInForce& before)
@@ -878,7 +879,7 @@ void Settings::announceAppearance(const AppearanceInForce& before)
         || now.colours != before.colours) {
         emit appearancePaletteChanged();
     }
-    if (now.wallpaper != before.wallpaper) {
+    if (now.wallpaper != before.wallpaper || now.chatWallpapers != before.chatWallpapers) {
         emit chatWallpaperChanged();
     }
 }
@@ -1984,6 +1985,40 @@ void Settings::setChatWallpaper(const Air::Wallpaper::Entry& wallpaper)
     announceAppearance(before);
 }
 
+Air::Wallpaper::Resolved Settings::getChatWallpaperOf(const QString& chatKey) const
+{
+    QMutexLocker locker(&bigLock);
+    return appearance.resolveBackground(chatKey);
+}
+
+void Settings::setChatWallpaperOf(const QString& chatKey, const Air::Wallpaper::Entry& wallpaper)
+{
+    if (chatKey.isEmpty()) {
+        return;
+    }
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        appearance.setChatBackground(chatKey, wallpaper);
+    }
+    announceAppearance(before);
+}
+
+void Settings::resetChatWallpaperOf(const QString& chatKey)
+{
+    if (chatKey.isEmpty()) {
+        return;
+    }
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker(&bigLock);
+        if (!appearance.resetChatBackground(chatKey)) {
+            return;
+        }
+    }
+    announceAppearance(before);
+}
+
 QByteArray Settings::getAppearanceDocument() const
 {
     QMutexLocker locker(&bigLock);
@@ -2633,8 +2668,12 @@ void Settings::saveFriendSettings(const ToxPk& id)
 
 void Settings::removeFriendSettings(const ToxPk& id)
 {
-    QMutexLocker locker{&bigLock};
-    friendLst.remove(id.getByteArray());
+    {
+        QMutexLocker locker{&bigLock};
+        friendLst.remove(id.getByteArray());
+    }
+    // KHANDAQ (task 16, stage 3, part 2): the chat's wallpaper goes with the contact.
+    resetChatWallpaperOf(id.toString());
 }
 
 bool Settings::getCompactLayout() const

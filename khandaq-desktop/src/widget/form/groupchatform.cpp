@@ -50,6 +50,7 @@
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airwallpaperpage.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/form/chatform.h"
 #include "src/widget/groupwidget.h"
@@ -225,6 +226,15 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(headWidget, &ChatFormHeader::dossierToggled, this, &GroupChatForm::toggleDossier);
     connect(dossier, &AirGroupDossier::openChanged, headWidget, &ChatFormHeader::setDossierOpen);
     connect(dossier, &AirGroupDossier::renameRequested, headWidget, &ChatFormHeader::beginRename);
+    // KHANDAQ (task 16, stage 3, part 2): Wallpaper in the dossier opens the group's page; its Back
+    // returns to the dossier.
+    connect(dossier, &AirGroupDossier::wallpaperRequested, this, [this] {
+        openWallpaper([this] {
+            if (!dossier->isOpen()) {
+                toggleDossier();
+            }
+        });
+    });
     connect(dossier, &AirGroupDossier::muteChanged, this, [this](bool muted) {
         if (airLocal) {
             airLocal->setMuted(ToxPk(group->getPersistentId().getByteArray()), muted);
@@ -873,6 +883,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     AirGroupInfo info;
     info.name = group->getDisplayedName();
     info.groupKey = groupKey();
+    info.wallpaper = AirWallpaperPage::chatValueOf(settings.getChatWallpaperOf(wallpaperKey()));
     info.tone = Air::toneIndex(groupKey());
     info.reach = reach;
     info.selfRole = selfRole;

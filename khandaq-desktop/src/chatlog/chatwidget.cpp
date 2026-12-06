@@ -2602,6 +2602,14 @@ void ChatWidget::setWallpaperPlate(QWidget* plate)
     wallpaperPlate = plate;
 }
 
+void ChatWidget::setWallpaperChat(const QString& chatKey)
+{
+    if (chatKey != wallpaperChat) {
+        wallpaperChat = chatKey;
+        followWallpaper();
+    }
+}
+
 const AirWallpaper::Look& ChatWidget::wallpaper() const
 {
     return wallpaperLook;
@@ -2611,8 +2619,10 @@ void ChatWidget::followWallpaper()
 {
     // Once per choice and palette, never per draw (design/DESIGN.md, "Performance"). The log draws
     // the entry as it is written: the fit is the screen's (design/DESIGN.md, "Chat backgrounds").
+    // KHANDAQ (task 16, stage 3, part 2): the chat's own entry, else the wallpaper of every chat.
     const AirWallpaper::Look look =
-        AirWallpaper::lookOf(settings.getChatWallpaper(), AirWallpaper::paletteInForce());
+        AirWallpaper::lookOf(settings.getChatWallpaperOf(wallpaperChat).entry,
+                             AirWallpaper::paletteInForce(), AirStyle::instance().isDark());
     wallpaperLook = look;
     setBackgroundBrush(QColor::fromRgb(look.ground));
     viewport()->update();

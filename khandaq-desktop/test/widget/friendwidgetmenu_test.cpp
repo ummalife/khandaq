@@ -20,14 +20,23 @@
 #include "src/widget/friendwidget.h"
 
 #include "src/core/toxpk.h"
+#include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/chatroom/friendchatroom.h"
+#include "src/model/chatroom/groupchatroom.h"
 #include "src/model/dialogs/idialogsmanager.h"
 #include "src/model/friend.h"
+#include "src/model/group.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/widget/air/airstrings.h"
+#include "src/widget/groupwidget.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
+
+#include "mock/mockcoreidhandler.h"
+#include "mock/mockgroupquery.h"
 
 #include <QAction>
 #include <QApplication>
@@ -141,6 +150,9 @@ private slots:
     void cleanupTestCase();
     void theMenuOffersNoCircles();
     void showDetailsAsksForTheDossier();
+    void wallpaperFollowsPinMuteAndFavourite();
+    void aGroupsMenuOffersWallpaperToo();
+    void menuShots();
 
 private:
     const QString home;
@@ -160,6 +172,8 @@ void TestFriendWidgetMenu::initTestCase()
         QSKIP("The settings would not stay in the test's home");
     }
     settings.reset(new Settings(messages));
+    // The translations are a static library of their own: its resources come in by hand.
+    Q_INIT_RESOURCE(translations);
 }
 
 void TestFriendWidgetMenu::cleanupTestCase()
@@ -201,6 +215,116 @@ void TestFriendWidgetMenu::showDetailsAsksForTheDossier()
     QVERIFY2(items.contains(QStringLiteral("Show details")), qPrintable(items.join(QLatin1Char('|'))));
     QTRY_COMPARE(asked.count(), 1);
     QCOMPARE(asked.first().first().value<FriendWidget*>(), &row);
+}
+
+namespace {
+/**
+ * The first items of the menu of a chat's row in the list (Widget::showAirEntryMenu): Pin, Mute, Favourite, in the
+ * words of the language of the moment.
+ */
+struct Leading
+{
+    QAction pin{AirStrings::text(AirStrings::Text::ChatPin)};
+    QAction mute{AirStrings::text(AirStrings::Text::MuteNotifications)};
+    QAction favourite{AirStrings::text(AirStrings::Text::AddFavorite)};
+    QList<QAction*> all()
+    {
+        return {&pin, &mute, &favourite};
+    }
+    /** Pin, Mute, Favourite, then Wallpaper and the separator after it. */
+    QStringList withWallpaper() const
+    {
+        return {pin.text(), mute.text(), favourite.text(),
+                AirStrings::text(AirStrings::Text::WallpaperMenu), QStringLiteral("-")};
+    }
+};
+} // namespace
+
+/**
+ * KHANDAQ (task 16, stage 3, part 2): Wallpaper stands in a person's menu right after Pin, Mute and
+ * Favourite (design/DESIGN.md, "A wallpaper for one chat, in detail") and asks Widget to open the
+ * chat with its Wallpaper page.
+ */
+void TestFriendWidgetMenu::wallpaperFollowsPinMuteAndFavourite()
+{
+    Friend amina(0, ToxPk(QByteArray(ToxPk::size, '\x44')), QString(), QStringLiteral("Amina"));
+    const auto chatroom = std::make_shared<FriendChatroom>(&amina, &dialogs, *settings, groupList);
+    FriendWidget row(chatroom, false, *settings, style);
+    row.resize(320, 64);
+    row.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&row));
+    QSignalSpy asked(&row, &FriendWidget::wallpaperRequested);
+    Leading leading;
+    const QStringList items =
+        menuOpenedBy([&row, &leading] { row.showContextMenu(QPoint(10, 10), leading.all()); },
+                     QStringLiteral("Wallpaper"));
+    QCOMPARE(items.mid(0, 5), leading.withWallpaper());
+    QCOMPARE(items.count(QStringLiteral("Wallpaper")), 1);
+    QTRY_COMPARE(asked.count(), 1);
+    QCOMPARE(asked.first().first().value<FriendWidget*>(), &row);
+}
+
+/** A group's menu: Wallpaper after Pin, Mute and Favourite as well, asking for the group's page. */
+void TestFriendWidgetMenu::aGroupsMenuOffersWallpaperToo()
+{
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList friendList;
+    Group group(0, GroupId(QByteArray(GroupId::size, '\x45')), QStringLiteral("Study circle"), false,
+                QStringLiteral("selfName"), groupQuery, idHandler, friendList);
+    const auto chatroom = std::make_shared<GroupChatroom>(&group, &dialogs, friendList);
+    GroupWidget row(chatroom, false, *settings, style);
+    row.resize(320, 64);
+    row.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&row));
+    QSignalSpy asked(&row, &GroupWidget::wallpaperRequested);
+    Leading leading;
+    const QStringList items =
+        menuOpenedBy([&row, &leading] { row.showContextMenu(QPoint(10, 10), leading.all()); },
+                     QStringLiteral("Wallpaper"));
+    QCOMPARE(items.mid(0, 5), leading.withWallpaper());
+    QTRY_COMPARE(asked.count(), 1);
+    QCOMPARE(asked.first().first().value<GroupWidget*>(), &row);
+}
+
+/** The menu of a person's row with Wallpaper, English and Arabic, into KHANDAQ_THEME_SHOTS. */
+void TestFriendWidgetMenu::menuShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        Friend amina(0, ToxPk(QByteArray(ToxPk::size, '\x46')), QString(), QStringLiteral("Amina"));
+        const auto chatroom = std::make_shared<FriendChatroom>(&amina, &dialogs, *settings, groupList);
+        FriendWidget row(chatroom, false, *settings, style);
+        row.setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                               : Qt::LeftToRight);
+        row.resize(320, 64);
+        row.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&row));
+        Leading leading;
+        QImage shot;
+        QTimer poll;
+        poll.setInterval(20);
+        QObject::connect(&poll, &QTimer::timeout, [&shot] {
+            auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+            if (!menu || !shot.isNull()) {
+                return;
+            }
+            shot = menu->grab().toImage();
+            menu->close();
+        });
+        poll.start();
+        row.showContextMenu(QPoint(10, 10), leading.all());
+        poll.stop();
+        QVERIFY(!shot.isNull());
+        QVERIFY(shot.save(QDir(folder).filePath(
+            QStringLiteral("menu-friend-%1.png").arg(QLatin1String(language)))));
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 int main(int argc, char* argv[])

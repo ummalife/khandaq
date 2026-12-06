@@ -48,6 +48,7 @@ const QLatin1String baseKey{"base"};
 const QLatin1String lightKey{"light"};
 const QLatin1String darkKey{"dark"};
 const QLatin1String backgroundKey{"background"};
+const QLatin1String chatsKey{"chats"};
 /**
  * Every key of the document this version reads: Restore leaves only the others (design/DESIGN.md,
  * "Themes on the clients").
@@ -384,13 +385,33 @@ void AppearanceDocument::setBackground(const Air::Wallpaper::Entry& background)
     if (object.contains(backgroundKey) && this->background() == background) {
         return;
     }
-    object.insert(backgroundKey,
-                  Air::Wallpaper::write(background, object.value(backgroundKey).toObject()));
+    object = Air::Wallpaper::writeBackground(object, background);
 }
 
 Air::Wallpaper::Resolved AppearanceDocument::resolveBackground(const QString& chatKey) const
 {
     return Air::Wallpaper::resolve(object, chatKey);
+}
+
+void AppearanceDocument::setChatBackground(const QString& chatKey,
+                                           const Air::Wallpaper::Entry& background)
+{
+    object = Air::Wallpaper::writeChatBackground(object, chatKey, background);
+}
+
+bool AppearanceDocument::resetChatBackground(const QString& chatKey)
+{
+    const QJsonObject reset = Air::Wallpaper::resetChatBackground(object, chatKey);
+    if (reset == object) {
+        return false;
+    }
+    object = reset;
+    return true;
+}
+
+QJsonValue AppearanceDocument::chatBackgrounds() const
+{
+    return object.value(chatsKey);
 }
 
 AppearanceDocument AppearanceDocument::restored() const

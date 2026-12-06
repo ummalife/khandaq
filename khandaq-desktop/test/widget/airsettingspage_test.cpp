@@ -61,6 +61,7 @@
 #include <QLocale>
 #include <QMenu>
 #include <QPointer>
+#include <QScrollArea>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
@@ -230,6 +231,12 @@ private slots:
     void cancelBackLeavingAndHidingWriteNoWallpaper();
     void theFitSaysWhatMovedAndSetBackKeepsThePersonsValue();
     void wallpaperShots();
+    void aChatsPageOpensOnWhatTheChatDraws();
+    void applyOnAChatsPageWritesOnlyItsEntry();
+    void resetForThisChatActsAtOnce();
+    void aSwatchWritesBothSidesOtherColourTheSideInForce();
+    void aSolidColourThatBlendsOffersFixForItsSide();
+    void chatWallpaperShots();
 
 private:
     /** Your colours opened from its row in Appearance, once it stands in place. */
@@ -2347,6 +2354,416 @@ void TestAirSettingsPage::wallpaperShots()
     Translator::translate(QStringLiteral("en"));
     page->setLayoutDirection(Qt::LeftToRight);
     settings->setAppearanceTheme(QStringLiteral("air"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+// ---- A wallpaper for one chat (task 16, stage 3, part 2) ----
+
+namespace {
+/** Amina's key, as a conversation and its dossier give it. */
+const QString aminaKey = QStringLiteral("A1B2C3D4").repeated(8);
+
+/** The entry of a chat in `chats` as stored, under the key in upper case. */
+QJsonObject storedChat(const Settings& settings, const QString& key)
+{
+    return QJsonDocument::fromJson(settings.getAppearanceDocument())
+        .object()
+        .value(QStringLiteral("chats"))
+        .toObject()
+        .value(key.toUpper())
+        .toObject();
+}
+
+/** A swatch of the ground (a chat's Solid colour), in the order of Your colours. */
+QAbstractButton* groundSwatch(QWidget* holder, int index)
+{
+    return holder->findChild<QAbstractButton*>(QStringLiteral("coloursSwatch_ground_%1").arg(index));
+}
+
+QAbstractButton* otherColour(QWidget* holder)
+{
+    return holder->findChild<QAbstractButton*>(QStringLiteral("coloursOther_ground"));
+}
+
+/** The index among the ground swatches of the one at hue. */
+int groundSwatchAt(int hue)
+{
+    const QVector<AirTokens::Derive::Swatch> swatches = Air::Derive::swatchesOf(Seed::Ground);
+    for (int index = 0; index < swatches.size(); ++index) {
+        if (swatches.at(index).hue == hue) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+/** Amina's page of Wallpaper, as her chat form makes it, standing alone in a window. */
+std::unique_ptr<AirWallpaperPage> chatPageOf(Settings& settings)
+{
+    std::unique_ptr<AirWallpaperPage> made(new AirWallpaperPage(settings));
+    made->setMargins(QMargins(AirTokens::Space::s32, AirTokens::Space::s24, AirTokens::Space::s32,
+                              AirTokens::Space::s48));
+    made->setChat(aminaKey, QStringLiteral("Amina"));
+    made->resize(760, 1180);
+    made->show();
+    QCoreApplication::processEvents();
+    return made;
+}
+} // namespace
+
+/**
+ * A chat's page (design/DESIGN.md, "A wallpaper for one chat, in detail"): titled with the chat's
+ * name, it opens on what the chat draws: the wallpaper of every chat, without Reset for this chat,
+ * while it has none of its own; its own entry, with Reset, when it has. Solid colour stands after
+ * the nine patterns, on a chat's page only.
+ */
+void TestAirSettingsPage::aChatsPageOpensOnWhatTheChatDraws()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    const Wallpaper::Entry dots = patternOf(Wallpaper::Pattern::Dots, 0.5);
+    settings->setChatWallpaper(dots);
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    QCOMPARE(chat->chat(), aminaKey);
+    QVERIFY(chat->shown() == dots);
+    QVERIFY(chat->tile(QStringLiteral("dots"))->isMarked());
+    QVERIFY(!chat->hasChanges());
+    const QLabel* title = nullptr;
+    for (const QLabel* const label : chat->findChildren<QLabel*>()) {
+        if (label->isVisible() && label->text().contains(QStringLiteral("Amina"))) {
+            title = label;
+        }
+    }
+    QVERIFY(title);
+    // The name at the start edge of the interface, whatever its script.
+    QVERIFY(title->alignment() & Qt::AlignLeft);
+    chat->setLayoutDirection(Qt::RightToLeft);
+    QVERIFY(title->alignment() & Qt::AlignRight);
+    chat->setLayoutDirection(Qt::LeftToRight);
+    QVERIFY(!barButton(chat.get(), "wallpaperReset")->isVisible());
+    // Solid colour after the nine patterns, a chat's own: the page of every chat has no such tile.
+    AirWallpaperTile* const solid = chat->tile(QStringLiteral("solid"));
+    QVERIFY(solid && solid->isVisible());
+    QCOMPARE(solid->text(), QStringLiteral("Solid colour"));
+    const QPoint last = chat->tile(QStringLiteral("brand"))->mapTo(chat.get(), QPoint());
+    const QPoint after = solid->mapTo(chat.get(), QPoint());
+    QVERIFY(after.y() > last.y() || (after.y() == last.y() && after.x() > last.x()));
+    QVERIFY(page->chatWallpaper()->tile(QStringLiteral("solid"))->isHidden());
+    // Its tile, with no solid colour of its own: the sand of solid-hue.
+    QCOMPARE(solid->look().entry.colour.light, qRgb(0xfd, 0xf1, 0xe8));
+    QCOMPARE(solid->look().ground, qRgb(0xfd, 0xf1, 0xe8));
+
+    // Its own entry: shown as written, with Reset for this chat at the bottom.
+    const Wallpaper::Entry zellij = patternOf(Wallpaper::Pattern::Zellij, 0.8);
+    settings->setChatWallpaperOf(aminaKey, zellij);
+    chat->open();
+    QVERIFY(chat->shown() == zellij);
+    QVERIFY(chat->tile(QStringLiteral("zellij"))->isMarked());
+    QAbstractButton* const reset = barButton(chat.get(), "wallpaperReset");
+    QVERIFY(reset->isVisible());
+    QCOMPARE(reset->text(), QStringLiteral("Reset for this chat"));
+    QVERIFY(reset->mapTo(chat.get(), QPoint()).y()
+            > chat->findChild<QWidget*>(QStringLiteral("wallpaperSettings"))->mapTo(chat.get(), QPoint()).y());
+    // A solid colour of its own: its tile shows it.
+    const Wallpaper::Entry own = Wallpaper::read(QJsonDocument::fromJson(
+        R"({"kind":"solid","colour":{"light":"#f4e9dc","dark":"#1e2622"}})").object());
+    settings->setChatWallpaperOf(aminaKey, own);
+    chat->open();
+    QVERIFY(chat->tile(QStringLiteral("solid"))->isMarked());
+    chat->tile(QStringLiteral("dots"))->click();
+    QVERIFY(chat->tile(QStringLiteral("solid"))->look().entry.colour == own.colour);
+    // Arabic: the name of the tile.
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(solid->text(), QStringLiteral("لون واحد"));
+    QCOMPARE(reset->text(), QStringLiteral("إعادة تعيين لهذه الدردشة"));
+    Translator::translate(QStringLiteral("en"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * Apply on a chat's page writes the chat's entry alone (derive.write_chat_background): under the key
+ * in upper case, the fields of its kind, the unknown keys of the entry kept; `background` and the
+ * other chats stay as they were.
+ */
+void TestAirSettingsPage::applyOnAChatsPageWritesOnlyItsEntry()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setChatWallpaper(patternOf(Wallpaper::Pattern::Dots, 0.5));
+    const QString other = QStringLiteral("B").repeated(64);
+    settings->setChatWallpaperOf(other, Wallpaper::Entry());
+    const QJsonObject before = QJsonDocument::fromJson(settings->getAppearanceDocument()).object();
+    QSignalSpy written(settings.get(), &Settings::chatWallpaperChanged);
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    chat->tile(QStringLiteral("khatam"))->click();
+    QCOMPARE(written.count(), 0);
+    QVERIFY(chat->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    barButton(chat.get(), "wallpaperApply")->click();
+    QCOMPARE(written.count(), 1);
+    QCOMPARE(QString::fromUtf8(QJsonDocument(storedChat(*settings, aminaKey)).toJson(QJsonDocument::Compact)),
+             QStringLiteral(R"({"brightness":0,"intensity":0.5,"kind":"pattern","pattern":"khatam","scale":1})"));
+    const QJsonObject after = QJsonDocument::fromJson(settings->getAppearanceDocument()).object();
+    QCOMPARE(after.value(QStringLiteral("background")), before.value(QStringLiteral("background")));
+    QCOMPARE(after.value(QStringLiteral("chats")).toObject().value(other),
+             before.value(QStringLiteral("chats")).toObject().value(other));
+    QCOMPARE(after.value(QStringLiteral("chats")).toObject().keys(), (QStringList{aminaKey, other}));
+    QVERIFY(!chat->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(barButton(chat.get(), "wallpaperReset")->isVisible());
+    // Applied from a key in lower case, the entry stands under the upper case one.
+    chat->setChat(aminaKey.toLower(), QStringLiteral("Amina"));
+    chat->tile(QStringLiteral("radial"))->click();
+    barButton(chat.get(), "wallpaperApply")->click();
+    QCOMPARE(QJsonDocument::fromJson(settings->getAppearanceDocument())
+                 .object()
+                 .value(QStringLiteral("chats"))
+                 .toObject()
+                 .keys(),
+             (QStringList{aminaKey, other}));
+    QCOMPARE(storedChat(*settings, aminaKey).value(QStringLiteral("gradient")).toString(),
+             QStringLiteral("radial"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * Reset for this chat acts at once, without a question: the chat's entry goes, the page stays and
+ * shows the wallpaper of every chat, the bar and Reset go; what was chosen and not applied goes too.
+ */
+void TestAirSettingsPage::resetForThisChatActsAtOnce()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    const Wallpaper::Entry dots = patternOf(Wallpaper::Pattern::Dots, 0.5);
+    settings->setChatWallpaper(dots);
+    settings->setChatWallpaperOf(aminaKey, patternOf(Wallpaper::Pattern::Zellij, 0.8));
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    chat->tile(QStringLiteral("arcs"))->click();
+    QVERIFY(chat->hasChanges());
+    barButton(chat.get(), "wallpaperReset")->click();
+    QVERIFY(!settings->getChatWallpaperOf(aminaKey).chat);
+    QVERIFY(storedChat(*settings, aminaKey).isEmpty());
+    QVERIFY(chat->isVisible());
+    QVERIFY(chat->shown() == dots);
+    QVERIFY(chat->tile(QStringLiteral("dots"))->isMarked());
+    QVERIFY(!chat->hasChanges());
+    QVERIFY(!chat->findChild<QWidget*>(QStringLiteral("wallpaperBar"))->isVisible());
+    QVERIFY(!barButton(chat.get(), "wallpaperReset")->isVisible());
+    QVERIFY(previewedOf(chat.get())->entry == dots);
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * The Solid colour of a chat: its ground swatches of Your colours and Other colour, then Brightness;
+ * a swatch writes both sides, the ring only on the swatch whose two colours both are the chat's;
+ * Other colour opens on the colour of the side in force and writes that side alone.
+ */
+void TestAirSettingsPage::aSwatchWritesBothSidesOtherColourTheSideInForce()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    QColor asked;
+    QColor given;
+    chat->pickColour = [&asked, &given](const QColor& initial, QWidget*) {
+        asked = initial;
+        return given;
+    };
+    chat->tile(QStringLiteral("solid"))->click();
+    Wallpaper::Entry shown = chat->shown();
+    QCOMPARE(shown.kind, Wallpaper::Kind::Solid);
+    QCOMPARE(shown.colour.light, qRgb(0xfd, 0xf1, 0xe8));
+    QCOMPARE(shown.colour.dark, qRgb(0x11, 0x09, 0x04));
+    QVERIFY(chat->findChild<QWidget*>(QStringLiteral("wallpaperSolidColours"))->isVisible());
+    QVERIFY(sliderOf(chat.get(), "wallpaperBrightness")->isVisible());
+    QVERIFY(!sliderOf(chat.get(), "wallpaperIntensity")->isVisible());
+    QVERIFY(!chat->findChild<QAbstractButton*>(QStringLiteral("coloursThemes_ground"))->isVisible());
+    const int sand = groundSwatchAt(AirTokens::Backgrounds::defaultSolidHue);
+    QVERIFY(sand >= 0);
+    QVERIFY(qobject_cast<AirColourChip*>(groundSwatch(chat.get(), sand))->isMarked());
+    QVERIFY(!qobject_cast<AirColourChip*>(otherColour(chat.get()))->isMarked());
+
+    // A swatch: both sides.
+    const int mint = groundSwatchAt(150);
+    groundSwatch(chat.get(), mint)->click();
+    const AirTokens::Derive::Swatch swatch = Air::Derive::swatchesOf(Seed::Ground).at(mint);
+    QCOMPARE(chat->shown().colour.light, swatch.light);
+    QCOMPARE(chat->shown().colour.dark, swatch.dark);
+    QVERIFY(qobject_cast<AirColourChip*>(groundSwatch(chat.get(), mint))->isMarked());
+    QVERIFY(chat->tile(QStringLiteral("solid"))->isMarked());
+    QVERIFY(previewedOf(chat.get())->ground == (swatch.light | 0xff000000u));
+
+    // Other colour on the dark side: it opens on the dark colour and writes it alone.
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    QCoreApplication::processEvents();
+    given = QColor(QStringLiteral("#102030"));
+    otherColour(chat.get())->click();
+    QCOMPARE(asked.rgb(), swatch.dark | 0xff000000u);
+    QCOMPARE(chat->shown().colour.light, swatch.light);
+    QCOMPARE(chat->shown().colour.dark, qRgb(0x10, 0x20, 0x30));
+    // One side off the swatch, the light one still its: the ring is Other colour's, which shows the colour of the
+    // side in force.
+    QVERIFY(!qobject_cast<AirColourChip*>(groundSwatch(chat.get(), mint))->isMarked());
+    QVERIFY(qobject_cast<AirColourChip*>(otherColour(chat.get()))->isMarked());
+    QCOMPARE(qobject_cast<AirColourChip*>(otherColour(chat.get()))->colour(), qRgb(0x10, 0x20, 0x30));
+    // On the light side it opens on the light colour and writes that one.
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    QCoreApplication::processEvents();
+    given = QColor(QStringLiteral("#2a6fdb"));
+    otherColour(chat.get())->click();
+    QCOMPARE(asked.rgb(), swatch.light | 0xff000000u);
+    QCOMPARE(chat->shown().colour.light, qRgb(0x2a, 0x6f, 0xdb));
+    QCOMPARE(chat->shown().colour.dark, qRgb(0x10, 0x20, 0x30));
+    QCOMPARE(qobject_cast<AirColourChip*>(otherColour(chat.get()))->colour(), qRgb(0x2a, 0x6f, 0xdb));
+    // No colour chosen: nothing changes.
+    given = QColor();
+    otherColour(chat.get())->click();
+    QCOMPARE(chat->shown().colour.light, qRgb(0x2a, 0x6f, 0xdb));
+    // The brightness carries to the solid colour and back.
+    sliderOf(chat.get(), "wallpaperBrightness")->setValue(-2);
+    QCOMPARE(chat->shown().brightness, -0.04);
+    barButton(chat.get(), "wallpaperApply")->click();
+    const QJsonObject stored = storedChat(*settings, aminaKey);
+    QCOMPARE(QString::fromUtf8(QJsonDocument(stored).toJson(QJsonDocument::Compact)),
+             QStringLiteral(R"({"brightness":-0.04,"colour":{"dark":"#102030","light":"#2a6fdb"},"kind":"solid"})"));
+    // The other tiles show it (a tap fits it again on both sides).
+    QCOMPARE(chat->tile(QStringLiteral("gradient"))->look().entry.brightness, -0.04);
+    QCOMPARE(chat->tile(QStringLiteral("khatam"))->look().entry.brightness, -0.04);
+    // Opened again, the tile shows the chat's own solid colour.
+    chat->open();
+    QCOMPARE(chat->tile(QStringLiteral("solid"))->look().entry.colour.light, qRgb(0x2a, 0x6f, 0xdb));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * A solid colour that blends with a bubble: one warning row per side it blends on, each with Fix at
+ * its end, which sets that side to the fix of fit_both over the theme's seeds (Sand: white by day
+ * to #f4f4f4, #2c392e by night to #243126); the other side stays. In either direction Fix stands
+ * at the end of its row, Cancel at the start of the bar and Apply at its end.
+ */
+void TestAirSettingsPage::aSolidColourThatBlendsOffersFixForItsSide()
+{
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    settings->setAppearanceTheme(QStringLiteral("sand"));
+    std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+    QColor given;
+    chat->pickColour = [&given](const QColor&, QWidget*) { return given; };
+    chat->tile(QStringLiteral("solid"))->click();
+    given = QColor(QStringLiteral("#ffffff"));
+    otherColour(chat.get())->click();
+    settings->setThemeMode(Settings::ThemeMode::Dark);
+    QCoreApplication::processEvents();
+    given = QColor(QStringLiteral("#2c392e"));
+    otherColour(chat.get())->click();
+    QCOMPARE(chat->noticeLines(),
+             (QStringList{QStringLiteral("Messages blend into the background in the light theme"),
+                          QStringLiteral("Messages blend into the background in the dark theme")}));
+    QAbstractButton* const fixLight = barButton(chat.get(), "wallpaperFixLight");
+    QAbstractButton* const fixDark = barButton(chat.get(), "wallpaperFixDark");
+    QVERIFY(fixLight && fixDark);
+    QCOMPARE(fixLight->text(), QStringLiteral("Fix"));
+    QVERIFY(fixLight->parentWidget() != fixDark->parentWidget());
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        chat->setLayoutDirection(direction);
+        QCoreApplication::processEvents();
+        const bool rtl = direction == Qt::RightToLeft;
+        for (QAbstractButton* const fix : {fixLight, fixDark}) {
+            const QLabel* const words = fix->parentWidget()->findChild<QLabel*>();
+            QVERIFY(words);
+            QCOMPARE(fix->geometry().center().x() > words->geometry().center().x(), !rtl);
+        }
+        const QWidget* const cancel = barButton(chat.get(), "wallpaperCancel");
+        const QWidget* const apply = barButton(chat.get(), "wallpaperApply");
+        QCOMPARE(apply->geometry().center().x() > cancel->geometry().center().x(), !rtl);
+    }
+    chat->setLayoutDirection(Qt::LeftToRight);
+    QCoreApplication::processEvents();
+
+    fixLight->click();
+    QCoreApplication::processEvents();
+    QVERIFY2(nearColour(chat->shown().colour.light, qRgb(0xf4, 0xf4, 0xf4)),
+             qPrintable(QColor(chat->shown().colour.light).name()));
+    QCOMPARE(chat->shown().colour.dark, qRgb(0x2c, 0x39, 0x2e));
+    QCOMPARE(chat->noticeLines(),
+             QStringList{QStringLiteral("Messages blend into the background in the dark theme")});
+    QVERIFY(!barButton(chat.get(), "wallpaperFixLight"));
+    barButton(chat.get(), "wallpaperFixDark")->click();
+    QCoreApplication::processEvents();
+    QVERIFY2(nearColour(chat->shown().colour.dark, qRgb(0x24, 0x31, 0x26)),
+             qPrintable(QColor(chat->shown().colour.dark).name()));
+    QVERIFY(nearColour(chat->shown().colour.light, qRgb(0xf4, 0xf4, 0xf4)));
+    QVERIFY(chat->noticeLines().isEmpty());
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    settings->setThemeMode(Settings::ThemeMode::System);
+}
+
+/**
+ * A chat's page drawn offscreen into the folder KHANDAQ_THEME_SHOTS names: English and Arabic,
+ * light and dark, Solid colour chosen with its swatches, Other colour and Brightness, Reset for
+ * this chat, the bar up; and a solid colour that blends on both sides with its two rows of Fix.
+ */
+void TestAirSettingsPage::chatWallpaperShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_THEME_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_THEME_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    settings->setUseEmoticons(false);
+    AirStyle::installFonts();
+    Style style;
+    AirStyle::instance().follow(*settings, style, nullptr);
+    settings->setChatWallpaper(patternOf(Wallpaper::Pattern::Dots, 0.5));
+    settings->setChatWallpaperOf(aminaKey, patternOf(Wallpaper::Pattern::Zellij, 0.5));
+    const QDir into(folder);
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        for (const bool dark : {false, true}) {
+            settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+            std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+            chat->setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                    : Qt::LeftToRight);
+            chat->tile(QStringLiteral("solid"))->click();
+            groundSwatch(chat.get(), groundSwatchAt(180))->click();
+            sliderOf(chat.get(), "wallpaperBrightness")->setValue(-2);
+            QCoreApplication::processEvents();
+            auto* const scroller = chat->findChild<QScrollArea*>(QStringLiteral("wallpaperScroller"));
+            scroller->ensureWidgetVisible(barButton(chat.get(), "wallpaperReset"));
+            QCoreApplication::processEvents();
+            const QString name = QStringLiteral("chat-solid-%1-%2.png")
+                                     .arg(QLatin1String(language), dark ? QStringLiteral("dark")
+                                                                        : QStringLiteral("light"));
+            QVERIFY(chat->grab().save(into.filePath(name)));
+        }
+    }
+    // Two rows of Fix, English and Arabic, Sand light.
+    settings->setAppearanceTheme(QStringLiteral("sand"));
+    for (const char* const language : {"en", "ar"}) {
+        Translator::translate(QLatin1String(language));
+        settings->setThemeMode(Settings::ThemeMode::Light);
+        std::unique_ptr<AirWallpaperPage> chat = chatPageOf(*settings);
+        chat->setLayoutDirection(QLatin1String(language) == QLatin1String("ar") ? Qt::RightToLeft
+                                                                                : Qt::LeftToRight);
+        QColor given;
+        chat->pickColour = [&given](const QColor&, QWidget*) { return given; };
+        chat->tile(QStringLiteral("solid"))->click();
+        given = QColor(QStringLiteral("#ffffff"));
+        otherColour(chat.get())->click();
+        settings->setThemeMode(Settings::ThemeMode::Dark);
+        QCoreApplication::processEvents();
+        given = QColor(QStringLiteral("#2c392e"));
+        otherColour(chat.get())->click();
+        settings->setThemeMode(Settings::ThemeMode::Light);
+        QCoreApplication::processEvents();
+        QVERIFY(chat->grab().save(
+            into.filePath(QStringLiteral("chat-fix-%1-light.png").arg(QLatin1String(language)))));
+    }
+    settings->setAppearanceTheme(QStringLiteral("air"));
+    Translator::translate(QStringLiteral("en"));
     settings->setThemeMode(Settings::ThemeMode::System);
 }
 

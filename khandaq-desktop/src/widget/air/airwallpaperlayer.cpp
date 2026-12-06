@@ -100,12 +100,13 @@ QImage drawLayer(const Look& look, const QSize& area, qreal ratio)
     }
     const Spec::PatternSpec& spec = specOf(entry.pattern);
     if (spec.kind == Spec::PatternKind::Blobs) {
-        // Elliptical fades, linear from the colour at the ink's alpha in the middle to nothing at the edge.
+        // Elliptical fades, linear from the colour at the soft share of the ink's alpha in the middle (as the waves
+        // take it) to nothing at the edge.
         for (int index = spec.firstBlob; index < spec.firstBlob + spec.blobCount; ++index) {
             const Spec::Blob& blob = Spec::blobs[index];
             const QRgb colour = blob.role == Spec::BlobRole::Own ? look.own : look.seen;
             QRadialGradient fade(QPointF(0.0, 0.0), 1.0);
-            fade.setColorAt(0.0, alphaOf(colour, look.alpha));
+            fade.setColorAt(0.0, alphaOf(colour, look.alpha * Spec::inkAlphaSoft));
             fade.setColorAt(1.0, alphaOf(colour, 0.0));
             painter.save();
             painter.translate(blob.x * w, blob.y * h);
@@ -163,7 +164,7 @@ bool Look::operator!=(const Look& other) const
     return !(*this == other);
 }
 
-Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& palette)
+Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& palette, bool dark)
 {
     Look look;
     // A photo's file is kept from part 3 on: until then it draws as none, as a photo whose file is gone does.
@@ -174,7 +175,8 @@ Look lookOf(const Air::Wallpaper::Entry& entry, const Air::Derive::Palette& pale
     look.seen = roleOf(palette, Color::MarkSeen);
     switch (look.entry.kind) {
     case Kind::Solid:
-        look.ground = Air::Wallpaper::groundOf(look.entry.colour, look.entry.brightness);
+        look.ground = Air::Wallpaper::groundOf(dark ? look.entry.colour.dark : look.entry.colour.light,
+                                               look.entry.brightness);
         break;
     case Kind::Gradient: {
         const std::array<QRgb, 2> stops =

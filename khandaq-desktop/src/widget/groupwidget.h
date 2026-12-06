@@ -76,6 +76,11 @@ signals:
     void removeGroup(const GroupId& groupId);
     /** A contact dropped on the row: Widget invites them now, or once they are online. */
     void inviteRequested(const ToxPk& friendPk);
+    /**
+     * KHANDAQ (task 16, stage 3, part 2): Wallpaper from the menu of the list: the group opens with
+     * its Wallpaper page over it.
+     */
+    void wallpaperRequested(GroupWidget* widget);
 
 protected:
     void contextMenuEvent(QContextMenuEvent* event) final;

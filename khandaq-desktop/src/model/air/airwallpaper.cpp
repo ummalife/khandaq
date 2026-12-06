@@ -124,6 +124,18 @@ QString hexOf(QRgb colour)
     return QStringLiteral("#%1").arg(colour & 0xffffffu, 6, 16, QLatin1Char('0'));
 }
 
+/** A colour of the document, "#" and six hexadecimal digits in any case; false for anything else. */
+bool colourOf(const QJsonValue& value, QRgb* colour)
+{
+    if (!value.isString() || !isColour(value.toString())) {
+        return false;
+    }
+    const QString hex = value.toString();
+    *colour = qRgb(hex.mid(1, 2).toInt(nullptr, 16), hex.mid(3, 2).toInt(nullptr, 16),
+                   hex.mid(5, 2).toInt(nullptr, 16));
+    return true;
+}
+
 /** The separation the bubbles keep from a wallpaper: the rule of "blends". */
 double blendsMin()
 {
@@ -143,6 +155,21 @@ struct SideOf
     const Air::Derive::Seeds* seeds;
 };
 } // namespace
+
+QRgb SolidColour::on(Side side) const
+{
+    return side == Side::Light ? light : dark;
+}
+
+bool SolidColour::operator==(const SolidColour& other) const
+{
+    return light == other.light && dark == other.dark;
+}
+
+bool SolidColour::operator!=(const SolidColour& other) const
+{
+    return !(*this == other);
+}
 
 bool Entry::operator==(const Entry& other) const
 {
@@ -189,6 +216,27 @@ QString patternId(Pattern pattern)
                                                     : QString();
 }
 
+double defaultIntensityOf(Pattern pattern)
+{
+    const int index = static_cast<int>(pattern);
+    return index >= 0 && index < Spec::patternCount ? Spec::patternDefaultIntensity[index]
+                                                    : Spec::defaultIntensity;
+}
+
+SolidColour defaultSolidColour()
+{
+    SolidColour out;
+    for (const AirTokens::Derive::Swatch& swatch :
+         Air::Derive::swatchesOf(Air::Derive::Seed::Ground)) {
+        if (swatch.hue == Spec::defaultSolidHue) {
+            out.light = swatch.light;
+            out.dark = swatch.dark;
+            break;
+        }
+    }
+    return out;
+}
+
 bool patternOf(const QString& id, Pattern* pattern)
 {
     for (int index = 0; index < Spec::patternCount; ++index) {
@@ -210,13 +258,21 @@ Entry read(const QJsonValue& stored)
     const double brightness = rounded(numberOf(entry.value(brightnessKey), Spec::brightnessMin,
                                                Spec::brightnessMax, Spec::defaultBrightness));
     if (kind == QLatin1String(kindName(Kind::Solid))) {
-        const QString colour = entry.value(colourKey).toString();
-        if (!isColour(colour)) {
+        // One colour for both sides, or one per side; a side without a well formed colour takes the other's.
+        const QJsonValue colour = entry.value(colourKey);
+        const QJsonValue light = colour.isObject() ? colour.toObject().value(lightKey) : colour;
+        const QJsonValue dark = colour.isObject() ? colour.toObject().value(darkKey) : colour;
+        const bool hasLight = colourOf(light, &out.colour.light);
+        const bool hasDark = colourOf(dark, &out.colour.dark);
+        if (!hasLight && !hasDark) {
             return Entry();
         }
+        if (!hasLight) {
+            out.colour.light = out.colour.dark;
+        } else if (!hasDark) {
+            out.colour.dark = out.colour.light;
+        }
         out.kind = Kind::Solid;
-        out.colour = qRgb(colour.mid(1, 2).toInt(nullptr, 16), colour.mid(3, 2).toInt(nullptr, 16),
-                          colour.mid(5, 2).toInt(nullptr, 16));
         out.brightness = brightness;
     } else if (kind == QLatin1String(kindName(Kind::Gradient))) {
         out.kind = Kind::Gradient;
@@ -231,7 +287,7 @@ Entry read(const QJsonValue& stored)
         }
         out.kind = Kind::Pattern;
         out.intensity = rounded(numberOf(entry.value(intensityKey), Spec::intensityMin,
-                                         Spec::intensityMax, Spec::defaultIntensity));
+                                         Spec::intensityMax, defaultIntensityOf(out.pattern)));
         out.scale = rounded(
             numberOf(entry.value(scaleKey), Spec::scaleMin, Spec::scaleMax, Spec::defaultScale));
         out.brightness = brightness;
@@ -259,10 +315,14 @@ QJsonObject toJson(const Entry& entry)
     QJsonObject out;
     out.insert(kindKey, QLatin1String(kindName(entry.kind)));
     switch (entry.kind) {
-    case Kind::Solid:
-        out.insert(colourKey, hexOf(entry.colour));
+    case Kind::Solid: {
+        QJsonObject colour;
+        colour.insert(lightKey, hexOf(entry.colour.light));
+        colour.insert(darkKey, hexOf(entry.colour.dark));
+        out.insert(colourKey, colour);
         out.insert(brightnessKey, entry.brightness);
         break;
+    }
     case Kind::Gradient:
         out.insert(gradientKey, entry.gradient == Gradient::Radial ? QStringLiteral("radial")
                                                                    : QStringLiteral("linear"));
@@ -303,6 +363,57 @@ QJsonObject write(const Entry& entry, const QJsonObject& kept)
     for (auto field = fields.constBegin(); field != fields.constEnd(); ++field) {
         out.insert(field.key(), field.value());
     }
+    return out;
+}
+
+QJsonObject writeBackground(const QJsonObject& document, const Entry& chosen)
+{
+    QJsonObject out = document;
+    out.insert(backgroundKey, write(chosen, document.value(backgroundKey).toObject()));
+    return out;
+}
+
+QJsonObject writeChatBackground(const QJsonObject& document, const QString& chatKey,
+                                const Entry& chosen)
+{
+    QJsonObject out = document;
+    const QString key = chatKey.toUpper();
+    QJsonObject chats = document.value(chatsKey).toObject();
+    // The entry under the key in upper case, else under another spelling of it; every spelling goes.
+    QJsonObject stored;
+    bool found = false;
+    const QStringList names = chats.keys();
+    for (const QString& name : names) {
+        if (name.toUpper() != key) {
+            continue;
+        }
+        const QJsonValue entry = chats.take(name);
+        if (entry.isObject() && (!found || name == key)) {
+            stored = entry.toObject();
+            found = true;
+        }
+    }
+    chats.insert(key, write(chosen, stored));
+    out.insert(chatsKey, chats);
+    return out;
+}
+
+QJsonObject resetChatBackground(const QJsonObject& document, const QString& chatKey)
+{
+    const QJsonValue stored = document.value(chatsKey);
+    if (!stored.isObject()) {
+        return document;
+    }
+    const QString key = chatKey.toUpper();
+    QJsonObject chats = stored.toObject();
+    const QStringList names = chats.keys();
+    for (const QString& name : names) {
+        if (name.toUpper() == key) {
+            chats.remove(name);
+        }
+    }
+    QJsonObject out = document;
+    out.insert(chatsKey, chats);
     return out;
 }
 
@@ -381,7 +492,7 @@ QVector<QRgb> samples(const Palette& palette, const Entry& entry, Side side,
     case Kind::None:
         return {at(palette, Color::ChatGround)};
     case Kind::Solid:
-        return {groundOf(entry.colour, entry.brightness)};
+        return {groundOf(entry.colour.on(side), entry.brightness)};
     case Kind::Gradient: {
         const std::array<QRgb, 2> stops = gradientStops(palette, entry.brightness);
         return {stops[0], stops[1]};
@@ -397,8 +508,9 @@ QVector<QRgb> samples(const Palette& palette, const Entry& entry, Side side,
             // the share of the tile the strokes (of the same width at every scale) and the dots cover.
             alpha *= std::min(1.0, spec.strokeCoverage / entry.scale + spec.dotCoverage);
         } else if (spec.kind == Spec::PatternKind::Blobs) {
-            // A shape fades linearly from its middle to its edge: its mean is a third of the middle.
-            alpha *= Spec::blobMean;
+            // A shape takes the soft share of the alpha, as the waves do, and fades linearly from its middle to its
+            // edge: its mean is a third of the middle.
+            alpha *= Spec::inkAlphaSoft * Spec::blobMean;
         } else {
             // Where every wave stacks, each in its soft share of the ink.
             const double soft = alpha * Spec::inkAlphaSoft;
@@ -490,16 +602,25 @@ Fit fitSides(const QVector<SideOf>& sides, const Entry& entry, const QVector<QRg
         blend.side = one.side;
         if (drawn.kind == Kind::Solid) {
             // A solid colour keeps the person's colour; its warning offers the fix of a ground seed.
-            Air::Derive::Seeds trial =
-                one.seeds ? *one.seeds : Air::Derive::themeSeeds(AirTokens::Theme::Air, one.side);
-            trial.colours[static_cast<size_t>(Air::Derive::Seed::Ground)] = drawn.colour;
-            blend.fix = Air::Derive::fix(trial, one.side, Air::Derive::Seed::Ground, &blend.hasFix);
+            blend.hasFix = solidFix(drawn, one.side, one.seeds, &blend.fix);
         }
         out.blending.append(blend);
     }
     return out;
 }
 } // namespace
+
+bool solidFix(const Entry& entry, Side side, const Air::Derive::Seeds* seeds, QRgb* fix)
+{
+    Air::Derive::Seeds trial = seeds ? *seeds : Air::Derive::themeSeeds(AirTokens::Theme::Air, side);
+    trial.colours[static_cast<size_t>(Air::Derive::Seed::Ground)] = entry.colour.on(side);
+    bool found = false;
+    const QRgb fixed = Air::Derive::fix(trial, side, Air::Derive::Seed::Ground, &found);
+    if (found && fix) {
+        *fix = fixed;
+    }
+    return found;
+}
 
 Fit fit(const Palette& palette, const Entry& entry, Side side, const QVector<QRgb>& photoSamples,
         const Air::Derive::Seeds* seeds)
@@ -520,7 +641,7 @@ Fit fitBoth(const Palette& light, const Palette& night, Side nightSide, const En
 Carried carrySettings(const Carried& before, const Entry& shown)
 {
     Carried out = before;
-    if (shown.kind == Kind::Gradient || shown.kind == Kind::Pattern) {
+    if (shown.kind == Kind::Gradient || shown.kind == Kind::Pattern || shown.kind == Kind::Solid) {
         out.hasBrightness = true;
         out.brightness = shown.brightness;
     }
@@ -533,20 +654,25 @@ Carried carrySettings(const Carried& before, const Entry& shown)
     return out;
 }
 
-Entry tileEntry(const Carried& carried, Kind kind, Gradient gradient, Pattern pattern)
+Entry tileEntry(const Carried& carried, Kind kind, Gradient gradient, Pattern pattern,
+                const SolidColour* colour)
 {
     Entry entry;
-    if (kind != Kind::Gradient && kind != Kind::Pattern) {
+    if (kind != Kind::Gradient && kind != Kind::Pattern && kind != Kind::Solid) {
         return entry;
     }
     entry.kind = kind;
     entry.brightness = carried.hasBrightness ? carried.brightness : Spec::defaultBrightness;
+    if (kind == Kind::Solid) {
+        entry.colour = colour ? *colour : defaultSolidColour();
+        return entry;
+    }
     if (kind == Kind::Gradient) {
         entry.gradient = gradient;
         return entry;
     }
     entry.pattern = pattern;
-    entry.intensity = carried.hasIntensity ? carried.intensity : Spec::defaultIntensity;
+    entry.intensity = carried.hasIntensity ? carried.intensity : defaultIntensityOf(pattern);
     entry.scale = carried.hasScale ? carried.scale : Spec::defaultScale;
     return entry;
 }

@@ -208,12 +208,16 @@ class CallActiveController: CallBaseController {
     override init(theme: Theme, callerName: String) {
         super.init(theme: theme, callerName: callerName)
 
-        // KHANDAQ (calls stage, 26.11): the camera says its format once it runs and when it changes,
-        // and the preview turns with the phone; the box takes the new shape (R2).
+        // KHANDAQ (calls stage, 26.11): the camera says its format once it runs and when it changes;
+        // the box takes the new shape (R2). Task 23: the preview is turned again as the screen stands
+        // whenever its camera may have started over or something may have turned it: back from the
+        // background, after an interruption, a new camera.
         let center = NotificationCenter.default
         for name in [NSNotification.Name.AVCaptureSessionDidStartRunning,
+                     NSNotification.Name.AVCaptureSessionInterruptionEnded,
                      NSNotification.Name.AVCaptureInputPortFormatDescriptionDidChange,
-                     NSNotification.Name.UIDeviceOrientationDidChange] {
+                     NSNotification.Name.UIDeviceOrientationDidChange,
+                     NSNotification.Name.UIApplicationDidBecomeActive] {
             center.addObserver(self, selector: #selector(CallActiveController.cameraMayHaveChanged), name: name, object: nil)
         }
     }
@@ -249,6 +253,14 @@ class CallActiveController: CallBaseController {
     override func willTransition(to newCollection: UITraitCollection, with coordinator: UIViewControllerTransitionCoordinator) {
         updateViewsWithTraitCollection(newCollection)
         showControls = true
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        // Task 23: the screen turned; once it stands, the preview and the box stand with it.
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            self?.refreshOwnFrame()
+        }
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -314,6 +326,8 @@ extension CallActiveController {
 
     @objc func switchCameraButtonPressed() {
         delegate?.callActiveControllerSwitchCamera(self)
+        // Task 23: the other camera comes with a new connection to the preview, at its own turn.
+        refreshOwnFrame()
     }
 
     /// R6: a tap on the box swaps the big and the small video; a tap again swaps them back.
@@ -343,27 +357,36 @@ extension CallActiveController {
                 frame.origin.x = max(view.bounds.minX, min(frame.origin.x, view.bounds.maxX - frame.width))
                 frame.origin.y = max(view.bounds.minY, min(frame.origin.y, view.bounds.maxY - frame.height))
                 box.frame = frame
-            case .ended, .cancelled, .failed:
+            case .ended:
                 draggingBox = false
-                let area = ownArea()
-                let obstacles = ownObstacles()
                 let corner = AirCallStage.snapCorner(center: box.center, velocity: pan.velocity(in: view), size: box.bounds.size,
-                                                     area: area, obstacles: obstacles)
+                                                     area: ownArea(), obstacles: ownObstacles())
                 ownCorner = corner
-                let target = AirCallStage.ownRect(size: box.bounds.size, corner: corner, area: area, obstacles: obstacles)
-                guard !UIAccessibilityIsReduceMotionEnabled() else {
-                    box.frame = target
-                    return
-                }
-                let animator = UIViewPropertyAnimator(duration: KQMotion.layout, timingParameters: KQMotion.easeOut)
-                animator.addAnimations {
-                    box.frame = target
-                }
-                animator.startAnimation()
-                snapAnimator = animator
+                settle(box, in: corner)
+            case .cancelled, .failed:
+                // Task 23: the system took the touch. The swipe home from the bottom edge starts on the box
+                // while the controls are hidden; let go there, it threw the box to the top corner of the
+                // swipe before the app went to the background. The box goes back to the corner it had.
+                draggingBox = false
+                settle(box, in: ownCorner ?? .bottomTrailing(rightToLeft: view.effectiveUserInterfaceLayoutDirection == .rightToLeft))
             default:
                 break
         }
+    }
+
+    /// R6: the box moves to its place in `corner`, with the layout motion unless motion is reduced.
+    private func settle(_ box: UIView, in corner: AirCallStage.Corner) {
+        let target = AirCallStage.ownRect(size: box.bounds.size, corner: corner, area: ownArea(), obstacles: ownObstacles())
+        guard !UIAccessibilityIsReduceMotionEnabled() else {
+            box.frame = target
+            return
+        }
+        let animator = UIViewPropertyAnimator(duration: KQMotion.layout, timingParameters: KQMotion.easeOut)
+        animator.addAnimations {
+            box.frame = target
+        }
+        animator.startAnimation()
+        snapAnimator = animator
     }
 
     @objc func cameraMayHaveChanged() {
@@ -507,14 +530,37 @@ private extension CallActiveController {
 
     /// R2: the shape of your camera as its preview shows it, read again whenever it may have changed.
     func refreshOwnFrame() {
-        let frame = videoPreviewLayer.flatMap { AirCallCamera.shownFrame(of: $0) }
-        guard frame != ownSlot.layerFrame else {
-            return
-        }
-        ownSlot.layerFrame = frame
-        if isViewLoaded {
+        if updateOwnFrame(), isViewLoaded {
             view.setNeedsLayout()
         }
+    }
+
+    /// Task 23: your preview turned as the screen stands, whatever turned it since (objcTox turned it by the phone
+    /// until task 23), and the shape of the box read from that same turn, so the two never disagree. True when the
+    /// shape changed.
+    @discardableResult
+    func updateOwnFrame() -> Bool {
+        var frame: CGSize?
+        if let layer = videoPreviewLayer {
+            let angle = AirCallCamera.previewRotationAngle(for: screenOrientation())
+            if let preview = layer as? AirCallCameraPreview, let shown = preview.shownRotationAngle, shown != angle {
+                preview.turnPreview(to: angle)
+            }
+            frame = AirCallCamera.shownFrame(of: layer, angle: angle)
+        }
+        guard frame != ownSlot.layerFrame else {
+            return false
+        }
+        ownSlot.layerFrame = frame
+        return true
+    }
+
+    /// How the call screen stands now.
+    func screenOrientation() -> UIInterfaceOrientation {
+        guard isViewLoaded else {
+            return .portrait
+        }
+        return AirCallCamera.interfaceOrientation(scene: view.window?.windowScene?.interfaceOrientation, stage: view.bounds.size)
     }
 
     /// R5: the stage within its safe edges, 16 in.
@@ -533,6 +579,9 @@ private extension CallActiveController {
     /// R1 to R5: the stage takes the whole screen behind the head and the controls; the box its size
     /// and corner, above them, unless a finger holds it.
     func layoutStage() {
+        // Task 23: every layout of the stage turns your preview as the screen stands and takes the box's shape
+        // from it: a screen turned, a window resized or a return from the background lays the stage out.
+        updateOwnFrame()
         let current = placement
         remoteSlot.isHidden = videoFeed == nil
         ownSlot.isHidden = videoPreviewLayer == nil

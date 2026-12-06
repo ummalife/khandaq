@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import UIKit.UIGestureRecognizerSubclass
 import XCTest
 @testable import Antidote
 
@@ -492,6 +493,256 @@ class CallStageScreenshotTest: SnapshotBaseTest {
                 image.draw(in: CGRect(x: x, y: gap, width: width, height: height))
                 x += width + gap
             }
+        }
+    }
+}
+
+/// KHANDAQ (task 23): a pan that reports the drag a test plays through it.
+private final class ScriptedBoxPan: UIPanGestureRecognizer {
+    var scriptedState: UIGestureRecognizer.State = .possible
+    var scriptedTranslation: CGPoint = .zero
+    var scriptedVelocity: CGPoint = .zero
+
+    override var state: UIGestureRecognizer.State {
+        get { return scriptedState }
+        set { scriptedState = newValue }
+    }
+
+    override func translation(in view: UIView?) -> CGPoint {
+        return scriptedTranslation
+    }
+
+    override func setTranslation(_ translation: CGPoint, in view: UIView?) {
+        scriptedTranslation = translation
+    }
+
+    override func velocity(in view: UIView?) -> CGPoint {
+        return scriptedVelocity
+    }
+}
+
+/**
+ KHANDAQ (task 23, 06.12.2026): your own picture on the real call screen, from a made-up camera (MadeUpCameraPreview: a
+ picture of a person, yellow over the head, shown the way AVFoundation shows a camera). The owner's upright iPhone showed
+ it in a box on its side; back from the background, the picture lay on its side in an upright box at the top left. The
+ screen turns the preview by how it stands itself, whatever turned it before (objcTox turned it by the phone), takes the
+ box's shape from that turn, and keeps the box in its corner when the system takes a drag. With KHANDAQ_CALL_SHOTS_DIR
+ set the screens are written there as PNG too. No camera, no microphone, no call.
+ */
+class CallSelfViewScreenTest: SnapshotBaseTest {
+    private var windows: [UIWindow] = []
+    private let uprightPhone = CGSize(width: 393, height: 852)
+    private let uprightInsets = UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
+
+    override func tearDown() {
+        windows.forEach {
+            $0.isHidden = true
+            $0.rootViewController = nil
+        }
+        windows = []
+        super.tearDown()
+    }
+
+    /// Screenshot 1: an upright phone whose preview was turned on its side (by the phone's own orientation).
+    func testAnUprightScreenShowsYouUprightInAnUprightBox() {
+        let camera = MadeUpCameraPreview(sensor: CGSize(width: 640, height: 480), angle: 0)
+        let (controller, image) = render(camera: camera, size: uprightPhone, insets: uprightInsets)
+        XCTAssertEqual(camera.shownRotationAngle, 90, "the preview was left as the phone turned it")
+        guard let box = ownBox(controller) else {
+            return XCTFail("no box")
+        }
+        XCTAssertEqual(box.frame.size, CGSize(width: 102, height: 136), "the box is not upright 3:4")
+        // Bottom trailing, 16 in from the safe edge and 16 clear of the row.
+        XCTAssertEqual(box.frame.maxX, 377, accuracy: 0.5)
+        XCTAssertEqual(box.frame.maxY, rowFrame(controller).minY - 16, accuracy: 0.5)
+        assertUpright(image, box: box.frame)
+        save(image, name: "self-view-upright")
+        FBSnapshotVerifyView(controller.view, identifier: "upright")
+    }
+
+    /// Screenshot 2: the swipe home that took the app to the background began on the box, the person had put the box
+    /// in a corner, and in the background something turned the preview again.
+    func testBackFromTheBackgroundYouStayUprightWhereYouLeftTheBox() {
+        let camera = MadeUpCameraPreview(sensor: CGSize(width: 640, height: 480), angle: 90)
+        let (controller, _) = render(camera: camera, size: uprightPhone, insets: uprightInsets)
+        guard let box = ownBox(controller) else {
+            return XCTFail("no box")
+        }
+        // The controls hidden, the box stands just over the home indicator; the swipe home starts on it, and the
+        // system takes the touch: the drag is cancelled at the speed of the swipe, upwards.
+        controller.tapOnView()
+        controller.view.layoutIfNeeded()
+        let bottomRight = box.frame
+        XCTAssertEqual(bottomRight, CGRect(x: 275, y: 666, width: 102, height: 136))
+        play(on: box, of: controller, [(.began, .zero, .zero), (.changed, CGPoint(x: -10, y: -150), .zero),
+                                       (.cancelled, .zero, CGPoint(x: -300, y: -3200))])
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(box.frame, bottomRight, "the swipe home threw the box to another corner")
+
+        // The controls back, the person throws the box to the top left.
+        controller.tapOnView()
+        controller.view.layoutIfNeeded()
+        play(on: box, of: controller, [(.began, .zero, .zero), (.changed, CGPoint(x: -200, y: -300), .zero),
+                                       (.ended, .zero, CGPoint(x: -900, y: -1800))])
+        controller.view.layoutIfNeeded()
+        let topLeft = box.frame
+        XCTAssertEqual(topLeft.origin.x, 16, accuracy: 0.5, "the throw did not take the box to the left")
+        XCTAssertLessThan(topLeft.midY, uprightPhone.height / 2, "the throw did not take the box to the top")
+
+        // In the background objcTox turned the preview by the phone; the app comes back.
+        camera.turnedElsewhere(to: 0)
+        NotificationCenter.default.post(name: .UIApplicationDidBecomeActive, object: nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(camera.shownRotationAngle, 90, "the preview stayed on its side after the background")
+        XCTAssertEqual(box.frame, topLeft, "the box left the corner it was put in")
+        let image = snapshot(controller)
+        assertUpright(image, box: box.frame)
+        save(image, name: "self-view-after-background")
+        FBSnapshotVerifyView(controller.view, identifier: "after-background")
+    }
+
+    /// A screen on its side (an iPad, a phone in a landscape screen): the preview turns with it and the box lies down.
+    func testAScreenOnItsSideShowsYouUprightInABoxOnItsSide() {
+        let camera = MadeUpCameraPreview(sensor: CGSize(width: 640, height: 480), angle: 90)
+        camera.heldAngle = 0
+        let (controller, image) = render(camera: camera, size: CGSize(width: 852, height: 393),
+                                         insets: UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59))
+        XCTAssertEqual(camera.shownRotationAngle, 0)
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 136, height: 102))
+        assertUpright(image, box: ownBox(controller)?.frame)
+        save(image, name: "self-view-landscape")
+    }
+
+    /// Turned while the call is on: once the screen stands, the preview and the box stand with it.
+    func testTurningTheScreenTurnsThePreviewAndTheBox() {
+        let camera = MadeUpCameraPreview(sensor: CGSize(width: 1280, height: 720), angle: 90)
+        let (controller, _) = render(camera: camera, size: uprightPhone, insets: uprightInsets)
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 102, height: 181))
+        camera.heldAngle = 0
+        windows.last?.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
+        controller.view.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(camera.shownRotationAngle, 0)
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 181, height: 102))
+        // Upright again.
+        camera.heldAngle = 90
+        windows.last?.frame = CGRect(origin: .zero, size: uprightPhone)
+        controller.view.frame = CGRect(origin: .zero, size: uprightPhone)
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(camera.shownRotationAngle, 90)
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 102, height: 181))
+        // Each turn asked once, only when the screen stood otherwise.
+        XCTAssertEqual(camera.turnsAsked, [0, 90])
+    }
+
+    // MARK: - Rendering
+
+    private func render(camera: MadeUpCameraPreview, size: CGSize, insets: UIEdgeInsets) -> (CallActiveController, UIImage) {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .relay
+        controller.state = .active(duration: 252)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.overrideUserInterfaceStyle = .dark
+        window.rootViewController = controller
+        window.isHidden = false
+        windows.append(window)
+        controller.view.frame = window.bounds
+        for _ in 0..<2 {
+            controller.view.layoutIfNeeded()
+            let actual = controller.view.safeAreaInsets
+            let extra = controller.additionalSafeAreaInsets
+            controller.additionalSafeAreaInsets = UIEdgeInsets(top: extra.top + insets.top - actual.top,
+                                                               left: extra.left + insets.left - actual.left,
+                                                               bottom: extra.bottom + insets.bottom - actual.bottom,
+                                                               right: extra.right + insets.right - actual.right)
+        }
+        controller.view.layoutIfNeeded()
+        let remoteSize = size.width > size.height ? CGSize(width: 1280, height: 720) : CGSize(width: 720, height: 1280)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = true
+        let remote = UIImageView(image: UIGraphicsImageRenderer(size: remoteSize, format: format).image { context in
+            UIColor(red: 0.1, green: 0.42, blue: 0.47, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: remoteSize))
+        })
+        controller.outgoingVideo = true
+        controller.videoFeed = remote
+        controller.videoPreviewLayer = camera
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        return (controller, snapshot(controller))
+    }
+
+    private func snapshot(_ controller: CallActiveController) -> UIImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 2
+        format.opaque = true
+        return UIGraphicsImageRenderer(bounds: controller.view.bounds, format: format).image { context in
+            controller.view.layer.render(in: context.cgContext)
+        }
+    }
+
+    private func ownBox(_ controller: CallActiveController) -> UIView? {
+        return controller.view.firstSubview(withIdentifier: "air.call.video.own")
+    }
+
+    private func rowFrame(_ controller: CallActiveController) -> CGRect {
+        let controls = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"].compactMap {
+            controller.view.firstSubview(withIdentifier: $0)?.superview
+        }
+        return controls.reduce(CGRect.null) { $0.union($1.convert($1.bounds, to: controller.view)) }
+    }
+
+    /// Plays a drag on the box: each step a state, the finger's move since the last step and the speed.
+    private func play(on box: UIView, of controller: CallActiveController,
+                      _ steps: [(UIGestureRecognizer.State, CGPoint, CGPoint)]) {
+        let pan = ScriptedBoxPan(target: nil, action: nil)
+        box.addGestureRecognizer(pan)
+        defer {
+            box.removeGestureRecognizer(pan)
+        }
+        for (state, translation, velocity) in steps {
+            pan.scriptedState = state
+            pan.scriptedTranslation = translation
+            pan.scriptedVelocity = velocity
+            controller.boxPanned(pan)
+        }
+    }
+
+    /// The person stands upright in the box: yellow over the head near its top, blue near its bottom.
+    private func assertUpright(_ image: UIImage, box: CGRect?, file: StaticString = #file, line: UInt = #line) {
+        guard let box = box, let cg = image.cgImage else {
+            return XCTFail("no box or no picture", file: file, line: line)
+        }
+        let scale = CGFloat(cg.width) / image.size.width
+        let top = pixel(cg, at: CGPoint(x: box.midX * scale, y: (box.minY + box.height * 0.06) * scale))
+        let bottom = pixel(cg, at: CGPoint(x: box.midX * scale, y: (box.maxY - box.height * 0.06) * scale))
+        XCTAssertTrue(top.red > 200 && top.green > 200 && top.blue < 80, "no yellow over the head: \(top)", file: file, line: line)
+        XCTAssertTrue(bottom.blue > 200 && bottom.red < 80, "no blue under the shoulders: \(bottom)", file: file, line: line)
+    }
+
+    private func pixel(_ image: CGImage, at point: CGPoint) -> (red: Int, green: Int, blue: Int) {
+        var data = [UInt8](repeating: 0, count: 4)
+        let space = CGColorSpaceCreateDeviceRGB()
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let context = CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                      bitmapInfo: info) else {
+            return (0, 0, 0)
+        }
+        context.draw(image, in: CGRect(x: -point.x.rounded(.down), y: point.y.rounded(.down) - CGFloat(image.height) + 1,
+                                       width: CGFloat(image.width), height: CGFloat(image.height)))
+        return (Int(data[0]), Int(data[1]), Int(data[2]))
+    }
+
+    private func save(_ image: UIImage, name: String) {
+        guard let directory = ProcessInfo.processInfo.environment["KHANDAQ_CALL_SHOTS_DIR"], !directory.isEmpty else {
+            return
+        }
+        let url = URL(fileURLWithPath: directory, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: nil)
+        if let data = UIImagePNGRepresentation(image) {
+            XCTAssertNoThrow(try data.write(to: url.appendingPathComponent("\(name).png")))
         }
     }
 }

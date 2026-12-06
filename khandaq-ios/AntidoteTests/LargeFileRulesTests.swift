@@ -244,4 +244,103 @@ final class LargeFileRulesTests: XCTestCase {
         wrongChunks[314] = wrongChunks[314] &+ 1
         XCTAssertNil(OCTLargeFileRules.parseBeginV2(wrongChunks))
     }
+
+    /// KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, by its name, and the box it
+    /// stands in; why one stopped, by the first that holds.
+    func testAFileOfTheirsBeforeItsBytesAndWhyItStopped() throws {
+        for item in try cases("fileKind") {
+            let name = try XCTUnwrap(item["name"] as? String)
+            let expect = try XCTUnwrap(item["expect"] as? [String: Any])
+            let kind = LargeFileRules.kindBeforeBytes(of: name)
+            let words: String
+            switch kind {
+                case .photo:
+                    words = "photo"
+                case .video:
+                    words = "video"
+                case .file:
+                    words = "file"
+            }
+            XCTAssertEqual(words, expect["kind"] as? String, name)
+            let box = LargeFileRules.boxBeforeShape(of: kind)
+            if let want = expect["box"] as? [NSNumber] {
+                XCTAssertEqual(box, CGSize(width: want[0].doubleValue, height: want[1].doubleValue), name)
+            }
+            else {
+                XCTAssertNil(box, name)
+            }
+        }
+        for item in try cases("stoppedNote") {
+            let note = LargeFileRules.stoppedNote(byYou: item["byYou"] as? Bool ?? false,
+                                                  appClosed: item["appClosed"] as? Bool ?? false,
+                                                  senderOnline: item["senderOnline"] as? Bool ?? false)
+            let words: String
+            switch note {
+                case .byYou:
+                    words = "byYou"
+                case .appClosed:
+                    words = "appClosed"
+                case .senderOffline:
+                    words = "senderOffline"
+                case .silence:
+                    words = "silence"
+            }
+            XCTAssertEqual(words, item["expect"] as? String, "\(item)")
+        }
+    }
+
+    /// KHANDAQ (task 24, section 11.2): the entry of a file of theirs that stopped says why, and offers Download again.
+    func testTheEntryOfAFileThatStoppedSaysWhy() {
+        func note(_ stopped: LargeFileRules.StoppedNote?, notSentAgain: Bool = false) -> String? {
+            return AirFileEntryText.make(state: .cancelled, incoming: true, bytesTotal: 155_100_000, progress: 0,
+                                         available: [.retry], personName: "CyberNattor Win", personOnline: false,
+                                         notSentAgain: notSentAgain, stopped: stopped).note
+        }
+        let name = NameDisplay.isolate("CyberNattor Win")
+        XCTAssertEqual(note(.byYou), String(localized: "air_file_stopped_by_you"))
+        XCTAssertEqual(note(.appClosed), String(localized: "air_file_stopped_app_closed"))
+        XCTAssertEqual(note(.senderOffline), String(localized: "air_file_stopped_sender_offline_format", name))
+        XCTAssertEqual(note(.silence), String(localized: "air_file_stopped_silence_format", name))
+        XCTAssertEqual(note(nil), String(localized: "air_file_failed_incoming"))
+        // A Download again that came to nothing says so first (section 10).
+        XCTAssertEqual(note(.silence, notSentAgain: true),
+                       String(localized: "air_file_not_sent_again_format", "CyberNattor Win"))
+        // Every word in the four languages of the app.
+        for key in ["air_file_stopped_by_you", "air_file_stopped_app_closed", "air_file_stopped_sender_offline_format",
+                    "air_file_stopped_silence_format"] {
+            XCTAssertNotEqual(String(localized: String.LocalizationValue(key)), key)
+        }
+        // A box stands where the line of the size was: a file that waits for a tap says its size under it.
+        let waiting = AirFileEntryText.make(state: .waitingConfirmation, incoming: true, bytesTotal: 155_100_000,
+                                            progress: 0, available: [.accept, .decline], personName: nil,
+                                            personOnline: true, sizeInNote: true)
+        XCTAssertEqual(waiting.note, AirByteSize.text(155_100_000))
+        XCTAssertEqual(waiting.actions, [.accept, .decline])
+    }
+
+    /// KHANDAQ (task 24, section 11): at a start a file of a member that waits for a tap still waits, and one that was
+    /// under way says that the app closed on it; nothing else changes.
+    func testWhatAStartDoesWithAFileOfAMember() throws {
+        let files = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: OCTSubmanagerFilesImpl.Type.self)
+        func file(_ type: OCTMessageFileType, group: Bool, sender: Bool,
+                  pausedBy: OCTMessageFilePausedBy = .none) throws -> OCTMessageFile {
+            let made = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            made.fileType = type
+            made.groupMsgIdHashHex = group ? String(repeating: "D4", count: 32) : nil
+            made.groupSenderPubkey = sender ? String(repeating: "C3", count: 32) : nil
+            made.pausedBy = pausedBy
+            return made
+        }
+        XCTAssertTrue(files.keepsWaitingAfterAStart(try file(.waitingConfirmation, group: true, sender: true)))
+        XCTAssertFalse(files.keepsWaitingAfterAStart(try file(.loading, group: true, sender: true)))
+        XCTAssertFalse(files.keepsWaitingAfterAStart(try file(.waitingConfirmation, group: false, sender: false)))
+        XCTAssertFalse(files.keepsWaitingAfterAStart(try file(.waitingConfirmation, group: true, sender: false)),
+                       "ours")
+        let closed = files.pausedByAfterAStart(try file(.loading, group: true, sender: true)).rawValue
+        XCTAssertNotEqual(closed & OCTMessageFilePausedBy.appClosed.rawValue, 0)
+        let cancelled = files.pausedByAfterAStart(try file(.loading, group: true, sender: true, pausedBy: .userCancel))
+        XCTAssertNotEqual(cancelled.rawValue & OCTMessageFilePausedBy.userCancel.rawValue, 0)
+        XCTAssertEqual(files.pausedByAfterAStart(try file(.loading, group: false, sender: false)), .none, "a person's file")
+        XCTAssertEqual(files.pausedByAfterAStart(try file(.loading, group: true, sender: false)), .none, "ours")
+    }
 }

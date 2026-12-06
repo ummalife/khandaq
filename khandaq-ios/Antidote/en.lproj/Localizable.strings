@@ -1340,6 +1340,11 @@
 "air_file_failed_incoming" = "The download stopped";
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ did not send it again. It may no longer be on their device.";
+/* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
+"air_file_stopped_by_you" = "You stopped the download.";
+"air_file_stopped_app_closed" = "The download stopped when Khandaq was closed.";
+"air_file_stopped_sender_offline_format" = "%@ is offline. Download it again when they are back.";
+"air_file_stopped_silence_format" = "Nothing came from %@ for a minute.";
 "air_file_failed_outgoing" = "Not sent";
 "air_file_waits_accept_format" = "Waits for %@ to accept it";
 "air_file_waits_online_format" = "Goes when %@ is online";

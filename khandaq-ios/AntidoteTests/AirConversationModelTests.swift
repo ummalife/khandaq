@@ -6205,7 +6205,10 @@ final class CommunityFileUnderWayTests: XCTestCase, GroupScreenTesting {
         settle(for: 0.3)
 
         let words = try shownWords(of: stopped, in: screen)
-        XCTAssertTrue(words.contains(String(localized: "air_file_failed_incoming")), "\(words)")
+        // Why it stopped (docs/LARGE-FILES.md section 11.2): nobody of this group is online, its sender neither.
+        let format = NSLocalizedString("air_file_stopped_sender_offline_format", comment: "")
+        let tail = format.components(separatedBy: "%@").last ?? "?"
+        XCTAssertTrue(words.contains { $0.hasSuffix(tail) }, "\(words)")
         let retry = try XCTUnwrap(try button(.retry, of: stopped, in: screen), "a file that stopped had no Download again: \(words)")
         retry.sendActions(for: .touchUpInside)
         XCTAssertEqual(groups.fetchedGroupFiles.map { $0.uniqueIdentifier }, [stopped.uniqueIdentifier])
@@ -6659,5 +6662,120 @@ final class PersonCaptionEditTests: XCTestCase {
 
     private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
         return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
+    }
+}
+
+/**
+ KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a photo or a video of a member before its bytes stands in the box of
+ its kind with a mark, its caption under it, as media; it stood as a file row (the icon of a file, its name, its size)
+ until every byte was here, which for a video of 155 MB from a computer to a large group takes hours. One that stopped
+ says why, by the first that holds.
+ */
+final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let desktop = String(repeating: "C3", count: 32)
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAVideoOnItsWayStandsAsMediaWithItsCaption() throws {
+        let (chat, realmManager) = try group()
+        let video = try storeTheirs("how to get round the blocks.mp4", type: .loading, progress: 0.12, at: lastRead - 60,
+                                    in: chat, realmManager)
+        let caption = try storeWords("Watch to the end", of: desktop, at: lastRead - 59, in: chat, realmManager)
+        let pdf = try storeTheirs("notes.pdf", type: .loading, progress: 0.5, at: lastRead - 30, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertTrue(screen.isFileDisplayedInline(video), "a video on its way stood as a file row")
+        let videoStorage = try row(of: video, in: screen).storage
+        XCTAssertEqual(screen.captionMessage(forFileAtStorageIndex: videoStorage)?.uniqueIdentifier, caption.uniqueIdentifier,
+                       "its caption stands on its own")
+        XCTAssertFalse(screen.isFileDisplayedInline(pdf), "a file is a file")
+        let words = try shownWords(of: video, in: screen)
+        // The caption's own text, the room for its time after it.
+        XCTAssertTrue(words.contains { $0.hasPrefix("Watch to the end") }, "\(words)")
+    }
+
+    func testAFileThatStoppedSaysWhy() throws {
+        let (chat, realmManager) = try group()
+        let byYou = try storeTheirs("a.mp4", type: .canceled, pausedBy: .userCancel, at: lastRead - 90, in: chat, realmManager)
+        let closed = try storeTheirs("b.mp4", type: .canceled, pausedBy: .appClosed, at: lastRead - 60, in: chat, realmManager)
+        let away = try storeTheirs("c.mp4", type: .canceled, at: lastRead - 30, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertTrue(try shownWords(of: byYou, in: screen).contains(String(localized: "air_file_stopped_by_you")))
+        XCTAssertTrue(try shownWords(of: closed, in: screen).contains(String(localized: "air_file_stopped_app_closed")))
+        // Nobody of the group is online in this profile: its sender is offline, whoever the screen names.
+        let offline = try shownWords(of: away, in: screen)
+        let format = NSLocalizedString("air_file_stopped_sender_offline_format", comment: "")
+        let tail = format.components(separatedBy: "%@").last ?? "?"
+        XCTAssertTrue(offline.contains { $0.hasSuffix(tail) }, "\(offline)")
+        XCTAssertFalse(offline.contains(String(localized: "air_file_failed_incoming")), "\(offline)")
+    }
+
+    /// With TEST_RUNNER_CAPTION_SHOTS set to a folder, pictures for the eyes: a video of 155 MB a member sent from a
+    /// computer, on its way, then stopped while its sender is away, in a group.
+    func testShotsOfAVideoFromAComputer() throws {
+        guard let folder = ProcessInfo.processInfo.environment["CAPTION_SHOTS"].map({ URL(fileURLWithPath: $0) }) else {
+            throw XCTSkip("pictures for the eyes, only with TEST_RUNNER_CAPTION_SHOTS")
+        }
+        let (chat, realmManager) = try group()
+        _ = try storeWords("I am sending the lesson from my computer", of: desktop, at: lastRead - 120, in: chat, realmManager)
+        let video = try storeTheirs("how to get round the blocks.mp4", type: .loading, progress: 0.12, at: lastRead - 60,
+                                    in: chat, realmManager)
+        _ = try storeWords("Watch to the end", of: desktop, at: lastRead - 59, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 1.0)
+        let window = try XCTUnwrap(self.window)
+        func shoot(_ name: String) throws {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { context in
+                window.layer.render(in: context.cgContext)
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: folder.appendingPathComponent("ios-\(name).png"))
+        }
+        try shoot("video-1-coming")
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        video.messageFile?.fileType = .canceled
+        video.messageFile?.groupTransferProgress = 0
+        try realm.commitWriteTransaction()
+        settle(for: 1.0)
+        _ = screen
+        try shoot("video-2-stopped")
+    }
+
+    /// A file of the member on the desktop, as objcTox keeps one: nothing under its name.
+    @discardableResult
+    private func storeTheirs(_ name: String, type: OCTMessageFileType, progress: Float = 0,
+                             pausedBy: OCTMessageFilePausedBy = .none, at date: TimeInterval, in chat: OCTChat,
+                             _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.internalFilePath = "Documents/their-media-tests/\(UUID().uuidString)/\(name)"
+        file.fileType = type
+        file.fileSize = 155_100_000
+        file.groupTransferProgress = progress
+        file.pausedBy = pausedBy
+        file.groupSenderPubkey = desktop.lowercased()
+        file.groupMsgIdHashHex = UUID().uuidString.replacingOccurrences(of: "-", with: "") + "00000000000000000000000000000000"
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.groupSenderPeerId = 7
+        message.messageFile = file
+        realmManager.add(message)
+        return message
     }
 }

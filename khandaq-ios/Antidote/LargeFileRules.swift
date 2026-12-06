@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import Foundation
+import CoreGraphics
 
 /// KHANDAQ (task 14, docs/LARGE-FILES.md): the rules of files up to 2 GB that every client keeps the same, as Android
 /// (LargeFileRules) and the desktop (Air::LargeFiles) have them: what a size may do, the words of a time left, the
@@ -331,5 +332,80 @@ enum LargeFileRules {
             seconds = max(seconds, (size + relayPaceBytesPerSecond - 1) / relayPaceBytesPerSecond)
         }
         return seconds
+    }
+}
+
+/// KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes are here, and why one stopped.
+extension LargeFileRules {
+    /// What a file of theirs is before its bytes are here, by its name (vectors: fileKind).
+    enum TheirFileKind: Equatable {
+        case photo
+        case video
+        case file
+    }
+
+    static let photoNames: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "heic", "heif"]
+    static let videoNames: Set<String> = ["mp4", "mov", "m4v", "3gp", "3gpp", "webm", "mkv", "avi"]
+
+    /// By the letters after the last dot of the name, in any case; a name without a dot, or of a dot alone before
+    /// them, is a file.
+    static func kindBeforeBytes(of name: String?) -> TheirFileKind {
+        let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let dot = trimmed.lastIndex(of: "."), dot != trimmed.startIndex else {
+            return .file
+        }
+        let ext = trimmed[trimmed.index(after: dot)...].lowercased()
+        if photoNames.contains(ext) {
+            return .photo
+        }
+        return videoNames.contains(ext) ? .video : .file
+    }
+
+    /// The box of a photo or a video whose shape is not known yet, width by height; nil for a file.
+    static func boxBeforeShape(of kind: TheirFileKind) -> CGSize? {
+        switch kind {
+            case .photo:
+                return CGSize(width: 4, height: 3)
+            case .video:
+                return CGSize(width: 16, height: 9)
+            case .file:
+                return nil
+        }
+    }
+
+    /// Why a file of theirs stopped coming, by the first that holds (vectors: stoppedNote).
+    enum StoppedNote: Equatable {
+        /// The person stopped it here, or declined it.
+        case byYou
+        /// It was under way when the app was closed.
+        case appClosed
+        /// Its sender is offline now.
+        case senderOffline
+        /// Nothing came from its sender for a minute.
+        case silence
+    }
+
+    static func stoppedNote(byYou: Bool, appClosed: Bool, senderOnline: Bool) -> StoppedNote {
+        if byYou {
+            return .byYou
+        }
+        if appClosed {
+            return .appClosed
+        }
+        return senderOnline ? .silence : .senderOffline
+    }
+
+    /// The words of a note; `sender` is the sender as this device names them.
+    static func stoppedText(_ note: StoppedNote, sender: String) -> String {
+        switch note {
+            case .byYou:
+                return String(localized: "air_file_stopped_by_you")
+            case .appClosed:
+                return String(localized: "air_file_stopped_app_closed")
+            case .senderOffline:
+                return String(localized: "air_file_stopped_sender_offline_format", NameDisplay.isolate(sender))
+            case .silence:
+                return String(localized: "air_file_stopped_silence_format", NameDisplay.isolate(sender))
+        }
     }
 }

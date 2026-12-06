@@ -1574,6 +1574,13 @@ extension ChatPrivateController: UITableViewDelegate {
     /// merged into its file ONLY when this holds; otherwise the caption would vanish behind a failed /
     /// generic-file bubble.
     func isFileDisplayedInline(_ fileMessage: OCTMessageAbstract) -> Bool {
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of the person before its bytes stands
+        // in its box, and its caption under it, as under a picture.
+        if let messageFile = fileMessage.messageFile, !fileMessage.isOutgoing(), messageFile.fileType != .ready,
+           !VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName, filePath: nil),
+           LargeFileRules.boxBeforeShape(of: LargeFileRules.kindBeforeBytes(of: messageFile.fileName)) != nil {
+            return true
+        }
         guard let messageFile = fileMessage.messageFile,
               fileMessage.isOutgoing() || messageFile.fileType == .ready,
               let path = messageFile.filePath(),
@@ -3558,6 +3565,24 @@ private extension ChatPrivateController {
                 }
                 ChatVoiceMessagePlayer.shared.seek(
                     messageId: messageId, filePath: path, fraction: fraction)
+            }
+        }
+
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a photo or a video of the person before its bytes stands in
+        // the box of its kind with a mark; one that stopped coming says why.
+        if !message.isOutgoing() && !isVoice, let file = message.messageFile {
+            if model.previewSize == nil && model.state != .done {
+                let kind = LargeFileRules.kindBeforeBytes(of: file.fileName)
+                if let box = LargeFileRules.boxBeforeShape(of: kind) {
+                    model.placeholder = kind
+                    model.previewSize = box
+                }
+            }
+            if file.fileType == .canceled && !model.notSentAgain {
+                model.stoppedNote = LargeFileRules.stoppedNote(
+                    byYou: (file.pausedBy.rawValue & OCTMessageFilePausedBy.userCancel.rawValue) != 0,
+                    appClosed: false,
+                    senderOnline: isFriendOnline)
             }
         }
     }

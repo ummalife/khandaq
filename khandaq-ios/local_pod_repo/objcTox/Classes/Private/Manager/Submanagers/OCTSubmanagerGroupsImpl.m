@@ -9246,6 +9246,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     if (message.uniqueIdentifier) {
         [self.groupFilesNotSentAgain removeObject:message.uniqueIdentifier];
     }
+    // KHANDAQ (task 24): asked for again, it is no longer one the person stopped or the app closed on.
     [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
         f.fileType = OCTMessageFileTypeLoading;
         f.pausedBy = OCTMessageFilePausedByNone;

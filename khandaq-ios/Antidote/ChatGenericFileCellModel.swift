@@ -67,6 +67,11 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     /// KHANDAQ (UX-1, NET-01): the state of our own node while our file into a group waits on this device for it
     /// (ChatGroupController.waitForOwnNode): the entry says it in the words of the line under the field. Nil otherwise.
     var ownNodeWait: AirNetworkState?
+    /// KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs drawn as media before its bytes
+    /// are here: its box (previewSize) with a mark in its middle and nothing of the file; nil for the rest.
+    var placeholder: LargeFileRules.TheirFileKind?
+    /// KHANDAQ (task 24, section 11.2): why a file of theirs stopped coming, said by its entry; nil when nothing is said.
+    var stoppedNote: LargeFileRules.StoppedNote?
     /// The share already moved, for the bar before the first progress report (a group keeps it).
     var transferProgress: Float = 0
     /// KHANDAQ (task 14, part 2): the id of the message of the file, whose line of a file under way outlives the cells

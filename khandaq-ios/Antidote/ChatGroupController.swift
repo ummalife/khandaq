@@ -1743,6 +1743,14 @@ extension ChatGroupController: UITableViewDelegate {
     /// merged into its file ONLY when this holds; otherwise it would vanish behind a failed/generic-file
     /// bubble.
     func isFileDisplayedInline(_ fileMessage: OCTMessageAbstract) -> Bool {
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its bytes stands in
+        // its box, and its caption under it, as under a picture.
+        if let messageFile = fileMessage.messageFile, !fileMessage.isOutgoing(), messageFile.fileType != .ready,
+           KhandaqCommunity.fileHold(of: fileMessage, in: chat) == .none,
+           !VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName, filePath: nil),
+           LargeFileRules.boxBeforeShape(of: LargeFileRules.kindBeforeBytes(of: messageFile.fileName)) != nil {
+            return true
+        }
         guard let messageFile = fileMessage.messageFile,
               fileMessage.isOutgoing() || messageFile.fileType == .ready,
               KhandaqCommunity.fileHold(of: fileMessage, in: chat) == .none,
@@ -2128,6 +2136,41 @@ private extension ChatGroupController {
         KhandaqCommunity.shapeEntry(model, hold: hold, retry: retry) { [weak self] in
             self?.takeCommunityFile(message)
         }
+        // KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a photo or a video of theirs before its bytes is drawn as
+        // media, and one that stopped says why.
+        if !message.isOutgoing() && !isVoice {
+            dressTheirFile(model, message: message)
+        }
+    }
+
+    /// KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a photo or a video of a member whose bytes are not here (or
+    /// that waits for Show in Khandaq Community) stands in the box of its kind with a mark (11.1); one that stopped
+    /// coming says why, by the first that holds (11.2).
+    func dressTheirFile(_ model: ChatGenericFileCellModel, message: OCTMessageAbstract) {
+        guard let file = message.messageFile, !message.isInvalidated else {
+            return
+        }
+        if model.previewSize == nil && model.state != .done {
+            let kind = LargeFileRules.kindBeforeBytes(of: file.fileName)
+            if let box = LargeFileRules.boxBeforeShape(of: kind) {
+                model.placeholder = kind
+                model.previewSize = box
+            }
+        }
+        guard file.fileType == .canceled, !model.notSentAgain else {
+            return
+        }
+        let name = peerName(for: message) ?? String(localized: "air_group_author_unknown")
+        model.personName = name
+        var senderOnline = false
+        if let key = file.groupSenderPubkey, !key.isEmpty, let groups = submanagerGroups,
+           let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: groups) {
+            senderOnline = groups.isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat)
+        }
+        let marks = file.pausedBy.rawValue
+        model.stoppedNote = LargeFileRules.stoppedNote(byYou: marks & OCTMessageFilePausedBy.userCancel.rawValue != 0,
+                                                       appClosed: marks & OCTMessageFilePausedBy.appClosed.rawValue != 0,
+                                                       senderOnline: senderOnline)
     }
 
     /// Download again of a file of a member: its sender is asked for it (docs/LARGE-FILES.md section 5, Retry).

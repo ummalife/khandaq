@@ -19,7 +19,12 @@ both, "stored" is the entry as the document holds it and "background" what is dr
 "carry" (exactly): from what the screen shows (after the fit, or Set back), what it carries and the entry each tile
 then shows. "writes" what Apply writes into the document, for every chat or for one, and "resets" what Reset for this
 chat leaves (exactly). "gradients_by_brightness" the stops of every authored palette at each brightness of GRADIENT_BRIGHTNESS
-(within "tolerance"): at 0 the chroma stop is often the first or a round one, which a wrong chroma step still meets. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
+(within "tolerance"): at 0 the chroma stop is often the first or a round one, which a wrong chroma step still meets. "photo" (part 3,
+exactly but "samples" and "blurs" within "tolerance"): "sizes" the upright and kept size of a chosen picture,
+"attempts" the encodings Apply tries in order, "blurs" the Gaussian's standard deviation in pixels, "samples" a photo's
+two samples from its pixels, "stored" the samples an entry keeps (null: take them again), "drawn" what a conversation
+draws when a photo's file is or is not in the folder, "sweeps" the names the sweep deletes, "entries" the entry a newly
+chosen photo starts as, "jpegs" the markers of a written file and whether it is clean. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
 """
 
 import json
@@ -278,6 +283,136 @@ BACKGROUND_RESETS = [
     ({"chats": {"B" * 64: {"kind": "none"}}}, KEY),
     ({}, KEY),
 ]
+# Your photo (part 3). The size a chosen picture is kept at: (width, height, EXIF orientation, the screen's longer
+# side in pixels).
+PHOTO_SIZES = [
+    (4032, 3024, 1, 2532), (4032, 3024, 6, 2532), (3024, 4032, 8, 2796), (800, 600, 1, 2532), (6000, 4000, 1, 3840),
+    (100, 20000, 8, 2532), (1, 1, 3, 2532), (5000, 2, 1, 2560), (4032, 3024, 0, 2532), (4032, 3024, 9, 2532),
+    (2560, 1440, 5, 1920),
+]
+# The encodings Apply tries: (width, height) as kept.
+PHOTO_ATTEMPTS = [(2532, 1899), (1170, 2532), (700, 500), (2560, 2560)]
+# The blur's standard deviation: (blur, the longer side).
+PHOTO_BLURS = [(0, 2532), (1, 2532), (24, 2560), (12, 800), (7, 1)]
+
+
+def _pixels(count, seed):
+    """Reproducible pixels for the samples' vectors (a linear congruential generator, no library)."""
+    out, state = [], seed
+    for _ in range(count):
+        state = (state * 1103515245 + 12345) % 2 ** 31
+        out.append("#{:06x}".format(state % 2 ** 24))
+    return out
+
+
+# A photo's two samples: its pixels (the picture as stored, scaled to fit the sample side).
+PHOTO_PIXELS = [
+    ["#{0:02x}{0:02x}{0:02x}".format(round(i * 255 / 19)) for i in range(20)],
+    _pixels(40, 7),
+    ["#3366cc"],
+    _pixels(7, 11),
+    _pixels(30, 13),
+    ["#ff0000"] * 10 + ["#0000ff"] * 10 + ["#808080"] * 10 + ["#ffffff", "#000000"],
+    _pixels(100, 17),
+]
+# The samples an entry keeps.
+PHOTO_STORED = [
+    {"kind": "photo", "photo": "0123456789abcdef", "samples": ["#1A2B3C", "#F0E0D0"]},
+    {"kind": "photo", "photo": "0123456789abcdef", "samples": ["#1a2b3c"]},
+    {"kind": "photo", "photo": "0123456789abcdef", "samples": ["#1a2b3c", "#f0e0d0", "#000000"]},
+    {"kind": "photo", "photo": "0123456789abcdef", "samples": ["#1a2b3c", "f0e0d0"]},
+    {"kind": "photo", "photo": "0123456789abcdef", "samples": "#1a2b3c,#f0e0d0"},
+    {"kind": "photo", "photo": "0123456789abcdef"},
+]
+PHOTO_A, PHOTO_B, PHOTO_C = "0123456789abcdef", "fedcba9876543210", "00000000000000ff"
+# What a conversation draws: (the document, the chat's key, the ids of the files in the folder).
+PHOTO_DRAWN = [
+    ({"background": {"kind": "photo", "photo": PHOTO_A}}, KEY, [PHOTO_A]),
+    ({"background": {"kind": "photo", "photo": PHOTO_A, "dim": 0.2}}, KEY, []),
+    ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: {"kind": "photo", "photo": PHOTO_B}}},
+     KEY, [PHOTO_A]),
+    ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: {"kind": "photo", "photo": PHOTO_B}}},
+     KEY, [PHOTO_B]),
+    ({"background": {"kind": "photo", "photo": PHOTO_A}, "chats": {KEY: {"kind": "photo", "photo": PHOTO_B}}},
+     "B" * 64, [PHOTO_A, PHOTO_B]),
+]
+# The sweep: (the document after a change, the names in the wallpapers folder).
+PHOTO_NAMES = [f"{PHOTO_A}.jpg", f"{PHOTO_B}.jpg", f"{PHOTO_C}.jpg", f"{PHOTO_A}.jpg.part", ".DS_Store",
+               f"{PHOTO_C.upper()}.jpg", "notes.txt"]
+PHOTO_SWEEPS = [
+    ({"background": {"kind": "photo", "photo": PHOTO_A}, "chats": {KEY: {"kind": "photo", "photo": PHOTO_B}}},
+     PHOTO_NAMES),
+    ({"background": {"kind": "pattern", "pattern": "dots"}, "chats": {KEY: {"kind": "photo", "photo": PHOTO_B}}},
+     PHOTO_NAMES),
+    ({}, PHOTO_NAMES),
+    ({"background": {"kind": "photo", "photo": PHOTO_C.upper()}, "chats": {KEY: "not an entry"}}, PHOTO_NAMES),
+    ({"background": {"kind": "photo", "photo": PHOTO_A}, "chats": {KEY: {"kind": "photo", "photo": PHOTO_A}}},
+     [f"{PHOTO_A}.jpg"]),
+    ({"chats": {KEY: {"kind": "photo", "photo": PHOTO_B}, "B" * 64: {"kind": "photo", "photo": PHOTO_C}}}, []),
+]
+# The entry a newly chosen photo starts as: (the entry it replaces on the screen, or None).
+PHOTO_ENTRIES = [
+    None,
+    {"kind": "photo", "photo": PHOTO_A, "dim": {"light": 0.1, "dark": 0.5}, "blur": 6},
+    {"kind": "photo", "photo": PHOTO_A, "dim": 0.9},
+    {"kind": "pattern", "pattern": "dots"},
+]
+# Written files: a clean one, one with EXIF (orientation, date, camera), an ICC profile and a comment, one with a
+# comment alone, one with an ICC profile alone, a progressive one (base64).
+PHOTO_JPEGS = [
+    ("clean",
+     "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0d"
+     "Hx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e"
+     "Hh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUF"
+     "BAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVW"
+     "V1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi"
+     "4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAEC"
+     "AxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVm"
+     "Z2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq"
+     "8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z"),
+    ("exif, icc and a comment",
+     "/9j/4AAQSkZJRgABAQAAAQABAAD/4QBWRXhpZgAATU0AKgAAAAgAAwEPAAIAAAAHAAAAMgESAAMAAAABAAYAAJADAAIAAAAUAAAA"
+     "OgAAAABDYW1lcmEAADIwMjY6MTI6MDYgMDg6MDA6MDAA/+IAkElDQ19QUk9GSUxFAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gADeP/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMW"
+     "HBcTFBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e"
+     "Hh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/"
+     "xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4"
+     "OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbH"
+     "yMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIE"
+     "BAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdI"
+     "SUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV"
+     "1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/ALdFFFflR+ln/9k="),
+    ("a comment only",
+     "/9j/4AAQSkZJRgABAQAAAQABAAD//gAJS2hhbmRhcf/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMWHBcT"
+     "FBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e"
+     "Hh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1"
+     "EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpD"
+     "REVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK"
+     "0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAME"
+     "BwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpT"
+     "VFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY"
+     "2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AOaooor9VPzQ/9k="),
+    ("an ICC profile only",
+     "/9j/4AAQSkZJRgABAQAAAQABAAD/4gBQSUNDX1BST0ZJTEUAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+     "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB/9sAQwAFAwQEBAMFBAQEBQUFBgcMCAcHBwcPCwsJDBEPEhIRDxERExYcFxMUGhUR"
+     "ERghGBodHR8fHxMXIiQiHiQcHh8e/9sAQwEFBQUHBgcOCAgOHhQRFB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e"
+     "Hh4eHh4eHh4eHh4eHh4e/8AAEQgACAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIB"
+     "AwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZH"
+     "SElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV"
+     "1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQE"
+     "AAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZX"
+     "WFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj"
+     "5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8A5qiiiv1U/ND/2Q=="),
+    ("progressive",
+     "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxO"
+     "UlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P"
+     "T09PT09PT0//wgARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAL/xAAUAQEAAAAAAAAAAAAAAAAAAAAE/9oA"
+     "DAMBAAIQAxAAAAGgBv8A/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgB"
+     "AwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QA"
+     "FBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAH/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEB"
+     "PxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k="),
+]
 # What the fit keeps apart: (theme, side, the stored wallpaper, a photo's two samples).
 BACKGROUND_FITS = [
     ("air", "light", {"kind": "pattern", "pattern": "khatam", "intensity": 1}, None),
@@ -383,6 +518,34 @@ def background_vectors(model):
                    for document, chat, chosen in BACKGROUND_WRITES],
         "resets": [{"document": document, "chat": chat, "written": derive.reset_chat_background(document, chat)}
                    for document, chat in BACKGROUND_RESETS],
+        "photo": photo_vectors(model),
+    }
+
+
+def photo_vectors(model):
+    """Your photo (part 3): every rule of a photo's way the reference can state."""
+    import base64
+    return {
+        "sizes": [{"width": w, "height": h, "orientation": o, "screen": screen,
+                   "upright": list(derive.oriented_size(w, h, o)),
+                   "kept": list(derive.photo_size(model, w, h, o, screen))} for w, h, o, screen in PHOTO_SIZES],
+        "attempts": [{"width": w, "height": h, "attempts": derive.jpeg_attempts(model, w, h)}
+                     for w, h in PHOTO_ATTEMPTS],
+        "blurs": [{"blur": b, "longest": longest, "sigma": round(derive.blur_sigma(model, b, longest), 6)}
+                  for b, longest in PHOTO_BLURS],
+        "samples": [{"pixels": pixels, "samples": derive.photo_samples(model, pixels)} for pixels in PHOTO_PIXELS],
+        "stored": [{"entry": entry, "samples": derive.stored_samples(entry)} for entry in PHOTO_STORED],
+        "drawn": [{"document": document, "chat": chat, "photos": photos,
+                   "background": derive.drawn_background(model, document, chat, photos)}
+                  for document, chat, photos in PHOTO_DRAWN],
+        "sweeps": [{"document": document, "names": names,
+                    "delete": derive.photos_to_delete(model, document, names)} for document, names in PHOTO_SWEEPS],
+        "entries": [{"replaced": replaced, "samples": ["#101418", "#f4f0e8"],
+                     "entry": derive.photo_entry(model, "a1b2c3d4e5f60718", ["#101418", "#f4f0e8"], replaced)}
+                    for replaced in PHOTO_ENTRIES],
+        "jpegs": [{"case": case, "base64": data,
+                   "markers": derive.jpeg_markers(base64.b64decode(data)),
+                   "clean": derive.jpeg_is_clean(model, base64.b64decode(data))} for case, data in PHOTO_JPEGS],
     }
 
 

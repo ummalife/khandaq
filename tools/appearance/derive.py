@@ -979,6 +979,171 @@ def reset_chat_background(document, chat_key):
     return doc
 
 
+# ---- your photo (task 16, stage 3, part 3) -------------------------------------------------------------
+
+def _half_up(value):
+    return int(math.floor(value + 0.5))
+
+
+def oriented_size(width, height, orientation):
+    """The size of a picture turned upright by its EXIF orientation: 5 to 8 turn it a quarter, so its sides swap;
+    1 to 4 and any other value keep them."""
+    return (height, width) if orientation in (5, 6, 7, 8) else (width, height)
+
+
+def photo_size(model, width, height, orientation, screen_longest):
+    """The size a chosen picture is kept at (DESIGN.md "Your photo"): upright, then scaled so that its longer side is
+    at most the screen's longer side in pixels and never above backgrounds.photo.longest-side; never enlarged; each
+    side rounded half up, at least 1."""
+    width, height = oriented_size(width, height, orientation)
+    top = min(screen_longest, model.tokens["backgrounds"]["photo"]["longest-side"])
+    factor = min(1.0, top / max(width, height))
+    return max(1, _half_up(width * factor)), max(1, _half_up(height * factor))
+
+
+def jpeg_attempts(model, width, height):
+    """The encodings Apply tries in order until one is at most backgrounds.photo.most-bytes: quality from "quality"
+    down by "quality-step" to "least-quality" at the kept size, then at the least quality each side times "shrink"
+    (rounded half up) while the longer side stays at least "least-side"; the last one is written whatever its
+    size. [{"quality", "width", "height"}]."""
+    spec = model.tokens["backgrounds"]["photo"]
+    out = [{"quality": q, "width": width, "height": height}
+           for q in range(spec["quality"], spec["least-quality"] - 1, -spec["quality-step"])]
+    w, h = width, height
+    while True:
+        w, h = max(1, _half_up(w * spec["shrink"])), max(1, _half_up(h * spec["shrink"]))
+        if max(w, h) < spec["least-side"]:
+            break
+        out.append({"quality": spec["least-quality"], "width": w, "height": h})
+    return out
+
+
+def blur_sigma(model, blur, longest):
+    """The standard deviation in pixels of the Gaussian a blur setting means on a picture whose longer side is
+    longest: blur thousandths of that side (backgrounds.photo.blur-per-mille), so a blur looks the same on every
+    screen, on the preview and on the stored picture."""
+    return blur * model.tokens["backgrounds"]["photo"]["blur-per-mille"] * longest / 1000
+
+
+def photo_samples(model, pixels):
+    """A photo's two samples (DESIGN.md "Readable over any wallpaper"): of its pixels (#rrggbb, the picture as it
+    will be stored, scaled by area to fit backgrounds.photo.sample-side), sorted by OKLab lightness (a tie keeps
+    the order of the pixels), the darkest and the lightest share (backgrounds.photo.samples: 5 % each, rounded
+    half up, at least one pixel), each the mean of its OKLab coordinates. [darkest, lightest]."""
+    low, high = model.tokens["backgrounds"]["photo"]["samples"]
+    labs = sorted(((to_oklab(p), i) for i, p in enumerate(pixels)), key=lambda item: (item[0][0], item[1]))
+    count = len(labs)
+
+    def mean(items):
+        L = sum(lab[0] for lab, _ in items) / len(items)
+        A = sum(lab[1] for lab, _ in items) / len(items)
+        B = sum(lab[2] for lab, _ in items) / len(items)
+        return from_oklch(L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360)
+
+    dark = max(1, _half_up(count * low))
+    light = max(1, _half_up(count * (1 - high)))
+    return [mean(labs[:dark]), mean(labs[count - light:])]
+
+
+def stored_samples(entry):
+    """The samples kept in a photo entry: exactly two well formed #rrggbb, lower cased; anything else is None, and
+    the screen takes them again from the file."""
+    samples = entry.get("samples") if isinstance(entry, dict) else None
+    if (isinstance(samples, list) and len(samples) == 2
+            and all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in samples)):
+        return [c.lower() for c in samples]
+    return None
+
+
+def drawn_background(model, document, chat_key, photos):
+    """What a conversation draws: resolve_background, with a photo whose file is not among photos (the ids of the
+    files in the profile's folder) drawn as none in the same scope; its entry stays as written."""
+    out = resolve_background(model, document, chat_key)
+    if out["kind"] == "photo" and out["photo"] not in set(photos):
+        return {"scope": out["scope"], "kind": "none"}
+    return out
+
+
+def named_photos(model, document):
+    """The ids of the photos the document's entries name ("background" and every entry of "chats"), as read."""
+    doc = document if isinstance(document, dict) else {}
+    entries = [doc.get("background")]
+    if isinstance(doc.get("chats"), dict):
+        entries += list(doc["chats"].values())
+    ids = set()
+    for entry in entries:
+        if isinstance(entry, dict):
+            read = read_background(model, entry)
+            if read["kind"] == "photo":
+                ids.add(read["photo"])
+    return ids
+
+
+def photos_to_delete(model, document, names):
+    """The sweep (DESIGN.md "Your photo"): of the names in the profile's wallpapers folder, every one that is not
+    "<id>.jpg" for an id the document names, sorted: a replaced or reset photo, a deleted chat's, every one after
+    Restore default appearance, a partial write, anything else."""
+    keep = {f"{photo}.jpg" for photo in named_photos(model, document)}
+    return sorted(name for name in names if name not in keep)
+
+
+JPEG_MARKERS = {0xD8: "SOI", 0xD9: "EOI", 0xDA: "SOS", 0xDB: "DQT", 0xC4: "DHT", 0xDD: "DRI", 0xFE: "COM",
+                0xC0: "SOF0", 0xC1: "SOF1", 0xC2: "SOF2"}
+
+
+def jpeg_markers(data):
+    """The markers of a JPEG file in order, as names (SOI, APP0 to APP15, DQT, SOF0, DHT, SOS, EOI, COM, ...); the
+    entropy coded data after SOS is passed over, restart markers too."""
+    out, i = [], 0
+    if data[:2] != b"\xff\xd8":
+        return ["NOT-JPEG"]
+    while i < len(data) - 1:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0x00, 0xFF) or 0xD0 <= marker <= 0xD7:
+            i += 1 if marker == 0xFF else 2
+            continue
+        name = JPEG_MARKERS.get(marker) or (f"APP{marker - 0xE0}" if 0xE0 <= marker <= 0xEF else f"0x{marker:02X}")
+        out.append(name)
+        if marker in (0xD8, 0xD9):
+            i += 2
+            if marker == 0xD9:
+                break
+            continue
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        if marker == 0xDA:
+            i += 2 + length
+            while i < len(data) - 1 and not (data[i] == 0xFF and data[i + 1] not in (0x00,)
+                                             and not 0xD0 <= data[i + 1] <= 0xD7):
+                i += 1
+            continue
+        if marker == 0xE0 and data[i + 4:i + 9] != b"JFIF\x00":
+            out[-1] = "APP0-NOT-JFIF"
+        i += 2 + length
+    return out
+
+
+def jpeg_is_clean(model, data):
+    """Whether a written photo carries nothing but its pixels: every marker among backgrounds.photo.markers (no
+    EXIF or XMP in APP1, no ICC profile in APP2, no IPTC in APP13, no comment, no other APPn)."""
+    allowed = set(model.tokens["backgrounds"]["photo"]["markers"])
+    return all(name in allowed for name in jpeg_markers(data))
+
+
+def photo_entry(model, photo, samples, replaced=None):
+    """The entry a newly chosen photo starts as: its id, its samples, the dim of the photo it replaces on the same
+    screen (else the defaults), blur 0."""
+    spec = model.tokens["backgrounds"]["defaults"]
+    dim = dict(spec["dim"])
+    if isinstance(replaced, dict):
+        read = read_background(model, replaced)
+        if read["kind"] == "photo":
+            dim = dict(read["dim"])
+    return {"kind": "photo", "photo": photo, "dim": dim, "blur": spec["blur"], "samples": list(samples)}
+
+
 def authored(model):
     """{theme-variant: (palette, notes, failures, separation failures)} for every authored theme."""
     out = {}

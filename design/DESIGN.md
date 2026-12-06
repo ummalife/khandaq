@@ -2622,11 +2622,79 @@ most the screen's longer side and never above 2560 px, applies the blur (0 to 24
 it as JPEG at quality 85, lower by 5 down to 60 and then 10 % smaller at a time until it is at most 1.5 MB. Nothing
 of the original file is kept: no metadata (no place, no date, no camera), no original. Blur is set before Apply;
 to change it later the person chooses the photo again. The file is `<id>.jpg` in a folder `wallpapers` of the
-profile's private storage (Android: inside its encrypted store, as received media; iOS and the desktop: in the
-profile's folder), never readable from another profile, excluded from system backups (iOS `isExcludedFromBackup`;
-Android outside `allowBackup`, which stays false). A photo whose entry is gone is deleted: when another wallpaper or
-"Reset for this chat" replaces it, when the chat is deleted, by Restore default appearance, and at each opening of
-the profile for any file no entry names.
+profile's private storage, never readable from another profile, excluded from system backups. A photo whose entry is
+gone is deleted: when another wallpaper or "Reset for this chat" replaces it, when the chat is deleted, by Restore
+default appearance, and at each opening of the profile for any file no entry names. In detail (part 3, 06.12.2026),
+with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.photo` in `theme_vectors.json`:
+
+- **The picker.** iOS `PHPickerViewController` (images only, one, no Photos permission; the item's file is read at
+  once, a Live Photo as its still); Android `Intent.ACTION_OPEN_DOCUMENT` with `image/*`, as the avatar already does
+  (no `READ_MEDIA_IMAGES` is asked for this, no persisted grant is kept); the desktop the system's open dialog
+  (`QFileDialog`) with the formats `QImageReader` reads. Cancelling the picker changes nothing. A file that does not
+  decode, or decodes to nothing, says **This picture could not be opened** in the screen's line, and the screen stays
+  as it was. An animated picture gives its first frame; a picture with transparency is laid on white first (a JPEG
+  has none); a wide-gamut picture is converted to sRGB.
+- **Orientation and size.** The picture is decoded already at about the size it is kept at, never whole at a camera's
+  full size: iOS `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceCreateThumbnailWithTransform`, Android
+  `ImageDecoder` with a target size (API 28 and up) or `BitmapFactory` with `inSampleSize` and `ExifInterface` below,
+  the desktop `QImageReader` with `setAutoTransform(true)` and `setScaledSize`. The kept size is
+  `derive.photo_size`: upright by the EXIF orientation (5 to 8 swap the sides; any other value is 1), the longer side
+  at most the screen's longer side in pixels (the screen the window is on, on the desktop) and never above
+  `photo.longest-side`, never enlarged, each side rounded half up (vectors `photo.sizes`). The decoding, the blur and
+  the encoding run off the main thread; the photo's tile shows a progress ring meanwhile.
+- **Blur.** A Gaussian whose standard deviation is `blur` thousandths of the picture's longer side
+  (`derive.blur_sigma`, `photo.blur-per-mille`; vectors `photo.blurs`), so a blur looks the same on every screen and
+  on the preview as on the stored picture; three box passes that approximate it are as good. The edges are clamped
+  (the border pixels extend), never faded into black or transparent (iOS `clampedToExtent` before `CIGaussianBlur`).
+  While the screen is open the client keeps the scaled picture and one blurred preview of it, at most two bitmaps,
+  dropped when the screen goes; a conversation keeps one, as "Performance" says.
+- **The JPEG.** Apply tries `derive.jpeg_attempts` in order and writes the first that is at most `photo.most-bytes`:
+  quality 85 to 60 by 5 at the kept size, then at 60 each side times `photo.shrink` (0.9, rounded half up) while the
+  longer side stays at least `photo.least-side` (640); the last is written whatever its size (vectors
+  `photo.attempts`). Baseline or progressive, 4:2:0 or finer, as the platform's encoder writes.
+- **Nothing but the pixels.** The written file carries only the markers of `photo.markers`: no EXIF and no XMP (APP1),
+  no ICC profile (APP2; the pixels are sRGB), no IPTC (APP13), no comment, no other APPn; APP0 is JFIF
+  (`derive.jpeg_markers`, `derive.jpeg_is_clean`; vectors `photo.jpegs`, a clean file and one with EXIF, ICC and a
+  comment). Each client's tests run this check on the file it wrote from a picture that had EXIF with a place.
+- **Its id and its way to the disk.** A new photo gets a new id, 64 random bits from the system's secure generator as
+  16 lower case hex digits (iOS `SecRandomCopyBytes`, Android `SecureRandom`, the desktop
+  `QRandomGenerator::system()`); a changed Dim keeps the file and its id. Apply writes `<id>.jpg.part`, renames it to
+  `<id>.jpg`, writes the document, then sweeps; a crash between them leaves only what the next sweep removes.
+- **Where it lives.** iOS: `wallpapers` in the profile's folder (under Documents, which iTunes file sharing does not
+  show), the folder marked `isExcludedFromBackup`, its files at the protection of the profile
+  (`completeUntilFirstUserAuthentication`). Android: `wallpapers/<profile>` under `Context.getNoBackupFilesDir()`, the
+  app's credential-encrypted storage, outside every cloud backup and device transfer and outside the IOCipher store
+  (so the encrypted backup `.kbk`, which copies that store whole, does not carry it; `allowBackup` stays false and
+  `data_extraction_rules.xml` as it is). The desktop: `wallpapers/<the profile's public key, upper case hex>` under
+  `QStandardPaths::AppLocalDataLocation` (on Windows the local application data, which does not roam), the folder
+  excluded from Time Machine on macOS (`CSBackupSetItemExcluded`, sticky); Windows and Linux have no system rule to
+  mark. Removing a profile removes its folder.
+- **The sweep.** One rule for every case: after each write of the document (Apply, Reset for this chat, a chat that
+  goes, Restore default appearance) and at each opening of the profile, every name in the folder that is not
+  `<id>.jpg` for an id the document names is deleted, a partial `.part`, an upper case spelling or any other file
+  included (`derive.photos_to_delete`, vectors `photo.sweeps`). Two entries may name one file (a document from a
+  backup); it stays while one does.
+- **Dim and the samples.** Dim is one slider for the side in force; the other side keeps its value, and Apply writes
+  both. A newly chosen photo starts at the dim of the photo it replaces on that screen, else at the defaults (0 light,
+  0.35 dark), and at blur 0 (`derive.photo_entry`, vectors `photo.entries`). The samples come from the picture as it
+  will be stored (the scaled, blurred preview), scaled by area to fit `photo.sample-side` (64), as
+  `derive.photo_samples` says: by OKLab lightness, a tie in the order of the pixels, the darkest and the lightest 5 %
+  (half up, at least one pixel), each the mean of its OKLab coordinates (vectors `photo.samples`, from pixels). They
+  are taken again when the blur changes, and kept in the entry at Apply. An entry whose `samples` are not two well
+  formed colours (`derive.stored_samples`, vectors `photo.stored`) has them taken again from its file when the screen
+  opens, in memory, and written only at Apply. The fit moves a photo's dim per side (`fit_both`) with these samples.
+- **A photo entry without its file** draws as none in its scope, a chat's as that chat's plain ground
+  (`derive.drawn_background` with the ids of the files present, vectors `photo.drawn`); the row of Appearance and the
+  dossier say None for it; the screen opens with None marked and the Your photo tile empty; the entry stays as
+  written until the person applies another or resets.
+- **The tile.** Before a photo is chosen, or without its file: `sunken` with the `plus` glyph (as on Other colour) in
+  `ink-3` in its middle and "Your photo" under it, as the other tiles; a tap opens the picker. With a photo: the picture
+  aspect-filled into the tile, blurred and dimmed as the side in force draws it, the label under it; a tap marks it,
+  and **Choose another photo** under the controls opens the picker again.
+- **Nothing leaves the device and nothing is logged.** In part 3 a photo never leaves the device: no upload, no share,
+  no export (the `.tox` export and the encrypted backup carry neither the files nor, for the `.tox`, the document),
+  no clipboard. Logs, crash reports and test output name no path, no file name, no URI, no id and no pixel or sample
+  colour: at most the step that failed and a size in bytes or pixels.
 
 **Backups and moving a profile.** The document travels wherever the appearance travels ("Sync between devices"): a
 photo leaves the device only in stage 5, when the person ticks "Include my photo" for a file or a backup, never in a
@@ -2711,7 +2779,7 @@ photo, as part 2 says.
    chat, a deleted chat taking its entry with it; aurora's own default and soft share (06.12.2026); the gradients
    against `backgrounds.gradients_by_brightness`.
 3. **Your photo:** the picker, the picture's way to its file, the samples, Dim and Blur, the storage, the sweep and
-   the backups as above.
+   the backups as above, in the detail of 06.12.2026.
 
 **Tests per client.** The geometry against `patterns.json` (each point within 0.0001); `backgrounds.documents`,
 `gradients` and `inks` (within `tolerance`), `fit` (what is drawn, what moved, the warnings); the tile drawn once and
@@ -2719,7 +2787,9 @@ repeated (one bitmap per pattern, scale and screen scale, two kept at most); gra
 each wallpaper in light, dark and black, in English and Arabic (the wallpaper layer the same in both); the scope (a
 chat's entry wins, Reset for this chat, deleting a chat; `backgrounds.writes` and `resets` exactly; a solid colour per
 side; `gradients_by_brightness` within `tolerance`); a photo's way (its longer side, its size under 1.5 MB, no
-metadata left, the samples), its folder, the sweep and Restore deleting it. Performance is that of "Performance"
+metadata left, the samples), its folder, the sweep and Restore deleting it; part 3 against `backgrounds.photo` whole
+(sizes, attempts, blurs, samples, stored, drawn, sweeps, entries, jpegs), the file a client wrote from a picture with
+EXIF and a place passing `jpeg_is_clean`, its folder out of backups, and no path, id or pixel in what it logs. Performance is that of "Performance"
 below: no work per row, nothing at rest.
 
 The words of stage 3 (the Arabic and Chinese ones wait for proof-reading, as those of stage 2b; the names of the
@@ -2735,6 +2805,7 @@ patterns are in tokens.json):
 | | Your photo | Ваше фото | صورتك | 你的照片 |
 | | Solid colour | Сплошной цвет | لون واحد | 纯色 |
 | A photo chosen | Choose another photo | Выбрать другое фото | اختر صورة أخرى | 选择其他照片 |
+| A picture that does not open | This picture could not be opened | Не удалось открыть это изображение | تعذّر فتح هذه الصورة | 无法打开此图片 |
 | Settings | Intensity | Насыщенность | الكثافة | 强度 |
 | | Scale | Масштаб | الحجم | 缩放 |
 | | Brightness | Яркость | السطوع | 亮度 |
@@ -3007,7 +3078,7 @@ protocol of all three clients and their compatibility, and a device marked by mi
 | App size | | 0 more for the default; 309 KB on iOS and the desktop for Naskh | the release artefacts compared |
 | Theme switch | measured before the themes stage, per client | at most today's plus 10 %, the first frame of the new theme within 400 ms | iOS `os_signpost` around `reloadAppearance` in a UI test; desktop `QElapsedTimer` in `AirStyle::apply`; Android timestamps around the recreate |
 | Memory, pattern | 0 | one tile bitmap of at most 1 MB, two kept at most (the current and the previous) | Instruments allocations, `dumpsys meminfo`, the desktop's resident set |
-| Memory, photo | 0 | one decoded bitmap at screen size (at most 15 MB on the largest phone), dropped when the conversation closes; never a second copy for blur | the same |
+| Memory, photo | 0 | one decoded bitmap at screen size (at most 15 MB on the largest phone), dropped when the conversation closes; never a second copy for blur; on the wallpaper screen the scaled picture and one blurred preview, dropped when it goes | the same |
 | Disk | 0 | at most 1.5 MB per photo, removed with its chat | file sizes |
 | Scrolling | measured before the backgrounds stage | no regression; the 99th percentile frame within 16.7 ms; the background one layer under the list, nothing per row | iOS `XCTOSSignpostMetric.scrollDecelerationMetric`; desktop paint time per frame; Android `gfxinfo` |
 | CPU, GPU, battery at rest | | no work at rest: no animated backgrounds, no timers (the desktop's system poll stays as task 10 set it) | the power harness of task 10 |

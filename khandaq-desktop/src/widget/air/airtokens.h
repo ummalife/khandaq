@@ -2286,6 +2286,7 @@ constexpr const char* iconNames[] = {
     "edit",
     "eye",
     "file",
+    "fingerprint",
     "image",
     "link",
     "lock",

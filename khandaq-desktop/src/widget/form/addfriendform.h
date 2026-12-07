@@ -63,7 +63,6 @@ public:
 
 signals:
     void friendRequested(const ToxId& friendAddress, const QString& message);
-    void friendRequestAccepted(const ToxPk& friendAddress);
     void friendRequestsSeen();
 
 private slots:
@@ -73,17 +72,11 @@ private slots:
     void onImportMessageChanged();
     void onImportSendClicked();
     void onImportOpenClicked();
-    void onFriendRequestAccepted();
-    void onFriendRequestRejected();
     void onCurrentChanged(int index);
 
 private:
     void addFriend(const QString& idText, const QString& requestMessage);
     void retranslateUi();
-    void addFriendRequestWidget(const QString& friendAddress_, const QString& message_);
-    void removeFriendRequestWidget(QWidget* friendWidget);
-    void retranslateAcceptButton(QPushButton* acceptButton);
-    void retranslateRejectButton(QPushButton* rejectButton);
     void deleteFriendRequest(const ToxId& toxId_);
     QString getMessage() const;
     QString getImportMessage() const;
@@ -120,9 +113,6 @@ private:
     QWidget* main;
     QWidget* importContacts;
     QTabWidget* tabWidget;
-    QVBoxLayout* requestsLayout;
-    QList<QPushButton*> acceptButtons;
-    QList<QPushButton*> rejectButtons;
     QList<QString> contactsToImport;
 
     ToxId ownId;

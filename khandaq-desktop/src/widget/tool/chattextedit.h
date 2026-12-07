@@ -82,7 +82,6 @@ protected:
     void resizeEvent(QResizeEvent* event) final;
 
 private:
-    void retranslateUi();
     void updateHeightForContent();
     /**
      * KHANDAQ (task 27, docs/DESIGN-emoji.md): a removed emoji typed with the system's emoji picker or

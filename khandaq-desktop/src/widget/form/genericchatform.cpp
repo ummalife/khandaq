@@ -1870,8 +1870,6 @@ void GenericChatForm::retranslateUi()
     msgEdit->setPlaceholderText(AirStrings::text(AirStrings::Text::ComposePlaceholder));
     // A screen reader names the field as the placeholder does, which goes once text is typed.
     msgEdit->setAccessibleName(AirStrings::text(AirStrings::Text::ComposePlaceholder));
-    sendButton->setToolTip(tr("Send message"));
-    emoteButton->setToolTip(tr("Smileys"));
     //: The paper clip's menu: opens the system dialog, where one file or several are chosen
     fileButton->setToolTip(tr("Send files"));
     screenshotButton->setToolTip(tr("Send a screenshot"));

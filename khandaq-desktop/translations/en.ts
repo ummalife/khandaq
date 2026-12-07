@@ -218,6 +218,22 @@
             <numerusform>%n videos</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <comment>time left of a file that moves, in minutes; short, as 5 min</comment>
+        <translation>
+            <numerusform>%n min</numerusform>
+            <numerusform>%n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <comment>time left of a file that moves, in hours; short, as 1 h; minutes follow it</comment>
+        <translation>
+            <numerusform>%n h</numerusform>
+            <numerusform>%n h</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>GroupWidget</name>
@@ -227,26 +243,6 @@
         <translation>
             <numerusform>%n member in the group</numerusform>
             <numerusform>%n members in the group</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>NotificationEdgeWidget</name>
-    <message numerus="yes">
-        <source>Unread message(s)</source>
-        <translation>
-            <numerusform>Unread message</numerusform>
-            <numerusform>Unread messages</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>Widget</name>
-    <message numerus="yes">
-        <source>%n new group invite(s)</source>
-        <translation>
-            <numerusform>%n new group invitation</numerusform>
-            <numerusform>%n new group invitations</numerusform>
         </translation>
     </message>
 </context>

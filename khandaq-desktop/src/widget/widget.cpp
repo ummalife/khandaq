@@ -167,7 +167,6 @@
 #include "src/widget/form/addfriendform.h"
 #include "src/widget/form/chatform.h"
 #include "src/widget/form/filesform.h"
-#include "src/widget/form/groupinviteform.h"
 #include "src/widget/form/notesform.h"
 #include "src/widget/form/settings/avform.h"
 #include "src/widget/style.h"
@@ -604,7 +603,6 @@ void Widget::init()
     filesForm = new FilesForm(*coreFile, settings, style, *messageBoxManager, *friendList);
     addFriendForm = new AddFriendForm(core->getSelfId(), settings, style,
         *messageBoxManager, *core);
-    groupInviteForm = new GroupInviteForm(settings, *core, *friendList);
 #if UPDATE_CHECK_ENABLED
     // Before the Air screen, which puts the band of a new version under the band of no network.
     // KHANDAQ (task 15): the last verified manifest is kept apart from the profiles.
@@ -682,7 +680,6 @@ void Widget::init()
     // KHANDAQ (0.2.57): the alert of a file offered is in dispatchFile, which knows whether the
     // offer is a new file or goes on in its entry.
     connect(ui->addButton, &QPushButton::clicked, this, [this] { openNewContact(QString()); });
-    connect(ui->groupButton, &QPushButton::clicked, this, &Widget::onGroupClicked);
     connect(ui->transferButton, &QPushButton::clicked, this, &Widget::onTransferClicked);
     connect(ui->settingsButton, &QPushButton::clicked, this, &Widget::onShowSettings);
 
@@ -697,7 +694,6 @@ void Widget::init()
     connect(ui->statusLabel, &CroppingLabel::editFinished, this, &Widget::onStatusMessageChanged);
     connect(ui->mainSplitter, &QSplitter::splitterMoved, this, &Widget::onSplitterMoved);
     connect(addFriendForm, &AddFriendForm::friendRequested, this, &Widget::friendRequested);
-    connect(groupInviteForm, &GroupInviteForm::groupCreate, this, [this]() { openNewGroup(); });
     // KHANDAQ (power, 01.12.2026): each for itself and only as often as it needs. One timer did the
     // three every second, for as long as the app ran.
     awayTimer.setSingleShot(true);
@@ -724,7 +720,6 @@ void Widget::init()
     connect(ui->searchContactText, &QLineEdit::textChanged, this, &Widget::searchChats);
     connect(filterGroup, &QActionGroup::triggered, this, &Widget::searchChats);
     connect(filterDisplayGroup, &QActionGroup::triggered, this, &Widget::changeDisplayMode);
-    connect(ui->friendList, &QWidget::customContextMenuRequested, this, &Widget::friendListContextMenu);
 
     // NOTE: Order of these signals as well as the use of QueuedConnection is important!
     // Qt::AutoConnection, signals emitted from the same thread as Widget will
@@ -945,17 +940,9 @@ void Widget::init()
     ui->mainSplitter->setHandleWidth(static_cast<int>(AirTokens::Stroke::hairline));
 
     friendRequestsButton = nullptr;
-    groupInvitesButton = nullptr;
-    unreadGroupInvites = 0;
 
     connect(addFriendForm, &AddFriendForm::friendRequested, this, &Widget::friendRequestsUpdate);
     connect(addFriendForm, &AddFriendForm::friendRequestsSeen, this, &Widget::friendRequestsUpdate);
-    connect(addFriendForm, &AddFriendForm::friendRequestAccepted, this, &Widget::friendRequestAccepted);
-    connect(groupInviteForm, &GroupInviteForm::groupInvitesSeen, this, &Widget::groupInvitesClear);
-    connect(groupInviteForm, &GroupInviteForm::groupInviteAccepted, this,
-            &Widget::onGroupInviteAccepted);
-    connect(groupInviteForm, &GroupInviteForm::groupJoinFailed, this, &Widget::onGroupJoinFailed);
-    connect(groupInviteForm, &GroupInviteForm::groupJoinSucceeded, this, &Widget::onGroupJoinSucceeded);
 
     // settings
     connect(&settings, &Settings::showSystemTrayChanged, this, &Widget::onSetShowSystemTray);
@@ -1217,7 +1204,6 @@ Widget::~Widget()
     delete updateFlow.data();
     delete profileInfo;
     delete addFriendForm;
-    delete groupInviteForm;
     delete filesForm;
     awayTimer.stop();
     trayMarkTimer.stop();
@@ -1822,22 +1808,6 @@ void Widget::onAddClicked()
     }
 }
 
-void Widget::onGroupClicked()
-{
-    if (settings.getSeparateWindow()) {
-        if (!groupInviteForm->isShown()) {
-            groupInviteForm->show(createContentDialog(DialogType::GroupDialog));
-        }
-
-        setActiveToolMenuButton(ActiveToolMenuButton::None);
-    } else {
-        hideMainForms(nullptr);
-        groupInviteForm->show(contentLayout);
-        setWindowTitle(fromDialogType(DialogType::GroupDialog));
-        setActiveToolMenuButton(ActiveToolMenuButton::GroupButton);
-    }
-}
-
 void Widget::onTransferClicked()
 {
     if (settings.getSeparateWindow()) {
@@ -2020,15 +1990,11 @@ void Widget::setUsername(const QString& username)
 {
     // KHANDAQ (names, 30.11.2026, NAMES.md §7): our own name as the others see it, cleaned: a
     // name of before that breaks the rules shows as the updated clients show it.
+    // The old head stays hidden under the Air band (setupAir): it says no words of its own.
     const QString shown = Names::sanitizeIncomingName(username);
-    if (shown.isEmpty()) {
-        ui->nameLabel->setText(tr("Your name"));
-        ui->nameLabel->setToolTip(tr("Your name"));
-    } else {
-        ui->nameLabel->setText(shown);
-        ui->nameLabel->setToolTip(
-            Qt::convertFromPlainText(shown, Qt::WhiteSpaceNormal)); // for overlength names
-    }
+    ui->nameLabel->setText(shown);
+    ui->nameLabel->setToolTip(
+        shown.isEmpty() ? QString() : Qt::convertFromPlainText(shown, Qt::WhiteSpaceNormal));
 
     sharedMessageProcessorParams->onUserNameSet(username);
     groupMessageProcessorParams->onUserNameSet(username);
@@ -3464,8 +3430,6 @@ QString Widget::fromDialogType(DialogType type)
     case DialogType::AddDialog:
         // The form only imports a file of IDs now; one ID goes through New contact.
         return AirStrings::text(AirStrings::Text::NcImport);
-    case DialogType::GroupDialog:
-        return tr("Group invites", "title of the window");
     case DialogType::TransferDialog:
         return tr("File transfers", "title of the window");
     case DialogType::SettingDialog:
@@ -4190,18 +4154,6 @@ void Widget::clearGroupHistory(const GroupId& groupId)
 void Widget::askGroupPassword(const GroupId& groupId)
 {
     openJoinGroup(groupId.toString());
-}
-
-void Widget::onGroupJoinFailed(const QString& reason)
-{
-    // The operation is the title; toxcore's reason, when it gives one, is what to do.
-    AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorJoinGroupTitle),
-                      reason.isEmpty() ? AirStrings::text(AirStrings::Text::TryAgain) : reason);
-}
-
-void Widget::onGroupJoinSucceeded()
-{
-    // groupJoined signal from Core opens the group chat
 }
 
 void Widget::onGroupJoinByIdPrompt()
@@ -6799,51 +6751,10 @@ bool Widget::groupsVisible() const
     return !filterGroups(filter);
 }
 
-void Widget::friendListContextMenu(const QPoint& pos)
-{
-    QMenu menu(this);
-    QAction* createGroupAction = menu.addAction(tr("Create new group..."));
-    QAction* joinGroupAction = menu.addAction(tr("Join group by ID..."));
-    QAction* addCircleAction = menu.addAction(tr("Add new circle..."));
-    QAction* chosenAction = menu.exec(ui->friendList->mapToGlobal(pos));
-
-    if (chosenAction == addCircleAction) {
-        chatListWidget->addCircleWidget();
-    } else if (chosenAction == createGroupAction) {
-        openNewGroup();
-    } else if (chosenAction == joinGroupAction) {
-        openJoinGroup();
-    }
-}
-
 void Widget::friendRequestsUpdate()
 {
     delete friendRequestsButton;
     friendRequestsButton = nullptr;
-}
-
-void Widget::groupInvitesUpdate()
-{
-    if (unreadGroupInvites == 0) {
-        delete groupInvitesButton;
-        groupInvitesButton = nullptr;
-    } else if (!groupInvitesButton) {
-        groupInvitesButton = new QPushButton(this);
-        groupInvitesButton->setObjectName("green");
-        ui->statusLayout->insertWidget(2, groupInvitesButton);
-
-        connect(groupInvitesButton, &QPushButton::released, this, &Widget::onGroupClicked);
-    }
-
-    if (groupInvitesButton) {
-        groupInvitesButton->setText(tr("%n new group invite(s)", "", unreadGroupInvites));
-    }
-}
-
-void Widget::groupInvitesClear()
-{
-    unreadGroupInvites = 0;
-    groupInvitesUpdate();
 }
 
 void Widget::setActiveToolMenuButton(ActiveToolMenuButton newActiveButton)
@@ -6864,16 +6775,6 @@ void Widget::retranslateUi()
     setUsername(core->getUsername());
     setStatusMessage(core->getStatusMessage());
 
-    filterDisplayName->setText(tr("By Name"));
-    filterDisplayActivity->setText(tr("By Activity"));
-    filterAllAction->setText(tr("All"));
-    filterOnlineAction->setText(tr("Online"));
-    filterOfflineAction->setText(tr("Offline"));
-    filterFriendsAction->setText(tr("Friends"));
-    filterGroupsAction->setText(tr("Groups"));
-    ui->searchContactText->setPlaceholderText(tr("Search Contacts"));
-    updateFilterText();
-
     statusOnline->setText(tr("Online", "Button to set your status to 'Online'"));
     statusAway->setText(tr("Away", "Button to set your status to 'Away'"));
     statusBusy->setText(tr("Busy", "Button to set your status to 'Busy'"));
@@ -6890,13 +6791,10 @@ void Widget::retranslateUi()
     }
 
     friendRequestsUpdate();
-    groupInvitesUpdate();
 
 
 #ifdef Q_OS_MAC
     nexus.retranslateUi();
-
-    filterMenu->menuAction()->setText(tr("Filter..."));
 
     fileMenu->setText(tr("File"));
     editMenu->setText(tr("Edit"));

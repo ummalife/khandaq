@@ -173,7 +173,6 @@ include(Dependencies)
 
 qt5_wrap_ui(${PROJECT_NAME}_FORMS
   src/mainwindow.ui
-  src/widget/about/aboutfriendform.ui
   src/widget/form/loadhistorydialog.ui
   src/widget/form/removechatdialog.ui
   src/widget/form/searchsettingsform.ui
@@ -633,8 +632,6 @@ set(${PROJECT_NAME}_SOURCES
   src/video/videosource.h
   src/video/videosurface.cpp
   src/video/videosurface.h
-  src/widget/about/aboutfriendform.cpp
-  src/widget/about/aboutfriendform.h
   src/widget/air/airattachmentspanel.cpp
   src/widget/air/airattachmentspanel.h
   src/widget/air/airband.cpp
@@ -748,8 +745,6 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/contentlayout.h
   src/widget/emoticonswidget.cpp
   src/widget/emoticonswidget.h
-  src/widget/extensionstatus.cpp
-  src/widget/extensionstatus.h
   src/widget/flowlayout.cpp
   src/widget/flowlayout.h
   src/widget/imagepreviewwidget.h
@@ -768,10 +763,6 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/form/genericchatformmenu.cpp
   src/widget/form/groupchatform.cpp
   src/widget/form/groupchatform.h
-  src/widget/form/groupinviteform.cpp
-  src/widget/form/groupinviteform.h
-  src/widget/form/groupinvitewidget.cpp
-  src/widget/form/groupinvitewidget.h
   src/widget/form/loadhistorydialog.cpp
   src/widget/form/loadhistorydialog.h
   src/widget/form/notesform.cpp

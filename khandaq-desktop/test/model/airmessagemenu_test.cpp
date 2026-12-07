@@ -865,7 +865,7 @@ void TestAirMessageMenu::theChatsOfAForwardStartWithSavedMessages()
              (QStringList{QStringLiteral("saved"), QStringLiteral("c:ABCDEF"),
                           QStringLiteral("f:") + maryam, QStringLiteral("f:") + bilal}));
     // KHANDAQ (inbox #122): a chat that takes no forward now stays in its place, dimmed.
-    chats[2].refusal = AirStrings::text(AirStrings::Text::ForwardSavedTextOnly);
+    chats[2].refusal = AirStrings::text(AirStrings::Text::ForwardReadOnly);
     const QVector<ForwardChat> rows = forwardRows(chats, QString(), QString());
     QCOMPARE(rows.first().entry.id, QStringLiteral("saved"));
     QVERIFY(!rows.first().refusal.isEmpty());

@@ -275,9 +275,10 @@ QString FriendWidget::getStatusString() const
     const int status = static_cast<int>(frnd->getStatus());
     const bool event = frnd->getEventFlag();
 
-    // Not kept in a static: the window title says it, and it follows a change of language.
-    const QVector<QString> names = {tr("Online"),  tr("Away"),    tr("Busy"),
-                                    tr("Offline"), tr("Blocked"), tr("Negotiating")};
+    // Not kept in a static: the window title says it, and it follows a change of language. No
+    // friend is ever Blocked (Core gives the other five): its place stays, with no words.
+    const QVector<QString> names = {tr("Online"),  tr("Away"), tr("Busy"),
+                                    tr("Offline"), QString(),  tr("Negotiating")};
 
     return event ? tr("New message") : names.value(status);
 }

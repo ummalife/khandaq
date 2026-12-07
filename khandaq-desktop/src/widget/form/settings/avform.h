@@ -47,10 +47,6 @@ public:
     AVForm(IAudioControl& audio_, CoreAV* coreAV_, CameraSource& camera_,
            IAudioSettings* audioSettings_, IVideoSettings* videoSettings_, Style& style);
     ~AVForm() override;
-    QString getFormName() final
-    {
-        return tr("Audio/Video");
-    }
 
 private:
     void getAudioInDevices();

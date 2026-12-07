@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Audio/Video</source>
-        <translation>音频/视频</translation>
-    </message>
-    <message>
         <source>Default resolution</source>
         <translation>默认分辨率</translation>
     </message>
@@ -76,10 +72,6 @@
         <translation>低 (16 kbps)</translation>
     </message>
     <message>
-        <source>Very low (8 kbps)</source>
-        <translation>极低 (8 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>阈值</translation>
     </message>
@@ -145,123 +137,7 @@
     </message>
 </context>
 <context>
-    <name>AboutFriendForm</name>
-    <message>
-        <source>Dialog</source>
-        <translation>对话框</translation>
-    </message>
-    <message>
-        <source>username</source>
-        <translation>用户名</translation>
-    </message>
-    <message>
-        <source>status message</source>
-        <translation>状态消息</translation>
-    </message>
-    <message>
-        <source>Used aliases:</source>
-        <translation>已用的别名：</translation>
-    </message>
-    <message>
-        <source>HISTORY OF ALIASES</source>
-        <translation>曾用的别名</translation>
-    </message>
-    <message>
-        <source>Automatically accept files from contact if set</source>
-        <translation>如果设置则自动接收来自联系人的文件</translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation>默认文件保存目录：</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>手动</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation>音频</translation>
-    </message>
-    <message>
-        <source>Audio + Video</source>
-        <translation>音视频</translation>
-    </message>
-    <message>
-        <source>Automatically accept group chat invitations from this contact if set.</source>
-        <translation>如果设置此项则自动接受来自该联系人的群聊邀请。</translation>
-    </message>
-    <message>
-        <source>Remove history (operation can not be undone!)</source>
-        <translation>删除历史记录（操作无法撤消！）</translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation>附注</translation>
-    </message>
-    <message>
-        <source>Input field for notes about the contact</source>
-        <translation>关于该联系人附注信息的输入框</translation>
-    </message>
-    <message>
-        <source>History removed</source>
-        <translation>已删除历史记录</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the public key of your friend, use it to verify their identity via another channel. You can not send this to other people so they can add this contact.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;这是该联系人的公钥，可通过其他渠道用它核实对方身份。不能把它发给别人来添加这个联系人。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Public key (not ToxID):</source>
-        <translation>公钥（不是 ID）：</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>证实</translation>
-    </message>
-    <message>
-        <source>Are you sure to remove %1 chat history?</source>
-        <translation>您确定要移除与 %1 的聊天记录吗？</translation>
-    </message>
-    <message>
-        <source>Failed to remove chat history with %1!</source>
-        <translation>移除与 %1 的聊天记录失败！</translation>
-    </message>
-    <message>
-        <source>Auto-accept files</source>
-        <translation>自动接受文件</translation>
-    </message>
-    <message>
-        <source>Auto-accept for this contact is disabled</source>
-        <translation>此联系人的自动接受已禁用</translation>
-    </message>
-    <message>
-        <source>Auto-accept call:</source>
-        <translation>自动接受呼叫：</translation>
-    </message>
-    <message>
-        <source>Auto-accept group invites</source>
-        <translation>自动接受组邀请</translation>
-    </message>
-    <message>
-        <source>You can save comments about this contact here.</source>
-        <translation>您可以在此处保存有关此联系人的注释。</translation>
-    </message>
-    <message>
-        <source>Choose an auto-accept directory</source>
-        <extracomment>popup title</extracomment>
-        <translation>选择一个自动接受目录</translation>
-    </message>
-</context>
-<context>
     <name>AddFriendForm</name>
-    <message>
-        <source>Accept</source>
-        <translation>同意</translation>
-    </message>
-    <message>
-        <source>Reject</source>
-        <translation>拒绝</translation>
-    </message>
     <message>
         <source>Import contacts</source>
         <translation>导入联系人</translation>
@@ -878,11 +754,6 @@
         <translation>显示全部聊天</translation>
     </message>
     <message>
-        <source>Theme:</source>
-        <comment>settings label of the theme choice</comment>
-        <translation>主题：</translation>
-    </message>
-    <message>
         <source>Match system</source>
         <comment>theme choice</comment>
         <translation>跟随系统</translation>
@@ -896,11 +767,6 @@
         <source>Dark</source>
         <comment>theme choice</comment>
         <translation>深色</translation>
-    </message>
-    <message>
-        <source>The name you see for this contact</source>
-        <comment>label of the alias dialog</comment>
-        <translation>你看到的这个联系人的名字</translation>
     </message>
     <message>
         <source>Group name</source>
@@ -1198,11 +1064,6 @@
         <source>Mute</source>
         <comment>dossier button: no sound or alerts from this conversation</comment>
         <translation>静音</translation>
-    </message>
-    <message>
-        <source>Unmute</source>
-        <comment>dossier button: sound and alerts from this conversation again</comment>
-        <translation>取消静音</translation>
     </message>
     <message>
         <source>No sound or alerts from this conversation on this device.</source>
@@ -2159,11 +2020,6 @@
         <translation>%1 已不在群组中</translation>
     </message>
     <message>
-        <source>Invite to the group</source>
-        <comment>title of the invitation list</comment>
-        <translation>邀请加入群组</translation>
-    </message>
-    <message>
         <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
         <comment>invitation list</comment>
         <translation>邀请通过你与联系人的连接发送：当前不在线的联系人会在上线后收到。</translation>
@@ -2625,11 +2481,6 @@
         <translation>你停止了下载。</translation>
     </message>
     <message>
-        <source>The download stopped when Khandaq was closed.</source>
-        <comment>file entry of theirs that was under way as the app closed</comment>
-        <translation>Khandaq 关闭时下载已停止。</translation>
-    </message>
-    <message>
         <source>%1 is offline. Download it again when they are back.</source>
         <comment>file entry of theirs that stopped; %1 is its sender</comment>
         <translation>%1 已离线。等对方回来后再下载。</translation>
@@ -3054,16 +2905,6 @@
         <translation>当前没有连接</translation>
     </message>
     <message>
-        <source>No calls in groups</source>
-        <comment>group header, where the call buttons of a conversation stand</comment>
-        <translation>群组不支持通话</translation>
-    </message>
-    <message>
-        <source>Tox groups carry messages and files, not calls. Call a member from your conversation with them.</source>
-        <comment>group header: tooltip of No calls in groups</comment>
-        <translation>Tox 群组只传送消息和文件，不支持通话。请在与成员的单独对话中呼叫对方。</translation>
-    </message>
-    <message>
         <source>QR code of your ID</source>
         <comment>You: what a screen reader says for the QR code</comment>
         <translation>你的 ID 二维码</translation>
@@ -3357,11 +3198,6 @@
         <source>This person has already sent you a request.</source>
         <comment>link card: their request waits in Requests</comment>
         <translation>此人已经向你发送了请求。</translation>
-    </message>
-    <message>
-        <source>Send a message</source>
-        <comment>link card: opens the chat with a contact</comment>
-        <translation>发送消息</translation>
     </message>
     <message>
         <source>Accept request</source>
@@ -3805,7 +3641,7 @@
     </message>
     <message>
         <source>Font per script</source>
-        <comment>Settings, Appearance: heading of the faces of people's words, one per script</comment>
+        <comment>Settings, Appearance: heading of the faces of people&apos;s words, one per script</comment>
         <translation>按文字设置字体</translation>
     </message>
     <message>
@@ -3820,7 +3656,7 @@
     </message>
     <message>
         <source>Plex</source>
-        <comment>Settings, Appearance: font choice, IBM Plex, the app's own</comment>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app&apos;s own</comment>
         <translation>Plex</translation>
     </message>
     <message>
@@ -3925,7 +3761,7 @@
     </message>
     <message>
         <source>Notification content</source>
-        <comment>Settings, Notifications: the row of the four levels of this profile's notifications (task 18)</comment>
+        <comment>Settings, Notifications: the row of the four levels of this profile&apos;s notifications (task 18)</comment>
         <translation>通知内容</translation>
     </message>
     <message>
@@ -4254,11 +4090,6 @@
         <translation>打开</translation>
     </message>
     <message>
-        <source>This key opens nothing here.</source>
-        <comment>Lock screen: a recovery key that is well formed and opens no space</comment>
-        <translation>此密钥在这里无法打开任何内容。</translation>
-    </message>
-    <message>
         <source>Lock</source>
         <comment>Menu, tray and shortcut: lock the app now</comment>
         <translation>锁定</translation>
@@ -4474,7 +4305,7 @@
         <translation>没有恢复密钥</translation>
     </message>
     <message>
-        <source>Without the key, a forgotten PIN is passed only with the profile's password, where it has one, or by erasing everything.</source>
+        <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
         <comment>Lock: the one sentence said when the recovery key is not kept</comment>
         <translation>没有密钥时，忘记 PIN 码只能用个人资料密码（如果有）或清除全部数据来解决。</translation>
     </message>
@@ -4485,7 +4316,7 @@
     </message>
     <message>
         <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
-        <comment>Lock: under its title, after a recovery key or the profile's password opened it</comment>
+        <comment>Lock: under its title, after a recovery key or the profile&apos;s password opened it</comment>
         <translation>你没有使用 PIN 码打开了 Khandaq。请设置新的 PIN 码，你还会获得新的恢复密钥。</translation>
     </message>
     <message>
@@ -5857,11 +5688,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
         <translation>尚未下载到此设备的文件无法转发</translation>
     </message>
-    <message>
-        <source>Text only on this computer</source>
-        <comment>why Saved Messages takes no forward with a file in it: the notes of this computer keep only text</comment>
-        <translation>此电脑上仅保存文字</translation>
-    </message>
     <message numerus="yes">
         <source>%n selected</source>
         <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
@@ -6793,6 +6619,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
         <translation>全选</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1，%2</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -6860,18 +6691,7 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>ChatTextEdit</name>
-    <message>
-        <source>Type your message here...</source>
-        <translation>在这里输入将要发送的消息...</translation>
-    </message>
-</context>
-<context>
     <name>ChatWidget</name>
-    <message>
-        <source>%1 is typing</source>
-        <translation>%1 正在输入</translation>
-    </message>
     <message>
         <source>Copy</source>
         <translation>复制</translation>
@@ -6884,23 +6704,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>in transit</source>
         <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
         <translation>传送中</translation>
-    </message>
-</context>
-<context>
-    <name>CircleWidget</name>
-    <message>
-        <source>Rename circle</source>
-        <comment>Menu for renaming a circle</comment>
-        <translation>重命名圈子</translation>
-    </message>
-    <message>
-        <source>Remove circle</source>
-        <comment>Menu for removing a circle</comment>
-        <translation>删除圈子</translation>
-    </message>
-    <message>
-        <source>Open all in new window</source>
-        <translation>全部在新窗口中打开</translation>
     </message>
 </context>
 <context>
@@ -6936,25 +6739,6 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>ExtensionStatus</name>
-    <message>
-        <source>All extensions supported</source>
-        <translation>所有扩展都受支持</translation>
-    </message>
-    <message>
-        <source>No extensions supported</source>
-        <translation>没有扩展受支持</translation>
-    </message>
-    <message>
-        <source>Not all extensions supported</source>
-        <translation>并非所有扩展都受支持</translation>
-    </message>
-    <message>
-        <source>Multipart Messages: </source>
-        <translation>多部分消息： </translation>
-    </message>
-</context>
-<context>
     <name>FilesForm</name>
     <message>
         <source>Downloads</source>
@@ -6971,33 +6755,6 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>FriendListWidget</name>
-    <message>
-        <source>Today</source>
-        <translation>今天</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation>昨天</translation>
-    </message>
-    <message>
-        <source>Last 7 days</source>
-        <translation>近七天</translation>
-    </message>
-    <message>
-        <source>This month</source>
-        <translation>本月</translation>
-    </message>
-    <message>
-        <source>Never</source>
-        <translation>永不</translation>
-    </message>
-    <message>
-        <source>Older than 6 months</source>
-        <translation>6 个月以上</translation>
-    </message>
-</context>
-<context>
     <name>FriendWidget</name>
     <message>
         <source>Invite to group</source>
@@ -7007,10 +6764,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Open chat in new window</source>
         <translation>在新窗口打开</translation>
-    </message>
-    <message>
-        <source>Set alias...</source>
-        <translation>添加备注名...</translation>
     </message>
     <message>
         <source>Auto accept files from this friend</source>
@@ -7059,29 +6812,12 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>新消息</translation>
     </message>
     <message>
-        <source>Remove friend</source>
-        <comment>Menu to remove the friend from the friend list</comment>
-        <translation>删除联系人</translation>
-    </message>
-    <message>
-        <source>Blocked</source>
-        <translation>阻止</translation>
-    </message>
-    <message>
         <source>Negotiating</source>
         <translation>协商</translation>
     </message>
 </context>
 <context>
     <name>GenericChatForm</name>
-    <message>
-        <source>Send message</source>
-        <translation>发送消息</translation>
-    </message>
-    <message>
-        <source>Smileys</source>
-        <translation>表情</translation>
-    </message>
     <message>
         <source>Send a screenshot</source>
         <translation>发送屏幕截图</translation>
@@ -7132,73 +6868,10 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>GroupInviteForm</name>
-    <message>
-        <source>Groups</source>
-        <translation>群组</translation>
-    </message>
-    <message>
-        <source>Create new group</source>
-        <translation>创建聊天群组</translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <translation>群组邀请</translation>
-    </message>
-    <message>
-        <source>Group ID may only contain A-F and 0-9.</source>
-        <translation>群组 ID 只能包含 A-F 和 0-9。</translation>
-    </message>
-    <message>
-        <source>Group ID must be 64 hex characters (%1/64).</source>
-        <translation>群组 ID 必须是 64 个十六进制字符（%1/64）。</translation>
-    </message>
-    <message>
-        <source>Could not join group. Check the Group ID and try again.</source>
-        <translation>无法加入群组。请检查群组 ID 后重试。</translation>
-    </message>
-    <message>
-        <source>Join group by ID</source>
-        <translation>通过 ID 加入群组</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>加入</translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteWidget</name>
-    <message>
-        <source>Join</source>
-        <translation>加入</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>拒绝</translation>
-    </message>
-    <message>
-        <source>a group</source>
-        <translation>一个群组</translation>
-    </message>
-    <message>
-        <source>Invited by %1 to %2 on %3 at %4.</source>
-        <translation>%1 于 %3 %4 邀请你加入 %2。</translation>
-    </message>
-</context>
-<context>
     <name>GroupWidget</name>
     <message>
         <source>Remove chat from this window</source>
         <translation>从这个窗口中删除会话</translation>
-    </message>
-    <message>
-        <source>Set title...</source>
-        <translation>设置名称...</translation>
-    </message>
-    <message>
-        <source>Quit group</source>
-        <comment>Menu to quit a groupchat</comment>
-        <translation>退出群组</translation>
     </message>
     <message>
         <source>Open chat in new window</source>
@@ -7233,109 +6906,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Load history from:</source>
         <translation>从以下位置加载历史记录：</translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>Your name</source>
-        <translation>您的名字</translation>
-    </message>
-    <message>
-        <source>Your status</source>
-        <translation>您的状态</translation>
-    </message>
-    <message>
-        <source>...</source>
-        <translation>...</translation>
-    </message>
-    <message>
-        <source>Add friends</source>
-        <translation>添加联系人</translation>
-    </message>
-    <message>
-        <source>Create a group chat</source>
-        <translation>创建聊天群组</translation>
-    </message>
-    <message>
-        <source>View completed file transfers</source>
-        <translation>查看已完成的文件传输</translation>
-    </message>
-    <message>
-        <source>Change your settings</source>
-        <translation>更改设置</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>关闭</translation>
-    </message>
-    <message>
-        <source>Open profile</source>
-        <translation>打开个人档案</translation>
-    </message>
-    <message>
-        <source>Open profile page when clicked</source>
-        <translation>点击后打开个人档案页面</translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation>输入状态消息</translation>
-    </message>
-    <message>
-        <source>Set your status message that will be shown to others</source>
-        <translation>设置您要展示给他人的个人状态消息</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>状态</translation>
-    </message>
-    <message>
-        <source>Set availability status</source>
-        <translation>设置个人状态</translation>
-    </message>
-    <message>
-        <source>Contact search</source>
-        <translation>搜索联系人</translation>
-    </message>
-    <message>
-        <source>Contact search input for known friends</source>
-        <translation>联系人搜索输入框</translation>
-    </message>
-    <message>
-        <source>Sorting and visibility</source>
-        <translation>排序和可见性</translation>
-    </message>
-    <message>
-        <source>Set friends sorting and visibility</source>
-        <translation>设置联系人排序和可见性</translation>
-    </message>
-    <message>
-        <source>Open Add friends page</source>
-        <translation>打开添加联系人页面</translation>
-    </message>
-    <message>
-        <source>Groupchat</source>
-        <translation>群聊</translation>
-    </message>
-    <message>
-        <source>Open groupchat management page</source>
-        <translation>打开群聊管理页面</translation>
-    </message>
-    <message>
-        <source>File transfers history</source>
-        <translation>文件传输历史记录</translation>
-    </message>
-    <message>
-        <source>Open File transfers history</source>
-        <translation>打开文件传输历史记录</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation>设置</translation>
-    </message>
-    <message>
-        <source>Open Settings</source>
-        <translation>打开设置</translation>
     </message>
 </context>
 <context>
@@ -7457,38 +7027,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>NetCamView</name>
     <message>
-        <source>Full Screen</source>
-        <translation>全屏</translation>
-    </message>
-    <message>
-        <source>Toggle video preview</source>
-        <translation>切换视频预览</translation>
-    </message>
-    <message>
-        <source>Mute audio</source>
-        <translation>对视频静音</translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation>对麦克风静音</translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation>结束视频通话</translation>
-    </message>
-    <message>
-        <source>Exit full screen</source>
-        <translation>退出全屏</translation>
-    </message>
-    <message>
-        <source>Hide messages</source>
-        <translation>隐藏消息</translation>
-    </message>
-    <message>
-        <source>Show messages</source>
-        <translation>显示消息</translation>
-    </message>
-    <message>
         <source>Video call</source>
         <extracomment>Title of the window of a video call</extracomment>
         <translation>视频通话</translation>
@@ -7526,30 +7064,10 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>NotificationEdgeWidget</name>
-    <message numerus="yes">
-        <source>Unread message(s)</source>
-        <translation>
-            <numerusform>未读消息</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>PasswordEdit</name>
     <message>
         <source>CAPS-LOCK ENABLED</source>
         <translation>大写锁定已启用</translation>
-    </message>
-</context>
-<context>
-    <name>Profile</name>
-    <message>
-        <source>Failed to derive key from password, the profile won&apos;t use the new password.</source>
-        <translation>从密码获取密钥失败，该档案将不会使用新的密码。</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation>无法更改数据库密码，它可能已损坏或使用旧密码。</translation>
     </message>
 </context>
 <context>
@@ -7579,26 +7097,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>QObject</name>
     <message>
-        <source>Default</source>
-        <translation>默认</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>蓝色</translation>
-    </message>
-    <message>
-        <source>Olive</source>
-        <translation>橄榄绿</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>红色</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>紫色</translation>
-    </message>
-    <message>
         <source>Error</source>
         <translation>错误</translation>
     </message>
@@ -7617,59 +7115,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>桌面</translation>
     </message>
     <message>
-        <source>Dark</source>
-        <translation>暗色</translation>
-    </message>
-    <message>
-        <source>Dark blue</source>
-        <translation>深蓝</translation>
-    </message>
-    <message>
-        <source>Dark olive</source>
-        <translation>橄榄绿</translation>
-    </message>
-    <message>
-        <source>Dark red</source>
-        <translation>暗红</translation>
-    </message>
-    <message>
-        <source>Dark violet</source>
-        <translation>紫罗兰</translation>
-    </message>
-    <message>
-        <source>online</source>
-        <comment>contact status</comment>
-        <translation>在线</translation>
-    </message>
-    <message>
-        <source>away</source>
-        <comment>contact status</comment>
-        <translation>离开</translation>
-    </message>
-    <message>
-        <source>busy</source>
-        <comment>contact status</comment>
-        <translation>忙碌</translation>
-    </message>
-    <message>
-        <source>offline</source>
-        <comment>contact status</comment>
-        <translation>离线</translation>
-    </message>
-    <message>
-        <source>blocked</source>
-        <comment>contact status</comment>
-        <translation>已屏蔽</translation>
-    </message>
-    <message>
         <source>Reformatting text...</source>
         <comment>Waiting for text to be reformatted</comment>
         <translation>重新格式化文本...</translation>
-    </message>
-    <message>
-        <source>negotitating</source>
-        <comment>contact status</comment>
-        <translation>协商</translation>
     </message>
     <message>
         <source>Failed to send file &quot;%1&quot;</source>
@@ -7696,25 +7144,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>已清除</translation>
     </message>
     <message>
-        <source>Call with %1 ended unexpectedly. %2</source>
-        <translation>与 %1 的通话意外中断。%2</translation>
-    </message>
-    <message>
-        <source>Call with %1 ended. %2</source>
-        <translation>与 %1 的通话结束. %2</translation>
-    </message>
-    <message>
         <source>%1 is now %2</source>
         <comment>e.g. &quot;Dubslow is now online&quot;</comment>
         <translation>%1 现在是 %2</translation>
-    </message>
-    <message>
-        <source>Calling %1</source>
-        <translation>正在呼叫 %1</translation>
-    </message>
-    <message>
-        <source>%1 calling</source>
-        <translation>%1 呼叫中</translation>
     </message>
     <message>
         <source>Message failed to send</source>
@@ -7863,10 +7295,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>SearchSettingsForm</name>
     <message>
-        <source>Form</source>
-        <translation>表单</translation>
-    </message>
-    <message>
         <source>Start search:</source>
         <translation>开始搜索：</translation>
     </message>
@@ -7949,10 +7377,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>Settings</name>
     <message>
-        <source>Circle #%1</source>
-        <translation>圈子 # %1</translation>
-    </message>
-    <message>
         <source>Failed to load personal settings</source>
         <translation>未能加载个人设置</translation>
     </message>
@@ -7969,10 +7393,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <name>Widget</name>
     <message>
         <source>Online</source>
-        <translation>在线</translation>
-    </message>
-    <message>
-        <source>Online</source>
         <comment>Button to set your status to &apos;Online&apos;</comment>
         <translation>在线</translation>
     </message>
@@ -7987,52 +7407,8 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>忙碌</translation>
     </message>
     <message>
-        <source>Your name</source>
-        <translation>您的名字</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>离线</translation>
-    </message>
-    <message>
-        <source>Groups</source>
-        <translation>群组</translation>
-    </message>
-    <message>
         <source>Status</source>
         <translation>状态</translation>
-    </message>
-    <message>
-        <source>Create new group...</source>
-        <translation>创建新群聊...</translation>
-    </message>
-    <message>
-        <source>Add new circle...</source>
-        <translation>添加新圈子...</translation>
-    </message>
-    <message>
-        <source>By Name</source>
-        <translation>按名称</translation>
-    </message>
-    <message>
-        <source>By Activity</source>
-        <translation>按活动日期</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>联系人</translation>
-    </message>
-    <message>
-        <source>Search Contacts</source>
-        <translation>搜索联系人</translation>
-    </message>
-    <message>
-        <source>Filter...</source>
-        <translation>筛选...</translation>
     </message>
     <message>
         <source>File</source>
@@ -8052,20 +7428,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>显示</translation>
     </message>
     <message>
-        <source>Group invites</source>
-        <comment>title of the window</comment>
-        <translation>群组邀请</translation>
-    </message>
-    <message>
         <source>File transfers</source>
         <comment>title of the window</comment>
         <translation>文件传输</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new group invite(s)</source>
-        <translation>
-            <numerusform>%n 个新群组邀请</numerusform>
-        </translation>
     </message>
     <message>
         <source>Exit</source>
@@ -8092,10 +7457,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Group %1</source>
         <extracomment>Name of a group until its own name arrives; %1 is the start of the group key</extracomment>
         <translation>群组 %1</translation>
-    </message>
-    <message>
-        <source>Join group by ID...</source>
-        <translation>通过 ID 加入群组...</translation>
     </message>
 </context>
 </TS>

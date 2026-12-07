@@ -1206,7 +1206,9 @@ QString Profile::setPassword(const QString& newPassword)
         if (!newpasskey) {
             qCritical()
                 << "Failed to derive key from password, the profile won't use the new password";
-            return tr(
+            // KHANDAQ (task 25, batch 0): a mark of the failure, never shown: ProfileInfo only asks
+            // whether there is one, and You says its own words.
+            return QStringLiteral(
                 "Failed to derive key from password, the profile won't use the new password.");
         }
     }
@@ -1241,8 +1243,8 @@ QString Profile::setPassword(const QString& newPassword)
 
     QString error{};
     if (!dbSuccess) {
-        error = tr("Couldn't change database password, it may be corrupted or use the old "
-                   "password.");
+        error = QStringLiteral("Couldn't change database password, it may be corrupted or use the "
+                               "old password.");
     }
 
     for (int i = 0; i < avatarOwners.size(); ++i) {

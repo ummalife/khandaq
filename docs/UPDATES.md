@@ -616,8 +616,10 @@ and at least one more than the serial before, and its old `.sig` is removed. The
 
 **Modes:**
 
-- `--check` (every pull request): the policy is one the generator takes; a committed manifest is in the writer's
-  form, read whole by the apps, and names the bytes `/1` names.
+- `--check` (every pull request): the policy is one the generator takes; each phone build it names is the one the
+  committed manifest offers or the project's build, and not below the one offered (what the generator refuses
+  whatever the stores say); a committed manifest is in the writer's form, read whole by the apps, and names the
+  bytes `/1` names.
 - `--against-live FILE`: publishing would take nothing back from the live file: not its serial, no channel, no
   version or build (`against_live`). The same serial must be the same bytes. The switches may change.
 - `--self-test`: every rule above on a fake checkout.

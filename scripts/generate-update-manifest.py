@@ -243,19 +243,46 @@ def run(root: Path, stores_path: Path | None, allowed: set[str], clock: int) -> 
     return 0
 
 
+def phone_policy_errors(root: Path, policy: dict, previous: dict | None, truth: dict | None) -> list[str]:
+    """What phone_entry refuses whatever the stores say: a build below the one the manifest before offers, and
+    a new build that is not the project's. The deploy writes from the committed manifest, so --check finds these
+    in the pull request instead of the deploy (07.12.2026: #958 raised the iOS project to 143035 while
+    ios/appstore still named 143033, --check passed, and every deploy of master stopped before its upload)."""
+    errors = []
+    old = (previous or {}).get("platforms") or {}
+    for platform in ref.PHONES:
+        for channel in ref.CHANNELS[platform]:
+            wanted = ((policy["platforms"].get(platform) or {}).get("channels") or {}).get(channel)
+            if wanted is None:
+                continue
+            if truth is None:
+                truth = um.project_truth(root)
+            before = ((old.get(platform) or {}).get("channels") or {}).get(channel)
+            try:
+                # Without a store state phone_entry reads no notes: it keeps the entry before or writes none.
+                phone_entry(root, platform, channel, wanted, before, truth[platform], None, None, {}, [])
+            except Refused as exc:
+                errors.append(str(exc))
+    return errors
+
+
 def check(root: Path) -> list[str]:
-    """For every pull request: the policy is one the generator takes, and the committed manifest is in
-    the writer's form, read whole by the apps, and names the bytes the desktop manifest names."""
-    errors = um.check_policy(load(root / um.POLICY))
+    """For every pull request: the policy is one the generator takes, with phone builds it can write from
+    this checkout, and the committed manifest is in the writer's form, read whole by the apps, and names the
+    bytes the desktop manifest names."""
+    policy = load(root / um.POLICY)
+    errors = um.check_policy(policy)
     path = root / DOWNLOADS / um.MANIFEST_NAME
     if not path.is_file():
-        return errors
+        return errors or phone_policy_errors(root, policy, None, None)
     data = path.read_bytes()
     try:
         manifest = json.loads(data)
     except ValueError as exc:
         return errors + [f"{um.MANIFEST_NAME} does not parse: {exc}"]
     errors += um.validate(manifest)
+    if not errors:
+        errors += phone_policy_errors(root, policy, manifest, None)
     if not errors and um.serialize(manifest) != data:
         errors.append(f"{um.MANIFEST_NAME} is not in the form the generator writes")
     v1 = load(root / DOWNLOADS / dum.MANIFEST_NAME) or {}
@@ -521,6 +548,24 @@ def self_test() -> int:
         (root / "khandaq-android-trifa" / "scripts" / "release-notes" / "10840.json").write_text(
             json.dumps({"en-US": "Fixes.\tTabbed."}), encoding="utf-8")
         expect_refusal("notes with a tab", "control character", stores=confirmed)
+
+        # 6b. --check finds the refusals no store state changes (phone_policy_errors).
+        for name, policy, previous, needle in (
+                ("the project's builds", fake_policy(), None, None),
+                ("the build the manifest before offers", newer_policy, raised, None),
+                ("a Play build that is not the project's", newer_policy, None, "android/play: the policy names "
+                                                                                  "build 10850, and the project builds"),
+                ("an App Store build that is not the project's",
+                 fake_policy(platforms__ios__channels__appstore=dict(fake_policy()["platforms"]["ios"]["channels"]
+                                                                     ["testflight"], build=143030)),
+                 None, "ios/appstore: the policy names build 143030, and the project builds 143031"),
+                ("a build going back", fake_policy(platforms__android__channels__play__build=10830), second,
+                 "apps never go back")):
+            errors = phone_policy_errors(root, policy, previous, TRUTH)
+            if needle is None and errors:
+                failures.append(f"--check, {name}: refused: {errors}")
+            if needle is not None and not any(needle in e for e in errors):
+                failures.append(f"--check, {name}: {errors}")
 
         # 7. Against the live file.
         if um.against_live(second, second) or um.against_live(later, second):

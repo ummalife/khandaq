@@ -6,6 +6,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.view.View;
@@ -28,6 +29,10 @@ import java.lang.ref.WeakReference;
  * them does not cover: each is marked as the screen it opens over. The dialogs of AlertDialog.Builder are made by
  * DialogBuilder and PlatformDialogBuilder, which mark them in create(); a sheet and a plain dialog are marked where
  * they are made, a popup once it is shown.
+ * <p>
+ * KHANDAQ (task 18, A4; DESIGN-spaces.md 9.7): with the lock on, the recent apps never show a chat: from Android 13
+ * every screen asks for no picture of it there (setRecentsScreenshotEnabled); below that the only way is FLAG_SECURE on
+ * every window, which also keeps screenshots out, and the settings say so.
  */
 final class ScreenshotGuard
 {
@@ -46,7 +51,16 @@ final class ScreenshotGuard
     /** Whether a screen of this kind is kept out of screenshots with these settings. */
     static boolean wantsSecure(@NonNull final Class<?> screen, @NonNull final SharedPreferences prefs)
     {
-        return PinActivity.class.isAssignableFrom(screen) || prefs.getBoolean(PREF_KEY, false);
+        return PinActivity.class.isAssignableFrom(screen) || wantsSecure(prefs);
+    }
+
+    /**
+     * Whether every window is kept out of screenshots: Block screenshots, or a lock that can keep chats out of the
+     * recent apps no other way.
+     */
+    static boolean wantsSecure(@NonNull final SharedPreferences prefs)
+    {
+        return prefs.getBoolean(PREF_KEY, false) || (lockOn(prefs) && lockHidesScreenshots());
     }
 
     /** Whether what opens in this context is kept out of screenshots: as the screen it opens over, else the setting. */
@@ -54,7 +68,22 @@ final class ScreenshotGuard
     {
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         final Activity screen = screenOf(context);
-        return screen != null ? wantsSecure(screen.getClass(), prefs) : prefs.getBoolean(PREF_KEY, false);
+        return screen != null ? wantsSecure(screen.getClass(), prefs) : wantsSecure(prefs);
+    }
+
+    /** Whether the lock is on (App lock): the recent apps then show no chat. */
+    static boolean lockOn(@NonNull final SharedPreferences prefs)
+    {
+        return prefs.getBoolean(AppLockHelper.PREF_ENABLED, false);
+    }
+
+    /**
+     * Whether keeping a chat out of the recent apps also keeps screenshots out: below Android 13, where FLAG_SECURE is
+     * the only way; from Android 13 a screen asks the recent apps alone (setRecentsScreenshotEnabled).
+     */
+    static boolean lockHidesScreenshots()
+    {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU;
     }
 
     @Nullable
@@ -174,6 +203,11 @@ final class ScreenshotGuard
         {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+        {
+            // The recent apps take no picture of a screen while the lock is on (9.7).
+            screen.setRecentsScreenshotEnabled(!lockOn(prefs));
+        }
     }
 
     /** Follows the screens of the app, from MainApplication, before any screen is made. */
@@ -182,7 +216,7 @@ final class ScreenshotGuard
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(app);
         // Called on the main thread. A null key is a clear() of every setting (Android 11 and later).
         changes = (changed, key) -> {
-            if (key == null || PREF_KEY.equals(key))
+            if (key == null || PREF_KEY.equals(key) || AppLockHelper.PREF_ENABLED.equals(key))
             {
                 final Activity shown = front.get();
                 if (shown != null)

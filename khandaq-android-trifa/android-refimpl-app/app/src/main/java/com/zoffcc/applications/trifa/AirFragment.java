@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -245,6 +246,14 @@ public class AirFragment extends Fragment
             }
         });
         root.findViewById(R.id.air_create).setOnClickListener(v -> showCreateSheet());
+        // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.1): Lock, by hand, beside Settings.
+        root.findViewById(R.id.air_lock).setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (activity != null)
+            {
+                AppLockHelper.lockNow(activity);
+            }
+        });
 
         setUpCommandLine();
         setUpPills(inflater, root.findViewById(R.id.air_pills));
@@ -284,12 +293,27 @@ public class AirFragment extends Fragment
     {
         super.onResume();
         showAppearanceChosen();
+        bindLock();
         if (focusCommandOnResume && command != null && !isHidden())
         {
             focusCommandOnResume = false;
             // The window gets the focus back only after "Your ID is ready" has gone; the keyboard waits for it.
             AirStepKit.showKeyboard(command);
         }
+    }
+
+    /** Lock stands in the header while a PIN lock is on (task 18, A4). */
+    private void bindLock()
+    {
+        final View root = getView();
+        final Context context = getContext();
+        if (root == null || context == null)
+        {
+            return;
+        }
+        final View lock = root.findViewById(R.id.air_lock);
+        final boolean pinLock = AppLockHelper.isEnabled(context) && AppLockHelper.hasPin(context);
+        lock.setVisibility(pinLock ? View.VISIBLE : View.GONE);
     }
 
     @Override

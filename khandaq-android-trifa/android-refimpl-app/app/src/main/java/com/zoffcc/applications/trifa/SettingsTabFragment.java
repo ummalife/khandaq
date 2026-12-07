@@ -587,6 +587,10 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow typing = new AirSettingRow(context, getString(R.string.air_privacy_typing), false);
         typing.withSwitch(PrivacyPreference.sendsTyping, (button, checked) -> PrivacyPreference.setTyping(prefs, checked));
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, readReceipts, typing));
+        // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy.
+        final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);
+        final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, lock));
         blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true);
         blockedRow.setOnClickListener(v -> startActivity(new Intent(context, AirBlockedActivity.class)));
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_blocked_section_note),

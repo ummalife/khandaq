@@ -104,7 +104,7 @@ public class LockVaultSwitchTest
         assertTrue(pin.contains("chosen(typed, vault && weakNew(typed));"));
         assertTrue(pin.contains("final LockSession.Result result = lock.attempt(typed);"));
         assertTrue(pin.contains("AppLockHelper.savePin(this, first);"));
-        final String details = code("ProfileDetailsActivity.java");
+        final String details = code("AirLockSettingsActivity.java");
         assertTrue(details.contains("lockSwitch.isChecked() && AppLockHelper.vaultOn"));
         final String helper = code("AppLockHelper.java");
         assertTrue(helper.contains("LockVault.DEFAULT_PASSES, LockVault.DEFAULT_MEMORY_KIB, vaultOn);"));

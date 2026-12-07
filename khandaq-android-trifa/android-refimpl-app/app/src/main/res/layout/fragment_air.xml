@@ -103,6 +103,14 @@
                 android:layout_marginEnd="@dimen/kq_space_8"
                 android:orientation="horizontal">
 
+                <!-- KHANDAQ (task 18, A4): Lock by hand, shown while a PIN lock is on (AirFragment.bindLock). -->
+                <ImageButton
+                    android:id="@+id/air_lock"
+                    style="@style/Widget.KQ.Air.IconButton"
+                    android:contentDescription="@string/air_lock_now"
+                    android:src="@drawable/kq_ic_lock"
+                    android:visibility="gone" />
+
                 <ImageButton
                     android:id="@+id/air_settings"
                     style="@style/Widget.KQ.Air.IconButton"

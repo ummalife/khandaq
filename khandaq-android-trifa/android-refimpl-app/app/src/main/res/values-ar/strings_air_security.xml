@@ -51,4 +51,11 @@
     <string name="air_lock_change_pin">تغيير رمز PIN</string>
     <string name="air_lock_change_password">تغيير كلمة مرور القفل</string>
     <string name="air_lock_changed">تم تغيير القفل.</string>
+    <string name="air_lock_title">القفل</string>
+    <string name="air_lock_now">قفل الآن</string>
+    <string name="air_lock_recents_note">عندما يكون القفل مفعّلًا، يظهر Khandaq فارغًا في التطبيقات الأخيرة.</string>
+    <string name="air_lock_recents_note_secure">عندما يكون القفل مفعّلًا، يظهر Khandaq فارغًا في التطبيقات الأخيرة، وعلى هذا الإصدار من Android تُمنع لقطات الشاشة وتسجيلها أيضًا.</string>
+    <string name="air_pref_screenshots_lock_summary">مفعّل ما دام القفل مفعّلًا: على هذا الإصدار من Android، إخفاء المحادثات من التطبيقات الأخيرة يخفيها من لقطات الشاشة أيضًا.</string>
+    <string name="pd_timeout_15m">بعد 15 دقيقة</string>
+    <string name="pd_timeout_1h">بعد ساعة</string>
 </resources>

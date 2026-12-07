@@ -127,6 +127,20 @@ public class AppLockHelper
     // implicit 0 without any user choice — a stored 0 WITHOUT this marker is migrated to the default.
     static final String PREF_TIMEOUT_USER_SET = "PREF__app_lock_timeout_user_set";
 
+    /**
+     * KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.1): the lock on, its PIN set. A lock turned on for the first time
+     * locks after 1 minute; an interval the person chose stays.
+     */
+    static void turnedOn(final android.content.SharedPreferences prefs)
+    {
+        final android.content.SharedPreferences.Editor edit = prefs.edit().putBoolean(PREF_ENABLED, true);
+        if (!prefs.getBoolean(PREF_TIMEOUT_USER_SET, false))
+        {
+            edit.putInt(PREF_TIMEOUT, DEFAULT_TIMEOUT_SEC);
+        }
+        edit.apply();
+    }
+
     static int timeoutSec(final Context c)
     {
         try
@@ -304,6 +318,29 @@ public class AppLockHelper
         md.update((salt == null ? "" : salt).getBytes("UTF-8"));
         final byte[] digest = md.digest((pin == null ? "" : pin).getBytes("UTF-8"));
         return Base64.encodeToString(digest, Base64.NO_WRAP);
+    }
+
+    /**
+     * KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.1): Lock, by hand: the lock screen at once, as after the timeout,
+     * and every further screen held behind it until the PIN. Nothing happens without a PIN lock.
+     */
+    static void lockNow(final Activity a)
+    {
+        if (!isEnabled(a) || !hasPin(a))
+        {
+            return;
+        }
+        try
+        {
+            final Intent i = new Intent(a, PinActivity.class);
+            i.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_UNLOCK);
+            i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            a.startActivity(i);
+            gate_raised = true;
+        }
+        catch (Exception ignored)
+        {
+        }
     }
 
     /** Never re-lock while on the auth / onboarding screens themselves. */

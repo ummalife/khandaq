@@ -664,7 +664,8 @@ the first time starts at 1 minute; an install that has a lock keeps its interval
 Leaving the screen and the screen turning off both start it ("immediately" locks at either). On the desktop, leaving
 the screen is the window minimized or closed to the tray, or the person idle for the interval, and the screen turning
 off is the session locked or the computer asleep (D3). A lock is due when the monotonic or the wall clock says so,
-whichever is first: early, never late. A manual Lock in every space: Android in the main menu, iOS in the chat list
+whichever is first: early, never late. A manual Lock in every space: Android in the chat list header beside Settings (the redesign left it no main menu;
+A4), iOS in the chat list
 header, desktop in the menu, the tray and a shortcut.
 
 The desktop gets the lock the phones get: the same formats, delays, intervals, manual Lock, and biometrics where the
@@ -679,7 +680,8 @@ of the twelve sections of the settings ([PARITY-settings.md](PARITY-settings.md)
 carries Block screenshots (9.7). The profile password stays in You > Password and PIN.
 
 - Android: the PIN rows of `ProfileDetailsActivity` (App lock, Lock timeout) move to the Lock screen; the profile
-  password stays where it is. The notification level in the notification settings.
+  password stays where it is. The notification level in the notification settings. Done in A4
+  (`AirLockSettingsActivity`), with Change the PIN of A3 and a note on what the lock keeps out of the recent apps.
 - iOS: the PIN, Lock and Face ID rows of `ProfileDetailsController` move to the Lock screen; the password stays, and
   Export profile is no longer repeated there (it stays in Settings > Profile transfer). The level replaces "show
   message preview" in `AirSettingsScreens`.

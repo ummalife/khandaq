@@ -52,4 +52,12 @@
     <string name="air_lock_change_pin">Change the PIN</string>
     <string name="air_lock_change_password">Change the lock password</string>
     <string name="air_lock_changed">The lock was changed.</string>
+    <!-- Settings > Privacy > Lock (task 18, A4, docs/DESIGN-spaces.md 13.1, 13.2, 9.7) -->
+    <string name="air_lock_title">Lock</string>
+    <string name="air_lock_now">Lock now</string>
+    <string name="air_lock_recents_note">While the lock is on, recent apps show Khandaq blank.</string>
+    <string name="air_lock_recents_note_secure">While the lock is on, recent apps show Khandaq blank, and on this version of Android screenshots and screen recordings are blocked too.</string>
+    <string name="air_pref_screenshots_lock_summary">On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.</string>
+    <string name="pd_timeout_15m">After 15 minutes</string>
+    <string name="pd_timeout_1h">After 1 hour</string>
 </resources>

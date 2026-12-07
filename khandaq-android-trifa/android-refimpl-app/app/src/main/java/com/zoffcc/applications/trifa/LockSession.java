@@ -235,6 +235,27 @@ final class LockSession
     }
 
     /**
+     * KHANDAQ (task 18, A5; docs/DESIGN-spaces.md 9.1): the slot biometrics unwrapped (lock/bio.bin, the prompt
+     * answered) counts as a right PIN for section 6: the count goes back to 0. During a wait it is refused as a typed
+     * PIN is, and counts for nothing; without the vault there is no slot to open.
+     */
+    Result biometricOpened(final LockVault.Slot slot)
+    {
+        if (!vaultOn || vault() == null)
+        {
+            return new Result(null, false, false, true, 0, -1, false);
+        }
+        final LockTries.Lock lock = state.load();
+        final LockTries.Attempt counted = lock.attempt(clock.boot(), clock.monotonic(), clock.wall(), true);
+        state.save(lock);
+        if (!counted.accepted)
+        {
+            return new Result(null, false, true, false, counted.wait, -1, false);
+        }
+        return new Result(slot, true, false, false, 0, -1, false);
+    }
+
+    /**
      * A new lock for the main space, level 1: its space key, a salt, the binding's key, the main unlock slot under
      * typed; the other slots random. The slot that opened, or null when the input is not one of the format or the key
      * store or the file refuses.

@@ -58,4 +58,11 @@
     <string name="air_pref_screenshots_lock_summary">Включено, пока включена блокировка: на этой версии Android скрыть чаты из недавних приложений можно только вместе со снимками экрана.</string>
     <string name="pd_timeout_15m">Через 15 минут</string>
     <string name="pd_timeout_1h">Через 1 час</string>
+    <string name="air_lock_biometric_row">Разблокировка биометрией</string>
+    <string name="air_lock_biometric_note">Отпечаток пальца или лицо, как их знает телефон, открывают Khandaq. Khandaq их не видит и не хранит.</string>
+    <string name="air_lock_biometric_title">Разблокировать Khandaq</string>
+    <string name="air_lock_biometric_turn_on">Включить разблокировку биометрией</string>
+    <string name="air_lock_biometric_use_pin">Ввести PIN-код</string>
+    <string name="air_lock_biometric_invalidated">На телефоне добавлен новый отпечаток или лицо, поэтому разблокировка биометрией выключена. Введите PIN-код и включите её снова.</string>
+    <string name="air_lock_biometric_none">Сначала добавьте отпечаток или лицо в настройках телефона.</string>
 </resources>

@@ -60,4 +60,12 @@
     <string name="air_pref_screenshots_lock_summary">On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.</string>
     <string name="pd_timeout_15m">After 15 minutes</string>
     <string name="pd_timeout_1h">After 1 hour</string>
+    <!-- Biometrics over the lock vault (task 18, A5, docs/DESIGN-spaces.md 9.1) -->
+    <string name="air_lock_biometric_row">Unlock with biometrics</string>
+    <string name="air_lock_biometric_note">Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.</string>
+    <string name="air_lock_biometric_title">Unlock Khandaq</string>
+    <string name="air_lock_biometric_turn_on">Turn on biometric unlock</string>
+    <string name="air_lock_biometric_use_pin">Use PIN</string>
+    <string name="air_lock_biometric_invalidated">A new fingerprint or face was added to this phone, so biometric unlock is off. Enter the PIN, then turn it on again.</string>
+    <string name="air_lock_biometric_none">Add a fingerprint or face in the phone\'s settings first.</string>
 </resources>

@@ -29,6 +29,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
 {
     private static final int REQ_SET_PIN = 4801;
     private static final int REQ_CHANGE_PIN = 4802;
+    private static final int REQ_BIOMETRIC = 4803;
 
     /** The intervals of auto-lock, in seconds (13.1), with their labels (timeoutLabels). */
     static final int[] TIMEOUT_SECONDS = LockTries.AUTOLOCK_INTERVALS;
@@ -38,6 +39,9 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private AirSettingRow timeoutRow;
     /** Change the PIN (or the lock password): while a PIN lock is on (task 18, A3; docs/DESIGN-spaces.md 13.3). */
     private AirSettingRow changeRow;
+    /** Unlock with biometrics (task 18, A5; DESIGN-spaces.md 9.1): with the vault, on a phone that can. */
+    private AirSettingRow biometricRow;
+    private SwitchCompat biometricSwitch;
     @Nullable
     private AlertDialog timeoutDialog;
     // guards programmatic setChecked() from re-entering the toggle listener
@@ -99,7 +103,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
         });
         AirScreenKit.addSection(column, getString(R.string.air_security_pin_section),
                                 getString(R.string.air_security_pin_note),
-                                AirScreenKit.plateOf(this, lockRow, timeoutRow, changeRow));
+                                AirScreenKit.plateOf(this, lockRow, timeoutRow, changeRow, biometricRow()));
         // What the lock keeps out of the recent apps, and below Android 13 out of screenshots too (9.7).
         final TextView recents = AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
                                                                    ? R.string.air_lock_recents_note_secure
@@ -136,6 +140,10 @@ public class AirLockSettingsActivity extends AirScreenActivity
             }
             showTimeoutRow();
         }
+        else if (requestCode == REQ_BIOMETRIC)
+        {
+            setBiometricSwitch(LockBiometric.on(this));
+        }
         else if (requestCode == REQ_CHANGE_PIN && resultCode == RESULT_OK)
         {
             toast(R.string.air_lock_changed);
@@ -146,8 +154,56 @@ public class AirLockSettingsActivity extends AirScreenActivity
      * When it locks means something only while the lock is on, as on iOS; changing the PIN only while a PIN (not the
      * profile password alone) is the lock.
      */
+    /**
+     * The biometric switch: on, the current PIN and the system's prompt seal the main space's slot (PinActivity
+     * MODE_BIOMETRIC); off, the record and its key go. The row says Khandaq never sees or keeps a face or a
+     * fingerprint.
+     */
+    private AirSettingRow biometricRow()
+    {
+        biometricRow = new AirSettingRow(this, getString(R.string.air_lock_biometric_row), false)
+                .detail(getString(R.string.air_lock_biometric_note));
+        biometricSwitch = biometricRow.withSwitch(LockBiometric.on(this), (button, checked) -> {
+            if (suppressToggle)
+            {
+                return;
+            }
+            if (checked)
+            {
+                // On only once the prompt sealed the slot: the switch waits for the answer.
+                setBiometricSwitch(false);
+                final Intent on = new Intent(AirLockSettingsActivity.this, PinActivity.class);
+                on.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_BIOMETRIC);
+                startActivityForResult(on, REQ_BIOMETRIC);
+            }
+            else
+            {
+                LockBiometric.turnOff(AirLockSettingsActivity.this);
+            }
+        });
+        return biometricRow;
+    }
+
+    private void setBiometricSwitch(final boolean on)
+    {
+        if (biometricSwitch != null)
+        {
+            suppressToggle = true;
+            biometricSwitch.setChecked(on);
+            suppressToggle = false;
+        }
+    }
+
     private void showTimeoutRow()
     {
+        if (biometricRow != null && lockSwitch != null)
+        {
+            // Biometrics unwrap the vault's slot (9.1): with the vault on, a PIN lock and a phone that can.
+            final boolean offered = lockSwitch.isChecked() && AppLockHelper.vaultOn && AppLockHelper.hasPin(this)
+                                    && LockBiometric.available(this);
+            biometricRow.setVisibility(offered ? View.VISIBLE : View.GONE);
+            setBiometricSwitch(offered && LockBiometric.on(this));
+        }
         if (timeoutRow != null && lockSwitch != null)
         {
             timeoutRow.setVisibility(lockSwitch.isChecked() ? View.VISIBLE : View.GONE);

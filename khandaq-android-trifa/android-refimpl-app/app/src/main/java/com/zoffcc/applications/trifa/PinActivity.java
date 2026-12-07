@@ -5,8 +5,11 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -45,10 +48,14 @@ import androidx.core.widget.TextViewCompat;
 
 import org.khandaq.messenger.R;
 
+import java.security.GeneralSecurityException;
 import java.text.NumberFormat;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+
+import javax.crypto.Cipher;
 
 /**
  * KHANDAQ PIN screen. A LOCAL UI gate: it never touches DB encryption or DbSecretKeyStorage; the database
@@ -60,6 +67,8 @@ import java.util.concurrent.Executors;
  * <li>MODE_UNLOCK, from {@link AppLockHelper} after a background timeout, or on a not yet unlocked fresh
  * process: the PIN to return to the app. Back does nothing here.</li>
  * <li>MODE_CHANGE, from Password and PIN: the current PIN, then a new one entered and repeated (13.3).</li>
+ * <li>MODE_BIOMETRIC, from Settings > Privacy > Lock: the current PIN, then the system's prompt, which seals the main
+ * space's slot into lock/bio.bin (task 18, A5; 9.1).</li>
  * </ul>
  * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 6, 7, 14): the lock is the vault's. The input is the vault's format: 4
  * or 6 cells with the keypad, which submits at the last digit, or a password field, which submits with Enter; a PIN of
@@ -87,6 +96,7 @@ public class PinActivity extends AirScreenActivity
     static final String MODE_SET = "set";
     static final String MODE_UNLOCK = "unlock";
     static final String MODE_CHANGE = "change";
+    static final String MODE_BIOMETRIC = "biometric";
     /** The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD. */
     static final String EXTRA_FORMAT = "format";
 
@@ -146,6 +156,17 @@ public class PinActivity extends AirScreenActivity
     private final Runnable waitTick = this::onWaitTick;
     private final Runnable clockWrite = this::writeClock;
 
+    /**
+     * KHANDAQ (task 18, A5; DESIGN-spaces.md 9.1): biometrics offered on this lock, the system's prompt over the key
+     * that unwraps lock/bio.bin; the prompt asked once by itself when the lock shows with no wait; its cancel.
+     */
+    private boolean biometrics = false;
+    private boolean prompted = false;
+    @Nullable
+    private CancellationSignal biometricCancel;
+    @Nullable
+    private View biometricKey;
+
     @Override
     protected int screenTitle()
     {
@@ -188,7 +209,8 @@ public class PinActivity extends AirScreenActivity
     {
         super.onCreate(savedInstanceState);
         final String asked = getIntent().getStringExtra(EXTRA_MODE);
-        mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) ? asked : MODE_SET;
+        mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) || MODE_BIOMETRIC.equals(asked) ? asked
+                                                                                                    : MODE_SET;
         vault = AppLockHelper.vaultOn;
         session = AppLockHelper.lockSession(this);
         if (MODE_SET.equals(mode))
@@ -208,9 +230,9 @@ public class PinActivity extends AirScreenActivity
         }
         else
         {
-            if (!vault && MODE_CHANGE.equals(mode))
+            if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode)))
             {
-                // Changing the PIN comes with the vault.
+                // Changing the PIN and biometrics come with the vault: biometrics unwrap its slot (9.1).
                 finish();
                 return;
             }
@@ -229,6 +251,7 @@ public class PinActivity extends AirScreenActivity
             }
         }
         length = format == LockVault.FORMAT_PASSWORD ? 0 : format;
+        biometrics = unlockMode() && vault && LockBiometric.on(this) && LockBiometric.available(this);
         final Resources res = getResources();
 
         final ActionBar actionBar = getSupportActionBar();
@@ -393,6 +416,11 @@ public class PinActivity extends AirScreenActivity
     @Override
     protected void onDestroy()
     {
+        if (biometricCancel != null)
+        {
+            biometricCancel.cancel();
+            biometricCancel = null;
+        }
         main.removeCallbacks(waitTick);
         main.removeCallbacks(clockWrite);
         if (cellsRow != null)
@@ -513,7 +541,7 @@ public class PinActivity extends AirScreenActivity
             addKeyRow(keypad, row == 0 ? 0 : down, digitKey(numerals, row * 3 + 1), digitKey(numerals, row * 3 + 2),
                       digitKey(numerals, row * 3 + 3));
         }
-        addKeyRow(keypad, down, new Space(this), digitKey(numerals, 0), deleteKey());
+        addKeyRow(keypad, down, biometrics ? biometricKey() : new Space(this), digitKey(numerals, 0), deleteKey());
         return keypad;
     }
 
@@ -552,6 +580,24 @@ public class PinActivity extends AirScreenActivity
         key.setText(numerals.format(digit));
         final char typed = (char) ('0' + digit);
         key.setOnClickListener(v -> onDigit(typed));
+        return key;
+    }
+
+    /** The biometric key, in the corner the keypad leaves empty, as the lock screen of the system has it. */
+    private View biometricKey()
+    {
+        final ImageView key = new ImageView(this);
+        key.setImageResource(R.drawable.kq_ic_fingerprint);
+        key.setScaleType(ImageView.ScaleType.CENTER);
+        key.setBackgroundResource(unlockMode() ? R.drawable.air_bg_pin_delete_lock : R.drawable.air_bg_pin_delete);
+        key.setImageTintList(ColorStateList.valueOf(
+                AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink)));
+        key.setContentDescription(getString(R.string.air_lock_biometric_row));
+        key.setClickable(true);
+        key.setFocusable(true);
+        key.setOnClickListener(v -> promptUnlock());
+        AirUi.markAsButton(key);
+        biometricKey = key;
         return key;
     }
 
@@ -810,6 +856,11 @@ public class PinActivity extends AirScreenActivity
                 return;
             }
             openedMain = result.opened;
+            if (MODE_BIOMETRIC.equals(mode))
+            {
+                promptTurnOn();
+                return;
+            }
             moveTo(Step.NEW);
             return;
         }
@@ -958,6 +1009,180 @@ public class PinActivity extends AirScreenActivity
         }
     }
 
+    // ---- biometrics (task 18, A5; DESIGN-spaces.md 9.1) ----
+
+    /** The prompt at the lock, over the key that unwraps lock/bio.bin; a key a new enrolment invalidated turns off. */
+    private void promptUnlock()
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !biometrics || !inputOpen() || biometricCancel != null)
+        {
+            return;
+        }
+        final byte[] record = LockBiometric.record(this);
+        final Cipher cipher;
+        try
+        {
+            cipher = LockBiometric.decryptCipher(record);
+        }
+        catch (android.security.keystore.KeyPermanentlyInvalidatedException e)
+        {
+            biometricsGone();
+            return;
+        }
+        catch (GeneralSecurityException e)
+        {
+            Log.i(TAG, "promptUnlock:EE:" + e.getClass().getSimpleName());
+            return;
+        }
+        if (cipher == null)
+        {
+            biometricsGone();
+            return;
+        }
+        prompt(cipher, R.string.air_lock_biometric_title, answered -> openedByBiometric(answered, record));
+    }
+
+    /** A new enrolment, or a key gone: biometrics off, the PIN asked, and they can be turned on again (9.1). */
+    private void biometricsGone()
+    {
+        Log.i(TAG, "biometrics: the key is gone or invalidated; turned off");
+        LockBiometric.turnOff(this);
+        biometrics = false;
+        if (biometricKey != null)
+        {
+            biometricKey.setVisibility(View.INVISIBLE);
+        }
+        sayRefusal(getString(R.string.air_lock_biometric_invalidated));
+        refused = true;
+    }
+
+    /** The slot the prompt unwrapped counts as a right PIN for section 6 (LockSession.biometricOpened). */
+    private void openedByBiometric(final Cipher cipher, final byte[] record)
+    {
+        setBusy(true);
+        final LockSession lock = session;
+        WORK.execute(() -> {
+            final LockVault.Slot slot = LockBiometric.open(cipher, record);
+            final LockSession.Result result = slot != null ? lock.biometricOpened(slot) : null;
+            main.post(() -> {
+                if (result == null)
+                {
+                    setBusy(false);
+                    return;
+                }
+                answered(result);
+            });
+        });
+    }
+
+    /** MODE_BIOMETRIC, the current PIN right: the prompt seals the main space's slot into lock/bio.bin. */
+    private void promptTurnOn()
+    {
+        final LockVault.Slot slot = openedMain;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || slot == null)
+        {
+            finish();
+            return;
+        }
+        final Cipher cipher = LockBiometric.encryptCipher();
+        if (cipher == null)
+        {
+            // No strong biometrics enrolled on the phone: the key that needs them cannot be made.
+            refuse(R.string.air_lock_biometric_none);
+            return;
+        }
+        prompt(cipher, R.string.air_lock_biometric_turn_on, answered -> {
+            setBusy(true);
+            final android.content.Context app = getApplicationContext();
+            WORK.execute(() -> {
+                boolean written;
+                try
+                {
+                    written = LockBiometric.write(app, LockBiometric.seal(answered, slot.index, slot.sk));
+                }
+                catch (GeneralSecurityException e)
+                {
+                    written = false;
+                }
+                final boolean done = written;
+                main.post(() -> {
+                    if (isDestroyed())
+                    {
+                        return;
+                    }
+                    setBusy(false);
+                    if (done)
+                    {
+                        setResult(RESULT_OK);
+                        finish();
+                        return;
+                    }
+                    LockBiometric.turnOff(app);
+                    refuse(R.string.air_lock_not_written);
+                });
+            });
+        });
+    }
+
+    /**
+     * The platform's BiometricPrompt (no androidx.biometric, F7) over a CryptoObject: strong biometrics only, no
+     * confirmation step; Use PIN leaves the keypad. done gets the cipher the prompt answered.
+     */
+    private void prompt(final Cipher cipher, @StringRes final int title, final Consumer<Cipher> done)
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        {
+            return;
+        }
+        final BiometricPrompt.Builder builder = new BiometricPrompt.Builder(this)
+                .setTitle(getString(title))
+                .setNegativeButton(getString(R.string.air_lock_biometric_use_pin), getMainExecutor(),
+                                   (dialog, which) -> promptEnded());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        {
+            builder.setConfirmationRequired(false);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+        {
+            builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+        }
+        final CancellationSignal cancel = new CancellationSignal();
+        biometricCancel = cancel;
+        builder.build().authenticate(new BiometricPrompt.CryptoObject(cipher), cancel, getMainExecutor(),
+                                     new BiometricPrompt.AuthenticationCallback()
+                                     {
+                                         @Override
+                                         public void onAuthenticationSucceeded(
+                                                 final BiometricPrompt.AuthenticationResult result)
+                                         {
+                                             biometricCancel = null;
+                                             final BiometricPrompt.CryptoObject crypto = result.getCryptoObject();
+                                             if (crypto != null && crypto.getCipher() != null && !isDestroyed())
+                                             {
+                                                 done.accept(crypto.getCipher());
+                                             }
+                                         }
+
+                                         @Override
+                                         public void onAuthenticationError(final int code, final CharSequence text)
+                                         {
+                                             biometricCancel = null;
+                                             promptEnded();
+                                         }
+                                     });
+    }
+
+    /** The prompt closed without an answer: the keypad stays at the lock; turning them on ends without them. */
+    private void promptEnded()
+    {
+        biometricCancel = null;
+        if (MODE_BIOMETRIC.equals(mode) && !isFinishing())
+        {
+            setResult(RESULT_CANCELED);
+            finish();
+        }
+    }
+
     // ---- refusals and waits ----
 
     /**
@@ -1045,6 +1270,12 @@ public class PinActivity extends AirScreenActivity
                 else if (waitEndsAt != 0L)
                 {
                     endWait();
+                }
+                // The prompt asks by itself once, when the lock shows with no wait (9.1).
+                if (left == 0 && biometrics && !prompted)
+                {
+                    prompted = true;
+                    promptUnlock();
                 }
             });
         });

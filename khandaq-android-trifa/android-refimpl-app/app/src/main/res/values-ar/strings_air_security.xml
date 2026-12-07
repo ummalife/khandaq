@@ -65,4 +65,14 @@
     <string name="air_lock_biometric_use_pin">استخدام رمز PIN</string>
     <string name="air_lock_biometric_invalidated">أُضيفت بصمة أو وجه جديد إلى هذا الهاتف، لذا أوقِف فتح القفل بالقياسات الحيوية. أدخل رمز PIN ثم فعّله من جديد.</string>
     <string name="air_lock_biometric_none">أضف بصمة أو وجهًا في إعدادات الهاتف أولًا.</string>
+    <string name="air_lock_level2_row">فتح الملف الشخصي برمز PIN فقط</string>
+    <string name="air_lock_level2_note">بعد إعادة التشغيل يبقى Khandaq غير متصل حتى تُدخل رمز PIN. لا تستطيع نسخة من بيانات هذا الهاتف فتح الملف الشخصي دون رمز PIN.</string>
+    <string name="air_lock_level2_question">فتح الملف الشخصي برمز PIN فقط؟</string>
+    <string name="air_lock_level2_warning">إذا نسيت رمز PIN فلن يُفتح الملف الشخصي إلا بكلمة مروره إن كانت له. ومن دونها يضيع.</string>
+    <string name="air_lock_level2_verb">تفعيل</string>
+    <string name="air_lock_open_failed">لم يُفتح الملف الشخصي. حاول مرة أخرى.</string>
+    <string name="air_level2_no_password_change">ما دام الملف الشخصي يُفتح برمز PIN فقط، لا يمكن تغيير كلمة مروره. أوقف ذلك أولًا من الإعدادات، الخصوصية، القفل.</string>
+    <string name="air_lock_level2_first_question">فتح الملف الشخصي دون رمز PIN أولًا؟</string>
+    <string name="air_lock_level2_first_note">يُفتح الملف الشخصي برمز PIN فقط، لذا يبقى القفل حتى يُوقَف ذلك. بعدها يمكنك إيقاف القفل.</string>
+    <string name="air_lock_level2_off_verb">إيقاف</string>
 </resources>

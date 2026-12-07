@@ -103,7 +103,9 @@ public class KeyRepairOffMainTest
                                "wipeUserProfile(", "persistLastWorkingDbSecretKey(", "persistRestoredDbSecretKey(",
                                "stagePendingRekey(", "loadPendingRekey(", "clearPendingRekey(", "restorePreRekeySalt(",
                                "loadLastWorkingDbSecretKey(", "resolveDbSecretKey(", "candidateDbSecretKeys(",
-                               "unlockManualPasswordHash(", "recoverInconsistentUnlockStateIfNeeded("};
+                               "unlockManualPasswordHash(", "recoverInconsistentUnlockStateIfNeeded(",
+                               // Task 18, A7: the moves of level 2 change the same copies.
+                               "dropDeviceCopies(", "restoreDeviceCopies("};
         for (final String way : ways)
         {
             final int at = code.indexOf(way + "finalContextcontext");

@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Gunakan PIN</string>
     <string name="air_lock_biometric_invalidated">Sidik jari atau wajah baru ditambahkan ke ponsel ini, jadi buka kunci biometrik dinonaktifkan. Masukkan PIN, lalu aktifkan lagi.</string>
     <string name="air_lock_biometric_none">Tambahkan sidik jari atau wajah di setelan ponsel terlebih dahulu.</string>
+    <string name="air_lock_level2_row">Buka profil hanya dengan PIN</string>
+    <string name="air_lock_level2_note">Setelah dimulai ulang, Khandaq tetap offline sampai Anda memasukkan PIN. Salinan data ponsel ini tidak dapat membuka profil tanpa PIN.</string>
+    <string name="air_lock_level2_question">Buka profil hanya dengan PIN?</string>
+    <string name="air_lock_level2_warning">Jika Anda lupa PIN, profil hanya dapat dibuka dengan kata sandinya, jika ada. Tanpa kata sandi, profil akan hilang.</string>
+    <string name="air_lock_level2_verb">Aktifkan</string>
+    <string name="air_lock_open_failed">Profil tidak dapat dibuka. Coba lagi.</string>
+    <string name="air_level2_no_password_change">Selama profil hanya dibuka dengan PIN, kata sandinya tidak dapat diubah. Nonaktifkan itu dulu di Pengaturan, Privasi, Kunci aplikasi.</string>
+    <string name="air_lock_level2_first_question">Buka profil tanpa PIN terlebih dahulu?</string>
+    <string name="air_lock_level2_first_note">Profil hanya dibuka dengan PIN, jadi kunci aplikasi tetap aktif sampai itu dinonaktifkan. Setelah itu Anda dapat menonaktifkan kunci aplikasi.</string>
+    <string name="air_lock_level2_off_verb">Nonaktifkan</string>
 </resources>

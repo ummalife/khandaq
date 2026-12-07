@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Pincode gebruiken</string>
     <string name="air_lock_biometric_invalidated">Er is een nieuwe vingerafdruk of een nieuw gezicht aan deze telefoon toegevoegd, dus biometrisch ontgrendelen staat uit. Voer de pincode in en zet het daarna weer aan.</string>
     <string name="air_lock_biometric_none">Voeg eerst een vingerafdruk of gezicht toe in de instellingen van de telefoon.</string>
+    <string name="air_lock_level2_row">Profiel alleen met de pincode openen</string>
+    <string name="air_lock_level2_note">Na een herstart blijft Khandaq offline tot je de pincode invoert. Een kopie van de gegevens van deze telefoon kan het profiel niet openen zonder de pincode.</string>
+    <string name="air_lock_level2_question">Profiel alleen met de pincode openen?</string>
+    <string name="air_lock_level2_warning">Als je de pincode vergeet, opent het profiel alleen met zijn wachtwoord, als het er een heeft. Zonder wachtwoord is het verloren.</string>
+    <string name="air_lock_level2_verb">Aanzetten</string>
+    <string name="air_lock_open_failed">Het profiel kon niet worden geopend. Probeer het opnieuw.</string>
+    <string name="air_level2_no_password_change">Zolang het profiel alleen met de pincode opent, kan het wachtwoord niet worden gewijzigd. Zet dat eerst uit via Instellingen, Privacy, App-vergrendeling.</string>
+    <string name="air_lock_level2_first_question">Profiel eerst zonder pincode openen?</string>
+    <string name="air_lock_level2_first_note">Het profiel opent alleen met de pincode, dus de vergrendeling blijft aan tot dat is uitgezet. Daarna kun je de vergrendeling uitzetten.</string>
+    <string name="air_lock_level2_off_verb">Uitzetten</string>
 </resources>

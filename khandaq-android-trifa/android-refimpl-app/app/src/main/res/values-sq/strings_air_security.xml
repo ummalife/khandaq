@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Përdor PIN-in</string>
     <string name="air_lock_biometric_invalidated">Në këtë telefon u shtua një gjurmë gishti ose fytyrë e re, ndaj shkyçja biometrike u çaktivizua. Shkruani PIN-in, pastaj aktivizojeni sërish.</string>
     <string name="air_lock_biometric_none">Së pari shtoni një gjurmë gishti ose fytyrë te cilësimet e telefonit.</string>
+    <string name="air_lock_level2_row">Hape profilin vetëm me PIN</string>
+    <string name="air_lock_level2_note">Pas rinisjes, Khandaq mbetet jashtë linje derisa të shkruani PIN-in. Një kopje e të dhënave të këtij telefoni nuk mund ta hapë profilin pa PIN-in.</string>
+    <string name="air_lock_level2_question">Të hapet profili vetëm me PIN?</string>
+    <string name="air_lock_level2_warning">Nëse e harroni PIN-in, profili hapet vetëm me fjalëkalimin e tij, nëse ka. Pa fjalëkalim, profili humbet.</string>
+    <string name="air_lock_level2_verb">Aktivizo</string>
+    <string name="air_lock_open_failed">Profili nuk mund të hapej. Provoni sërish.</string>
+    <string name="air_level2_no_password_change">Ndërsa profili hapet vetëm me PIN, fjalëkalimi i tij nuk mund të ndryshohet. Fillimisht çaktivizojeni këtë te „Cilësimet“, „Privatësia“, „Kyçja e aplikacionit“.</string>
+    <string name="air_lock_level2_first_question">Të hapet fillimisht profili pa PIN?</string>
+    <string name="air_lock_level2_first_note">Profili hapet vetëm me PIN, prandaj kyçja mbetet aktive derisa kjo të çaktivizohet. Pastaj mund ta çaktivizoni kyçjen.</string>
+    <string name="air_lock_level2_off_verb">Çaktivizo</string>
 </resources>

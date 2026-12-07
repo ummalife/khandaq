@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN استعمال کریں</string>
     <string name="air_lock_biometric_invalidated">اس فون میں نیا فنگر پرنٹ یا چہرہ شامل کیا گیا، اس لیے بایومیٹرک ان لاک بند ہو گیا ہے۔ PIN درج کریں، پھر اسے دوبارہ آن کریں۔</string>
     <string name="air_lock_biometric_none">پہلے فون کی ترتیبات میں فنگر پرنٹ یا چہرہ شامل کریں۔</string>
+    <string name="air_lock_level2_row">پروفائل صرف PIN سے کھولیں</string>
+    <string name="air_lock_level2_note">دوبارہ شروع ہونے کے بعد جب تک آپ PIN درج نہ کریں، Khandaq آف لائن رہتا ہے۔ اس فون کے ڈیٹا کی کاپی PIN کے بغیر پروفائل نہیں کھول سکتی۔</string>
+    <string name="air_lock_level2_question">پروفائل صرف PIN سے کھولیں؟</string>
+    <string name="air_lock_level2_warning">اگر آپ PIN بھول جائیں تو پروفائل صرف اپنے پاس ورڈ سے کھلتی ہے، اگر پاس ورڈ ہو۔ پاس ورڈ کے بغیر پروفائل ضائع ہو جاتی ہے۔</string>
+    <string name="air_lock_level2_verb">آن کریں</string>
+    <string name="air_lock_open_failed">پروفائل نہیں کھل سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="air_level2_no_password_change">جب تک پروفائل صرف PIN سے کھلتی ہے، اس کا پاس ورڈ تبدیل نہیں کیا جا سکتا۔ پہلے اسے “ترتیبات، پرائیویسی، ایپ لاک” میں بند کریں۔</string>
+    <string name="air_lock_level2_first_question">پہلے پروفائل PIN کے بغیر کھولیں؟</string>
+    <string name="air_lock_level2_first_note">پروفائل صرف PIN سے کھلتی ہے، اس لیے جب تک یہ بند نہ ہو، لاک آن رہتا ہے۔ اس کے بعد آپ لاک بند کر سکتے ہیں۔</string>
+    <string name="air_lock_level2_off_verb">بند کریں</string>
 </resources>

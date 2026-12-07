@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN-кодду колдонуу</string>
     <string name="air_lock_biometric_invalidated">Бул телефонго жаңы манжа изи же жүз кошулду, ошондуктан биометрия менен кулпу ачуу өчүрүлдү. PIN-кодду киргизип, аны кайра күйгүзүңүз.</string>
     <string name="air_lock_biometric_none">Адегенде телефондун жөндөөлөрүнөн манжа изин же жүздү кошуңуз.</string>
+    <string name="air_lock_level2_row">Профилди PIN-код менен гана ачуу</string>
+    <string name="air_lock_level2_note">Кайра иштетилгенден кийин PIN-кодду киргизмейинче Khandaq офлайн калат. Бул телефондун маалыматтарынын көчүрмөсү профилди PIN-кодсуз ача албайт.</string>
+    <string name="air_lock_level2_question">Профиль PIN-код менен гана ачылсынбы?</string>
+    <string name="air_lock_level2_warning">PIN-кодду унутуп калсаңыз, профиль сырсөзү менен гана ачылат, эгер ал болсо. Сырсөз жок болсо, профиль жоголот.</string>
+    <string name="air_lock_level2_verb">Күйгүзүү</string>
+    <string name="air_lock_open_failed">Профилди ачуу мүмкүн болгон жок. Кайра аракет кылыңыз.</string>
+    <string name="air_level2_no_password_change">Профиль PIN-код менен гана ачылып турганда анын сырсөзүн өзгөртүүгө болбойт. Адегенде муну «Жөндөөлөр», «Купуялык», «Колдонмо кулпусу» бөлүмүнөн өчүрүңүз.</string>
+    <string name="air_lock_level2_first_question">Адегенде профиль PIN-кодсуз ачылсынбы?</string>
+    <string name="air_lock_level2_first_note">Профиль PIN-код менен гана ачылат, ошондуктан бул өчүрүлмөйүнчө кулпу күйүк калат. Андан кийин кулпуну өчүрө аласыз.</string>
+    <string name="air_lock_level2_off_verb">Өчүрүү</string>
 </resources>

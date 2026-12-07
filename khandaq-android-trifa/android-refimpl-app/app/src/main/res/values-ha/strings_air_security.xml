@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Yi amfani da PIN</string>
     <string name="air_lock_biometric_invalidated">An ƙara sabon sawun yatsa ko fuska a wannan waya, don haka an kashe buɗewa da halittar jiki. Shigar da PIN, sannan ku sake kunna shi.</string>
     <string name="air_lock_biometric_none">Da farko ku ƙara sawun yatsa ko fuska a saitunan waya.</string>
+    <string name="air_lock_level2_row">Buɗe bayanan martaba da PIN kawai</string>
+    <string name="air_lock_level2_note">Bayan sake farawa, Khandaq zai kasance ba a kan layi ba har sai kun shigar da PIN. Kwafin bayanai na wannan waya ba zai iya buɗe bayanan martaba ba tare da PIN ba.</string>
+    <string name="air_lock_level2_question">A buɗe bayanan martaba da PIN kawai?</string>
+    <string name="air_lock_level2_warning">Idan kun manta PIN, bayanan martaba suna buɗewa ne da kalmar sirrinsu kawai, idan suna da ita. Ba tare da ita ba, za su ɓace.</string>
+    <string name="air_lock_level2_verb">Kunna</string>
+    <string name="air_lock_open_failed">Ba a iya buɗe bayanan martaba ba. Ku sake gwadawa.</string>
+    <string name="air_level2_no_password_change">Yayin da bayanan martaba ke buɗewa da PIN kawai, ba za a iya canza kalmar sirrinsu ba. Da farko ku kashe wannan a “Saituna, Sirri, Kullen manhaja”.</string>
+    <string name="air_lock_level2_first_question">A buɗe bayanan martaba ba tare da PIN ba da farko?</string>
+    <string name="air_lock_level2_first_note">Bayanan martaba suna buɗewa da PIN kawai, don haka kullen yana nan kunne har sai an kashe wannan. Sannan kuna iya kashe kullen.</string>
+    <string name="air_lock_level2_off_verb">Kashe</string>
 </resources>

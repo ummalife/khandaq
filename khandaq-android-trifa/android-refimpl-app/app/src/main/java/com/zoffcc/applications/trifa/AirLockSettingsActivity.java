@@ -30,6 +30,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
     private static final int REQ_SET_PIN = 4801;
     private static final int REQ_CHANGE_PIN = 4802;
     private static final int REQ_BIOMETRIC = 4803;
+    private static final int REQ_LEVEL = 4804;
 
     /** The intervals of auto-lock, in seconds (13.1), with their labels (timeoutLabels). */
     static final int[] TIMEOUT_SECONDS = LockTries.AUTOLOCK_INTERVALS;
@@ -42,6 +43,9 @@ public class AirLockSettingsActivity extends AirScreenActivity
     /** Unlock with biometrics (task 18, A5; DESIGN-spaces.md 9.1): with the vault, on a phone that can. */
     private AirSettingRow biometricRow;
     private SwitchCompat biometricSwitch;
+    /** Open the profile only with the PIN: level 2 (task 18, A7; DESIGN-spaces.md 5.6), with the vault. */
+    private AirSettingRow levelRow;
+    private SwitchCompat levelSwitch;
     @Nullable
     private AlertDialog timeoutDialog;
     // guards programmatic setChecked() from re-entering the toggle listener
@@ -82,6 +86,16 @@ public class AirLockSettingsActivity extends AirScreenActivity
                     pin.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_SET);
                     startActivityForResult(pin, REQ_SET_PIN);
                 }
+                else if (DbSecretKeyStorage.deviceCopiesForbidden(AirLockSettingsActivity.this))
+                {
+                    // KHANDAQ (task 18, A7): at level 2 the lock holds the profile's only key; level 1 comes first.
+                    suppressToggle = true;
+                    buttonView.setChecked(true);
+                    suppressToggle = false;
+                    AirQuestion.ask(AirLockSettingsActivity.this, getString(R.string.air_lock_level2_first_question),
+                                    getString(R.string.air_lock_level2_first_note),
+                                    getString(R.string.air_lock_level2_off_verb), false, () -> askLevel(1));
+                }
                 else
                 {
                     prefs.edit().putBoolean(AppLockHelper.PREF_ENABLED, false).apply();
@@ -103,7 +117,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
         });
         AirScreenKit.addSection(column, getString(R.string.air_security_pin_section),
                                 getString(R.string.air_security_pin_note),
-                                AirScreenKit.plateOf(this, lockRow, timeoutRow, changeRow, biometricRow()));
+                                AirScreenKit.plateOf(this, lockRow, timeoutRow, changeRow, biometricRow(), levelRow()));
         // What the lock keeps out of the recent apps, and below Android 13 out of screenshots too (9.7).
         final TextView recents = AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
                                                                    ? R.string.air_lock_recents_note_secure
@@ -143,6 +157,10 @@ public class AirLockSettingsActivity extends AirScreenActivity
         else if (requestCode == REQ_BIOMETRIC)
         {
             setBiometricSwitch(LockBiometric.on(this));
+        }
+        else if (requestCode == REQ_LEVEL)
+        {
+            setLevelSwitch(DbSecretKeyStorage.deviceCopiesForbidden(this));
         }
         else if (requestCode == REQ_CHANGE_PIN && resultCode == RESULT_OK)
         {
@@ -184,6 +202,52 @@ public class AirLockSettingsActivity extends AirScreenActivity
         return biometricRow;
     }
 
+    /**
+     * Level 2: on after the question that says what a forgotten PIN means, then the current PIN (PinActivity
+     * MODE_LEVEL); off with the current PIN too. The switch follows only what was written.
+     */
+    private AirSettingRow levelRow()
+    {
+        levelRow = new AirSettingRow(this, getString(R.string.air_lock_level2_row), false)
+                .detail(getString(R.string.air_lock_level2_note));
+        levelSwitch = levelRow.withSwitch(DbSecretKeyStorage.deviceCopiesForbidden(this), (button, checked) -> {
+            if (suppressToggle)
+            {
+                return;
+            }
+            setLevelSwitch(!checked);
+            if (checked)
+            {
+                AirQuestion.ask(this, getString(R.string.air_lock_level2_question),
+                                getString(R.string.air_lock_level2_warning), getString(R.string.air_lock_level2_verb),
+                                true, () -> askLevel(2));
+            }
+            else
+            {
+                askLevel(1);
+            }
+        });
+        return levelRow;
+    }
+
+    private void askLevel(final int level)
+    {
+        final Intent move = new Intent(this, PinActivity.class);
+        move.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_LEVEL);
+        move.putExtra(PinActivity.EXTRA_LEVEL, level);
+        startActivityForResult(move, REQ_LEVEL);
+    }
+
+    private void setLevelSwitch(final boolean on)
+    {
+        if (levelSwitch != null)
+        {
+            suppressToggle = true;
+            levelSwitch.setChecked(on);
+            suppressToggle = false;
+        }
+    }
+
     private void setBiometricSwitch(final boolean on)
     {
         if (biometricSwitch != null)
@@ -196,6 +260,14 @@ public class AirLockSettingsActivity extends AirScreenActivity
 
     private void showTimeoutRow()
     {
+        if (levelRow != null && lockSwitch != null)
+        {
+            // Level 2 needs the vault's lock: the PIN of the builds before has no key.bin to seal.
+            final boolean offered = lockSwitch.isChecked() && AppLockHelper.vaultOn
+                                    && AppLockHelper.lockSession(this).vault() != null;
+            levelRow.setVisibility(offered ? View.VISIBLE : View.GONE);
+            setLevelSwitch(offered && DbSecretKeyStorage.deviceCopiesForbidden(this));
+        }
         if (biometricRow != null && lockSwitch != null)
         {
             // Biometrics unwrap the vault's slot (9.1): with the vault on, a PIN lock and a phone that can.

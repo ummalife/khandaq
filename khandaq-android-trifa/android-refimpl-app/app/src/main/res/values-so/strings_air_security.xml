@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Isticmaal PIN</string>
     <string name="air_lock_biometric_invalidated">Raad far ama weji cusub ayaa lagu daray taleefankan, sidaa darteed ku furista farta ama wejiga waa la damiyay. Geli PIN-ka, kadibna mar kale shid.</string>
     <string name="air_lock_biometric_none">Marka hore ku dar raad far ama weji dejinta taleefanka.</string>
+    <string name="air_lock_level2_row">Ku fur profile-ka PIN-ka oo keliya</string>
+    <string name="air_lock_level2_note">Dib u kicinta kadib, Khandaq wuxuu ahaanayaa khadka ka maqan ilaa aad geliso PIN-ka. Nuqul xogta taleefankan ah ma furi karo profile-ka PIN-ka la\'aantiis.</string>
+    <string name="air_lock_level2_question">Profile-ka ma lagu furaa PIN-ka oo keliya?</string>
+    <string name="air_lock_level2_warning">Haddii aad illowdo PIN-ka, profile-ka waxaa lagu furaa erayga sirta ah oo keliya, haddii uu leeyahay. La\'aantiis, profile-ka waa lumayaa.</string>
+    <string name="air_lock_level2_verb">Shid</string>
+    <string name="air_lock_open_failed">Profile-ka lama furi karin. Isku day mar kale.</string>
+    <string name="air_level2_no_password_change">Inta profile-ka lagu furayo PIN-ka oo keliya, erayga sirta ah lama beddeli karo. Marka hore dami tan “Dejinta, Asturnaanta, Qufulka app-ka”.</string>
+    <string name="air_lock_level2_first_question">Marka hore profile-ka ma lagu furaa PIN-ka la\'aantiis?</string>
+    <string name="air_lock_level2_first_note">Profile-ka waxaa lagu furaa PIN-ka oo keliya, sidaa darteed qufulku wuu shidnaanayaa ilaa tan la damiyo. Kadib waad dami kartaa qufulka.</string>
+    <string name="air_lock_level2_off_verb">Dami</string>
 </resources>

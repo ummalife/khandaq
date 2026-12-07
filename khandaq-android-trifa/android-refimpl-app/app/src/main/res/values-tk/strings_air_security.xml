@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN kody ulan</string>
     <string name="air_lock_biometric_invalidated">Bu telefona täze barmak yzy ýa-da ýüz goşuldy, şonuň üçin biometriýa bilen açmak öçürildi. PIN kody giriziň, soňra ony täzeden işlediň.</string>
     <string name="air_lock_biometric_none">Ilki telefonyň sazlamalarynda barmak yzyny ýa-da ýüzi goşuň.</string>
+    <string name="air_lock_level2_row">Profili diňe PIN kod bilen aç</string>
+    <string name="air_lock_level2_note">Täzeden başlandan soň, PIN kody girizýänçäňiz Khandaq oflaýn galýar. Bu telefonyň maglumatlarynyň nusgasy profili PIN kodsyz açyp bilmeýär.</string>
+    <string name="air_lock_level2_question">Profil diňe PIN kod bilen açylsynmy?</string>
+    <string name="air_lock_level2_warning">PIN kody ýatdan çykarsaňyz, profil diňe paroly bilen açylýar, eger paroly bar bolsa. Parolsyz profil ýitýär.</string>
+    <string name="air_lock_level2_verb">Işlet</string>
+    <string name="air_lock_open_failed">Profili açyp bolmady. Täzeden synanyşyň.</string>
+    <string name="air_level2_no_password_change">Profil diňe PIN kod bilen açylýan wagty onuň parolyny üýtgedip bolmaýar. Ilki bilen muny “Sazlamalar, Gizlinlik, Programma gulpy” bölüminde öçüriň.</string>
+    <string name="air_lock_level2_first_question">Ilki profil PIN kodsyz açylsynmy?</string>
+    <string name="air_lock_level2_first_note">Profil diňe PIN kod bilen açylýar, şonuň üçin bu öçürilýänçä gulp işleýär. Soňra gulpy öçürip bilersiňiz.</string>
+    <string name="air_lock_level2_off_verb">Aýyr</string>
 </resources>

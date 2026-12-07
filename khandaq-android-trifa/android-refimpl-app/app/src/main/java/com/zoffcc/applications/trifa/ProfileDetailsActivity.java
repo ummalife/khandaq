@@ -44,10 +44,22 @@ public class ProfileDetailsActivity extends AirScreenActivity
                 this, getString(hasPassword ? R.string.pd_change_password : R.string.air_first_password_set), true);
         // KHANDAQ (#10): SetPasswordActivity redirects to CheckPassword on an existing DB, so it
         // could never change a password: route to the real change-password flow instead.
-        passwordRow.setOnClickListener(v -> startActivity(new Intent(this, ChangePasswordActivity.class)));
+        // KHANDAQ (task 18, A7): at level 2 the profile's key is sealed in key.bin, which a change of the password
+        // would have to seal again in step with the rekey of the database; until that is built, the password waits
+        // for level 1, as the note under the row says.
+        final boolean levelTwo = DbSecretKeyStorage.deviceCopiesForbidden(this);
+        passwordRow.setEnabled(!levelTwo);
+        passwordRow.setAlpha(levelTwo ? 0.5f : 1f);
+        passwordRow.setOnClickListener(v -> {
+            if (!levelTwo)
+            {
+                startActivity(new Intent(this, ChangePasswordActivity.class));
+            }
+        });
         AirScreenKit.addSection(column, getString(R.string.air_first_password_title),
-                                getString(hasPassword ? R.string.air_security_password_note
-                                                      : R.string.air_security_device_key_note),
+                                getString(levelTwo ? R.string.air_level2_no_password_change
+                                                   : hasPassword ? R.string.air_security_password_note
+                                                                 : R.string.air_security_device_key_note),
                                 AirScreenKit.plateOf(this, passwordRow));
     }
 

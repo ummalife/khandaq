@@ -294,6 +294,12 @@ public class AppLockHelper
      */
     static void clearPin(final Context c)
     {
+        if (lockSession(c).levelTwo())
+        {
+            // KHANDAQ (task 18, A7): at level 2 key.bin holds the only copy of the profile's key, and it goes with the
+            // lock; the lock goes only after the way back to level 1 (toLevelOne), which Settings asks for first.
+            return;
+        }
         lockSession(c).remove();
         // The biometric copy of the slot and its key go with the lock (task 18, A5).
         LockBiometric.turnOff(c);
@@ -320,6 +326,77 @@ public class AppLockHelper
         md.update((salt == null ? "" : salt).getBytes("UTF-8"));
         final byte[] digest = md.digest((pin == null ? "" : pin).getBytes("UTF-8"));
         return Base64.encodeToString(digest, Base64.NO_WRAP);
+    }
+
+    /**
+     * KHANDAQ (task 18, A7; docs/DESIGN-spaces.md 5.1, 5.6): the main space to level 2, open with its slot and its PIN
+     * typed again: key.bin first (the database key under the space's SK), then the slot sealed again with level 2,
+     * then the device copies of the key go. A move cut short leaves key.bin beside the copies, and key.bin is what says
+     * level 2: the next start finishes it (finishLevelTwo). False, and nothing moved, when key.bin or the slot could
+     * not be written.
+     */
+    static boolean toLevelTwo(final Context c, final LockVault.Slot main, final String typed, final String dbKey)
+    {
+        if (!vaultOn || TextUtils.isEmpty(dbKey) || !DbSecretKeyStorage.opensDatabase(c, dbKey))
+        {
+            // Only a key that opens this profile's database goes into key.bin.
+            return false;
+        }
+        final LockSession session = lockSession(c);
+        final byte[] secret = dbKey.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        final boolean written = session.writeProfileSecret(main, secret);
+        java.util.Arrays.fill(secret, (byte) 0);
+        if (!written)
+        {
+            return false;
+        }
+        if (!session.setLevel(main, typed, 2))
+        {
+            session.removeProfileSecret();
+            return false;
+        }
+        DbSecretKeyStorage.dropDeviceCopies(c);
+        return true;
+    }
+
+    /**
+     * Back to level 1: the device copies of the key written again while key.bin still holds it, then key.bin goes,
+     * then the slot says level 1. A way back cut short leaves both, which is level 2 again (finishLevelTwo); one whose
+     * copy does not read back leaves key.bin and returns false.
+     */
+    static boolean toLevelOne(final Context c, final LockVault.Slot main, final String typed)
+    {
+        if (!vaultOn)
+        {
+            return false;
+        }
+        final LockSession session = lockSession(c);
+        final byte[] secret = session.profileSecret(main);
+        if (secret == null)
+        {
+            return false;
+        }
+        final boolean restored =
+                DbSecretKeyStorage.restoreDeviceCopies(c, new String(secret, java.nio.charset.StandardCharsets.UTF_8));
+        java.util.Arrays.fill(secret, (byte) 0);
+        if (!restored)
+        {
+            // No copy opens the profile without key.bin: it stays, and so does level 2.
+            return false;
+        }
+        session.removeProfileSecret();
+        // The level in the slot follows; key.bin gone is level 1 already, so its failure moves nothing back.
+        session.setLevel(main, typed, 1);
+        return true;
+    }
+
+    /** A start of the profile at level 2 with device copies still there, from a move cut short: they go. */
+    static void finishLevelTwo(final Context c)
+    {
+        if (DbSecretKeyStorage.deviceCopiesForbidden(c))
+        {
+            DbSecretKeyStorage.dropDeviceCopies(c);
+        }
     }
 
     /**

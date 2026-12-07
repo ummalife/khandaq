@@ -63,9 +63,11 @@ public class LockBiometricWiringTest
         assertTrue(pin.contains("final LockVault.Slot slot = LockBiometric.open(cipher, record);"));
         assertTrue(pin.contains("lock.biometricOpened(slot)"));
         assertTrue(pin.contains("catch (android.security.keystore.KeyPermanentlyInvalidatedException e)"));
-        assertTrue(pin.contains("if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode)))"));
         assertTrue(pin.contains(
-                "biometrics = unlockMode() && vault && LockBiometric.on(this) && LockBiometric.available(this);"));
+                "if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)"));
+        // The lock over the open profile only: before it opens at level 2 the PIN is entered once (5.6).
+        assertTrue(pin.contains("biometrics = MODE_UNLOCK.equals(mode) && vault && LockBiometric.on(this)"
+                                + " && LockBiometric.available(this);"));
         // F7: no library; the permission the platform's prompt needs.
         assertFalse(read("build.gradle").contains("androidx.biometric"));
         assertTrue(read(MAIN + "AndroidManifest.xml").contains("android.permission.USE_BIOMETRIC"));

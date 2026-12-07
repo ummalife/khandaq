@@ -226,6 +226,28 @@ public class CheckPasswordActivity extends AirScreenActivity
     }
 
     /** The key and the files are read: the profile opens by itself, or the page says how to open it. */
+    /** KHANDAQ (task 18, A7): the PIN of level 2, opening the profile's key before the profile. */
+    private static final int REQ_OPEN_LEVEL_TWO = 4810;
+
+    @Override
+    protected void onActivityResult(final int requestCode, final int resultCode, @Nullable final Intent data)
+    {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_OPEN_LEVEL_TWO)
+        {
+            return;
+        }
+        if (resultCode == RESULT_OK && !TextUtils.isEmpty(PREF__DB_secrect_key__user_hash))
+        {
+            finishUnlock(PREF__DB_secrect_key__user_hash);
+        }
+        else
+        {
+            // The lock has no way back, so this is the system ending it: the next start asks again.
+            finish();
+        }
+    }
+
     private void keyRead(@Nullable final KeyRead read)
     {
         stopReading();
@@ -245,6 +267,18 @@ public class CheckPasswordActivity extends AirScreenActivity
         {
             // A warning, so release builds log it too.
             Log.w(TAG, "profile files not readable: " + noAccess.code);
+        }
+        if (!notOpened && noAccess == null && TextUtils.isEmpty(key) && DbSecretKeyStorage.deviceCopiesForbidden(this)
+            && (DbSecretKeyStorage.isSessionLoggedIn(this) || !DbSecretKeyStorage.prefersManualPasswordUnlock(this)))
+        {
+            // KHANDAQ (task 18, A7; DESIGN-spaces.md 5.6): level 2. The profile's key is in key.bin under the main
+            // space's SK only, and the PIN opens it (PinActivity MODE_OPEN), which leaves the key in memory as a typed
+            // password does; the start goes on from there. A profile with a password that was logged out is asked for
+            // its password below, as before; one without a password has only the PIN.
+            final Intent open = new Intent(this, PinActivity.class);
+            open.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_OPEN);
+            startActivityForResult(open, REQ_OPEN_LEVEL_TWO);
+            return;
         }
         if (!notOpened && noAccess == null && !TextUtils.isEmpty(key) && DbSecretKeyStorage.isSessionLoggedIn(this))
         {

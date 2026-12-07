@@ -65,4 +65,14 @@
     <string name="air_lock_biometric_use_pin">使用 PIN 码</string>
     <string name="air_lock_biometric_invalidated">此手机添加了新的指纹或面孔，因此生物识别解锁已关闭。请输入 PIN 码，然后重新开启。</string>
     <string name="air_lock_biometric_none">请先在手机设置中添加指纹或面孔。</string>
+    <string name="air_lock_level2_row">仅凭 PIN 码打开档案</string>
+    <string name="air_lock_level2_note">重启后，在您输入 PIN 码之前 Khandaq 保持离线。没有 PIN 码，此手机数据的副本无法打开档案。</string>
+    <string name="air_lock_level2_question">仅凭 PIN 码打开档案？</string>
+    <string name="air_lock_level2_warning">如果忘记 PIN 码，档案只能用其密码打开（如果设置了密码）。没有密码，档案将无法找回。</string>
+    <string name="air_lock_level2_verb">开启</string>
+    <string name="air_lock_open_failed">档案未能打开，请重试。</string>
+    <string name="air_level2_no_password_change">档案仅凭 PIN 码打开时，无法更改其密码。请先在“设置”“隐私”“锁定”中关闭此项。</string>
+    <string name="air_lock_level2_first_question">先改为无需 PIN 码打开档案？</string>
+    <string name="air_lock_level2_first_note">档案仅凭 PIN 码打开，因此在关闭此项之前锁定会保持开启。之后即可关闭锁定。</string>
+    <string name="air_lock_level2_off_verb">关闭</string>
 </resources>

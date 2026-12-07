@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Истифодаи PIN</string>
     <string name="air_lock_biometric_invalidated">Ба ин телефон изи ангушт ё чеҳраи нав илова шуд, бинобар ин кушодани қулф бо биометрия хомӯш шуд. PIN-ро ворид кунед ва баъд онро аз нав фаъол кунед.</string>
     <string name="air_lock_biometric_none">Аввал дар танзимоти телефон изи ангушт ё чеҳра илова кунед.</string>
+    <string name="air_lock_level2_row">Кушодани профил танҳо бо PIN</string>
+    <string name="air_lock_level2_note">Пас аз аз нав оғоз шудан Khandaq то ворид кардани PIN берун аз шабака мемонад. Нусхаи маълумоти ин телефон профилро бе PIN кушода наметавонад.</string>
+    <string name="air_lock_level2_question">Профил танҳо бо PIN кушода шавад?</string>
+    <string name="air_lock_level2_warning">Агар PIN-ро фаромӯш кунед, профил танҳо бо пароли худ кушода мешавад, агар парол дошта бошад. Бе парол профил гум мешавад.</string>
+    <string name="air_lock_level2_verb">Фаъол кардан</string>
+    <string name="air_lock_open_failed">Профилро кушодан нашуд. Боз кӯшиш кунед.</string>
+    <string name="air_level2_no_password_change">То профил танҳо бо PIN кушода мешавад, пароли онро иваз кардан мумкин нест. Аввал инро дар «Танзимот», «Махфият», «Қулфи барнома» хомӯш кунед.</string>
+    <string name="air_lock_level2_first_question">Аввал профил бе PIN кушода шавад?</string>
+    <string name="air_lock_level2_first_note">Профил танҳо бо PIN кушода мешавад, бинобар ин то хомӯш шудани ин қулф фаъол мемонад. Баъд қулфро хомӯш карда метавонед.</string>
+    <string name="air_lock_level2_off_verb">Хомӯш кардан</string>
 </resources>

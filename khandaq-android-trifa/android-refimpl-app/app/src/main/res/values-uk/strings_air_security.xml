@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Ввести PIN-код</string>
     <string name="air_lock_biometric_invalidated">На цьому телефоні додано новий відбиток пальця або обличчя, тому розблокування біометрією вимкнено. Введіть PIN-код, а потім увімкніть його знову.</string>
     <string name="air_lock_biometric_none">Спочатку додайте відбиток пальця або обличчя в налаштуваннях телефона.</string>
+    <string name="air_lock_level2_row">Відкривати профіль лише за PIN-кодом</string>
+    <string name="air_lock_level2_note">Після перезапуску Khandaq залишається не в мережі, доки ви не введете PIN-код. Копія даних цього телефона не відкриє профіль без PIN-коду.</string>
+    <string name="air_lock_level2_question">Відкривати профіль лише за PIN-кодом?</string>
+    <string name="air_lock_level2_warning">Якщо ви забудете PIN-код, профіль відкриється лише паролем, якщо він є. Без пароля профіль буде втрачено.</string>
+    <string name="air_lock_level2_verb">Увімкнути</string>
+    <string name="air_lock_open_failed">Не вдалося відкрити профіль. Спробуйте ще раз.</string>
+    <string name="air_level2_no_password_change">Поки профіль відкривається лише за PIN-кодом, його пароль не можна змінити. Спочатку вимкніть це в розділі «Налаштування, Конфіденційність, Блокування застосунку».</string>
+    <string name="air_lock_level2_first_question">Спочатку відкривати профіль без PIN-коду?</string>
+    <string name="air_lock_level2_first_note">Профіль відкривається лише за PIN-кодом, тому блокування залишається ввімкненим, доки це не вимкнено. Після цього блокування можна вимкнути.</string>
+    <string name="air_lock_level2_off_verb">Вимкнути</string>
 </resources>

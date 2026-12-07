@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">استفاده از PIN</string>
     <string name="air_lock_biometric_invalidated">اثر انگشت یا چهرهٔ تازه‌ای به این گوشی اضافه شد، برای همین باز کردن قفل با زیست‌سنجی خاموش شد. PIN را وارد کنید و سپس دوباره آن را فعال کنید.</string>
     <string name="air_lock_biometric_none">اول در تنظیمات گوشی یک اثر انگشت یا چهره اضافه کنید.</string>
+    <string name="air_lock_level2_row">باز کردن پروفایل فقط با PIN</string>
+    <string name="air_lock_level2_note">پس از راه‌اندازی دوباره، Khandaq تا وقتی PIN را وارد نکنید آفلاین می‌ماند. نسخهٔ کپی داده‌های این گوشی بدون PIN نمی‌تواند پروفایل را باز کند.</string>
+    <string name="air_lock_level2_question">پروفایل فقط با PIN باز شود؟</string>
+    <string name="air_lock_level2_warning">اگر PIN را فراموش کنید، پروفایل فقط با رمز عبور خودش باز می‌شود، اگر رمز عبور داشته باشد. بدون رمز عبور، پروفایل از دست می‌رود.</string>
+    <string name="air_lock_level2_verb">فعال کردن</string>
+    <string name="air_lock_open_failed">باز کردن پروفایل ممکن نشد. دوباره تلاش کنید.</string>
+    <string name="air_level2_no_password_change">تا وقتی پروفایل فقط با PIN باز می‌شود، رمز عبور آن را نمی‌توان تغییر داد. اول این را در «تنظیمات»، «حریم خصوصی»، «قفل برنامه» غیرفعال کنید.</string>
+    <string name="air_lock_level2_first_question">اول پروفایل بدون PIN باز شود؟</string>
+    <string name="air_lock_level2_first_note">پروفایل فقط با PIN باز می‌شود، پس تا وقتی این غیرفعال نشده، قفل فعال می‌ماند. پس از آن می‌توانید قفل را غیرفعال کنید.</string>
+    <string name="air_lock_level2_off_verb">غیرفعال کردن</string>
 </resources>

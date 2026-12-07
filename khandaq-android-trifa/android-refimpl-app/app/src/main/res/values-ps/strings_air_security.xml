@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN وکاروئ</string>
     <string name="air_lock_biometric_invalidated">دې تلیفون ته د ګوتې نوې نښه یا نوی مخ ورزیات شو، نو د بایومټریک له لارې خلاصول بند شول. PIN ولیکئ، بیا یې بیا فعال کړئ.</string>
     <string name="air_lock_biometric_none">لومړی د تلیفون په ترتیباتو کې د ګوتې نښه یا مخ ورزیات کړئ.</string>
+    <string name="air_lock_level2_row">پروفایل یوازې په PIN خلاصول</string>
+    <string name="air_lock_level2_note">له بیا پیلولو وروسته، تر هغه چې PIN ولیکئ، Khandaq آفلاین پاتې کېږي. د دې تلیفون د معلوماتو کاپي پرته له PIN پروفایل نشي خلاصولی.</string>
+    <string name="air_lock_level2_question">پروفایل یوازې په PIN خلاص شي؟</string>
+    <string name="air_lock_level2_warning">که PIN هېر کړئ، پروفایل یوازې په خپل پاسورډ خلاصېږي، که پاسورډ ولري. پرته له پاسورډ پروفایل له منځه ځي.</string>
+    <string name="air_lock_level2_verb">فعالول</string>
+    <string name="air_lock_open_failed">پروفایل خلاص نشو. بیا هڅه وکړئ.</string>
+    <string name="air_level2_no_password_change">تر هغه چې پروفایل یوازې په PIN خلاصېږي، د هغه پاسورډ نشي بدلېدای. لومړی دا په «ترتیبات، محرمیت، د اپلیکېشن قلف» کې غیرفعال کړئ.</string>
+    <string name="air_lock_level2_first_question">لومړی پروفایل پرته له PIN خلاص شي؟</string>
+    <string name="air_lock_level2_first_note">پروفایل یوازې په PIN خلاصېږي، نو تر هغه چې دا غیرفعال نشي، قلف فعال پاتې کېږي. وروسته قلف غیرفعالولی شئ.</string>
+    <string name="air_lock_level2_off_verb">غیرفعالول</string>
 </resources>

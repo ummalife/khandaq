@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Utiliser le code PIN</string>
     <string name="air_lock_biometric_invalidated">Une nouvelle empreinte ou un nouveau visage a été ajouté à ce téléphone, le déverrouillage biométrique est donc désactivé. Saisissez le code PIN, puis réactivez-le.</string>
     <string name="air_lock_biometric_none">Ajoutez d’abord une empreinte ou un visage dans les paramètres du téléphone.</string>
+    <string name="air_lock_level2_row">Ouvrir le profil uniquement avec le code PIN</string>
+    <string name="air_lock_level2_note">Après un redémarrage, Khandaq reste hors ligne jusqu’à ce que vous saisissiez le code PIN. Une copie des données de ce téléphone ne peut pas ouvrir le profil sans le code PIN.</string>
+    <string name="air_lock_level2_question">Ouvrir le profil uniquement avec le code PIN ?</string>
+    <string name="air_lock_level2_warning">Si vous oubliez le code PIN, le profil ne s’ouvre qu’avec son mot de passe, s’il en a un. Sans mot de passe, il est perdu.</string>
+    <string name="air_lock_level2_verb">Activer</string>
+    <string name="air_lock_open_failed">Impossible d’ouvrir le profil. Réessayez.</string>
+    <string name="air_level2_no_password_change">Tant que le profil ne s’ouvre qu’avec le code PIN, son mot de passe ne peut pas être modifié. Désactivez d’abord cette option dans Paramètres, Confidentialité, Verrouillage de l’application.</string>
+    <string name="air_lock_level2_first_question">Ouvrir d’abord le profil sans le code PIN ?</string>
+    <string name="air_lock_level2_first_note">Le profil ne s’ouvre qu’avec le code PIN, le verrouillage reste donc activé tant que cette option n’est pas désactivée. Vous pourrez ensuite désactiver le verrouillage.</string>
+    <string name="air_lock_level2_off_verb">Désactiver</string>
 </resources>

@@ -426,8 +426,11 @@ item of an Android array) hold 3,065 different texts, 17,941 words.
 
 **A batch of languages.** For each language: its glossary row first (the 53 app terms), read by its reader; then
 `tm.py export`, translated text by text into `tm/<code>.json` (an inherited text read again and taken, or written
-anew); the plural forms; the exceptions; then `tm.py import` (and, for a right-to-left language,
-`android_our_words_direction.py`), and the language is done when
+anew); the plural forms; the exceptions; then `tm.py import`; the language in `offered.json` for the three clients
+and `gen_language_lists.py`; `design/system/build.py` and `khandaq-desktop/tools/gen-design-tokens.py`, which write
+its theme and background names only once it is offered; and, for a right-to-left language,
+`android_our_words_direction.py` AFTER build.py, as its overlay covers the names build.py writes into `values-<code>`
+too (the brand pattern "Khandaq" starts with a Latin word). The language is done when
 `check_app_languages.py --lang <code>` prints no gap and `tm.py check` passes. The language is offered once batch 0
 has wired the lists.
 

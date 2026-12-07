@@ -6,5 +6,6 @@ set(KHANDAQ_TRANSLATION_FILES
   ru.ts
   en.ts
   ar.ts
+  id.ts
   zh_CN.ts
 )

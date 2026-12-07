@@ -767,7 +767,11 @@ int compareTitles(const QString& first, const QString& second);
 /** Where every occurrence of the query starts and ends in text, ignoring case and marks. */
 QVector<QPair<int, int>> matchRanges(const QString& text, const QString& query);
 
-/** The first letters of the first two words, or one letter for a single word. */
+/**
+ * The first letters of the first two words, or one letter for a single word. KHANDAQ (task 25,
+ * batch 0): the mark of a key ("#A1B2C3", isolated or not) is no word of the name, and bidi
+ * controls around a word are not its letters: "Contact #A1B2C3" is "C", "عضو #A1B2C3" is "ع".
+ */
 QString initials(const QString& title);
 
 constexpr int toneCount = 6;

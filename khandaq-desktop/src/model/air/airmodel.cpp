@@ -21,6 +21,7 @@
 
 #include "src/core/toxid.h"
 #include "src/model/air/airlocation.h"
+#include "src/model/names/namerules.h"
 
 #include <QCollator>
 #include <QDateTime>
@@ -1424,13 +1425,50 @@ QVector<QPair<int, int>> matchRanges(const QString& text, const QString& query)
     return ranges;
 }
 
+namespace {
+/** The word without the bidi controls an isolated value or a mark puts round it. */
+QString withoutBidiControls(const QString& word)
+{
+    QString kept;
+    for (const QChar character : word) {
+        const ushort code = character.unicode();
+        const bool control = (code >= 0x2066 && code <= 0x2069)
+                             || (code >= 0x202A && code <= 0x202E) || code == 0x200E
+                             || code == 0x200F || code == 0x061C;
+        if (!control) {
+            kept.append(character);
+        }
+    }
+    return kept;
+}
+
+/**
+ * Whether the word is the mark of a key that labels and shared names end with, "#" and the last
+ * hex digits of the key in capitals, as Names::fallbackLabel and Names::keySuffix write it.
+ */
+bool isKeyMark(const QString& word)
+{
+    if (word.size() != 1 + Names::fallbackKeyHexChars || word.at(0) != QLatin1Char('#')) {
+        return false;
+    }
+    return std::all_of(word.cbegin() + 1, word.cend(), [](QChar digit) {
+        return (digit >= QLatin1Char('0') && digit <= QLatin1Char('9'))
+               || (digit >= QLatin1Char('A') && digit <= QLatin1Char('F'));
+    });
+}
+} // namespace
+
 QString initials(const QString& title)
 {
     QString letters;
     int words = 0;
-    for (const QString& word : splitWords(title)) {
+    for (const QString& spaced : splitWords(title)) {
         if (words == 2) {
             break;
+        }
+        const QString word = withoutBidiControls(spaced);
+        if (word.isEmpty() || isKeyMark(word)) {
+            continue;
         }
         QTextBoundaryFinder characters(QTextBoundaryFinder::Grapheme, word);
         const int end = characters.toNextBoundary();

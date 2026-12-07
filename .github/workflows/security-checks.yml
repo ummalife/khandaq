@@ -646,6 +646,16 @@ jobs:
           set -euo pipefail
           python3 scripts/check-names-desktop.py
           python3 scripts/check-names-desktop.py --self-test
+      # KHANDAQ (names, 07.12.2026, docs/NAMES.md §12.4): iOS keeps names raw in Realm and toxcore and shows them
+      # through NameDisplay. A screen that reads a raw name field, text read as HTML or Markdown, or a choke point
+      # of objcTox that goes (the lossy decoder, the boundary cut of a history name, the members list's name of a
+      # history entry) shows a name as it came. This gate was run by hand only, and its anchor of the history text
+      # went stale for three days unseen; its self-test feeds that anchor each shape of the store it guards.
+      - name: Names on iOS must reach the screen cleaned, through the choke points of objcTox
+        run: |
+          set -euo pipefail
+          python3 scripts/check-names-ios.py
+          python3 scripts/check-names-ios.py --self-test
       # KHANDAQ (2026-08-23, CodeQL triage): PRAGMA key escaped the passphrase and PRAGMA rekey did
       # not, so a password containing a quote rekeyed the database to a truncated value while the app
       # kept opening it with the escaped one — the database stops opening with the password just set.

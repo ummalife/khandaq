@@ -728,11 +728,11 @@ MESSAGES = {
         "en": "Emoji are not allowed in a name. Remove them.",
     },
     "space": {
-        "ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-        "en": "Separate words with a regular space only — no tabs or line breaks.",
+        "ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+        "en": "Separate words with a regular space only, not with tabs or line breaks.",
     },
     "double_space": {
-        "ru": "Между словами — только один пробел.",
+        "ru": "Между словами можно ставить только один пробел.",
         "en": "Use a single space between words.",
     },
     "invisible": {

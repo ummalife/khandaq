@@ -198,8 +198,8 @@ Shown as plain text. Inserted values (`{char}`, `{word}`) are wrapped in FSI U+2
 | `punctuation` | Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «{char}». | A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “{char}”. |
 | `symbol` | Символы в имени запрещены: «{char}». Оставьте только буквы и цифры. | Symbols are not allowed in a name: “{char}”. Use letters and digits only. |
 | `emoji` | Эмодзи в имени запрещены. Уберите их. | Emoji are not allowed in a name. Remove them. |
-| `space` | Между словами можно ставить только обычный пробел — без табуляции и переносов строки. | Separate words with a regular space only — no tabs or line breaks. |
-| `double_space` | Между словами — только один пробел. | Use a single space between words. |
+| `space` | Между словами можно ставить только обычный пробел, без табуляции и переносов строки. | Separate words with a regular space only, not with tabs or line breaks. |
+| `double_space` | Между словами можно ставить только один пробел. | Use a single space between words. |
 | `invisible` | В имени есть невидимые символы. Удалите их или наберите имя заново. | The name contains invisible characters. Delete them or type the name again. |
 | `unsupported` | В имени есть неподдерживаемый символ. Наберите имя заново. | The name contains an unsupported character. Type the name again. |
 | `mark_without_letter` | Знак ударения или огласовки должен стоять после буквы. | An accent or vowel mark must follow a letter. |

@@ -2132,8 +2132,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "Иса Дагестани",
@@ -2147,8 +2147,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "Иса Дагестани",
@@ -2162,8 +2162,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "Иса Дагестани",
@@ -2178,8 +2178,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "Иса Admin hi",
@@ -2193,8 +2193,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "Иса Али",
@@ -2209,8 +2209,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "Иса Али",
@@ -2224,8 +2224,8 @@
     "valid": false,
     "code": "space",
     "params": {},
-    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
-    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+    "message_ru": "Между словами можно ставить только обычный пробел, без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only, not with tabs or line breaks."
    },
    "incoming": {
     "name": "王 小明",
@@ -2239,7 +2239,7 @@
     "valid": false,
     "code": "double_space",
     "params": {},
-    "message_ru": "Между словами — только один пробел.",
+    "message_ru": "Между словами можно ставить только один пробел.",
     "message_en": "Use a single space between words."
    },
    "incoming": {

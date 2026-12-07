@@ -7455,14 +7455,14 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Эмодзи в имени запрещены. Уберите их.</translation>
     </message>
     <message>
-        <source>Separate words with a regular space only — no tabs or line breaks.</source>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
         <comment>under the name field: a tab, a line break or another kind of space</comment>
-        <translation>Между словами можно ставить только обычный пробел — без табуляции и переносов строки.</translation>
+        <translation>Между словами можно ставить только обычный пробел, без табуляции и переносов строки.</translation>
     </message>
     <message>
         <source>Use a single space between words.</source>
         <comment>under the name field</comment>
-        <translation>Между словами — только один пробел.</translation>
+        <translation>Между словами можно ставить только один пробел.</translation>
     </message>
     <message>
         <source>The name contains invisible characters. Delete them or type the name again.</source>

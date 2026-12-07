@@ -8,8 +8,8 @@
     <string name="name_error_punctuation">Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «%1$s».</string>
     <string name="name_error_symbol">Символы в имени запрещены: «%1$s». Оставьте только буквы и цифры.</string>
     <string name="name_error_emoji">Эмодзи в имени запрещены. Уберите их.</string>
-    <string name="name_error_space">Между словами можно ставить только обычный пробел — без табуляции и переносов строки.</string>
-    <string name="name_error_double_space">Между словами — только один пробел.</string>
+    <string name="name_error_space">Между словами можно ставить только обычный пробел, без табуляции и переносов строки.</string>
+    <string name="name_error_double_space">Между словами можно ставить только один пробел.</string>
     <string name="name_error_invisible">В имени есть невидимые символы. Удалите их или наберите имя заново.</string>
     <string name="name_error_unsupported">В имени есть неподдерживаемый символ. Наберите имя заново.</string>
     <string name="name_error_mark_without_letter">Знак ударения или огласовки должен стоять после буквы.</string>

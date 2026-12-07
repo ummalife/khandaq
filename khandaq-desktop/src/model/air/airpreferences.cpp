@@ -130,6 +130,22 @@ QStringList withoutHiddenKey(const QStringList& blackList, const QString& key)
     return kept;
 }
 
+const AirLanguageList::Language* listedLanguage(const QString& tag)
+{
+    // "ru-RU", "zh-Hans-CN", "pt_BR": the language comes first; the desktop names Chinese zh_CN.
+    const QString language =
+        tag.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
+    if (language.isEmpty()) {
+        return nullptr;
+    }
+    for (const AirLanguageList::Language& entry : AirLanguageList::LANGUAGES) {
+        if (QString::fromLatin1(entry.code).section(QLatin1Char('_'), 0, 0) == language) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
 QStringList interfaceLanguages()
 {
     // The languages the redesign is translated into on every client (task 19C, SET-07). The other

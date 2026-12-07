@@ -24,6 +24,7 @@
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemenu.h"
+#include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
 #include "src/widget/translator.h"
 
@@ -1519,7 +1520,7 @@ QChar digitOf(QChar zero, int value)
  */
 QString templateDigits(QString text, const QLocale& locale)
 {
-    const QChar zero = locale.zeroDigit();
+    const QChar zero = zeroDigit(locale);
     for (int index = 0; index < text.size(); ++index) {
         const QChar character = text.at(index);
         if (character == QLatin1Char('%')) {
@@ -1621,9 +1622,15 @@ QVector<Text> all()
     return ids;
 }
 
+QChar zeroDigit(const QLocale& locale)
+{
+    const AirLanguageList::Language* const language = Air::listedLanguage(locale.name());
+    return language ? QChar(language->zero) : QLatin1Char('0');
+}
+
 QString localDigits(QString text, const QLocale& locale)
 {
-    const QChar zero = locale.zeroDigit();
+    const QChar zero = zeroDigit(locale);
     for (int index = 0; index < text.size(); ++index) {
         const QChar character = text.at(index);
         if (character.category() == QChar::Number_DecimalDigit) {
@@ -1683,8 +1690,9 @@ QString byteSizeText(qint64 bytes, const QLocale& locale)
     }
 
     // In the digits and the decimal mark of the language, as Android writes it: "12,6" in Russian,
-    // "١٢٫٦" in Arabic.
-    const QString number = locale.toString(amount, 'f', QLocale::FloatingPointShortest);
+    // "١٢٫٦" in Arabic; the digits by the table of zeroDigit, not Qt's.
+    const QString number =
+        localDigits(locale.toString(amount, 'f', QLocale::FloatingPointShortest), locale);
     return text(units[index].format).arg(number);
 }
 
@@ -2000,7 +2008,10 @@ QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale
     const bool withYear = date.year() != today.year();
     QString format;
     switch (locale.language()) {
+    // KHANDAQ (task 25, batch 0): Japanese writes the year, the month and the day with the same
+    // signs as Chinese (docs/APP-LANGUAGES.md, section 2.2).
     case QLocale::Chinese:
+    case QLocale::Japanese:
         format = withYear ? QStringLiteral("yyyy年M月d日") : QStringLiteral("M月d日");
         break;
     case QLocale::English:
@@ -2025,6 +2036,7 @@ QString shortDayText(const QDate& date, const QDate& today, const QLocale& local
     QString format;
     switch (locale.language()) {
     case QLocale::Chinese:
+    case QLocale::Japanese:
         format = withYear ? QStringLiteral("yyyy年M月d日") : QStringLiteral("M月d日");
         break;
     case QLocale::English:

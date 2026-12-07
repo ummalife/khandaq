@@ -64,6 +64,15 @@ android {
     }
 
     sourceSets {
+        // KHANDAQ (task 25, batch 0): our words whose first strong letter is Latin, with a right-to-left mark in front,
+        // for the right-to-left languages (tools/app-languages/android_our_words_direction.py writes them); a build
+        // type's resources win over main's, so every APK takes them and the translation files hold no mark.
+        debug {
+            res.srcDirs += ['src/ourwords/res']
+        }
+        release {
+            res.srcDirs += ['src/ourwords/res']
+        }
         main {
             jniLibs.srcDirs = ['nativelibs']
             java {

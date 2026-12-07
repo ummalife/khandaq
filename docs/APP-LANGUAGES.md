@@ -257,7 +257,11 @@ A language is whole in a client when, for every key of that client's English sou
 6. **The house rule.** No em dash U+2014, no en dash U+2013 and no one-character ellipsis U+2026, in a translation and
    in the English.
 7. **Direction.** In a right-to-left language the desktop's `LTR` message reads `RTL`; in the others it does not.
-   `tm.py import` writes it from `dir`.
+   `tm.py import` writes it from `dir`. No translation holds a direction control: where our words start with a Latin
+   word in a right-to-left language, the clients put the right-to-left mark in front themselves (the desktop's
+   `AirStrings::inAppDirection`; on Android `tools/app-languages/android_our_words_direction.py` writes the overlay
+   `src/ourwords/res` from the translation files, `--check` in design/check.sh), never on a word that goes on the
+   wire or to the clipboard.
 8. **Values are not words.** An Android array of stored values (an `entryValues` of a preference screen, or a name
    ending in `_values`) is never translated: a language that has it holds the English items. `tm.py` leaves them out.
 9. **Offered.** Every list of section 2.1 holds the language, and `tokens.json` `cascade.arabic-first` holds each
@@ -417,7 +421,8 @@ item of an Android array) hold 3,065 different texts, 17,941 words.
 
 **A batch of languages.** For each language: its glossary row first (the 53 app terms), read by its reader; then
 `tm.py export`, translated text by text into `tm/<code>.json` (an inherited text read again and taken, or written
-anew); the plural forms; the exceptions; then `tm.py import`, and the language is done when
+anew); the plural forms; the exceptions; then `tm.py import` (and, for a right-to-left language,
+`android_our_words_direction.py`), and the language is done when
 `check_app_languages.py --lang <code>` prints no gap and `tm.py check` passes. The language is offered once batch 0
 has wired the lists.
 

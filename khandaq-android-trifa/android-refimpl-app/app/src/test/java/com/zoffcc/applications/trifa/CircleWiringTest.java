@@ -165,6 +165,28 @@ public class CircleWiringTest
         assertEquals(null, BeginTailPictures.circleOf(g));
     }
 
+    @Test
+    public void stop_is_a_rounded_square_drawn_as_the_design_systems_line_icons() throws IOException
+    {
+        // The stop of a locked recording stands with Cancel and Switch camera: the line icons of the design system,
+        // stroked at its icon weight; the material stop_circle read as a big framed square beside them.
+        final String overlay = read(JAVA + "CircleOverlay.java");
+        assertTrue(overlay.contains("R.drawable.circle_ic_stop, R.string.circle_stop"));
+        assertFalse(overlay.contains("baseline_stop_circle_24"));
+        final String stop = read("src/main/res/drawable/circle_ic_stop.xml");
+        final String trash = read("src/main/res/drawable/kq_ic_trash.xml");
+        final java.util.regex.Pattern width = java.util.regex.Pattern.compile("android:strokeWidth=\"([0-9.]+)\"");
+        final java.util.regex.Matcher a = width.matcher(stop);
+        final java.util.regex.Matcher b = width.matcher(trash);
+        assertTrue(a.find() && b.find());
+        assertEquals("the weight of the other icons", b.group(1), a.group(1));
+        final String icon = com.google.gson.JsonParser.parseString(read("../../../design/system/tokens.json"))
+                .getAsJsonObject().getAsJsonObject("stroke").get("icon").getAsString();
+        assertEquals("the icon stroke of tokens.json", icon, a.group(1));
+        assertTrue(stop.contains("android:fillColor=\"@android:color/transparent\""));
+        assertTrue(stop.contains("android:viewportWidth=\"24\""));
+    }
+
     private static int count(final String text, final String part)
     {
         int n = 0;

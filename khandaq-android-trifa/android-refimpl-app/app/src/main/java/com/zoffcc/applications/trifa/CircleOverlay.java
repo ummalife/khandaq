@@ -159,7 +159,8 @@ final class CircleOverlay extends FrameLayout
         cancel = button(context, R.drawable.kq_ic_trash, R.string.air_call_cancel, v -> actions.cancel());
         switchCamera = button(context, R.drawable.air_call_ic_switch_camera, R.string.circle_switch_camera,
                               v -> actions.switchCamera());
-        stop = button(context, R.drawable.baseline_stop_circle_24, R.string.circle_stop, v -> actions.stop());
+        // A rounded square of the line icons' weight (circle_ic_stop), as Cancel and Switch camera beside it.
+        stop = button(context, R.drawable.circle_ic_stop, R.string.circle_stop, v -> actions.stop());
         delete = button(context, R.drawable.kq_ic_trash, R.string.air_you_delete_action, v -> actions.delete());
         send = button(context, R.drawable.kq_ic_arrow_up, R.string.air_compose_send, v -> actions.send());
         send.setBackground(AirChatPanel.sendIcon(context));

@@ -31,7 +31,6 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
-import android.widget.TextView;
 
 public class SelectLanguageActivity extends ListActivity
 {
@@ -55,27 +54,11 @@ public class SelectLanguageActivity extends ListActivity
 
         try
         {
-            String[] lang_key_and_names = new String[]{
-                 "_default_" + ":\n" + "System Default",
-                        "en" + ":\n" + "English",
-                        "ar" + ":\n" + "Arabic - العربية",
-                        "de" + ":\n" + "German - Deutsch",
-                        "es" + ":\n" + "Spanish",
-                        "fa" + ":\n" + "Persian - فارسی",
-                        "fr" + ":\n" + "French",
-                        "hi" + ":\n" + "Hindu",
-                        "hu" + ":\n" + "Hungarian",
-                        "it" + ":\n" + "Italian",
-                        "kn" + ":\n" + "Kannada",
-                    "pt-rBR" + ":\n" + "Brazilian - Portuguese",
-                        "ru" + ":\n" + "Russian",
-                        "sv" + ":\n" + "Swedish",
-                        "tr" + ":\n" + "Turkish",
-                    "zh-rCN" + ":\n" + "Chinese - 中国人",
-            };
-
-            this.setListAdapter(
-                new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, lang_key_and_names));
+            // KHANDAQ (task 25, batch 0): the choices of Settings, Language, and no others: Match system, then the
+            // languages offered in their own words. It listed 15 languages of TRIfA, 11 of which the APK does not
+            // carry, so a pick of them showed English.
+            final String[] choices = AppLocaleHelper.choiceNames(getString(R.string.air_settings_language_system));
+            this.setListAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, choices));
             ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
             ListView lv = getListView();
 
@@ -85,36 +68,15 @@ public class SelectLanguageActivity extends ListActivity
             {
                 public void onItemClick(AdapterView<?> parent, View view, int position, long id)
                 {
-
-                    String lang_key_and_name = ((TextView) view).getText().toString();
-                    Log.i(TAG, "onItemClick:" + lang_key_and_name);
-
-                    Intent data = new Intent();
-                    String return_lang = null;
-
-                    try
+                    if (position < 0 || position >= AppLocaleHelper.CHOICE_CODES.length)
                     {
-                        int iend = lang_key_and_name.indexOf(":"); // find the first occurrence of ":"
-                        if (iend != -1)
-                        {
-                            return_lang = lang_key_and_name.substring(0, iend);
-                        }
+                        return;
                     }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
-
-                    try
-                    {
-                        data.setData(Uri.parse(return_lang));
-                        setResult(RESULT_OK, data);
-                    }
-                    catch (Exception e3)
-                    {
-                        e3.printStackTrace();
-                    }
-
+                    final String code = AppLocaleHelper.CHOICE_CODES[position];
+                    Log.i(TAG, "onItemClick:" + code);
+                    final Intent data = new Intent();
+                    data.setData(Uri.parse(code));
+                    setResult(RESULT_OK, data);
                     finish();
                 }
             });

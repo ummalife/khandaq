@@ -21,5 +21,6 @@
     <locale android:name="tk" />
     <locale android:name="uk" />
     <locale android:name="bs" />
+    <locale android:name="sq" />
     <locale android:name="zh-CN" />
 </locale-config>

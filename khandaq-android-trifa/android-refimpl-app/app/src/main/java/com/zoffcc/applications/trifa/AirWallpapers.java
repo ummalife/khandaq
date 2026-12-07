@@ -1065,10 +1065,11 @@ final class AirWallpapers
     @NonNull
     static String movedLine(@NonNull final Context context, @NonNull final KqBackground.Moved moved)
     {
-        return context.getString(oneSide(moved.sides, R.string.air_wallpaper_moved_light,
-                                         R.string.air_wallpaper_moved_dark, R.string.air_wallpaper_moved),
-                                 context.getString(settingName(moved.setting)),
-                                 number(context, moved.setting, moved.to));
+        // KHANDAQ (task 25): "+4 %" keeps its order in a right-to-left sentence.
+        return AirUi.isolatedString(context, oneSide(moved.sides, R.string.air_wallpaper_moved_light,
+                                                     R.string.air_wallpaper_moved_dark, R.string.air_wallpaper_moved),
+                                    context.getString(settingName(moved.setting)),
+                                    number(context, moved.setting, moved.to));
     }
 
     /** The warning of the sides that blend: "Messages blend into the background", by side when only one does. */

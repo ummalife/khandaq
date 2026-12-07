@@ -28,20 +28,8 @@ final class AppDigits
         {
             return '0';
         }
-        String language = locale.getLanguage();
-        // java.util.Locale may keep the old ISO code of Indonesian.
-        if ("in".equals(language))
-        {
-            language = "id";
-        }
-        for (int i = 0; i < AppLanguageList.LANGUAGES.length; i++)
-        {
-            if (AppLanguageList.LANGUAGES[i].equals(language))
-            {
-                return AppLanguageList.ZERO_DIGITS[i];
-            }
-        }
-        return '0';
+        final int i = AppLanguages.index(locale);
+        return i < 0 ? '0' : AppLanguageList.ZERO_DIGITS[i];
     }
 
     /** {@code locale}'s whole numbers ("1,234"), in the digits of its language. */

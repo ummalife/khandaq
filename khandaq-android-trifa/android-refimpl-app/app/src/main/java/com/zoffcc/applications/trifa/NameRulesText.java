@@ -101,13 +101,27 @@ final class NameRulesText
     /** "Member #%1$s" in the language of the device; English when no context is at hand (a unit test). */
     static String memberLabelFormat(@Nullable final Context context)
     {
-        return format(context, R.string.name_fallback_member, "Member #%1$s");
+        return labelFormatFor(rightToLeft(context), format(context, R.string.name_fallback_member, "Member #%1$s"));
     }
 
     /** "Contact #%1$s" in the language of the device; English when no context is at hand. */
     static String contactLabelFormat(@Nullable final Context context)
     {
-        return format(context, R.string.name_fallback_contact, "Contact #%1$s");
+        return labelFormatFor(rightToLeft(context), format(context, R.string.name_fallback_contact, "Contact #%1$s"));
+    }
+
+    /**
+     * KHANDAQ (task 25, batch 0): a label format as the screen shows it: in a right-to-left language the mark of the
+     * key between LRI and PDI (NameRules.isolateKeyTag), else as it is.
+     */
+    static String labelFormatFor(final boolean rightToLeft, final String format)
+    {
+        return rightToLeft ? NameRules.isolateKeyTag(format) : format;
+    }
+
+    private static boolean rightToLeft(@Nullable final Context context)
+    {
+        return context != null && AppLanguages.rightToLeft(AirUi.locale(context));
     }
 
     private static String format(@Nullable final Context context, final int id, final String english)

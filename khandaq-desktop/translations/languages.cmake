@@ -18,5 +18,6 @@ set(KHANDAQ_TRANSLATION_FILES
   uk.ts
   bs.ts
   sq.ts
+  fr.ts
   zh_CN.ts
 )

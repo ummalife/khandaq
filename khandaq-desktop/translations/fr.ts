@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="fr_FR">
+<TS version="2.1" language="fr">
 <context>
     <name>AVForm</name>
-    <message>
-        <source>Audio/Video</source>
-        <translation>Audio/Vidéo</translation>
-    </message>
     <message>
         <source>Default resolution</source>
         <translation>Résolution par défaut</translation>
@@ -17,11 +13,11 @@
     </message>
     <message>
         <source>Select region</source>
-        <translation>Sélectionner une région</translation>
+        <translation>Sélectionner une zone</translation>
     </message>
     <message>
-        <source>Screen %1</source>
-        <translation>Écran %1</translation>
+        <source>Screen %1 (%2 fps)</source>
+        <translation>Écran %1 (%2 i/s)</translation>
     </message>
     <message>
         <source>Audio Settings</source>
@@ -29,7 +25,7 @@
     </message>
     <message>
         <source>Gain</source>
-        <translation>Gain sonore</translation>
+        <translation>Gain</translation>
     </message>
     <message>
         <source>Playback device</source>
@@ -37,7 +33,7 @@
     </message>
     <message>
         <source>Capture device</source>
-        <translation>Périphérique d&apos;enregistrement</translation>
+        <translation>Périphérique d’enregistrement</translation>
     </message>
     <message>
         <source>Volume</source>
@@ -52,28 +48,48 @@
         <translation>Périphérique vidéo</translation>
     </message>
     <message>
-        <source>Set resolution of your camera.
-The higher values, the better video quality your friends may get.
-Note though that with better video quality there is needed better internet connection.
-Sometimes your connection may not be good enough to handle higher video quality,
-which may lead to problems with video calls.</source>
-        <translation>Définir la résolution de votre caméra.
-Plus la valeur sera élevée, plus la qualité de vidéo rendue à vos contacts sera bonne.
-Notez cependant qu&apos;une meilleure qualité vidéo nécessitera une meilleure connexion internet.
-Il se peut parfois que votre connexion internet ne puisse pas supporter une qualité vidéo supérieure,
-ce qui peut entraîner des problèmes avec les appels vidéo.</translation>
-    </message>
-    <message>
         <source>Resolution</source>
         <translation>Résolution</translation>
     </message>
     <message>
         <source>Rescan devices</source>
-        <translation>Actualiser la liste des périphériques</translation>
+        <translation>Rechercher à nouveau les périphériques</translation>
     </message>
     <message>
         <source>Test Sound</source>
         <translation>Son de test</translation>
+    </message>
+    <message>
+        <source>Test microphone</source>
+        <translation>Tester le micro</translation>
+    </message>
+    <message>
+        <source>Listen to your microphone while adjusting gain. Use headphones to avoid echo.</source>
+        <translation>Écoutez votre micro pendant que vous réglez le gain. Utilisez un casque pour éviter l’écho.</translation>
+    </message>
+    <message>
+        <source>Echo cancellation</source>
+        <translation>Annulation de l’écho</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>Pendant un appel, retire le son de vos haut-parleurs de votre micro, pour que l’autre personne ne s’entende pas elle-même.</translation>
+    </message>
+    <message>
+        <source>Noise reduction</source>
+        <translation>Réduction du bruit</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>Pendant un appel, retire de votre voix un bruit de fond constant, comme un ventilateur ou la circulation.</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>Niveau automatique du micro</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>Pendant un appel, monte une voix faible et baisse une voix forte, pour que l’autre personne vous entende à un niveau constant.</translation>
     </message>
     <message>
         <source>Audio quality</source>
@@ -81,19 +97,15 @@ ce qui peut entraîner des problèmes avec les appels vidéo.</translation>
     </message>
     <message>
         <source>High (64 kbps)</source>
-        <translation>Haute (64Kbps)</translation>
+        <translation>Élevée (64 kbit/s)</translation>
     </message>
     <message>
         <source>Medium (32 kbps)</source>
-        <translation>Moyenne (32 kbps)</translation>
+        <translation>Moyenne (32 kbit/s)</translation>
     </message>
     <message>
         <source>Low (16 kbps)</source>
-        <translation>Basse (16 Kbits/s)</translation>
-    </message>
-    <message>
-        <source>Very low (8 kbps)</source>
-        <translation>Très faible (8 kbps)</translation>
+        <translation>Faible (16 kbit/s)</translation>
     </message>
     <message>
         <source>Threshold</source>
@@ -101,498 +113,6570 @@ ce qui peut entraîner des problèmes avec les appels vidéo.</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
-        <translation>Utilisez la glissière pour ajuster le volume de vos haut parleurs.</translation>
+        <translation>Utilisez le curseur pour régler le volume de vos haut-parleurs.</translation>
     </message>
     <message>
         <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation>Qualité audio transmise. Réduisez ce paramètre si votre bande passante n&apos;est pas assez élevée ou si vous souhaitez réduire l&apos;utilisation de la bande passante.</translation>
-    </message>
-    <message>
-        <source>Set resolution of your camera.
-The higher values, the better video quality your friends may get.
-Note that with better video quality, you use more bandwidth.
-Sometimes your connection may not be good enough to handle higher video quality,
-which may lead to problems with video calls.</source>
-        <translation>Réglages de la résolution de votre caméra.
-Plus la valeur est élevée, meilleure est la qualité de la vidéo pour vos amis.
-Notez qu&apos;avec une meilleure qualité vidéo, vous utilisez plus de bande passante.
-Il se peut que votre connexion ne soit pas assez bonne pour gérer une qualité vidéo supérieure,
-ce qui peut entraîner des problèmes lors des appels vidéo.</translation>
+        <translation>Qualité audio transmise. Réduisez ce réglage si votre bande passante n’est pas suffisante ou si vous voulez en consommer moins.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
-        <translation>Joue un son pendant la modification du volume du son sortant.</translation>
-    </message>
-    <message>
-        <source>Use slider to set the gain of your input device ranging from %1dB to %2dB.</source>
-        <translation>Utilisez le curseur pour régler le gain de votre dispositif d&apos;entrée, de %1dB à %2dB.</translation>
+        <translation>Jouer un son de test pendant le réglage du volume de sortie.</translation>
     </message>
     <message>
         <source>Use slider to set the activation volume for your input device.</source>
-        <translation>Utilisez le curseur pour définir le volume d&apos;activation de votre dispositif d&apos;entrée.</translation>
-    </message>
-</context>
-<context>
-    <name>AboutForm</name>
-    <message>
-        <source>About</source>
-        <translation>À propos</translation>
+        <translation>Utilisez le curseur pour régler le volume d’activation de votre périphérique d’entrée.</translation>
     </message>
     <message>
-        <source>Owner and developer — Isa Dagestani (%1)</source>
-        <comment>`%1` is replaced with a link to the developer homepage</comment>
-        <translation>Propriétaire et développeur — Isa Dagestani (%1)</translation>
+        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
+        <translation>La résolution de votre caméra. Plus elle est élevée, plus l’image que reçoivent vos contacts est nette, et meilleure doit être la connexion pour un appel vidéo.</translation>
     </message>
     <message>
-        <source>Original author: %1</source>
-        <translation>Auteur d&apos;origine : %1</translation>
-    </message>
-    <message>
-        <source>You are using Khandaq version %1.</source>
-        <translation>Vous utilisez actuellement la version %1 de Khandaq.</translation>
-    </message>
-    <message>
-        <source>Commit hash: %1</source>
-        <translation>Algorithme de sécurisation employé : %1</translation>
-    </message>
-    <message>
-        <source>toxcore version: %1</source>
-        <translation>Version de toxcore : %1</translation>
-    </message>
-    <message>
-        <source>Qt version: %1</source>
-        <translation>Version de Qt : %1</translation>
-    </message>
-    <message>
-        <source>A list of all known issues may be found at our %1 at Github. If you discover a bug or security vulnerability within Khandaq, please report it according to the guidelines in our %2 wiki article.</source>
-        <comment>`%1` is replaced by translation of `bug tracker`
-`%2` is replaced by translation of `Writing Useful Bug Reports`</comment>
-        <translation>Une liste de tous les problèmes connus peut être trouvée sur notre %1 sur le site internet Github. Si vous découvrez un bogue ou une faille de sécurité dans Khandaq, merci de bien vouloir nous la reporter en suivant les règles décrites dans notre article wiki %2.</translation>
-    </message>
-    <message>
-        <source>Click here to report a bug.</source>
-        <translation>Cliquer ici afin de rapporter un bogue.</translation>
-    </message>
-    <message>
-        <source>See a full list of %1 at Github</source>
-        <comment>`%1` is replaced with translation of word `contributors`</comment>
-        <translation>Voir une liste complète de %1 sur Github</translation>
-    </message>
-    <message>
-        <source>bug-tracker</source>
-        <comment>Replaces `%1` in the `A list of all known…`</comment>
-        <translation>suivi des bogues</translation>
-    </message>
-    <message>
-        <source>Writing Useful Bug Reports</source>
-        <comment>Replaces `%2` in the `A list of all known…`</comment>
-        <translation>Comment rédiger un rapport de bogue</translation>
-    </message>
-    <message>
-        <source>contributors</source>
-        <comment>Replaces `%1` in `See a full list of…`</comment>
-        <translation>contributeurs</translation>
-    </message>
-</context>
-<context>
-    <name>AboutFriendForm</name>
-    <message>
-        <source>Dialog</source>
-        <translation>Discussion</translation>
-    </message>
-    <message>
-        <source>username</source>
-        <translation>nom d&apos;utilisateur</translation>
-    </message>
-    <message>
-        <source>status message</source>
-        <translation>statut</translation>
-    </message>
-    <message>
-        <source>Used aliases:</source>
-        <translation>Alias utilisés :</translation>
-    </message>
-    <message>
-        <source>HISTORY OF ALIASES</source>
-        <translation>HISTORIQUE DES ALIAS</translation>
-    </message>
-    <message>
-        <source>Automatically accept files from contact if set</source>
-        <translation>Si actif, accepte automatiquement les fichiers du contact</translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation>Répertoire d&apos;enregistrement par défaut des fichiers :</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Manuel</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation>Audio</translation>
-    </message>
-    <message>
-        <source>Audio + Video</source>
-        <translation>Audio + Vidéo</translation>
-    </message>
-    <message>
-        <source>Automatically accept group chat invitations from this contact if set.</source>
-        <translation>Si activé, accepte automatiquement les invitations de ce contact à des discussions de groupe.</translation>
-    </message>
-    <message>
-        <source>Remove history (operation can not be undone!)</source>
-        <translation>Effacer l&apos;historique (l&apos;opération est irréversible !)</translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation>Notes</translation>
-    </message>
-    <message>
-        <source>Input field for notes about the contact</source>
-        <translation>Champ de saisie des notes du contact</translation>
-    </message>
-    <message>
-        <source>History removed</source>
-        <translation>Historique effacé</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the public key of your friend, use it to verify their identity via another channel. You can not send this to other people so they can add this contact.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Celle-ci est la clé publique de votre ami, utilisez-la pour vérifier son identité via un autre canal. Vous ne pouvez pas envoyer celle-ci à d&apos;autres personnes pour qu&apos;elles puissent ajouter ce contact.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Public key (not ToxID):</source>
-        <translation>Clé publique (non le ToxID) :</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>Confirmation</translation>
-    </message>
-    <message>
-        <source>Are you sure to remove %1 chat history?</source>
-        <translation>Êtes-vous sûr(e) de supprimer l&apos;historique des conversations avec %1&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Failed to remove chat history with %1!</source>
-        <translation>Échec de la suppression de l&apos;historique de discussions avec %1 !</translation>
-    </message>
-    <message>
-        <source>Auto-accept files</source>
-        <translation>Accepter automatiquement les fichiers</translation>
-    </message>
-    <message>
-        <source>Auto-accept for this contact is disabled</source>
-        <translation>L&apos;acceptation automatique pour ce contact est désactivée</translation>
-    </message>
-    <message>
-        <source>Auto-accept call:</source>
-        <translation>Acceptation automatique des appels :</translation>
-    </message>
-    <message>
-        <source>Auto-accept group invites</source>
-        <translation>Accepter automatiquement les invitations de groupe</translation>
-    </message>
-    <message>
-        <source>You can save comments about this contact here.</source>
-        <translation>Vous pouvez enregistrer ici des commentaires sur ce contact.</translation>
-    </message>
-    <message>
-        <source>Choose an auto-accept directory</source>
-        <extracomment>popup title</extracomment>
-        <translation>Sélectionner un répertoire d&apos;acceptation automatique</translation>
-    </message>
-</context>
-<context>
-    <name>AboutSettings</name>
-    <message>
-        <source>Version</source>
-        <translation>Version</translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation>Licence</translation>
-    </message>
-    <message>
-        <source>Authors</source>
-        <translation>Auteurs</translation>
-    </message>
-    <message>
-        <source>Known Issues</source>
-        <translation>Problèmes connus</translation>
-    </message>
-    <message>
-        <source>Open update download link</source>
-        <translation>Ouvrir le lien de téléchargement de la mise à jour</translation>
-    </message>
-    <message>
-        <source>Update available</source>
-        <translation>Mise à jour disponible</translation>
-    </message>
-    <message>
-        <source>Khandaq is up to date ✓</source>
-        <translation>Khandaq est à jour ✓</translation>
-    </message>
-    <message>
-        <source>Currently running an untested/unstable version of Khandaq</source>
-        <translation>Actuellement en cours d’exécution d’une version non testée/instable de Khandaq</translation>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>Utilisez le curseur pour régler le gain de votre périphérique d’entrée, de %1 à %2.</translation>
     </message>
 </context>
 <context>
     <name>AddFriendForm</name>
     <message>
-        <source>Add Friends</source>
-        <translation>Ajouter des contacts</translation>
-    </message>
-    <message>
-        <source>Invalid Tox ID format</source>
-        <translation>Le format de l&apos;identifiant Tox est invalide</translation>
-    </message>
-    <message>
-        <source>Send friend request</source>
-        <translation>Envoyer une demande de contact</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t add friend</source>
-        <translation>Impossible d&apos;ajouter le contact</translation>
-    </message>
-    <message>
-        <source>Add a friend</source>
-        <translation>Ajouter un contact</translation>
-    </message>
-    <message>
-        <source>Friend requests</source>
-        <translation>Demandes de contact</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>Accepter</translation>
-    </message>
-    <message>
-        <source>Reject</source>
-        <translation>Rejeter</translation>
-    </message>
-    <message>
-        <source>Type in Tox ID of your friend</source>
-        <translation>Renseignez l&apos;identifiant Tox de votre contact</translation>
-    </message>
-    <message>
-        <source>Friend request message</source>
-        <translation>Message de demande de contact</translation>
-    </message>
-    <message>
-        <source>Type message to send with the friend request or leave empty to send a default message</source>
-        <translation>Renseignez un message à joindre à la demande de contact ou bien laissez le champ vide afin d&apos;envoyer le message type par défaut</translation>
-    </message>
-    <message>
-        <source>You can&apos;t add yourself as a friend!</source>
-        <extracomment>When trying to add your own Tox ID as friend</extracomment>
-        <translation>Vous ne pouvez pas vous ajouter vous-même comme contact !</translation>
-    </message>
-    <message>
-        <source>Open contact list</source>
-        <translation>Ouvrir la liste de contacts</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open file</source>
-        <translation>Impossible d&apos;ouvrir le fichier</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open the contact file</source>
-        <extracomment>Error message when trying to open a contact list file to import</extracomment>
-        <translation>Impossible d&apos;ouvrir le fichier de contact</translation>
-    </message>
-    <message>
-        <source>Invalid file</source>
-        <translation>Fichier non valide</translation>
-    </message>
-    <message>
-        <source>We couldn&apos;t find any contacts to import in this file!</source>
-        <translation>On n&apos;a trouvé aucun contact à importer dans ce fichier !</translation>
-    </message>
-    <message>
-        <source>Tox ID</source>
-        <extracomment>Tox ID of the person you&apos;re sending a friend request to</extracomment>
-        <translation>ID Tox</translation>
-    </message>
-    <message>
-        <source>Message</source>
-        <extracomment>The message you send in friend requests</extracomment>
-        <translation>Message</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <extracomment>Button to choose a file with a list of contacts to import</extracomment>
-        <translation>Ouvrir</translation>
-    </message>
-    <message>
-        <source>Send friend requests</source>
-        <translation>Envoyer des demandes d&apos;amitié</translation>
-    </message>
-    <message>
-        <source>%1 here! Tox me maybe?</source>
-        <extracomment>Default message in friend requests if the field is left blank. Write something appropriate!</extracomment>
-        <translation>Salut, c&apos;est %1. Peut-on discuter ?</translation>
-    </message>
-    <message>
-        <source>Import a list of contacts, one Tox ID per line</source>
-        <translation>Importer une liste de contacts, un Tox ID par ligne</translation>
-    </message>
-    <message numerus="yes">
-        <source>Ready to import %n contact(s), click send to confirm</source>
-        <translation>
-            <numerusform>Prêt à importer %n contact(s), cliquez sur envoyer pour confirmer</numerusform>
-            <numerusform>Prêt à importer %n contacts, cliquez sur envoyer pour confirmer</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Import contacts</source>
         <translation>Importer des contacts</translation>
     </message>
     <message>
-        <source>Tox ID, 76 hexadecimal characters</source>
-        <translation>Tox ID, 76 caractères hexadécimaux</translation>
+        <source>Couldn&apos;t send the request</source>
+        <translation>Impossible d’envoyer la demande</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n request(s) sent.</source>
+        <translation>
+            <numerusform>%n demande envoyée.</numerusform>
+            <numerusform>%n demandes envoyées.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: already in your contacts.</source>
+        <translation>
+            <numerusform>%n ID ignoré : déjà dans vos contacts.</numerusform>
+            <numerusform>%n ID ignorés : déjà dans vos contacts.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: repeated in the file.</source>
+        <translation>
+            <numerusform>%n ID ignoré : répété dans le fichier.</numerusform>
+            <numerusform>%n ID ignorés : répétés dans le fichier.</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 Tox ID is invalid</source>
-        <comment>Tox address error</comment>
-        <translation>L&apos;ID Tox%1 n&apos;est pas valide</translation>
+        <source>Couldn&apos;t send the requests</source>
+        <translation>Impossible d’envoyer les demandes</translation>
     </message>
     <message>
-        <source>76 hexadecimal characters</source>
-        <extracomment>Tox ID format description</extracomment>
-        <translation>76 caractères hexadécimaux</translation>
+        <source>Choose a file with IDs</source>
+        <translation>Choisir un fichier d’ID</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t import contacts</source>
+        <translation>Impossible d’importer les contacts</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be opened. Check that it can be read.</source>
+        <translation>Impossible d’ouvrir le fichier. Vérifiez qu’il est lisible.</translation>
+    </message>
+    <message>
+        <source>There are no IDs in this file. Each line holds one ID of 76 characters.</source>
+        <translation>Ce fichier ne contient aucun ID. Chaque ligne contient un ID de 76 caractères.</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <extracomment>Button that opens the system dialog to choose a text file of IDs, one per line</extracomment>
+        <translation>Choisir un fichier</translation>
+    </message>
+    <message>
+        <source>Send requests</source>
+        <translation>Envoyer les demandes</translation>
+    </message>
+    <message>
+        <source>Choose a text file with one ID on each line.</source>
+        <translation>Choisissez un fichier texte avec un ID par ligne.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Requests are ready for %n ID(s) from the file.</source>
+        <translation>
+            <numerusform>Demandes prêtes pour %n ID du fichier.</numerusform>
+            <numerusform>Demandes prêtes pour %n ID du fichier.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
-    <name>AdvancedForm</name>
+    <name>Air</name>
     <message>
-        <source>Advanced</source>
-        <translation>Avancé</translation>
+        <source>Clear history</source>
+        <comment>dossier of a person, button under Files, and the verb of its question</comment>
+        <translation>Effacer l’historique</translation>
     </message>
     <message>
-        <source>really</source>
-        <translation>réellement</translation>
+        <source>Clear the history of this chat?</source>
+        <comment>question before the history of a conversation with a person is cleared</comment>
+        <translation>Effacer l’historique de cette conversation ?</translation>
     </message>
     <message>
-        <source>not</source>
-        <translation>ne pas</translation>
+        <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a conversation with a person does</comment>
+        <translation>Les messages sont supprimés de cet appareil uniquement ; l’autre personne garde les siens. Les fichiers que vous avez enregistrés restent sur le disque.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>%n message pas encore envoyé ne sera pas envoyé.</numerusform>
+            <numerusform>%n messages pas encore envoyés ne seront pas envoyés.</numerusform>
+        </translation>
     </message>
     <message>
-        <source>IMPORTANT NOTE</source>
-        <translation>NOTE IMPORTANTE</translation>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>Masquer les émojis d’êtres vivants</translation>
     </message>
     <message>
-        <source>Reset settings</source>
-        <translation>Réinitialiser les paramètres</translation>
+        <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>Masque les visages, les personnes, les animaux et les personnages dans les panneaux d’émojis, les réactions et les messages. Les mains, les cœurs et les plantes restent. L’alcool, les idoles, la sorcellerie, les diables, les symboles LGBT et les symboles d’autres religions sont toujours masqués.</translation>
     </message>
     <message>
-        <source>All settings will be reset to default. Are you sure?</source>
-        <translation>Attention : tous les paramètres vont être réinitialisés ! Êtes-vous sûr(e)&#xa0;?</translation>
+        <source>Emoji hidden</source>
+        <comment>A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)</comment>
+        <translation>Émoji masqué</translation>
     </message>
     <message>
-        <source>Yes</source>
-        <translation>Oui</translation>
+        <source>You</source>
+        <comment>accessible name of your own block at the top</comment>
+        <translation>Vous</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>Non</translation>
+        <source>Opens your profile</source>
+        <comment>tooltip of your own block</comment>
+        <translation>Ouvre votre profil</translation>
     </message>
     <message>
-        <source>Logs (*.log)</source>
-        <translation>Journaux (*.log)</translation>
+        <source>Status</source>
+        <comment>button that opens the online, away, busy menu</comment>
+        <translation>Statut</translation>
     </message>
     <message>
-        <source>Unless you %1 know what you are doing, please do %2 change anything here. Changes made here may lead to problems with Khandaq, and even to loss of your data, e.g. history.%3</source>
-        <translation>À moins que vous sachiez %1 ce que vous faites, merci de ne rien modifier %2 ici. Les changements effectués ici peuvent conduire à des problèmes lors de l&apos;utilisation de Khandaq, même la perte de vos données, par exemple l&apos;historique.%3</translation>
+        <source>online, direct</source>
+        <comment>own node: connected over UDP</comment>
+        <translation>en ligne, direct</translation>
     </message>
     <message>
-        <source>Changes here are applied only after restarting Khandaq.</source>
-        <translation>Les modifications ici ne sont appliquées qu&apos;après le redémarrage de Khandaq.</translation>
+        <source>online, via a relay</source>
+        <comment>own node: connected through a TCP relay</comment>
+        <translation>en ligne, via un relais</translation>
     </message>
     <message>
-        <source>Save file</source>
-        <translation>Enregistrer le fichier</translation>
-    </message>
-</context>
-<context>
-    <name>AdvancedSettings</name>
-    <message>
-        <source>Save settings to the working directory instead of the usual conf dir</source>
-        <extracomment>describes makeToxPortable checkbox</extracomment>
-        <translation>Sauvegardera les paramètres dans le répertoire courant au lieu du répertoire habituel de configuration</translation>
+        <source>connecting</source>
+        <comment>own node or a contact: the link is being set up</comment>
+        <translation>connexion en cours</translation>
     </message>
     <message>
-        <source>Make Tox portable</source>
-        <translation>Rendre Tox portable</translation>
+        <source>no network: messages wait</source>
+        <comment>own node: the device has no network</comment>
+        <translation>pas de réseau : les messages attendent</translation>
     </message>
     <message>
-        <source>Reset to default settings</source>
-        <translation>Réinitialiser vers les paramètres par défaut</translation>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>pas de connexion via cet accès Internet</translation>
     </message>
     <message>
-        <source>Portable</source>
-        <translation>Portable</translation>
+        <source>No network</source>
+        <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
+        <translation>Pas de réseau</translation>
     </message>
     <message>
-        <source>Enable IPv6 (recommended)</source>
-        <extracomment>Text on a checkbox to enable IPv6</extracomment>
-        <translation>Activer IPv6 (recommandé)</translation>
+        <source>Messages and files will wait and go on their own once you&apos;re back online.</source>
+        <comment>band at the top of the window, after No network</comment>
+        <translation>Les messages et les fichiers attendront et partiront tout seuls dès que vous serez de nouveau en ligne.</translation>
     </message>
     <message>
-        <source>Enable UDP (recommended)</source>
-        <extracomment>Text on checkbox to disable UDP</extracomment>
-        <translation>Activer UDP (recommandé)</translation>
+        <source>Connecting</source>
+        <comment>band at the top of the window: the network is back and the app is getting online</comment>
+        <translation>Connexion en cours</translation>
     </message>
     <message>
-        <source>Proxy type:</source>
-        <translation>Type de proxy :</translation>
+        <source>Back online</source>
+        <comment>band at the top of the window, for a moment before it goes: the app is online again</comment>
+        <translation>De nouveau en ligne</translation>
     </message>
     <message>
-        <source>Address:</source>
-        <extracomment>Text on proxy addr label</extracomment>
-        <translation>Adresse :</translation>
+        <source>Khandaq %1 is available</source>
+        <comment>update band at the top of the window: a newer version is out; %1 is its number</comment>
+        <translation>Khandaq %1 est disponible</translation>
     </message>
     <message>
-        <source>Port:</source>
-        <extracomment>Text on proxy port label</extracomment>
-        <translation>Port :</translation>
+        <source>Khandaq %1 is downloaded</source>
+        <comment>update band at the top of the window: the checked file waits to be installed by hand; %1 is the version</comment>
+        <translation>Khandaq %1 est téléchargé</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <comment>update band at the top of the window and Settings, About: button that downloads and installs the new version</comment>
+        <translation>Mettre à jour</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <comment>update band at the top of the window: button that opens the release notes</comment>
+        <translation>Nouveautés</translation>
+    </message>
+    <message>
+        <source>Hide until the next start</source>
+        <comment>update band at the top of the window: tooltip of the cross</comment>
+        <translation>Masquer jusqu’au prochain démarrage</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <comment>update band at the top of the window: %1 is how much has come, in percent</comment>
+        <translation>Téléchargement : %1 %</translation>
+    </message>
+    <message>
+        <source>Preparing the update</source>
+        <comment>update band at the top of the window: the download is checked and being unpacked</comment>
+        <translation>Préparation de la mise à jour</translation>
+    </message>
+    <message>
+        <source>Restarting</source>
+        <comment>update band at the top of the window: Khandaq quits so the new version takes its place</comment>
+        <translation>Redémarrage</translation>
+    </message>
+    <message>
+        <source>The download did not finish</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>Le téléchargement n’a pas abouti</translation>
+    </message>
+    <message>
+        <source>The file did not pass the check and was deleted</source>
+        <comment>update band at the top of the window: error, the download is not the signed release</comment>
+        <translation>Le fichier n’a pas passé la vérification et a été supprimé</translation>
+    </message>
+    <message>
+        <source>The update could not be unpacked</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>Impossible de décompresser la mise à jour</translation>
+    </message>
+    <message>
+        <source>Not installed: permission was not given</source>
+        <comment>update band at the top of the window: Windows asked for permission to install and it was refused</comment>
+        <translation>Non installée : l’autorisation n’a pas été accordée</translation>
+    </message>
+    <message>
+        <source>The update could not start</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>Impossible de lancer la mise à jour</translation>
+    </message>
+    <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>Votre nom contient des caractères non autorisés</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>Corriger</translation>
+    </message>
+    <message>
+        <source>Install it with this command: %1</source>
+        <comment>update band at the top of the window: Linux package; %1 is the command</comment>
+        <translation>Installez-la avec cette commande : %1</translation>
+    </message>
+    <message>
+        <source>Quit Khandaq and put the new version in place of this one</source>
+        <comment>update band at the top of the window: this copy cannot be replaced by Khandaq itself</comment>
+        <translation>Quittez Khandaq et remplacez cette version par la nouvelle</translation>
+    </message>
+    <message>
+        <source>Khandaq could not finish the update. Nothing was deleted, but some of your files may not be back in place: your settings (khandaq.ini) and the profiles folder, which holds your profiles. Look for them in these folders:</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back; the folders follow, one a line</comment>
+        <translation>Khandaq n’a pas pu terminer la mise à jour. Rien n’a été supprimé, mais certains de vos fichiers ne sont peut-être pas revenus à leur place : vos paramètres (khandaq.ini) et le dossier profiles, qui contient vos profils. Cherchez-les dans ces dossiers :</translation>
+    </message>
+    <message>
+        <source>Close Khandaq, move them into the folder you start Khandaq from, and start it again.</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back: the last line, after the folders</comment>
+        <translation>Fermez Khandaq, déplacez-les dans le dossier depuis lequel vous lancez Khandaq, puis relancez-le.</translation>
+    </message>
+    <message>
+        <source>A new update is available</source>
+        <comment>update window: title of a regular update</comment>
+        <translation>Une nouvelle mise à jour est disponible</translation>
+    </message>
+    <message>
+        <source>An important update is available</source>
+        <comment>update window: title of an important update</comment>
+        <translation>Une mise à jour importante est disponible</translation>
+    </message>
+    <message>
+        <source>Update Khandaq to continue</source>
+        <comment>update window over the whole app: this version must be updated, for a reason the next line says</comment>
+        <translation>Mettez à jour Khandaq pour continuer</translation>
+    </message>
+    <message>
+        <source>Your version: %1</source>
+        <comment>update window: %1 is the version running now</comment>
+        <translation>Votre version : %1</translation>
+    </message>
+    <message>
+        <source>New version: %1</source>
+        <comment>update window: %1 is the version on offer</comment>
+        <translation>Nouvelle version : %1</translation>
+    </message>
+    <message>
+        <source>More on khandaq.org</source>
+        <comment>update window: link to the release notes on the site</comment>
+        <translation>En savoir plus sur khandaq.org</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <comment>update window and update band: button and tooltip of the cross; the window comes back after a while</comment>
+        <translation>Plus tard</translation>
+    </message>
+    <message>
+        <source>This version has a serious security problem. Update to keep your conversations safe.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>Cette version présente un grave problème de sécurité. Mettez à jour l’application pour protéger vos conversations.</translation>
+    </message>
+    <message>
+        <source>This version no longer works with current versions of Khandaq. Update to stay in touch.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>Cette version ne fonctionne plus avec les versions actuelles de Khandaq. Mettez à jour l’application pour rester en contact.</translation>
+    </message>
+    <message>
+        <source>You can update when the call, the voice recording or the file transfer ends.</source>
+        <comment>update window: Update is off while one of these runs</comment>
+        <translation>Vous pourrez mettre à jour à la fin de l’appel, de l’enregistrement vocal ou du transfert de fichier.</translation>
+    </message>
+    <message>
+        <source>The update installs when the call, the voice recording or the file transfer ends</source>
+        <comment>update band at the top of the window and update window: Update was pressed and the update waits</comment>
+        <translation>La mise à jour s’installera à la fin de l’appel, de l’enregistrement vocal ou du transfert de fichier</translation>
+    </message>
+    <message>
+        <source>Continue for now</source>
+        <comment>update window over the whole app: button after the update failed; the window comes back at the next start</comment>
+        <translation>Continuer pour l’instant</translation>
+    </message>
+    <message>
+        <source>Installing the update</source>
+        <comment>update band at the top of the window: the Linux package manager installs the new version</comment>
+        <translation>Installation de la mise à jour</translation>
+    </message>
+    <message>
+        <source>The update was not installed</source>
+        <comment>update band at the top of the window: error, the Linux package manager did not install the package</comment>
+        <translation>La mise à jour n’a pas été installée</translation>
+    </message>
+    <message>
+        <source>Find a chat or paste an ID</source>
+        <comment>placeholder of the command line</comment>
+        <translation>Trouver une conversation ou coller un ID</translation>
+    </message>
+    <message>
+        <source>Press / to search</source>
+        <comment>tooltip of the key hint in the command line</comment>
+        <translation>Appuyez sur / pour rechercher</translation>
+    </message>
+    <message>
+        <source>New contact</source>
+        <comment>button and empty state action</comment>
+        <translation>Nouveau contact</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>button that opens creating and joining groups</comment>
+        <translation>Groupes</translation>
+    </message>
+    <message>
+        <source>File transfers</source>
+        <comment>button that opens the list of file transfers</comment>
+        <translation>Transferts de fichiers</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <comment>filter button with a bookmark</comment>
+        <translation>Favoris</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <comment>button that opens the settings</comment>
+        <translation>Paramètres</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <comment>filter pill</comment>
+        <translation>Demandes</translation>
+    </message>
+    <message>
+        <source>In transit</source>
+        <comment>filter pill: messages still on their way</comment>
+        <translation>En transit</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <comment>list section</comment>
+        <translation>En ligne maintenant</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>list section</comment>
+        <translation>Hors ligne</translation>
+    </message>
+    <message>
+        <source>Just for you</source>
+        <comment>list section of saved messages</comment>
+        <translation>Rien que pour vous</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>list section of message search results</comment>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Incoming request</source>
+        <comment>label of a friend request card</comment>
+        <translation>Demande reçue</translation>
+    </message>
+    <message>
+        <source>key %1. You will see the name once you accept the request</source>
+        <comment>%1 is the start of the public key</comment>
+        <translation>clé %1. Vous verrez le nom dès que vous aurez accepté la demande</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>friend request card button</comment>
+        <translation>Accepter</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>friend request card button</comment>
+        <translation>Refuser</translation>
+    </message>
+    <message>
+        <source>online</source>
+        <comment>contact reach mark</comment>
+        <translation>en ligne</translation>
+    </message>
+    <message>
+        <source>waiting for reply</source>
+        <comment>contact reach mark: our request is not answered yet</comment>
+        <translation>en attente de réponse</translation>
+    </message>
+    <message>
+        <source>%1 online</source>
+        <comment>group reach mark: %1 members online</comment>
+        <translation>%1 en ligne</translation>
+    </message>
+    <message>
+        <source>nobody online</source>
+        <comment>group reach mark</comment>
+        <translation>personne en ligne</translation>
+    </message>
+    <message>
+        <source>just now</source>
+        <comment>contact last seen</comment>
+        <translation>à l’instant</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <comment>contact last seen</comment>
+        <translation>il y a %1 min</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <comment>contact last seen</comment>
+        <translation>il y a %1 h</translation>
+    </message>
+    <message>
+        <source>%1 d ago</source>
+        <comment>contact last seen</comment>
+        <translation>il y a %1 j</translation>
+    </message>
+    <message>
+        <source>a while ago</source>
+        <comment>contact last seen a week or more ago</comment>
+        <translation>il y a longtemps</translation>
+    </message>
+    <message>
+        <source>in transit</source>
+        <comment>state of our last message</comment>
+        <translation>en transit</translation>
+    </message>
+    <message>
+        <source>sent</source>
+        <comment>state of our last message</comment>
+        <translation>envoyé</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>state of our last message</comment>
+        <translation>distribué</translation>
+    </message>
+    <message>
+        <source>seen</source>
+        <comment>state of our last message: the person has read it</comment>
+        <translation>lu</translation>
+    </message>
+    <message>
+        <source>not sent</source>
+        <comment>state of our last message: it broke</comment>
+        <translation>non envoyé</translation>
+    </message>
+    <message>
+        <source>%1 in transit</source>
+        <comment>row flag: %1 messages on their way</comment>
+        <translation>%1 en transit</translation>
+    </message>
+    <message>
+        <source>unread: %1</source>
+        <comment>accessible text of the unread badge</comment>
+        <translation>non lus : %1</translation>
+    </message>
+    <message>
+        <source>You were mentioned</source>
+        <comment>accessible text of the @ flag</comment>
+        <translation>On vous a mentionné</translation>
+    </message>
+    <message>
+        <source>request sent</source>
+        <comment>row hint of a contact who has not answered yet</comment>
+        <translation>demande envoyée</translation>
+    </message>
+    <message>
+        <source>no messages yet</source>
+        <comment>row hint of a conversation without messages</comment>
+        <translation>aucun message pour l’instant</translation>
+    </message>
+    <message>
+        <source>typing</source>
+        <comment>row preview while the contact types</comment>
+        <translation>écrit</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <comment>row preview of words typed in the conversation and not sent; %1 is the words</comment>
+        <translation>Brouillon : %1</translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <comment>row preview of a file, %1 is the file name</comment>
+        <translation>Fichier : %1</translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <comment>button that opens the menu of a row</comment>
+        <translation>Actions</translation>
+    </message>
+    <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>Supprimer le contact</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <comment>row action</comment>
+        <translation>Ajouter aux favoris</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <comment>row action</comment>
+        <translation>Retirer des favoris</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>Épingler</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>Désépingler</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>Vous pouvez épingler 5 conversations au maximum</translation>
+    </message>
+    <message>
+        <source>Nobody here yet</source>
+        <comment>empty list</comment>
+        <translation>Personne pour l’instant</translation>
+    </message>
+    <message>
+        <source>Paste a person’s ID into the line at the top or open “New contact”.</source>
+        <comment>empty list</comment>
+        <translation>Collez l’ID d’une personne dans la ligne en haut ou ouvrez « Nouveau contact ».</translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <comment>search found nothing</comment>
+        <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>No names or messages match. If it is an ID, check that it is complete: 76 characters.</source>
+        <comment>search found nothing</comment>
+        <translation>Aucun nom ni message ne correspond. Si c’est un ID, vérifiez qu’il est complet : 76 caractères.</translation>
+    </message>
+    <message>
+        <source>No requests</source>
+        <comment>requests filter is empty</comment>
+        <translation>Aucune demande</translation>
+    </message>
+    <message>
+        <source>Incoming requests appear here, and yours that are still waiting for a reply.</source>
+        <comment>requests filter is empty</comment>
+        <translation>Les demandes reçues apparaissent ici, ainsi que les vôtres qui attendent encore une réponse.</translation>
+    </message>
+    <message>
+        <source>Everything delivered</source>
+        <comment>in transit filter is empty</comment>
+        <translation>Tout est distribué</translation>
+    </message>
+    <message>
+        <source>Messages waiting for someone to come online gather here.</source>
+        <comment>in transit filter is empty</comment>
+        <translation>Les messages qui attendent qu’une personne se connecte sont regroupés ici.</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <comment>favorites filter is empty</comment>
+        <translation>Aucun favori pour l’instant</translation>
+    </message>
+    <message>
+        <source>Mark a chat in its menu and it will be here.</source>
+        <comment>favorites filter is empty</comment>
+        <translation>Marquez une conversation dans son menu et elle apparaîtra ici.</translation>
+    </message>
+    <message>
+        <source>Show all chats</source>
+        <comment>empty state action</comment>
+        <translation>Afficher toutes les conversations</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>theme choice</comment>
+        <translation>Comme le système</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>theme choice</comment>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <comment>theme choice</comment>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Group name</source>
+        <comment>label of the group title dialog</comment>
+        <translation>Nom du groupe</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>accessible name of the list of chats</comment>
+        <translation>Conversations</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>state of our message: the person is online and it is leaving right now</comment>
+        <translation>envoi en cours</translation>
+    </message>
+    <message>
+        <source>Search the conversation</source>
+        <comment>button in the conversation header</comment>
+        <translation>Rechercher dans la conversation</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>accessible name of the audio call button in the conversation header</comment>
+        <translation>Appeler</translation>
+    </message>
+    <message>
+        <source>Video call</source>
+        <comment>accessible name of the video call button in the conversation header</comment>
+        <translation>Appel vidéo</translation>
+    </message>
+    <message>
+        <source>Opens the dossier: link, notifications, key</source>
+        <comment>tooltip of the name in the conversation header</comment>
+        <translation>Ouvre la fiche : connexion, notifications, clé</translation>
+    </message>
+    <message>
+        <source>Closes the dossier</source>
+        <comment>tooltip of the name while the dossier is open</comment>
+        <translation>Ferme la fiche</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <comment>day mark in the conversation</comment>
+        <translation>Aujourd’hui</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <comment>day mark in the conversation</comment>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>online, via a relay</source>
+        <comment>line under the name in the conversation header</comment>
+        <translation>en ligne, via un relais</translation>
+    </message>
+    <message>
+        <source>waiting for a reply to the request</source>
+        <comment>line under the name: our request is not answered yet</comment>
+        <translation>en attente de réponse à la demande</translation>
+    </message>
+    <message>
+        <source>online in «%1»</source>
+        <comment>line under the name: no link of their own yet, but online in one of our groups; %1 is the group&apos;s name</comment>
+        <translation>en ligne dans « %1 »</translation>
+    </message>
+    <message>
+        <source>offline for under a minute</source>
+        <comment>line under the name</comment>
+        <translation>hors ligne depuis moins d’une minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n minute(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>hors ligne depuis %n minute</numerusform>
+            <numerusform>hors ligne depuis %n minutes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n hour(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>hors ligne depuis %n heure</numerusform>
+            <numerusform>hors ligne depuis %n heures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n day(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>hors ligne depuis %n jour</numerusform>
+            <numerusform>hors ligne depuis %n jours</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline for over a week</source>
+        <comment>line under the name</comment>
+        <translation>hors ligne depuis plus d’une semaine</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <comment>placeholder of the message field</comment>
+        <translation>Message</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>button that sends the message</comment>
+        <translation>Envoyer</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the Send button while the field holds a saved message being edited; as message_edit_save on iOS</comment>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Attach a file</source>
+        <comment>paperclip button of the message field</comment>
+        <translation>Joindre un fichier</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>button of the message field that opens the emoji</comment>
+        <translation>Émojis</translation>
+    </message>
+    <message>
+        <source>Record a voice message</source>
+        <comment>microphone button of the message field</comment>
+        <translation>Enregistrer un message vocal</translation>
+    </message>
+    <message>
+        <source>Cancel the voice message</source>
+        <comment>the cross in place of the paperclip while a voice message is recorded</comment>
+        <translation>Annuler le message vocal</translation>
+    </message>
+    <message>
+        <source>Recording a voice message</source>
+        <comment>in place of the message field while a voice message is recorded</comment>
+        <translation>Enregistrement d’un message vocal</translation>
+    </message>
+    <message>
+        <source>Recording paused</source>
+        <comment>in place of the message field while the recording of a voice message is paused</comment>
+        <translation>Enregistrement en pause</translation>
+    </message>
+    <message>
+        <source>Pause recording</source>
+        <comment>button while a voice message is recorded: what the microphone hears is not taken until it goes on</comment>
+        <translation>Mettre l’enregistrement en pause</translation>
+    </message>
+    <message>
+        <source>Resume recording</source>
+        <comment>the same button while the recording of a voice message is paused: it goes on</comment>
+        <translation>Reprendre l’enregistrement</translation>
+    </message>
+    <message>
+        <source>Too short: a voice message lasts at least a second</source>
+        <comment>toast when a voice message was shorter than a second</comment>
+        <translation>Trop court : un message vocal dure au moins une seconde</translation>
+    </message>
+    <message>
+        <source>No microphone: check that one is connected</source>
+        <comment>toast when no microphone could be opened for a voice message</comment>
+        <translation>Pas de micro : vérifiez qu’un micro est branché</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A voice message goes only while you are both online.</source>
+        <comment>why a voice message cannot be recorded or sent now: %1 is the person</comment>
+        <translation>%1 est hors ligne. Un message vocal ne part que lorsque vous êtes tous deux en ligne.</translation>
+    </message>
+    <message>
+        <source>Without the microphone a voice message cannot be recorded. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone for a voice message</comment>
+        <translation>Sans le micro, impossible d’enregistrer un message vocal. Autorisez-le dans Réglages Système : Confidentialité et sécurité, Micro.</translation>
+    </message>
+    <message>
+        <source>The voice message could not be saved</source>
+        <comment>dialog when a recorded voice message could not be written to disk</comment>
+        <translation>Impossible d’enregistrer le message vocal</translation>
+    </message>
+    <message>
+        <source>A voice message lasts up to 5 minutes: this one was sent</source>
+        <comment>toast when a voice message reached its longest length and went by itself</comment>
+        <translation>Un message vocal dure 5 minutes au maximum : celui-ci a été envoyé</translation>
+    </message>
+    <message>
+        <source>The note stays only on this device</source>
+        <comment>line under the field of notes to yourself</comment>
+        <translation>La note reste uniquement sur cet appareil</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) left</source>
+        <comment>length counter under the message field</comment>
+        <translation>
+            <numerusform>%n octet restant</numerusform>
+            <numerusform>%n octets restants</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over one message: it goes in parts</source>
+        <comment>length counter: the text is longer than one message and is sent as several</comment>
+        <translation>
+            <numerusform>%n octet de plus qu’un message : il partira en plusieurs parties</numerusform>
+            <numerusform>%n octets de plus qu’un message : il partira en plusieurs parties</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>In transit: %n message(s)</source>
+        <comment>heading of the tray of messages waiting for the person</comment>
+        <translation>
+            <numerusform>En transit : %n message</numerusform>
+            <numerusform>En transit : %n messages</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They go on their own once %1 comes online.</source>
+        <comment>under the tray heading; %1 is the first name</comment>
+        <translation>Ils partiront tout seuls dès que %1 se connectera.</translation>
+    </message>
+    <message>
+        <source>You can edit or cancel it until it goes</source>
+        <comment>tooltip of a message in the tray</comment>
+        <translation>Vous pouvez le modifier ou l’annuler tant qu’il n’est pas parti</translation>
+    </message>
+    <message>
+        <source>Collapses the tray</source>
+        <comment>tooltip of the tray heading while the tray is open</comment>
+        <translation>Réduit la file</translation>
+    </message>
+    <message>
+        <source>Shows the messages in transit</source>
+        <comment>tooltip of the tray heading while the tray is collapsed</comment>
+        <translation>Affiche les messages en transit</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>action on a message in the tray or on one not sent</comment>
+        <translation>Annuler l’envoi</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>action on a message in the tray or on one not sent: its text goes back to the field</comment>
+        <translation>Modifier</translation>
+    </message>
+    <message>
+        <source>Not sent. Retry</source>
+        <comment>link beside a message the network gave up on</comment>
+        <translation>Non envoyé. Réessayer</translation>
+    </message>
+    <message>
+        <source>Sends the message again</source>
+        <comment>tooltip of the retry link</comment>
+        <translation>Renvoie le message</translation>
+    </message>
+    <message>
+        <source>Opens actions for the message</source>
+        <comment>tooltip of a message not sent</comment>
+        <translation>Ouvre les actions du message</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <comment>action on a message not sent</comment>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>dossier section: how this computer reaches the person</comment>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>Direct, with no relay.</source>
+        <comment>dossier, link section</comment>
+        <translation>Direct, sans relais.</translation>
+    </message>
+    <message>
+        <source>Via a relay. It passes on encrypted messages and cannot see what they say.</source>
+        <comment>dossier, link section</comment>
+        <translation>Via un relais. Il fait suivre les messages chiffrés sans pouvoir voir ce qu’ils disent.</translation>
+    </message>
+    <message>
+        <source>No link right now. Messages wait in transit and go on their own.</source>
+        <comment>dossier, link section</comment>
+        <translation>Pas de connexion pour le moment. Les messages attendent en transit et partiront tout seuls.</translation>
+    </message>
+    <message>
+        <source>relay</source>
+        <comment>label under the middle point of the link picture</comment>
+        <translation>relais</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>dossier section</comment>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>This computer does not send the signal with no text: messages reach the person once they open Khandaq.</source>
+        <comment>dossier, notifications section: the desktop app sends no push signal to the other person&apos;s phone</comment>
+        <translation>Cet ordinateur n’envoie pas le signal sans texte : les messages parviennent à la personne quand elle ouvre Khandaq.</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>dossier button: no sound or alerts from this conversation</comment>
+        <translation>Mettre en sourdine</translation>
+    </message>
+    <message>
+        <source>No sound or alerts from this conversation on this device.</source>
+        <comment>dossier, notifications section, while muted</comment>
+        <translation>Ni son ni notification de cette conversation sur cet appareil.</translation>
+    </message>
+    <message>
+        <source>Key check</source>
+        <comment>dossier section and the title of the key check</comment>
+        <translation>Vérification de la clé</translation>
+    </message>
+    <message>
+        <source>The key is not verified.</source>
+        <comment>dossier, key check section</comment>
+        <translation>La clé n’est pas vérifiée.</translation>
+    </message>
+    <message>
+        <source>Key verified on %1.</source>
+        <comment>dossier, key check section; %1 is a date</comment>
+        <translation>Clé vérifiée le %1.</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <comment>dossier button that opens the key check</comment>
+        <translation>Vérifier</translation>
+    </message>
+    <message>
+        <source>Undo verification</source>
+        <comment>dossier button</comment>
+        <translation>Annuler la vérification</translation>
+    </message>
+    <message>
+        <source>Ask the other person to read their ID from their profile. If its first 64 characters match the key below, you are talking to the right person.</source>
+        <comment>key check</comment>
+        <translation>Demandez à l’autre personne de lire son ID dans son profil. Si ses 64 premiers caractères correspondent à la clé ci-dessous, vous parlez à la bonne personne.</translation>
+    </message>
+    <message>
+        <source>It matches</source>
+        <comment>key check button</comment>
+        <translation>Elle correspond</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>dossier section with the public key in groups of four</comment>
+        <translation>Clé</translation>
+    </message>
+    <message>
+        <source>Copy key</source>
+        <comment>dossier button</comment>
+        <translation>Copier la clé</translation>
+    </message>
+    <message>
+        <source>Key copied</source>
+        <comment>confirmation after copying the key</comment>
+        <translation>Clé copiée</translation>
+    </message>
+    <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>Son ID complet arrivera quand cette personne sera en ligne avec une version à jour de Khandaq.</translation>
+    </message>
+    <message>
+        <source>QR code</source>
+        <comment>dossier button</comment>
+        <translation>QR code</translation>
+    </message>
+    <message>
+        <source>Key: %1</source>
+        <comment>title of the QR code window; %1 is the name</comment>
+        <translation>Clé : %1</translation>
+    </message>
+    <message>
+        <source>Compare it with the ID in their profile: the first 64 characters must match.</source>
+        <comment>QR code window</comment>
+        <translation>Comparez-la avec l’ID de son profil : les 64 premiers caractères doivent correspondre.</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>dossier section: files of this conversation</comment>
+        <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Attachments</source>
+        <comment>dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation</comment>
+        <translation>Pièces jointes</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>Attachments: the tab of the files that are neither audio nor voice messages</comment>
+        <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <comment>Attachments: the tab of the audio files</comment>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <comment>Attachments: the tab of the voice messages</comment>
+        <translation>Vocaux</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <comment>Attachments: a tab with no files in it</comment>
+        <translation>Rien pour l’instant</translation>
+    </message>
+    <message>
+        <source>This file has not been downloaded yet.</source>
+        <comment>Attachments: under a file of theirs that has not come whole</comment>
+        <translation>Ce fichier n’a pas encore été téléchargé.</translation>
+    </message>
+    <message>
+        <source>This file is no longer on this computer.</source>
+        <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
+        <translation>Ce fichier n’est plus sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>%1, %2 at %3</source>
+        <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
+        <translation>%1, %2 à %3</translation>
+    </message>
+    <message>
+        <source>Show %1 in folder</source>
+        <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
+        <translation>Afficher %1 dans le dossier</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <comment>dossier button</comment>
+        <translation>Bloquer</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dossier button that removes the contact</comment>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>dossier button</comment>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Saved Messages</source>
+        <comment>title of the notes to yourself</comment>
+        <translation>Messages enregistrés</translation>
+    </message>
+    <message>
+        <source>only on this device</source>
+        <comment>row hint of the notes to yourself</comment>
+        <translation>uniquement sur cet appareil</translation>
+    </message>
+    <message>
+        <source>Asks first, then deletes the contact and hides requests from this key</source>
+        <comment>tooltip of the Block button in the dossier</comment>
+        <translation>Demande confirmation, puis supprime le contact et masque les demandes de cette clé</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <comment>title of the block confirmation; %1 is the contact&apos;s name</comment>
+        <translation>Bloquer %1 ?</translation>
+    </message>
+    <message>
+        <source>The contact and the conversation are deleted from this device, and new requests from this key will not be shown.</source>
+        <comment>block confirmation</comment>
+        <translation>Le contact et la conversation sont supprimés de cet appareil, et les nouvelles demandes de cette clé ne seront plus affichées.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>dialog button that closes it and changes nothing</comment>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Blocked</source>
+        <comment>settings, privacy: the keys blocked on this device</comment>
+        <translation>Bloqués</translation>
     </message>
     <message>
         <source>None</source>
-        <translation>Aucun(e)</translation>
+        <comment>settings, privacy: no key is blocked</comment>
+        <translation>Aucun</translation>
     </message>
     <message>
-        <source>SOCKS5</source>
-        <translation>SOCKS5</translation>
+        <source>Requests from blocked keys are not shown. The list is kept on this device only.</source>
+        <comment>settings, privacy: under the Blocked row</comment>
+        <translation>Les demandes des clés bloquées ne sont pas affichées. La liste est conservée uniquement sur cet appareil.</translation>
     </message>
     <message>
-        <source>HTTP</source>
-        <translation>HTTP</translation>
+        <source>Keys you block from a contact&apos;s dossier appear here.</source>
+        <comment>settings, privacy: the block list is empty</comment>
+        <translation>Les clés que vous bloquez depuis la fiche d’un contact apparaissent ici.</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>Déboguer</translation>
+        <source>Unblock</source>
+        <comment>button beside a blocked key</comment>
+        <translation>Débloquer</translation>
     </message>
     <message>
-        <source>Export Debug Log</source>
-        <translation>Exporter la journalisation de débogage</translation>
+        <source>Key unblocked</source>
+        <comment>toast after Unblock</comment>
+        <translation>Clé débloquée</translation>
     </message>
     <message>
-        <source>Copy Debug Log</source>
-        <translation>Copier le journal de débogage</translation>
+        <source>Delete message</source>
+        <comment>menu action on a message in Saved Messages</comment>
+        <translation>Supprimer le message</translation>
     </message>
     <message>
-        <source>Enable LAN discovery</source>
-        <translation>Activer la découverte du réseau local</translation>
+        <source>Delete this message?</source>
+        <comment>title of the confirmation before a saved message is deleted</comment>
+        <translation>Supprimer ce message ?</translation>
     </message>
     <message>
-        <source>Connection settings</source>
-        <translation>Paramètres de connexion</translation>
+        <source>Saved messages are kept only on this device, so it cannot be brought back.</source>
+        <comment>confirmation before a saved message is deleted</comment>
+        <translation>Les messages enregistrés ne sont conservés que sur cet appareil : il ne pourra donc pas être récupéré.</translation>
     </message>
     <message>
-        <source>Disabling this allows, e.g., Tox over Tor. It adds load to the Tox network however, so uncheck only when necessary.</source>
-        <extracomment>force tcp checkbox tooltip</extracomment>
-        <translation>Désactiver ceci permettra par exemple d&apos;utiliser Tox à travers Tor. Désactiver seulement si nécessaire, car cela ajoutera une charge supplémentaire au réseau Tox.</translation>
+        <source>Edit message</source>
+        <comment>menu action on a message in Saved Messages: its words go into the field to be changed</comment>
+        <translation>Modifier le message</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <comment>over the field while a saved message is being edited; as chat_edit_header on Android</comment>
+        <translation>Modification</translation>
+    </message>
+    <message>
+        <source>Cancel editing</source>
+        <comment>the cross over the field while a saved message is being edited: it stays as it was</comment>
+        <translation>Annuler la modification</translation>
+    </message>
+    <message>
+        <source>Text too long to edit-sync (max ~1300 bytes)</source>
+        <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
+        <translation>Texte trop long pour synchroniser la modification (environ 1300 octets max.)</translation>
+    </message>
+    <message>
+        <source>Could not edit the message</source>
+        <comment>Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android</comment>
+        <translation>Impossible de modifier le message</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>dialog button that deletes</comment>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>%1 B</source>
+        <comment>file size in bytes; %1 is the number</comment>
+        <translation>%1 o</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <comment>file size in kilobytes (1 KB is 1000 bytes); %1 is the number</comment>
+        <translation>%1 Ko</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <comment>file size in megabytes (1 MB is 1000 KB); %1 is the number</comment>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <comment>file size in gigabytes (1 GB is 1000 MB); %1 is the number</comment>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1/s</source>
+        <comment>how fast a file travels; %1 is a size such as 1.2 MB</comment>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <source>Unblocking does not bring the contact back: that takes a new request.</source>
+        <comment>settings, privacy: above the blocked keys, under the note of the Blocked row</comment>
+        <translation>Débloquer ne fait pas revenir le contact : il faut une nouvelle demande.</translation>
+    </message>
+    <message>
+        <source>Their ID</source>
+        <comment>new contact: label of the ID field</comment>
+        <translation>ID du contact</translation>
+    </message>
+    <message>
+        <source>Paste the ID: 76 characters, digits and letters A to F</source>
+        <comment>new contact: the empty ID field</comment>
+        <translation>Collez l’ID : 76 caractères, chiffres et lettres de A à F</translation>
+    </message>
+    <message>
+        <source>key</source>
+        <comment>new contact: ruler part, the 64 characters of the public key</comment>
+        <translation>clé</translation>
+    </message>
+    <message>
+        <source>antispam</source>
+        <comment>new contact: ruler part, the 8 characters of the antispam (nospam)</comment>
+        <translation>antispam</translation>
+    </message>
+    <message>
+        <source>check</source>
+        <comment>new contact: ruler part, the 4 characters of the checksum</comment>
+        <translation>contrôle</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3</source>
+        <comment>new contact: a ruler part for screen readers; %1 is its name, %2 how many are typed, %3 how many it takes</comment>
+        <translation>%1 : %2 sur %3</translation>
+    </message>
+    <message>
+        <source>Spaces, line breaks and a tox: prefix can stay: the field cleans them up.</source>
+        <comment>new contact: verdict while the ID field is empty</comment>
+        <translation>Les espaces, les retours à la ligne et le préfixe « tox: » peuvent rester : le champ les supprime.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) left.</source>
+        <comment>new contact: verdict while the ID is not whole</comment>
+        <translation>
+            <numerusform>%n caractère restant.</numerusform>
+            <numerusform>%n caractères restants.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The check does not match: the ID has a typo or was not copied whole. Copy it again.</source>
+        <comment>new contact: verdict, the checksum failed</comment>
+        <translation>La somme de contrôle ne correspond pas : l’ID contient une faute de frappe ou n’a pas été copié en entier. Copiez-le à nouveau.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>new contact: verdict</comment>
+        <translation>C’est votre propre ID : vous l’envoyez aux autres, vous ne l’ajoutez pas.</translation>
+    </message>
+    <message>
+        <source>%1 is already in your contacts.</source>
+        <comment>new contact: verdict; %1 is the contact&apos;s name</comment>
+        <translation>%1 est déjà dans vos contacts.</translation>
+    </message>
+    <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>C’est votre propre clé.</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>« %1 » est dans vos contacts.</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>C’est une clé, pas un ID : un ID Khandaq compte 76 caractères. Demandez son ID à la personne, ou utilisez « Ajouter aux contacts » sur elle dans un groupe.</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request. It is waiting in Requests.</source>
+        <comment>new contact: verdict</comment>
+        <translation>Cette personne vous a déjà envoyé une demande. Elle attend dans « Demandes ».</translation>
+    </message>
+    <message>
+        <source>This key is blocked on this device. Sending the request lifts the block.</source>
+        <comment>new contact: verdict</comment>
+        <translation>Cette clé est bloquée sur cet appareil. Envoyer la demande lève le blocage.</translation>
+    </message>
+    <message>
+        <source>The ID is fine. The request goes as soon as they are online.</source>
+        <comment>new contact: verdict</comment>
+        <translation>L’ID est correct. La demande partira dès que la personne sera en ligne.</translation>
+    </message>
+    <message>
+        <source>Paste the whole ID first: 76 characters.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Collez d’abord l’ID complet : 76 caractères.</translation>
+    </message>
+    <message>
+        <source>You cannot add your own ID.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Vous ne pouvez pas ajouter votre propre ID.</translation>
+    </message>
+    <message>
+        <source>Fix the ID first.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Corrigez d’abord l’ID.</translation>
+    </message>
+    <message>
+        <source>They are already in your contacts.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Cette personne est déjà dans vos contacts.</translation>
+    </message>
+    <message>
+        <source>Accept their request in Requests.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Acceptez sa demande dans « Demandes ».</translation>
+    </message>
+    <message>
+        <source>Open chat</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>Ouvrir la conversation</translation>
+    </message>
+    <message>
+        <source>Open Requests</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>Ouvrir « Demandes »</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>new contact: under the empty ID field</comment>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>new contact: under the ID field</comment>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <source>Message with the request</source>
+        <comment>new contact: label of the message field</comment>
+        <translation>Message joint à la demande</translation>
+    </message>
+    <message>
+        <source>They read it before they accept. Left empty, the greeting in the field goes.</source>
+        <comment>new contact: under the message field</comment>
+        <translation>La personne le lit avant d’accepter. Si le champ est vide, la salutation par défaut est envoyée.</translation>
+    </message>
+    <message>
+        <source>Too long for a request: shorten the message.</source>
+        <comment>new contact: the message is over 1016 bytes</comment>
+        <translation>Trop long pour une demande : raccourcissez le message.</translation>
+    </message>
+    <message>
+        <source>Hello! Could you please add me to your contact list?</source>
+        <comment>new contact: the greeting sent when the message is left empty</comment>
+        <translation>Bonjour ! Pourriez-vous m’ajouter à votre liste de contacts ?</translation>
+    </message>
+    <message>
+        <source>Send request</source>
+        <comment>new contact: the main button</comment>
+        <translation>Envoyer la demande</translation>
+    </message>
+    <message>
+        <source>The request was not sent. Try again.</source>
+        <comment>new contact: Tox refused the request</comment>
+        <translation>La demande n’a pas été envoyée. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Your ID</source>
+        <comment>new contact: heading over your own ID</comment>
+        <translation>Votre ID</translation>
+    </message>
+    <message>
+        <source>Send it to people who want to add you.</source>
+        <comment>new contact: under your own ID</comment>
+        <translation>Envoyez-le aux personnes qui veulent vous ajouter.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>new contact: copies your own ID</comment>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>toast after Copy</comment>
+        <translation>ID copié</translation>
+    </message>
+    <message>
+        <source>Import contacts from a file</source>
+        <comment>new contact: link to the import of a list of IDs</comment>
+        <translation>Importer des contacts depuis un fichier</translation>
+    </message>
+    <message>
+        <source>Request on its way</source>
+        <comment>new contact: after Send request</comment>
+        <translation>Demande en route</translation>
+    </message>
+    <message>
+        <source>The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.</source>
+        <comment>new contact: after Send request</comment>
+        <translation>La demande partira dès que la personne sera en ligne. Son nom sera connu une fois qu’elle l’aura acceptée. D’ici là, elle figure dans la liste comme « en attente de réponse ».</translation>
+    </message>
+    <message>
+        <source>Request accepted</source>
+        <comment>new contact: the person accepted while the panel was open</comment>
+        <translation>Demande acceptée</translation>
+    </message>
+    <message>
+        <source>%1 is in your contacts: you can write now.</source>
+        <comment>new contact: %1 is the name</comment>
+        <translation>%1 est dans vos contacts : vous pouvez écrire maintenant.</translation>
+    </message>
+    <message>
+        <source>them</source>
+        <comment>new contact: the person whose name is not known yet</comment>
+        <translation>la personne</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>new contact: closes the panel after sending</comment>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>You and %1, the link is not there yet</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>Vous et %1, pas encore de connexion</translation>
+    </message>
+    <message>
+        <source>You and %1, connected</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>Vous et %1, connectés</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <comment>button that closes a panel</comment>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>New contact with this ID</source>
+        <comment>command line: row over the matches when it holds the start of an ID</comment>
+        <translation>Nouveau contact avec cet ID</translation>
+    </message>
+    <message>
+        <source>the ID is fine</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>l’ID est correct</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) missing</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>
+            <numerusform>%n caractère manquant</numerusform>
+            <numerusform>%n caractères manquants</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>this is your ID</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>c’est votre ID</translation>
+    </message>
+    <message>
+        <source>the check does not match</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>la somme de contrôle ne correspond pas</translation>
+    </message>
+    <message>
+        <source>already in contacts</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>déjà dans les contacts</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>c’est votre clé</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>une clé, pas un ID</translation>
+    </message>
+    <message>
+        <source>Join the group with this key</source>
+        <comment>command line: row over the matches when it holds a whole group key</comment>
+        <translation>Rejoindre le groupe avec cette clé</translation>
+    </message>
+    <message>
+        <source>if the group is open to anyone with its key</source>
+        <comment>command line: note of the Join row</comment>
+        <translation>si le groupe est ouvert à toute personne ayant sa clé</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>command line: row over the matches when it holds the key of a group in the list; %1 is the group</comment>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>already in your groups</source>
+        <comment>command line: note of the row of a group in the list</comment>
+        <translation>déjà dans vos groupes</translation>
+    </message>
+    <message>
+        <source>Choose a conversation in the list. To add someone, paste their ID into the line at the top.</source>
+        <comment>the conversation column while no conversation is open</comment>
+        <translation>Choisissez une conversation dans la liste. Pour ajouter quelqu’un, collez son ID dans la ligne en haut.</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>label of a group invitation card</comment>
+        <translation>Invitation à un groupe</translation>
+    </message>
+    <message>
+        <source>%1 invites you.</source>
+        <comment>group invitation card: %1 is the contact who invites</comment>
+        <translation>%1 vous invite.</translation>
+    </message>
+    <message>
+        <source>You can join once %1 is online.</source>
+        <comment>group invitation card and toast: %1 is the contact who invites</comment>
+        <translation>Vous pourrez rejoindre le groupe dès que %1 sera en ligne.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <comment>group invitation card button</comment>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>Request declined</source>
+        <comment>toast after Decline on a friend request card</comment>
+        <translation>Demande refusée</translation>
+    </message>
+    <message>
+        <source>Invitation declined</source>
+        <comment>toast after Decline on a group invitation card</comment>
+        <translation>Invitation refusée</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>toast button that takes the last action back</comment>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>founder</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>fondateur</translation>
+    </message>
+    <message>
+        <source>moderator</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>modérateur</translation>
+    </message>
+    <message>
+        <source>member</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>membre</translation>
+    </message>
+    <message>
+        <source>observer</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>observateur</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>You founded the group. You manage its members, moderators and settings.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Vous avez fondé le groupe. Vous gérez ses membres, ses modérateurs et ses paramètres.</translation>
+    </message>
+    <message>
+        <source>You are a moderator. You make members observers and observers members, and you can remove them from the group.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Vous êtes modérateur. Vous faites passer les membres en observateurs et les observateurs en membres, et vous pouvez les retirer du groupe.</translation>
+    </message>
+    <message>
+        <source>You are a member. You write in the group; the founder and the moderators manage it.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Vous êtes membre. Vous écrivez dans le groupe ; le fondateur et les modérateurs le gèrent.</translation>
+    </message>
+    <message>
+        <source>You are an observer. You read the group but cannot write; a moderator can give you the right to write.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Vous êtes observateur. Vous lisez le groupe mais ne pouvez pas écrire ; un modérateur peut vous donner le droit d’écrire.</translation>
+    </message>
+    <message>
+        <source>%1, %2 online</source>
+        <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
+        <translation>%1, %2 en ligne</translation>
+    </message>
+    <message>
+        <source>%1, only you online</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1, personne d’autre en ligne</translation>
+    </message>
+    <message>
+        <source>%1, not connected to the group</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1, pas de connexion au groupe</translation>
+    </message>
+    <message>
+        <source>only you online</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>personne d’autre en ligne</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>pas de connexion au groupe</translation>
+    </message>
+    <message>
+        <source>Only you are in the group so far: invite people from the group dossier</source>
+        <comment>line under the field of a group</comment>
+        <translation>Il n’y a que vous dans le groupe pour l’instant : invitez des personnes depuis la fiche du groupe</translation>
+    </message>
+    <message>
+        <source>Opens the group dossier</source>
+        <comment>tooltip of the group header</comment>
+        <translation>Ouvre la fiche du groupe</translation>
+    </message>
+    <message>
+        <source>Read only. You are an observer: a moderator can give you the right to write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>Lecture seule. Vous êtes observateur : un modérateur peut vous donner le droit d’écrire.</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the moderators and the founder write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>Lecture seule. Ici, seuls les modérateurs et le fondateur écrivent.</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the founder writes.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>Lecture seule. Ici, seul le fondateur écrit.</translation>
+    </message>
+    <message>
+        <source>Write to a moderator</source>
+        <comment>button of the read-only bar</comment>
+        <translation>Écrire à un modérateur</translation>
+    </message>
+    <message>
+        <source>Write to the founder</source>
+        <comment>button of the read-only bar</comment>
+        <translation>Écrire au fondateur</translation>
+    </message>
+    <message>
+        <source>No moderator of this group is known yet</source>
+        <comment>read-only bar while nobody can be asked</comment>
+        <translation>Aucun modérateur de ce groupe n’est encore connu</translation>
+    </message>
+    <message>
+        <source>Whom to write to</source>
+        <comment>menu of the moderators to write to</comment>
+        <translation>À qui écrire</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>member row: %1 is the role, %2 online or offline</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <comment>member row: not online now</comment>
+        <translation>hors ligne</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <comment>member row of your own</comment>
+        <translation>%1 (vous)</translation>
+    </message>
+    <message>
+        <source>Opens the actions for this member</source>
+        <comment>tooltip of a member row</comment>
+        <translation>Ouvre les actions pour ce membre</translation>
+    </message>
+    <message>
+        <source>Your name in the group</source>
+        <comment>group dossier section and its field: our name in this group only</comment>
+        <translation>Votre nom dans le groupe</translation>
+    </message>
+    <message>
+        <source>Members of this group see it. Your profile name stays as it is.</source>
+        <comment>group dossier: under the field of our name in the group</comment>
+        <translation>Les membres de ce groupe le voient. Le nom de votre profil reste inchangé.</translation>
+    </message>
+    <message>
+        <source>Your role</source>
+        <comment>group dossier section</comment>
+        <translation>Votre rôle</translation>
+    </message>
+    <message>
+        <source>Who gets a message now</source>
+        <comment>group dossier section</comment>
+        <translation>Qui reçoit un message maintenant</translation>
+    </message>
+    <message>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier: %1 online of %2 others</comment>
+        <translation>En ligne maintenant : %1 sur %2, sans vous compter. Les autres recevront les messages quand ils se connecteront.</translation>
+    </message>
+    <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>En ligne maintenant : %1, sans vous compter. Les autres recevront les messages quand ils se connecteront.</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <comment>group dossier section</comment>
+        <translation>Membres</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>Membres vus par cet appareil : %1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>Pas vus depuis longtemps</translation>
+    </message>
+    <message>
+        <source>Find a member</source>
+        <comment>placeholder of the member search</comment>
+        <translation>Trouver un membre</translation>
+    </message>
+    <message>
+        <source>Nobody with that name</source>
+        <comment>member search found nobody</comment>
+        <translation>Personne avec ce nom</translation>
+    </message>
+    <message>
+        <source>Group key</source>
+        <comment>group dossier section</comment>
+        <translation>Clé du groupe</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>group dossier: copies the group key</comment>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Invite</source>
+        <comment>group dossier and New group: invite contacts</comment>
+        <translation>Inviter</translation>
+    </message>
+    <message>
+        <source>Group key copied</source>
+        <comment>toast after copying the group key</comment>
+        <translation>Clé du groupe copiée</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>title of the QR code of a group key</comment>
+        <translation>Groupe %1</translation>
+    </message>
+    <message>
+        <source>Scan to find the group by its key</source>
+        <comment>under the QR code of a group key</comment>
+        <translation>Scannez pour trouver le groupe grâce à sa clé</translation>
+    </message>
+    <message>
+        <source>Members join by invitation, so the key is not shown.</source>
+        <comment>group dossier of a group by invitation only, in place of the group key</comment>
+        <translation>Les membres rejoignent le groupe sur invitation : la clé n’est donc pas affichée.</translation>
+    </message>
+    <message>
+        <source>No notifications for new messages of this group; the unread count stays in the list.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>Pas de notifications pour les nouveaux messages de ce groupe ; le nombre de non lus reste visible dans la liste.</translation>
+    </message>
+    <message>
+        <source>New messages of this group come with a notification.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>Les nouveaux messages de ce groupe arrivent avec une notification.</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <comment>group dossier button</comment>
+        <translation>Quitter le groupe</translation>
+    </message>
+    <message>
+        <source>Its messages stop coming, and the history leaves this device.</source>
+        <comment>group dossier, under Leave the group</comment>
+        <translation>Ses messages n’arrivent plus, et l’historique est supprimé de cet appareil.</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <comment>question before leaving: %1 is the group</comment>
+        <translation>Quitter « %1 » ?</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need an invitation or the group key.</source>
+        <comment>question before leaving a group</comment>
+        <translation>Les membres verront votre départ. Pour revenir, il vous faudra une invitation ou la clé du groupe.</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need a new invitation.</source>
+        <comment>question before leaving a group by invitation only</comment>
+        <translation>Les membres verront votre départ. Pour revenir, il vous faudra une nouvelle invitation.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <comment>button that leaves the group</comment>
+        <translation>Quitter</translation>
+    </message>
+    <message>
+        <source>Write privately</source>
+        <comment>member menu and the field of private messages</comment>
+        <translation>Écrire en privé</translation>
+    </message>
+    <message>
+        <source>Make moderator</source>
+        <comment>member menu</comment>
+        <translation>Nommer modérateur</translation>
+    </message>
+    <message>
+        <source>Make member</source>
+        <comment>member menu</comment>
+        <translation>Nommer membre</translation>
+    </message>
+    <message>
+        <source>Make observer</source>
+        <comment>member menu</comment>
+        <translation>Nommer observateur</translation>
+    </message>
+    <message>
+        <source>Remove from the group</source>
+        <comment>member menu</comment>
+        <translation>Retirer du groupe</translation>
+    </message>
+    <message>
+        <source>Make %1 a moderator?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>Nommer %1 modérateur ?</translation>
+    </message>
+    <message>
+        <source>Make %1 a member?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>Nommer %1 membre ?</translation>
+    </message>
+    <message>
+        <source>Make %1 an observer?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>Nommer %1 observateur ?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the group?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>Retirer %1 du groupe ?</translation>
+    </message>
+    <message>
+        <source>A moderator makes members observers and back and can remove them.</source>
+        <comment>question before making someone a moderator</comment>
+        <translation>Un modérateur fait passer les membres en observateurs et inversement, et peut les retirer.</translation>
+    </message>
+    <message>
+        <source>A member writes in the group and manages nothing.</source>
+        <comment>question before making someone a member</comment>
+        <translation>Un membre écrit dans le groupe et ne gère rien.</translation>
+    </message>
+    <message>
+        <source>An observer reads the group but cannot write.</source>
+        <comment>question before making someone an observer</comment>
+        <translation>Un observateur lit le groupe mais ne peut pas écrire.</translation>
+    </message>
+    <message>
+        <source>The group&apos;s messages stop coming. Coming back takes a new invitation or, in an open group, its key.</source>
+        <comment>question before removing someone from a group</comment>
+        <translation>Les messages du groupe n’arrivent plus. Pour revenir, il faut une nouvelle invitation ou, dans un groupe ouvert, sa clé.</translation>
+    </message>
+    <message>
+        <source>%1 is a moderator now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 est maintenant modérateur</translation>
+    </message>
+    <message>
+        <source>%1 is a member now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 est maintenant membre</translation>
+    </message>
+    <message>
+        <source>%1 is an observer now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 est maintenant observateur</translation>
+    </message>
+    <message>
+        <source>%1 is no longer in the group</source>
+        <comment>toast after removing: %1 is the member</comment>
+        <translation>%1 ne fait plus partie du groupe</translation>
+    </message>
+    <message>
+        <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
+        <comment>invitation list</comment>
+        <translation>Une invitation passe par votre connexion avec le contact : un contact hors ligne la recevra dès qu’il sera en ligne.</translation>
+    </message>
+    <message>
+        <source>Choose whom to invite</source>
+        <comment>invitation list: why the button waits</comment>
+        <translation>Choisissez qui inviter</translation>
+    </message>
+    <message>
+        <source>gets the invitation once online</source>
+        <comment>invitation list: a contact who is offline; the invitation waits for them</comment>
+        <translation>recevra l’invitation une fois en ligne</translation>
+    </message>
+    <message>
+        <source>already in the group</source>
+        <comment>invitation list: a contact who is in the group already and cannot be chosen</comment>
+        <translation>déjà dans le groupe</translation>
+    </message>
+    <message>
+        <source>%1 (already in the group)</source>
+        <comment>contact menu, Invite to group: a group the contact is in already, which cannot be chosen; %1 is the item with the name of the group</comment>
+        <translation>%1 (déjà dans le groupe)</translation>
+    </message>
+    <message>
+        <source>«%1» is already in the group</source>
+        <comment>toast after inviting: the contact is in the group already; %1 is the contact&apos;s name</comment>
+        <translation>« %1 » est déjà dans le groupe</translation>
+    </message>
+    <message>
+        <source>No contacts yet: add someone first.</source>
+        <comment>invitation list without contacts</comment>
+        <translation>Aucun contact pour l’instant : ajoutez d’abord quelqu’un.</translation>
+    </message>
+    <message>
+        <source>No contact with that name</source>
+        <comment>invitation list search found nobody</comment>
+        <translation>Aucun contact avec ce nom</translation>
+    </message>
+    <message>
+        <source>Find a contact</source>
+        <comment>placeholder of the invitation list search</comment>
+        <translation>Trouver un contact</translation>
+    </message>
+    <message>
+        <source>New group</source>
+        <comment>title of the New group panel</comment>
+        <translation>Nouveau groupe</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>New group: the name field</comment>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>For example, Book club</source>
+        <comment>New group: placeholder of the name</comment>
+        <translation>Par exemple, Club de lecture</translation>
+    </message>
+    <message>
+        <source>Everyone you invite sees it. You can change it later in the group dossier.</source>
+        <comment>New group: under the name</comment>
+        <translation>Toutes les personnes que vous invitez le voient. Vous pourrez le modifier plus tard dans la fiche du groupe.</translation>
+    </message>
+    <message>
+        <source>Who can join</source>
+        <comment>New group and group dossier section</comment>
+        <translation>Qui peut rejoindre</translation>
+    </message>
+    <message>
+        <source>By invitation only</source>
+        <comment>who can join a group</comment>
+        <translation>Sur invitation uniquement</translation>
+    </message>
+    <message>
+        <source>Only people invited by a member can join. The group key alone does not let anyone in.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>Seules les personnes invitées par un membre peuvent rejoindre le groupe. La clé du groupe seule ne permet à personne d’entrer.</translation>
+    </message>
+    <message>
+        <source>Open to anyone with the group key</source>
+        <comment>who can join a group</comment>
+        <translation>Ouvert à toute personne ayant la clé du groupe</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can join, no invitation needed.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>Toute personne qui a la clé du groupe peut le rejoindre, sans invitation.</translation>
+    </message>
+    <message>
+        <source>Contacts online get the invitation at once, the others once they come online.</source>
+        <comment>New group: over the contacts to invite</comment>
+        <translation>Les contacts en ligne reçoivent l’invitation immédiatement, les autres dès qu’ils se connectent.</translation>
+    </message>
+    <message>
+        <source>Create group</source>
+        <comment>New group: the main button</comment>
+        <translation>Créer un groupe</translation>
+    </message>
+    <message>
+        <source>Name the group to create it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>Donnez un nom au groupe pour le créer</translation>
+    </message>
+    <message>
+        <source>The name is too long for a group: shorten it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>Le nom est trop long pour un groupe : raccourcissez-le</translation>
+    </message>
+    <message>
+        <source>Could not create the group. Try again.</source>
+        <comment>New group: toxcore refused it</comment>
+        <translation>Impossible de créer le groupe. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Join a group by its key</source>
+        <comment>New group: the quiet link to joining by key</comment>
+        <translation>Rejoindre un groupe avec sa clé</translation>
+    </message>
+    <message>
+        <source>Create a new group</source>
+        <comment>join by key: the quiet link back to New group</comment>
+        <translation>Créer un nouveau groupe</translation>
+    </message>
+    <message>
+        <source>Join a group</source>
+        <comment>title of the panel while it joins by key</comment>
+        <translation>Rejoindre un groupe</translation>
+    </message>
+    <message>
+        <source>A group open to anyone with its key can be joined here. A group by invitation only needs an invitation from one of its members.</source>
+        <comment>join by key: under the field</comment>
+        <translation>Un groupe ouvert à toute personne ayant sa clé peut être rejoint ici. Un groupe sur invitation uniquement nécessite l’invitation de l’un de ses membres.</translation>
+    </message>
+    <message>
+        <source>A group key has 64 characters: 0 to 9 and A to F.</source>
+        <comment>join by key: why Join waits</comment>
+        <translation>Une clé de groupe compte 64 caractères : de 0 à 9 et de A à F.</translation>
+    </message>
+    <message>
+        <source>You are in this group already.</source>
+        <comment>join by key: the key is of a group in the list</comment>
+        <translation>Vous êtes déjà dans ce groupe.</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>join by key: opens the group that is in the list already</comment>
+        <translation>Ouvrir le groupe</translation>
+    </message>
+    <message>
+        <source>Private messages with %1</source>
+        <comment>title of the private messages with a member: %1</comment>
+        <translation>Messages privés avec %1</translation>
+    </message>
+    <message>
+        <source>Only %1 gets these messages. They are kept on this device, not in the group.</source>
+        <comment>private messages: %1 is the member</comment>
+        <translation>Ces messages ne sont reçus que par %1. Ils sont conservés sur cet appareil, pas dans le groupe.</translation>
+    </message>
+    <message>
+        <source>Nothing written privately yet.</source>
+        <comment>private messages: none yet</comment>
+        <translation>Rien n’a encore été écrit en privé.</translation>
+    </message>
+    <message>
+        <source>Not sent: the group is not connected or the member left. Try again.</source>
+        <comment>private messages: toxcore refused the message</comment>
+        <translation>Non envoyé : le groupe n’est pas connecté ou le membre est parti. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Privately to %1: other members don&apos;t see this</source>
+        <comment>first line of our private message in the feed of a group: %1 is the member it went to</comment>
+        <translation>En privé à %1 : les autres membres ne le voient pas</translation>
+    </message>
+    <message>
+        <source>Privately to you: other members don&apos;t see this</source>
+        <comment>first line of a private message to us in the feed of a group</comment>
+        <translation>En privé pour vous : les autres membres ne le voient pas</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>member menu and a member&apos;s private messages: asks the member to become a contact</comment>
+        <translation>Ajouter aux contacts</translation>
+    </message>
+    <message>
+        <source>Open the conversation</source>
+        <comment>member menu and a member&apos;s private messages: the member is a contact already</comment>
+        <translation>Ouvrir la conversation</translation>
+    </message>
+    <message>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>La demande partira quand « %1 » sera de retour dans « %2 ».</translation>
+    </message>
+    <message>
+        <source>Request sent: %1 will be in your contacts once they accept</source>
+        <comment>toast after the offer to become contacts went: %1 is the member</comment>
+        <translation>Demande envoyée : %1 rejoindra vos contacts après l’avoir acceptée</translation>
+    </message>
+    <message>
+        <source>The request did not leave. Try again.</source>
+        <comment>toast: the offer to become contacts could not be sent</comment>
+        <translation>La demande n’est pas partie. Réessayez.</translation>
+    </message>
+    <message>
+        <source>%1 is now in your contacts</source>
+        <comment>toast: the member accepted the offer to become contacts; %1 is the member</comment>
+        <translation>%1 est maintenant dans vos contacts</translation>
+    </message>
+    <message>
+        <source>From the group «%1»</source>
+        <comment>contact request card of a member of a group: %1 is the group</comment>
+        <translation>Du groupe « %1 »</translation>
+    </message>
+    <message>
+        <source>%1, from the group «%2»</source>
+        <comment>notification of a contact request of a member of a group: %1 is the member, %2 the group</comment>
+        <translation>%1, du groupe « %2 »</translation>
+    </message>
+    <message>
+        <source>I accepted your request from the group «%1»</source>
+        <comment>the words of the contact request that accepts the offer of a member: %1 is the group</comment>
+        <translation>J’ai accepté votre demande depuis le groupe « %1 »</translation>
+    </message>
+    <message>
+        <source>Key in this group</source>
+        <comment>a member&apos;s private messages: the title over the member&apos;s key in the group</comment>
+        <translation>Clé dans ce groupe</translation>
+    </message>
+    <message>
+        <source>This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.</source>
+        <comment>a member&apos;s private messages: under the member&apos;s key in the group</comment>
+        <translation>Cette clé n’est la sienne que dans ce groupe : elle ne l’ajoute pas comme contact. Utilisez « Ajouter aux contacts ».</translation>
+    </message>
+    <message>
+        <source>«%1» in the group «%2»</source>
+        <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
+        <translation>« %1 » dans le groupe « %2 »</translation>
+    </message>
+    <message>
+        <source>Send a contact request</source>
+        <comment>row over the list and New contact: sends the member the offer to become contacts</comment>
+        <translation>Envoyer une demande de contact</translation>
+    </message>
+    <message>
+        <source>Members to mention</source>
+        <comment>the list of members over the field after @</comment>
+        <translation>Membres à mentionner</translation>
+    </message>
+    <message>
+        <source>Mute in this group</source>
+        <comment>member menu: no notifications for this member&apos;s messages</comment>
+        <translation>Mettre en sourdine dans ce groupe</translation>
+    </message>
+    <message>
+        <source>Unmute in this group</source>
+        <comment>member menu</comment>
+        <translation>Réactiver les notifications dans ce groupe</translation>
+    </message>
+    <message>
+        <source>%1 muted in this group</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1 en sourdine dans ce groupe</translation>
+    </message>
+    <message>
+        <source>%1 unmuted</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1 : notifications réactivées</translation>
+    </message>
+    <message>
+        <source>Hide their messages</source>
+        <comment>member menu: this device stops showing the member&apos;s messages and voice</comment>
+        <translation>Masquer ses messages</translation>
+    </message>
+    <message>
+        <source>Show their messages</source>
+        <comment>member menu</comment>
+        <translation>Afficher ses messages</translation>
+    </message>
+    <message>
+        <source>%1: messages hidden on this device</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1 : messages masqués sur cet appareil</translation>
+    </message>
+    <message>
+        <source>%1: messages shown again</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1 : messages de nouveau affichés</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n member(s)</source>
+        <comment>group header: how many are in the group, you included</comment>
+        <translation>
+            <numerusform>%n membre</numerusform>
+            <numerusform>%n membres</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over the limit of a group message</source>
+        <comment>length counter of a group: Send waits until the text is shorter</comment>
+        <translation>
+            <numerusform>%n octet de plus que la limite d’un message de groupe</numerusform>
+            <numerusform>%n octets de plus que la limite d’un message de groupe</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Invite %n</source>
+        <comment>invitation list: the main button</comment>
+        <translation>
+            <numerusform>Inviter %n</numerusform>
+            <numerusform>Inviter %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) sent</source>
+        <comment>toast after inviting</comment>
+        <translation>
+            <numerusform>%n invitation envoyée</numerusform>
+            <numerusform>%n invitations envoyées</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) will go once the contacts are online</source>
+        <comment>toast after inviting: invitations kept for contacts who are offline</comment>
+        <translation>
+            <numerusform>%n invitation partira dès que les contacts seront en ligne</numerusform>
+            <numerusform>%n invitations partiront dès que les contacts seront en ligne</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Create and invite %n</source>
+        <comment>New group: the main button with contacts chosen</comment>
+        <translation>
+            <numerusform>Créer et inviter %n</numerusform>
+            <numerusform>Créer et inviter %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>An observer cannot write here, not even privately: ask a moderator outside the group.</source>
+        <comment>group: why an observer cannot ask or answer in private messages, which toxcore refuses to observers</comment>
+        <translation>Un observateur ne peut pas écrire ici, même en privé : contactez un modérateur en dehors du groupe.</translation>
+    </message>
+    <message>
+        <source>No connection to the group: you can send once it connects</source>
+        <comment>line under the field of a group: Send waits, the desktop keeps no group message for later</comment>
+        <translation>Pas de connexion au groupe : vous pourrez envoyer dès qu’elle sera établie</translation>
+    </message>
+    <message>
+        <source>Nobody else is online: you can send once someone comes online</source>
+        <comment>line under the field of a group: Send waits, a message now would reach nobody</comment>
+        <translation>Personne d’autre n’est en ligne : vous pourrez envoyer dès que quelqu’un se connectera</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>file entry: receive the file</comment>
+        <translation>Accepter</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>file entry: refuse the file</comment>
+        <translation>Refuser</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>file entry: pause the transfer</comment>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <comment>file entry: go on with a paused transfer</comment>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>file entry: stop the transfer for good</comment>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <comment>file entry: send a file of ours that was not sent</comment>
+        <translation>Renvoyer</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>file entry: open the file that is here</comment>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <comment>file entry: open the folder that holds the file</comment>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <comment>file entry: a file of Khandaq Community that is on this computer already and waits for a click: shows it</comment>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <comment>file entry while it moves: %1 is a size such as 1.2 MB</comment>
+        <translation>Reste %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2, %3/s, %4 left</source>
+        <comment>file entry while it moves, 3 s into it: %1 what moved and %2 the size, such as 1.2 GB; %3 a size moved each second; %4 a time such as 5 min</comment>
+        <translation>%1 sur %2, %3/s, reste %4</translation>
+    </message>
+    <message>
+        <source>less than a minute</source>
+        <comment>time left of a file that moves: 45 s or less</comment>
+        <translation>moins d’une minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <comment>time left of a file that moves, in minutes; short, as 5 min</comment>
+        <translation>
+            <numerusform>%n min</numerusform>
+            <numerusform>%n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <comment>time left of a file that moves, in hours; short, as 1 h; minutes follow it</comment>
+        <translation>
+            <numerusform>%n h</numerusform>
+            <numerusform>%n h</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>time left of a file that moves: %1 the hours, %2 the minutes, as 1 h 30 min</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>more than a day</source>
+        <comment>time left of a file that moves: a day or more</comment>
+        <translation>plus d’une journée</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <comment>file entry: we paused the transfer</comment>
+        <translation>En pause</translation>
+    </message>
+    <message>
+        <source>Paused on the other side</source>
+        <comment>file entry: the other person paused the transfer, only they can go on</comment>
+        <translation>En pause de l’autre côté</translation>
+    </message>
+    <message>
+        <source>Waits for %1 to accept it</source>
+        <comment>file entry of ours: %1 is the person who has to accept it</comment>
+        <translation>En attente de l’acceptation de %1</translation>
+    </message>
+    <message>
+        <source>Waits for someone in the group to come online</source>
+        <comment>file entry of ours in a group where nobody else is online now: it goes when someone is</comment>
+        <translation>En attente d’un membre du groupe en ligne</translation>
+    </message>
+    <message>
+        <source>The download stopped</source>
+        <comment>file entry of theirs that broke or was cancelled</comment>
+        <translation>Le téléchargement s’est arrêté</translation>
+    </message>
+    <message>
+        <source>You stopped the download.</source>
+        <comment>file entry of theirs the person stopped or declined</comment>
+        <translation>Vous avez arrêté le téléchargement.</translation>
+    </message>
+    <message>
+        <source>%1 is offline. Download it again when they are back.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>%1 est hors ligne. Téléchargez-le à nouveau à son retour.</translation>
+    </message>
+    <message>
+        <source>Nothing came from %1 for a minute.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>Rien n’est arrivé de %1 depuis une minute.</translation>
+    </message>
+    <message>
+        <source>The sender cancelled it</source>
+        <comment>file entry of theirs: the person who sent it cancelled the transfer before it was all here</comment>
+        <translation>L’expéditeur l’a annulé</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <comment>file entry of ours that broke or was cancelled</comment>
+        <translation>Non envoyé</translation>
+    </message>
+    <message>
+        <source>Waiting for the connection</source>
+        <comment>file entry, either way: the other person went offline in the middle of the transfer; it goes on by itself from where it stopped once they are back</comment>
+        <translation>En attente de la connexion</translation>
+    </message>
+    <message>
+        <source>The file waits for your click</source>
+        <comment>file entry, for a screen reader: a file of Khandaq Community that is on this computer already; nothing of it shows before the click on Show</comment>
+        <translation>Le fichier attend votre clic</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what a screen reader says for a file: %1 the name, %2 the size or the length</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Save the file</source>
+        <comment>title of the dialog that chooses where a received file goes</comment>
+        <translation>Enregistrer le fichier</translation>
+    </message>
+    <message>
+        <source>A group takes files up to %1</source>
+        <comment>group: tooltip of the paperclip and the reason of a refusal; %1 is a size such as 200 MB</comment>
+        <translation>Un groupe accepte des fichiers jusqu’à %1</translation>
+    </message>
+    <message>
+        <source>The file wasn&apos;t sent</source>
+        <comment>title of the dialog when a file could not be sent</comment>
+        <translation>Le fichier n’a pas été envoyé</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t accept the file</source>
+        <comment>title of the dialog when a received file could not be saved</comment>
+        <translation>Impossible d’accepter le fichier</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A file goes only while you are both online.</source>
+        <comment>why a file was not sent: %1 is the person</comment>
+        <translation>%1 est hors ligne. Un fichier ne part que lorsque vous êtes tous deux en ligne.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) is too large: a file can be up to %3.</source>
+        <comment>why a file was not sent: %1 the file name, %2 its size, %3 the limit; sizes such as 200 MB</comment>
+        <translation>%1 (%2) est trop volumineux : la taille maximale d’un fichier est %3.</translation>
+    </message>
+    <message>
+        <source>%1 is empty: there is nothing to send.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 est vide : il n’y a rien à envoyer.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. Check that the file is still there and can be opened.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>Impossible de lire %1. Vérifiez que le fichier est toujours là et qu’il peut être ouvert.</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to. Choose another one.</source>
+        <comment>why a received file could not be saved</comment>
+        <translation>Impossible d’écrire dans ce dossier. Choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>The group is not connected right now. Try again once it is.</source>
+        <comment>why a file was not sent to a group</comment>
+        <translation>Le groupe n’est pas connecté pour le moment. Réessayez une fois qu’il le sera.</translation>
+    </message>
+    <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>Enregistrement dans « Messages enregistrés »</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>Échec de l’enregistrement dans « Messages enregistrés » : %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 needs %2, %3 free.</source>
+        <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
+        <translation>Espace insuffisant : %1 nécessite %2, %3 libres.</translation>
+    </message>
+    <message>
+        <source>Their Khandaq takes files up to %1.</source>
+        <comment>toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB</comment>
+        <translation>Son Khandaq accepte des fichiers jusqu’à %1.</translation>
+    </message>
+    <message>
+        <source>Download again</source>
+        <comment>file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again</comment>
+        <translation>Télécharger à nouveau</translation>
+    </message>
+    <message>
+        <source>%1 did not send it again. It may no longer be on their device.</source>
+        <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
+        <translation>%1 ne l’a pas renvoyé. Il n’est peut-être plus sur son appareil.</translation>
+    </message>
+    <message>
+        <source>Send to the group?</source>
+        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <translation>Envoyer au groupe ?</translation>
+    </message>
+    <message>
+        <source>About %1 to send to the group.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
+        <translation>Envoi au groupe : environ %1.</translation>
+    </message>
+    <message>
+        <source>More than a day to send to the group.</source>
+        <comment>question before a long send to a group: the estimate is a day or more</comment>
+        <translation>Envoi au groupe : plus d’une journée.</translation>
+    </message>
+    <message>
+        <source>Send in a personal chat</source>
+        <comment>question before a long send to a group: send the same files to one person instead</comment>
+        <translation>Envoyer dans une conversation privée</translation>
+    </message>
+    <message>
+        <source>A personal chat takes files up to %1.</source>
+        <comment>question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB</comment>
+        <translation>Une conversation privée accepte des fichiers jusqu’à %1.</translation>
+    </message>
+    <message>
+        <source>%1 is blocked on this device: the files were not sent.</source>
+        <comment>after Send in a personal chat: %1 the person chosen, whom this device blocked</comment>
+        <translation>%1 est bloqué sur cet appareil : les fichiers n’ont pas été envoyés.</translation>
+    </message>
+    <message>
+        <source>%1 (%2): update Khandaq to get this file.</source>
+        <comment>a group text the desktop sends for members whose Khandaq is too old for a file over 200 MB: %1 the name of the file, %2 its size such as 1.2 GB; it must read exactly as the phones send it</comment>
+        <translation>%1 (%2) : mettez à jour Khandaq pour recevoir ce fichier.</translation>
+    </message>
+    <message>
+        <source>A file of %1 did not come in: the limit is %2</source>
+        <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
+        <translation>Un fichier de %1 n’a pas été reçu : la limite est de %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %n file(s)?</source>
+        <comment>dialog before files go: the title; the files are listed under it, then Cancel and Send</comment>
+        <translation>
+            <numerusform>Envoyer %n fichier ?</numerusform>
+            <numerusform>Envoyer %n fichiers ?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more file(s)</source>
+        <comment>dialog before files go: under the files listed, how many more go with them</comment>
+        <translation>
+            <numerusform>%n autre fichier</numerusform>
+            <numerusform>%n autres fichiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add more</source>
+        <comment>dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list</comment>
+        <translation>Ajouter d’autres fichiers</translation>
+    </message>
+    <message>
+        <source>Video message</source>
+        <comment>a round video message, a circle: its kind, as a reply quotes it</comment>
+        <translation>Message vidéo</translation>
+    </message>
+    <message>
+        <source>Video message, %1</source>
+        <comment>the chat list: the last entry is a video message; %1 its length such as 0:12</comment>
+        <translation>Message vidéo, %1</translation>
+    </message>
+    <message>
+        <source>Video message, %1, from %2</source>
+        <comment>what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it</comment>
+        <translation>Message vidéo, %1, de %2</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
+        <translation>Pas encore visionné</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <comment>video message: plays it with sound, the action a screen reader offers</comment>
+        <translation>Lire</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <comment>the name a voice note shows and a screen reader says</comment>
+        <translation>Message vocal</translation>
+    </message>
+    <message>
+        <source>Listen</source>
+        <comment>voice note: plays it</comment>
+        <translation>Écouter</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>voice note: pauses it</comment>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12</comment>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <comment>voice note or audio file: what a screen reader says for the button of its speed, and its tooltip</comment>
+        <translation>Vitesse de lecture</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t play the voice message</source>
+        <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
+        <translation>Impossible de lire le message vocal</translation>
+    </message>
+    <message>
+        <source>Try again.</source>
+        <comment>what to do after an error that has no other advice</comment>
+        <translation>Réessayez.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>button that closes an error dialog</comment>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>error dialog: shows the code for support</comment>
+        <translation>Détails</translation>
+    </message>
+    <message>
+        <source>Code for support: %1</source>
+        <comment>error dialog: %1 is a code such as toxav_call 2</comment>
+        <translation>Code pour l’assistance : %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>error dialog: copies the code for support</comment>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Call, %1</source>
+        <comment>a call in the transcript: %1 is its length such as 4:12</comment>
+        <translation>Appel, %1</translation>
+    </message>
+    <message>
+        <source>Call, %1, cut off</source>
+        <comment>a call in the transcript that ended by an error: %1 is its length</comment>
+        <translation>Appel, %1, interrompu</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <comment>a call of theirs in the transcript that nobody answered</comment>
+        <translation>Appel manqué</translation>
+    </message>
+    <message>
+        <source>No answer</source>
+        <comment>a call of ours in the transcript that nobody answered</comment>
+        <translation>Sans réponse</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <comment>a call of ours in the transcript, written by an older version</comment>
+        <translation>Appel sortant</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <comment>a call of theirs: the band while it rings, and in the transcript of an older version</comment>
+        <translation>Appel entrant</translation>
+    </message>
+    <message>
+        <source>Calling</source>
+        <comment>the call band while our call rings</comment>
+        <translation>Appel en cours</translation>
+    </message>
+    <message>
+        <source>%1 is offline: the call will not get through</source>
+        <comment>question before calling someone offline: %1 is the person</comment>
+        <translation>%1 est hors ligne : l’appel n’aboutira pas</translation>
+    </message>
+    <message>
+        <source>You can wait here: the call starts once they are online.</source>
+        <comment>question before calling someone offline</comment>
+        <translation>Vous pouvez attendre ici : l’appel commencera dès que la personne sera en ligne.</translation>
+    </message>
+    <message>
+        <source>Wait and call</source>
+        <comment>button: wait for the person and call once they are online</comment>
+        <translation>Attendre et appeler</translation>
+    </message>
+    <message>
+        <source>Waiting for %1 to come online</source>
+        <comment>the call band while it waits: %1 is the person</comment>
+        <translation>En attente de la connexion de %1</translation>
+    </message>
+    <message>
+        <source>The call starts on its own once they are online.</source>
+        <comment>the call band while it waits</comment>
+        <translation>L’appel commencera tout seul dès que la personne sera en ligne.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the call band: stop waiting for the person</comment>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>No access to the microphone</source>
+        <comment>title of the dialog when macOS refuses the microphone</comment>
+        <translation>Pas d’accès au micro</translation>
+    </message>
+    <message>
+        <source>Without the microphone the other person will not hear you. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone</comment>
+        <translation>Sans le micro, l’autre personne ne vous entendra pas. Autorisez-le dans Réglages Système : Confidentialité et sécurité, Micro.</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title of the dialog when macOS refuses the camera</comment>
+        <translation>Pas d’accès à la caméra</translation>
+    </message>
+    <message>
+        <source>Without the camera the other person will not see you; the call can go with sound. Allow it in System Settings: Privacy and Security, Camera.</source>
+        <comment>dialog when macOS refuses the camera</comment>
+        <translation>Sans la caméra, l’autre personne ne vous verra pas ; l’appel peut se faire avec le son seul. Autorisez-la dans Réglages Système : Confidentialité et sécurité, Caméra.</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <comment>button that opens the privacy settings of the system</comment>
+        <translation>Ouvrir Réglages Système</translation>
+    </message>
+    <message>
+        <source>Call without video</source>
+        <comment>button: a video call goes with sound alone</comment>
+        <translation>Appeler sans vidéo</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>With video</source>
+        <comment>the call band of an incoming video call: answer with our camera on</comment>
+        <translation>Avec vidéo</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>Refuser</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <comment>the call band: ends the call, or stops ours that rings</comment>
+        <translation>Raccrocher</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <comment>the call band</comment>
+        <translation>Couper le micro</translation>
+    </message>
+    <message>
+        <source>Unmute the microphone</source>
+        <comment>the call band</comment>
+        <translation>Réactiver le micro</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>Couper le son</translation>
+    </message>
+    <message>
+        <source>Unmute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>Réactiver le son</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t start the call</source>
+        <comment>title of the dialog when a call could not start</comment>
+        <translation>Impossible de lancer l’appel</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t answer the call</source>
+        <comment>title of the dialog when a call could not be answered</comment>
+        <translation>Impossible de répondre à l’appel</translation>
+    </message>
+    <message>
+        <source>A call with this person is already on.</source>
+        <comment>why a call could not start</comment>
+        <translation>Un appel avec cette personne est déjà en cours.</translation>
+    </message>
+    <message>
+        <source>%1 is no longer calling.</source>
+        <comment>why a call could not be answered: the person hung up first</comment>
+        <translation>%1 n’appelle plus.</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <comment>the video call stage: the switch of our microphone, under its circle</comment>
+        <translation>Micro</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>the video call stage: the switch of the other person&apos;s voice, under its circle</comment>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <source>Self view</source>
+        <comment>the video call stage: shows or hides the small box with our own video, under its circle</comment>
+        <translation>Votre vidéo</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>the video call stage: shows or hides the conversation under the video, under its circle</comment>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Full screen</source>
+        <comment>the video call stage: the switch between the window and the full screen, under its circle</comment>
+        <translation>Plein écran</translation>
+    </message>
+    <message>
+        <source>Direct link</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>Connexion directe</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>Via un relais</translation>
+    </message>
+    <message>
+        <source>No link right now</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>Pas de connexion pour le moment</translation>
+    </message>
+    <message>
+        <source>QR code of your ID</source>
+        <comment>You: what a screen reader says for the QR code</comment>
+        <translation>QR code de votre ID</translation>
+    </message>
+    <message>
+        <source>Copy ID</source>
+        <comment>You: copies your whole ID</comment>
+        <translation>Copier l’ID</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>You: toast after Copy ID</comment>
+        <translation>ID copié</translation>
+    </message>
+    <message>
+        <source>Copy QR code</source>
+        <comment>You: copies the picture of the QR code</comment>
+        <translation>Copier le QR code</translation>
+    </message>
+    <message>
+        <source>QR code copied</source>
+        <comment>You: toast after Copy QR code</comment>
+        <translation>QR code copié</translation>
+    </message>
+    <message>
+        <source>Save QR code</source>
+        <comment>You: saves the picture of the QR code to a file; also the title of the save dialog</comment>
+        <translation>Enregistrer le QR code</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png)</source>
+        <comment>You: file type of the saved QR code; keep (*.png)</comment>
+        <translation>Image PNG (*.png)</translation>
+    </message>
+    <message>
+        <source>Profile photo</source>
+        <comment>You: what a screen reader says for your photo</comment>
+        <translation>Photo de profil</translation>
+    </message>
+    <message>
+        <source>Changes the photo</source>
+        <comment>You: what a click on the photo does</comment>
+        <translation>Change la photo</translation>
+    </message>
+    <message>
+        <source>Choose a photo</source>
+        <comment>You: menu of the photo; also the title of the file dialog</comment>
+        <translation>Choisir une photo</translation>
+    </message>
+    <message>
+        <source>Remove the photo</source>
+        <comment>You: menu of the photo</comment>
+        <translation>Retirer la photo</translation>
+    </message>
+    <message>
+        <source>Images (%1)</source>
+        <comment>You: file type filter of the photo dialog; %1 is the list of extensions</comment>
+        <translation>Images (%1)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t changed</source>
+        <comment>You: title of the error when a photo could not be set</comment>
+        <translation>Impossible de changer la photo</translation>
+    </message>
+    <message>
+        <source>This file can&apos;t be read as a picture. Choose another one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>Ce fichier ne peut pas être lu comme une image. Choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>The picture is too large. Choose a smaller one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>L’image est trop grande. Choisissez-en une plus petite.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>You: label of the name field</comment>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <comment>You: placeholder of the name field</comment>
+        <translation>Votre nom</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>You: label of the status field</comment>
+        <translation>Statut</translation>
+    </message>
+    <message>
+        <source>A line your contacts see</source>
+        <comment>You: placeholder of the status field</comment>
+        <translation>Une ligne que vos contacts voient</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>You: toast once the name or the status is saved</comment>
+        <translation>Enregistré</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>You: section with the parts of your ID</comment>
+        <translation>Détails</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <comment>You, Details: row, how our node is linked (the Link row of Settings, Network)</comment>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <comment>You: the state pill, our node is online (directly or via a relay)</comment>
+        <translation>En ligne</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>You: the state pill, the computer has no network</comment>
+        <translation>Hors ligne</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>You: the first part of the ID, 64 characters</comment>
+        <translation>Clé</translation>
+    </message>
+    <message>
+        <source>Antispam</source>
+        <comment>You: the second part of the ID, 8 characters</comment>
+        <translation>Anti-spam</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <comment>You: the last part of the ID, 4 characters</comment>
+        <translation>Somme de contrôle</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
+        <translation>Copier le lien</translation>
+    </message>
+    <message>
+        <source>Link copied</source>
+        <comment>You: toast after Copy link</comment>
+        <translation>Lien copié</translation>
+    </message>
+    <message>
+        <source>Share profile</source>
+        <comment>You: button with a menu of the ways to share your link</comment>
+        <translation>Partager le profil</translation>
+    </message>
+    <message>
+        <source>Copy invitation</source>
+        <comment>You, Share profile: copies a sentence with your link, ready to send</comment>
+        <translation>Copier l’invitation</translation>
+    </message>
+    <message>
+        <source>Invitation copied</source>
+        <comment>You: toast after Copy invitation</comment>
+        <translation>Invitation copiée</translation>
+    </message>
+    <message>
+        <source>Add me on Khandaq: %1</source>
+        <comment>the sentence Copy invitation copies; %1 is the link</comment>
+        <translation>Ajoutez-moi sur Khandaq : %1</translation>
+    </message>
+    <message>
+        <source>Reset link</source>
+        <comment>You, Share profile: changes the antispam, so old links stop working</comment>
+        <translation>Réinitialiser le lien</translation>
+    </message>
+    <message>
+        <source>Reset your link?</source>
+        <comment>You: question before resetting the link</comment>
+        <translation>Réinitialiser votre lien ?</translation>
+    </message>
+    <message>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>Les anciens liens, les anciens QR codes et votre ancien ID n’accepteront plus de nouvelles demandes. Vos contacts restent.</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>You: the verb of the question before resetting the link</comment>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
+        <source>Link reset: share the new one</source>
+        <comment>You: toast after resetting the link</comment>
+        <translation>Lien réinitialisé : partagez le nouveau</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>Mon profil</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>Mon QR code</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>Scannez pour m’ajouter</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>Ouvre le code en plein écran</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>Modifier le nom</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>Modifier le statut</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>Changer la photo</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>Afficher le QR code</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>Chargement de votre ID</translation>
+    </message>
+    <message>
+        <source>Invitation</source>
+        <comment>the card a link to a person opens: its title</comment>
+        <translation>Invitation</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>the card a link to a group opens: its title</comment>
+        <translation>Invitation à un groupe</translation>
+    </message>
+    <message>
+        <source>Khandaq link</source>
+        <comment>the card of a link that cannot be opened: its title</comment>
+        <translation>Lien Khandaq</translation>
+    </message>
+    <message>
+        <source>Name given in the link</source>
+        <comment>link card: under a name that only the link says, which anyone can write</comment>
+        <translation>Nom indiqué dans le lien</translation>
+    </message>
+    <message>
+        <source>Contact %1</source>
+        <comment>link card: a person whose link gives no name; %1 is the end of their key, #A1B2C3</comment>
+        <translation>Contact %1</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>link card: a group whose link gives no name; %1 is the end of its key, #A1B2C3</comment>
+        <translation>Groupe %1</translation>
+    </message>
+    <message>
+        <source>Show the whole ID</source>
+        <comment>link card: shows the whole ID or key the link holds</comment>
+        <translation>Afficher l’ID complet</translation>
+    </message>
+    <message>
+        <source>This is your own link.</source>
+        <comment>link card: the link is to your own profile</comment>
+        <translation>C’est votre propre lien.</translation>
+    </message>
+    <message>
+        <source>You blocked this person.</source>
+        <comment>link card: the person is blocked on this device</comment>
+        <translation>Vous avez bloqué cette personne.</translation>
+    </message>
+    <message>
+        <source>Request sent, waiting for a reply.</source>
+        <comment>link card: our request to the person has not been accepted yet</comment>
+        <translation>Demande envoyée, en attente de réponse.</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request.</source>
+        <comment>link card: their request waits in Requests</comment>
+        <translation>Cette personne vous a déjà envoyé une demande.</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <comment>link card: accepts the request the person sent</comment>
+        <translation>Accepter la demande</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>link card: sends a contact request, as New contact does</comment>
+        <translation>Ajouter aux contacts</translation>
+    </message>
+    <message>
+        <source>Join the group</source>
+        <comment>link card: joins a group open to anyone with its key</comment>
+        <translation>Rejoindre le groupe</translation>
+    </message>
+    <message>
+        <source>The link is damaged or cut short. Ask for it to be sent again.</source>
+        <comment>link card: the link does not check out</comment>
+        <translation>Le lien est endommagé ou tronqué. Demandez qu’on vous le renvoie.</translation>
+    </message>
+    <message>
+        <source>This link needs a newer version of Khandaq. Update the app.</source>
+        <comment>link card: the link is of a kind or version this app does not know</comment>
+        <translation>Ce lien nécessite une version plus récente de Khandaq. Mettez l’application à jour.</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq link.</source>
+        <comment>link card, or the paste of first launch: the text holds no link of ours</comment>
+        <translation>Ce n’est pas un lien Khandaq.</translation>
+    </message>
+    <message>
+        <source>Enter an ID yourself</source>
+        <comment>link card of a damaged link: opens an empty New contact</comment>
+        <translation>Saisir un ID manuellement</translation>
+    </message>
+    <message>
+        <source>Download the new version</source>
+        <comment>link card of a link for a newer app: opens the download page of khandaq.org</comment>
+        <translation>Télécharger la nouvelle version</translation>
+    </message>
+    <message>
+        <source>Have an invitation link?</source>
+        <comment>first launch, ID ready: over the button that pastes a link someone sent</comment>
+        <translation>Vous avez un lien d’invitation ?</translation>
+    </message>
+    <message>
+        <source>Paste an invitation link</source>
+        <comment>first launch, ID ready: reads the clipboard only when pressed</comment>
+        <translation>Coller un lien d’invitation</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>You: section of the profile password</comment>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>The profile and its history are encrypted with this password.</source>
+        <comment>You: under Password while the profile has one</comment>
+        <translation>Le profil et son historique sont chiffrés avec ce mot de passe.</translation>
+    </message>
+    <message>
+        <source>The profile has no password: its files on this device are not encrypted.</source>
+        <comment>You: under Password while the profile has none</comment>
+        <translation>Le profil n’a pas de mot de passe : ses fichiers sur cet appareil ne sont pas chiffrés.</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>You: button while the profile has no password</comment>
+        <translation>Définir un mot de passe</translation>
+    </message>
+    <message>
+        <source>Change password</source>
+        <comment>You: button while the profile has a password</comment>
+        <translation>Changer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Type the new password twice.</source>
+        <comment>You: title of the dialog that takes a new password</comment>
+        <translation>Saisissez deux fois le nouveau mot de passe.</translation>
+    </message>
+    <message>
+        <source>Password saved</source>
+        <comment>You: toast after setting or changing the password</comment>
+        <translation>Mot de passe enregistré</translation>
+    </message>
+    <message>
+        <source>Remove password</source>
+        <comment>You: button</comment>
+        <translation>Supprimer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Remove the password?</source>
+        <comment>You: question before removing the password</comment>
+        <translation>Supprimer le mot de passe ?</translation>
+    </message>
+    <message>
+        <source>The profile and its history are then stored unencrypted, and anyone who opens the app on this computer can get into it.</source>
+        <comment>You: consequence of removing the password</comment>
+        <translation>Le profil et son historique sont alors stockés sans chiffrement, et quiconque ouvre l’application sur cet ordinateur peut y accéder.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>You: the verb of the question before removing the password</comment>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Password removed</source>
+        <comment>You: toast after removing the password</comment>
+        <translation>Mot de passe supprimé</translation>
+    </message>
+    <message>
+        <source>The password wasn&apos;t changed</source>
+        <comment>You: title of the error when the password could not change</comment>
+        <translation>Impossible de changer le mot de passe</translation>
+    </message>
+    <message>
+        <source>The history could not take the new password. Try again.</source>
+        <comment>You: why the password could not change</comment>
+        <translation>L’historique n’a pas pu être rechiffré avec le nouveau mot de passe. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Profile file</source>
+        <comment>You: section of the file the profile is kept in</comment>
+        <translation>Fichier du profil</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>You: renames the profile file</comment>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Rename the profile</source>
+        <comment>You: title of the rename dialog</comment>
+        <translation>Renommer le profil</translation>
+    </message>
+    <message>
+        <source>New name of the profile file</source>
+        <comment>You: label of the field in the rename dialog</comment>
+        <translation>Nouveau nom du fichier du profil</translation>
+    </message>
+    <message>
+        <source>Profile renamed</source>
+        <comment>You: toast after renaming the profile</comment>
+        <translation>Profil renommé</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t renamed</source>
+        <comment>You: title of the error when the profile could not be renamed</comment>
+        <translation>Impossible de renommer le profil</translation>
+    </message>
+    <message>
+        <source>A profile named %1 already exists. Choose another name.</source>
+        <comment>You: why the profile could not be renamed</comment>
+        <translation>Un profil nommé %1 existe déjà. Choisissez un autre nom.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <comment>You: saves a copy of the profile file</comment>
+        <translation>Exporter</translation>
+    </message>
+    <message>
+        <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
+        <comment>You: under the profile file</comment>
+        <translation>Le fichier du profil contient votre ID et vos contacts. L’historique des conversations reste sur cet appareil.</translation>
+    </message>
+    <message>
+        <source>Tox profile (*.tox)</source>
+        <comment>You: file type of an exported profile; keep (*.tox)</comment>
+        <translation>Profil Tox (*.tox)</translation>
+    </message>
+    <message>
+        <source>Profile exported</source>
+        <comment>You: toast after exporting the profile</comment>
+        <translation>Profil exporté</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t exported</source>
+        <comment>You: title of the error when the profile could not be saved</comment>
+        <translation>Impossible d’exporter le profil</translation>
+    </message>
+    <message>
+        <source>This folder can&apos;t be written to. Choose another one.</source>
+        <comment>You: why a file could not be saved</comment>
+        <translation>Impossible d’écrire dans ce dossier. Choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <comment>You: button; also the verb of its question</comment>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Log out of the profile?</source>
+        <comment>You: question before logging out</comment>
+        <translation>Se déconnecter du profil ?</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device; you can log in again with its password.</source>
+        <comment>You: what logging out means, under the button and in its question</comment>
+        <translation>Le profil reste sur cet appareil ; vous pourrez vous reconnecter avec son mot de passe.</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.</source>
+        <comment>You: what logging out means for a profile without a password</comment>
+        <translation>Le profil reste sur cet appareil. Il n’a pas de mot de passe : quiconque ouvre l’application sur cet ordinateur peut y accéder.</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device</source>
+        <comment>You: button at the bottom</comment>
+        <translation>Supprimer le profil de cet appareil</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device?</source>
+        <comment>You: question before deleting the profile</comment>
+        <translation>Supprimer le profil de cet appareil ?</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer. Without an exported copy they cannot be brought back.</source>
+        <comment>You: consequence of deleting; %1 is the name of the profile</comment>
+        <translation>%1 : le profil, ses contacts et son historique sont effacés de cet ordinateur. Sans copie exportée, ils ne pourront pas être récupérés.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t delete the profile</source>
+        <comment>You: title of the error when files of the profile stayed</comment>
+        <translation>Impossible de supprimer le profil</translation>
+    </message>
+    <message>
+        <source>These files are still on this device: %1. Remove them by hand.</source>
+        <comment>You: the files that could not be deleted, separated by commas</comment>
+        <translation>Ces fichiers sont toujours sur cet appareil : %1. Supprimez-les manuellement.</translation>
+    </message>
+    <message>
+        <source>QR code saved</source>
+        <comment>You: toast after Save QR code</comment>
+        <translation>QR code enregistré</translation>
+    </message>
+    <message>
+        <source>The QR code wasn&apos;t saved</source>
+        <comment>You: title of the error when the QR code could not be saved</comment>
+        <translation>Impossible d’enregistrer le QR code</translation>
+    </message>
+    <message>
+        <source>The profile file couldn&apos;t be renamed. Try another name.</source>
+        <comment>You: why the profile could not be renamed when no other profile has the name</comment>
+        <translation>Impossible de renommer le fichier du profil. Essayez un autre nom.</translation>
+    </message>
+    <message>
+        <source>Sections of the settings</source>
+        <comment>Settings: screen reader name of the column of sections</comment>
+        <translation>Sections des paramètres</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <comment>Settings: section</comment>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>Settings: section</comment>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Sounds</source>
+        <comment>Settings: section; the set of chat sounds and Sounds in chat</comment>
+        <translation>Sons</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <comment>Settings: section</comment>
+        <translation>Confidentialité</translation>
+    </message>
+    <message>
+        <source>Calls</source>
+        <comment>Settings: section of the call devices</comment>
+        <translation>Appels</translation>
+    </message>
+    <message>
+        <source>Profile transfer</source>
+        <comment>Settings: section of exporting and importing the profile</comment>
+        <translation>Transfert du profil</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <comment>Settings: section</comment>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>Startup</source>
+        <comment>Settings: section of starting the app, its icon and its windows</comment>
+        <translation>Démarrage</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>Conversations</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>Données et stockage</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>Questions fréquentes</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <comment>Settings: section of the versions and the license</comment>
+        <translation>À propos</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <comment>Settings, Appearance: the heading of the theme cards</comment>
+        <translation>Thème</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <comment>Settings, Appearance: row of Match system, Light and Dark</comment>
+        <translation>Mode</translation>
+    </message>
+    <message>
+        <source>Theme: %1</source>
+        <comment>Settings, Appearance: a theme card for a screen reader; %1 is the name of the theme</comment>
+        <translation>Thème : %1</translation>
+    </message>
+    <message>
+        <source>Black background in the dark theme</source>
+        <comment>Settings, Appearance: switch under the theme cards</comment>
+        <translation>Fond noir dans le thème sombre</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <comment>Settings, Appearance: the bar of a theme previewed, puts it on</comment>
+        <translation>Appliquer</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>Comme le système</translation>
+    </message>
+    <message>
+        <source>Chat list</source>
+        <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
+        <translation>Liste des conversations</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <comment>Settings, Appearance: chat list choice</comment>
+        <translation>Normale</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: chat list choice, the rows closer together</comment>
+        <translation>Compacte</translation>
+    </message>
+    <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>Taille des messages</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>Taille exacte</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Très petite</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Petite</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Moyenne</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Grande</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Très grande</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>Texte plus gras</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>Interligne</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>Serré</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>Aéré</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>Par défaut</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>Font per script</source>
+        <comment>Settings, Appearance: heading of the faces of people&apos;s words, one per script</comment>
+        <translation>Police par écriture</translation>
+    </message>
+    <message>
+        <source>Latin and Cyrillic</source>
+        <comment>Settings, Appearance: the face of Latin and Cyrillic letters in messages</comment>
+        <translation>Latin et cyrillique</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>Settings, Appearance: the face of Arabic letters in messages</comment>
+        <translation>Arabe</translation>
+    </message>
+    <message>
+        <source>Plex</source>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app&apos;s own</comment>
+        <translation>Plex</translation>
+    </message>
+    <message>
+        <source>Naskh</source>
+        <comment>Settings, Appearance: font choice for Arabic, Noto Naskh Arabic</comment>
+        <translation>Naskh</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <comment>Settings, Appearance: font choice, the font of the system</comment>
+        <translation>Système</translation>
+    </message>
+    <message>
+        <source>Interface size</source>
+        <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
+        <translation>Taille de l’interface</translation>
+    </message>
+    <message>
+        <source>Takes effect after Khandaq restarts.</source>
+        <comment>Settings, Appearance: under the interface size, chosen but not yet in force</comment>
+        <translation>S’applique après le redémarrage de Khandaq.</translation>
+    </message>
+    <message>
+        <source>Restart Khandaq?</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>Redémarrer Khandaq ?</translation>
+    </message>
+    <message>
+        <source>The interface takes its new size when Khandaq starts again.</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>L’interface prendra sa nouvelle taille au prochain démarrage de Khandaq.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
+        <translation>Redémarrer</translation>
+    </message>
+    <message>
+        <source>Text formatting</source>
+        <comment>Settings, Appearance: bold, italic and code written with marks such as *bold*</comment>
+        <translation>Mise en forme du texte</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Appearance: text formatting choice, the text shows as it was written</comment>
+        <translation>Désactivée</translation>
+    </message>
+    <message>
+        <source>Keep the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted with its marks shown</comment>
+        <translation>Garder les symboles</translation>
+    </message>
+    <message>
+        <source>Hide the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted without its marks</comment>
+        <translation>Masquer les symboles</translation>
+    </message>
+    <message>
+        <source>Smileys as pictures</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>Émoticônes en images</translation>
+    </message>
+    <message>
+        <source>Smiley set</source>
+        <comment>Settings, Appearance: which pictures the smileys use</comment>
+        <translation>Jeu d’émoticônes</translation>
+    </message>
+    <message>
+        <source>Smiley size</source>
+        <comment>Settings, Appearance: number field in pixels</comment>
+        <translation>Taille des émoticônes</translation>
+    </message>
+    <message>
+        <source>%1 px</source>
+        <comment>Settings: a size in pixels in a number field; %1 is the number</comment>
+        <translation>%1 px</translation>
+    </message>
+    <message>
+        <source>Colored names in groups</source>
+        <comment>Settings, Appearance: each member&apos;s name in a colour of its own</comment>
+        <translation>Noms en couleur dans les groupes</translation>
+    </message>
+    <message>
+        <source>Group system messages</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>Messages système des groupes</translation>
+    </message>
+    <message>
+        <source>Who joined, left or changed their name</source>
+        <comment>Settings, Appearance: under Group system messages</comment>
+        <translation>Qui a rejoint, quitté ou changé de nom</translation>
+    </message>
+    <message>
+        <source>Check spelling</source>
+        <comment>Settings, Appearance: in the message field</comment>
+        <translation>Vérifier l’orthographe</translation>
+    </message>
+    <message>
+        <source>Notify about new messages</source>
+        <comment>Settings, Notifications: the switch the other rows depend on</comment>
+        <translation>Notifier les nouveaux messages</translation>
+    </message>
+    <message>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile&apos;s notifications (task 18)</comment>
+        <translation>Contenu des notifications</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>Sans texte</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>Sans nom d’expéditeur</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>« Sans texte » indique qui a écrit, sans les mots. « Sans nom d’expéditeur » affiche les mots sans le nom, le groupe ni la photo, même si les mots peuvent eux-mêmes révéler l’auteur. « Désactivé » n’affiche rien pour ce profil.</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>Tant que vous n’avez pas choisi ici, les notifications système omettent aussi le nom, comme lorsque « Afficher le texte des messages » était désactivé.</translation>
+    </message>
+    <message>
+        <source>System notifications</source>
+        <comment>Settings, Notifications: the banners of the system, outside the window</comment>
+        <translation>Notifications système</translation>
+    </message>
+    <message>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
+        <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
+        <translation>Elles passent par l’icône Khandaq : activez-la dans la section Démarrage.</translation>
+    </message>
+    <message>
+        <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
+        <comment>Settings, Notifications: why System notifications is off on a desktop without a tray</comment>
+        <translation>Ce bureau n’affiche pas d’icônes dans la zone de notification, et les notifications système passent par l’icône Khandaq.</translation>
+    </message>
+    <message>
+        <source>Open the window on a new message</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>Ouvrir la fenêtre à chaque nouveau message</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <source>Sound while Busy</source>
+        <comment>Settings, Notifications: switch; Busy is the status</comment>
+        <translation>Son en statut « Occupé »</translation>
+    </message>
+    <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>Sons dans la conversation</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>Un son quand vous envoyez ou recevez un message dans une conversation ouverte</translation>
+    </message>
+    <message>
+        <source>Sound set</source>
+        <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
+        <translation>Jeu de sons</translation>
+    </message>
+    <message>
+        <source>Tap a set to hear its notification</source>
+        <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
+        <translation>Appuyez sur un jeu pour entendre sa notification</translation>
+    </message>
+    <message>
+        <source>Drops</source>
+        <comment>name of a set of chat sounds: water drops (the default)</comment>
+        <translation>Gouttes</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <comment>name of a set of chat sounds: small plastic clicks</comment>
+        <translation>Clics</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <comment>name of a set of chat sounds: knocks on wood</comment>
+        <translation>Bois</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <comment>name of a set of chat sounds: pages flicked</comment>
+        <translation>Papier</translation>
+    </message>
+    <message>
+        <source>Bubbles</source>
+        <comment>name of a set of chat sounds: bubbles that pop</comment>
+        <translation>Bulles</translation>
+    </message>
+    <message>
+        <source>Mute notifications</source>
+        <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
+        <translation>Mettre en sourdine</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <comment>a chat&apos;s menu, Mute notifications: first item while the chat is muted; turns its notifications on again</comment>
+        <translation>Réactiver les notifications</translation>
+    </message>
+    <message>
+        <source>For 1 hour</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for an hour</comment>
+        <translation>Pendant 1 heure</translation>
+    </message>
+    <message>
+        <source>For 8 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 8 hours</comment>
+        <translation>Pendant 8 heures</translation>
+    </message>
+    <message>
+        <source>For 12 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 12 hours</comment>
+        <translation>Pendant 12 heures</translation>
+    </message>
+    <message>
+        <source>For 1 day</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for a day</comment>
+        <translation>Pendant 1 jour</translation>
+    </message>
+    <message>
+        <source>For 3 days</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 3 days</comment>
+        <translation>Pendant 3 jours</translation>
+    </message>
+    <message>
+        <source>Until a date and time</source>
+        <comment>a chat&apos;s menu, Mute notifications: opens a picker of the date and time the mute ends</comment>
+        <translation>Jusqu’à une date et une heure</translation>
+    </message>
+    <message>
+        <source>Forever</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it until it is unmuted</comment>
+        <translation>Pour toujours</translation>
+    </message>
+    <message>
+        <source>Mute until</source>
+        <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
+        <translation>En sourdine jusqu’à</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>button of the picker of Until a date and time: mutes the chat until the time picked</comment>
+        <translation>Mettre en sourdine</translation>
+    </message>
+    <message>
+        <source>Pick a time later than now</source>
+        <comment>toast: the time picked in Until a date and time is not later than now, so nothing was muted</comment>
+        <translation>Choisissez un moment dans le futur</translation>
+    </message>
+    <message>
+        <source>Choose sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: submenu of the chat&apos;s own notification sound (Default, a set, No sound)</comment>
+        <translation>Choisir un son</translation>
+    </message>
+    <message>
+        <source>Turn off sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: its notifications keep showing, without a sound</comment>
+        <translation>Désactiver le son</translation>
+    </message>
+    <message>
+        <source>Turn on sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: in place of Turn off sound while it is off</comment>
+        <translation>Activer le son</translation>
+    </message>
+    <message>
+        <source>Default (%1)</source>
+        <comment>a chat&apos;s menu, Choose sound: the sound set of the settings; %1 is its name (Drops, Clicks, Wood, Paper, Bubbles)</comment>
+        <translation>Par défaut (%1)</translation>
+    </message>
+    <message>
+        <source>No sound</source>
+        <comment>a chat&apos;s menu, Choose sound: the chat&apos;s notifications show without a sound</comment>
+        <translation>Sans son</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>Settings, Notifications: group of the rows about group chats</comment>
+        <translation>Groupes</translation>
+    </message>
+    <message>
+        <source>Only when someone mentions you</source>
+        <comment>Settings, Notifications: when a group message notifies</comment>
+        <translation>Seulement quand quelqu’un vous mentionne</translation>
+    </message>
+    <message>
+        <source>Other group messages are counted without a sound or a notification.</source>
+        <comment>Settings, Notifications: under Only when someone mentions you</comment>
+        <translation>Les autres messages de groupe sont comptés sans son ni notification.</translation>
+    </message>
+    <message>
+        <source>Show that I&apos;m typing</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>Montrer que j’écris</translation>
+    </message>
+    <message>
+        <source>Send read receipts</source>
+        <comment>Settings, Privacy: switch; the second check of a message turns teal once it is read</comment>
+        <translation>Envoyer les accusés de lecture</translation>
+    </message>
+    <message>
+        <source>Turned off, others do not see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Si cette option est désactivée, les autres ne voient pas que vous avez lu leurs messages.</translation>
+    </message>
+    <message>
+        <source>Keep chat history</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>Conserver l’historique des conversations</translation>
+    </message>
+    <message>
+        <source>Turned off, new messages are not kept on this device. Messages waiting to be sent are kept either way.</source>
+        <comment>Settings, Privacy: under Keep chat history</comment>
+        <translation>Si cette option est désactivée, les nouveaux messages ne sont pas conservés sur cet appareil. Les messages en attente d’envoi sont conservés dans tous les cas.</translation>
+    </message>
+    <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>Bloquer les captures d’écran</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>Les fenêtres de Khandaq n’apparaissent pas dans les captures et les enregistrements d’écran que font la plupart des applications sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Enter your PIN</source>
+        <comment>Lock screen: the prompt of a PIN</comment>
+        <translation>Saisissez votre code PIN</translation>
+    </message>
+    <message>
+        <source>Enter your password</source>
+        <comment>Lock screen: the prompt of a password</comment>
+        <translation>Saisissez votre mot de passe</translation>
+    </message>
+    <message>
+        <source>Wrong PIN. Try again.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>Code PIN incorrect. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Try again.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Mot de passe incorrect. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Too many tries. Try again in %1.</source>
+        <comment>Lock screen: a wait; %1 is minutes and seconds, such as 4:59</comment>
+        <translation>Trop de tentatives. Réessayez dans %1.</translation>
+    </message>
+    <message>
+        <source>Tries left before everything on this device is erased: %1.</source>
+        <comment>Lock screen: from the seventh wrong try when erasing is on; %1 is a number</comment>
+        <translation>Essais restants avant l’effacement de tout le contenu de cet appareil : %1.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 entered</source>
+        <comment>Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers</comment>
+        <translation>%1 sur %2 saisis</translation>
+    </message>
+    <message>
+        <source>Delete the last digit</source>
+        <comment>Lock screen: the key that deletes a digit, for a screen reader</comment>
+        <translation>Supprimer le dernier chiffre</translation>
+    </message>
+    <message>
+        <source>Forgot PIN?</source>
+        <comment>Lock screen: quiet button</comment>
+        <translation>Code PIN oublié ?</translation>
+    </message>
+    <message>
+        <source>Forgot password?</source>
+        <comment>Lock screen: quiet button, when the lock takes a password</comment>
+        <translation>Mot de passe oublié ?</translation>
+    </message>
+    <message>
+        <source>Open without the PIN</source>
+        <comment>Lock screen: Forgot PIN, title</comment>
+        <translation>Ouvrir sans le code PIN</translation>
+    </message>
+    <message>
+        <source>Open with your recovery key, or with your profile&apos;s password where it has one. Then choose a new PIN.</source>
+        <comment>Lock screen: Forgot PIN, the words</comment>
+        <translation>Ouvrez avec votre clé de récupération, ou avec le mot de passe de votre profil s’il en a un. Choisissez ensuite un nouveau code PIN.</translation>
+    </message>
+    <message>
+        <source>Use a recovery key</source>
+        <comment>Lock screen: Forgot PIN, the verb</comment>
+        <translation>Utiliser une clé de récupération</translation>
+    </message>
+    <message>
+        <source>Use the profile password</source>
+        <comment>Lock screen: Forgot PIN, a choice shown when the profile has a password</comment>
+        <translation>Utiliser le mot de passe du profil</translation>
+    </message>
+    <message>
+        <source>The 28 characters of the recovery key</source>
+        <comment>Lock screen: the field of a recovery key</comment>
+        <translation>Les 28 caractères de la clé de récupération</translation>
+    </message>
+    <message>
+        <source>This is not a recovery key. Check its 28 characters.</source>
+        <comment>Lock screen: text that is no recovery key</comment>
+        <translation>Ce n’est pas une clé de récupération. Vérifiez ses 28 caractères.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>Lock screen: the verb of the recovery key and the profile password</comment>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Menu, tray and shortcut: lock the app now</comment>
+        <translation>Verrouiller</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the switch of the app lock</comment>
+        <translation>Verrouillage de l’application</translation>
+    </message>
+    <message>
+        <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
+        <comment>Settings, Privacy, Lock: what the switch does</comment>
+        <translation>Khandaq demande un code PIN ou un mot de passe à l’ouverture, quand vous le verrouillez et après le délai ci-dessous.</translation>
+    </message>
+    <message>
+        <source>Lock after</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Verrouiller après</translation>
+    </message>
+    <message>
+        <source>Immediately</source>
+        <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
+        <translation>Immédiatement</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
+        <translation>%1 minute</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
+        <translation>%1 minutes</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
+        <translation>%1 minutes</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
+        <translation>%1 heure</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <comment>Settings, Privacy, Lock: the input format of the lock</comment>
+        <translation>Code PIN ou mot de passe</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 6 digits; %1 is 6</comment>
+        <translation>%1 chiffres</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4</comment>
+        <translation>%1 chiffres</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>Settings, Privacy, Lock: the lock takes a password</comment>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Change the PIN</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>Changer le code PIN</translation>
+    </message>
+    <message>
+        <source>Change the lock password</source>
+        <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
+        <translation>Changer le mot de passe de verrouillage</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
+        <translation>Changer</translation>
+    </message>
+    <message>
+        <source>New recovery key</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>Nouvelle clé de récupération</translation>
+    </message>
+    <message>
+        <source>The key you have now will open nothing.</source>
+        <comment>Settings, Privacy, Lock: under New recovery key</comment>
+        <translation>La clé que vous avez actuellement n’ouvrira plus rien.</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <comment>Settings, Privacy, Lock: the button and verb that make a new recovery key</comment>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <source>Erase after %1 wrong tries</source>
+        <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
+        <translation>Effacer après %1 essais erronés</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Après dix essais erronés d’affilée, tous les profils de cet ordinateur sont effacés.</translation>
+    </message>
+    <message>
+        <source>Turn on the lock</source>
+        <comment>Lock: the question that sets a lock</comment>
+        <translation>Activer le verrouillage</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
+        <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
+        <translation>Choisissez un code PIN de %1 chiffres. Vous pourrez ensuite passer à %2 chiffres ou à un mot de passe.</translation>
+    </message>
+    <message>
+        <source>New PIN</source>
+        <comment>Lock: the field of a new PIN</comment>
+        <translation>Nouveau code PIN</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <comment>Lock: the field of a new password of the lock</comment>
+        <translation>Nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>The same again</source>
+        <comment>Lock: the field that repeats a new PIN or password</comment>
+        <translation>Encore une fois</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <comment>Lock: the verb that sets a lock</comment>
+        <translation>Activer</translation>
+    </message>
+    <message>
+        <source>This PIN cannot be used. Choose another.</source>
+        <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
+        <translation>Ce code PIN ne peut pas être utilisé. Choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>This password cannot be used. Choose another.</source>
+        <comment>Lock: a new password of the lock refused</comment>
+        <translation>Ce mot de passe ne peut pas être utilisé. Choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>The two do not match.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>Les deux saisies ne correspondent pas.</translation>
+    </message>
+    <message>
+        <source>The lock was not changed</source>
+        <comment>Lock: a notice when a change did not happen</comment>
+        <translation>Le verrouillage n’a pas été modifié</translation>
+    </message>
+    <message>
+        <source>Nothing was written. Try again.</source>
+        <comment>Lock: under its title, when the vault could not be written</comment>
+        <translation>Rien n’a été écrit. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Code PIN actuel</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Mot de passe actuel</translation>
+    </message>
+    <message>
+        <source>Turn off the lock?</source>
+        <comment>Lock: question</comment>
+        <translation>Désactiver le verrouillage ?</translation>
+    </message>
+    <message>
+        <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
+        <comment>Lock: what turning it off means</comment>
+        <translation>Khandaq s’ouvrira sans code PIN, et la clé de récupération n’ouvrira plus rien.</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <comment>Lock: the verb that takes the lock off</comment>
+        <translation>Désactiver</translation>
+    </message>
+    <message>
+        <source>Change to: %1</source>
+        <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
+        <translation>Passer à : %1</translation>
+    </message>
+    <message>
+        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <comment>Lock: what another format means</comment>
+        <translation>Vous recevez une nouvelle clé de récupération ; celle que vous avez actuellement n’ouvrira plus rien.</translation>
+    </message>
+    <message>
+        <source>Your recovery key</source>
+        <comment>Lock: the dialog that shows a new recovery key once</comment>
+        <translation>Votre clé de récupération</translation>
+    </message>
+    <message>
+        <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
+        <comment>Lock: under the recovery key</comment>
+        <translation>Notez-la et conservez-la loin de cet ordinateur. Si vous oubliez le code PIN, elle ouvre Khandaq. Elle n’est affichée que maintenant.</translation>
+    </message>
+    <message>
+        <source>I wrote it down</source>
+        <comment>Lock: the verb under a recovery key shown once</comment>
+        <translation>Je l’ai notée</translation>
+    </message>
+    <message>
+        <source>No recovery key</source>
+        <comment>Lock: a notice when the person did not keep the recovery key</comment>
+        <translation>Pas de clé de récupération</translation>
+    </message>
+    <message>
+        <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
+        <comment>Lock: the one sentence said when the recovery key is not kept</comment>
+        <translation>Sans la clé, un code PIN oublié ne peut être contourné qu’avec le mot de passe du profil, s’il en a un, ou en effaçant tout.</translation>
+    </message>
+    <message>
+        <source>Set a new PIN</source>
+        <comment>Lock: after it opened without the PIN</comment>
+        <translation>Définissez un nouveau code PIN</translation>
+    </message>
+    <message>
+        <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
+        <comment>Lock: under its title, after a recovery key or the profile&apos;s password opened it</comment>
+        <translation>Vous avez ouvert Khandaq sans le code PIN. Choisissez-en un nouveau ; vous recevez aussi une nouvelle clé de récupération.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>Lock: the verb that sets a new PIN after it opened without one</comment>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>The lock is on.</source>
+        <comment>Lock: said once it was set</comment>
+        <translation>Le verrouillage est activé.</translation>
+    </message>
+    <message>
+        <source>The lock is off.</source>
+        <comment>Lock: said once it was taken off</comment>
+        <translation>Le verrouillage est désactivé.</translation>
+    </message>
+    <message>
+        <source>The lock was changed.</source>
+        <comment>Lock: said after a new PIN, format or recovery key</comment>
+        <translation>Le verrouillage a été modifié.</translation>
+    </message>
+    <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>Tout effacer</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>Tous les profils de cet ordinateur disparaissent, avec leurs conversations, contacts, fichiers et paramètres, ainsi que le verrouillage.</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>Tout effacer sur cet ordinateur ?</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>Cela efface le profil %1 de cet ordinateur et tout son contenu, ainsi que le verrouillage. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>Cela efface %1 profils de cet ordinateur : %2, et tout leur contenu, ainsi que le verrouillage. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>Cela efface le verrouillage et tout ce que Khandaq conserve sur cet ordinateur. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>Pour effacer, maintenez « Tout effacer » pendant %1 secondes.</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>Rien n’a été effacé</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>Khandaq n’a pas pu lancer l’effacement. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Erase the history kept so far?</source>
+        <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
+        <translation>Effacer l’historique conservé jusqu’ici ?</translation>
+    </message>
+    <message>
+        <source>New messages are no longer kept. Erasing removes the chats kept so far from this device; messages waiting to be sent and Saved Messages stay.</source>
+        <comment>Settings, Privacy: the question once Keep chat history is turned off</comment>
+        <translation>Les nouveaux messages ne sont plus conservés. « Effacer » supprime de cet appareil les conversations conservées jusqu’ici ; les messages en attente d’envoi et « Messages enregistrés » restent.</translation>
+    </message>
+    <message>
+        <source>Erase</source>
+        <comment>Settings, Privacy: the verb of the history question</comment>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <source>History erased</source>
+        <comment>Settings, Privacy: toast</comment>
+        <translation>Historique effacé</translation>
+    </message>
+    <message>
+        <source>Hidden in groups</source>
+        <comment>Settings, Privacy: the members whose messages this computer hides in every group</comment>
+        <translation>Masqués dans les groupes</translation>
+    </message>
+    <message>
+        <source>Their messages are not shown in any group. The list is kept on this device only.</source>
+        <comment>Settings, Privacy: under Hidden in groups</comment>
+        <translation>Leurs messages ne sont affichés dans aucun groupe. La liste est conservée uniquement sur cet appareil.</translation>
+    </message>
+    <message>
+        <source>Members whose messages you hide from a group&apos;s dossier appear here.</source>
+        <comment>Settings, Privacy: nobody is hidden</comment>
+        <translation>Les membres dont vous masquez les messages depuis la fiche d’un groupe apparaissent ici.</translation>
+    </message>
+    <message>
+        <source>Messages shown again</source>
+        <comment>Settings, Privacy: toast after Show their messages</comment>
+        <translation>Messages de nouveau affichés</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Importer</translation>
+    </message>
+    <message>
+        <source>Import a profile?</source>
+        <comment>Settings, Profile transfer: question before the file is chosen</comment>
+        <translation>Importer un profil ?</translation>
+    </message>
+    <message>
+        <source>The app logs out of this profile and opens the one from the file.</source>
+        <comment>Settings, Profile transfer: first sentence of the question; what logging out means follows it</comment>
+        <translation>L’application se déconnecte de ce profil et ouvre celui du fichier.</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <comment>Settings, Profile transfer: the verb of the import question</comment>
+        <translation>Choisir un fichier</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t imported</source>
+        <comment>Settings, Profile transfer: title of the error</comment>
+        <translation>Impossible d’importer le profil</translation>
+    </message>
+    <message>
+        <source>Keep the profile next to the app</source>
+        <comment>Settings, Profile transfer: portable mode, for running from a removable drive</comment>
+        <translation>Garder le profil à côté de l’application</translation>
+    </message>
+    <message>
+        <source>For running Khandaq from a removable drive. Chat history and contact photos stay in the folder they are in now.</source>
+        <comment>Settings, Profile transfer: under Keep the profile next to the app</comment>
+        <translation>Pour lancer Khandaq depuis un support amovible. L’historique des conversations et les photos des contacts restent dans le dossier où ils se trouvent actuellement.</translation>
+    </message>
+    <message>
+        <source>Use UDP</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>Utiliser UDP</translation>
+    </message>
+    <message>
+        <source>Off while a proxy is set: a proxy carries TCP only.</source>
+        <comment>Settings, Network: under Use UDP</comment>
+        <translation>Désactivé quand un proxy est défini : un proxy ne transporte que TCP.</translation>
+    </message>
+    <message>
+        <source>Use IPv6</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>Utiliser IPv6</translation>
+    </message>
+    <message>
+        <source>Find contacts on the local network</source>
+        <comment>Settings, Network: LAN discovery</comment>
+        <translation>Trouver des contacts sur le réseau local</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
+        <translation>Proxy</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: no proxy</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Proxy address</source>
+        <comment>Settings, Network: field</comment>
+        <translation>Adresse du proxy</translation>
+    </message>
+    <message>
+        <source>Proxy port</source>
+        <comment>Settings, Network: number field</comment>
+        <translation>Port du proxy</translation>
+    </message>
+    <message>
+        <source>Network settings take effect the next time you log in.</source>
+        <comment>Settings, Network: under the proxy</comment>
+        <translation>Les paramètres réseau s’appliquent à votre prochaine connexion.</translation>
+    </message>
+    <message>
+        <source>Download attachments</source>
+        <comment>Settings, Network: row of Always, Small files and Never</comment>
+        <translation>Téléchargement des pièces jointes</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>Toujours</translation>
+    </message>
+    <message>
+        <source>Small files</source>
+        <comment>Settings, Network: download attachments choice, files up to the size limit</comment>
+        <translation>Petits fichiers</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>Size limit</source>
+        <comment>Settings, Network: number field in megabytes; bigger files wait for Accept</comment>
+        <translation>Limite de taille</translation>
+    </message>
+    <message>
+        <source>Save files to</source>
+        <comment>Settings, Network: the folder files go to; also the title of the folder dialog</comment>
+        <translation>Enregistrer les fichiers dans</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Network: chooses another folder</comment>
+        <translation>Changer</translation>
+    </message>
+    <message>
+        <source>Files that do not download by themselves wait for Accept in the chat.</source>
+        <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
+        <translation>Les fichiers qui ne se téléchargent pas d’eux-mêmes attendent « Accepter » dans la conversation.</translation>
+    </message>
+    <message>
+        <source>Technical log</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Journal technique</translation>
+    </message>
+    <message>
+        <source>Save the log</source>
+        <comment>Settings, Network: button; also the title of the save dialog</comment>
+        <translation>Enregistrer le journal</translation>
+    </message>
+    <message>
+        <source>Copy the log</source>
+        <comment>Settings, Network: button</comment>
+        <translation>Copier le journal</translation>
+    </message>
+    <message>
+        <source>Log saved</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Journal enregistré</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Journal copié</translation>
+    </message>
+    <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>Copier les diagnostics</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Diagnostics copiés</translation>
+    </message>
+    <message>
+        <source>The log wasn&apos;t saved</source>
+        <comment>Settings, Network: title of the error</comment>
+        <translation>Impossible d’enregistrer le journal</translation>
+    </message>
+    <message>
+        <source>Log (*.log)</source>
+        <comment>Settings, Network: file type of a saved log; keep (*.log)</comment>
+        <translation>Journal (*.log)</translation>
+    </message>
+    <message>
+        <source>Restore default network settings</source>
+        <comment>Settings, Network: button in the danger style</comment>
+        <translation>Restaurer les paramètres réseau par défaut</translation>
+    </message>
+    <message>
+        <source>Restore default network settings?</source>
+        <comment>Settings, Network: question</comment>
+        <translation>Restaurer les paramètres réseau par défaut ?</translation>
+    </message>
+    <message>
+        <source>UDP, IPv6, the local network and the proxy go back to the values of a new profile. They take effect the next time you log in.</source>
+        <comment>Settings, Network: consequence of restoring</comment>
+        <translation>UDP, IPv6, le réseau local et le proxy reprennent les valeurs d’un nouveau profil. Les changements s’appliquent à votre prochaine connexion.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Network: the verb of the restore question</comment>
+        <translation>Restaurer</translation>
+    </message>
+    <message>
+        <source>Network settings restored</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Paramètres réseau restaurés</translation>
+    </message>
+    <message>
+        <source>Restore default appearance</source>
+        <comment>Settings, Appearance: button in the danger style</comment>
+        <translation>Restaurer l’apparence par défaut</translation>
+    </message>
+    <message>
+        <source>Restore default appearance?</source>
+        <comment>Settings, Appearance: question</comment>
+        <translation>Restaurer l’apparence par défaut ?</translation>
+    </message>
+    <message>
+        <source>The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</source>
+        <comment>Settings, Appearance: consequence of restoring</comment>
+        <translation>Le thème, vos couleurs, les fonds des conversations et les réglages du texte reviennent à l’apparence initiale de Khandaq.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Appearance: the verb of the restore question</comment>
+        <translation>Restaurer</translation>
+    </message>
+    <message>
+        <source>Your colours</source>
+        <comment>Settings, Appearance: the row under the black switch, and the title of its page</comment>
+        <translation>Vos couleurs</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <comment>Settings, Appearance: the value of the Your colours row while they are the theme</comment>
+        <translation>Activées</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>Settings, Your colours: the button that goes back to Appearance</comment>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <comment>Settings, Your colours: the light side, named in a warning of one side</comment>
+        <translation>thème clair</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <comment>Settings, Your colours: the dark side, named in a warning of one side</comment>
+        <translation>thème sombre</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <comment>Settings, Your colours: group of the accent</comment>
+        <translation>Couleur d’accent</translation>
+    </message>
+    <message>
+        <source>Your messages</source>
+        <comment>Settings, Your colours: group of the fill of your messages</comment>
+        <translation>Vos messages</translation>
+    </message>
+    <message>
+        <source>Their messages</source>
+        <comment>Settings, Your colours: group of the fill of their messages</comment>
+        <translation>Messages des autres</translation>
+    </message>
+    <message>
+        <source>Chat background</source>
+        <comment>Settings, Your colours: group of the ground of a conversation</comment>
+        <translation>Fond de la conversation</translation>
+    </message>
+    <message>
+        <source>Theme&apos;s</source>
+        <comment>Settings, Your colours: the choice of the colour of the theme, no colour of yours</comment>
+        <translation>Du thème</translation>
+    </message>
+    <message>
+        <source>Other colour</source>
+        <comment>Settings, Your colours: the choice that opens the colour picker</comment>
+        <translation>Autre couleur</translation>
+    </message>
+    <message>
+        <source>Reset colours</source>
+        <comment>Settings, Your colours: button, every group back to the theme&apos;s colour</comment>
+        <translation>Réinitialiser les couleurs</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>Settings, Your colours: a warning of both sides; %1 is the group, %2 the warning</comment>
+        <translation>%1 : %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <comment>Settings, Your colours: a warning of one side; %1 is the group, %2 the side, %3 the warning</comment>
+        <translation>%1, %2 : %3</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>Settings, Your colours: button of a warning, the nearest colour without it</comment>
+        <translation>Corriger</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <comment>Settings, Your colours: button of a warning, the colour stays and the warning goes</comment>
+        <translation>Conserver</translation>
+    </message>
+    <message>
+        <source>Fix the warning first</source>
+        <comment>Settings, Your colours: why Apply waits</comment>
+        <translation>Corrigez d’abord l’avertissement</translation>
+    </message>
+    <message>
+        <source>Text on this colour can&apos;t be read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Le texte sur cette couleur est illisible</translation>
+    </message>
+    <message>
+        <source>Text on this colour is hard to read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Le texte sur cette couleur est difficile à lire</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Les messages se confondent avec le fond</translation>
+    </message>
+    <message>
+        <source>Your messages look like theirs</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Vos messages ressemblent à ceux des autres</translation>
+    </message>
+    <message>
+        <source>Looks like a private message</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a private message</comment>
+        <translation>Ressemble à un message privé</translation>
+    </message>
+    <message>
+        <source>Looks like a message on its way</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message on its way</comment>
+        <translation>Ressemble à un message en transit</translation>
+    </message>
+    <message>
+        <source>Looks like a message that was not sent</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message that failed</comment>
+        <translation>Ressemble à un message non envoyé</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of online</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of online</comment>
+        <translation>Ressemble à la couleur « en ligne »</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a message on its way</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a message on its way</comment>
+        <translation>Ressemble à la couleur d’un message en transit</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of an error</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of an error</comment>
+        <translation>Ressemble à la couleur d’une erreur</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a private message</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a private message</comment>
+        <translation>Ressemble à la couleur d’un message privé</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of the keyboard focus</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of the keyboard focus</comment>
+        <translation>Ressemble à la couleur du focus clavier</translation>
+    </message>
+    <message>
+        <source>Marks on this colour are hard to see</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Les marques sur cette couleur sont peu visibles</translation>
+    </message>
+    <message>
+        <source>Chat wallpaper</source>
+        <comment>Settings, Appearance: the row under Your colours, and the title of its page</comment>
+        <translation>Fond d’écran des conversations</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient down the view</comment>
+        <translation>Dégradé</translation>
+    </message>
+    <message>
+        <source>Radial</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient from the top middle</comment>
+        <translation>Radial</translation>
+    </message>
+    <message>
+        <source>Solid colour</source>
+        <comment>Settings, Chat wallpaper: the value of the row for a colour of its own</comment>
+        <translation>Couleur unie</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>Intensité</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>Échelle</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern and a gradient</comment>
+        <translation>Luminosité</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out</source>
+        <comment>Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value</comment>
+        <translation>%1 : %2, pour que les messages ressortent</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the light theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
+        <translation>%1 : %2, pour que les messages ressortent dans le thème clair</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the dark theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
+        <translation>%1 : %2, pour que les messages ressortent dans le thème sombre</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the light theme</source>
+        <comment>Settings, Chat wallpaper: warning of the light side</comment>
+        <translation>Les messages se confondent avec le fond dans le thème clair</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the dark theme</source>
+        <comment>Settings, Chat wallpaper: warning of the dark side</comment>
+        <translation>Les messages se confondent avec le fond dans le thème sombre</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>Settings, Chat wallpaper: button of what the fit moved, the person&apos;s values back</comment>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Wallpaper</source>
+        <comment>A chat&apos;s menu in the list and its dossier: the item and the section that open the chat&apos;s wallpaper</comment>
+        <translation>Fond d’écran</translation>
+    </message>
+    <message>
+        <source>Reset for this chat</source>
+        <comment>A chat&apos;s wallpaper: the button that removes the chat&apos;s own wallpaper</comment>
+        <translation>Réinitialiser pour cette conversation</translation>
+    </message>
+    <message>
+        <source>Same as all chats</source>
+        <comment>A chat&apos;s dossier, Wallpaper: the value when the chat has no wallpaper of its own</comment>
+        <translation>Comme toutes les conversations</translation>
+    </message>
+    <message>
+        <source>Your photo</source>
+        <comment>Settings, Chat wallpaper: the tile of a photo of the person&apos;s own, and the value of the row for it</comment>
+        <translation>Votre photo</translation>
+    </message>
+    <message>
+        <source>Choose another photo</source>
+        <comment>Settings, Chat wallpaper: the button under the settings of a photo that opens the picker again</comment>
+        <translation>Choisir une autre photo</translation>
+    </message>
+    <message>
+        <source>This picture could not be opened</source>
+        <comment>Settings, Chat wallpaper: the line when the picture chosen does not decode</comment>
+        <translation>Impossible d’ouvrir cette image</translation>
+    </message>
+    <message>
+        <source>Dim</source>
+        <comment>Settings, Chat wallpaper: slider of a photo, how far it fades to the ground</comment>
+        <translation>Assombrissement</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <comment>Settings, Chat wallpaper: slider of a photo chosen and not applied yet</comment>
+        <translation>Flou</translation>
+    </message>
+    <message>
+        <source>To change the blur, choose the photo again</source>
+        <comment>Settings, Chat wallpaper: the line in place of Blur once the photo is written</comment>
+        <translation>Pour modifier le flou, choisissez à nouveau la photo</translation>
+    </message>
+    <message>
+        <source>Open Khandaq when you log in to the computer</source>
+        <comment>Settings, Startup and window: switch</comment>
+        <translation>Ouvrir Khandaq quand vous vous connectez à l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Khandaq icon</source>
+        <comment>Settings, Startup and window: group of the icon in the menu bar or the tray</comment>
+        <translation>Icône Khandaq</translation>
+    </message>
+    <message>
+        <source>Show in the menu bar</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the macOS menu bar</comment>
+        <translation>Afficher dans la barre des menus</translation>
+    </message>
+    <message>
+        <source>Show in the tray</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the system tray</comment>
+        <translation>Afficher dans la zone de notification</translation>
+    </message>
+    <message>
+        <source>Start without the window</source>
+        <comment>Settings, Startup and window: only the icon shows at start</comment>
+        <translation>Démarrer sans la fenêtre</translation>
+    </message>
+    <message>
+        <source>Hide the window on minimize</source>
+        <comment>Settings, Startup and window: minimizing leaves only the icon</comment>
+        <translation>Masquer la fenêtre lors de la réduction</translation>
+    </message>
+    <message>
+        <source>Keep running when the window is closed</source>
+        <comment>Settings, Startup and window: closing leaves only the icon</comment>
+        <translation>Continuer en arrière-plan quand la fenêtre est fermée</translation>
+    </message>
+    <message>
+        <source>Light icon</source>
+        <comment>Settings, Startup and window: for a dark menu bar or tray</comment>
+        <translation>Icône claire</translation>
+    </message>
+    <message>
+        <source>Chats in a separate window</source>
+        <comment>Settings, Startup and window: the chat opens apart from the list</comment>
+        <translation>Conversations dans une fenêtre séparée</translation>
+    </message>
+    <message>
+        <source>A window for each chat</source>
+        <comment>Settings, Startup and window: switch under Chats in a separate window</comment>
+        <translation>Une fenêtre pour chaque conversation</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>Settings, Startup and window: group</comment>
+        <translation>Statut</translation>
+    </message>
+    <message>
+        <source>Away when idle for</source>
+        <comment>Settings, Startup and window: number field in minutes; Away is the status</comment>
+        <translation>« Absent » après une inactivité de</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>Settings: a number of minutes in a number field; %1 is the number</comment>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Startup and window: Away when idle for, at 0</comment>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <comment>Settings, About</comment>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <comment>Settings, About: the commit the app was built from</comment>
+        <translation>Compilation</translation>
+    </message>
+    <message>
+        <source>Toxcore version</source>
+        <comment>Settings, About</comment>
+        <translation>Version de Toxcore</translation>
+    </message>
+    <message>
+        <source>Qt version</source>
+        <comment>Settings, About</comment>
+        <translation>Version de Qt</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Rechercher des mises à jour</translation>
+    </message>
+    <message>
+        <source>Check now</source>
+        <comment>Settings, About: button that checks for a newer version at once</comment>
+        <translation>Vérifier maintenant</translation>
+    </message>
+    <message>
+        <source>Checking</source>
+        <comment>Settings, About: beside Check now, while it checks</comment>
+        <translation>Vérification en cours</translation>
+    </message>
+    <message>
+        <source>You have the latest version</source>
+        <comment>Settings, About: beside Check now</comment>
+        <translation>Vous avez la dernière version</translation>
+    </message>
+    <message>
+        <source>Version %1 is available</source>
+        <comment>Settings, About: beside Check now; %1 is the version</comment>
+        <translation>La version %1 est disponible</translation>
+    </message>
+    <message>
+        <source>Could not check</source>
+        <comment>Settings, About: beside Check now, when khandaq.org could not be reached or its answer was refused</comment>
+        <translation>Impossible de vérifier</translation>
+    </message>
+    <message>
+        <source>This build does not update itself</source>
+        <comment>Settings, About: beside Check now, in development builds and copies a package manager keeps</comment>
+        <translation>Cette version ne se met pas à jour toute seule</translation>
+    </message>
+    <message>
+        <source>Owner and developer: Isa Dagestani</source>
+        <comment>Settings, About: credit</comment>
+        <translation>Propriétaire et développeur : Isa Dagestani</translation>
+    </message>
+    <message>
+        <source>Khandaq is based on qTox, made by the qTox contributors.</source>
+        <comment>Settings, About</comment>
+        <translation>Khandaq est basé sur qTox, créé par les contributeurs de qTox.</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <comment>Settings, About: link to khandaq.org</comment>
+        <translation>Site web</translation>
+    </message>
+    <message>
+        <source>qTox contributors</source>
+        <comment>Settings, About: link to the list of qTox contributors</comment>
+        <translation>Contributeurs de qTox</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
+        <translation>Signaler un problème</translation>
+    </message>
+    <message>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>Aucune application de messagerie n’est configurée. L’adresse de l’assistance et les détails ont été copiés.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <comment>Settings, About: group of the license notice</comment>
+        <translation>Licences</translation>
+    </message>
+    <message>
+        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
+        <translation>Les fichiers envoyés dans un groupe sont enregistrés à leur arrivée, chaque groupe dans son propre dossier dans Khandaq Groups.</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <comment>Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language</comment>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Opens the state of the network</source>
+        <comment>tooltip of the line under your name</comment>
+        <translation>Ouvre l’état du réseau</translation>
+    </message>
+    <message>
+        <source>Waits in transit: the app is connecting. It will go on its own</source>
+        <comment>line under the message field while our own node looks for the network</comment>
+        <translation>Attend en transit : l’application se connecte. Il partira tout seul</translation>
+    </message>
+    <message>
+        <source>Waits in transit: this computer has no network. It will go on its own</source>
+        <comment>line under the message field while the computer has no network</comment>
+        <translation>Attend en transit : cet ordinateur n’a pas de réseau. Il partira tout seul</translation>
+    </message>
+    <message>
+        <source>Technical details of the app and its connection, if support asks for them.</source>
+        <comment>Settings, Network: under the buttons of the log</comment>
+        <translation>Détails techniques de l’application et de sa connexion, si l’assistance les demande.</translation>
+    </message>
+    <message>
+        <source>Online, direct</source>
+        <comment>Settings, Network: the state of our node, connected over UDP</comment>
+        <translation>En ligne, direct</translation>
+    </message>
+    <message>
+        <source>Online, via a relay</source>
+        <comment>Settings, Network: the state of our node, connected through a TCP relay</comment>
+        <translation>En ligne, via un relais</translation>
+    </message>
+    <message>
+        <source>Connecting</source>
+        <comment>Settings, Network: the state of our node, looking for the network</comment>
+        <translation>Connexion en cours</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <comment>Settings, Network: the state of our node, the computer has no network</comment>
+        <translation>Pas de réseau</translation>
+    </message>
+    <message>
+        <source>Messages go at once, straight to the other device.</source>
+        <comment>Settings, Network: what the direct state means</comment>
+        <translation>Les messages partent immédiatement, directement vers l’autre appareil.</translation>
+    </message>
+    <message>
+        <source>Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.</source>
+        <comment>Settings, Network: what the relay state means</comment>
+        <translation>Les messages partent immédiatement via un relais : ce réseau ferme le chemin direct, et la distribution n’en souffre pas.</translation>
+    </message>
+    <message>
+        <source>This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.</source>
+        <comment>Settings, Network: what the connecting state means</comment>
+        <translation>Cet ordinateur a accès à Internet et l’application cherche le réseau. Les nouveaux messages attendent en transit et partiront tout seuls.</translation>
+    </message>
+    <message>
+        <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
+        <comment>Settings, Network: what having no network means</comment>
+        <translation>Cet ordinateur n’a pas d’accès à Internet. Les nouveaux messages attendent en transit et partiront dès son retour.</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>Pas de connexion via cet accès Internet</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>Pas de connexion au réseau Khandaq via cet accès Internet. Sur l’Internet mobile en Russie, cela signifie généralement des restrictions ; Khandaq se reconnecte de lui-même en Wi-Fi ou sur votre connexion Internet à domicile.</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <comment>Settings, Network: row, whether the computer has internet</comment>
+        <translation>Internet</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>Disponible</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>Settings, Network: row, how our node is linked</comment>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>Direct</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>Via un relais</translation>
+    </message>
+    <message>
+        <source>Not yet</source>
+        <comment>Settings, Network: value of the Link row while not linked</comment>
+        <translation>Pas encore</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <comment>Settings, Network: row, how many nodes our node is linked with; the value is a number</comment>
+        <translation>Nœuds</translation>
+    </message>
+    <message>
+        <source>Relays this computer is connected to and contacts it reaches directly.</source>
+        <comment>Settings, Network: what the Nodes row counts</comment>
+        <translation>Relais auxquels cet ordinateur est connecté et contacts qu’il joint directement.</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <comment>Settings, Network: button, only while the app connects with internet at hand</comment>
+        <translation>Se reconnecter</translation>
+    </message>
+    <message>
+        <source>Connecting again</source>
+        <comment>Settings, Network: toast after Connect again</comment>
+        <translation>Reconnexion en cours</translation>
+    </message>
+    <message>
+        <source>Could not accept the request. Try again.</source>
+        <comment>error dialog under Couldn&apos;t add the contact: Tox refused to add the person</comment>
+        <translation>Impossible d’accepter la demande. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Could not join the group.</source>
+        <comment>New group, under the key field: Tox refused to join</comment>
+        <translation>Impossible de rejoindre le groupe.</translation>
+    </message>
+    <message>
+        <source>The group did not take the change. Try again once it is connected.</source>
+        <comment>error dialog: toxcore refused a role change or a removal</comment>
+        <translation>Le groupe n’a pas accepté la modification. Réessayez une fois qu’il sera connecté.</translation>
+    </message>
+    <message>
+        <source>Open the group to anyone with its key?</source>
+        <comment>question before the founder opens a group by invitation only</comment>
+        <translation>Ouvrir le groupe à toute personne ayant sa clé ?</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can then join without an invitation, and every member can see and share the key.</source>
+        <comment>question before opening a group to anyone with its key</comment>
+        <translation>Toute personne qui a la clé du groupe pourra alors le rejoindre sans invitation, et chaque membre pourra voir et partager la clé.</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>the verb of the question of opening a group to anyone with its key</comment>
+        <translation>Ouvrir le groupe</translation>
+    </message>
+    <message>
+        <source>%1 wrote to you privately</source>
+        <comment>band of a private message in a group: %1 is the member</comment>
+        <translation>%1 vous a écrit en privé</translation>
+    </message>
+    <message>
+        <source>New message</source>
+        <comment>notification and band: what came, when message text is not shown</comment>
+        <translation>Nouveau message</translation>
+    </message>
+    <message>
+        <source>New group message</source>
+        <comment>notification: what came in a group, when message text is not shown</comment>
+        <translation>Nouveau message de groupe</translation>
+    </message>
+    <message>
+        <source>Incoming file</source>
+        <comment>notification and band: a file came, when file names are not shown</comment>
+        <translation>Fichier entrant</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new message(s)</source>
+        <comment>title of a notification for messages from several chats; their names follow</comment>
+        <translation>
+            <numerusform>%n nouveau message</numerusform>
+            <numerusform>%n nouveaux messages</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) from %1</source>
+        <comment>title of a notification for several messages from one chat; %1 is the chat</comment>
+        <translation>
+            <numerusform>%n message de %1</numerusform>
+            <numerusform>%n messages de %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Invites you to a group</source>
+        <comment>notification and band under the name of who invites, when the group has no name</comment>
+        <translation>Vous invite dans un groupe</translation>
+    </message>
+    <message>
+        <source>Invites you to the group %1</source>
+        <comment>notification and band under the name of who invites; %1 is the group</comment>
+        <translation>Vous invite dans le groupe « %1 »</translation>
+    </message>
+    <message>
+        <source>Opens the chat</source>
+        <comment>screen reader: what a click on the band of a message does</comment>
+        <translation>Ouvre la conversation</translation>
+    </message>
+    <message>
+        <source>Opens the request</source>
+        <comment>screen reader: what a click on the band of a request does</comment>
+        <translation>Ouvre la demande</translation>
+    </message>
+    <message>
+        <source>Opens the invitation</source>
+        <comment>screen reader: what a click on the band of an invitation does</comment>
+        <translation>Ouvre l’invitation</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t add the contact</source>
+        <comment>title of the error when Tox refused a request or its acceptance</comment>
+        <translation>Impossible d’ajouter le contact</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t join the group</source>
+        <comment>title of the error when Tox refused to join a group</comment>
+        <translation>Impossible de rejoindre le groupe</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the role</source>
+        <comment>title of the error when the group refused a change of role</comment>
+        <translation>Impossible de changer le rôle</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t remove the member</source>
+        <comment>title of the error when the group refused to remove a member</comment>
+        <translation>Impossible de retirer le membre</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change who can join</source>
+        <comment>title of the error when the group refused a change of who can join</comment>
+        <translation>Impossible de modifier qui peut rejoindre</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change your name in the group</source>
+        <comment>title of the error when the group refused our name in it</comment>
+        <translation>Impossible de changer votre nom dans le groupe</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the name</source>
+        <comment>title of the error when the group refused its new name</comment>
+        <translation>Impossible de changer le nom</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t invite to the group</source>
+        <comment>title of the error when no invitation went</comment>
+        <translation>Impossible d’inviter dans le groupe</translation>
+    </message>
+    <message>
+        <source>Not everyone was invited</source>
+        <comment>title of the error when some invitations went and some did not</comment>
+        <translation>Impossible d’inviter tout le monde</translation>
+    </message>
+    <message>
+        <source>Try again once the group is connected and they are online.</source>
+        <comment>what to do when invitations did not go</comment>
+        <translation>Réessayez une fois le groupe connecté et les personnes en ligne.</translation>
+    </message>
+    <message>
+        <source>The screenshot couldn&apos;t be saved for sending. Try again.</source>
+        <comment>why a screenshot was not sent</comment>
+        <translation>La capture d’écran n’a pas pu être enregistrée pour l’envoi. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Open a local or network file?</source>
+        <comment>question before a link in a message opens a file:// or smb:// address</comment>
+        <translation>Ouvrir un fichier local ou réseau ?</translation>
+    </message>
+    <message>
+        <source>This link opens a file on your computer or network:
+
+%1
+
+Opening it can run a program on your computer. Links in messages come from other people.</source>
+        <comment>question before a file:// or smb:// link opens; %1 is the whole address</comment>
+        <translation>Ce lien ouvre un fichier sur votre ordinateur ou votre réseau :
+
+%1
+
+L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages viennent d’autres personnes.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>the verb of the question before a link to a file or a program opens</comment>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Open a program?</source>
+        <comment>question before a received program opens</comment>
+        <translation>Ouvrir un programme ?</translation>
+    </message>
+    <message>
+        <source>%1 is a program. Opening it runs it on this computer, and a program from someone else can harm it.</source>
+        <comment>question before a received program opens; %1 is the file name</comment>
+        <translation>%1 est un programme. L’ouvrir le lance sur cet ordinateur, et un programme venant de quelqu’un d’autre peut l’endommager.</translation>
+    </message>
+    <message>
+        <source>Clear the messages on screen?</source>
+        <comment>question of Clear displayed messages in a group or Saved Messages</comment>
+        <translation>Effacer les messages à l’écran ?</translation>
+    </message>
+    <message>
+        <source>Only this window is cleared: the history on this device stays as it is.</source>
+        <comment>consequence of Clear displayed messages</comment>
+        <translation>Seule cette fenêtre est effacée : l’historique sur cet appareil reste inchangé.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>the verb of the question of Clear displayed messages</comment>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <source>Mentions you</source>
+        <comment>what a screen reader says of a group message that mentions you</comment>
+        <translation>Vous mentionne</translation>
+    </message>
+    <message>
+        <source>new reactions: %1</source>
+        <comment>accessible text of the reaction mark of a chat row: how many reactions to your messages you have not seen; as air_badge_reactions on the phones</comment>
+        <translation>nouvelles réactions : %1</translation>
+    </message>
+    <message>
+        <source>mentions of you: %1</source>
+        <comment>accessible text of the @ mark of a group row: how many mentions of you you have not seen; as air_badge_mentions on the phones</comment>
+        <translation>mentions vous concernant : %1</translation>
+    </message>
+    <message>
+        <source>Next mention, %1</source>
+        <comment>the round @ button over the foot of a group chat: goes to the next mention of you not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>Mention suivante, %1</translation>
+    </message>
+    <message>
+        <source>Next reaction, %1</source>
+        <comment>the round button with an emoji over the foot of a chat: goes to the next of your messages with reactions not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>Réaction suivante, %1</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <comment>the only item of the menu of the @ button and of the reaction button of a chat: clears that mark without going through the messages</comment>
+        <translation>Tout marquer comme lu</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>what a screen reader calls the list of messages of a conversation</comment>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Unread messages</source>
+        <comment>conversation: the line over the first message that came while it was not open; it opens there</comment>
+        <translation>Messages non lus</translation>
+    </message>
+    <message>
+        <source>Remove %1 from contacts?</source>
+        <comment>title of the remove confirmation; %1 is the contact&apos;s name</comment>
+        <translation>Supprimer %1 des contacts ?</translation>
+    </message>
+    <message>
+        <source>The conversation is deleted from this device. To write to each other again, you will need a new request.</source>
+        <comment>remove confirmation</comment>
+        <translation>La conversation est supprimée de cet appareil. Pour vous écrire à nouveau, il faudra une nouvelle demande.</translation>
+    </message>
+    <message>
+        <source>This message is in a form this app cannot show yet</source>
+        <comment>in place of a message whose markup this version cannot read, in the transcript, the list and notifications; as air_message_unknown_format on the phones</comment>
+        <translation>Ce message est dans un format que cette application ne peut pas encore afficher</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <comment>under a message its author changed after sending it; as message_edited_marker on the phones</comment>
+        <translation>modifié</translation>
+    </message>
+    <message>
+        <source>Read more</source>
+        <comment>under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones</comment>
+        <translation>Lire la suite</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <comment>in the quote of a reply, in place of the name when the reply does not say who wrote the quoted message; as chat_reply_unknown_sender on the phones</comment>
+        <translation>Inconnu</translation>
+    </message>
+    <message>
+        <source>Author not confirmed</source>
+        <comment>over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones</comment>
+        <translation>Auteur non confirmé</translation>
+    </message>
+    <message>
+        <source>In reply to %1</source>
+        <comment>what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones</comment>
+        <translation>En réponse à %1</translation>
+    </message>
+    <message>
+        <source>In reply to yourself</source>
+        <comment>the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones</comment>
+        <translation>En réponse à vous-même</translation>
+    </message>
+    <message>
+        <source>Reply to a message</source>
+        <comment>the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones</comment>
+        <translation>Répondre à un message</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>Vous</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
+        <translation>Signaler</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <comment>menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones</comment>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>Cancel reply</source>
+        <comment>the button that takes away the reply above the message field; as chat_reply_cancel on the phones</comment>
+        <translation>Annuler la réponse</translation>
+    </message>
+    <message>
+        <source>The quoted message is not in this chat</source>
+        <comment>toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones</comment>
+        <translation>Le message cité n’est pas dans cette conversation</translation>
+    </message>
+    <message>
+        <source>Go to the quoted message</source>
+        <comment>what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does</comment>
+        <translation>Aller au message cité</translation>
+    </message>
+    <message>
+        <source>Deleted message</source>
+        <comment>in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones</comment>
+        <translation>Message supprimé</translation>
+    </message>
+    <message>
+        <source>Back to the reply</source>
+        <comment>the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip</comment>
+        <translation>Retour à la réponse</translation>
+    </message>
+    <message>
+        <source>To the latest messages</source>
+        <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
+        <translation>Vers les derniers messages</translation>
+    </message>
+    <message>
+        <source>To the latest messages, new: %1</source>
+        <comment>what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many</comment>
+        <translation>Vers les derniers messages, nouveaux : %1</translation>
+    </message>
+    <message>
+        <source>React</source>
+        <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
+        <translation>Réagir</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>menu action on a text of yours: its words go into the message field to change; as Telegram&apos;s Edit</comment>
+        <translation>Modifier</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only</comment>
+        <translation>Épingler</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>menu action on a pinned message, and the cross of the bar over the chat: that pin goes, and the bar with the last one</comment>
+        <translation>Désépingler</translation>
+    </message>
+    <message>
+        <source>Copy Text</source>
+        <comment>menu action on a message: copies all its words, or the words chosen in it</comment>
+        <translation>Copier le texte</translation>
+    </message>
+    <message>
+        <source>Copy Link</source>
+        <comment>menu action on a message: copies the link pressed, or the first link of its words</comment>
+        <translation>Copier le lien</translation>
+    </message>
+    <message>
+        <source>Copy Photo</source>
+        <comment>menu action on a photo without words: copies the picture</comment>
+        <translation>Copier la photo</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose</comment>
+        <translation>Transférer</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages; asks first</comment>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Delete for Me</source>
+        <comment>the choice that deletes a message on this device only</comment>
+        <translation>Supprimer pour moi</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <comment>the choice that deletes a message of yours for the person or the group too</comment>
+        <translation>Supprimer pour tous</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a message: starts choosing messages with it; a click chooses more, Esc ends</comment>
+        <translation>Sélectionner</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n message(s)?</source>
+        <comment>title of the confirmation before chosen messages are deleted</comment>
+        <translation>
+            <numerusform>Supprimer %n message ?</numerusform>
+            <numerusform>Supprimer %n messages ?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Pinned Message</source>
+        <comment>the bar over a chat with the start of its pinned message; a click shows the message</comment>
+        <translation>Message épinglé</translation>
+    </message>
+    <message>
+        <source>Pinned Message %1 of %2</source>
+        <comment>the bar over a chat with several pinned messages: %1 the number of the one it shows, 1 the earliest pinned, %2 how many the chat has; the bar of a chat with one says Pinned Message</comment>
+        <translation>Message épinglé %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Forward to</source>
+        <comment>title of the window that chooses the chat a forward goes to</comment>
+        <translation>Transférer à</translation>
+    </message>
+    <message>
+        <source>Search chats</source>
+        <comment>the search field of the window that chooses the chat a forward goes to</comment>
+        <translation>Rechercher des conversations</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>the button of the window that chooses a chat: the forward goes to the chat chosen</comment>
+        <translation>Envoyer</translation>
+    </message>
+    <message>
+        <source>Forwarded from %1</source>
+        <comment>the first line of a forwarded message: %1 is who wrote it; as the phones write it</comment>
+        <translation>Transféré de %1</translation>
+    </message>
+    <message>
+        <source>Forwarded</source>
+        <comment>the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it</comment>
+        <translation>Transféré</translation>
+    </message>
+    <message>
+        <source>Forwarded from you</source>
+        <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
+        <translation>Transféré de vous</translation>
+    </message>
+    <message>
+        <source>No chat by that name</source>
+        <comment>the window that chooses the chats a forward goes to, when its search finds none</comment>
+        <translation>Aucune conversation de ce nom</translation>
+    </message>
+    <message>
+        <source>Add a comment</source>
+        <comment>the field under the chats chosen for a forward: words that go before the messages forwarded</comment>
+        <translation>Ajouter un commentaire</translation>
+    </message>
+    <message>
+        <source>Send (%1)</source>
+        <comment>the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>Envoyer (%1)</translation>
+    </message>
+    <message>
+        <source>Send to chats: %1</source>
+        <comment>what a screen reader says of the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>Envoyer dans les conversations : %1</translation>
+    </message>
+    <message>
+        <source>You can choose up to 20 chats</source>
+        <comment>said when one more chat is chosen for a forward than it may go to; keep the number 20</comment>
+        <translation>Vous pouvez choisir 20 conversations au maximum</translation>
+    </message>
+    <message>
+        <source>Forwarded to chats: %1</source>
+        <comment>the line of the toast after a forward to several chats: %1 is how many got it</comment>
+        <translation>Transféré dans les conversations : %1</translation>
+    </message>
+    <message>
+        <source>Not sent to %1: %2</source>
+        <comment>a line of the toast after a forward: %1 is the chat that did not get it, %2 why, in the words of that chat</comment>
+        <translation>Non envoyé à %1 : %2</translation>
+    </message>
+    <message>
+        <source>A deleted message was not forwarded</source>
+        <comment>a line of the toast after a forward: a message chosen was deleted before Send</comment>
+        <translation>Un message supprimé n’a pas été transféré</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <comment>why a group takes no forward: you may not write there</comment>
+        <translation>Lecture seule</translation>
+    </message>
+    <message>
+        <source>Files that are not on this device yet can&apos;t be forwarded</source>
+        <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
+        <translation>Les fichiers qui ne sont pas encore sur cet appareil ne peuvent pas être transférés</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
+        <translation>
+            <numerusform>%n sélectionné</numerusform>
+            <numerusform>%n sélectionnés</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>a button of the bar of chosen messages: copies their words, one after another</comment>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>today at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read today; %1 is the time</comment>
+        <translation>aujourd’hui à %1</translation>
+    </message>
+    <message>
+        <source>yesterday at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read yesterday; %1 is the time</comment>
+        <translation>hier à %1</translation>
+    </message>
+    <message>
+        <source>%1 at %2</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1 à %2</translation>
+    </message>
+    <message>
+        <source>read</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read, when is not known</comment>
+        <translation>lu</translation>
+    </message>
+    <message>
+        <source>delivered at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person today; %1 is the time</comment>
+        <translation>distribué à %1</translation>
+    </message>
+    <message>
+        <source>delivered yesterday at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person yesterday; %1 is the time</comment>
+        <translation>distribué hier à %1</translation>
+    </message>
+    <message>
+        <source>delivered %1 at %2</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person on a day before; %1 is the date, %2 the time</comment>
+        <translation>distribué le %1 à %2</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person, when is not known</comment>
+        <translation>distribué</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>under the menu of a message of yours, after a clock: it has not reached the person yet</comment>
+        <translation>envoi en cours</translation>
+    </message>
+    <message>
+        <source>New reaction</source>
+        <comment>notification and band: someone reacted to your message, when message text is not shown</comment>
+        <translation>Nouvelle réaction</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to “%2”</source>
+        <comment>notification and band under who reacted to your message: %1 is the emoji, %2 the start of your message</comment>
+        <translation>A réagi %1 à « %2 »</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your voice message</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>A réagi %1 à votre message vocal</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your video</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>A réagi %1 à votre vidéo</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your photo</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>A réagi %1 à votre photo</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your file</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>A réagi %1 à votre fichier</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your message</source>
+        <comment>notification and band under who reacted: %1 is the emoji; the message has no words to show</comment>
+        <translation>A réagi %1 à votre message</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>notification and band: a video came, in place of the name of its file</comment>
+        <translation>Vidéo</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>notification and band: a photo came, in place of the name of its file</comment>
+        <translation>Photo</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <comment>a place a phone shared: the name under its map, over its coordinates; alone in the list of chats and in notifications</comment>
+        <translation>Localisation</translation>
+    </message>
+    <message>
+        <source>Location: %1</source>
+        <comment>a place a phone shared, in the quote of a reply, a search hit and the export: %1 is its coordinates, as 55.75580, 37.61730</comment>
+        <translation>Localisation : %1</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your location</source>
+        <comment>notification and band under who reacted: %1 is the emoji, on a place you shared</comment>
+        <translation>A réagi %1 à votre position</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <comment>dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own</comment>
+        <translation>Grouper</translation>
+    </message>
+    <message>
+        <source>Up to 20 photos and videos at once</source>
+        <comment>dialog before photos go: why the 21st photo or video makes no album</comment>
+        <translation>Jusqu’à 20 photos et vidéos à la fois</translation>
+    </message>
+    <message>
+        <source>The caption is too long: shorten it</source>
+        <comment>dialog before photos go: under the caption past its limit; Send stays off</comment>
+        <translation>La légende est trop longue : raccourcissez-la</translation>
+    </message>
+    <message>
+        <source>Add a caption</source>
+        <comment>dialog before photos go: the empty field for the words of the album</comment>
+        <translation>Ajouter une légende</translation>
+    </message>
+    <message>
+        <source>Album: %1</source>
+        <comment>an album of photos and videos in the list of chats, a reply and a notification: %1 is what it holds, as &quot;5 photos&quot;</comment>
+        <translation>Album : %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <comment>what an album holds: how many photos</comment>
+        <translation>
+            <numerusform>%n photo</numerusform>
+            <numerusform>%n photos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n video(s)</source>
+        <comment>what an album holds: how many videos</comment>
+        <translation>
+            <numerusform>%n vidéo</numerusform>
+            <numerusform>%n vidéos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what an album holds: %1 how many photos, %2 how many videos, as &quot;3 photos, 2 videos&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>dialog before photos go, over Send: %1 the album, as &quot;Album: 5 photos&quot;, %2 the size of all of it, as &quot;12.4 MB&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>the viewer of an album, over the photo: %1 which one shows, %2 how many the album has</comment>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Download all</source>
+        <comment>menu of an album: accept every item still offered</comment>
+        <translation>Tout télécharger</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <comment>menu of an album of Khandaq Community: show every item that is on this computer already and waits for a click</comment>
+        <translation>Tout afficher</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>menu of an album of ours: stop every item that still goes or waits to go</comment>
+        <translation>Annuler l’envoi</translation>
+    </message>
+    <message>
+        <source>Save all</source>
+        <comment>menu of an album: copy every item that is here into a folder</comment>
+        <translation>Tout enregistrer</translation>
+    </message>
+    <message>
+        <source>Copy caption</source>
+        <comment>menu of an album: copy its words</comment>
+        <translation>Copier la légende</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dialog before photos go: the control on a photo or video that takes it out of what goes</comment>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Drag to change the order</source>
+        <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
+        <translation>Faites glisser pour changer l’ordre</translation>
+    </message>
+    <message>
+        <source>Chosen: %1 of %2</source>
+        <comment>dialog before photos go, over them: %1 how many photos and videos are chosen, %2 the most an album takes</comment>
+        <translation>Sélection : %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Sending: %1 of %2, %3%</source>
+        <comment>over the bottom of an album of ours while it goes: %1 the items that went whole, %2 how many it has, %3 the share of its bytes that went, in percent</comment>
+        <translation>Envoi : %1 sur %2, %3 %</translation>
+    </message>
+    <message>
+        <source>Received: %1 of %2</source>
+        <comment>over the bottom of an album that comes: %1 the items here whole, %2 how many it has</comment>
+        <translation>Reçus : %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <comment>over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again</comment>
+        <translation>Non envoyés : %1</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the viewer of an album: copy the photo or video shown into a folder</comment>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>via a relay</source>
+        <comment>contact reach mark: online, connected through a TCP relay; short, it shares the line with the name</comment>
+        <translation>via un relais</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <comment>first launch: screen reader name of the progress; %1 is the step, %2 the number of steps</comment>
+        <translation>Étape %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>start window: the button that goes back a page</comment>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <source>What should we call you</source>
+        <comment>first launch, step 1: title</comment>
+        <translation>Comment vous appeler</translation>
+    </message>
+    <message>
+        <source>Only the people you add will see this name.</source>
+        <comment>first launch, step 1: under the title</comment>
+        <translation>Seules les personnes que vous ajoutez verront ce nom.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>first launch, step 1: placeholder of the name field</comment>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Type a name first.</source>
+        <comment>first launch, step 1: why Next waits</comment>
+        <translation>Saisissez d’abord un nom.</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>start window: the main button that goes on to the next step</comment>
+        <translation>Suivant</translation>
+    </message>
+    <message>
+        <source>Move a profile from another device</source>
+        <comment>start window: quiet button that moves a profile file in</comment>
+        <translation>Transférer un profil depuis un autre appareil</translation>
+    </message>
+    <message>
+        <source>Add a photo (optional)</source>
+        <comment>first launch, step 1: what a click on the photo tile at the start of the name does; the photo can be skipped</comment>
+        <translation>Ajouter une photo (facultatif)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t added</source>
+        <comment>first launch, step 1: title of the error when the chosen picture could not be read</comment>
+        <translation>Impossible d’ajouter la photo</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <comment>start window: name of the profile file when the name typed leaves nothing a file may be called</comment>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Profile password</source>
+        <comment>first launch, step 2: title</comment>
+        <translation>Mot de passe du profil</translation>
+    </message>
+    <message>
+        <source>A password cannot be recovered: there are no servers. Without a password, the profile on this device is not encrypted.</source>
+        <comment>first launch, step 2: under the title, said before the choice</comment>
+        <translation>Un mot de passe ne peut pas être récupéré : il n’y a pas de serveurs. Sans mot de passe, le profil sur cet appareil n’est pas chiffré.</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>Définir un mot de passe</translation>
+    </message>
+    <message>
+        <source>The profile and its history on this device are encrypted with the password, and the profile opens only with it.</source>
+        <comment>first launch, step 2: what Set a password means</comment>
+        <translation>Le profil et son historique sur cet appareil sont chiffrés avec le mot de passe, et le profil ne s’ouvre qu’avec lui.</translation>
+    </message>
+    <message>
+        <source>Continue without a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>Continuer sans mot de passe</translation>
+    </message>
+    <message>
+        <source>The profile and its history are kept on this device unencrypted: anyone who can open its files can read them. It opens without a password.</source>
+        <comment>first launch, step 2: what Continue without a password means</comment>
+        <translation>Le profil et son historique sont conservés sur cet appareil sans chiffrement : quiconque peut ouvrir ses fichiers peut les lire. Il s’ouvre sans mot de passe.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>start window: placeholder of a password field</comment>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Password again</source>
+        <comment>first launch, step 2: placeholder of the field that repeats the password</comment>
+        <translation>Répétez le mot de passe</translation>
+    </message>
+    <message>
+        <source>At least 8 characters, with a letter and a digit.</source>
+        <comment>first launch, step 2: the rule of a new password, under its fields</comment>
+        <translation>Au moins 8 caractères, avec une lettre et un chiffre.</translation>
+    </message>
+    <message>
+        <source>Make up a password first.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Choisissez d’abord un mot de passe.</translation>
+    </message>
+    <message>
+        <source>The password is shorter than 8 characters.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Le mot de passe fait moins de 8 caractères.</translation>
+    </message>
+    <message>
+        <source>The password needs a letter and a digit.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Le mot de passe doit contenir une lettre et un chiffre.</translation>
+    </message>
+    <message>
+        <source>Type the password again in the second field.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Saisissez à nouveau le mot de passe dans le second champ.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Les mots de passe ne correspondent pas.</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <comment>password field: button that shows what is typed</comment>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Hide password</source>
+        <comment>password field: button that hides what is typed again</comment>
+        <translation>Masquer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Log in automatically</source>
+        <comment>start window: switch</comment>
+        <translation>Se connecter automatiquement</translation>
+    </message>
+    <message>
+        <source>The password is kept in this computer&apos;s system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.</source>
+        <comment>start window: what Log in automatically means for a profile with a password</comment>
+        <translation>Le mot de passe est conservé dans le gestionnaire d’identifiants du système de cet ordinateur, et le profil s’ouvre au démarrage sans rien demander. N’activez pas cette option sur un ordinateur partagé.</translation>
+    </message>
+    <message>
+        <source>Create profile</source>
+        <comment>first launch, step 2: the main button</comment>
+        <translation>Créer un profil</translation>
+    </message>
+    <message>
+        <source>Creating the profile</source>
+        <comment>first launch, step 2: the main button while the profile is being made</comment>
+        <translation>Création du profil</translation>
+    </message>
+    <message>
+        <source>The profile was not created. Try again.</source>
+        <comment>first launch, step 2: error under the choice</comment>
+        <translation>Le profil n’a pas été créé. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Your ID is ready</source>
+        <comment>first launch, step 3: title</comment>
+        <translation>Votre ID est prêt</translation>
+    </message>
+    <message>
+        <source>Send your ID to the people you want to write to, or show them the QR code.</source>
+        <comment>first launch, step 3: under the title</comment>
+        <translation>Envoyez votre ID aux personnes à qui vous voulez écrire, ou montrez-leur le QR code.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <comment>first launch, step 3: button that copies or saves the ID and its QR code</comment>
+        <translation>Partager</translation>
+    </message>
+    <message>
+        <source>Add the first person</source>
+        <comment>first launch, step 3: the main button, opens New contact</comment>
+        <translation>Ajouter une première personne</translation>
+    </message>
+    <message>
+        <source>Log in</source>
+        <comment>sign-in: the main button</comment>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>Opening the profile</source>
+        <comment>sign-in: the main button while the profile opens</comment>
+        <translation>Ouverture du profil</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <comment>sign-in: what a screen reader hears as the page comes; %1 the profile&apos;s name, %2 what the page says of it</comment>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>Enter the password first.</source>
+        <comment>sign-in: why Log in waits</comment>
+        <translation>Saisissez d’abord le mot de passe.</translation>
+    </message>
+    <message>
+        <source>This profile has no password: it opens without one, and its files on this device are not encrypted.</source>
+        <comment>sign-in: under the name of a profile without a password</comment>
+        <translation>Ce profil n’a pas de mot de passe : il s’ouvre sans mot de passe, et ses fichiers sur cet appareil ne sont pas chiffrés.</translation>
+    </message>
+    <message>
+        <source>No password</source>
+        <comment>sign-in: in the list of profiles, under a profile without a password</comment>
+        <translation>Sans mot de passe</translation>
+    </message>
+    <message>
+        <source>The profile opens at start without asking.</source>
+        <comment>sign-in: what Log in automatically means for a profile without a password</comment>
+        <translation>Le profil s’ouvre au démarrage sans rien demander.</translation>
+    </message>
+    <message>
+        <source>Profiles on this device</source>
+        <comment>sign-in: title of the list of profiles</comment>
+        <translation>Profils sur cet appareil</translation>
+    </message>
+    <message>
+        <source>Right-click a profile to delete it.</source>
+        <comment>sign-in: under the list of profiles</comment>
+        <translation>Faites un clic droit sur un profil pour le supprimer.</translation>
+    </message>
+    <message>
+        <source>Forgot the password?</source>
+        <comment>sign-in: quiet button under the password field</comment>
+        <translation>Mot de passe oublié ?</translation>
+    </message>
+    <message>
+        <source>The password cannot be recovered</source>
+        <comment>sign-in: title of what Forgot the password says</comment>
+        <translation>Le mot de passe ne peut pas être récupéré</translation>
+    </message>
+    <message>
+        <source>There are no servers, and only you know the password. You can create a new profile with a new ID: this one stays on this device, in its file %1, and opens if you remember the password. Or delete this profile from this device.</source>
+        <comment>sign-in: what Forgot the password says; %1 is the name of the profile file</comment>
+        <translation>Il n’y a pas de serveurs, et personne d’autre que vous ne connaît le mot de passe. Vous pouvez créer un nouveau profil avec un nouvel ID : celui-ci reste sur cet appareil, dans son fichier %1, et s’ouvrira si vous retrouvez le mot de passe. Ou supprimez ce profil de cet appareil.</translation>
+    </message>
+    <message>
+        <source>Create a new profile</source>
+        <comment>sign-in: quiet button; also a choice of Forgot the password</comment>
+        <translation>Créer un nouveau profil</translation>
+    </message>
+    <message>
+        <source>Delete this profile</source>
+        <comment>sign-in: a choice of Forgot the password</comment>
+        <translation>Supprimer ce profil</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1 : le profil, ses contacts et son historique sont effacés de cet ordinateur sans son mot de passe. Cette action est irréversible. Pour l’effacer, maintenez « Supprimer » pendant 3 secondes.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Check the keyboard language and Caps Lock.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Mot de passe incorrect. Vérifiez la langue du clavier et la touche Verr. Maj.</translation>
+    </message>
+    <message>
+        <source>The profile file is damaged. If you have an exported copy, move the profile in from it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Le fichier du profil est endommagé. Si vous avez une copie exportée, transférez le profil depuis celle-ci.</translation>
+    </message>
+    <message>
+        <source>No access to the profile file. Check that it is still in its folder and that you may read it, then try again.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Pas d’accès au fichier du profil. Vérifiez qu’il est toujours dans son dossier et que vous pouvez le lire, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>This profile is already open in Khandaq on this computer. Close it there, then log in here.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Ce profil est déjà ouvert dans Khandaq sur cet ordinateur. Fermez-le là-bas, puis connectez-vous ici.</translation>
+    </message>
+    <message>
+        <source>The proxy in this profile&apos;s network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Le proxy défini dans les paramètres réseau de ce profil n’a pas fonctionné : le profil ne s’est donc pas ouvert. Vérifiez que le proxy fonctionne, ou connectez-vous sans lui.</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy</source>
+        <comment>sign-in: button under the proxy error; also the verb of its question</comment>
+        <translation>Se connecter sans le proxy</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy?</source>
+        <comment>sign-in: question before the proxy is turned off</comment>
+        <translation>Se connecter sans le proxy ?</translation>
+    </message>
+    <message>
+        <source>The proxy is turned off in the network settings of this profile: contacts and relays will see this computer&apos;s address.</source>
+        <comment>sign-in: consequence of logging in without the proxy</comment>
+        <translation>Le proxy est désactivé dans les paramètres réseau de ce profil : les contacts et les relais verront l’adresse de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start this profile. Try again; if it fails again, write to support and attach the details.</source>
+        <comment>sign-in: error under the password field when the reason has only a code</comment>
+        <translation>Khandaq n’a pas pu démarrer ce profil. Réessayez ; si cela échoue à nouveau, écrivez à l’assistance en joignant les détails.</translation>
+    </message>
+    <message>
+        <source>The profile did not open</source>
+        <comment>sign-in: title of the details of an error</comment>
+        <translation>Impossible d’ouvrir le profil</translation>
+    </message>
+    <message>
+        <source>Move a profile</source>
+        <comment>moving a profile in: title; also the title of the file dialog</comment>
+        <translation>Transférer un profil</translation>
+    </message>
+    <message>
+        <source>Khandaq profile (*.tox)</source>
+        <comment>moving a profile in: the kind of file the file dialog shows</comment>
+        <translation>Profil Khandaq (*.tox)</translation>
+    </message>
+    <message>
+        <source>The file &quot;%1&quot; is protected by a password. Enter the password the profile was saved with.</source>
+        <comment>moving a profile in: %1 is the name of the file</comment>
+        <translation>Le fichier « %1 » est protégé par un mot de passe. Saisissez le mot de passe avec lequel le profil a été enregistré.</translation>
+    </message>
+    <message>
+        <source>Reading the file</source>
+        <comment>moving a profile in: the main button while the file is read</comment>
+        <translation>Lecture du fichier</translation>
+    </message>
+    <message>
+        <source>This password does not open the file. It takes the profile&apos;s password on the device the file came from.</source>
+        <comment>moving a profile in: error under the password field</comment>
+        <translation>Ce mot de passe n’ouvre pas le fichier. Il faut le mot de passe du profil sur l’appareil d’où vient le fichier.</translation>
+    </message>
+    <message>
+        <source>Is this your profile?</source>
+        <comment>moving a profile in: title of the page with the name and the ID</comment>
+        <translation>Est-ce votre profil ?</translation>
+    </message>
+    <message>
+        <source>Check the name and the ID: the profile will be added to this device.</source>
+        <comment>moving a profile in: under the title</comment>
+        <translation>Vérifiez le nom et l’ID : le profil sera ajouté à cet appareil.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>moving a profile in: the name of the profile in the file</comment>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>No name</source>
+        <comment>moving a profile in: the profile in the file has no name</comment>
+        <translation>Sans nom</translation>
+    </message>
+    <message>
+        <source>Move the profile here</source>
+        <comment>moving a profile in: the main button</comment>
+        <translation>Transférer le profil ici</translation>
+    </message>
+    <message>
+        <source>Moving the profile</source>
+        <comment>moving a profile in: the main button while the profile is copied and opened</comment>
+        <translation>Transfert en cours</translation>
+    </message>
+    <message>
+        <source>Choose another file</source>
+        <comment>moving a profile in: button</comment>
+        <translation>Choisir un autre fichier</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq profile file. Choose a .tox file exported from a profile.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>Ce n’est pas un fichier de profil Khandaq. Choisissez un fichier .tox exporté depuis un profil.</translation>
+    </message>
+    <message>
+        <source>The file is damaged, and the profile in it cannot be read. Choose another copy of it.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>Le fichier est endommagé et le profil qu’il contient ne peut pas être lu. Choisissez-en une autre copie.</translation>
+    </message>
+    <message>
+        <source>The file could not be read. Check that it is still there and that you may read it, then choose it again.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>Le fichier n’a pas pu être lu. Vérifiez qu’il est toujours là et que vous pouvez le lire, puis choisissez-le à nouveau.</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be copied into the folder of profiles. Try again.</source>
+        <comment>moving a profile in: why the profile was not moved</comment>
+        <translation>Le fichier n’a pas pu être copié dans le dossier des profils. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The profile was not moved</source>
+        <comment>moving a profile in: title of the error</comment>
+        <translation>Impossible de transférer le profil</translation>
+    </message>
+    <message>
+        <source>It didn&apos;t open by itself at start. Log in to it here.</source>
+        <comment>under the password field of sign-in: the profile set to open at start did not</comment>
+        <translation>Il ne s’est pas ouvert tout seul au démarrage. Connectez-vous ici.</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <comment>The verb of the import question for a profile file opened with the app, as on the phones</comment>
+        <translation>Transférer le profil</translation>
+    </message>
+    <message>
+        <source>Open menu for %1</source>
+        <comment>what a screen reader says for the name of a member in a line of a group nobody wrote, as &quot;Amina has joined the group&quot;: it opens the member&apos;s menu, as a click on it does; %1 is the name</comment>
+        <translation>Ouvrir le menu de %1</translation>
+    </message>
+    <message>
+        <source>Who can write</source>
+        <comment>group dossier section: who may write in the group</comment>
+        <translation>Qui peut écrire</translation>
+    </message>
+    <message>
+        <source>All members</source>
+        <comment>who may write in a group</comment>
+        <translation>Tous les membres</translation>
+    </message>
+    <message>
+        <source>Everyone except observers.</source>
+        <comment>who may write in a group: what All members means</comment>
+        <translation>Tout le monde sauf les observateurs.</translation>
+    </message>
+    <message>
+        <source>Moderators and founder</source>
+        <comment>who may write in a group</comment>
+        <translation>Modérateurs et fondateur</translation>
+    </message>
+    <message>
+        <source>Founder only</source>
+        <comment>who may write in a group</comment>
+        <translation>Fondateur uniquement</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the name</source>
+        <comment>group dossier: the founder&apos;s switch</comment>
+        <translation>Seuls le fondateur et les modérateurs modifient le nom</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the topic</source>
+        <comment>dossier of Khandaq Community, which keeps its name: the founder&apos;s switch</comment>
+        <translation>Seuls le fondateur et les modérateurs modifient le sujet</translation>
+    </message>
+    <message>
+        <source>Group password</source>
+        <comment>group dossier section, and the field of joining by key</comment>
+        <translation>Mot de passe du groupe</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <comment>group dossier: the group has a password</comment>
+        <translation>Défini</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>group dossier: the group has no password</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>New members will need the password. Those already in the group stay in it.</source>
+        <comment>group dossier: under the password field</comment>
+        <translation>Les nouveaux membres auront besoin du mot de passe. Ceux qui sont déjà dans le groupe y restent.</translation>
+    </message>
+    <message>
+        <source>Password is too long.</source>
+        <comment>group password, under the field</comment>
+        <translation>Le mot de passe est trop long.</translation>
+    </message>
+    <message>
+        <source>Member limit</source>
+        <comment>group dossier section: how many can be in the group</comment>
+        <translation>Limite de membres</translation>
+    </message>
+    <message>
+        <source>The group is full: new members cannot join until the limit is raised.</source>
+        <comment>group dossier: under the member limit</comment>
+        <translation>Le groupe est complet : les nouveaux membres ne peuvent pas le rejoindre tant que la limite n’est pas relevée.</translation>
+    </message>
+    <message>
+        <source>The limit is a number from 1 to 65,535.</source>
+        <comment>group dossier: under the member limit when it is no such number</comment>
+        <translation>La limite est un nombre de 1 à 65 535.</translation>
+    </message>
+    <message>
+        <source>The group&apos;s founder changes this.</source>
+        <comment>group dossier: under the settings a member sees</comment>
+        <translation>C’est le fondateur du groupe qui modifie ce paramètre.</translation>
+    </message>
+    <message>
+        <source>This device is not in the group now, so its settings cannot change here.</source>
+        <comment>group dossier: why the founder&apos;s settings wait</comment>
+        <translation>Cet appareil n’est pas dans le groupe en ce moment : ses paramètres ne peuvent donc pas être modifiés ici.</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>toast after a change of the group password or the member limit</comment>
+        <translation>Enregistré</translation>
+    </message>
+    <message>
+        <source>History for new members</source>
+        <comment>group dossier section of the founder: whether those who join get earlier messages</comment>
+        <translation>Historique pour les nouveaux membres</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <comment>History for new members: the founder lets them get earlier messages</comment>
+        <translation>Visible</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <comment>History for new members: the founder keeps earlier messages from them</comment>
+        <translation>Masqué</translation>
+    </message>
+    <message>
+        <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
+        <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
+        <translation>Les nouveaux membres reçoivent jusqu’à %1 messages des %2 derniers jours de la part d’un membre en ligne.</translation>
+    </message>
+    <message>
+        <source>New members get only the messages of about the last 2 hours.</source>
+        <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
+        <translation>Les nouveaux membres ne reçoivent que les messages des 2 dernières heures environ.</translation>
+    </message>
+    <message>
+        <source>New members get no earlier messages.</source>
+        <comment>History for new members, under Hidden, in a group by invitation only</comment>
+        <translation>Les nouveaux membres ne reçoivent aucun message antérieur.</translation>
+    </message>
+    <message>
+        <source>Preview only: the picture was sent before you joined.</source>
+        <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
+        <translation>Aperçu uniquement : l’image a été envoyée avant votre arrivée.</translation>
+    </message>
+    <message>
+        <source>Invalid group password.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>Mot de passe du groupe incorrect.</translation>
+    </message>
+    <message>
+        <source>This group is full. The peer limit has been reached.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>Ce groupe est complet. La limite de participants est atteinte.</translation>
+    </message>
+    <message>
+        <source>Enter password</source>
+        <comment>button after a wrong group password: opens joining by key on its password field</comment>
+        <translation>Saisir le mot de passe</translation>
+    </message>
+    <message>
+        <source>If the founder set one</source>
+        <comment>join by key: placeholder of the password</comment>
+        <translation>Si le fondateur en a défini un</translation>
+    </message>
+    <message>
+        <source>Leave it empty if the group has none.</source>
+        <comment>join by key: under the password</comment>
+        <translation>Laissez vide si le groupe n’en a pas.</translation>
+    </message>
+    <message>
+        <source>The members of this group did not take the password. With the right one you join it as a new member.</source>
+        <comment>join by key: the key is of a group in the list that refused our password</comment>
+        <translation>Les membres de ce groupe n’ont pas accepté le mot de passe. Avec le bon, vous rejoignez le groupe comme nouveau membre.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the group&apos;s settings</source>
+        <comment>title of the error when the group refused a change of its password, its member limit, who writes or who renames it</comment>
+        <translation>Impossible de modifier les paramètres du groupe</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <comment>group dossier section: the history of the group on this device</comment>
+        <translation>Historique</translation>
+    </message>
+    <message>
+        <source>Remove service messages: %1</source>
+        <comment>group dossier button; %1 is how many there are</comment>
+        <translation>Supprimer les messages de service : %1</translation>
+    </message>
+    <message>
+        <source>Remove the service messages of this group?</source>
+        <comment>question before they are removed</comment>
+        <translation>Supprimer les messages de service de ce groupe ?</translation>
+    </message>
+    <message>
+        <source>Notes about joins, leaves and changes of the group are removed from this device.</source>
+        <comment>what removing the service messages of a group does</comment>
+        <translation>Les notes sur les arrivées, les départs et les modifications du groupe sont supprimées de cet appareil.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>the verb of the question before the service messages of a group are removed</comment>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <comment>group dossier button, and the verb of its question</comment>
+        <translation>Effacer l’historique</translation>
+    </message>
+    <message>
+        <source>Clear the history of this group?</source>
+        <comment>question before the history of a group is cleared</comment>
+        <translation>Effacer l’historique de ce groupe ?</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a group does</comment>
+        <translation>Les messages sont supprimés de cet appareil uniquement ; les membres gardent les leurs. Les fichiers que vous avez enregistrés restent sur le disque.</translation>
+    </message>
+    <message>
+        <source>Only on this device.</source>
+        <comment>group dossier: under Clear history</comment>
+        <translation>Uniquement sur cet appareil.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t clear the history</source>
+        <comment>title of the error when the history of a group could not be cleared</comment>
+        <translation>Impossible d’effacer l’historique</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <comment>New contact and joining a group by its key: button; opens the menu of where the code is</comment>
+        <translation>Scanner un QR code</translation>
+    </message>
+    <message>
+        <source>QR from a picture</source>
+        <comment>QR menu, and the title of the file dialog</comment>
+        <translation>QR code depuis une image</translation>
+    </message>
+    <message>
+        <source>QR from the clipboard</source>
+        <comment>QR menu</comment>
+        <translation>QR code depuis le presse-papiers</translation>
+    </message>
+    <message>
+        <source>QR from the screen</source>
+        <comment>QR menu: a part of the screen is selected</comment>
+        <translation>QR code depuis l’écran</translation>
+    </message>
+    <message>
+        <source>Reading the picture</source>
+        <comment>under the field while a picture is searched for a QR code</comment>
+        <translation>Lecture de l’image</translation>
+    </message>
+    <message>
+        <source>There is no ID in this QR code.</source>
+        <comment>the QR code of the picture is not of Khandaq</comment>
+        <translation>Ce QR code ne contient aucun ID.</translation>
+    </message>
+    <message>
+        <source>No QR code found in this image.</source>
+        <comment>the picture has no QR code</comment>
+        <translation>Aucun QR code trouvé dans cette image.</translation>
+    </message>
+    <message>
+        <source>There is no picture in the clipboard.</source>
+        <comment>QR from the clipboard</comment>
+        <translation>Le presse-papiers ne contient aucune image.</translation>
+    </message>
+    <message>
+        <source>The picture could not be read.</source>
+        <comment>QR from a picture</comment>
+        <translation>L’image n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>The picture is too large.</source>
+        <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
+        <translation>L’image est trop grande.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>Fenêtres des conversations</translation>
     </message>
 </context>
 <context>
@@ -603,7 +6687,7 @@ ce qui peut entraîner des problèmes lors des appels vidéo.</translation>
     </message>
     <message>
         <source>Starts new instance and loads specified profile.</source>
-        <translation>Démarrer une nouvelle instance et charger le profil spécifié.</translation>
+        <translation>Démarre une nouvelle instance et charge le profil indiqué.</translation>
     </message>
     <message>
         <source>profile</source>
@@ -611,39 +6695,31 @@ ce qui peut entraîner des problèmes lors des appels vidéo.</translation>
     </message>
     <message>
         <source>Starts new instance and opens the login screen.</source>
-        <translation>Démarre une nouvelle instance et ouvre l&apos;écran de connexion.</translation>
+        <translation>Démarre une nouvelle instance et ouvre l’écran de connexion.</translation>
     </message>
     <message>
         <source>Sets IPv6 &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation>Définit IPv6 &lt;on&gt;/&lt;off&gt;. La valeur par défaut est ON.</translation>
+        <translation>Définit IPv6 &lt;on&gt;/&lt;off&gt;. Par défaut : ON.</translation>
     </message>
     <message>
         <source>on/off</source>
-        <translation>marche/arrêt</translation>
+        <translation>on/off</translation>
     </message>
     <message>
         <source>Sets UDP &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation>Définit UDP &lt;on&gt;/&lt;off&gt;. La valeur par défaut est ON.</translation>
+        <translation>Définit UDP &lt;on&gt;/&lt;off&gt;. Par défaut : ON.</translation>
     </message>
     <message>
         <source>Sets LAN discovery &lt;on&gt;/&lt;off&gt;. UDP off overrides. Default is ON.</source>
-        <translation>Définit la découverte LAN &lt;on&gt;/&lt;off&gt;. UDP &quot;off&quot; élimine cette option. La valeur par défaut est ON.</translation>
+        <translation>Définit la découverte sur le réseau local &lt;on&gt;/&lt;off&gt;. UDP sur off la désactive. Par défaut : ON.</translation>
     </message>
     <message>
         <source>Sets proxy settings. Default is NONE.</source>
-        <translation>Définit les paramètres du proxy. La valeur par défaut est AUCUN.</translation>
+        <translation>Définit les paramètres du proxy. Par défaut : NONE.</translation>
     </message>
     <message>
         <source>(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)</source>
         <translation>(SOCKS5/HTTP/NONE):(ADRESSE):(PORT)</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation type="unfinished">Erreur</translation>
-    </message>
-    <message>
-        <source>Failed to load profile automatically.</source>
-        <translation>Impossible de charger le profil automatiquement.</translation>
     </message>
 </context>
 <context>
@@ -653,133 +6729,23 @@ ce qui peut entraîner des problèmes lors des appels vidéo.</translation>
         <translation>Envoyer un fichier</translation>
     </message>
     <message>
-        <source>Khandaq wasn&apos;t able to open %1</source>
-        <translation>Khandaq n&apos;a pas pu ouvrir %1</translation>
-    </message>
-    <message>
-        <source>Unable to open</source>
-        <translation>Impossible d&apos;ouvrir</translation>
-    </message>
-    <message>
-        <source>Bad idea</source>
-        <translation>Mauvaise idée</translation>
-    </message>
-    <message>
-        <source>Failed to open temporary file</source>
-        <comment>Temporary file for screenshot</comment>
-        <translation>Échec de l&apos;ouverture du fichier temporaire</translation>
-    </message>
-    <message>
-        <source>Khandaq wasn&apos;t able to save the screenshot</source>
-        <translation>Khandaq n&apos;a pas pu sauvegarder la capture d&apos;écran</translation>
-    </message>
-    <message>
         <source>Call duration: </source>
-        <translation>Durée de l&apos;appel : </translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Copier</translation>
-    </message>
-    <message>
-        <source>You&apos;re trying to send a sequential file, which is not going to work!</source>
-        <translation>Vous essayez d&apos;envoyer un fichier séquentiel, ce qui ne fonctionnera pas !</translation>
-    </message>
-    <message>
-        <source>Filename contained illegal characters</source>
-        <translation>Le nom de fichier contient des caractères non autorisés</translation>
-    </message>
-    <message>
-        <source>Illegal characters have been changed to _ 
-so you can save the file on Windows.</source>
-        <translation>Les caractères illégaux ont été changés en _
-afin que vous puissiez enregistrer le fichier sur windows.</translation>
+        <translation>Durée de l’appel : </translation>
     </message>
 </context>
 <context>
-    <name>ChatFormHeader</name>
+    <name>ChatQuotePreview</name>
     <message>
-        <source>Can&apos;t start audio call</source>
-        <translation>Impossible de démarrer l&apos;appel audio</translation>
+        <source>Quote</source>
+        <translation>Citer</translation>
     </message>
     <message>
-        <source>Start audio call</source>
-        <translation>Démarrer un appel audio</translation>
-    </message>
-    <message>
-        <source>End audio call</source>
-        <translation>Terminer l&apos;appel audio</translation>
-    </message>
-    <message>
-        <source>Cancel audio call</source>
-        <translation>Annuler l&apos;appel audio</translation>
-    </message>
-    <message>
-        <source>Accept audio call</source>
-        <translation>Accepter l&apos;appel audio</translation>
-    </message>
-    <message>
-        <source>Can&apos;t start video call</source>
-        <translation>Impossible de démarrer l&apos;appel vidéo</translation>
-    </message>
-    <message>
-        <source>Start video call</source>
-        <translation>Démarrer un appel vidéo</translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation>Terminer l&apos;appel vidéo</translation>
-    </message>
-    <message>
-        <source>Cancel video call</source>
-        <translation>Annuler l&apos;appel vidéo</translation>
-    </message>
-    <message>
-        <source>Accept video call</source>
-        <translation>Accepter l&apos;appel vidéo</translation>
-    </message>
-    <message>
-        <source>Sound can be disabled only during a call</source>
-        <translation>Le son ne peut être coupé que lors d&apos;un appel</translation>
-    </message>
-    <message>
-        <source>Unmute call</source>
-        <translation>Réactiver le son de l&apos;appel</translation>
-    </message>
-    <message>
-        <source>Mute call</source>
-        <translation>Couper le son de l&apos;appel</translation>
-    </message>
-    <message>
-        <source>Microphone can be muted only during a call</source>
-        <translation>Le micro ne peut être coupé que lors d&apos;un appel</translation>
-    </message>
-    <message>
-        <source>Unmute microphone</source>
-        <translation>Réactiver le micro</translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation>Couper le micro</translation>
-    </message>
-</context>
-<context>
-    <name>ChatTextEdit</name>
-    <message>
-        <source>Type your message here...</source>
-        <translation>Entrez votre message ici...</translation>
+        <source>Cancel quote</source>
+        <translation>Annuler la citation</translation>
     </message>
 </context>
 <context>
     <name>ChatWidget</name>
-    <message>
-        <source>pending</source>
-        <translation>en cours</translation>
-    </message>
-    <message>
-        <source>%1 is typing</source>
-        <translation>%1 est en train d&apos;écrire</translation>
-    </message>
     <message>
         <source>Copy</source>
         <translation>Copier</translation>
@@ -788,159 +6754,42 @@ afin que vous puissiez enregistrer le fichier sur windows.</translation>
         <source>Select all</source>
         <translation>Tout sélectionner</translation>
     </message>
-</context>
-<context>
-    <name>CircleWidget</name>
     <message>
-        <source>Rename circle</source>
-        <comment>Menu for renaming a circle</comment>
-        <translation>Renommer le cercle</translation>
-    </message>
-    <message>
-        <source>Remove circle</source>
-        <comment>Menu for removing a circle</comment>
-        <translation>Supprimer le cercle</translation>
-    </message>
-    <message>
-        <source>Open all in new window</source>
-        <translation>Tout ouvrir dans une nouvelle fenêtre</translation>
+        <source>in transit</source>
+        <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
+        <translation>en transit</translation>
     </message>
 </context>
 <context>
     <name>Core</name>
     <message>
-        <source>/me offers friendship, &quot;%1&quot;</source>
-        <translation>/me souhaiterait vous ajouter à sa liste de contacts, « %1&#xa0;»</translation>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>Error while sending a request</comment>
+        <translation>L’ID n’est pas valide : il contient une faute de frappe ou n’a pas été copié en entier.</translation>
     </message>
     <message>
-        <source>Groupchat %1</source>
-        <translation>Conversation de groupe %1</translation>
+        <source>The message is too long for a request.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Le message est trop long pour une demande.</translation>
     </message>
     <message>
-        <source>Invalid Tox ID</source>
-        <comment>Error while sending friend request</comment>
-        <translation>Identifiant Tox invalide</translation>
+        <source>They are already in your contacts.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Cette personne est déjà dans vos contacts.</translation>
     </message>
     <message>
-        <source>You need to write a message with your request</source>
-        <comment>Error while sending friend request</comment>
-        <translation>Vous devez écrire un message avec votre demande</translation>
+        <source>Group %1</source>
+        <extracomment>Name of a group that has none; %1 is the start of the group key</extracomment>
+        <translation>Groupe %1</translation>
     </message>
     <message>
-        <source>Your message is too long!</source>
-        <comment>Error while sending friend request</comment>
-        <translation>Votre message est trop long !</translation>
+        <source>User</source>
+        <translation>Utilisateur</translation>
     </message>
     <message>
-        <source>Friend is already added</source>
-        <comment>Error while sending friend request</comment>
-        <translation>Ce contact a déjà été ajouté</translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionStatus</name>
-    <message>
-        <source>All extensions supported</source>
-        <translation>Toutes les extensions sont prises en charge</translation>
-    </message>
-    <message>
-        <source>No extensions supported</source>
-        <translation>Aucune extension prise en charge</translation>
-    </message>
-    <message>
-        <source>Not all extensions supported</source>
-        <translation>Ni toutes les extensions sont prises en charge</translation>
-    </message>
-    <message>
-        <source>Multipart Messages: </source>
-        <translation>Messages en plusieurs parties&#x202f;: </translation>
-    </message>
-</context>
-<context>
-    <name>FileTransferWidget</name>
-    <message>
-        <source>Form</source>
-        <translation>Formulaire</translation>
-    </message>
-    <message>
-        <source>10Mb</source>
-        <translation>10 Mb</translation>
-    </message>
-    <message>
-        <source>0kb/s</source>
-        <translation>0 Kb/s</translation>
-    </message>
-    <message>
-        <source>ETA:10:10</source>
-        <translation>Temps restant estimé : 10:10</translation>
-    </message>
-    <message>
-        <source>Filename</source>
-        <translation>Nom du fichier</translation>
-    </message>
-    <message>
-        <source>Waiting to send...</source>
-        <comment>file transfer widget</comment>
-        <translation>En attente d&apos;envoi...</translation>
-    </message>
-    <message>
-        <source>Accept to receive this file</source>
-        <comment>file transfer widget</comment>
-        <translation>Accepter de recevoir ce fichier</translation>
-    </message>
-    <message>
-        <source>Location not writable</source>
-        <comment>Title of permissions popup</comment>
-        <translation>L&apos;emplacement n&apos;est pas accessible en écriture</translation>
-    </message>
-    <message>
-        <source>You do not have permission to write that location. Choose another, or cancel the save dialog.</source>
-        <comment>text of permissions popup</comment>
-        <translation>Vous ne disposez pas des permissions nécessaires pour écrire à cet emplacement. Choisissez-en un autre ou annulez la boîte de dialogue de sauvegarde.</translation>
-    </message>
-    <message>
-        <source>Resuming...</source>
-        <comment>file transfer widget</comment>
-        <translation>Reprise…</translation>
-    </message>
-    <message>
-        <source>Cancel transfer</source>
-        <translation>Annuler le transfert</translation>
-    </message>
-    <message>
-        <source>Pause transfer</source>
-        <translation>Mettre en pause le transfert</translation>
-    </message>
-    <message>
-        <source>Paused</source>
-        <comment>file transfer widget</comment>
-        <translation>En pause</translation>
-    </message>
-    <message>
-        <source>Open file</source>
-        <translation>Ouvrir un fichier</translation>
-    </message>
-    <message>
-        <source>Open file directory</source>
-        <translation>Ouvrir le répertoire du fichier</translation>
-    </message>
-    <message>
-        <source>Resume transfer</source>
-        <translation>Reprendre le transfert</translation>
-    </message>
-    <message>
-        <source>Accept transfer</source>
-        <translation>Accepter le transfert</translation>
-    </message>
-    <message>
-        <source>Save a file</source>
-        <comment>Title of the file saving dialog</comment>
-        <translation>Sauvegarder un fichier</translation>
-    </message>
-    <message>
-        <source>Remote paused</source>
-        <comment>file transfer widget</comment>
-        <translation>Commande à distance en pause</translation>
+        <source>/me sent a request: &quot;%1&quot;</source>
+        <extracomment>Written into the history when you send a request; /me stands for your name</extracomment>
+        <translation>/me a envoyé une demande : « %1 »</translation>
     </message>
 </context>
 <context>
@@ -951,7 +6800,7 @@ afin que vous puissiez enregistrer le fichier sur windows.</translation>
     </message>
     <message>
         <source>Uploads</source>
-        <translation>Téléversements</translation>
+        <translation>Envois</translation>
     </message>
     <message>
         <source>Transferred files</source>
@@ -960,93 +6809,24 @@ afin que vous puissiez enregistrer le fichier sur windows.</translation>
     </message>
 </context>
 <context>
-    <name>FriendListWidget</name>
-    <message>
-        <source>Today</source>
-        <translation>Aujourd&apos;hui</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation>Hier</translation>
-    </message>
-    <message>
-        <source>Last 7 days</source>
-        <translation>Ces 7 derniers jours</translation>
-    </message>
-    <message>
-        <source>This month</source>
-        <translation>Ce mois-ci</translation>
-    </message>
-    <message>
-        <source>Never</source>
-        <translation>Jamais</translation>
-    </message>
-    <message>
-        <source>Older than 6 months</source>
-        <translation>Plus de 6 mois</translation>
-    </message>
-</context>
-<context>
     <name>FriendWidget</name>
-    <message>
-        <source>Invite to group</source>
-        <comment>Menu to invite a friend to a groupchat</comment>
-        <translation>Inviter au groupe</translation>
-    </message>
-    <message>
-        <source>Move to circle...</source>
-        <comment>Menu to move a friend into a different circle</comment>
-        <translation>Déplacer vers le cercle…</translation>
-    </message>
-    <message>
-        <source>To new circle</source>
-        <translation>Vers un nouveau cercle</translation>
-    </message>
-    <message>
-        <source>Remove from circle &apos;%1&apos;</source>
-        <translation>Retirer du cercle «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Set alias...</source>
-        <translation>Définir un alias...</translation>
-    </message>
     <message>
         <source>Auto accept files from this friend</source>
         <comment>context menu entry</comment>
-        <translation>Acceptation automatique des fichiers de ce contact</translation>
+        <translation>Accepter automatiquement les fichiers de ce contact</translation>
     </message>
     <message>
-        <source>New message</source>
-        <translation>Nouveau message</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>Connecté(e)</translation>
-    </message>
-    <message>
-        <source>Away</source>
-        <translation>Absent(e)</translation>
-    </message>
-    <message>
-        <source>Busy</source>
-        <translation>Occupé(e)</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Hors ligne</translation>
-    </message>
-    <message>
-        <source>Choose an auto accept directory</source>
-        <comment>popup title</comment>
-        <translation>Sélectionner un répertoire d&apos;acceptation automatique</translation>
+        <source>Invite to group</source>
+        <comment>Menu to invite a friend to a groupchat</comment>
+        <translation>Inviter dans un groupe</translation>
     </message>
     <message>
         <source>Open chat in new window</source>
-        <translation>Ouvrir la discussion dans une nouvelle fenêtre</translation>
+        <translation>Ouvrir la conversation dans une nouvelle fenêtre</translation>
     </message>
     <message>
         <source>Remove chat from this window</source>
-        <translation>Retirer la discussion de cette fenêtre</translation>
+        <translation>Retirer la conversation de cette fenêtre</translation>
     </message>
     <message>
         <source>To new group</source>
@@ -1054,183 +6834,51 @@ afin que vous puissiez enregistrer le fichier sur windows.</translation>
     </message>
     <message>
         <source>Invite to group &apos;%1&apos;</source>
-        <translation>Inviter au groupe &apos;%1&apos;</translation>
+        <translation>Inviter dans le groupe « %1 »</translation>
     </message>
     <message>
         <source>Show details</source>
         <translation>Afficher les détails</translation>
     </message>
     <message>
-        <source>Move to circle &quot;%1&quot;</source>
-        <translation>Déplacer vers le cercle «&#xa0;%1&#xa0;»</translation>
+        <source>Choose an auto accept directory</source>
+        <comment>popup title</comment>
+        <translation>Choisir un dossier pour l’acceptation automatique</translation>
     </message>
     <message>
-        <source>Remove friend</source>
-        <comment>Menu to remove the friend from the friend list</comment>
-        <translation>Supprimer ce contact</translation>
+        <source>New message</source>
+        <translation>Nouveau message</translation>
     </message>
     <message>
-        <source>Blocked</source>
-        <translation>Bloqué</translation>
+        <source>Online</source>
+        <translation>En ligne</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Absent</translation>
+    </message>
+    <message>
+        <source>Busy</source>
+        <translation>Occupé</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Hors ligne</translation>
     </message>
     <message>
         <source>Negotiating</source>
-        <translation>En négociation</translation>
-    </message>
-</context>
-<context>
-    <name>GeneralForm</name>
-    <message>
-        <source>General</source>
-        <translation>Général</translation>
-    </message>
-    <message>
-        <source>Choose an auto accept directory</source>
-        <comment>popup title</comment>
-        <translation>Sélectionner un répertoire d&apos;acceptation automatique</translation>
-    </message>
-</context>
-<context>
-    <name>GeneralSettings</name>
-    <message>
-        <source>General Settings</source>
-        <translation>Paramètres généraux</translation>
-    </message>
-    <message>
-        <source>The translation may not load until Khandaq restarts.</source>
-        <translation>La traduction peut ne pas prendre effet tant que Khandaq n&apos;aura pas redémarrer.</translation>
-    </message>
-    <message>
-        <source>Start in tray</source>
-        <translation>Démarrer dans la barre d&apos;état</translation>
-    </message>
-    <message>
-        <source>Close to tray</source>
-        <translation>Fermer dans la barre d&apos;état</translation>
-    </message>
-    <message>
-        <source>Minimize to tray</source>
-        <translation>Minimiser dans la barre d&apos;état</translation>
-    </message>
-    <message>
-        <source>Start Khandaq on operating system startup (current profile).</source>
-        <translation>Démarrer le profil actuel de Khandaq lors du démarrage du système.</translation>
-    </message>
-    <message>
-        <source>Show contacts&apos; status changes</source>
-        <translation>Afficher les changements de statut des contacts</translation>
-    </message>
-    <message>
-        <source>Auto away after (0 to disable):</source>
-        <translation>Se rendre automatiquement absent(e) après (entrez 0 pour désactiver) :</translation>
-    </message>
-    <message>
-        <source>Set to 0 to disable</source>
-        <translation>Mettre 0 pour désactiver</translation>
-    </message>
-    <message>
-        <source>Language:</source>
-        <translation>Langue :</translation>
-    </message>
-    <message>
-        <source>Enable light tray icon.</source>
-        <comment>toolTip for light icon setting</comment>
-        <translation>Activer l’icône claire dans la barre d&apos;état.</translation>
-    </message>
-    <message>
-        <source>Khandaq will start minimized in tray.</source>
-        <comment>toolTip for Start in tray setting</comment>
-        <translation>Khandaq démarrera minimisé dans la barre d&apos;état.</translation>
-    </message>
-    <message>
-        <source>Autostart</source>
-        <translation>Démarrer avec l&apos;ordinateur</translation>
-    </message>
-    <message>
-        <source>Set where files will be saved.</source>
-        <translation>Choisir où les fichiers seront sauvegardés.</translation>
-    </message>
-    <message>
-        <source>Your status is changed to Away after set period of inactivity.</source>
-        <translation>Votre statut sera modifié en «&#xa0;Absent(e)&#xa0;» après la période d&apos;inactivité que vous avez définie.</translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation>Répertoire par défaut d&apos;enregistrement des fichiers :</translation>
-    </message>
-    <message>
-        <source>Show system tray icon</source>
-        <translation>Montrer l&apos;icône système dans la barre d&apos;état</translation>
-    </message>
-    <message>
-        <source>Light icon</source>
-        <translation>Icône claire</translation>
-    </message>
-    <message>
-        <source>Autoaccept files</source>
-        <translation>Acceptation automatique des fichiers</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <translation>Vérifier des mises à jour</translation>
-    </message>
-    <message>
-        <source>Spell checking</source>
-        <translation>Vérification orthographique</translation>
-    </message>
-    <message>
-        <source>Max autoaccept file size (0 to disable):</source>
-        <translation>Taille maximale du fichier pour autoaccepter (0 pour désactiver)&#x202f;:</translation>
-    </message>
-    <message>
-        <source> MB</source>
-        <translation> Mo</translation>
-    </message>
-    <message>
-        <source>After pressing minimize (_) Khandaq will minimize to tray,
-instead of system taskbar.</source>
-        <comment>toolTip for minimize to tray setting</comment>
-        <translation>Après avoir cliqué sur minimiser (_), Khandaq se minimisera lui-même dans la barre d&apos;état,
-au lieu de se minimiser dans la barre des tâches du système.</translation>
-    </message>
-    <message>
-        <source>After pressing close (X) Khandaq will close to tray,
-instead of closing entirely.</source>
-        <comment>toolTip for close to tray setting</comment>
-        <translation>Après avoir appuyé sur Fermer (X), Khandaq se fermera sur le plateau,
-au lieu de fermer entièrement.</translation>
-    </message>
-    <message>
-        <source>You can set this on a per-friend basis by right clicking individual friends.</source>
-        <comment>autoaccept cb tooltip</comment>
-        <translation>Vous pouvez définir ce paramètre pour chaque ami en faisant un clic droit sur chacun d&apos;eux.</translation>
-    </message>
-    <message>
-        <source>Add a chat message when a user joins or leaves a group</source>
-        <translation>Afficher un message quand quelqu&apos;un rejoint ou quitte un groupe</translation>
+        <translation>Négociation</translation>
     </message>
 </context>
 <context>
     <name>GenericChatForm</name>
     <message>
-        <source>Send message</source>
-        <translation>Envoyer le message</translation>
-    </message>
-    <message>
-        <source>Smileys</source>
-        <translation>Émoticônes</translation>
-    </message>
-    <message>
-        <source>Send file(s)</source>
-        <translation>Envoyer un ou des fichier(s)</translation>
+        <source>Send a screenshot</source>
+        <translation>Envoyer une capture d’écran</translation>
     </message>
     <message>
         <source>Save chat log</source>
-        <translation>Sauvegarder le journal de discussion</translation>
-    </message>
-    <message>
-        <source>Send a screenshot</source>
-        <translation>Envoyer une capture d&apos;écran</translation>
+        <translation>Enregistrer le journal de la conversation</translation>
     </message>
     <message>
         <source>Clear displayed messages</source>
@@ -1242,107 +6890,57 @@ au lieu de fermer entièrement.</translation>
     </message>
     <message>
         <source>Copy link address</source>
-        <translation>Copier l&apos;adresse du lien</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>Confirmation</translation>
+        <translation>Copier l’adresse du lien</translation>
     </message>
     <message>
         <source>Search in text</source>
-        <translation>Chercher dans le texte</translation>
+        <translation>Rechercher dans le texte</translation>
     </message>
     <message>
         <source>Go to current date</source>
-        <translation>Aller à la date actuelle</translation>
+        <translation>Aller à la date du jour</translation>
     </message>
     <message>
         <source>Load chat history...</source>
-        <translation>Charger l&apos;historique de discussion...</translation>
+        <translation>Charger l’historique de la conversation</translation>
     </message>
     <message>
         <source>Export to file</source>
         <translation>Exporter dans un fichier</translation>
     </message>
     <message>
-        <source>Are you sure that you want to clear all displayed messages?</source>
-        <translation>Êtes-vous sûr de vouloir effacer tous les messages affichés ?</translation>
+        <source>Send files</source>
+        <extracomment>The paper clip&apos;s menu: opens the system dialog, where one file or several are chosen</extracomment>
+        <translation>Envoyer des fichiers</translation>
     </message>
 </context>
 <context>
     <name>GroupChatForm</name>
-    <message numerus="yes">
-        <source>%n user(s) in chat</source>
-        <comment>Number of users in chat</comment>
-        <translation>
-            <numerusform>%n utilisateur dans le chat</numerusform>
-            <numerusform>%n utilisateurs dans le chat</numerusform>
-        </translation>
-    </message>
     <message>
-        <source>mute</source>
-        <translation>muet</translation>
-    </message>
-    <message>
-        <source>unmute</source>
-        <translation>activer le son</translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteForm</name>
-    <message>
-        <source>Groups</source>
-        <translation>Groupes</translation>
-    </message>
-    <message>
-        <source>Create new group</source>
-        <translation>Créer un nouveau groupe</translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <translation>Invitations de groupe</translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteWidget</name>
-    <message>
-        <source>Invited by %1 on %2 at %3.</source>
-        <translation>Invité(e) par %1 le %2 à %3.</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>Rejoindre</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>Refuser</translation>
+        <source>Send a file</source>
+        <translation>Envoyer un fichier</translation>
     </message>
 </context>
 <context>
     <name>GroupWidget</name>
     <message>
-        <source>Set title...</source>
-        <translation>Changer le titre...</translation>
-    </message>
-    <message>
         <source>Open chat in new window</source>
-        <translation>Ouvrir la discussion dans une nouvelle fenêtre</translation>
+        <translation>Ouvrir la conversation dans une nouvelle fenêtre</translation>
     </message>
     <message>
         <source>Remove chat from this window</source>
-        <translation>Retirer la discussion de cette fenêtre</translation>
+        <translation>Retirer la conversation de cette fenêtre</translation>
     </message>
     <message>
-        <source>Quit group</source>
-        <comment>Menu to quit a groupchat</comment>
-        <translation>Quitter le groupe</translation>
+        <source>Copy Group ID</source>
+        <translation>Copier l’ID du groupe</translation>
     </message>
     <message numerus="yes">
         <source>%n user(s) in chat</source>
         <comment>Number of users in chat</comment>
         <translation>
-            <numerusform>%n utilisateur dans le chat</numerusform>
-            <numerusform>%n utilisateurs dans le chat</numerusform>
+            <numerusform>%n utilisateur dans la conversation</numerusform>
+            <numerusform>%n utilisateurs dans la conversation</numerusform>
         </translation>
     </message>
     <message>
@@ -1351,419 +6949,18 @@ au lieu de fermer entièrement.</translation>
     </message>
     <message>
         <source>Online</source>
-        <translation>Connecté(e)</translation>
-    </message>
-</context>
-<context>
-    <name>IdentitySettings</name>
-    <message>
-        <source>Public Information</source>
-        <translation>Informations publiques</translation>
-    </message>
-    <message>
-        <source>Tox ID</source>
-        <translation>Identifiant Tox</translation>
-    </message>
-    <message>
-        <source>Your Tox ID (click to copy)</source>
-        <translation>Votre identifiant Tox (cliquer pour copier)</translation>
-    </message>
-    <message>
-        <source>This QR code contains your Tox ID. You may share this with your friends as well.</source>
-        <translation>Cette image est un QR code qui contient votre identifiant Tox. Vous pouvez aussi bien la partager avec vos contacts.</translation>
-    </message>
-    <message>
-        <source>Save image</source>
-        <translation>Enregistrer l&apos;image</translation>
-    </message>
-    <message>
-        <source>Copy image</source>
-        <translation>Copier l&apos;image</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>Profil</translation>
-    </message>
-    <message>
-        <source>Rename profile.</source>
-        <comment>tooltip for renaming profile button</comment>
-        <translation>Renommer le profil.</translation>
-    </message>
-    <message>
-        <source>Delete profile.</source>
-        <comment>delete profile button tooltip</comment>
-        <translation>Supprimer le profil.</translation>
-    </message>
-    <message>
-        <source>Go back to the login screen</source>
-        <comment>tooltip for logout button</comment>
-        <translation>Retourner à l&apos;écran de connexion</translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <comment>import profile button</comment>
-        <translation>Déconnexion</translation>
-    </message>
-    <message>
-        <source>Remove password</source>
-        <translation>Supprimer le mot de passe</translation>
-    </message>
-    <message>
-        <source>Change password</source>
-        <translation>Changer de mot de passe</translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <comment>rename profile button</comment>
-        <translation>Renommer</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <comment>export profile button</comment>
-        <translation>Exporter</translation>
-    </message>
-    <message>
-        <source>Allows you to export your Tox profile to a file.
-Profile does not contain your history.</source>
-        <comment>tooltip for profile exporting button</comment>
-        <translation>Vous permet d&apos;exporter votre profil Tox dans un fichier.
-Ce fichier ne contient pas votre historique de discussions.</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <comment>delete profile button</comment>
-        <translation>Supprimer</translation>
-    </message>
-    <message>
-        <source>Remove your password and encryption from your profile.</source>
-        <comment>Tooltip for the `Remove password` button.</comment>
-        <translation>Supprimer le mot de passe et le chiffrement de votre profil.</translation>
-    </message>
-    <message>
-        <source>Name input</source>
-        <translation>Saisie du nom</translation>
-    </message>
-    <message>
-        <source>Name visible to contacts</source>
-        <translation>Nom visible par les contacts</translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation>Entrez un statut</translation>
-    </message>
-    <message>
-        <source>Status message visible to contacts</source>
-        <translation>Statut visible par les contacts</translation>
-    </message>
-    <message>
-        <source>Your Tox ID</source>
-        <translation>Votre identifiant Tox</translation>
-    </message>
-    <message>
-        <source>Save QR image as file</source>
-        <translation>Sauvegarder l&apos;image QR code dans un fichier</translation>
-    </message>
-    <message>
-        <source>Copy QR image to clipboard</source>
-        <translation>Copier l&apos;image QR Code dans le presse-papier</translation>
-    </message>
-    <message>
-        <source>Rename profile.</source>
-        <translation>Renommer le profil.</translation>
-    </message>
-    <message>
-        <source>Delete profile.</source>
-        <translation>Supprimer le profil.</translation>
-    </message>
-    <message>
-        <source>Export profile</source>
-        <translation>Exporter le profil</translation>
-    </message>
-    <message>
-        <source>Remove password from profile</source>
-        <translation>Supprimer le mot de passe du profil</translation>
-    </message>
-    <message>
-        <source>Change profile password</source>
-        <translation>Changer le mot de passe du profil</translation>
-    </message>
-    <message>
-        <source>My name:</source>
-        <translation>Mon prénom :</translation>
-    </message>
-    <message>
-        <source>My status:</source>
-        <translation>Mon statut :</translation>
-    </message>
-    <message>
-        <source>My profile</source>
-        <translation>Mon profil</translation>
-    </message>
-    <message>
-        <source>This ID allows other Tox users to add and contact you.
-Share it with your friends to begin chatting.</source>
-        <comment>Tox ID tooltip</comment>
-        <translation>Cet identifiant permet aux autres utilisateurs de Tox de vous ajouter et de vous contacter.
-Partagez-le avec vos amis pour commencer à chatter.</translation>
+        <translation>En ligne</translation>
     </message>
 </context>
 <context>
     <name>LoadHistoryDialog</name>
     <message>
         <source>Load history dialog</source>
-        <translation>Dialogue de chargement de l&apos;historique</translation>
+        <translation>Fenêtre de chargement de l’historique</translation>
     </message>
     <message>
         <source>Load history from:</source>
-        <translation>Chargement de l&apos;historique depuis :</translation>
-    </message>
-</context>
-<context>
-    <name>LoginScreen</name>
-    <message>
-        <source>Username:</source>
-        <translation>Nom d&apos;utilisateur :</translation>
-    </message>
-    <message>
-        <source>Password:</source>
-        <translation>Mot de passe :</translation>
-    </message>
-    <message>
-        <source>Confirm:</source>
-        <translation>Confirmation :</translation>
-    </message>
-    <message>
-        <source>Password strength: %p%</source>
-        <translation>Robustesse du mot de passe : %p%</translation>
-    </message>
-    <message>
-        <source>Create Profile</source>
-        <translation>Créer le profil</translation>
-    </message>
-    <message>
-        <source>If the profile does not have a password, Khandaq can skip the login screen</source>
-        <translation>Si le profil n&apos;a pas de mot de passe, Khandaq peut passer l&apos;écran de connexion</translation>
-    </message>
-    <message>
-        <source>Load automatically</source>
-        <translation>Charger automatiquement</translation>
-    </message>
-    <message>
-        <source>Load</source>
-        <translation>Charger</translation>
-    </message>
-    <message>
-        <source>Load Profile</source>
-        <translation>Charger un profil</translation>
-    </message>
-    <message>
-        <source>New Profile</source>
-        <translation>Nouveau profil</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t create a new profile</source>
-        <translation>Impossible de créer un nouveau profil</translation>
-    </message>
-    <message>
-        <source>The username must not be empty.</source>
-        <translation>Le nom d&apos;utilisateur ne doit pas être vide.</translation>
-    </message>
-    <message>
-        <source>The password must be at least 6 characters long.</source>
-        <translation>Le mot de passe doit contenir un minimum de 6 caractères.</translation>
-    </message>
-    <message>
-        <source>A profile with this name already exists.</source>
-        <translation>Un profil avec ce nom existe déjà.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load profile</source>
-        <translation>Impossible de charger le profil</translation>
-    </message>
-    <message>
-        <source>There is no selected profile.
-
-You may want to create one.</source>
-        <translation>Aucun profil n&apos;est sélectionné.
-
-Vous voudrez peut-être en créer un.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load this profile</source>
-        <translation>Impossible de charger ce profil</translation>
-    </message>
-    <message>
-        <source>This profile is already in use.</source>
-        <translation>Ce profil est déjà utilisé.</translation>
-    </message>
-    <message>
-        <source>Wrong password.</source>
-        <translation>Mot de passe incorrect.</translation>
-    </message>
-    <message>
-        <source>Import</source>
-        <translation>Importer</translation>
-    </message>
-    <message>
-        <source>Password protected profiles can&apos;t be automatically loaded.</source>
-        <translation>Les profils protégés par un mot de passe ne peuvent pas être chargés automatiquement.</translation>
-    </message>
-    <message>
-        <source>Username input field</source>
-        <translation>Champ de saisie du nom d&apos;utilisateur</translation>
-    </message>
-    <message>
-        <source>Password input field, you can leave it empty (no password), or type at least 6 characters</source>
-        <translation>Champ de saisie du mot de passe. Vous pouvez le laisser vide (pas de mot de passe) ou bien saisir un minimum de 6 caractères</translation>
-    </message>
-    <message>
-        <source>Password confirmation field</source>
-        <translation>Champ de confirmation du mot de passe</translation>
-    </message>
-    <message>
-        <source>Create a new profile button</source>
-        <translation>Créer un nouveau bouton de profil</translation>
-    </message>
-    <message>
-        <source>Profile list</source>
-        <translation>Liste des profils</translation>
-    </message>
-    <message>
-        <source>List of profiles</source>
-        <translation>Liste des profils</translation>
-    </message>
-    <message>
-        <source>Password input</source>
-        <translation>Champ de saisie du mot de passe</translation>
-    </message>
-    <message>
-        <source>Load automatically checkbox</source>
-        <translation>Case à cocher pour un chargement automatique</translation>
-    </message>
-    <message>
-        <source>Import profile</source>
-        <translation>Importer un profil</translation>
-    </message>
-    <message>
-        <source>Load selected profile button</source>
-        <translation>Bouton pour charger le profil sélectionné</translation>
-    </message>
-    <message>
-        <source>New profile creation page</source>
-        <translation>Page de création d&apos;un nouveau profil</translation>
-    </message>
-    <message>
-        <source>Loading existing profile page</source>
-        <translation>Page de chargement d&apos;un profil existant</translation>
-    </message>
-    <message>
-        <source>The passwords you&apos;ve entered are different.
-Please make sure to enter the same password twice.</source>
-        <translation>Les mots de passe que vous avez saisis sont différents.
-Veuillez vous assurer d&apos;entrer deux fois le même mot de passe.</translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>Your name</source>
-        <translation>Votre nom</translation>
-    </message>
-    <message>
-        <source>Your status</source>
-        <translation>Votre statut</translation>
-    </message>
-    <message>
-        <source>...</source>
-        <translation>…</translation>
-    </message>
-    <message>
-        <source>Add friends</source>
-        <translation>Ajouter des contacts</translation>
-    </message>
-    <message>
-        <source>Create a group chat</source>
-        <translation>Créer un groupe de discussion instantanée</translation>
-    </message>
-    <message>
-        <source>View completed file transfers</source>
-        <translation>Voir les transferts de fichiers terminés</translation>
-    </message>
-    <message>
-        <source>Change your settings</source>
-        <translation>Changer vos paramètres</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Fermer</translation>
-    </message>
-    <message>
-        <source>Open profile</source>
-        <translation>Ouvrir le profil</translation>
-    </message>
-    <message>
-        <source>Open profile page when clicked</source>
-        <translation>Ouvrir la page du profil lorsque cliqué</translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation>Renseigner un statut</translation>
-    </message>
-    <message>
-        <source>Set your status message that will be shown to others</source>
-        <translation>Renseigner votre message de statut qui sera affiché aux autres</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Statut</translation>
-    </message>
-    <message>
-        <source>Set availability status</source>
-        <translation>Changer votre statut</translation>
-    </message>
-    <message>
-        <source>Contact search</source>
-        <translation>Recherche de contacts</translation>
-    </message>
-    <message>
-        <source>Contact search input for known friends</source>
-        <translation>Rechercher parmi les noms de contacts</translation>
-    </message>
-    <message>
-        <source>Sorting and visibility</source>
-        <translation>Tri et visibilité</translation>
-    </message>
-    <message>
-        <source>Set friends sorting and visibility</source>
-        <translation>Régler le tri et la visibilité de vos contacts</translation>
-    </message>
-    <message>
-        <source>Open Add friends page</source>
-        <translation>Ouvrir la page ajout de contacts</translation>
-    </message>
-    <message>
-        <source>Groupchat</source>
-        <translation>Discussion de groupe</translation>
-    </message>
-    <message>
-        <source>Open groupchat management page</source>
-        <translation>Ouvrir la page de gestion du groupe de discussion</translation>
-    </message>
-    <message>
-        <source>File transfers history</source>
-        <translation>Historique de transferts de fichiers</translation>
-    </message>
-    <message>
-        <source>Open File transfers history</source>
-        <translation>Ouvrir l&apos;historique de transferts de fichiers</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation>Paramètres</translation>
-    </message>
-    <message>
-        <source>Open Settings</source>
-        <translation>Ouvrir les paramètres</translation>
+        <translation>Charger l’historique depuis :</translation>
     </message>
 </context>
 <context>
@@ -1776,46 +6973,118 @@ Veuillez vous assurer d&apos;entrer deux fois le même mot de passe.</translatio
     <message>
         <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
         <comment>popup text</comment>
-        <translation>Vous avez demandé à Khandaq d&apos;ouvrir un fichier exécutable. Les fichiers exécutables peuvent potentiellement endommager votre ordinateur. Êtes-vous sûr(e) de vouloir ouvrir ce fichier&#xa0;?</translation>
+        <translation>Vous avez demandé à Khandaq d’ouvrir un fichier exécutable. Les fichiers exécutables peuvent endommager votre ordinateur. Voulez-vous vraiment ouvrir ce fichier ?</translation>
+    </message>
+</context>
+<context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>Saisissez un nom.</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>Le nom est trop long. Caractères à retirer : %1.</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>Le HTML et le code ne sont pas autorisés dans un nom. Utilisez uniquement des lettres et des chiffres.</translation>
+    </message>
+    <message>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>Ce signe numérique n’est pas autorisé dans un nom : « %1 ». Utilisez des lettres et des chiffres ordinaires.</translation>
+    </message>
+    <message>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>Un trait d’union ou une apostrophe ne peut figurer qu’entre deux lettres ; les autres signes de ponctuation ne sont pas autorisés : « %1 ».</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>Les symboles ne sont pas autorisés dans un nom : « %1 ». Utilisez uniquement des lettres et des chiffres.</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>Les émojis ne sont pas autorisés dans un nom. Retirez-les.</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>Séparez les mots uniquement par une espace normale, pas par des tabulations ni des retours à la ligne.</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>Utilisez une seule espace entre les mots.</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>Le nom contient des caractères invisibles. Supprimez-les ou saisissez à nouveau le nom.</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>Le nom contient un caractère non pris en charge. Saisissez à nouveau le nom.</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>Un accent ou un signe vocalique doit suivre une lettre.</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>Trop de signes sur une même lettre : gardez-en %1 différents au maximum.</translation>
+    </message>
+    <message>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>Utilisez des lettres et des chiffres ordinaires au lieu de caractères stylisés : « %1 ».</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>Le mot « %1 » mélange plusieurs alphabets. Écrivez chaque mot dans un seul alphabet.</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>Un nom doit contenir au moins une lettre.</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>Le nom mélange des chiffres de systèmes d’écriture différents : « %1 ». Écrivez tous les chiffres de la même façon.</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>Un nom d’utilisateur ne peut pas contenir d’espaces.</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>Membre #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>Contact #%1</translation>
     </message>
 </context>
 <context>
     <name>NetCamView</name>
     <message>
-        <source>Tox video</source>
-        <translation>Vidéo Tox</translation>
-    </message>
-    <message>
-        <source>Full Screen</source>
-        <translation>Plein Écran</translation>
-    </message>
-    <message>
-        <source>Toggle video preview</source>
-        <translation>Exhiber/occulter l&apos;aperçu vidéo</translation>
-    </message>
-    <message>
-        <source>Mute audio</source>
-        <translation>Couper le son</translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation>Couper le micro</translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation>Terminer l&apos;appel vidéo</translation>
-    </message>
-    <message>
-        <source>Exit full screen</source>
-        <translation>Quitter le mode plein écran</translation>
-    </message>
-    <message>
-        <source>Hide messages</source>
-        <translation>Masquer les messages</translation>
-    </message>
-    <message>
-        <source>Show messages</source>
-        <translation>Afficher les messages</translation>
+        <source>Video call</source>
+        <extracomment>Title of the window of a video call</extracomment>
+        <translation>Appel vidéo</translation>
     </message>
 </context>
 <context>
@@ -1823,7 +7092,7 @@ Veuillez vous assurer d&apos;entrer deux fois le même mot de passe.</translatio
     <message>
         <source>View</source>
         <comment>OS X Menu bar</comment>
-        <translation>Affichage</translation>
+        <translation>Présentation</translation>
     </message>
     <message>
         <source>Window</source>
@@ -1833,416 +7102,34 @@ Veuillez vous assurer d&apos;entrer deux fois le même mot de passe.</translatio
     <message>
         <source>Minimize</source>
         <comment>OS X Menu bar</comment>
-        <translation>Minimiser</translation>
+        <translation>Placer dans le Dock</translation>
     </message>
     <message>
         <source>Bring All to Front</source>
         <comment>OS X Menu bar</comment>
-        <translation>Envoyer tout au premier plan</translation>
+        <translation>Tout ramener au premier plan</translation>
     </message>
     <message>
         <source>Exit Fullscreen</source>
-        <translation>Quitter le plein écran</translation>
+        <translation>Quitter le mode plein écran</translation>
     </message>
     <message>
         <source>Enter Fullscreen</source>
-        <translation>Entrer en plein écran</translation>
-    </message>
-</context>
-<context>
-    <name>NotificationEdgeWidget</name>
-    <message numerus="yes">
-        <source>Unread message(s)</source>
-        <translation>
-            <numerusform>%n message(s) non-lu(s)</numerusform>
-            <numerusform>%n messages non-lus</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>NotificationGenerator</name>
-    <message>
-        <source>New message</source>
-        <translation>Nouveau message</translation>
-    </message>
-    <message>
-        <source>New group message</source>
-        <translation>Nouveau message de groupe</translation>
-    </message>
-    <message>
-        <source>Incoming file transfer</source>
-        <translation>Transfert de fichier entrant</translation>
-    </message>
-    <message>
-        <source>%1 - file transfer</source>
-        <extracomment>e.g. Bob - file transfer</extracomment>
-        <translation>%1 - transfert de fichier</translation>
-    </message>
-    <message>
-        <source>Group invite received</source>
-        <translation>Invitation de groupe reçue</translation>
-    </message>
-    <message>
-        <source>%1 invites you to join a group.</source>
-        <translation>%1 vous invite à rejoindre un groupe.</translation>
-    </message>
-    <message>
-        <source>Friend request received</source>
-        <translation>Demande d&apos;amitié reçue</translation>
-    </message>
-    <message>
-        <source>Friend request received from %1</source>
-        <translation>Demande d&apos;amitié reçue de %1</translation>
+        <translation>Passer en mode plein écran</translation>
     </message>
 </context>
 <context>
     <name>PasswordEdit</name>
     <message>
         <source>CAPS-LOCK ENABLED</source>
-        <translation>MAJUSCULES ACTIVÉES</translation>
-    </message>
-</context>
-<context>
-    <name>PrivacyForm</name>
-    <message>
-        <source>Privacy</source>
-        <translation>Vie privée</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>Confirmation</translation>
-    </message>
-    <message>
-        <source>Do you want to permanently delete all chat history?</source>
-        <translation>Êtes-vous sûr(e) de vouloir supprimer définitivement l&apos;intégralité de l&apos;historique de discussions&#xa0;?</translation>
-    </message>
-</context>
-<context>
-    <name>PrivacySettings</name>
-    <message>
-        <source>Your friends will be able to see when you are typing.</source>
-        <comment>tooltip for typing notifications setting</comment>
-        <translation>Vos contacts pourront voir lorsque vous êtes en train d&apos;écrire.</translation>
-    </message>
-    <message>
-        <source>Send typing notifications</source>
-        <translation>Envoyer les notifications de frappe</translation>
-    </message>
-    <message>
-        <source>Keep chat history</source>
-        <translation>Conserver l&apos;historique des discussions</translation>
-    </message>
-    <message>
-        <source>NoSpam is part of your Tox ID.
-If you are being spammed with friend requests, you should change your NoSpam.
-People will be unable to add you with your old ID, but you will keep your current friends.</source>
-        <comment>toolTip for nospam</comment>
-        <translation>Le code anti-spam fait partie de votre identifiant Tox.
-Si vous êtes embêté(e) par des demandes de contacts non sollicitées, vous devriez changer votre code anti-spam.
-Les personnes ne seront plus en mesure de vous ajouter avec votre ancien identifiant, mais vous conserverez vos contacts actuels.</translation>
-    </message>
-    <message>
-        <source>NoSpam</source>
-        <translation>Code anti-spam</translation>
-    </message>
-    <message>
-        <source>NoSpam is a part of your ID that can be changed at will.
-If you are getting spammed with friend requests, change the NoSpam.</source>
-        <translation>Le code anti-spam fait partie de votre identifiant et peut être remplacé à souhait.
-Si vous êtes embêté(e) par des demandes de contacts non sollicitées, changez votre code anti-spam.</translation>
-    </message>
-    <message>
-        <source>Generate random NoSpam</source>
-        <translation>Générer un code anti-spam aléatoire</translation>
-    </message>
-    <message>
-        <source>Chat history keeping is still in development.
-Save format changes are possible, which may result in data loss.</source>
-        <comment>toolTip for Keep History setting</comment>
-        <translation>La conservation de l&apos;historique de discussions est toujours en phase développement informatique.
-Les changements de format de sauvegarde sont possibles, ce qui pourrait entrainer des pertes de données.</translation>
-    </message>
-    <message>
-        <source>Privacy</source>
-        <translation>Vie privée</translation>
-    </message>
-    <message>
-        <source>BlackList</source>
-        <translation>Liste noire</translation>
-    </message>
-    <message>
-        <source>Filter group messages by group members&apos; public keys. Put public keys here, one per line.</source>
-        <translation>Filtrer le message de groupe par clé publique du membre du groupe. Mettre la clé publique ici, une par ligne.</translation>
-    </message>
-</context>
-<context>
-    <name>Profile</name>
-    <message>
-        <source>Failed to derive key from password, the profile won&apos;t use the new password.</source>
-        <translation>Impossible de dériver la clé du mot de passe, le profil n&apos;utilisera pas le nouveau mot de passe.</translation>
-    </message>
-    <message>
-        <source>Toxing on Khandaq</source>
-        <translation>Je toxe sur Khandaq</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation>Impossible de changer le mot de passe de la base de données, il peut être corrompu ou utiliser l&apos;ancien mot de passe.</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileForm</name>
-    <message>
-        <source>Current profile: </source>
-        <translation>Profil actuel : </translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Supprimer</translation>
-    </message>
-    <message>
-        <source>Choose a profile picture</source>
-        <translation>Choisissez une image de profil</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>Erreur</translation>
-    </message>
-    <message>
-        <source>Unable to open this file.</source>
-        <translation>Impossible d&apos;ouvrir ce fichier.</translation>
-    </message>
-    <message>
-        <source>Unable to read this image.</source>
-        <translation>Impossible de lire cette image.</translation>
-    </message>
-    <message>
-        <source>The supplied image is too large.
-Please use another image.</source>
-        <translation>L&apos;image fournie est trop volumineuse.
-Veuillez utiliser une autre image.</translation>
-    </message>
-    <message>
-        <source>Rename &quot;%1&quot;</source>
-        <comment>renaming a profile</comment>
-        <translation>Renommer «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t rename the profile to &quot;%1&quot;</source>
-        <translation>Impossible de renommer le profil en «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Location not writable</source>
-        <comment>Title of permissions popup</comment>
-        <translation>L&apos;emplacement n&apos;est pas inscriptible</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to delete this profile?</source>
-        <comment>deletion confirmation text</comment>
-        <translation>Êtes-vous sûr(e) de vouloir supprimer ce profil&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <comment>save qr image</comment>
-        <translation>Enregistrer</translation>
-    </message>
-    <message>
-        <source>Save QrCode (*.png)</source>
-        <comment>save dialog filter</comment>
-        <translation>Enregistrer le QR code (*.png)</translation>
-    </message>
-    <message>
-        <source>Nothing to remove</source>
-        <translation>Rien à supprimer</translation>
-    </message>
-    <message>
-        <source>Your profile does not have a password!</source>
-        <translation>Votre profil n&apos;a pas de mot de passe !</translation>
-    </message>
-    <message>
-        <source>Please enter a new password.</source>
-        <translation>Veuillez entrer un nouveau mot de passe.</translation>
-    </message>
-    <message>
-        <source>Files could not be deleted!</source>
-        <comment>deletion failed title</comment>
-        <translation>Des fichiers n&apos;ont pas pu être supprimés !</translation>
-    </message>
-    <message>
-        <source>Change password</source>
-        <comment>button text</comment>
-        <translation>Changer de mot de passe</translation>
-    </message>
-    <message>
-        <source>Set profile password</source>
-        <comment>button text</comment>
-        <translation>Choisir un mot de passe de profil</translation>
-    </message>
-    <message>
-        <source>Current profile location: %1</source>
-        <translation>Emplacement actuel de votre profil : %1</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change password</source>
-        <translation>Impossible de changer le mot de passe</translation>
-    </message>
-    <message>
-        <source>Empty path is unavaliable</source>
-        <translation>Un chemin vide n&apos;est pas valide</translation>
-    </message>
-    <message>
-        <source>Failed to rename</source>
-        <translation>Renommage échoué</translation>
-    </message>
-    <message>
-        <source>Profile already exists</source>
-        <translation>Le profil existe déjà</translation>
-    </message>
-    <message>
-        <source>A profile named &quot;%1&quot; already exists.</source>
-        <translation>Un profil nommé «&#xa0;%1&#xa0;» existe déjà.</translation>
-    </message>
-    <message>
-        <source>Empty name</source>
-        <translation>Nom vide</translation>
-    </message>
-    <message>
-        <source>Empty name is unavaliable</source>
-        <translation>Impossible d&apos;utiliser un nom vide</translation>
-    </message>
-    <message>
-        <source>Empty path</source>
-        <translation>Chemin vide</translation>
-    </message>
-    <message>
-        <source>Export profile</source>
-        <translation>Exporter le profil</translation>
-    </message>
-    <message>
-        <source>Tox save file (*.tox)</source>
-        <extracomment>save dialog filter</extracomment>
-        <translation>Fichier de sauvegarde Tox (*.tox)</translation>
-    </message>
-    <message>
-        <source>The following files could not be deleted:</source>
-        <extracomment>deletion failed text part 1</extracomment>
-        <translation>Les fichiers suivants ne peuvent pas être supprimés :</translation>
-    </message>
-    <message>
-        <source>Please manually remove them.</source>
-        <extracomment>deletion failed text part 2</extracomment>
-        <translation>Veuillez les supprimer manuellement.</translation>
-    </message>
-    <message>
-        <source>Images (%1)</source>
-        <comment>filetype filter</comment>
-        <translation>Images (%1)</translation>
-    </message>
-    <message>
-        <source>You do not have permission to write to that location. Choose another, or cancel the save dialog.</source>
-        <comment>text of permissions popup</comment>
-        <translation>Vous ne disposez pas des permissions nécessaires pour écrire à cet emplacement. Choisissez-en un autre ou annulez la boîte de dialogue de sauvegarde.</translation>
-    </message>
-    <message>
-        <source>Failed to save file</source>
-        <translation>Echec de la sauvegarde du fichier</translation>
-    </message>
-    <message>
-        <source>The file you chose could not be saved.</source>
-        <translation>Le fichier que vous avez choisi n&apos;a pas pu être enregistré.</translation>
-    </message>
-    <message>
-        <source>Empty path is unavaliable.</source>
-        <translation>Un chemin vide n&apos;est pas valide.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation>Impossible de modifier le mot de passe de la base de données, il peut être corrompu ou utiliser l&apos;ancien mot de passe.</translation>
-    </message>
-    <message>
-        <source>Tox user names cannot exceed %1 characters.</source>
-        <translation>Les noms d&apos;utilisateurs Tox ne peuvent pas dépasser %1 caractères.</translation>
-    </message>
-    <message>
-        <source>Delete profile</source>
-        <comment>deletion confirmation title</comment>
-        <translation>Supprimer le profil</translation>
-    </message>
-    <message>
-        <source>Remove password</source>
-        <comment>deletion confirmation title</comment>
-        <translation>Supprimer le mot de passe</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to remove your password?</source>
-        <extracomment>deletion confirmation text</extracomment>
-        <translation>Êtes-vous sûr(e) de vouloir supprimer votre mot de passe ?</translation>
-    </message>
-    <message>
-        <source>This ID allows other Tox users to add and contact you.
-Share it with your friends to begin chatting.
-
-This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
-        <translation>Cet identifiant permet aux autres utilisateurs de Tox de vous ajouter et de vous contacter.
-Partagez-le avec vos amis pour commencer à chatter.
-
-Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en gris).</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileImporter</name>
-    <message>
-        <source>Import profile</source>
-        <comment>import dialog title</comment>
-        <translation>Importer un profil</translation>
-    </message>
-    <message>
-        <source>Tox save file (*.tox)</source>
-        <comment>import dialog filter</comment>
-        <translation>Fichier de sauvegarde Tox (*.tox)</translation>
-    </message>
-    <message>
-        <source>Ignoring non-Tox file</source>
-        <comment>popup title</comment>
-        <translation>Fichier non-Tox ignoré</translation>
-    </message>
-    <message>
-        <source>Warning: You have chosen a file that is not a Tox save file; ignoring.</source>
-        <comment>popup text</comment>
-        <translation>Attention&#x202f;: vous avez choisi un fichier de sauvegarde non-Tox&#x202f;; ignoré.</translation>
-    </message>
-    <message>
-        <source>Profile already exists</source>
-        <comment>import confirm title</comment>
-        <translation>Le profil existe déjà</translation>
-    </message>
-    <message>
-        <source>A profile named &quot;%1&quot; already exists. Do you want to erase it?</source>
-        <comment>import confirm text</comment>
-        <translation>Un profil nommé « %1 » existe déjà. Voulez-vous le supprimer&#xa0;?</translation>
-    </message>
-    <message>
-        <source>File doesn&apos;t exist</source>
-        <translation>Le fichier n&apos;existe pas</translation>
-    </message>
-    <message>
-        <source>Profile doesn&apos;t exist</source>
-        <translation>Le profile n&apos;existe pas</translation>
-    </message>
-    <message>
-        <source>Profile imported</source>
-        <translation>Profil importé</translation>
-    </message>
-    <message>
-        <source>%1.tox was successfully imported</source>
-        <translation>%1.tox à été importé avec succès</translation>
+        <translation>VERR. MAJ ACTIVÉ</translation>
     </message>
 </context>
 <context>
     <name>QApplication</name>
     <message>
         <source>Ok</source>
-        <translation>D&apos;accord</translation>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2263,56 +7150,11 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
 </context>
 <context>
-    <name>QMessageBox</name>
-    <message>
-        <source>Couldn&apos;t add friend</source>
-        <translation>Impossible d&apos;ajouter le contact</translation>
-    </message>
-    <message>
-        <source>You can&apos;t add yourself as a friend!</source>
-        <comment>When trying to add your own Tox ID as friend</comment>
-        <translation>Vous ne pouvez pas vous ajouter vous-même comme contact !</translation>
-    </message>
-    <message>
-        <source>%1 is not a valid Tox address.</source>
-        <translation>%1 n&apos;est pas une adresse Tox valide.</translation>
-    </message>
-</context>
-<context>
     <name>QObject</name>
-    <message>
-        <source>Default</source>
-        <translation>Défaut</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>Bleu</translation>
-    </message>
-    <message>
-        <source>Olive</source>
-        <translation>Olive</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>Rouge</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>Violet</translation>
-    </message>
-    <message>
-        <source>Incoming call...</source>
-        <translation>Appel entrant...</translation>
-    </message>
-    <message>
-        <source>%1 here! Tox me maybe?</source>
-        <comment>Default message in Tox URI friend requests. Write something appropriate!</comment>
-        <translation>Salut, c&apos;est %1. On se toxe ?</translation>
-    </message>
     <message>
         <source>None</source>
         <comment>No camera device set</comment>
-        <translation>Aucune</translation>
+        <translation>Aucun</translation>
     </message>
     <message>
         <source>Desktop</source>
@@ -2325,76 +7167,16 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
-        <translation>Khandaq ne peux pas ouvrir vos journaux de discussions. Ils seront désactivés.</translation>
-    </message>
-    <message>
-        <source>Dark</source>
-        <translation>Foncé</translation>
-    </message>
-    <message>
-        <source>Dark blue</source>
-        <translation>Bleu foncé</translation>
-    </message>
-    <message>
-        <source>Dark olive</source>
-        <translation>Olive</translation>
-    </message>
-    <message>
-        <source>Dark red</source>
-        <translation>Rouge foncé</translation>
-    </message>
-    <message>
-        <source>Dark violet</source>
-        <translation>Violet foncé</translation>
-    </message>
-    <message>
-        <source>online</source>
-        <comment>contact status</comment>
-        <translation>connecté</translation>
-    </message>
-    <message>
-        <source>away</source>
-        <comment>contact status</comment>
-        <translation>absent</translation>
-    </message>
-    <message>
-        <source>busy</source>
-        <comment>contact status</comment>
-        <translation>occupé</translation>
-    </message>
-    <message>
-        <source>offline</source>
-        <comment>contact status</comment>
-        <translation>déconnecté</translation>
-    </message>
-    <message>
-        <source>blocked</source>
-        <comment>contact status</comment>
-        <translation>bloqué</translation>
+        <translation>Khandaq n’a pas pu ouvrir vos journaux de conversation : ils seront désactivés.</translation>
     </message>
     <message>
         <source>Reformatting text...</source>
         <comment>Waiting for text to be reformatted</comment>
-        <translation>Reformatage du texte ...</translation>
-    </message>
-    <message>
-        <source>%1 message(s) from %2 chats</source>
-        <extracomment>e.g. 3 messages from 2 chats</extracomment>
-        <translation>%1 message(s) de %2 chat(s)</translation>
-    </message>
-    <message>
-        <source>%1 message(s) from %2</source>
-        <extracomment>e.g. 2 messages from Bob</extracomment>
-        <translation>%1 message(s) de %2</translation>
-    </message>
-    <message>
-        <source>negotitating</source>
-        <comment>contact status</comment>
-        <translation>en négociation</translation>
+        <translation>Remise en forme du texte</translation>
     </message>
     <message>
         <source>Failed to send file &quot;%1&quot;</source>
-        <translation>Impossible d&apos;envoyer le fichier «&#xa0;%1&#xa0;»</translation>
+        <translation>Impossible d’envoyer le fichier « %1 »</translation>
     </message>
     <message>
         <source>%1 has joined the group</source>
@@ -2406,23 +7188,15 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>%1 is now known as %2</source>
-        <translation>%1 maintenant s&apos;appele %2</translation>
+        <translation>%1 s’appelle désormais %2</translation>
     </message>
     <message>
-        <source>%1 has set the title to %2</source>
-        <translation>%1 a modifié le titre en %2</translation>
+        <source>%1 renamed the group to %2</source>
+        <translation>%1 a renommé le groupe en %2</translation>
     </message>
     <message>
         <source>Cleared</source>
         <translation>Effacé</translation>
-    </message>
-    <message>
-        <source>Call with %1 ended unexpectedly. %2</source>
-        <translation>L&apos;appel avec %1 s&apos;est terminé de façon inattendue. %2</translation>
-    </message>
-    <message>
-        <source>Call with %1 ended. %2</source>
-        <translation>Appel avec %1 terminé. %2</translation>
     </message>
     <message>
         <source>%1 is now %2</source>
@@ -2430,16 +7204,8 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
         <translation>%1 est maintenant %2</translation>
     </message>
     <message>
-        <source>Calling %1</source>
-        <translation>Appel de %1 en cours</translation>
-    </message>
-    <message>
-        <source>%1 calling</source>
-        <translation>%1 appelle</translation>
-    </message>
-    <message>
         <source>Message failed to send</source>
-        <translation>L&apos;envoi du message a échoué</translation>
+        <translation>Échec de l’envoi du message</translation>
     </message>
     <message>
         <source>Initializing</source>
@@ -2447,7 +7213,7 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Transmitting</source>
-        <translation>Envoi</translation>
+        <translation>Transmission</translation>
     </message>
     <message>
         <source>Finished</source>
@@ -2467,11 +7233,11 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Remote paused</source>
-        <translation>Commande à distance en pause</translation>
+        <translation>En pause par l’autre personne</translation>
     </message>
     <message>
         <source>File Name</source>
-        <translation>Nom de fichier</translation>
+        <translation>Nom du fichier</translation>
     </message>
     <message>
         <source>Contact</source>
@@ -2479,7 +7245,7 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Progress</source>
-        <translation>Progrès</translation>
+        <translation>Progression</translation>
     </message>
     <message>
         <source>Size</source>
@@ -2495,7 +7261,7 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Control</source>
-        <translation>Controlle</translation>
+        <translation>Contrôle</translation>
     </message>
     <message>
         <source>You have joined the group</source>
@@ -2507,30 +7273,30 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Failed to load chat history</source>
-        <translation>Échec du chargement de l&apos;historique des discussions</translation>
+        <translation>Impossible de charger l’historique des conversations</translation>
     </message>
     <message>
         <source>Database version (%1) is newer than we currently support (%2). Please upgrade Khandaq.</source>
-        <translation>La version de la base de données (%1) est plus récente que celle que nous supportons actuellement (%2). Veuillez mettre à jour Khandaq.</translation>
+        <translation>La version de la base de données (%1) est plus récente que celle prise en charge (%2). Mettez Khandaq à jour.</translation>
     </message>
 </context>
 <context>
     <name>RemoveChatDialog</name>
     <message>
         <source>Remove friend</source>
-        <translation>Supprimer ce contact</translation>
+        <translation>Supprimer le contact</translation>
     </message>
     <message>
         <source>Remove all chat history with the friend if set</source>
-        <translation>Si activé, efface tout l&apos;historique de discussions avec ce contact</translation>
+        <translation>Si activé, supprime tout l’historique des conversations avec ce contact</translation>
     </message>
     <message>
         <source>Also remove chat history</source>
-        <translation>Supprimer également l&apos;historique de discussions</translation>
+        <translation>Supprimer aussi l’historique des conversations</translation>
     </message>
     <message>
         <source>Are you sure you want to remove %1 from your contacts list?</source>
-        <translation>Êtes-vous sûr(e) de vouloir supprimer %1 de votre liste de contacts ?</translation>
+        <translation>Voulez-vous vraiment supprimer %1 de votre liste de contacts ?</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -2542,7 +7308,7 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     <message>
         <source>Click and drag to select a region. Press %1 to hide/show Khandaq window, or %2 to cancel.</source>
         <comment>Help text shown when no region has been selected yet</comment>
-        <translation>Cliquez et faites glisser pour sélectionner une région. Appuyez sur %1 pour masquer / afficher la fenêtre Khandaq ou bien %2 pour annuler.</translation>
+        <translation>Cliquez et faites glisser pour sélectionner une zone. Appuyez sur %1 pour masquer ou afficher la fenêtre de Khandaq, ou sur %2 pour annuler.</translation>
     </message>
     <message>
         <source>Space</source>
@@ -2557,34 +7323,35 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     <message>
         <source>Press %1 to send a screenshot of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
         <comment>Help text shown when a region has been selected</comment>
-        <translation>Appuyer sur %1 pour envoyer une capture d&apos;écran de la sélection, %2 pour masquer / afficher la fenêtre Khandaq ou bien %3 pour annuler.</translation>
+        <translation>Appuyez sur %1 pour envoyer une capture d’écran de la sélection, sur %2 pour masquer ou afficher la fenêtre de Khandaq, ou sur %3 pour annuler.</translation>
     </message>
     <message>
         <source>Enter</source>
         <comment>[Enter] key on the keyboard</comment>
         <translation>Entrée</translation>
     </message>
+    <message>
+        <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region with a QR code has been selected</comment>
+        <translation>Appuyez sur %1 pour lire le QR code de la sélection, sur %2 pour masquer ou afficher la fenêtre de Khandaq, ou sur %3 pour annuler.</translation>
+    </message>
 </context>
 <context>
     <name>SearchForm</name>
     <message>
         <source>The text could not be found.</source>
-        <translation>Le texte n&apos;a pas pu être trouvé.</translation>
+        <translation>Le texte est introuvable.</translation>
     </message>
     <message>
         <source>Start</source>
-        <translation>Démarrer</translation>
+        <translation>Début</translation>
     </message>
 </context>
 <context>
     <name>SearchSettingsForm</name>
     <message>
-        <source>Form</source>
-        <translation>Formulaire</translation>
-    </message>
-    <message>
         <source>Start search:</source>
-        <translation>Lancer la recherche :</translation>
+        <translation>Lancer la recherche :</translation>
     </message>
     <message>
         <source>from the end</source>
@@ -2608,19 +7375,19 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Case sensitive</source>
-        <translation>Sensible aux majuscules et minuscules</translation>
+        <translation>Respecter la casse</translation>
     </message>
     <message>
         <source>Whole words only</source>
-        <translation>Seulement mots entiers</translation>
+        <translation>Mots entiers uniquement</translation>
     </message>
     <message>
         <source>Use regular expressions</source>
-        <translation>Utiliser des expressions communes</translation>
+        <translation>Utiliser des expressions régulières</translation>
     </message>
     <message>
         <source>Select Date Dialog</source>
-        <translation>Choisissez la fenêtre de date</translation>
+        <translation>Fenêtre de sélection de la date</translation>
     </message>
     <message>
         <source>Select a date</source>
@@ -2631,23 +7398,19 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     <name>SetPasswordDialog</name>
     <message>
         <source>Set your password</source>
-        <translation>Choisissez un mot de passe</translation>
+        <translation>Définissez votre mot de passe</translation>
     </message>
     <message>
         <source>Confirm:</source>
-        <translation>Confirmation :</translation>
+        <translation>Confirmation :</translation>
     </message>
     <message>
         <source>Password:</source>
-        <translation>Mot de passe :</translation>
+        <translation>Mot de passe :</translation>
     </message>
     <message>
         <source>Password strength: %p%</source>
-        <translation>Robustesse du mot de passe : %p%</translation>
-    </message>
-    <message>
-        <source>The password doesn&apos;t match.</source>
-        <translation>Le mot de passe ne correspond pas.</translation>
+        <translation>Robustesse du mot de passe : %p%</translation>
     </message>
     <message>
         <source>Confirm password</source>
@@ -2655,275 +7418,48 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Confirm password input</source>
-        <translation>Champ de saisie pour confirmer le mot de passe</translation>
+        <translation>Champ de confirmation du mot de passe</translation>
     </message>
     <message>
         <source>Password input</source>
-        <translation>Champ de saisie du mot de passe</translation>
+        <translation>Champ du mot de passe</translation>
     </message>
     <message>
         <source>Password input field, minimum 6 characters long</source>
-        <translation>Champ de saisie du mot de passe, d&apos;une longueur minimale de 6 caractères</translation>
-    </message>
-    <message>
-        <source>The password is too short.</source>
-        <translation>Le mot de passe est trop court.</translation>
+        <translation>Champ du mot de passe, 6 caractères minimum</translation>
     </message>
 </context>
 <context>
     <name>Settings</name>
     <message>
-        <source>Circle #%1</source>
-        <translation>Cercle nᵒ%1</translation>
-    </message>
-    <message>
         <source>Failed to load personal settings</source>
-        <translation>Échec du chargement des paramètres personnels</translation>
+        <translation>Impossible de charger les paramètres personnels</translation>
     </message>
     <message>
         <source>Unable to upgrade settings from version %1 to version %2. Cannot start Khandaq.</source>
-        <translation>Impossible de mettre à niveau les paramètres de la version %1 vers la version %2. Impossible de démarrer Khandaq.</translation>
+        <translation>Impossible de mettre à niveau les paramètres de la version %1 vers la version %2. Khandaq ne peut pas démarrer.</translation>
     </message>
     <message>
         <source>Failed to load global settings</source>
-        <translation>Échec du chargement des paramètres globaux</translation>
-    </message>
-</context>
-<context>
-    <name>ToxURIDialog</name>
-    <message>
-        <source>Add a friend</source>
-        <comment>Title of the window to add a friend through Tox URI</comment>
-        <translation>Ajouter un contact</translation>
-    </message>
-    <message>
-        <source>Do you want to add %1 as a friend?</source>
-        <translation>Voulez-vous ajouter %1 à vos contacts ?</translation>
-    </message>
-    <message>
-        <source>User ID:</source>
-        <translation>Identifiant utilisateur :</translation>
-    </message>
-    <message>
-        <source>Friend request message:</source>
-        <translation>Joindre un message de demande :</translation>
-    </message>
-    <message>
-        <source>Send</source>
-        <comment>Send a friend request</comment>
-        <translation>Envoyer</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <comment>Don&apos;t send a friend request</comment>
-        <translation>Annuler</translation>
-    </message>
-</context>
-<context>
-    <name>UserInterfaceForm</name>
-    <message>
-        <source>None</source>
-        <translation>Aucun(e)</translation>
-    </message>
-    <message>
-        <source>User Interface</source>
-        <translation>Interface utilisateur</translation>
-    </message>
-</context>
-<context>
-    <name>UserInterfaceSettings</name>
-    <message>
-        <source>Chat</source>
-        <translation>Discussion instantanée</translation>
-    </message>
-    <message>
-        <source>Base font:</source>
-        <translation>Police de caractères de base :</translation>
-    </message>
-    <message>
-        <source>px</source>
-        <translation>pixels</translation>
-    </message>
-    <message>
-        <source>Size: </source>
-        <translation>Taille : </translation>
-    </message>
-    <message>
-        <source>New text styling preference may not load until Khandaq restarts.</source>
-        <translation>Le nouveau choix de style de texte peut ne pas être chargé avant un redémarrage de Khandaq.</translation>
-    </message>
-    <message>
-        <source>Text Style format:</source>
-        <translation>Format du style de texte :</translation>
-    </message>
-    <message>
-        <source>Select text styling preference.</source>
-        <translation>Choisir une préférence de style de texte.</translation>
-    </message>
-    <message>
-        <source>Plaintext</source>
-        <translation>Texte en clair</translation>
-    </message>
-    <message>
-        <source>Show formatting characters</source>
-        <translation>Afficher les caractères formatés</translation>
-    </message>
-    <message>
-        <source>Don&apos;t show formatting characters</source>
-        <translation>Ne pas afficher les caractères formatés</translation>
-    </message>
-    <message>
-        <source>New message</source>
-        <translation>Nouveau message</translation>
-    </message>
-    <message>
-        <source>Open Khandaq&apos;s window when you receive a new message and no window is open yet.</source>
-        <comment>tooltip for Show window setting</comment>
-        <translation>Ouvrir la fenêtre Khandaq quand vous recevez un nouveau message et qu&apos;aucune fenêtre n&apos;est ouverte.</translation>
-    </message>
-    <message>
-        <source>Open window</source>
-        <translation>Ouvrir une fenêtre</translation>
-    </message>
-    <message>
-        <source>Contact list</source>
-        <translation>Liste de contacts</translation>
-    </message>
-    <message>
-        <source>Place groupchats at top of friend list</source>
-        <translation>Positionner les groupes de discussions en haut de la liste des contacts</translation>
-    </message>
-    <message>
-        <source>Your contact list will be shown in compact mode.</source>
-        <comment>toolTip for compact layout setting</comment>
-        <translation>Votre liste de contacts sera affichée en mode compact.</translation>
-    </message>
-    <message>
-        <source>Compact contact list</source>
-        <translation>Liste de contacts compacte</translation>
-    </message>
-    <message>
-        <source>Multiple windows mode</source>
-        <translation>Mode multi-fenêtres</translation>
-    </message>
-    <message>
-        <source>Open each chat in an individual window</source>
-        <translation>Ouvrir chaque discussion instantanée dans une fenêtre individuelle</translation>
-    </message>
-    <message>
-        <source>Emoticons</source>
-        <translation>Émoticônes</translation>
-    </message>
-    <message>
-        <source>Use emoticons</source>
-        <translation>Utiliser les émoticônes</translation>
-    </message>
-    <message>
-        <source>Emoticon size:</source>
-        <translation>Taille de l&apos;émoticône :</translation>
-    </message>
-    <message>
-        <source> px</source>
-        <translation> pixels</translation>
-    </message>
-    <message>
-        <source>Theme</source>
-        <translation>Thème</translation>
-    </message>
-    <message>
-        <source>Style:</source>
-        <translation>Style :</translation>
-    </message>
-    <message>
-        <source>Theme color:</source>
-        <translation>Couleur du thème :</translation>
-    </message>
-    <message>
-        <source>Timestamp format:</source>
-        <translation>Format de l&apos;horodatage :</translation>
-    </message>
-    <message>
-        <source>Date format:</source>
-        <translation>Format de la date :</translation>
-    </message>
-    <message>
-        <source>Use identicons instead of empty avatars</source>
-        <translation>Utiliser des identicons au lieu d&apos;avatars vides</translation>
-    </message>
-    <message>
-        <source>Show a notification when you receive a new message and the window is not selected.</source>
-        <comment>tooltip for Notify setting</comment>
-        <translation>Afficher une notification lorsque vous recevez un nouveau message et que la fenêtre n&apos;est pas sélectionnée.</translation>
-    </message>
-    <message>
-        <source>Notify</source>
-        <translation>Notifier</translation>
-    </message>
-    <message>
-        <source>Group chats only notify when mentioned</source>
-        <translation>Ne notifier des discussions de groupe que lorsque vous êtes mentionné</translation>
-    </message>
-    <message>
-        <source>Play sound</source>
-        <translation>Jouer un son</translation>
-    </message>
-    <message>
-        <source>Play sound while Busy</source>
-        <translation>Jouer un son quand vous êtes Occupé(e)</translation>
-    </message>
-    <message>
-        <source>Notify via desktop notifications</source>
-        <translation>Notifier via les notifications du bureau</translation>
-    </message>
-    <message>
-        <source>Hide message sender and contents</source>
-        <translation>Masquer l&apos;expéditeur et le contenu du message</translation>
-    </message>
-    <message>
-        <source>Use colored nicknames in group chats</source>
-        <translation>Utiliser des pseudonymes colorés dans les chats de groupe</translation>
-    </message>
-    <message>
-        <source>Only notify about new messages in group chats when mentioned.</source>
-        <comment>toolTip for Group chats only notify when mentioned</comment>
-        <translation>Notifier des nouveaux messages dans les discussions de groupe uniquement lorsque vous êtes mentionné.</translation>
-    </message>
-    <message>
-        <source>If checked, group chats will be placed at the top of the friends list, otherwise, they&apos;ll be placed below online friends.</source>
-        <comment>toolTip for groupchat positioning</comment>
-        <translation>Si cochée, les groupes de discussions seront positionnés en haut de la liste de contacts. Sinon, ils seront positionnés en dessous des contacts connectés.</translation>
-    </message>
-    <message>
-        <source>If enabled, every contact without an avatar will have a generated icon based on their Tox ID instead of the default picture. Requires restart to apply.</source>
-        <comment>toolTip for show identicons</comment>
-        <translation>Si cette option est activée, chaque contact sans avatar aura une icône générée en fonction de son ID Tox au lieu de l&apos;image par défaut. Nécessite un redémarrage pour être appliqué.</translation>
-    </message>
-    <message>
-        <source>Smiley pack:</source>
-        <extracomment>Text on smiley pack label</extracomment>
-        <translation>Pack d&apos;émoticônes :</translation>
+        <translation>Impossible de charger les paramètres globaux</translation>
     </message>
 </context>
 <context>
     <name>Widget</name>
     <message>
         <source>Online</source>
-        <translation>Connecté(e)</translation>
-    </message>
-    <message>
-        <source>Online</source>
         <comment>Button to set your status to &apos;Online&apos;</comment>
-        <translation>Connecté(e)</translation>
+        <translation>En ligne</translation>
     </message>
     <message>
         <source>Away</source>
         <comment>Button to set your status to &apos;Away&apos;</comment>
-        <translation>Absent(e)</translation>
+        <translation>Absent</translation>
     </message>
     <message>
         <source>Busy</source>
         <comment>Button to set your status to &apos;Busy&apos;</comment>
-        <translation>Occupé(e)</translation>
+        <translation>Occupé</translation>
     </message>
     <message>
         <source>File</source>
@@ -2931,68 +7467,15 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Edit</source>
-        <translation>Éditer</translation>
-    </message>
-    <message>
-        <source>Filter...</source>
-        <translation>Filtrer…</translation>
+        <translation>Modifier</translation>
     </message>
     <message>
         <source>Contacts</source>
         <translation>Contacts</translation>
     </message>
     <message>
-        <source>Your name</source>
-        <translation>Votre nom</translation>
-    </message>
-    <message>
         <source>Status</source>
         <translation>Statut</translation>
-    </message>
-    <message>
-        <source>Add new circle...</source>
-        <translation>Ajouter un nouveau cercle…</translation>
-    </message>
-    <message>
-        <source>By Name</source>
-        <translation>Par nom</translation>
-    </message>
-    <message>
-        <source>By Activity</source>
-        <translation>Par activité</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>Tous</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Hors ligne</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>Contacts</translation>
-    </message>
-    <message>
-        <source>Groups</source>
-        <translation>Groupes</translation>
-    </message>
-    <message>
-        <source>Search Contacts</source>
-        <translation>Recherche de contacts</translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <comment>Tray action menu to logout user</comment>
-        <translation>Déconnexion</translation>
-    </message>
-    <message>
-        <source>Groupchat #%1</source>
-        <translation>Groupe de discussion #%1</translation>
-    </message>
-    <message>
-        <source>Create new group...</source>
-        <translation>Créer un nouveau groupe...</translation>
     </message>
     <message>
         <source>Show</source>
@@ -3000,56 +7483,9 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
         <translation>Afficher</translation>
     </message>
     <message>
-        <source>Add friend</source>
-        <comment>title of the window</comment>
-        <translation>Ajouter un contact</translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <comment>title of the window</comment>
-        <translation>Invitations de groupe</translation>
-    </message>
-    <message>
         <source>File transfers</source>
         <comment>title of the window</comment>
         <translation>Transferts de fichiers</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <comment>title of the window</comment>
-        <translation>Paramètres</translation>
-    </message>
-    <message>
-        <source>My profile</source>
-        <comment>title of the window</comment>
-        <translation>Mon profil</translation>
-    </message>
-    <message>
-        <source>Toxcore failed to start, the application will terminate after you close this message.</source>
-        <translation>Toxcore n&apos;a pas réussi à démarrer, l&apos;application se terminera après la fermeture de ce message.</translation>
-    </message>
-    <message>
-        <source>Toxcore failed to start with your proxy settings. Khandaq cannot run; please modify your settings and restart.</source>
-        <comment>popup text</comment>
-        <translation>ToxCore n&apos;a pas pu démarrer avec vos paramètres de proxy. Khandaq ne peut donc pas démarrer. Merci de modifier vos paramètres et de redémarrer l&apos;application.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t send friend request</source>
-        <translation>Impossible d&apos;envoyer une demande d&apos;amitié</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new friend request(s)</source>
-        <translation>
-            <numerusform>%n nouvelle demande d&apos;amitié</numerusform>
-            <numerusform>%n nouvelles demandes d&apos;amitié</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new group invite(s)</source>
-        <translation>
-            <numerusform>%n nouvelle invitation à un groupe</numerusform>
-            <numerusform>%n nouvelles invitations à un groupe</numerusform>
-        </translation>
     </message>
     <message>
         <source>Exit</source>
@@ -3058,19 +7494,11 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     </message>
     <message>
         <source>Change status</source>
-        <translation>Modifier le status</translation>
-    </message>
-    <message>
-        <source>Edit profile</source>
-        <translation>Modifier le profil</translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <translation>Déconnexion</translation>
+        <translation>Changer de statut</translation>
     </message>
     <message>
         <source>Add contact...</source>
-        <translation>Ajouter un contact…</translation>
+        <translation>Ajouter un contact</translation>
     </message>
     <message>
         <source>Next conversation</source>
@@ -3079,6 +7507,11 @@ Cet identifiant comprend le code NoSpam (en bleu) et la somme de contrôle (en g
     <message>
         <source>Previous conversation</source>
         <translation>Conversation précédente</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <extracomment>Name of a group until its own name arrives; %1 is the start of the group key</extracomment>
+        <translation>Groupe %1</translation>
     </message>
 </context>
 </TS>

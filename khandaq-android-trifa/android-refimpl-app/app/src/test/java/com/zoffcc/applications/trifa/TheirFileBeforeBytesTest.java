@@ -116,8 +116,10 @@ public class TheirFileBeforeBytesTest
         assertTrue(entry.contains("e.before=(!e.outgoing&&e.state!=State.DONE&&e.state!=State.PREPARING&&!e.voice)"
                                   + "?beforeBytes(e.fileName):null;if(v.preview!=null&&e.before!=null){showBefore("
                                   + "context,v,e);}"));
-        assertTrue(entry.contains("if(pictured&&e.before!=null){size(v.frame,v.preview,LargeFileRules.boxBeforeShape("
-                                  + "e.before));}elseif(pictured){box(v,e);}"));
+        // KHANDAQ (task 24, D1): the box of its kind unless the tail of its BEGIN gave its shape (BeginTailTest).
+        assertInOrder(entry, "if(pictured&&e.before!=null){finalBeginTail.Tailtail=toldTail(e);"
+                             + "size(v.frame,v.preview,", ":LargeFileRules.boxBeforeShape(e.before));",
+                      "elseif(pictured){box(v,e);}");
         assertInOrder(bare(body(read(JAVA + "AirFileEntry.java"), "private static void showBefore(")),
                       "R.drawable.kq_ic_video:R.drawable.kq_ic_image", "finalView.OnClickListenerfirst=e.accept!=null?"
                                                                     + "e.accept:e.retry!=null?e.retry:e.cancel;",

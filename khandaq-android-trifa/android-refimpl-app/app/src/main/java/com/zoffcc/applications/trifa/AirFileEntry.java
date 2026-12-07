@@ -3,9 +3,11 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.media.ExifInterface;
@@ -509,6 +511,8 @@ final class AirFileEntry
         e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
         e.name = ChatMediaHelper.groupMessageMediaDisplayLabel(context, m);
         e.fileName = m.file_name;
+        e.fileId = m.msg_id_hash;
+        e.community = KhandaqCommunity.isCommunity(m.group_identifier);
         e.path = m.filename_fullpath;
         e.total = snap.bytesTotal > 0 ? snap.bytesTotal : Math.max(0L, m.filesize);
         e.done = Math.max(0L, Math.min(snap.bytesDone, e.total));
@@ -1039,8 +1043,20 @@ final class AirFileEntry
 
         if (pictured && e.before != null)
         {
-            // Its shape is not known before its bytes: the box of its kind, never read from a part of the file.
-            size(v.frame, v.preview, LargeFileRules.boxBeforeShape(e.before));
+            // Its shape is not known before its bytes, unless the tail of its BEGIN said it (section 11.3): the box of
+            // its kind, never read from a part of the file.
+            final BeginTail.Tail tail = toldTail(e);
+            size(v.frame, v.preview, (tail != null && tail.width > 0) ? (float) tail.width / tail.height
+                                                                     : LargeFileRules.boxBeforeShape(e.before));
+            if (tail != null && tail.durationMs > 0)
+            {
+                showLength(v.preview, tail.durationMs);
+            }
+            else if (v.length != null)
+            {
+                v.length.setText(null);
+                v.length.setVisibility(View.GONE);
+            }
         }
         else if (pictured)
         {
@@ -1380,6 +1396,36 @@ final class AirFileEntry
         return end < 0 ? m.text : m.text.substring(0, end);
     }
 
+    /** The tail of its BEGIN when it says what the name says (BeginTail.of checked it); null otherwise. */
+    @Nullable
+    private static BeginTail.Tail toldTail(final Entry e)
+    {
+        final BeginTail.Tail tail = (e.fileId != null && e.before != null) ? BeginTail.theirs(e.fileId) : null;
+        return (tail != null && tail.kind == e.before) ? tail : null;
+    }
+
+    /** The blurred posters drawn, by file id: one blur a poster, the oldest dropped. */
+    private static final android.util.LruCache<String, Bitmap> POSTERS = new android.util.LruCache<>(32);
+
+    @Nullable
+    private static Bitmap posterOf(@Nullable final String fileId, final byte[] poster)
+    {
+        if (fileId == null)
+        {
+            return null;
+        }
+        Bitmap drawn = POSTERS.get(fileId);
+        if (drawn == null)
+        {
+            drawn = BeginTailPictures.blurredPoster(poster);
+            if (drawn != null)
+            {
+                POSTERS.put(fileId, drawn);
+            }
+        }
+        return drawn;
+    }
+
     /** The kind of a file of theirs before its bytes, by its name; null for a file. */
     @Nullable
     static LargeFileRules.TheirFileKind beforeBytes(@Nullable final CharSequence name)
@@ -1388,18 +1434,33 @@ final class AirFileEntry
         return kind == LargeFileRules.TheirFileKind.FILE ? null : kind;
     }
 
-    /** The box of one of theirs before its bytes: the plate, the mark of its kind, its first action on a tap. */
+    /**
+     * The box of one of theirs before its bytes: the plate, the mark of its kind, its first action on a tap. KHANDAQ
+     * (task 24, D1, section 11.3): the poster the tail of its BEGIN sent stands blurred under the mark, in white; in
+     * Khandaq Community only once it was tapped, as nothing of a file of another member shows there before.
+     */
     private static void showBefore(final Context context, final Views v, final Entry e)
     {
         final View preview = v.preview;
-        preview.setBackgroundColor(AirUi.color(context, e.fill.plate));
+        final BeginTail.Tail tail = toldTail(e);
+        final Bitmap poster = (tail != null && tail.poster != null && !(e.community && e.accept != null))
+                              ? posterOf(e.fileId, tail.poster) : null;
+        if (poster != null)
+        {
+            preview.setBackground(new BitmapDrawable(context.getResources(), poster));
+        }
+        else
+        {
+            preview.setBackgroundColor(AirUi.color(context, e.fill.plate));
+        }
         if (preview instanceof ImageView)
         {
             final ImageView image = (ImageView) preview;
             image.setScaleType(ImageView.ScaleType.CENTER);
             image.setImageResource(e.before == LargeFileRules.TheirFileKind.VIDEO ? R.drawable.kq_ic_video
                                                                                   : R.drawable.kq_ic_image);
-            ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, e.fill.meta)));
+            ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(
+                    AirUi.color(context, poster != null ? R.color.kq_fixed_white : e.fill.meta)));
         }
         final View.OnClickListener first = e.accept != null ? e.accept
                                            : e.retry != null ? e.retry : e.cancel;
@@ -1642,6 +1703,13 @@ final class AirFileEntry
     private static final class Entry
     {
         State state = State.DONE;
+        /**
+         * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the id of a group file, by which the tail of its
+         * BEGIN is kept (BeginTail.theirs), and whether its group is Khandaq Community; null and false for a person's.
+         */
+        @Nullable
+        String fileId;
+        boolean community;
         boolean outgoing;
         /** The colours of its bubble. */
         AirBubbleFill fill = AirBubbleFill.OTHER;

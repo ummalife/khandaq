@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>air_cmd_id_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d simvol çatmır</string>
+			<key>other</key>
+			<string>%d simvol çatmır</string>
+		</dict>
+	</dict>
+	<key>air_compose_bytes_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@bytes@</string>
+		<key>bytes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d bayt qalıb</string>
+			<key>other</key>
+			<string>%d bayt qalıb</string>
+		</dict>
+	</dict>
+	<key>air_compose_bytes_over</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@bytes@</string>
+		<key>bytes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Limitdən %d bayt artıq</string>
+			<key>other</key>
+			<string>Limitdən %d bayt artıq</string>
+		</dict>
+	</dict>
+	<key>air_compose_parts_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d mesaj kimi göndəriləcək</string>
+			<key>other</key>
+			<string>%d mesaj kimi göndəriləcək</string>
+		</dict>
+	</dict>
+	<key>air_eta_hours_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d saat</string>
+			<key>other</key>
+			<string>%d saat</string>
+		</dict>
+	</dict>
+	<key>air_eta_minutes_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dəq</string>
+			<key>other</key>
+			<string>%d dəq</string>
+		</dict>
+	</dict>
+	<key>air_group_members_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@members@</string>
+		<key>members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d üzv</string>
+			<key>other</key>
+			<string>%d üzv</string>
+		</dict>
+	</dict>
+	<key>air_invite_later</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@later@</string>
+		<key>later</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dəvət kontaktlar onlayn olan kimi göndəriləcək</string>
+			<key>other</key>
+			<string>%d dəvət kontaktlar onlayn olan kimi göndəriləcək</string>
+		</dict>
+	</dict>
+	<key>air_invite_sent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@sent@</string>
+		<key>sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dəvət göndərildi</string>
+			<key>other</key>
+			<string>%d dəvət göndərildi</string>
+		</dict>
+	</dict>
+	<key>air_nc_verdict_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d simvol qalıb.</string>
+			<key>other</key>
+			<string>%d simvol qalıb.</string>
+		</dict>
+	</dict>
+	<key>air_presence_away_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d gündür oflayndır</string>
+			<key>other</key>
+			<string>%d gündür oflayndır</string>
+		</dict>
+	</dict>
+	<key>air_presence_away_hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hours@</string>
+		<key>hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d saatdır oflayndır</string>
+			<key>other</key>
+			<string>%d saatdır oflayndır</string>
+		</dict>
+	</dict>
+	<key>air_presence_away_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dəqiqədir oflayndır</string>
+			<key>other</key>
+			<string>%d dəqiqədir oflayndır</string>
+		</dict>
+	</dict>
+	<key>air_reach_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d gün əvvəl</string>
+			<key>other</key>
+			<string>%d gün əvvəl</string>
+		</dict>
+	</dict>
+	<key>air_reach_hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hours@</string>
+		<key>hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d saat əvvəl</string>
+			<key>other</key>
+			<string>%d saat əvvəl</string>
+		</dict>
+	</dict>
+	<key>air_reach_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dəq əvvəl</string>
+			<key>other</key>
+			<string>%d dəq əvvəl</string>
+		</dict>
+	</dict>
+	<key>air_tray_head_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Yolda: %d mesaj</string>
+			<key>other</key>
+			<string>Yolda: %d mesaj</string>
+		</dict>
+	</dict>
+	<key>group_chat_list_private_unread_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d oxunmamış şəxsi mesaj</string>
+			<key>other</key>
+			<string>%d oxunmamış şəxsi mesaj</string>
+		</dict>
+	</dict>
+	<key>group_danger_footer_with_system_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>«Çat tarixçəsini təmizlə» mesajları yalnız bu cihazda silir. %ld sistem mesajını ayrıca silmək olar.</string>
+			<key>other</key>
+			<string>«Çat tarixçəsini təmizlə» mesajları yalnız bu cihazda silir. %ld sistem mesajını ayrıca silmək olar.</string>
+		</dict>
+	</dict>
+	<key>group_delete_system_msgs_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld mesaj</string>
+			<key>other</key>
+			<string>%ld mesaj</string>
+		</dict>
+	</dict>
+	<key>group_member_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@members@</string>
+		<key>members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d üzv</string>
+			<key>other</key>
+			<string>%d üzv</string>
+		</dict>
+	</dict>
+	<key>group_member_last_seen_hours_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Son dəfə %d saat əvvəl onlayn idi</string>
+			<key>other</key>
+			<string>Son dəfə %d saat əvvəl onlayn idi</string>
+		</dict>
+	</dict>
+	<key>group_member_last_seen_minutes_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Son dəfə %d dəq əvvəl onlayn idi</string>
+			<key>other</key>
+			<string>Son dəfə %d dəq əvvəl onlayn idi</string>
+		</dict>
+	</dict>
+	<key>group_member_online_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@members@</string>
+		<key>members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d üzv, %2$d onlayn</string>
+			<key>other</key>
+			<string>%1$d üzv, %2$d onlayn</string>
+		</dict>
+	</dict>
+	<key>group_peer_private_unread_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d oxunmamış şəxsi mesaj</string>
+			<key>other</key>
+			<string>%d oxunmamış şəxsi mesaj</string>
+		</dict>
+	</dict>
+	<key>push_album_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@photos@</string>
+		<key>photos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d foto</string>
+			<key>other</key>
+			<string>%d foto</string>
+		</dict>
+	</dict>
+	<key>push_album_videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@videos@</string>
+		<key>videos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d video</string>
+			<key>other</key>
+			<string>%d video</string>
+		</dict>
+	</dict>
+	<key>status_last_seen_hours_ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>son qoşulma: %d saat əvvəl</string>
+			<key>other</key>
+			<string>son qoşulma: %d saat əvvəl</string>
+		</dict>
+	</dict>
+	<key>status_last_seen_minutes_ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>son qoşulma: %d dəq əvvəl</string>
+			<key>other</key>
+			<string>son qoşulma: %d dəq əvvəl</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

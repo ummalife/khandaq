@@ -13,5 +13,6 @@
     <locale android:name="tr" />
     <locale android:name="id" />
     <locale android:name="ms" />
+    <locale android:name="az" />
     <locale android:name="zh-CN" />
 </locale-config>

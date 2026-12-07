@@ -41,6 +41,8 @@ python3 -I -W error "$ROOT/tools/app-languages/check_app_languages.py" --self-te
 # Their translation memory: every language written from its TM still matches it, and the tool's own cases.
 python3 -I "$ROOT/tools/app-languages/tm.py" check
 python3 -I -W error "$ROOT/tools/app-languages/tm.py" --self-test
+python3 -I "$ROOT/tools/app-languages/android_our_words_direction.py" --check
+python3 -I -W error "$ROOT/tools/app-languages/android_our_words_direction.py" --self-test
 # The language lists every client reads, written from offered.json, and the generator's own cases.
 python3 -I "$ROOT/tools/app-languages/gen_language_lists.py" --check
 python3 -I -W error "$ROOT/tools/app-languages/gen_language_lists.py" --self-test

@@ -16,6 +16,7 @@
     <locale android:name="uz" />
     <locale android:name="kk" />
     <locale android:name="ky" />
+    <locale android:name="tg" />
     <locale android:name="az" />
     <locale android:name="tk" />
     <locale android:name="zh-CN" />

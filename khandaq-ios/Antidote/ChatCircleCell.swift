@@ -1,0 +1,978 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import AVFoundation
+import UIKit
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle as an entry of the log: a round tile with no bubble,
+/// 200 across, on the start side for theirs and the end side for ours; its meta on a service plate at its lower end
+/// corner. Before it is here: the length from its tag in the middle, its size and its Download or the transfer's ring.
+/// Once here: its first picture, autoplayed muted and looping by VideoCircleAutoplay; a tap plays it with sound from the
+/// start, grown to 280, with a ring in `accent`; a second tap pauses. A circle of theirs not yet played with sound to its
+/// end has the unread dot (this device only, VideoCirclePlayed).
+final class ChatCircleCell: ChatGenericFileCell {
+    static let side: CGFloat = 200
+    static let grownSide: CGFloat = 280
+
+    let circleView = VideoCircleView()
+    private var incoming = true
+    private var circleId: String?
+    private var circlePath: String?
+    private var lengthMs = 0
+    private var spokenFrom = ""
+    private var grown = false
+
+    override var isIncoming: Bool {
+        return incoming
+    }
+
+    /// "Video message, 0:12, from Amina", "Video message, 0:12" for ours, and "Not played yet" while it is not.
+    override var ownAttachmentSpokenText: String? {
+        var words = VideoMessageWords.spoken(lengthMs: lengthMs, from: incoming ? spokenFrom : nil)
+        if circleView.unread {
+            words += ", " + String(localized: "video_message_not_played")
+        }
+        return words
+    }
+
+    override var picture: (view: UIView, size: CGSize)? {
+        let side = grown ? ChatCircleCell.grownSide : ChatCircleCell.side
+        return (circleView, CGSize(width: side, height: side))
+    }
+
+    /// The message the cell shows, for the player and the dot.
+    var messageId: String? {
+        return circleId
+    }
+
+    /// The file of the circle once it is here: theirs once it came whole, ours from the start.
+    var playablePath: String? {
+        return circlePath
+    }
+
+    override func createViews() {
+        super.createViews()
+        bubbleView.standsBare = true
+        circleView.onTap = { [weak self] in
+            self?.circleTapped()
+        }
+        circleView.onAction = { [weak self] action in
+            self?.performTransferAction(action)
+        }
+        circleView.onPlayback = { [weak self] playing in
+            self?.playbackChanged(playing)
+        }
+    }
+
+    override func setupWithTheme(_ theme: Theme, model: BaseCellModel) {
+        if let file = model as? ChatGenericFileCellModel {
+            incoming = !(file is ChatOutgoingFileCellModel)
+            let id = file.transferId
+            if id != circleId {
+                // Drawn for another message: the player's picture leaves it; the circle that played goes on in the cell
+                // drawn for it (rebind), or stops once it is not on the screen (VideoCircleAutoplay).
+                VideoCirclePlayer.shared.release(circleView)
+            }
+            circleId = id
+            circlePath = file.circlePath
+            lengthMs = file.circleMs ?? 0
+            spokenFrom = file.spokenAuthor
+            grown = id.map { VideoCirclePlayer.shared.playsWithSound(id: $0) } ?? false
+        }
+        super.setupWithTheme(theme, model: model)
+        guard let file = model as? ChatGenericFileCellModel else {
+            return
+        }
+        let unread = incoming && !(circleId.map(VideoCirclePlayed.shared.isPlayed) ?? true)
+        circleView.show(VideoCircleView.Content(
+            lengthMs: lengthMs,
+            size: file.fileSize ?? "",
+            here: circlePath != nil,
+            action: middleAction(),
+            actionTitle: middleAction().map { AirFileEntryText.title(for: $0, incoming: incoming) },
+            progress: file.state == .loading ? CGFloat(file.transferProgress) : nil,
+            unread: unread,
+            rightToLeft: bubbleView.interfaceRunsRightToLeft))
+        loadPoster()
+        if let id = circleId {
+            VideoCirclePlayer.shared.rebind(id: id, to: circleView)
+        }
+        respeak()
+        tableNeedsAutoplay()
+    }
+
+    /// What the middle of a circle does: one that is not here, what the first action of a file of its state does (Accept,
+    /// Resume, Download again), and Cancel while it moves; one of ours that failed, Send again.
+    private func middleAction() -> AirFileAction? {
+        let actions = transferActions
+        if circlePath != nil {
+            return !incoming && state == .cancelled && actions.contains(.retry) ? .retry : nil
+        }
+        if state == .loading {
+            return actions.contains(.cancel) ? .cancel : nil
+        }
+        if state == .done {
+            return nil
+        }
+        return actions.first { $0 != .decline } ?? actions.first
+    }
+
+    override func updateProgress(_ progress: CGFloat) {
+        super.updateProgress(progress)
+        if state == .loading {
+            circleView.showProgress(progress)
+        }
+    }
+
+    // The circle draws its own marks: no play mark and no length of a square video.
+    override func setVideoPlayOverlay() {}
+
+    override func setVideoDurationLabel(_ text: String) {}
+
+    override func setButtonImage(_ image: UIImage) {
+        circleView.poster.image = image
+    }
+
+    private func loadPoster() {
+        guard let path = playablePath else {
+            circleView.poster.image = nil
+            return
+        }
+        if let cached = ChatFileMediaLoader.cachedPreview(for: path) {
+            circleView.poster.image = cached.image
+            return
+        }
+        circleView.poster.image = nil
+        ChatFileMediaLoader.loadPreview(at: path) { [weak self] preview in
+            guard let self = self, self.playablePath == path else {
+                return
+            }
+            self.circleView.poster.image = preview?.image
+        }
+    }
+
+    // MARK: - Playing
+
+    /// A tap: with sound from the start; on the one that plays with sound, pause and go on.
+    private func circleTapped() {
+        guard let id = circleId else {
+            return
+        }
+        if let action = middleAction() {
+            performTransferAction(action)
+            return
+        }
+        guard let path = playablePath else {
+            return
+        }
+        let player = VideoCirclePlayer.shared
+        if player.playsWithSound(id: id) {
+            player.togglePause()
+        }
+        else {
+            player.playWithSound(id: id, path: path, in: circleView)
+        }
+    }
+
+    /// The player began or ended playing this circle with sound: it grows to 280 or shrinks back, at once with reduced
+    /// motion; played to its end, its dot goes.
+    private func playbackChanged(_ playing: VideoCircleView.Playback) {
+        if case .ended = playing, let id = circleId {
+            VideoCirclePlayed.shared.markPlayed(id)
+            circleView.unread = false
+        }
+        let grow = playing == .withSound || playing == .paused
+        if grow != grown {
+            grown = grow
+            showAttachment()
+            relayRow()
+        }
+        respeak()
+        tableNeedsAutoplay()
+    }
+
+    private var table: UITableView? {
+        var view = superview
+        while let current = view {
+            if let table = current as? UITableView {
+                return table
+            }
+            view = current.superview
+        }
+        return nil
+    }
+
+    /// The table measures the row again, the size of the circle animated unless the system asks for reduced motion.
+    private func relayRow() {
+        guard let table = table, table.window != nil else {
+            setNeedsLayout()
+            return
+        }
+        let measure = {
+            table.performBatchUpdates(nil)
+            self.layoutIfNeeded()
+        }
+        if UIAccessibilityIsReduceMotionEnabled() {
+            UIView.performWithoutAnimation(measure)
+        }
+        else {
+            UIView.animate(withDuration: KQMotion.duration(KQMotion.layout), animations: measure)
+        }
+    }
+
+    private func tableNeedsAutoplay() {
+        if let table = table {
+            VideoCircleAutoplay.of(table).schedule()
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window == nil else {
+            tableNeedsAutoplay()
+            return
+        }
+        // Leaving the conversation stops it. A table that loads its rows again takes a cell out for a moment: only a cell
+        // still out on the next turn, whose circle the player still shows, stops it.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.window == nil, let id = self.circleId,
+                  VideoCirclePlayer.shared.view === self.circleView else {
+                return
+            }
+            VideoCirclePlayer.shared.stop(id: id)
+        }
+    }
+
+    override func displayChanged(_ shown: Bool) {
+        super.displayChanged(shown)
+        // Scrolled away, it stops and shrinks back: VideoCircleAutoplay sees how much of it is on screen.
+        tableNeedsAutoplay()
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        VideoCirclePlayer.shared.release(circleView)
+        circleView.poster.image = nil
+        grown = false
+    }
+
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        super.setEditing(editing, animated: animated)
+        circleView.isUserInteractionEnabled = !editing
+    }
+
+    override var replySwipeExcludedViews: [UIView] {
+        return []
+    }
+
+    // MARK: - VoiceOver
+
+    override func accessibilityActivate() -> Bool {
+        circleTapped()
+        return true
+    }
+
+    override var accessibilityElements: [Any]? {
+        get {
+            let elements = super.accessibilityElements ?? []
+            if let first = elements.first as? UIAccessibilityElement {
+                first.accessibilityCustomActions = spokenActions()
+            }
+            return elements
+        }
+        set {}
+    }
+
+    /// Play and Pause, as the buttons of the entry.
+    private func spokenActions() -> [UIAccessibilityCustomAction] {
+        guard let id = circleId, playablePath != nil else {
+            return []
+        }
+        let playing = VideoCirclePlayer.shared.playsWithSound(id: id) && !VideoCirclePlayer.shared.isPaused
+        let name = String(localized: playing ? "air_voice_pause" : "air_media_play_video")
+        return [UIAccessibilityCustomAction(name: name, target: self, selector: #selector(ChatCircleCell.spokenPlayPause))]
+    }
+
+    @objc private func spokenPlayPause() -> Bool {
+        circleTapped()
+        return true
+    }
+}
+
+/// KHANDAQ (task 26): the words of circles in one place (docs/VIDEO-MESSAGES.md section 8).
+enum VideoMessageWords {
+    /// "Video message, 0:12": the chat list, ours to a screen reader. In the digits of the app's language.
+    static func line(lengthMs: Int) -> String {
+        return String(localized: "video_message_list_format", AppDigits.local(VideoMessage.lengthText(durationMs: lengthMs)))
+    }
+
+    /// "Video message, 0:12, from Amina" of theirs, "Video message, 0:12" of ours.
+    static func spoken(lengthMs: Int, from author: String?) -> String {
+        let length = AppDigits.local(VideoMessage.lengthText(durationMs: lengthMs))
+        guard let author = author, !author.isEmpty else {
+            return String(localized: "video_message_list_format", length)
+        }
+        return String(localized: "video_message_spoken_from_format", length, NameDisplay.isolate(author))
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the round tile of a circle: its picture or the player in a round
+/// mask, the ring of its playing or of its transfer, the length in the middle before it is here, the time on a plate at
+/// its lower start corner with the unread dot after it, and its Download or Cancel in the middle.
+final class VideoCircleView: UIView {
+    enum Playback: Equatable {
+        case none
+        case muted
+        case withSound
+        case paused
+        /// Played with sound to its end.
+        case ended
+    }
+
+    struct Content: Equatable {
+        var lengthMs: Int
+        var size: String
+        var here: Bool
+        var action: AirFileAction?
+        var actionTitle: String?
+        var progress: CGFloat?
+        var unread: Bool
+        var rightToLeft: Bool
+    }
+
+    let clip = UIView()
+    let poster = UIImageView()
+    let ring = CAShapeLayer()
+    let playMark = UIImageView()
+    let lengthLabel = UILabel()
+    let sizeLabel = UILabel()
+    let actionButton = UIButton(type: .custom)
+    let timePlate = UIView()
+    let timeLabel = UILabel()
+    let unreadDot = UIView()
+    private(set) var playerLayer: AVPlayerLayer?
+    private(set) var content: Content?
+    private(set) var playback = Playback.none
+
+    var onTap: (() -> Void)?
+    var onAction: ((AirFileAction) -> Void)?
+    var onPlayback: ((Playback) -> Void)?
+
+    /// The unread dot shows.
+    var unread = false {
+        didSet {
+            unreadDot.isHidden = !unread
+            setNeedsLayout()
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clip.clipsToBounds = true
+        clip.backgroundColor = KQColor.sunken
+        clip.isUserInteractionEnabled = false
+        addSubview(clip)
+        poster.contentMode = .scaleAspectFill
+        poster.clipsToBounds = true
+        clip.addSubview(poster)
+
+        ring.fillColor = nil
+        ring.strokeColor = KQColor.accent.cgColor
+        ring.lineWidth = 3
+        ring.lineCap = kCALineCapRound
+        ring.strokeEnd = 0
+        layer.addSublayer(ring)
+
+        playMark.image = UIImage.templateNamed("chat-file-play-big")
+        playMark.tintColor = KQColor.fixedWhite
+        playMark.contentMode = .center
+        playMark.isHidden = true
+        addSubview(playMark)
+
+        lengthLabel.font = KQFont.tabular(KQFont.font(.heading))
+        lengthLabel.textColor = KQColor.ink
+        lengthLabel.textAlignment = .center
+        sizeLabel.font = KQTypeScale.font(.messageMeta)
+        sizeLabel.textColor = KQColor.ink2
+        sizeLabel.textAlignment = .center
+        addSubview(lengthLabel)
+        addSubview(sizeLabel)
+
+        actionButton.tintColor = KQColor.fixedWhite
+        actionButton.backgroundColor = KQColor.mediaControl
+        actionButton.addTarget(self, action: #selector(VideoCircleView.actionTapped), for: .touchUpInside)
+        addSubview(actionButton)
+
+        timePlate.backgroundColor = KQColor.mediaShade
+        timePlate.isUserInteractionEnabled = false
+        timeLabel.font = KQFont.tabular(KQFont.font(.caption))
+        timeLabel.textColor = KQColor.fixedWhite
+        timePlate.addSubview(timeLabel)
+        addSubview(timePlate)
+
+        unreadDot.backgroundColor = KQColor.accent
+        unreadDot.isHidden = true
+        unreadDot.isUserInteractionEnabled = false
+        addSubview(unreadDot)
+
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(VideoCircleView.tapped)))
+        isAccessibilityElement = false
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func show(_ content: Content) {
+        self.content = content
+        unread = content.unread
+        let notHere = !content.here
+        lengthLabel.isHidden = !notHere
+        sizeLabel.isHidden = !notHere
+        lengthLabel.text = AppDigits.local(VideoMessage.lengthText(durationMs: content.lengthMs))
+        sizeLabel.text = content.size
+        actionButton.isHidden = content.action == nil
+        actionButton.accessibilityLabel = content.actionTitle
+        actionButton.setImage(VideoCircleView.glyph(for: content.action), for: .normal)
+        if notHere {
+            ring.strokeEnd = content.progress ?? 0
+            ring.isHidden = content.progress == nil
+        }
+        showPlayback(playback)
+    }
+
+    func showProgress(_ share: CGFloat) {
+        guard content?.here == false else {
+            return
+        }
+        ring.isHidden = false
+        ring.strokeEnd = max(0, min(1, share))
+    }
+
+    private static func glyph(for action: AirFileAction?) -> UIImage? {
+        switch action {
+            case .cancel?, .decline?:
+                return AirIcon.image("x", side: KQSize.icon)
+            case .retry?:
+                return AirIcon.image("refresh", side: KQSize.icon)
+            case .pause?:
+                return UIImage(systemName: "pause.fill")
+            case .accept?, .show?, .resume?:
+                return UIImage(systemName: "arrow.down")
+            case nil:
+                return nil
+        }
+    }
+
+    /// The player's layer goes into the round mask, under the marks; nil takes it out.
+    func attach(_ player: AVPlayer?) {
+        if let player = player {
+            let layer = playerLayer ?? AVPlayerLayer()
+            layer.player = player
+            layer.videoGravity = .resizeAspectFill
+            if playerLayer == nil {
+                clip.layer.addSublayer(layer)
+                playerLayer = layer
+            }
+            setNeedsLayout()
+        }
+        else {
+            playerLayer?.player = nil
+            playerLayer?.removeFromSuperlayer()
+            playerLayer = nil
+        }
+    }
+
+    /// How it plays now: the play mark while it is here and nothing plays, the ring while it plays with sound.
+    func showPlayback(_ playback: Playback) {
+        let changed = playback != self.playback
+        self.playback = playback
+        let here = content?.here == true
+        playMark.isHidden = !here || playback == .muted || playback == .withSound
+        if here {
+            ring.isHidden = !(playback == .withSound || playback == .paused)
+            if ring.isHidden {
+                ring.strokeEnd = 0
+            }
+        }
+        showTime(left: nil)
+        if changed {
+            onPlayback?(playback)
+        }
+    }
+
+    /// The player left it while it was drawn for another message: nothing plays here, and nobody is told.
+    func forgetPlayback() {
+        let told = onPlayback
+        onPlayback = nil
+        showPlayback(.none)
+        onPlayback = told
+    }
+
+    /// The ring at `share` of the circle and the time left on its plate.
+    func showPlaying(share: CGFloat, leftMs: Int) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ring.strokeEnd = max(0, min(1, share))
+        CATransaction.commit()
+        showTime(left: leftMs)
+    }
+
+    private func showTime(left: Int?) {
+        guard let content = content else {
+            return
+        }
+        let ms = left ?? content.lengthMs
+        timeLabel.text = AppDigits.local(VideoMessage.lengthText(durationMs: max(ms, 0)))
+        // Before it is here the length stands in the middle.
+        timePlate.isHidden = !content.here
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = min(bounds.width, bounds.height)
+        clip.frame = CGRect(x: 0, y: 0, width: side, height: side)
+        clip.layer.cornerRadius = side / 2
+        poster.frame = clip.bounds
+        playerLayer?.frame = clip.bounds
+        let inset = ring.lineWidth / 2
+        ring.frame = clip.frame
+        // From the top, clockwise.
+        ring.path = UIBezierPath(arcCenter: CGPoint(x: side / 2, y: side / 2), radius: side / 2 - inset,
+                                 startAngle: -CGFloat.pi / 2, endAngle: 3 * CGFloat.pi / 2, clockwise: true).cgPath
+        playMark.frame = CGRect(x: (side - KQSize.targetIos) / 2, y: (side - KQSize.targetIos) / 2,
+                                width: KQSize.targetIos, height: KQSize.targetIos)
+        let button = KQSize.targetIos
+        actionButton.frame = CGRect(x: (side - button) / 2, y: side / 2 - button - KQSpace.x4, width: button, height: button)
+        actionButton.layer.cornerRadius = button / 2
+        let length = lengthLabel.sizeThatFits(bounds.size)
+        let size = sizeLabel.sizeThatFits(bounds.size)
+        let lengthTop = actionButton.isHidden ? side / 2 - length.height : side / 2 + KQSpace.x4
+        lengthLabel.frame = CGRect(x: 0, y: lengthTop, width: side, height: ceil(length.height))
+        sizeLabel.frame = CGRect(x: 0, y: lengthLabel.frame.maxY, width: side, height: ceil(size.height))
+
+        let words = timeLabel.sizeThatFits(CGSize(width: side, height: side))
+        let padding = AirEntryMeta.mediaPadding
+        let plate = CGSize(width: ceil(words.width) + 2 * padding.width, height: ceil(words.height) + 2 * padding.height)
+        // At the lower start corner, inside the circle's square, where the meta at the end corner leaves it room.
+        let rightToLeft = content?.rightToLeft ?? false
+        let x = rightToLeft ? side - KQSpace.x8 - plate.width : KQSpace.x8
+        timePlate.frame = CGRect(x: x, y: side - KQSpace.x8 - plate.height, width: plate.width, height: plate.height)
+        timePlate.layer.cornerRadius = min(KQRadius.round, plate.height / 2)
+        timeLabel.frame = CGRect(x: padding.width, y: padding.height, width: ceil(words.width), height: ceil(words.height))
+        // The dot at the circle's end edge, beside it on the ground of the log, where `accent` is meant to stand.
+        let dotX = rightToLeft ? -KQSpace.x6 - KQSize.dot : side + KQSpace.x6
+        unreadDot.frame = CGRect(x: dotX, y: side / 2 - KQSize.dot / 2, width: KQSize.dot, height: KQSize.dot)
+        unreadDot.layer.cornerRadius = KQSize.dot / 2
+    }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        // The tile is round: a tap in its corners belongs to the row.
+        let side = min(bounds.width, bounds.height)
+        let centre = CGPoint(x: side / 2, y: side / 2)
+        return hypot(point.x - centre.x, point.y - centre.y) <= side / 2 || actionButton.frame.contains(point)
+    }
+
+    @objc private func tapped() {
+        onTap?()
+    }
+
+    @objc private func actionTapped() {
+        if let action = content?.action {
+            onAction?(action)
+        }
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the one player of circles. At most one circle plays: muted and
+/// looping when autoplayed, with sound from the start on a tap (the playback session the voice note's player uses).
+/// Played with sound to its end, it says so and stops.
+final class VideoCirclePlayer {
+    static let shared = VideoCirclePlayer()
+
+    /// The volume the player has when it plays with sound; the tests set 0, so nothing sounds on the machine that runs
+    /// them, while the player is not muted.
+    static var soundVolume: Float = 1
+
+    private(set) var currentId: String?
+    private(set) var withSound = false
+    private(set) var isPaused = false
+    /// The tile that shows the circle that plays.
+    private(set) weak var view: VideoCircleView?
+    private(set) var player: AVQueuePlayer?
+    private var looper: AVPlayerLooper?
+    private var lengthMs = 0
+    private var timeObserver: Any?
+    private var endObserver: NSObjectProtocol?
+    private var statusObservation: NSKeyValueObservation?
+    private var voiceObserver: NSObjectProtocol?
+    /// The circles whose file did not play: autoplay does not ask for them again.
+    private(set) var notPlayable = Set<String>()
+
+    init() {
+        // A voice note that starts stops a circle that plays with sound, as a circle stops a voice note.
+        voiceObserver = NotificationCenter.default.addObserver(forName: .chatVoiceMessagePlayerStateDidChange, object: nil,
+                                                               queue: .main) { [weak self] notification in
+            guard let self = self, self.withSound,
+                  let state = notification.userInfo?["state"] as? ChatVoiceMessagePlayerState, state.isPlaying else {
+                return
+            }
+            self.stopAll()
+        }
+    }
+
+    func playsWithSound(id: String) -> Bool {
+        return withSound && currentId == id
+    }
+
+    func autoplays(id: String) -> Bool {
+        return !withSound && currentId == id
+    }
+
+    /// Muted and looping, until another plays or it is stopped. Nothing changes when it already plays.
+    func autoplay(id: String, path: String, in view: VideoCircleView) {
+        guard currentId != id else {
+            // The same circle in a cell drawn again: the picture goes there.
+            rebind(id: id, to: view)
+            return
+        }
+        stopAll()
+        let item = AVPlayerItem(url: URL(fileURLWithPath: path))
+        let player = AVQueuePlayer()
+        player.isMuted = true
+        player.actionAtItemEnd = .advance
+        // A muted circle never takes the sound of another app.
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        let looper = AVPlayerLooper(player: player, templateItem: item)
+        self.looper = looper
+        bind(id: id, player: player, view: view, withSound: false)
+        // The looper plays copies of the item: its own status says when the file does not play.
+        statusObservation = looper.observe(\.status) { [weak self] looper, _ in
+            if looper.status == .failed {
+                self?.giveUp(on: id)
+            }
+        }
+        player.play()
+        view.showPlayback(.muted)
+    }
+
+    /// From the start, with sound, once.
+    func playWithSound(id: String, path: String, in view: VideoCircleView) {
+        stopAll()
+        // The voice note's way of playing (ChatVoiceMessagePlayer): the playback session; a voice note stops.
+        ChatVoiceMessagePlayer.shared.stop()
+        let session = AVAudioSession.sharedInstance()
+        if (try? session.setCategory(AVAudioSessionCategoryPlayback, with: [.allowBluetoothA2DP])) == nil {
+            try? session.setCategory(AVAudioSessionCategoryPlayback)
+        }
+        try? session.setActive(true)
+        let item = AVPlayerItem(url: URL(fileURLWithPath: path))
+        let player = AVQueuePlayer(items: [item])
+        player.isMuted = false
+        player.volume = VideoCirclePlayer.soundVolume
+        player.actionAtItemEnd = .pause
+        bind(id: id, player: player, view: view, withSound: true)
+        watchStatus(of: item, id: id)
+        let length = CMTimeGetSeconds(item.asset.duration)
+        lengthMs = length.isFinite ? Int(length * 1_000) : 0
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 20), queue: .main) { [weak self] time in
+            self?.tick(time)
+        }
+        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+            self?.playedToTheEnd(id: id)
+        }
+        player.play()
+        view.showPlayback(.withSound)
+    }
+
+    /// A second tap: pause, and go on.
+    func togglePause() {
+        guard withSound, let player = player else {
+            return
+        }
+        isPaused = !isPaused
+        if isPaused {
+            player.pause()
+            view?.showPlayback(.paused)
+        }
+        else {
+            player.play()
+            view?.showPlayback(.withSound)
+        }
+    }
+
+    /// The circle `id` stops, if it plays, and shows its first picture again.
+    func stop(id: String) {
+        if currentId == id {
+            stopAll()
+        }
+    }
+
+    func stopAll() {
+        let view = self.view
+        let wasPlaying = currentId != nil
+        if let observer = timeObserver {
+            player?.removeTimeObserver(observer)
+        }
+        timeObserver = nil
+        if let observer = endObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        endObserver = nil
+        statusObservation?.invalidate()
+        statusObservation = nil
+        player?.pause()
+        looper?.disableLooping()
+        looper = nil
+        player = nil
+        currentId = nil
+        withSound = false
+        isPaused = false
+        self.view = nil
+        if wasPlaying {
+            view?.attach(nil)
+            view?.showPlayback(.none)
+        }
+    }
+
+    /// A tile drawn for another message lets the player's picture go; the circle goes on playing until it is drawn again
+    /// (rebind) or found off the screen (VideoCircleAutoplay.update). Nothing is told: the tile is being drawn anew.
+    func release(_ view: VideoCircleView) {
+        guard self.view === view else {
+            return
+        }
+        view.attach(nil)
+        view.forgetPlayback()
+        self.view = nil
+    }
+
+    /// A cell drawn again for the circle that plays takes the player's picture.
+    func rebind(id: String, to view: VideoCircleView) {
+        guard currentId == id, let player = player, self.view !== view else {
+            return
+        }
+        self.view?.attach(nil)
+        self.view = view
+        view.attach(player)
+        view.showPlayback(withSound ? (isPaused ? .paused : .withSound) : .muted)
+    }
+
+    private func watchStatus(of item: AVPlayerItem, id: String) {
+        statusObservation = item.observe(\.status) { [weak self] item, _ in
+            if item.status == .failed {
+                self?.giveUp(on: id)
+            }
+        }
+    }
+
+    /// A file that does not play stops, and autoplay leaves it.
+    private func giveUp(on id: String) {
+        DispatchQueue.main.async {
+            guard self.currentId == id else {
+                return
+            }
+            self.notPlayable.insert(id)
+            self.stopAll()
+        }
+    }
+
+    private func bind(id: String, player: AVQueuePlayer, view: VideoCircleView, withSound: Bool) {
+        self.player = player
+        self.view = view
+        currentId = id
+        self.withSound = withSound
+        isPaused = false
+        view.attach(player)
+    }
+
+    private func tick(_ time: CMTime) {
+        guard withSound, lengthMs > 0 else {
+            return
+        }
+        let ms = Int(CMTimeGetSeconds(time) * 1_000)
+        view?.showPlaying(share: CGFloat(ms) / CGFloat(lengthMs), leftMs: lengthMs - ms)
+    }
+
+    private func playedToTheEnd(id: String) {
+        guard currentId == id, withSound else {
+            return
+        }
+        let view = self.view
+        view?.showPlayback(.ended)
+        stopAll()
+        view?.showPlayback(.none)
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the circles of theirs played with sound to their end on this
+/// device; the rest have the unread dot. Nothing of it is sent.
+final class VideoCirclePlayed {
+    static let shared = VideoCirclePlayed()
+    static let storageKey = "khandaq.videoMessages.played"
+    /// The newest this many are kept.
+    static let kept = 5_000
+
+    private let defaults: UserDefaults
+    private var played: [String]
+    private var set: Set<String>
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        played = defaults.stringArray(forKey: VideoCirclePlayed.storageKey) ?? []
+        set = Set(played)
+    }
+
+    func isPlayed(_ id: String) -> Bool {
+        return set.contains(id)
+    }
+
+    func markPlayed(_ id: String) {
+        guard !set.contains(id) else {
+            return
+        }
+        played.append(id)
+        set.insert(id)
+        if played.count > VideoCirclePlayed.kept {
+            let gone = played.prefix(played.count - VideoCirclePlayed.kept)
+            gone.forEach { set.remove($0) }
+            played.removeFirst(gone.count)
+        }
+        defaults.set(played, forKey: VideoCirclePlayed.storageKey)
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): which circle of a conversation autoplays: at most one, the one
+/// nearest the end of the log among those here and at least half on screen; none with reduced motion, in Low Power Mode
+/// or while the app is not active, nor while one plays with sound. One per table, told of every scroll and every drawn
+/// circle; it checks again on the next turn of the run loop.
+final class VideoCircleAutoplay {
+    struct Candidate: Equatable {
+        let id: String
+        /// How much of it is on screen, 0 to 1.
+        let shown: CGFloat
+        /// How near the end of the log: the larger, the nearer (its lower edge on the screen).
+        let nearEnd: CGFloat
+        let here: Bool
+    }
+
+    struct Conditions: Equatable {
+        var reduceMotion: Bool
+        var lowPower: Bool
+        var active: Bool
+        var soundPlays: Bool
+
+        static var now: Conditions {
+            return Conditions(reduceMotion: UIAccessibilityIsReduceMotionEnabled(),
+                              lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                              active: UIApplication.shared.applicationState == .active,
+                              soundPlays: VideoCirclePlayer.shared.withSound)
+        }
+    }
+
+    /// The conditions the next check reads; the tests put their own.
+    static var conditions: () -> Conditions = { Conditions.now }
+
+    /// The circle that autoplays among `candidates`, or none.
+    static func choose(_ candidates: [Candidate], _ conditions: Conditions) -> String? {
+        guard !conditions.reduceMotion, !conditions.lowPower, conditions.active, !conditions.soundPlays else {
+            return nil
+        }
+        return candidates.filter { $0.here && $0.shown >= 0.5 }.max { $0.nearEnd < $1.nearEnd }?.id
+    }
+
+    private static let byTable = NSMapTable<UITableView, VideoCircleAutoplay>.weakToStrongObjects()
+
+    static func of(_ table: UITableView) -> VideoCircleAutoplay {
+        if let known = byTable.object(forKey: table) {
+            return known
+        }
+        let made = VideoCircleAutoplay(table: table)
+        byTable.setObject(made, forKey: table)
+        return made
+    }
+
+    private weak var table: UITableView?
+    private var scrolling: NSKeyValueObservation?
+    private var observers: [NSObjectProtocol] = []
+    private var scheduled = false
+
+    private init(table: UITableView) {
+        self.table = table
+        scrolling = table.observe(\.contentOffset) { [weak self] _, _ in
+            self?.schedule()
+        }
+        let center = NotificationCenter.default
+        let names: [Notification.Name] = [.UIApplicationDidBecomeActive, .UIApplicationWillResignActive,
+                                          .NSProcessInfoPowerStateDidChange, .UIAccessibilityReduceMotionStatusDidChange]
+        for name in names {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.schedule()
+            })
+        }
+    }
+
+    deinit {
+        scrolling?.invalidate()
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    func schedule() {
+        guard !scheduled else {
+            return
+        }
+        scheduled = true
+        DispatchQueue.main.async { [weak self] in
+            self?.scheduled = false
+            self?.update()
+        }
+    }
+
+    /// Looks at the circles on screen now: the chosen one autoplays, any other that did stops; one that plays with sound
+    /// and was scrolled away stops.
+    func update() {
+        guard let table = table, let window = table.window else {
+            return
+        }
+        let screen = visibleRect(of: table, in: window)
+        var candidates: [Candidate] = []
+        var cells: [String: ChatCircleCell] = [:]
+        for case let cell as ChatCircleCell in table.visibleCells {
+            guard let id = cell.messageId, cell.window != nil else {
+                continue
+            }
+            let frame = cell.circleView.convert(cell.circleView.bounds, to: window)
+            let area = frame.width * frame.height
+            let shownArea = frame.intersection(screen)
+            let shown = area > 0 && !shownArea.isNull ? (shownArea.width * shownArea.height) / area : 0
+            let plays = cell.playablePath != nil && !VideoCirclePlayer.shared.notPlayable.contains(id)
+            candidates.append(Candidate(id: id, shown: shown, nearEnd: frame.maxY, here: plays))
+            cells[id] = cell
+        }
+        let player = VideoCirclePlayer.shared
+        if player.withSound, let id = player.currentId,
+           candidates.first(where: { $0.id == id }).map({ $0.shown < 0.25 }) ?? true {
+            // Scrolled away: it stops and shrinks back.
+            player.stopAll()
+        }
+        let chosen = VideoCircleAutoplay.choose(candidates, VideoCircleAutoplay.conditions())
+        if let id = chosen, let cell = cells[id], let path = cell.playablePath {
+            player.autoplay(id: id, path: path, in: cell.circleView)
+        }
+        else if !player.withSound, player.currentId != nil {
+            player.stopAll()
+        }
+    }
+
+    /// The part of the screen the log shows: the table less what stands over it (the bars, the field).
+    private func visibleRect(of table: UITableView, in window: UIWindow) -> CGRect {
+        let frame = table.convert(table.bounds, to: window)
+        let insets = table.adjustedContentInset
+        // An inverted log (the newest row at the bottom) has its insets the other way round on the screen.
+        let inverted = table.transform.d < 0
+        let top = inverted ? insets.bottom : insets.top
+        let bottom = inverted ? insets.top : insets.bottom
+        return CGRect(x: frame.minX, y: frame.minY + top, width: frame.width, height: max(0, frame.height - top - bottom))
+    }
+}

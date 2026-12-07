@@ -1,0 +1,812 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import AVFoundation
+import UIKit.UIGestureRecognizerSubclass
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md sections 1, 2 and 9): a circle recorded on iOS, on the app's own path, with
+/// the pictures and the sound of SyntheticVideoMessageSource in place of the camera and the microphone (never a device of
+/// this machine): the file is H.264 and AAC in MP4, square at 480, upright, not mirrored, the centre square of the
+/// picture, at most the cap, with no metadata of the camera; its id is a tag whose length is the file's and whose side is
+/// its side. Under a second nothing goes; the minute stops a recording; a held one is sent, a locked one goes to its
+/// preview and nothing goes until Send; an encode over the cap is made once more at the lower rate. The capture session
+/// is read, never run. Access is asked camera first, then microphone, with the words when denied.
+final class VideoMessageRecordingTests: XCTestCase {
+    private var kept: [AnyObject] = []
+    private var windows: [UIWindow] = []
+    private var made: [URL] = []
+
+    override func setUp() {
+        super.setUp()
+        VideoMessageAccess.statuses = { (.allowed, .allowed) }
+        VideoCirclePlayer.soundVolume = 0
+    }
+
+    override func tearDown() {
+        VideoMessageRecorder.makeSource = { VideoMessageCamera() }
+        VideoMessageAccess.statuses = {
+            let status = { (status: AVAuthorizationStatus) -> VideoMessageAccess.Status in
+                status == .authorized ? .allowed : (status == .notDetermined ? .notAsked : .denied)
+            }
+            return (status(AVCaptureDevice.authorizationStatus(for: .video)), status(AVCaptureDevice.authorizationStatus(for: .audio)))
+        }
+        VideoMessageSession.cap = VideoMessage.Limits.capBytes
+        windows.forEach {
+            $0.rootViewController = nil
+            $0.isHidden = true
+        }
+        windows.removeAll()
+        kept.removeAll()
+        made.forEach { try? FileManager.default.removeItem(at: $0) }
+        made.removeAll()
+        super.tearDown()
+    }
+
+    // MARK: - The file
+
+    func testACircleItWritesIsH264AndAACInMP4SquareAt480UprightNotMirroredWithoutMetadata() throws {
+        let written = try record(seconds: 2.5)
+        let asset = AVURLAsset(url: written.url)
+        made.append(written.url)
+
+        // MP4, its index first (made for the network).
+        let bytes = try Data(contentsOf: written.url)
+        XCTAssertEqual(String(decoding: bytes[4..<8], as: UTF8.self), "ftyp")
+        let moov = try XCTUnwrap(bytes.range(of: Data("moov".utf8))?.lowerBound)
+        let mdat = try XCTUnwrap(bytes.range(of: Data("mdat".utf8))?.lowerBound)
+        XCTAssertLessThan(moov, mdat, "the index before the data")
+        XCTAssertLessThanOrEqual(Int64(bytes.count), VideoMessage.Limits.capBytes)
+
+        // H.264, Main or Baseline, level 3.1 at most; square at 480; upright in its pixels; 30 a second.
+        let video = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+        let videoFormat = try XCTUnwrap(video.formatDescriptions.first.map { $0 as! CMFormatDescription })
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(videoFormat), kCMVideoCodecType_H264)
+        let atoms = try XCTUnwrap(CMFormatDescriptionGetExtension(videoFormat, kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms)
+                                  as? [String: Any])
+        let avcC = try XCTUnwrap(atoms["avcC"] as? Data)
+        XCTAssertTrue([66, 77].contains(avcC[1]), "profile \(avcC[1])")
+        XCTAssertLessThanOrEqual(avcC[3], 31, "level \(avcC[3])")
+        XCTAssertEqual(video.naturalSize, CGSize(width: 480, height: 480))
+        XCTAssertEqual(video.preferredTransform, .identity, "the turn is in the pixels, not in a flag")
+        XCTAssertEqual(Double(video.nominalFrameRate), 30, accuracy: 1)
+
+        // AAC-LC, one channel, 48 kHz.
+        let audio = try XCTUnwrap(asset.tracks(withMediaType: .audio).first)
+        let audioFormat = try XCTUnwrap(audio.formatDescriptions.first.map { $0 as! CMAudioFormatDescription })
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(audioFormat), kAudioFormatMPEG4AAC)
+        let stream = try XCTUnwrap(CMAudioFormatDescriptionGetStreamBasicDescription(audioFormat)?.pointee)
+        XCTAssertEqual(stream.mChannelsPerFrame, 1)
+        XCTAssertEqual(stream.mSampleRate, 48_000)
+        XCTAssertEqual(stream.mFormatID, kAudioFormatMPEG4AAC, "AAC-LC, not HE-AAC")
+
+        // The length the writer gives is the file's.
+        XCTAssertEqual(Double(written.durationMs), CMTimeGetSeconds(asset.duration) * 1_000, accuracy: 100)
+        XCTAssertEqual(written.durationMs, 2_500, "\(written.durationMs)")
+
+        // Nothing of the camera: no place, no device, no software.
+        let camera: [AVMetadataIdentifier] = [.commonIdentifierLocation, .commonIdentifierMake, .commonIdentifierModel,
+                                              .commonIdentifierSoftware, .quickTimeMetadataLocationISO6709]
+        XCTAssertTrue(asset.metadata.filter { $0.identifier.map(camera.contains) ?? false }.isEmpty, "\(asset.metadata)")
+        XCTAssertTrue(asset.commonMetadata.filter { $0.identifier.map(camera.contains) ?? false }.isEmpty)
+
+        // The centre square, upright and not mirrored: red at its top start corner, blue at its top end corner, no green
+        // of the bands above and below it.
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.requestedTimeToleranceBefore = kCMTimeZero
+        generator.requestedTimeToleranceAfter = kCMTimeZero
+        let frame = try generator.copyCGImage(at: CMTime(value: 1, timescale: 2), actualTime: nil)
+        XCTAssertEqual(frame.width, 480)
+        XCTAssertEqual(frame.height, 480)
+        let pixels = try XCTUnwrap(CirclePixels(frame))
+        let topStart = pixels.at(60, 60), topEnd = pixels.at(420, 60), top = pixels.at(240, 4), bottom = pixels.at(240, 476)
+        XCTAssertTrue(topStart.r > 150 && topStart.b < 100, "top start corner \(topStart): red, as the camera saw it")
+        XCTAssertTrue(topEnd.b > 150 && topEnd.r < 100, "top end corner \(topEnd): blue, so not mirrored")
+        XCTAssertFalse(top.g > 150 && top.r < 100 && top.b < 100, "no band above the square \(top)")
+        XCTAssertFalse(bottom.g > 150 && bottom.r < 100 && bottom.b < 100, "no band below the square \(bottom)")
+    }
+
+    func testItsIdIsATagOfTheFilesLengthAndSideAndItsNameACirclesName() throws {
+        let written = try record(seconds: 1.5)
+        let outgoing = try XCTUnwrap(VideoMessageOutgoing.make(from: written, in: try folder()))
+        let name = (outgoing.path as NSString).lastPathComponent
+        XCTAssertNotNil(name.range(of: "^circle_[0-9a-f]{8}\\.mp4$", options: .regularExpression), name)
+        let tag = try XCTUnwrap(VideoMessage.readTag(hex: outgoing.tagHex))
+        let asset = AVURLAsset(url: URL(fileURLWithPath: outgoing.path))
+        XCTAssertEqual(Double(tag.durationMs), CMTimeGetSeconds(asset.duration) * 1_000, accuracy: 100)
+        XCTAssertEqual(tag.side, Int(try XCTUnwrap(asset.tracks(withMediaType: .video).first).naturalSize.width))
+        let size = (try FileManager.default.attributesOfItem(atPath: outgoing.path)[.size] as? NSNumber)?.int64Value ?? 0
+        XCTAssertEqual(VideoMessage.kindOf(name: name, size: size, id: try XCTUnwrap(VideoMessage.bytes(fromHex: outgoing.tagHex))).kind,
+                       .circle, "what it sends reads as a circle on every client")
+        outgoing.discard()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: outgoing.path))
+    }
+
+    func testAMinuteWrittenLongerIsTaggedAsAMinute() throws {
+        let url = try folder().appendingPathComponent("long.mp4")
+        try Data([0]).write(to: url)
+        let outgoing = try XCTUnwrap(VideoMessageOutgoing.make(from: VideoMessageWriter.Written(url: url, durationMs: 60_033, side: 480),
+                                                               in: try folder()))
+        XCTAssertEqual(VideoMessage.readTag(hex: outgoing.tagHex)?.durationMs, 60_000)
+        outgoing.discard()
+    }
+
+    // MARK: - The end of a recording (section 1)
+
+    func testAHeldRecordingIsSentAtOnce() throws {
+        let (session, sent) = try session(seconds: 1.6)
+        let after = try end(session, locked: false)
+        XCTAssertEqual(after, .send)
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertNil(session.previewView)
+        let circle = try XCTUnwrap(sent.first)
+        XCTAssertEqual(Double(try XCTUnwrap(VideoMessage.readTag(hex: circle.tagHex)).durationMs), 1_600, accuracy: 100)
+    }
+
+    func testALockedRecordingGoesToItsPreviewAndNothingGoesUntilSend() throws {
+        let (session, sent) = try session(seconds: 1.6)
+        let after = try end(session, locked: true)
+        XCTAssertEqual(after, .preview)
+        XCTAssertTrue(sent.isEmpty, "a locked recording is not sent: its preview comes")
+        let preview = try XCTUnwrap(session.previewView)
+        XCTAssertNotNil(preview.superview)
+        XCTAssertEqual(preview.player?.isMuted, false, "the preview plays with sound")
+        let path = try XCTUnwrap(session.pending?.path)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+        preview.sendButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertNil(session.previewView?.superview)
+    }
+
+    func testThePreviewIsSilentOffTheScreenAndPlaysOnBackOnIt() throws {
+        let (session, sent) = try session(seconds: 1.6)
+        XCTAssertEqual(try end(session, locked: true), .preview)
+        let preview = try XCTUnwrap(session.previewView)
+        let host = try XCTUnwrap(preview.superview)
+        XCTAssertGreaterThan(preview.player?.rate ?? 0, 0, "it plays")
+        preview.removeFromSuperview()
+        XCTAssertEqual(preview.player?.rate, 0, "another screen over the conversation: silent")
+        host.addSubview(preview)
+        XCTAssertGreaterThan(preview.player?.rate ?? 0, 0, "back: it plays on")
+        XCTAssertTrue(sent.isEmpty)
+        session.tearDown()
+    }
+
+    func testDeleteOnThePreviewDeletesTheFileAndSendsNothing() throws {
+        let (session, sent) = try session(seconds: 1.6)
+        XCTAssertEqual(try end(session, locked: true), .preview)
+        let path = try XCTUnwrap(session.pending?.path)
+        try XCTUnwrap(session.previewView).deleteButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(sent.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "Delete deletes the file")
+        XCTAssertNil(session.pending)
+    }
+
+    /// A source at the pace of a camera (live): the writer takes its pictures as they come.
+    func testALiveSourceIsWrittenAsItComes() throws {
+        let source = SyntheticVideoMessageSource(seconds: 6, live: true)
+        VideoMessageRecorder.makeSource = { source }
+        let sent = SentList()
+        kept.append(sent)
+        let (session, _) = try host { sent.items.append($0) }
+        session.recordingBegan()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 2.2))
+        let elapsed = session.recorder?.elapsedMs ?? -1
+        XCTAssertGreaterThan(elapsed, 1_500, "written as it comes")
+        let after = try end(session, locked: true)
+        XCTAssertEqual(after, .preview, "elapsed \(elapsed)")
+        XCTAssertNotNil(session.previewView)
+        XCTAssertTrue(source.stopped)
+    }
+
+    func testARecordingUnderASecondSendsNothing() throws {
+        for locked in [false, true] {
+            let (session, sent) = try session(seconds: 0.9)
+            XCTAssertEqual(try end(session, locked: locked), .drop, "locked \(locked)")
+            XCTAssertTrue(sent.isEmpty, "locked \(locked)")
+            XCTAssertNil(session.previewView, "locked \(locked)")
+        }
+    }
+
+    func testCancelSendsNothingAndLeavesNoFile() throws {
+        let (session, sent) = try session(seconds: 1.6)
+        let file = try XCTUnwrap(session.recorder?.fileURL)
+        XCTAssertEqual(try end(session, locked: false, cancelled: true), .drop)
+        // The writer lets its file go on its own queue, once what it encodes is done.
+        let until = Date(timeIntervalSinceNow: 5)
+        while FileManager.default.fileExists(atPath: file.path) && Date() < until {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertTrue(sent.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the file of a cancelled circle goes")
+    }
+
+    func testTheMinuteStopsARecordingHeldItIsSentLockedItGoesToItsPreview() throws {
+        for locked in [false, true] {
+            let source = SyntheticVideoMessageSource(seconds: 62)
+            VideoMessageRecorder.makeSource = { source }
+            var sent: [VideoMessageOutgoing] = []
+            let (session, _) = try host { sent.append($0) }
+            let minute = expectation(description: "the minute, locked \(locked)")
+            var after: VideoMessage.After?
+            session.onMinute = {
+                session.recordingEnded(cancelled: false, locked: locked) { end in
+                    after = end
+                    minute.fulfill()
+                }
+            }
+            session.recordingBegan()
+            XCTAssertNotNil(session.recorder, "allowed: it records")
+            wait(for: [minute], timeout: 240)
+            XCTAssertTrue(source.stopped, "the camera is let go at the minute")
+            XCTAssertEqual(after, locked ? .preview : .send)
+            if locked {
+                XCTAssertTrue(sent.isEmpty)
+                session.sendPreview()
+            }
+            let circle = try XCTUnwrap(sent.first, "locked \(locked)")
+            XCTAssertEqual(VideoMessage.readTag(hex: circle.tagHex)?.durationMs, 60_000)
+            let asset = AVURLAsset(url: URL(fileURLWithPath: circle.path))
+            XCTAssertEqual(CMTimeGetSeconds(asset.duration), 60, accuracy: 0.1)
+            made.append(URL(fileURLWithPath: circle.path).deletingLastPathComponent())
+        }
+    }
+
+    // MARK: - The cap (section 2)
+
+    func testAnEncodeOverTheCapIsMadeOnceMoreAtTheLowerRate() throws {
+        // A first encode well over the retry rate (2000 kbit/s of a square of noise), so that the cap between them is
+        // one the first is over and the lower rate is under.
+        var settings = VideoMessageWriter.Settings()
+        settings.videoKbps = 2_000
+        let written = try record(seconds: 2, noise: true, settings: settings)
+        let first = VideoMessageRetry.size(of: written.url)
+        let firstRate = try XCTUnwrap(AVURLAsset(url: written.url).tracks(withMediaType: .video).first).estimatedDataRate
+        XCTAssertGreaterThan(firstRate, 1_200_000, "noise reaches far over the retry rate")
+        let cap = first * 6 / 10
+        let again = try folder().appendingPathComponent("again.mp4")
+        let done = expectation(description: "made once more")
+        var result: Result<VideoMessageWriter.Written, VideoMessageWriter.Failure>?
+        VideoMessageRetry.underCap(written, cap: cap, into: again) {
+            result = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 60)
+        guard case .success(let file)? = result else {
+            return XCTFail("not made once more: \(String(describing: result))")
+        }
+        XCTAssertEqual(file.url, again)
+        XCTAssertLessThanOrEqual(VideoMessageRetry.size(of: again), cap)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: written.url.path), "the first encode goes")
+        let rate = try XCTUnwrap(AVURLAsset(url: again).tracks(withMediaType: .video).first).estimatedDataRate
+        XCTAssertLessThan(rate, 800_000, "at the retry rate of 600 kbit/s")
+        XCTAssertEqual(try XCTUnwrap(AVURLAsset(url: again).tracks(withMediaType: .audio).first).formatDescriptions.count, 1,
+                       "its sound copied as it was")
+    }
+
+    func testStillOverTheCapItIsNotSentAndSaysSo() throws {
+        let source = SyntheticVideoMessageSource(seconds: 1.6, noise: true)
+        VideoMessageRecorder.makeSource = { source }
+        VideoMessageSession.cap = 10_000
+        var sent: [VideoMessageOutgoing] = []
+        let (session, host) = try self.host { sent.append($0) }
+        session.recordingBegan()
+        try waitUntil(source)
+        let after = try endRecording(session, locked: false)
+        XCTAssertNil(after, "nothing was made")
+        XCTAssertTrue(sent.isEmpty)
+        let toast = try XCTUnwrap(circleView(withIdentifier: "air.toast", in: host))
+        XCTAssertTrue(circleTexts(in: toast).contains(String(localized: "video_message_failed")), "\(circleTexts(in: toast))")
+    }
+
+    func testAFileUnderTheCapIsKeptAsItIs() throws {
+        let written = try record(seconds: 1.2)
+        let done = expectation(description: "kept")
+        var result: Result<VideoMessageWriter.Written, VideoMessageWriter.Failure>?
+        VideoMessageRetry.underCap(written, into: try folder().appendingPathComponent("unused.mp4")) {
+            result = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 10)
+        guard case .success(let file)? = result else {
+            return XCTFail("\(String(describing: result))")
+        }
+        XCTAssertEqual(file, written)
+        made.append(written.url)
+    }
+
+    // MARK: - The camera, read (section 2)
+
+    func testTheCaptureSessionIsPlannedAsTheContractSays() throws {
+        let plan = VideoMessageCamera.plan
+        XCTAssertEqual(plan.firstPosition, .front, "the front camera first")
+        XCTAssertEqual(plan.preset, .vga640x480, "480 across, so the centre square is 480 without scaling")
+        XCTAssertEqual(plan.pixelFormat, kCVPixelFormatType_32BGRA)
+        XCTAssertEqual(plan.fps, 30)
+        XCTAssertEqual(plan.fileRotationAngle, 90, "upright in the pixels")
+        XCTAssertFalse(plan.fileMirrored, "the file is not mirrored")
+        XCTAssertTrue(plan.previewMirroredForFront, "the front camera's picture is shown as a mirror")
+        // The words iOS asks with.
+        for key in ["NSCameraUsageDescription", "NSMicrophoneUsageDescription"] {
+            let words = Bundle.main.object(forInfoDictionaryKey: key) as? String
+            XCTAssertFalse((words ?? "").isEmpty, key)
+        }
+    }
+
+    func testTheWriterSettingsAreThoseOfTheContract() {
+        let video = VideoMessageWriter.videoSettings(VideoMessageWriter.Settings())
+        XCTAssertEqual(video[AVVideoWidthKey] as? Int, 480)
+        XCTAssertEqual(video[AVVideoHeightKey] as? Int, 480)
+        let compression = video[AVVideoCompressionPropertiesKey] as? [String: Any]
+        XCTAssertEqual(compression?[AVVideoAverageBitRateKey] as? Int, 1_000_000)
+        XCTAssertEqual(compression?[AVVideoProfileLevelKey] as? String, AVVideoProfileLevelH264Main31)
+        XCTAssertEqual(compression?[AVVideoExpectedSourceFrameRateKey] as? Int, 30)
+        let audio = VideoMessageWriter.audioSettings(VideoMessageWriter.Settings())
+        XCTAssertEqual(audio[AVFormatIDKey] as? AudioFormatID, kAudioFormatMPEG4AAC)
+        XCTAssertEqual(audio[AVNumberOfChannelsKey] as? Int, 1)
+        XCTAssertEqual(audio[AVEncoderBitRateKey] as? Int, 64_000)
+        XCTAssertEqual(audio[AVSampleRateKey] as? Double, 48_000)
+    }
+
+    // MARK: - Access (section 1)
+
+    func testAccessIsAskedCameraFirstThenMicrophoneAndTheNextHoldRecords() throws {
+        var asked: [String] = []
+        var camera = VideoMessageAccess.Status.notAsked, microphone = VideoMessageAccess.Status.notAsked
+        VideoMessageAccess.statuses = { (camera, microphone) }
+        VideoMessageAccess.askCamera = { done in
+            asked.append("camera")
+            camera = .allowed
+            DispatchQueue.main.async { done(true) }
+        }
+        VideoMessageAccess.askMicrophone = { done in
+            asked.append("microphone")
+            microphone = .allowed
+            DispatchQueue.main.async { done(true) }
+        }
+        defer {
+            restoreAsks()
+        }
+        let source = SyntheticVideoMessageSource(seconds: 1.5)
+        VideoMessageRecorder.makeSource = { source }
+        let (session, _) = try host { _ in }
+        session.recordingBegan()
+        // The finger left before the answers came: nothing records.
+        session.recordingEnded(cancelled: false, locked: false)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(asked, ["camera", "microphone"])
+        XCTAssertNil(session.recorder, "the answer came after the hold: nothing recorded")
+        // The next hold records at once.
+        session.recordingBegan()
+        XCTAssertNotNil(session.recorder)
+        XCTAssertEqual(asked, ["camera", "microphone"], "asked once")
+        session.tearDown()
+    }
+
+    func testDeniedAHoldSaysTheWordsAndRecordsNothing() throws {
+        for denied in [(VideoMessageAccess.Status.denied, VideoMessageAccess.Status.allowed), (.allowed, .denied)] {
+            VideoMessageAccess.statuses = { denied }
+            var cannot = 0
+            let (session, _) = try host { _ in }
+            session.onCannotRecord = { cannot += 1 }
+            session.recordingBegan()
+            XCTAssertNil(session.recorder, "\(denied)")
+            XCTAssertEqual(cannot, 1, "the field ends its recording")
+            let screen = try XCTUnwrap(windows.last?.rootViewController)
+            let alert = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "\(denied)")
+            XCTAssertEqual(alert.message, String(localized: "video_message_access"))
+            XCTAssertTrue(alert.actions.contains { $0.title == String(localized: "open_settings") })
+            screen.dismiss(animated: false)
+        }
+    }
+
+    // MARK: - The button (section 1)
+
+    func testATapSwitchesTheButtonAndTheChoiceStaysOnTheDevice() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+        }
+        VideoMessageButtonChoice.recordsVideo = false
+        let (input, steps) = try composer(videoMessages: true)
+        let button = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input) as? UIButton)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "voice_message_record"))
+        XCTAssertEqual(button.accessibilityCustomActions?.map { $0.name }, [String(localized: "video_message_switch_to_video")])
+        input.voiceButtonTapped()
+        XCTAssertTrue(input.recordsVideo, "the tap switched it to the camera")
+        XCTAssertTrue(VideoMessageButtonChoice.recordsVideo, "kept on the device")
+        XCTAssertEqual(steps.steps, [], "a tap records nothing")
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "video_message_record"))
+        XCTAssertEqual(button.accessibilityCustomActions?.map { $0.name }, [String(localized: "video_message_switch_to_voice")])
+        // A new conversation's button shows the choice.
+        let (again, _) = try composer(videoMessages: true)
+        XCTAssertTrue(again.recordsVideo)
+        input.voiceButtonTapped()
+        XCTAssertFalse(input.recordsVideo)
+        // Where circles cannot go (Saved Messages) the tap records a voice note hands-free, as before.
+        let (saved, savedSteps) = try composer(videoMessages: false)
+        VideoMessageButtonChoice.recordsVideo = true
+        saved.voiceButtonTapped()
+        XCTAssertEqual(savedSteps.steps, ["start"])
+        XCTAssertFalse(saved.recordingIsVideo)
+        saved.abortActiveRecordingIfNeeded()
+    }
+
+    func testAHoldRecordsWhatTheButtonShowsAndTheBarOfACircleHasStopAndNoPause() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+        }
+        VideoMessageButtonChoice.recordsVideo = true
+        let (input, steps) = try composer(videoMessages: true)
+        try play(input, .began, x: 360, y: 20)
+        XCTAssertTrue(input.recordingIsVideo)
+        XCTAssertEqual(steps.steps, ["start"])
+        XCTAssertTrue(circleTexts(in: input).contains(String(localized: "video_message_slide_to_cancel")))
+        // Up: locked; Stop for Send, no Pause.
+        try play(input, .changed, x: 350, y: -70)
+        XCTAssertTrue(input.isRecordingLocked)
+        let send = try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.send", in: input) as? UIButton)
+        XCTAssertEqual(send.accessibilityLabel, String(localized: "video_message_stop"))
+        XCTAssertEqual(circleView(withIdentifier: "air.chat.recording.pause", in: input)?.isHidden, true, "no pause in v1")
+        steps.now += 2
+        send.sendActions(for: .touchUpInside)
+        XCTAssertEqual(steps.steps, ["start", "lock", "end"])
+        XCTAssertTrue(input.lastRecordingWasLocked)
+        // Held and lifted: not locked.
+        try play(input, .began, x: 360, y: 20)
+        steps.now += 2
+        try play(input, .ended, x: 360, y: 20)
+        XCTAssertFalse(input.lastRecordingWasLocked)
+        // The menu's Audio records a voice note whatever the button shows.
+        input.beginVoiceRecordingFromMenu()
+        XCTAssertFalse(input.recordingIsVideo)
+        input.abortActiveRecordingIfNeeded()
+    }
+
+    func testAScreenReadersDoubleTapRecordsAtOnceLocked() throws {
+        // VoiceOver is not on in the tests: the locked start it makes is the one a tap made before circles.
+        let (input, steps) = try composer(videoMessages: true)
+        input.beginLockedRecording()
+        XCTAssertTrue(input.isRecordingLocked)
+        XCTAssertEqual(steps.steps, ["start"])
+        input.abortActiveRecordingIfNeeded()
+    }
+
+    // MARK: - Sent to a person and into a group (section 3)
+
+    func testACircleGoesToAPersonWithItsTagAsTheToxFileId() throws {
+        let files = KeptFilesMock()
+        let source = SyntheticVideoMessageSource(seconds: 1.4)
+        VideoMessageRecorder.makeSource = { source }
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        let (input, screen) = try composerScreen()
+        let realm = try circleRealm()
+        let manager = ChatInputViewManager(inputView: input, theme: try circleTheme(), chat: chat,
+                                           submanagerChats: OCTSubmanagerChatsMock(realm: realm), submanagerFiles: files,
+                                           submanagerObjects: OCTSubmanagerObjectsMock(realm: realm), presentingViewController: screen)
+        kept += [manager, files]
+        input.beginLockedRecording(video: true)
+        try waitUntil(source)
+        try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.send", in: input) as? UIButton).sendActions(for: .touchUpInside)
+        let preview = try waitForView(VideoMessagePreviewView.self, in: screen.view)
+        XCTAssertTrue(files.sentFileIds.isEmpty, "nothing goes until Send")
+        preview.sendButton.sendActions(for: .touchUpInside)
+        let sent = try XCTUnwrap(files.sentFileIds.first)
+        XCTAssertNotNil((sent.file as NSString).lastPathComponent.range(of: "^circle_[0-9a-f]{8}\\.mp4$", options: .regularExpression))
+        let tag = try XCTUnwrap(VideoMessage.readTag(hex: sent.fileIdHex))
+        XCTAssertEqual(Double(tag.durationMs), 1_400, accuracy: 100)
+        XCTAssertEqual(tag.side, 480)
+        XCTAssertEqual(files.keptSizes.first.map { $0 > 0 }, true, "the file was there when it went")
+    }
+
+    func testACircleGoesIntoAGroupWithItsTagAsTheGroupFileId() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let source = SyntheticVideoMessageSource(seconds: 1.4)
+        VideoMessageRecorder.makeSource = { source }
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        let (input, screen) = try composerScreen()
+        let manager = ChatGroupInputViewManager(inputView: input, chat: chat, submanagerGroups: groups,
+                                                submanagerObjects: OCTSubmanagerObjectsMock(realm: try circleRealm()),
+                                                presentingViewController: screen)
+        kept += [manager, groups]
+        VideoMessageButtonChoice.recordsVideo = true
+        defer {
+            VideoMessageButtonChoice.recordsVideo = false
+        }
+        // Held and lifted: sent at once.
+        let press = CirclePress(target: nil, action: nil)
+        press.playedState = .began
+        press.playedPoint = CGPoint(x: 360, y: 20)
+        input.holdClock = { Date(timeIntervalSince1970: 0) }
+        input.voiceLongPress(press)
+        try waitUntil(source)
+        input.holdClock = { Date(timeIntervalSince1970: 5) }
+        press.playedState = .ended
+        input.voiceLongPress(press)
+        let until = Date(timeIntervalSinceNow: 20)
+        while groups.sentFileMsgIds.isEmpty && Date() < until {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        let id = try XCTUnwrap(groups.sentFileMsgIds.first ?? nil)
+        XCTAssertEqual(Double(try XCTUnwrap(VideoMessage.readTag(hex: id)).durationMs), 1_400, accuracy: 100)
+        let path = try XCTUnwrap(groups.sentFilePaths.first)
+        XCTAssertNotNil((path as NSString).lastPathComponent.range(of: "^circle_[0-9a-f]{8}\\.mp4$", options: .regularExpression))
+    }
+
+    // MARK: - Helpers
+
+    /// A recording of `seconds` of the test's source, written whole.
+    private func record(seconds: Double, noise: Bool = false,
+                        settings: VideoMessageWriter.Settings? = nil) throws -> VideoMessageWriter.Written {
+        let source = SyntheticVideoMessageSource(seconds: seconds, noise: noise)
+        let recorder = try VideoMessageRecorder(source: source, settings: settings,
+                                                url: try folder().appendingPathComponent("\(UUID().uuidString).mp4"))
+        recorder.start()
+        try waitUntil(source)
+        let done = expectation(description: "written")
+        var result: Result<VideoMessageWriter.Written, VideoMessageWriter.Failure>?
+        recorder.stop {
+            result = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 30)
+        XCTAssertTrue(source.stopped, "the source is let go when the recording ends")
+        guard case .success(let written)? = result else {
+            throw NSError(domain: "VideoMessageRecordingTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "\(String(describing: result))"])
+        }
+        return written
+    }
+
+    /// The database of a profile of the test's own.
+    private func circleRealm() throws -> RLMRealm {
+        let managerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let manager = try XCTUnwrap(managerClass.init(databaseFileURL: try folder().appendingPathComponent("profile.realm"),
+                                                      encryptionKey: nil))
+        kept.append(manager)
+        return manager.realm
+    }
+
+    private func waitUntil(_ source: SyntheticVideoMessageSource, timeout: TimeInterval = 120) throws {
+        let given = expectation(description: "the source gave everything")
+        source.onDone = {
+            given.fulfill()
+        }
+        wait(for: [given], timeout: timeout)
+    }
+
+    private func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("circles-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: nil)
+        made.append(url)
+        return url
+    }
+
+    /// A session in a screen of its own, its sends collected.
+    private func host(_ send: @escaping VideoMessageSession.Send) throws -> (VideoMessageSession, UIView) {
+        let screen = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = screen
+        window.isHidden = false
+        windows.append(window)
+        screen.view.layoutIfNeeded()
+        let session = VideoMessageSession(host: screen.view, presenter: screen, field: nil, send: send)
+        kept.append(session)
+        return (session, screen.view)
+    }
+
+    /// A session recording `seconds` of the test's source, its source having given everything.
+    private func session(seconds: Double) throws -> (VideoMessageSession, SentList) {
+        let source = SyntheticVideoMessageSource(seconds: seconds)
+        VideoMessageRecorder.makeSource = { source }
+        let sent = SentList()
+        let (session, _) = try host { sent.items.append($0) }
+        session.recordingBegan()
+        XCTAssertNotNil(session.recorder)
+        try waitUntil(source)
+        kept.append(sent)
+        return (session, sent)
+    }
+
+    private func end(_ session: VideoMessageSession, locked: Bool, cancelled: Bool = false) throws -> VideoMessage.After? {
+        return try endRecording(session, locked: locked, cancelled: cancelled)
+    }
+
+    private func endRecording(_ session: VideoMessageSession, locked: Bool, cancelled: Bool = false) throws -> VideoMessage.After? {
+        let done = expectation(description: "ended")
+        var after: VideoMessage.After?
+        session.recordingEnded(cancelled: cancelled, locked: locked) {
+            after = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 60)
+        return after
+    }
+
+    private func restoreAsks() {
+        VideoMessageAccess.askCamera = { done in
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async { done(granted) }
+            }
+        }
+        VideoMessageAccess.askMicrophone = { done in
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                DispatchQueue.main.async { done(granted) }
+            }
+        }
+    }
+
+    private func composerScreen() throws -> (ChatInputView, UIViewController) {
+        let input = ChatInputView(theme: try circleTheme())
+        input.useAirStyle()
+        let screen = UIViewController()
+        screen.view.addSubview(input)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = screen
+        window.isHidden = false
+        windows.append(window)
+        screen.view.layoutIfNeeded()
+        input.frame = CGRect(x: 0, y: screen.view.bounds.height - 64, width: screen.view.bounds.width, height: 64)
+        input.layoutIfNeeded()
+        kept += [input, screen]
+        return (input, screen)
+    }
+
+    private func composer(videoMessages: Bool) throws -> (ChatInputView, Steps) {
+        let (input, _) = try composerScreen()
+        input.voiceButtonEnabled = true
+        input.videoMessagesEnabled = videoMessages
+        let steps = Steps()
+        input.delegate = steps
+        input.holdClock = { [unowned steps] in steps.now }
+        kept.append(steps)
+        return (input, steps)
+    }
+
+    private func play(_ input: ChatInputView, _ state: UIGestureRecognizer.State, x: CGFloat, y: CGFloat) throws {
+        let press = CirclePress(target: nil, action: nil)
+        press.playedState = state
+        press.playedPoint = CGPoint(x: x, y: y)
+        input.voiceLongPress(press)
+    }
+
+    private func waitForView<T: UIView>(_ type: T.Type, in root: UIView, timeout: TimeInterval = 30) throws -> T {
+        let until = Date(timeIntervalSinceNow: timeout)
+        while Date() < until {
+            if let found = circleFirstView(type, in: root) {
+                return found
+            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        return try XCTUnwrap(circleFirstView(type, in: root), "no \(type)")
+    }
+}
+
+/// What the sessions of a test sent.
+final class SentList {
+    var items: [VideoMessageOutgoing] = []
+
+    var count: Int {
+        return items.count
+    }
+
+    var isEmpty: Bool {
+        return items.isEmpty
+    }
+
+    var first: VideoMessageOutgoing? {
+        return items.first
+    }
+}
+
+/// What a field told its conversation.
+private final class Steps: ChatInputViewDelegate {
+    var steps: [String] = []
+    var now = Date(timeIntervalSince1970: 1_764_604_800)
+
+    func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {}
+    func chatInputViewSendButtonPressed(_ view: ChatInputView) {}
+    func chatInputViewTextDidChange(_ view: ChatInputView) {}
+
+    func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {
+        steps.append("start")
+    }
+
+    func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {
+        steps.append(cancelled ? "drop" : "end")
+    }
+
+    func chatInputViewRecordingDidLock(_ view: ChatInputView) {
+        steps.append("lock")
+    }
+}
+
+/// The files mock that keeps the size of each file as it was when it went (the session lets its copy go after).
+final class KeptFilesMock: OCTSubmanagerFilesMock {
+    private(set) var keptSizes: [Int64] = []
+
+    override func sendFile(atPath filePath: String, moveToUploads: Bool, replyHeader: String?, fileIdHex: String?, to chat: OCTChat,
+                           failureBlock: ((Error) -> Void)? = nil) {
+        keptSizes.append(VideoMessageRetry.size(of: URL(fileURLWithPath: filePath)))
+        super.sendFile(atPath: filePath, moveToUploads: moveToUploads, replyHeader: replyHeader, fileIdHex: fileIdHex, to: chat,
+                       failureBlock: failureBlock)
+    }
+}
+
+/// A long press that reports the hold a test plays through it.
+final class CirclePress: UILongPressGestureRecognizer {
+    var playedState: UIGestureRecognizer.State = .possible
+    var playedPoint: CGPoint = .zero
+
+    override var state: UIGestureRecognizer.State {
+        get { return playedState }
+        set { playedState = newValue }
+    }
+
+    override func location(in view: UIView?) -> CGPoint {
+        return playedPoint
+    }
+}
+
+/// The pixels of an image as RGBA.
+struct CirclePixels {
+    let width: Int
+    let height: Int
+    private let data: [UInt8]
+
+    init?(_ image: CGImage) {
+        width = image.width
+        height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            return nil
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        data = bytes
+    }
+
+    /// The pixel at `x`, `y` from the top left.
+    func at(_ x: Int, _ y: Int) -> (r: Int, g: Int, b: Int) {
+        let offset = (y * width + x) * 4
+        guard offset >= 0, offset + 2 < data.count else {
+            return (0, 0, 0)
+        }
+        return (Int(data[offset]), Int(data[offset + 1]), Int(data[offset + 2]))
+    }
+}
+
+func circleTheme() throws -> Theme {
+    let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+    return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
+}
+
+func circleFirstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+    for subview in view.subviews {
+        if let match = subview as? T ?? circleFirstView(type, in: subview) {
+            return match
+        }
+    }
+    return nil
+}
+
+func circleView(withIdentifier identifier: String, in root: UIView) -> UIView? {
+    if root.accessibilityIdentifier == identifier {
+        return root
+    }
+    for subview in root.subviews {
+        if let found = circleView(withIdentifier: identifier, in: subview) {
+            return found
+        }
+    }
+    return nil
+}
+
+func circleTexts(in root: UIView) -> [String] {
+    let own = (root as? UILabel)?.text.map { [$0] } ?? []
+    return own + root.subviews.flatMap { circleTexts(in: $0) }
+}

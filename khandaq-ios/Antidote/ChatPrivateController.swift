@@ -1599,7 +1599,8 @@ extension ChatPrivateController: UITableViewDelegate {
         if let album = albumLog.album(containing: file) {
             return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
         }
-        guard file.messageFile != nil, isFileDisplayedInline(file) else {
+        // KHANDAQ (task 26): a circle has no caption; the text after it is a message of its own.
+        guard file.messageFile != nil, !VideoMessage.isCircle(file, isGroup: false), isFileDisplayedInline(file) else {
             return nil
         }
         let captionIndex = storageIndex - 1   // newer message (DESC order) = sent just after the file
@@ -1663,6 +1664,10 @@ extension ChatPrivateController: UITableViewDelegate {
         let file = messages[fileIndex]
         // An album's item is captioned by the album's caption alone.
         if albumLog.takes(file) {
+            return false
+        }
+        // KHANDAQ (task 26): a circle has no caption.
+        if VideoMessage.isCircle(file, isGroup: false) {
             return false
         }
         // KHANDAQ (#122): merge the caption ONLY if its file is actually shown inline. If the photo
@@ -2003,6 +2008,10 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {
                 return String(localized: "voice_message_label")
             }
+            // KHANDAQ (task 26): a circle by its length.
+            if let ms = VideoMessage.circleMs(of: message, isGroup: false) {
+                return VideoMessageWords.line(lengthMs: ms)
+            }
             return NameDisplay.text(file.fileName) ?? String(localized: "chat_pinned_banner_title")
         }
         return String(localized: "chat_pinned_banner_title")
@@ -2238,6 +2247,7 @@ private extension ChatPrivateController {
         tableView.register(ChatIncomingFileCell.self, forCellReuseIdentifier: ChatIncomingFileCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
         tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
+        tableView.register(ChatCircleCell.self, forCellReuseIdentifier: ChatCircleCell.staticReuseIdentifier)
 
         tableViewTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(ChatPrivateController.tapOnTableView))
         // KHANDAQ: don't cancel touches in the table. This keyboard-dismiss tap defaults to
@@ -3048,6 +3058,15 @@ private extension ChatPrivateController {
             let model: ChatGenericFileCellModel = message.isOutgoing() ? ChatOutgoingFileCellModel()
                                                                        : ChatIncomingFileCellModel()
             prepareFileCell(cell, andModel: model, withMessage: message)
+            // KHANDAQ (task 26): a circle keeps its length and its file.
+            if cell is ChatCircleCell, let ms = VideoMessage.circleMs(of: message, isGroup: false) {
+                model.circleMs = ms
+                model.circlePath = VideoMessage.playablePath(of: message)
+                model.caption = nil
+                model.guardHandles { [weak self] in
+                    self?.managersAreThere == true
+                }
+            }
             // The time and the marks of the entry, as tableView(_:cellForRowAt:) gives a file.
             model.dateString = timeFormatter.string(from: message.date())
             markTranscriptEntry(model, message: message, row: row)
@@ -3314,8 +3333,13 @@ private extension ChatPrivateController {
 
     func imageCellWithMessage(_ message: OCTMessageAbstract, incoming: Bool) -> (ChatMovableDateCellModel, ChatMovableDateCell) {
         let cell: ChatGenericFileCell
+        // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle is a round tile of its own.
+        let circleMs = VideoMessage.circleMs(of: message, isGroup: false)
 
-        if incoming {
+        if circleMs != nil {
+            cell = tableView!.dequeueReusableCell(withIdentifier: ChatCircleCell.staticReuseIdentifier) as! ChatCircleCell
+        }
+        else if incoming {
             cell = tableView!.dequeueReusableCell(withIdentifier: ChatIncomingFileCell.staticReuseIdentifier) as! ChatIncomingFileCell
         }
         else {
@@ -3328,6 +3352,15 @@ private extension ChatPrivateController {
         let model: ChatGenericFileCellModel = incoming ? ChatIncomingFileCellModel() : ChatOutgoingFileCellModel()
 
         prepareFileCell(cell, andModel: model, withMessage: message)
+        if let ms = circleMs {
+            model.circleMs = ms
+            model.circlePath = VideoMessage.playablePath(of: message)
+            model.caption = nil
+            // KHANDAQ (#893): nothing acts once the chat's managers went.
+            model.guardHandles { [weak self] in
+                self?.managersAreThere == true
+            }
+        }
 
         // KHANDAQ (#209): swipe-to-reply is inherited from ChatMovableDateCell but only worked on
         // text/call cells because the delegate was never assigned on media/voice cells.
@@ -3588,8 +3621,9 @@ private extension ChatPrivateController {
     }
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {
-        // KHANDAQ (media albums): the cells of an album's grid load their own pictures.
-        guard !(cell is ChatAlbumCell), let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
+        // KHANDAQ (media albums): the cells of an album's grid load their own pictures; a circle its own (task 26).
+        guard !(cell is ChatAlbumCell), !(cell is ChatCircleCell),
+              let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
             return
         }
 

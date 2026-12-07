@@ -880,20 +880,26 @@ enum MessageForwarder {
             return false
         }
 
+        // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle forwarded is a new circle: a new tag of the same
+        // length and side, under a new circle's name.
+        let circleTag = VideoMessage.circleTag(of: message).flatMap { VideoMessage.newTagHex(durationMs: $0.durationMs, side: $0.side) }
+        let name = circleTag != nil ? VideoMessage.newFileName() : forwardFileName(for: file, diskPath: path)
+
         // Copy to a temp path so sendFile(moveToUploads:) doesn't move the source message's file away.
-        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(forwardFileName(for: file, diskPath: path))
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try? FileManager.default.removeItem(at: tempURL)
         guard (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil else {
             return false
         }
 
         if chat.isGroup {
-            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, successBlock: { _ in }, failureBlock: { _ in
+            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: circleTag,
+                                    offeredBlock: { _ in }, successBlock: { _ in }, failureBlock: { _ in
                 failed?(String(localized: "group_file_send_failed"))
             })
         }
         else {
-            manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, to: chat) { _ in
+            manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, replyHeader: nil, fileIdHex: circleTag, to: chat) { _ in
                 failed?(String(localized: "group_file_send_failed"))
             }
         }

@@ -1,0 +1,557 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import AVFoundation
+import UIKit
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): what the button at the end of the field records, kept on this
+/// device until it is switched again.
+enum VideoMessageButtonChoice {
+    static let storageKey = "khandaq.videoMessages.buttonRecordsVideo"
+
+    static var recordsVideo: Bool {
+        get {
+            return UserDefaults.standard.bool(forKey: storageKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: storageKey)
+        }
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the camera and the microphone a circle needs. The first hold asks
+/// for what is missing, the camera first, then the microphone; the answer comes after the finger left, so the recording
+/// starts only for a hold still on (VoiceHoldGate). Denied, a hold says why with Open Settings and records nothing.
+enum VideoMessageAccess {
+    enum Status: Equatable {
+        case allowed
+        case denied
+        case notAsked
+    }
+
+    /// The camera's status and the microphone's; the tests put their own, so nothing asks the system in them.
+    static var statuses: () -> (camera: Status, microphone: Status) = {
+        return (status(AVCaptureDevice.authorizationStatus(for: .video)), status(AVCaptureDevice.authorizationStatus(for: .audio)))
+    }
+
+    /// Asks the system for the camera, then for the microphone; the tests put their own.
+    static var askCamera: (@escaping (Bool) -> Void) -> Void = { done in
+        AVCaptureDevice.requestAccess(for: .video) { granted in
+            DispatchQueue.main.async {
+                done(granted)
+            }
+        }
+    }
+
+    static var askMicrophone: (@escaping (Bool) -> Void) -> Void = { done in
+        AVAudioSession.sharedInstance().requestRecordPermission { granted in
+            DispatchQueue.main.async {
+                done(granted)
+            }
+        }
+    }
+
+    private static func status(_ status: AVAuthorizationStatus) -> Status {
+        switch status {
+            case .authorized:
+                return .allowed
+            case .notDetermined:
+                return .notAsked
+            default:
+                return .denied
+        }
+    }
+
+    /// `done(true)` at once when both are allowed; after the questions otherwise, with the words shown on `presenter`
+    /// when one is denied.
+    static func ask(from presenter: UIViewController?, done: @escaping (Bool) -> Void) {
+        let now = statuses()
+        if now.camera == .allowed && now.microphone == .allowed {
+            done(true)
+            return
+        }
+        if now.camera == .denied || now.microphone == .denied {
+            showDenied(on: presenter)
+            done(false)
+            return
+        }
+        let thenMicrophone = {
+            guard statuses().microphone != .allowed else {
+                done(true)
+                return
+            }
+            askMicrophone { granted in
+                if !granted {
+                    showDenied(on: presenter)
+                }
+                done(granted)
+            }
+        }
+        guard now.camera == .notAsked else {
+            thenMicrophone()
+            return
+        }
+        askCamera { granted in
+            guard granted else {
+                showDenied(on: presenter)
+                done(false)
+                return
+            }
+            thenMicrophone()
+        }
+    }
+
+    /// "Khandaq needs the camera and the microphone to record a video message." with Open Settings.
+    static func showDenied(on presenter: UIViewController?) {
+        guard let presenter = presenter, presenter.presentedViewController == nil else {
+            return
+        }
+        MediaPermission.showPermissionDeniedAlert(from: presenter, message: String(localized: "video_message_access"))
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md sections 1 and 2): the circles of one conversation, for its input manager
+/// (a person or a group): a hold or a locked recording on the button, the live circle over the dimmed conversation, the
+/// minute, the end (dropped under a second, sent when held, the preview when locked), the encode once more over the cap,
+/// and the preview's Send and Delete. What goes out goes through `send`, the file under its circle's name and its tag.
+final class VideoMessageSession {
+    /// The file and its tag go to the person or the group, with the reply the field holds.
+    typealias Send = (VideoMessageOutgoing) -> Void
+
+    private weak var host: UIView?
+    private weak var presenter: UIViewController?
+    private let send: Send
+    /// The view above which the live circle stops (the field), so the time and the dot of its row stay seen.
+    private weak var field: UIView?
+    /// The minute came: the field ends the recording as a lifted finger or Stop would.
+    var onMinute: (() -> Void)?
+    /// A recording could not start: the field ends its recording state.
+    var onCannotRecord: (() -> Void)?
+
+    private var gate = VoiceHoldGate()
+    private(set) var recorder: VideoMessageRecorder?
+    private(set) var recordingView: VideoMessageRecordingView?
+    private(set) var previewView: VideoMessagePreviewView?
+    private(set) var pending: VideoMessageOutgoing?
+    /// What the last ending did: for the tests and the screen reader.
+    private(set) var lastEnd: VideoMessage.After?
+
+    init(host: UIView?, presenter: UIViewController?, field: UIView?, send: @escaping Send) {
+        self.host = host
+        self.presenter = presenter
+        self.field = field
+        self.send = send
+    }
+
+    deinit {
+        recorder?.cancel()
+        pending?.discard()
+    }
+
+    // MARK: - Recording
+
+    /// A hold began, or a locked recording (a screen reader's double tap): ask, then record while it is still on.
+    func recordingBegan() {
+        let hold = gate.begin()
+        VideoMessageAccess.ask(from: presenter) { [weak self] granted in
+            guard let self = self else {
+                return
+            }
+            guard granted else {
+                self.onCannotRecord?()
+                return
+            }
+            guard self.gate.mayRecord(for: hold) else {
+                // The answer came after the hold ended: the next hold records.
+                return
+            }
+            self.startRecording()
+        }
+    }
+
+    private func startRecording() {
+        dismissPreview(discard: true)
+        let recorder: VideoMessageRecorder
+        do {
+            recorder = try VideoMessageRecorder()
+        }
+        catch {
+            sayFailed()
+            onCannotRecord?()
+            return
+        }
+        self.recorder = recorder
+        let view = VideoMessageRecordingView(source: recorder.source.previewLayer)
+        view.onSwitchCamera = { [weak recorder] in
+            recorder?.switchCamera()
+        }
+        show(view)
+        recordingView = view
+        recorder.onProgress = { [weak view] ms in
+            view?.progress = CGFloat(ms) / CGFloat(VideoMessage.Limits.maxMs)
+        }
+        recorder.onMinute = { [weak self] in
+            self?.onMinute?()
+        }
+        recorder.onFailure = { [weak self] in
+            guard let self = self, self.recorder === recorder else {
+                return
+            }
+            self.recorder = nil
+            self.takeDown(self.recordingView)
+            self.recordingView = nil
+            self.sayFailed()
+            self.onCannotRecord?()
+        }
+        recorder.start()
+    }
+
+    /// The recording is locked: Stop, Switch camera and Cancel stand ready.
+    func recordingLocked() {
+        recordingView?.locked = true
+    }
+
+    func switchCamera() {
+        recorder?.switchCamera()
+    }
+
+    /// The recording ended: the finger lifted (`locked` false), Stop on a locked one, the minute, or a cancel.
+    func recordingEnded(cancelled: Bool, locked: Bool, done: ((VideoMessage.After?) -> Void)? = nil) {
+        gate.end()
+        takeDown(recordingView)
+        recordingView = nil
+        guard let recorder = recorder else {
+            done?(nil)
+            return
+        }
+        self.recorder = nil
+        if cancelled {
+            recorder.cancel()
+            lastEnd = .drop
+            done?(.drop)
+            return
+        }
+        recorder.stop { [weak self] result in
+            guard let self = self else {
+                if case .success(let written) = result {
+                    try? FileManager.default.removeItem(at: written.url)
+                }
+                return
+            }
+            switch result {
+                case .failure(.noPictures):
+                    self.lastEnd = .drop
+                    done?(.drop)
+                case .failure:
+                    self.sayFailed()
+                    done?(nil)
+                case .success(let written):
+                    self.finish(written, locked: locked, done: done)
+            }
+        }
+    }
+
+    /// Under a second: nothing; held: sent; locked: the preview. Over the cap it is made once more first.
+    private func finish(_ written: VideoMessageWriter.Written, locked: Bool, done: ((VideoMessage.After?) -> Void)?) {
+        let after = VideoMessage.afterRecording(elapsedMs: written.durationMs, locked: locked)
+        guard after != .drop else {
+            try? FileManager.default.removeItem(at: written.url)
+            lastEnd = .drop
+            done?(.drop)
+            return
+        }
+        let again = VideoMessageRecorder.directory().appendingPathComponent(UUID().uuidString + ".mp4")
+        VideoMessageRetry.underCap(written, cap: VideoMessageSession.cap, into: again) { [weak self] result in
+            guard let self = self else {
+                return
+            }
+            guard case .success(let file) = result, let outgoing = VideoMessageOutgoing.make(from: file) else {
+                if case .success(let file) = result {
+                    try? FileManager.default.removeItem(at: file.url)
+                }
+                self.sayFailed()
+                done?(nil)
+                return
+            }
+            self.lastEnd = after
+            if after == .send {
+                self.send(outgoing)
+            }
+            else {
+                self.showPreview(outgoing)
+            }
+            done?(after)
+        }
+    }
+
+    /// The cap a circle is made under; the tests put a lower one to reach the encode once more.
+    static var cap: Int64 = VideoMessage.Limits.capBytes
+
+    /// Leaving the conversation: a recording is cancelled and a preview deleted; nothing goes.
+    func tearDown() {
+        recorder?.cancel()
+        recorder = nil
+        takeDown(recordingView)
+        recordingView = nil
+        dismissPreview(discard: true)
+    }
+
+    // MARK: - The preview
+
+    private func showPreview(_ outgoing: VideoMessageOutgoing) {
+        dismissPreview(discard: true)
+        pending = outgoing
+        let view = VideoMessagePreviewView(path: outgoing.path)
+        view.onSend = { [weak self] in
+            self?.sendPreview()
+        }
+        view.onDelete = { [weak self] in
+            self?.dismissPreview(discard: true)
+        }
+        show(view)
+        previewView = view
+        view.play()
+    }
+
+    /// Send on the preview.
+    func sendPreview() {
+        guard let outgoing = pending else {
+            return
+        }
+        pending = nil
+        dismissPreview(discard: false)
+        send(outgoing)
+    }
+
+    /// Delete on the preview asks nothing: recording again is as easy.
+    func dismissPreview(discard: Bool) {
+        previewView?.stop()
+        takeDown(previewView)
+        previewView = nil
+        if discard {
+            pending?.discard()
+            pending = nil
+        }
+    }
+
+    // MARK: - Words and views
+
+    private func sayFailed() {
+        guard let host = host else {
+            return
+        }
+        AirToast.show(String(localized: "video_message_failed"), in: host, above: field)
+    }
+
+    private func show(_ view: UIView) {
+        guard let host = host else {
+            return
+        }
+        var frame = host.bounds
+        if let field = field, field.window != nil, field.isDescendant(of: host) {
+            frame.size.height = max(0, field.convert(field.bounds, to: host).minY)
+        }
+        view.frame = frame
+        view.autoresizingMask = [.flexibleWidth]
+        if let field = field, field.superview === host {
+            host.insertSubview(view, belowSubview: field)
+        }
+        else {
+            host.addSubview(view)
+        }
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, view)
+    }
+
+    private func takeDown(_ view: UIView?) {
+        view?.removeFromSuperview()
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the live circle while a circle records: the picture in a circle
+/// in the middle, as large as fits (at most 320 across) over the dimmed conversation, the ring that fills in a minute in
+/// `accent`, 3 wide, and Switch camera. The front camera's picture is mirrored, as a mirror is (the source's layer).
+final class VideoMessageRecordingView: UIView {
+    static let largest: CGFloat = 320
+
+    let circle = UIView()
+    let ring = CAShapeLayer()
+    let switchButton = UIButton(type: .custom)
+    private let source: CALayer
+    var onSwitchCamera: (() -> Void)?
+
+    /// How much of the minute is recorded, 0 to 1.
+    var progress: CGFloat = 0 {
+        didSet {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            ring.strokeEnd = max(0, min(1, progress))
+            CATransaction.commit()
+        }
+    }
+
+    /// Locked: the hands are free; Switch camera stays.
+    var locked = false
+
+    init(source: CALayer) {
+        self.source = source
+        super.init(frame: .zero)
+        backgroundColor = KQColor.scrim
+        circle.clipsToBounds = true
+        circle.backgroundColor = KQColor.fixedBlack
+        circle.isAccessibilityElement = false
+        circle.layer.addSublayer(source)
+        addSubview(circle)
+        ring.fillColor = nil
+        ring.strokeColor = KQColor.accent.cgColor
+        ring.lineWidth = 3
+        ring.lineCap = kCALineCapRound
+        ring.strokeEnd = 0
+        layer.addSublayer(ring)
+        switchButton.setImage(UIImage(systemName: "arrow.triangle.2.circlepath.camera"), for: .normal)
+        switchButton.tintColor = KQColor.fixedWhite
+        switchButton.backgroundColor = KQColor.mediaControl
+        switchButton.accessibilityLabel = String(localized: "video_message_switch_camera")
+        switchButton.addTarget(self, action: #selector(VideoMessageRecordingView.switchTapped), for: .touchUpInside)
+        addSubview(switchButton)
+        accessibilityViewIsModal = false
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The side of the circle in a room of `size`: as large as fits with the margins and Switch camera, at most 320.
+    static func side(in size: CGSize) -> CGFloat {
+        let margin = KQSpace.x24
+        let below = KQSize.targetIos + KQSpace.x16
+        return max(0, min(largest, size.width - 2 * margin, size.height - 2 * margin - below))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = VideoMessageRecordingView.side(in: bounds.size)
+        let below = KQSize.targetIos + KQSpace.x16
+        let top = max(KQSpace.x24, (bounds.height - side - below) / 2)
+        circle.frame = CGRect(x: (bounds.width - side) / 2, y: top, width: side, height: side)
+        circle.layer.cornerRadius = side / 2
+        source.frame = circle.bounds
+        let gap: CGFloat = KQSpace.x4
+        ring.frame = circle.frame.insetBy(dx: -gap - ring.lineWidth, dy: -gap - ring.lineWidth)
+        let radius = ring.frame.width / 2 - ring.lineWidth / 2
+        ring.path = UIBezierPath(arcCenter: CGPoint(x: ring.frame.width / 2, y: ring.frame.height / 2), radius: radius,
+                                 startAngle: -CGFloat.pi / 2, endAngle: 3 * CGFloat.pi / 2, clockwise: true).cgPath
+        let button = KQSize.targetIos
+        switchButton.frame = CGRect(x: (bounds.width - button) / 2, y: circle.frame.maxY + KQSpace.x16, width: button, height: button)
+        switchButton.layer.cornerRadius = button / 2
+    }
+
+    @objc private func switchTapped() {
+        onSwitchCamera?()
+    }
+}
+
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the preview of a locked recording: the circle plays with sound,
+/// looping, in the middle of the screen; Send and Delete. Nothing goes until Send.
+final class VideoMessagePreviewView: UIView {
+    let circle = UIView()
+    let sendButton = UIButton(type: .custom)
+    let deleteButton = UIButton(type: .custom)
+    private let playerLayer = AVPlayerLayer()
+    private(set) var player: AVQueuePlayer?
+    private var looper: AVPlayerLooper?
+    private let path: String
+    var onSend: (() -> Void)?
+    var onDelete: (() -> Void)?
+
+    init(path: String) {
+        self.path = path
+        super.init(frame: .zero)
+        backgroundColor = KQColor.scrim
+        circle.clipsToBounds = true
+        circle.backgroundColor = KQColor.fixedBlack
+        playerLayer.videoGravity = .resizeAspectFill
+        circle.layer.addSublayer(playerLayer)
+        addSubview(circle)
+
+        deleteButton.setImage(AirIcon.image("trash", side: KQSize.icon), for: .normal)
+        deleteButton.tintColor = KQColor.fixedWhite
+        deleteButton.backgroundColor = KQColor.dangerFill
+        deleteButton.accessibilityLabel = String(localized: "alert_delete")
+        deleteButton.addTarget(self, action: #selector(VideoMessagePreviewView.deleteTapped), for: .touchUpInside)
+        addSubview(deleteButton)
+
+        sendButton.setImage(AirIcon.image("arrow-up", side: KQSize.icon), for: .normal)
+        sendButton.tintColor = KQColor.onInk
+        sendButton.backgroundColor = KQColor.accent
+        sendButton.accessibilityLabel = String(localized: "chat_send_button")
+        sendButton.addTarget(self, action: #selector(VideoMessagePreviewView.sendTapped), for: .touchUpInside)
+        addSubview(sendButton)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// With sound, looping, as the voice note's player plays.
+    func play() {
+        let session = AVAudioSession.sharedInstance()
+        if (try? session.setCategory(AVAudioSessionCategoryPlayback, with: [.allowBluetoothA2DP])) == nil {
+            try? session.setCategory(AVAudioSessionCategoryPlayback)
+        }
+        try? session.setActive(true)
+        let player = AVQueuePlayer()
+        player.isMuted = false
+        player.volume = VideoCirclePlayer.soundVolume
+        looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: URL(fileURLWithPath: path)))
+        playerLayer.player = player
+        self.player = player
+        player.play()
+    }
+
+    func stop() {
+        player?.pause()
+        looper?.disableLooping()
+        looper = nil
+        playerLayer.player = nil
+        player = nil
+    }
+
+    /// Off the screen (another screen over the conversation) it is silent; back on it, it plays on.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            player?.pause()
+        }
+        else {
+            player?.play()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = VideoMessageRecordingView.side(in: bounds.size)
+        let below = KQSize.targetIos + KQSpace.x16
+        let top = max(KQSpace.x24, (bounds.height - side - below) / 2)
+        circle.frame = CGRect(x: (bounds.width - side) / 2, y: top, width: side, height: side)
+        circle.layer.cornerRadius = side / 2
+        playerLayer.frame = circle.bounds
+        let button = KQSize.targetIos
+        let y = circle.frame.maxY + KQSpace.x16
+        // Delete at the start, Send at the end, as the field has them.
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let start = CGRect(x: circle.frame.minX, y: y, width: button, height: button)
+        let end = CGRect(x: circle.frame.maxX - button, y: y, width: button, height: button)
+        deleteButton.frame = rightToLeft ? end : start
+        sendButton.frame = rightToLeft ? start : end
+        [deleteButton, sendButton].forEach { $0.layer.cornerRadius = button / 2 }
+    }
+
+    @objc private func sendTapped() {
+        onSend?()
+    }
+
+    @objc private func deleteTapped() {
+        onDelete?()
+    }
+}

@@ -532,6 +532,8 @@ final class ChatDeletedReplyTargets {
         guard var reply = reply else {
             return nil
         }
+        // KHANDAQ (task 26): a quote of a circle shows its first picture, round.
+        reply.circlePath = VideoMessageQuote.circlePath(for: reply, in: messages)
         let deleted = deletedMarks()
         guard !deleted.isEmpty, !message.isInvalidated else {
             return reply

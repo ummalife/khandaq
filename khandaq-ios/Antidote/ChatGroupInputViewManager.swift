@@ -26,6 +26,21 @@ class ChatGroupInputViewManager: NSObject {
         return videoSend != nil
     }
     fileprivate let voiceRecorder = GroupVoiceMessageRecorder()
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): the circles of this group, recorded with the button switched to the
+    /// camera and sent with their tag as the group file's id.
+    fileprivate lazy var videoSession: VideoMessageSession = {
+        let session = VideoMessageSession(host: presentingViewController?.view, presenter: presentingViewController,
+                                          field: inputView) { [weak self] circle in
+            self?.sendCircle(circle)
+        }
+        session.onMinute = { [weak self] in
+            self?.inputView?.endRecordingAtTheMinute()
+        }
+        session.onCannotRecord = { [weak self] in
+            self?.inputView?.abortActiveRecordingIfNeeded()
+        }
+        return session
+    }()
     fileprivate var voiceHold = VoiceHoldGate()
 
     var outgoingTextComposer: ((String) -> String)?
@@ -63,6 +78,8 @@ class ChatGroupInputViewManager: NSObject {
         inputView.text = chat.enteredText ?? ""
         inputView.cameraButtonEnabled = true
         inputView.voiceButtonEnabled = true
+        // KHANDAQ (task 26): circles go into a group as any group file.
+        inputView.videoMessagesEnabled = true
         // KHANDAQ (0.2.60): a pasted photo goes through the preview, as one from the library; up to as many as one
         // send takes (wave 1, 30.11.2026). KHANDAQ (task 14, 03.12.2026): the preview takes that many and says why it
         // left the rest out, as for a person's chat (DESIGN-media-albums.md 1.1).
@@ -73,7 +90,27 @@ class ChatGroupInputViewManager: NSObject {
 }
 
 extension ChatGroupInputViewManager: ChatInputViewDelegate {
+    func chatInputViewRecordingDidLock(_ view: ChatInputView) {
+        if view.recordingIsVideo {
+            videoSession.recordingLocked()
+        }
+    }
+
+    /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle goes into the group as any group file, its tag as
+    /// the file's id, with the reply the field holds.
+    fileprivate func sendCircle(_ circle: VideoMessageOutgoing) {
+        if sendFileAtPath(circle.path, replyHeader: fileReplyHeaderTaker?(), msgIdHex: circle.tagHex) {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
+        // The core moved the file into its uploads: what is left of it here goes.
+        circle.discard()
+    }
+
     func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {
+        if view.recordingIsVideo {
+            videoSession.recordingBegan()
+            return
+        }
         // Stage 5: with the microphone denied the hold sent nothing, without a word; it says why and
         // offers Settings, as a call does (E9, E21). The first hold asks iOS, and the answer comes after
         // the hold: the recording starts only while the hold is on (VoiceHoldGate).
@@ -99,6 +136,10 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {
+        if view.recordingIsVideo {
+            videoSession.recordingEnded(cancelled: cancelled, locked: view.lastRecordingWasLocked)
+            return
+        }
         voiceHold.end()
         if cancelled {
             voiceRecorder.cancelRecording()

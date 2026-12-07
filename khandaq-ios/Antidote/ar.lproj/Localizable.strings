@@ -805,7 +805,7 @@
 "air_compose_send_blocked" = "لا يمكن إرسالها الآن: السطر تحت الحقل يوضح السبب";
 "air_compose_voice" = "رسالة صوتية";
 "air_compose_voice_hint" = "اضغط مطولًا للتسجيل، أو اضغط مرة واحدة للتسجيل دون إمساك الزر";
-"voice_recording_too_short" = "قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اضغط مرة واحدة للتسجيل دون إمساك الزر.";
+"voice_recording_too_short" = "قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اسحب لأعلى للتسجيل دون إمساك الزر.";
 "air_delivery_failed" = "لم تُرسل";
 "air_delivery_sending" = "جارٍ الإرسال";
 "air_dossier_block" = "حظر";
@@ -1683,3 +1683,18 @@
 "name_error_username_space" = "لا يمكن أن يحتوي اسم المستخدم على مسافات.";
 "name_fallback_member" = "عضو";
 "name_fallback_contact" = "جهة اتصال";
+
+/* KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles */
+"video_message_label" = "رسالة فيديو";
+"video_message_list_format" = "رسالة فيديو، %@";
+"video_message_record" = "تسجيل رسالة فيديو";
+"voice_message_record" = "تسجيل رسالة صوتية";
+"video_message_switch_to_video" = "التبديل إلى رسائل الفيديو";
+"video_message_switch_to_voice" = "التبديل إلى الرسائل الصوتية";
+"video_message_slide_to_cancel" = "اسحب للإلغاء";
+"video_message_switch_camera" = "تبديل الكاميرا";
+"video_message_stop" = "إيقاف";
+"video_message_access" = "يحتاج Khandaq إلى الكاميرا والميكروفون لتسجيل رسالة فيديو.";
+"video_message_failed" = "تعذّر تسجيل رسالة الفيديو.";
+"video_message_spoken_from_format" = "رسالة فيديو، %1$@، من %2$@";
+"video_message_not_played" = "لم يُشاهَد بعد";

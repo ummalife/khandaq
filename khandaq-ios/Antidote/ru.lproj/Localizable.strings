@@ -821,7 +821,7 @@
 "air_compose_send_blocked" = "Сейчас отправить нельзя: почему, сказано под полем";
 "air_compose_voice" = "Голосовое сообщение";
 "air_compose_voice_hint" = "Удерживайте, чтобы записать, или нажмите, чтобы записывать без рук";
-"voice_recording_too_short" = "Слишком коротко. Удерживайте дольше или нажмите, чтобы записывать без рук.";
+"voice_recording_too_short" = "Слишком коротко. Удерживайте дольше или проведите вверх, чтобы записывать без удержания.";
 "air_delivery_failed" = "не отправлено";
 "air_delivery_sending" = "отправляется";
 "air_dossier_block" = "Заблокировать";
@@ -1699,3 +1699,18 @@
 "name_error_username_space" = "В имени пользователя не должно быть пробелов.";
 "name_fallback_member" = "Участник";
 "name_fallback_contact" = "Контакт";
+
+/* KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles */
+"video_message_label" = "Видеосообщение";
+"video_message_list_format" = "Видеосообщение, %@";
+"video_message_record" = "Записать видеосообщение";
+"voice_message_record" = "Записать голосовое сообщение";
+"video_message_switch_to_video" = "Переключить на видеосообщения";
+"video_message_switch_to_voice" = "Переключить на голосовые сообщения";
+"video_message_slide_to_cancel" = "Сдвиньте для отмены";
+"video_message_switch_camera" = "Сменить камеру";
+"video_message_stop" = "Остановить";
+"video_message_access" = "Khandaq нужен доступ к камере и микрофону, чтобы записать видеосообщение.";
+"video_message_failed" = "Не удалось записать видеосообщение.";
+"video_message_spoken_from_format" = "Видеосообщение, %1$@, от %2$@";
+"video_message_not_played" = "Ещё не просмотрено";

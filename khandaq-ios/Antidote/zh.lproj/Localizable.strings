@@ -805,7 +805,7 @@
 "air_compose_send_blocked" = "现在无法发送：输入框下方的说明给出了原因";
 "air_compose_voice" = "语音消息";
 "air_compose_voice_hint" = "按住录音，或点按开始录音，无需一直按住";
-"voice_recording_too_short" = "录音太短。请按住更久，或点按开始录音，无需一直按住。";
+"voice_recording_too_short" = "录音太短。请按住更久，或向上滑动开始录音，无需一直按住。";
 "air_delivery_failed" = "未发送";
 "air_delivery_sending" = "发送中";
 "air_dossier_block" = "屏蔽";
@@ -1683,3 +1683,18 @@
 "name_error_username_space" = "用户名不能包含空格。";
 "name_fallback_member" = "成员";
 "name_fallback_contact" = "联系人";
+
+/* KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles */
+"video_message_label" = "视频消息";
+"video_message_list_format" = "视频消息，%@";
+"video_message_record" = "录制视频消息";
+"voice_message_record" = "录制语音消息";
+"video_message_switch_to_video" = "切换到视频消息";
+"video_message_switch_to_voice" = "切换到语音消息";
+"video_message_slide_to_cancel" = "滑动取消";
+"video_message_switch_camera" = "切换摄像头";
+"video_message_stop" = "停止";
+"video_message_access" = "Khandaq 需要使用摄像头和麦克风来录制视频消息。";
+"video_message_failed" = "无法录制视频消息。";
+"video_message_spoken_from_format" = "视频消息，%1$@，来自 %2$@";
+"video_message_not_played" = "尚未播放";

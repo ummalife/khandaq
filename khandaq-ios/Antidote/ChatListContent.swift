@@ -58,6 +58,10 @@ enum ChatListContent {
                            kind: .message)
         }
         else if let file = message.messageFile {
+            // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle by its length, "Video message, 0:12".
+            if let ms = VideoMessage.circleMs(of: message, isGroup: chat.isGroup) {
+                return Preview(text: VideoMessageWords.line(lengthMs: ms), kind: .message)
+            }
             // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album by its caption, else by what it holds.
             if let album = MediaAlbumLog.listPreview(of: message, in: chat) {
                 return Preview(text: EmojiShown.line(album), kind: .message)

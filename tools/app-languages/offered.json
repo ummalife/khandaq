@@ -1,5 +1,5 @@
 {
- "comment": "The languages each client offers (docs/APP-LANGUAGES.md, 5, the gate): its picker, the phone's or the computer's language it follows, the translations its build ships. Codes of tools/site-i18n/languages.json, in its order. A language is listed for a client only once check_app_languages.py finds it whole there. tools/app-languages/gen_language_lists.py writes the lists every client reads from this file.",
+ "comment": "The languages each client offers (docs/APP-LANGUAGES.md, 5, the gate): its picker, the phone's or the computer's language it follows, the translations its build ships. Codes of tools/site-i18n/languages.json, in its order. A language is listed for a client only once check_app_languages.py finds it whole there: the checker's gate fails, even with --warn, on any gap of an offered language beyond the faults tools/app-languages/open_faults.json lets wait. tools/app-languages/gen_language_lists.py writes the lists every client reads from this file.",
  "ios": ["ru", "en", "ar", "zh"],
  "android": ["ru", "en", "ar", "zh"],
  "desktop": ["ru", "en", "ar", "zh"]

@@ -41,9 +41,9 @@ sys.path.insert(0, str(HERE))
 import check_app_languages as apps  # noqa: E402  (the checker of the same folder: the clients' names of a language)
 
 ROOT = HERE.parents[1]
-OFFERED_JSON = "tools/app-languages/offered.json"
-DIGITS_JSON = "tools/app-languages/digits.json"
-CLIENTS = ("ios", "android", "desktop")
+OFFERED_JSON = apps.OFFERED_JSON
+DIGITS_JSON = apps.DIGITS_JSON
+CLIENTS = apps.OFFERING_CLIENTS
 
 # The checker reads what this script writes: the paths are its.
 IOS_SWIFT = apps.GENERATED_SWIFT

@@ -594,7 +594,8 @@ jobs:
           python3 scripts/check-parity.py
           python3 scripts/check-parity.py --self-test
       # KHANDAQ (task 25, 07.12.2026): every language of the site, whole in every client (docs/APP-LANGUAGES.md). The
-      # table is a warning until the translations land; then --warn comes off. The checker's own cases must pass.
+      # table is a warning until the translations land; then --warn comes off. The gate fails already: a language a
+      # client offers (tools/app-languages/offered.json) must be whole there. The checker's own cases must pass.
       - name: The apps speak every language of the site (warning until the translations land)
         run: |
           set -euo pipefail

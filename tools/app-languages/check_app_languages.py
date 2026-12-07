@@ -9,14 +9,16 @@ English text left as it is, a brand word dropped, a desktop translation lupdate 
 lists in the code that offer a language (the pickers, the build's list of translations, the system's per-app language
 list) and names every language of the set they leave out.
 
-Exit status: 1 when anything of the set is missing or wrong, 0 otherwise; with --warn, always 0 (the state until the
-translations land, see docs/APP-LANGUAGES.md, "Wiring").
+Exit status: 1 when anything of the set is missing or wrong, 0 otherwise; with --warn, 0 (the state until the
+translations land, see docs/APP-LANGUAGES.md, "Wiring"), unless the gate fails: a language offered.json lists for a
+client must be whole there, with only the faults open_faults.json lets wait (docs/APP-LANGUAGES.md, 5, the gate).
 
 Usage:
   check_app_languages.py                     the table, every client and language
   check_app_languages.py --lang de --client ios --list    the keys de lacks or has wrong on iOS, one a line
   check_app_languages.py --json PATH         the whole report as JSON, for the translation batches
   check_app_languages.py --since REF         also: translations left as they were where the English changed since REF
+  check_app_languages.py --root PATH         another tree, as a scratch copy after tm.py import --root PATH
   check_app_languages.py --self-test         the checker's own cases, each rule caught on a made-up tree
 
 Standard library only.
@@ -25,6 +27,8 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import plistlib
 import re
@@ -51,6 +55,15 @@ DESKTOP_TS = "khandaq-desktop/translations"
 # (tools/update-translation-files.sh), so its messages are the source set.
 DESKTOP_REFERENCE = "ru"
 TOKENS_JSON = "design/system/tokens.json"
+# The gate (docs/APP-LANGUAGES.md, 5): the languages each client offers, the digits of every language of the set, and
+# the faults of the languages offered before the gate that may still wait for their fix.
+OFFERED_JSON = "tools/app-languages/offered.json"
+DIGITS_JSON = "tools/app-languages/digits.json"
+OPEN_FAULTS_JSON = "tools/app-languages/open_faults.json"
+OFFERING_CLIENTS = ("ios", "android", "desktop")
+# Every client offered these before the gate came (07.12.2026); only their faults of then may wait in open_faults.json.
+# A language offered later is whole the day it is offered.
+OFFERED_BEFORE_THE_GATE = ("en", "ru", "ar", "zh")
 # The lists tools/app-languages/gen_language_lists.py writes from offered.json, which a client's code reads.
 GENERATED_SWIFT = "khandaq-ios/Antidote/AppLanguageList.swift"
 GENERATED_JAVA = ("khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/"
@@ -936,6 +949,92 @@ def extra_languages(root: Path, codes: list[str]) -> dict:
     return {"ios": ios, "android": android, "desktop": desktop}
 
 
+# ---- the gate ------------------------------------------------------------------------------------------------------
+
+def fault_names(result: Result) -> set[str]:
+    """Each problem of a result as open_faults.json writes it: "<kind> <key>"."""
+    return {"%s %s" % (kind, key) for kind, items in result.problems.items() for key, _ in items}
+
+
+def read_table(root: Path, path: str, failures: list, optional: bool = False) -> dict:
+    file = root / path
+    if not file.is_file():
+        if not optional:
+            failures.append("%s is missing" % path)
+        return {}
+    try:
+        table = json.loads(file.read_text("utf-8"))
+    except json.JSONDecodeError as error:
+        failures.append("%s is not JSON: %s" % (path, error))
+        return {}
+    if not isinstance(table, dict):
+        failures.append("%s is not an object" % path)
+        return {}
+    return table
+
+
+def check_gate(root: Path, report: Report) -> list[str]:
+    """What keeps a language out of every picker until it is whole (docs/APP-LANGUAGES.md, 5, the gate); each item fails
+    the run even with --warn. A language offered.json lists for a client has no gap of rules 1 to 8 in that client,
+    and its token names are whole; the faults of a language offered before the gate may wait in open_faults.json,
+    which only shrinks: an entry whose fault is gone fails as well. offered.json names languages of the set, and
+    digits.json gives every language of the set its digits. Results the run left out (--client, --lang) are not
+    judged."""
+    failures = []
+    codes = [language["code"] for language in load_languages(root)]
+    offered_table = read_table(root, OFFERED_JSON, failures)
+    open_faults = read_table(root, OPEN_FAULTS_JSON, failures, optional=True)
+    digits = read_table(root, DIGITS_JSON, failures)
+    offered = {}
+    for client in OFFERING_CLIENTS:
+        listed = offered_table.get(client, [])
+        if not isinstance(listed, list):
+            failures.append("%s: %s is not a list" % (OFFERED_JSON, client))
+            listed = []
+        for code in listed:
+            if code not in codes:
+                failures.append("%s: %s offers %s, not a language of the set" % (OFFERED_JSON, client, code))
+        offered[client] = [code for code in listed if code in codes]
+    systems, rows = digits.get("systems", {}), digits.get("languages", {})
+    if digits:
+        for code in codes:
+            if not isinstance(rows, dict) or not isinstance(systems, dict) or rows.get(code) not in systems:
+                failures.append("%s: no digits for %s (a language of the set takes its CLDR default)" % (
+                    DIGITS_JSON, code))
+    waiting = {}
+    for client, languages in open_faults.items():
+        if client == "comment":
+            continue
+        if client not in OFFERING_CLIENTS or not isinstance(languages, dict):
+            failures.append("%s: %s is not a client with its languages" % (OPEN_FAULTS_JSON, client))
+            continue
+        for language, names in languages.items():
+            if language not in OFFERED_BEFORE_THE_GATE:
+                failures.append("%s: %s %s: only the languages offered before the gate (%s) may wait for a fix; "
+                                "a language is offered whole" % (OPEN_FAULTS_JSON, client, language,
+                                                                 ", ".join(OFFERED_BEFORE_THE_GATE)))
+            elif language not in offered[client]:
+                failures.append("%s: %s %s: not offered, so nothing waits" % (OPEN_FAULTS_JSON, client, language))
+            else:
+                waiting[(client, language)] = set(names)
+    offered_anywhere = {code for client in OFFERING_CLIENTS for code in offered[client]}
+    for result in report.results:
+        if result.client == "tokens":
+            if result.language in offered_anywhere:
+                failures += ["tokens %s: %s: offered, so its token names must be whole" % (result.language, name)
+                             for name in sorted(fault_names(result))]
+            continue
+        if result.language not in offered.get(result.client, []):
+            continue
+        found = fault_names(result)
+        allowed = waiting.get((result.client, result.language), set())
+        failures += ["%s %s: %s: offered but not whole" % (result.client, result.language, name)
+                     for name in sorted(found - allowed)]
+        failures += ["%s %s: %s: fixed; take it out of %s" % (result.client, result.language, name, OPEN_FAULTS_JSON)
+                     for name in sorted(allowed - found)]
+    return failures
+
+
 # ---- the run -------------------------------------------------------------------------------------------------------
 
 @dataclass
@@ -1103,18 +1202,23 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--summary", action="store_true", help="one line a client")
     parser.add_argument("--json", metavar="PATH", help="write the whole report as JSON")
     parser.add_argument("--since", metavar="REF", help="also find translations stale since this git ref")
-    parser.add_argument("--warn", action="store_true", help="report, but exit 0 (until the translations land)")
+    parser.add_argument("--warn", action="store_true",
+                        help="report, but exit 0 (until the translations land); the gate still fails")
+    parser.add_argument("--root", type=Path, default=ROOT,
+                        help="the tree to check (default: this repository), as a scratch copy after tm.py import")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(SelfTest)
         return 0 if unittest.TextTestRunner(stream=sys.stdout, verbosity=1).run(suite).wasSuccessful() else 1
+    root = args.root.resolve()
     clients = tuple(args.client or ("ios", "android", "desktop", "tokens"))
-    known = [language["code"] for language in load_languages(ROOT)]
+    known = [language["code"] for language in load_languages(root)]
     unknown = [code for code in args.lang or [] if code not in known]
     if unknown:
         parser.error("not in %s: %s" % (LANGUAGES_JSON, ", ".join(unknown)))
-    report = run(ROOT, clients, args.lang, args.since)
+    report = run(root, clients, args.lang, args.since)
+    closed = check_gate(root, report)
     if args.list:
         print_list(report, sys.stdout)
     elif args.summary:
@@ -1122,15 +1226,22 @@ def main(argv: list[str]) -> int:
     else:
         print_table(report, sys.stdout)
     if args.json:
-        Path(args.json).write_text(json.dumps(as_json(report), ensure_ascii=False, indent=1) + "\n", "utf-8")
+        Path(args.json).write_text(json.dumps(dict(as_json(report), gate=closed), ensure_ascii=False, indent=1)
+                                   + "\n", "utf-8")
     sys.stdout.flush()
+    for failure in closed:
+        print("gate: %s" % failure.replace("\n", "\\n"), file=sys.stderr)
     found = gaps(report)
     if found:
         print("app languages: %d gaps in the set of %d languages%s" % (
-            found, len(load_languages(ROOT)), " (warning only)" if args.warn else ""), file=sys.stderr)
-        return 0 if args.warn else 1
-    print("app languages: every language of the set is whole", file=sys.stderr)
-    return 0
+            found, len(known), " (warning only)" if args.warn and not closed else ""), file=sys.stderr)
+    else:
+        print("app languages: every language of the set is whole", file=sys.stderr)
+    if closed:
+        print("app languages: the gate fails, %d faults of offered languages (docs/APP-LANGUAGES.md, 5; "
+              "even with --warn)" % len(closed), file=sys.stderr)
+        return 1
+    return 0 if args.warn or not found else 1
 
 
 # ---- self-test -----------------------------------------------------------------------------------------------------
@@ -1326,6 +1437,81 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(read[at("interfaceLanguages")], ["en", "ru"])
         self.assertEqual(read[at("resConfigs")], ["en", "ru", "fa"])
         self.assertIsNone(read[at("SUPPORTED_LANG_CODES")])
+
+    def gate_files(self) -> dict:
+        """The gate's files: English and Russian are offered by every client and whole; Persian is not."""
+        return {
+            OFFERED_JSON: json.dumps({"ios": ["en", "ru"], "android": ["en", "ru"], "desktop": ["en", "ru"]}),
+            DIGITS_JSON: json.dumps({"systems": {"latn": "0", "arabext": "\u06f0"},
+                                     "languages": {"en": "latn", "ru": "latn", "fa": "arabext"}}),
+            DESKTOP_TS + "/en.ts": ts("en", [("Air", "Open %1", "", "Open %1", None),
+                                             ("QApplication", "LTR", "", "LTR", None),
+                                             ("Air", "%n file(s)", "", ["%n file", "%n files"], None)]),
+        }
+    BROKEN_RU = ('<resources><string name="hello">Привет!</string><string name="pct">%1$d%% готово</string>'
+                 '<plurals name="files"><item quantity="one">%1$d файл</item><item quantity="few">%1$d файла</item>'
+                 '<item quantity="many">%1$d файлов</item><item quantity="other">%1$d файла</item></plurals>'
+                 '<string-array name="when"><item>Никогда</item><item>Всегда</item></string-array></resources>')
+
+    def gate_of(self, changes: dict | None = None) -> list[str]:
+        root = self.tree(dict(self.gate_files(), **(changes or {})))
+        return check_gate(root, run(root, ("ios", "android", "desktop", "tokens"), None, None))
+
+    def main_of(self, root: Path, *args: str) -> tuple[int, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = main(["--root", str(root)] + list(args))
+            except SystemExit as stop:
+                code = stop.code
+        return code, out.getvalue() + err.getvalue()
+
+    def test_the_gate_lets_whole_offered_languages_pass(self):
+        self.assertEqual(self.gate_of(), [])
+        code, text = self.main_of(self.tree(self.gate_files()), "--warn", "--summary")
+        self.assertEqual(code, 0, text)
+        self.assertIn("(warning only)", text)
+
+    def test_an_offered_language_that_is_not_whole_fails_even_with_warn(self):
+        offered = json.dumps({"ios": ["en", "ru", "fa"], "android": ["en", "ru"], "desktop": ["en", "ru"]})
+        tokens = json.dumps({"themes": {"air": {"names": {"en": "Air", "ru": "Воздух"}}}})
+        failures = self.gate_of({OFFERED_JSON: offered, TOKENS_JSON: tokens})
+        self.assertIn("ios fa: missing Localizable:brand: offered but not whole", failures)
+        self.assertIn("tokens fa: missing themes.air: offered, so its token names must be whole", failures)
+        self.assertFalse([f for f in failures if f.startswith(("android fa", "desktop fa", "tokens ru"))])
+        code, text = self.main_of(self.tree(dict(self.gate_files(), **{OFFERED_JSON: offered})), "--warn", "--summary")
+        self.assertEqual(code, 1)
+        self.assertIn("the gate fails", text)
+
+    def test_open_faults_wait_only_for_the_languages_offered_before_and_only_shrink(self):
+        broken = {ANDROID_RES + "/values-ru/strings.xml": self.BROKEN_RU}
+        self.assertEqual(self.gate_of(broken), ["android ru: placeholder hello: offered but not whole"])
+        waiting = {OPEN_FAULTS_JSON: json.dumps({"android": {"ru": ["placeholder hello"]}})}
+        self.assertEqual(self.gate_of(dict(broken, **waiting)), [])
+        self.assertEqual(self.gate_of(waiting),
+                         ["android ru: placeholder hello: fixed; take it out of %s" % OPEN_FAULTS_JSON])
+        offered = json.dumps({"ios": ["en", "ru", "fa"], "android": ["en", "ru"], "desktop": ["en", "ru"]})
+        newcomer = {OFFERED_JSON: offered, OPEN_FAULTS_JSON: json.dumps({"ios": {"fa": ["missing Localizable:brand"]}})}
+        self.assertTrue([f for f in self.gate_of(newcomer) if "ios fa: only the languages offered before" in f])
+        unoffered = {OPEN_FAULTS_JSON: json.dumps({"desktop": {"ar": ["missing Air|Open %1|"]}})}
+        self.assertEqual(self.gate_of(unoffered), ["%s: desktop ar: not offered, so nothing waits" % OPEN_FAULTS_JSON])
+
+    def test_the_gate_reads_offered_json_and_the_digits(self):
+        offered = json.dumps({"ios": ["en", "de"], "android": ["en"], "desktop": ["en"]})
+        self.assertEqual(self.gate_of({OFFERED_JSON: offered}),
+                         ["%s: ios offers de, not a language of the set" % OFFERED_JSON])
+        digits = json.dumps({"systems": {"latn": "0"}, "languages": {"en": "latn", "ru": "latn", "fa": "arabext"}})
+        self.assertEqual(self.gate_of({DIGITS_JSON: digits}),
+                         ["%s: no digits for fa (a language of the set takes its CLDR default)" % DIGITS_JSON])
+        self.assertEqual(self.gate_of({OFFERED_JSON: None}), ["%s is missing" % OFFERED_JSON])
+
+    def test_root_checks_another_tree(self):
+        root = self.tree(self.gate_files())
+        code, text = self.main_of(root, "--warn", "--summary", "--client", "ios")
+        self.assertEqual(code, 0, text)
+        self.assertIn("ios: 2 of 3 languages whole (en, ru)", text)
+        code, text = self.main_of(root, "--lang", "de")
+        self.assertEqual(code, 2)
 
     def test_stale_since_a_ref(self):
         root = self.tree()

@@ -362,12 +362,12 @@ struct KQPalette: Equatable {
     /// The names of the authored themes in the languages of the app (tokens.json themes.<id>.names; the
     /// translation memory beyond the four, docs/APP-LANGUAGES.md).
     static let names: [String: [String: String]] = [
-        "air": ["en": "Air", "ru": "Воздух", "ar": "هواء", "tr": "Hava", "id": "Udara", "ms": "Udara", "uz": "Havo", "kk": "Ауа", "az": "Hava", "zh": "空气"],
-        "sand": ["en": "Sand", "ru": "Песок", "ar": "رمل", "tr": "Kum", "id": "Pasir", "ms": "Pasir", "uz": "Qum", "kk": "Құм", "az": "Qum", "zh": "沙"],
-        "emerald": ["en": "Emerald", "ru": "Изумруд", "ar": "زمرد", "tr": "Zümrüt", "id": "Zamrud", "ms": "Zamrud", "uz": "Zumrad", "kk": "Зүмірет", "az": "Zümrüd", "zh": "祖母绿"],
-        "ink": ["en": "Ink", "ru": "Чернила", "ar": "حبر", "tr": "Mürekkep", "id": "Tinta", "ms": "Dakwat", "uz": "Siyoh", "kk": "Сия", "az": "Mürəkkəb", "zh": "墨"],
-        "rose": ["en": "Rose", "ru": "Роза", "ar": "وردي", "tr": "Gül", "id": "Mawar", "ms": "Mawar", "uz": "Atirgul", "kk": "Раушан", "az": "Qızılgül", "zh": "玫瑰"],
-        "contrast": ["en": "High contrast", "ru": "Контрастная", "ar": "تباين عالٍ", "tr": "Yüksek kontrast", "id": "Kontras tinggi", "ms": "Kontras tinggi", "uz": "Yuqori kontrast", "kk": "Жоғары контраст", "az": "Yüksək kontrast", "zh": "高对比度"],
+        "air": ["en": "Air", "ru": "Воздух", "ar": "هواء", "tr": "Hava", "id": "Udara", "ms": "Udara", "uz": "Havo", "kk": "Ауа", "ky": "Аба", "az": "Hava", "zh": "空气"],
+        "sand": ["en": "Sand", "ru": "Песок", "ar": "رمل", "tr": "Kum", "id": "Pasir", "ms": "Pasir", "uz": "Qum", "kk": "Құм", "ky": "Кум", "az": "Qum", "zh": "沙"],
+        "emerald": ["en": "Emerald", "ru": "Изумруд", "ar": "زمرد", "tr": "Zümrüt", "id": "Zamrud", "ms": "Zamrud", "uz": "Zumrad", "kk": "Зүмірет", "ky": "Зымырыт", "az": "Zümrüd", "zh": "祖母绿"],
+        "ink": ["en": "Ink", "ru": "Чернила", "ar": "حبر", "tr": "Mürekkep", "id": "Tinta", "ms": "Dakwat", "uz": "Siyoh", "kk": "Сия", "ky": "Сыя", "az": "Mürəkkəb", "zh": "墨"],
+        "rose": ["en": "Rose", "ru": "Роза", "ar": "وردي", "tr": "Gül", "id": "Mawar", "ms": "Mawar", "uz": "Atirgul", "kk": "Раушан", "ky": "Роза", "az": "Qızılgül", "zh": "玫瑰"],
+        "contrast": ["en": "High contrast", "ru": "Контрастная", "ar": "تباين عالٍ", "tr": "Yüksek kontrast", "id": "Kontras tinggi", "ms": "Kontras tinggi", "uz": "Yuqori kontrast", "kk": "Жоғары контраст", "ky": "Жогорку контраст", "az": "Yüksək kontrast", "zh": "高对比度"],
     ]
 
     /// A theme's name in a language of the app; in English in another language, the id for a theme not known.
@@ -1844,15 +1844,15 @@ enum KQBackgroundTokens {
     /// The names of the patterns in the languages of the app (tokens.json backgrounds.names; the translation
     /// memory beyond the four, docs/APP-LANGUAGES.md).
     static let names: [String: [String: String]] = [
-        "khatam": ["en": "Khatam", "ru": "Хатам", "ar": "خاتم", "tr": "Hatem", "id": "Khatam", "ms": "Khatam", "uz": "Xotam", "kk": "Хатам", "az": "Xatəm", "zh": "八角星"],
-        "honeycomb": ["en": "Honeycomb", "ru": "Соты", "ar": "خلية النحل", "tr": "Bal peteği", "id": "Sarang lebah", "ms": "Sarang lebah", "uz": "Asalari uyasi", "kk": "Ара ұясы", "az": "Pətək", "zh": "蜂巢"],
-        "zellij": ["en": "Zellij", "ru": "Зеллидж", "ar": "زليج", "tr": "Zellij", "id": "Zellij", "ms": "Zellij", "uz": "Zellij", "kk": "Зеллидж", "az": "Zellic", "zh": "瓷砖"],
-        "dots": ["en": "Dots", "ru": "Точки", "ar": "نقاط", "tr": "Noktalar", "id": "Titik-titik", "ms": "Titik", "uz": "Nuqtalar", "kk": "Нүктелер", "az": "Nöqtələr", "zh": "圆点"],
-        "lines": ["en": "Lines", "ru": "Линии", "ar": "خطوط", "tr": "Çizgiler", "id": "Garis", "ms": "Garisan", "uz": "Chiziqlar", "kk": "Сызықтар", "az": "Xətlər", "zh": "斜线"],
-        "arcs": ["en": "Arcs", "ru": "Дуги", "ar": "أقواس", "tr": "Yaylar", "id": "Busur", "ms": "Lengkung", "uz": "Yoylar", "kk": "Доғалар", "az": "Qövslər", "zh": "弧线"],
-        "aurora": ["en": "Aurora", "ru": "Сияние", "ar": "شفق", "tr": "Kutup ışığı", "id": "Aurora", "ms": "Aurora", "uz": "Qutb yogʻdusi", "kk": "Шұғыла", "az": "Qütb parıltısı", "zh": "极光"],
-        "dunes": ["en": "Dunes", "ru": "Дюны", "ar": "كثبان", "tr": "Kum tepeleri", "id": "Bukit pasir", "ms": "Bukit pasir", "uz": "Barxanlar", "kk": "Бархандар", "az": "Barxanlar", "zh": "沙丘"],
-        "brand": ["en": "Khandaq", "ru": "Khandaq", "ar": "Khandaq", "tr": "Khandaq", "id": "Khandaq", "ms": "Khandaq", "uz": "Khandaq", "kk": "Khandaq", "az": "Khandaq", "zh": "Khandaq"],
+        "khatam": ["en": "Khatam", "ru": "Хатам", "ar": "خاتم", "tr": "Hatem", "id": "Khatam", "ms": "Khatam", "uz": "Xotam", "kk": "Хатам", "ky": "Хатам", "az": "Xatəm", "zh": "八角星"],
+        "honeycomb": ["en": "Honeycomb", "ru": "Соты", "ar": "خلية النحل", "tr": "Bal peteği", "id": "Sarang lebah", "ms": "Sarang lebah", "uz": "Asalari uyasi", "kk": "Ара ұясы", "ky": "Аары уясы", "az": "Pətək", "zh": "蜂巢"],
+        "zellij": ["en": "Zellij", "ru": "Зеллидж", "ar": "زليج", "tr": "Zellij", "id": "Zellij", "ms": "Zellij", "uz": "Zellij", "kk": "Зеллидж", "ky": "Зеллиж", "az": "Zellic", "zh": "瓷砖"],
+        "dots": ["en": "Dots", "ru": "Точки", "ar": "نقاط", "tr": "Noktalar", "id": "Titik-titik", "ms": "Titik", "uz": "Nuqtalar", "kk": "Нүктелер", "ky": "Чекиттер", "az": "Nöqtələr", "zh": "圆点"],
+        "lines": ["en": "Lines", "ru": "Линии", "ar": "خطوط", "tr": "Çizgiler", "id": "Garis", "ms": "Garisan", "uz": "Chiziqlar", "kk": "Сызықтар", "ky": "Сызыктар", "az": "Xətlər", "zh": "斜线"],
+        "arcs": ["en": "Arcs", "ru": "Дуги", "ar": "أقواس", "tr": "Yaylar", "id": "Busur", "ms": "Lengkung", "uz": "Yoylar", "kk": "Доғалар", "ky": "Жаалар", "az": "Qövslər", "zh": "弧线"],
+        "aurora": ["en": "Aurora", "ru": "Сияние", "ar": "شفق", "tr": "Kutup ışığı", "id": "Aurora", "ms": "Aurora", "uz": "Qutb yogʻdusi", "kk": "Шұғыла", "ky": "Түндүк жарыгы", "az": "Qütb parıltısı", "zh": "极光"],
+        "dunes": ["en": "Dunes", "ru": "Дюны", "ar": "كثبان", "tr": "Kum tepeleri", "id": "Bukit pasir", "ms": "Bukit pasir", "uz": "Barxanlar", "kk": "Бархандар", "ky": "Бархандар", "az": "Barxanlar", "zh": "沙丘"],
+        "brand": ["en": "Khandaq", "ru": "Khandaq", "ar": "Khandaq", "tr": "Khandaq", "id": "Khandaq", "ms": "Khandaq", "uz": "Khandaq", "kk": "Khandaq", "ky": "Khandaq", "az": "Khandaq", "zh": "Khandaq"],
     ]
 
     /// The geometry of each pattern (tools/appearance/patterns.json), in tile units for a tile, in fractions of

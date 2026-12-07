@@ -361,7 +361,7 @@
     <string name="add_public_group_activity_help">Create a new Public Group with a given Group Name.</string>
     <string name="join_public_group_activity_help">Join a Public Group with the given Group ID.</string>
     <string name="join_public_group_activity_warning">Enter the 64-character group ID to join. Connection may take a few seconds.</string>
-    <string name="group_send_observer_role">You are an observer in this group and cannot send messages. Ask a moderator to change your role to User.</string>
+    <string name="group_send_observer_role">You are an observer in this group and cannot send messages. Ask a moderator to change your role to Member.</string>
     <string name="group_send_not_connected">Group is not connected yet. Reconnecting: try again in a moment.</string>
     <string name="group_send_group_not_found">This group is not active in Tox. Leave and re-join the group.</string>
     <string name="group_send_left_group">You left this group.</string>
@@ -592,7 +592,7 @@
     <string name="group_info_group_name_hint">Group name</string>
     <string name="group_info_your_name_hint">Your name in this group</string>
     <string name="group_info_copy_id">Copy</string>
-    <string name="group_info_voice_state_set">Apply voice policy</string>
+    <string name="group_info_voice_state_set">Apply who can write</string>
     <string name="group_info_members_header_default">Members</string>
     <string name="group_info_member_online">online</string>
     <string name="group_info_member_offline">offline</string>

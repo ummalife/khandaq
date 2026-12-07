@@ -1823,6 +1823,24 @@ void TestAirModel::initialsTakeTheFirstLettersOfTwoWords()
     // A letter with its combining mark stays one letter.
     QCOMPARE(initials(QStringLiteral("émile")), QStringLiteral("É"));
     QCOMPARE(initials(QStringLiteral("émile")), QStringLiteral("É"));
+    // KHANDAQ (task 25, batch 0): the mark of a key is no word of the name, as the list shows it
+    // too (between FSI and PDI), and a mark alone gives no letter.
+    const QString fsi(QChar(0x2068));
+    const QString pdi(QChar(0x2069));
+    QCOMPARE(initials(QStringLiteral("Contact #BA4E3A")), QStringLiteral("C"));
+    QCOMPARE(initials(QStringLiteral("عضو #BA4E3A")), QStringLiteral("ع"));
+    QCOMPARE(initials(QStringLiteral("عضو ") + fsi + QStringLiteral("#BA4E3A") + pdi),
+             QStringLiteral("ع"));
+    QCOMPARE(initials(QStringLiteral("Amina Rahimi #BA4E3A")),
+             QStringLiteral("A") + QChar(0x200C) + QStringLiteral("R"));
+    QCOMPARE(initials(QStringLiteral("جهة اتصال #BA4E3A")),
+             QStringLiteral("ج") + QChar(0x200C) + QStringLiteral("ا"));
+    QCOMPARE(initials(fsi + QStringLiteral("Amina") + pdi), QStringLiteral("A"));
+    QCOMPARE(initials(QStringLiteral("#BA4E3A")), QString());
+    // A word that only looks like one is a word.
+    QCOMPARE(initials(QStringLiteral("#Lessons")), QStringLiteral("#"));
+    QCOMPARE(initials(QStringLiteral("Room #ABBA")),
+             QStringLiteral("R") + QChar(0x200C) + QStringLiteral("#"));
 }
 
 void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()

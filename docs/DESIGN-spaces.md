@@ -725,13 +725,14 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   binding, the current interval mapped down to the nearest new one), and the old PIN record is removed. A lock by the
   profile password alone stays as it is until the person sets a PIN.
 - **Not before the way back.** Until a client has the recovery key and Forgot PIN (11), a binding key the key store
-  loses would leave the person nothing but erasing the app's data: some phones invalidate Keystore keys when the screen
-  lock is removed or changed, and restores and bugs of the phone lose them too. So the vault, the move above, new
-  vaults and Change the PIN are behind a switch of the build, off by default, as the sending of large group files is
-  (`LargeFileRules.GROUP_V2_SEND`): Android `AppLockHelper.LOCK_VAULT` since A3, iOS `LockSession.lockVault` since I3.
-  With it off, the old PIN works as before. A11 turns it on together with the recovery path, and I11 does the same on iOS; the device tests run with it
-  on. The waits of section 6 apply before the vault: the old PIN waits too, since lock/state can cost a wait at most,
-  never the lock, and a 4-digit PIN without waits is tried through in an afternoon.
+  loses would leave the person nothing but erasing the app's data: some phones invalidate Keystore keys when the
+  screen lock is removed or changed, and restores and bugs of the phone lose them too. So the vault, the move above,
+  new vaults, Change the PIN and biometrics (A5, which unwrap a slot of the vault) are behind a switch of the build,
+  off by default, as the sending of large group files is (`LargeFileRules.GROUP_V2_SEND`): Android
+  `AppLockHelper.LOCK_VAULT` since A3, iOS `LockSession.lockVault` since I3. With it off, the old PIN works as before.
+  A11 turns it on together with the recovery path, and I11 does the same on iOS; the device tests run with it on. The
+  waits of section 6 apply before the vault: the old PIN waits too, since lock/state can cost a wait at most, never
+  the lock, and a 4-digit PIN without waits is tried through in an afternoon.
 - iOS with a PIN: the same at the first right PIN; the old PIN record is removed; the old attempt counters are
   carried into `lock/state`; intervals 30 s and 2 min map to immediately and 1 min; Face ID asks
   once to be bound. Since I3 the old counters go into `lock/state` at its first record whether the vault is on or off:

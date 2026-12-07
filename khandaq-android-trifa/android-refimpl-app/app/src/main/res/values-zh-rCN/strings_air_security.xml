@@ -58,4 +58,11 @@
     <string name="air_pref_screenshots_lock_summary">锁定开启时一直生效：在此 Android 版本上，让聊天不出现在最近使用的应用中，也会让它们不出现在截屏中。</string>
     <string name="pd_timeout_15m">15 分钟后</string>
     <string name="pd_timeout_1h">1 小时后</string>
+    <string name="air_lock_biometric_row">使用生物识别解锁</string>
+    <string name="air_lock_biometric_note">手机识别的指纹或面孔即可打开 Khandaq。Khandaq 不会看到或保存这些信息。</string>
+    <string name="air_lock_biometric_title">解锁 Khandaq</string>
+    <string name="air_lock_biometric_turn_on">开启生物识别解锁</string>
+    <string name="air_lock_biometric_use_pin">使用 PIN 码</string>
+    <string name="air_lock_biometric_invalidated">此手机添加了新的指纹或面孔，因此生物识别解锁已关闭。请输入 PIN 码，然后重新开启。</string>
+    <string name="air_lock_biometric_none">请先在手机设置中添加指纹或面孔。</string>
 </resources>

@@ -65,6 +65,12 @@
 
     <!-- Networking: the entire point. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- KHANDAQ (task 18, A5): the platform's BiometricPrompt (Android 9 and later), and on Android 9 whether a
+         fingerprint is enrolled (FingerprintManager). Normal permissions: nothing is asked of the person. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission
+        android:name="android.permission.USE_FINGERPRINT"
+        android:maxSdkVersion="28" />
 
     <!-- Calls: capture, routing, and staying alive while a call is up. -->
     <uses-permission android:name="android.permission.CAMERA"/>

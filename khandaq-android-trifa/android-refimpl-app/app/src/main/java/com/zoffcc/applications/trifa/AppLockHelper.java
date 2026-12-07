@@ -295,6 +295,8 @@ public class AppLockHelper
     static void clearPin(final Context c)
     {
         lockSession(c).remove();
+        // The biometric copy of the slot and its key go with the lock (task 18, A5).
+        LockBiometric.turnOff(c);
     }
 
     /** The old PIN record removed, written at once: the vault that replaces it is already on disk. */

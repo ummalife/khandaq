@@ -100,7 +100,7 @@ public class LockVaultSwitchTest
         final String pin = code("PinActivity.java");
         assertTrue(pin.contains("vault = AppLockHelper.vaultOn;"));
         assertTrue(pin.contains("format = LockVault.FORMAT_FOUR;"));
-        assertTrue(pin.contains("if (!vault && MODE_CHANGE.equals(mode))"));
+        assertTrue(pin.contains("if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode)))"));
         assertTrue(pin.contains("chosen(typed, vault && weakNew(typed));"));
         assertTrue(pin.contains("final LockSession.Result result = lock.attempt(typed);"));
         assertTrue(pin.contains("AppLockHelper.savePin(this, first);"));

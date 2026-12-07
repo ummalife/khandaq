@@ -34,6 +34,10 @@ python3 -W error "$ROOT/scripts/test_build_site_languages.py"
 # The changelog (task 21): every release and change has its Russian text, and the generator's tests.
 python3 "$ROOT/scripts/generate-changelog.py" --check
 python3 -W error "$ROOT/scripts/test_generate_changelog.py"
+# The apps in the languages of the site (task 25, docs/APP-LANGUAGES.md): a warning, one line a client, until the
+# translations land; the checker's own cases must pass.
+python3 -I "$ROOT/tools/app-languages/check_app_languages.py" --warn --summary
+python3 -I -W error "$ROOT/tools/app-languages/check_app_languages.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"
@@ -761,6 +765,8 @@ CLIENT_FILES=(
   khandaq-ios/shareextension/ShareViewController.swift
   scripts/check-appearance-literals.py
   tools/appearance
+  docs/APP-LANGUAGES.md
+  tools/app-languages
 )
 
 python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "${CLIENT_FILES[@]/#/$ROOT/}"

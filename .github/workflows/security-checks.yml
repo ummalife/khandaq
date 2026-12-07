@@ -593,6 +593,13 @@ jobs:
           set -euo pipefail
           python3 scripts/check-parity.py
           python3 scripts/check-parity.py --self-test
+      # KHANDAQ (task 25, 07.12.2026): every language of the site, whole in every client (docs/APP-LANGUAGES.md). The
+      # table is a warning until the translations land; then --warn comes off. The checker's own cases must pass.
+      - name: The apps speak every language of the site (warning until the translations land)
+        run: |
+          set -euo pipefail
+          python3 tools/app-languages/check_app_languages.py --warn
+          python3 -W error tools/app-languages/check_app_languages.py --self-test
       # KHANDAQ (GPL source, 01.12.2026): the archive of the desktop's source listed what to take by hand and forgot
       # folders the build reads (audio, util, test, res.qrc, resources): it did not configure. It is the tree without
       # named exclusions now; all that CMake, the build scripts and the tests read must be in it, no program may be,

@@ -1,0 +1,53 @@
+{
+ "comment": "Reviewed exceptions to the rules of tools/app-languages/check_app_languages.py (docs/APP-LANGUAGES.md, Exceptions). Keys as the checker prints them: iOS <table>:<key>, Android the resource name, the desktop <context>|<source>|<comment>. same_as_english: the text is rightly the English one in that language. plural_free: a count key whose text in that language does not change with the number (an abbreviation, a label and a number), so one text stands for every form. brand_free: the translation leaves a brand word out and says the same. A native reader of the language adds an entry, with the batch that needs it; the 07.12.2026 seeds are of English and Russian, read then.",
+ "same_as_english": {
+  "ru": {
+   "desktop": [
+    "ScreenshotGrabber|Escape|[Escape] key on the keyboard"
+   ]
+  }
+ },
+ "plural_free": {
+  "en": {
+   "ios": [
+    "Localizable:air_eta_hours_format",
+    "Localizable:air_eta_minutes_format",
+    "Localizable:group_chat_list_private_unread_format",
+    "Localizable:group_member_last_seen_hours_format",
+    "Localizable:group_member_last_seen_minutes_format",
+    "Localizable:group_peer_private_unread_format",
+    "Localizable:status_last_seen_hours_ago",
+    "Localizable:status_last_seen_minutes_ago"
+   ]
+  },
+  "ru": {
+   "ios": [
+    "Localizable:air_eta_hours_format",
+    "Localizable:air_eta_minutes_format",
+    "Localizable:group_delete_system_msgs_count_format",
+    "Localizable:group_member_last_seen_hours_format",
+    "Localizable:group_member_last_seen_minutes_format",
+    "Localizable:group_peer_private_unread_format",
+    "Localizable:status_last_seen_hours_ago",
+    "Localizable:status_last_seen_minutes_ago"
+   ]
+  }
+ },
+ "brand_free": {
+  "ru": {
+   "ios": [
+    "Localizable:import_to_khandaq",
+    "Localizable:settings_khandaq_build",
+    "Localizable:settings_khandaq_version",
+    "Localizable:settings_restore_appearance_message"
+   ],
+   "android": [
+    "air_settings_restore_appearance_note",
+    "settings_import_tox_profile_encrypted_file"
+   ],
+   "desktop": [
+    "Air|The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.|Settings, Appearance: consequence of restoring"
+   ]
+  }
+ }
+}

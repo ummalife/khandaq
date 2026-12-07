@@ -20,6 +20,7 @@
 #include "airnewmemberhistory.h"
 
 #include "src/model/air/aircommunity.h"
+#include "src/model/names/namerules.h"
 
 #include <QCryptographicHash>
 #include <QSet>
@@ -242,7 +243,8 @@ QByteArray fixed(const QString& text, int size)
     if (size <= 0) {
         return QByteArray();
     }
-    QByteArray out = text.toUtf8().left(size);
+    // Cut before a character, never inside one: half a character reads as U+FFFD on the other side.
+    QByteArray out = Names::utf8Prefix(text, size);
     out.append(QByteArray(size - out.size(), '\0'));
     return out;
 }

@@ -369,6 +369,7 @@ private slots:
     void aServeTheServiceNeverTookGoesAfterTheWaitForItsAnswer();
     void whatTheNewMemberAsksAfterAServe();
     void aVoiceNoteIsTakenInOrderAndChecked();
+    void aNameIsCutBeforeACharacterNeverInsideOne();
 };
 
 void TestAirNewMemberHistory::initTestCase()
@@ -926,6 +927,29 @@ void TestAirNewMemberHistory::aVoiceNoteIsTakenInOrderAndChecked()
     QCOMPARE(takeIndex(note, head, forged, 2), NewMemberHistory::partDropped);
     QVERIFY(!NewMemberHistory::voiceMatches(head, forged));
     QVERIFY(NewMemberHistory::voiceMatches(head, whole));
+}
+
+void TestAirNewMemberHistory::aNameIsCutBeforeACharacterNeverInsideOne()
+{
+    // Not a case of the vectors (scripts/check-names-desktop.py "bytes"): 25 bytes of 13 Cyrillic letters end
+    // inside the 13th; the field holds 12 of them and a zero, and the receiver reads 12 letters, not 12 and U+FFFD.
+    const QChar letter(0x0418);
+    const QString thirteen(13, letter);
+    const QString twelve(12, letter);
+    QCOMPARE(NewMemberHistory::fixed(thirteen, 25), QByteArray(twelve.toUtf8() + QByteArray(1, '\0')));
+    // A pair of UTF-16 units (4 bytes) after 23 bytes is left out whole.
+    const QString emoji = QString(23, QLatin1Char('a')) + QString::fromUtf8("\xF0\x9F\x98\x80");
+    QCOMPARE(NewMemberHistory::fixed(emoji, 25), QByteArray(QByteArray(23, 'a') + QByteArray(2, '\0')));
+    // A name that ends at the 25th byte is kept whole.
+    const QString exact = QLatin1Char('A') + twelve;
+    QCOMPARE(NewMemberHistory::fixed(exact, 25), exact.toUtf8());
+
+    const QByteArray whole(10, '\x5A');
+    NewMemberHistory::Voice head = voiceHead(whole);
+    head.name = thirteen;
+    const NewMemberHistory::Voice read = NewMemberHistory::readVoice(NewMemberHistory::voice(head));
+    QVERIFY(read.ok);
+    QCOMPARE(read.name, twelve);
 }
 
 QTEST_GUILESS_MAIN(TestAirNewMemberHistory)

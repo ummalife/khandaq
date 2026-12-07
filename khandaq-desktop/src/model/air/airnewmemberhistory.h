@@ -204,7 +204,7 @@ QByteArray part(quint32 session, const QByteArray& msgId, int index, const QByte
 QByteArray end(quint32 session, int status, int rows, qint64 newest);
 QByteArray setting(bool visible);
 
-/** UTF-8 cut at size bytes, zero padded, as 01 02 and 01 03 carry names. */
+/** UTF-8 cut at size bytes before a character, zero padded, as 01 02 and 01 03 carry names. */
 QByteArray fixed(const QString& text, int size);
 
 /** Whether the packet starts with the magic, version 2 and that packet id. */

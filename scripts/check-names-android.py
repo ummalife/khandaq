@@ -8,7 +8,7 @@ an RLO turns the line around, a zero-width or control character makes two people
 key passes for a name. Nothing in a test notices a screen added later that reads the raw field again, or a view
 that starts making links of what it shows, or an Html.fromHtml that gets a name. This gate does.
 
-Four things are asserted:
+Five things are asserted:
   1. the readers still clean: each reader calls the cleaning it is named for;
   2. UI code (a file that touches views) reads a raw name (toxcore's name getters, FriendList.alias_name,
      GroupPeerDB.peer_name, GroupMessage.tox_group_peername) only in a statement that hands it to a reader, as
@@ -16,7 +16,10 @@ Four things are asserted:
   3. no view that shows a name makes links of it: android:autoLink on a layout view whose id names a name, and
      Linkify / setAutoLinkMask / a LinkMovementMethod / an AutoLinkTextView mode on such a view in Java;
   4. Html.fromHtml (and HtmlCompat.fromHtml) only with a constant: a string literal, or a string resource with
-     no arguments.
+     no arguments;
+  5. a name put into a field of a packet of fixed size is cut before a character, never inside one (docs/NAMES.md
+     §9): the writers of those fields go through HelperGeneric.truncate_utf8_to_max_bytes, which backs up over the
+     continuation bytes at the cut. Half a character reads as U+FFFD on the other side.
 
 --self-test feeds each check the mutant it is there for, and the safe form, and fails unless it tells them apart.
 """
@@ -59,6 +62,20 @@ READERS = {
     },
     "GroupSystemLine.java": {
         "shownName": "clean_group_peer_name(",
+    },
+}
+
+# file -> the writer of a name field of fixed size in a packet -> what its body must do (a regex) to cut the name
+# before a character
+CUTTERS = {
+    "HelperGeneric.java": {
+        "truncate_utf8_to_max_bytes": r"&\s*0xC0\s*\)\s*==\s*0x80",
+    },
+    "HelperGroup.java": {
+        "history_sync_name_field": r"\btruncate_utf8_to_max_bytes\s*\(",
+    },
+    "NewMemberHistory.java": {
+        "fixed": r"\btruncate_utf8_to_max_bytes\s*\(",
     },
 }
 
@@ -166,25 +183,48 @@ def collapse(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def method_body(code, method):
+    """The body of the static method of that name in code (comments and strings blanked), or None."""
+    m = re.search(rf"\bstatic\s+[\w.<>\[\]]+\s+{method}\s*\(", code)
+    if not m:
+        return None
+    body_start = code.find("{", m.end())
+    depth, j = 0, body_start
+    while j < len(code):
+        depth += {"{": 1, "}": -1}.get(code[j], 0)
+        if depth == 0:
+            break
+        j += 1
+    return code[body_start:j]
+
+
 def check_readers(name, text):
     failures = []
     code = strip_code(text)
     for reader, must in READERS.get(name, {}).items():
-        m = re.search(rf"\bstatic\s+[\w.<>\[\]]+\s+{reader}\s*\(", code)
-        if not m:
+        body = method_body(code, reader)
+        if body is None:
             failures.append(f"{name}: the reader {reader} is gone or reshaped; what cleans its names cannot be"
                             f" checked")
             continue
-        body_start = code.find("{", m.end())
-        depth, j = 0, body_start
-        while j < len(code):
-            depth += {"{": 1, "}": -1}.get(code[j], 0)
-            if depth == 0:
-                break
-            j += 1
-        if must not in code[body_start:j]:
+        if must not in body:
             failures.append(f"{name}: {reader} no longer calls {must.rstrip('(')}; its names reach the screen"
                             f" raw")
+    return failures
+
+
+def check_cuts(name, text):
+    failures = []
+    code = strip_code(text)
+    for writer, must in CUTTERS.get(name, {}).items():
+        body = method_body(code, writer)
+        if body is None:
+            failures.append(f"{name}: {writer} is gone or reshaped; whether it cuts a name before a character"
+                            f" cannot be checked")
+            continue
+        if not re.search(must, body):
+            failures.append(f"{name}: {writer} no longer cuts a name before a character (docs/NAMES.md §9);"
+                            f" the other side reads U+FFFD where a letter was")
     return failures
 
 
@@ -281,6 +321,12 @@ def run(root):
             failures.append(f"{name} is gone; its readers cannot be checked")
             continue
         failures += check_readers(name, path.read_text(encoding="utf-8", errors="replace"))
+    for name in CUTTERS:
+        path = src / name
+        if not path.is_file():
+            failures.append(f"{name} is gone; its cut of a name cannot be checked")
+            continue
+        failures += check_cuts(name, path.read_text(encoding="utf-8", errors="replace"))
     for java in sorted(src.glob("*.java")):
         text = java.read_text(encoding="utf-8", errors="replace")
         allowed = ALLOWED.get(java.name, {})
@@ -323,6 +369,25 @@ def self_test():
     expect("reader whose call is only a comment", check_readers(
         "HelperFriend.java", reader_ok.replace("return NameRules.sanitizeIncomingName(raw);",
                                                "// NameRules.sanitizeIncomingName(\n    return raw;")), True)
+
+    cut_ok = ("static byte[] fixed(final String text, final int size)\n{\n"
+              "    final byte[] out = new byte[size];\n"
+              "    final byte[] raw = HelperGeneric.truncate_utf8_to_max_bytes(text, size)"
+              ".getBytes(StandardCharsets.UTF_8);\n"
+              "    System.arraycopy(raw, 0, out, 0, Math.min(size, raw.length));\n    return out;\n}\n")
+    expect("a name field cut before a character", check_cuts("NewMemberHistory.java", cut_ok), False)
+    expect("a name field cut inside a character", check_cuts("NewMemberHistory.java", cut_ok.replace(
+        "HelperGeneric.truncate_utf8_to_max_bytes(text, size)", "(text == null ? \"\" : text)")), True)
+    expect("a name field whose cut is only a comment", check_cuts("NewMemberHistory.java", cut_ok.replace(
+        "HelperGeneric.truncate_utf8_to_max_bytes(text, size)",
+        "/* truncate_utf8_to_max_bytes( */ text")), True)
+    boundary_ok = ("static String truncate_utf8_to_max_bytes(final String value, final int maxBytes)\n{\n"
+                   "    int end = maxBytes;\n    while (end > 0 && ((utf8[end] & 0xC0) == 0x80))\n    {\n"
+                   "        end--;\n    }\n    return new String(utf8, 0, end, StandardCharsets.UTF_8);\n}\n")
+    expect("the cut that backs up over continuation bytes", check_cuts("HelperGeneric.java", boundary_ok), False)
+    expect("the cut at the byte", check_cuts("HelperGeneric.java", boundary_ok.replace(
+        "    while (end > 0 && ((utf8[end] & 0xC0) == 0x80))\n    {\n        end--;\n    }\n", "")), True)
+    expect("the writer of a name field gone", check_cuts("NewMemberHistory.java", "class X {}\n"), True)
 
     def raw(body, allowed=None):
         return check_raw_reads("X.java", UI_HEAD + body + "\n}\n", allowed or {})[0]
@@ -386,7 +451,8 @@ def main():
         return self_test()
     failures = run(ROOT)
     if failures:
-        print("FAIL - a name can reach the screen raw or as more than text (docs/NAMES.md §5, §6.1):\n")
+        print("FAIL - a name can reach the screen raw or as more than text, or go out cut inside a character"
+              " (docs/NAMES.md §5, §6.1, §9):\n")
         for f in failures:
             print(f"  - {f}")
         return 1

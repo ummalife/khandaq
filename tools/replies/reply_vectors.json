@@ -8690,6 +8690,95 @@
     "words": "Is the lesson at nine?",
     "text": "[KQ|7|ABCDEF12|1795000000000|Amina]\nIs the lesson at nine?\n[KQ/end]\n"
    }
+  ],
+  "wireLanguages": [
+   "en",
+   "ru",
+   "ar",
+   "zh"
+  ],
+  "labelsOnTheWire": [
+   {
+    "says": "A writer in German quotes a photo by the English label.",
+    "language": "de",
+    "wordsIn": "en",
+    "words": "Photo",
+    "kind": "photo"
+   },
+   {
+    "says": "In Persian, a video.",
+    "language": "fa",
+    "wordsIn": "en",
+    "words": "Video",
+    "kind": "video"
+   },
+   {
+    "says": "In Urdu, a voice message.",
+    "language": "ur",
+    "wordsIn": "en",
+    "words": "Voice message",
+    "kind": "voice"
+   },
+   {
+    "says": "In Turkish, a sound.",
+    "language": "tr",
+    "wordsIn": "en",
+    "words": "Audio",
+    "kind": "audio"
+   },
+   {
+    "says": "In Japanese, a file without a name.",
+    "language": "ja",
+    "wordsIn": "en",
+    "words": "File",
+    "kind": "file"
+   },
+   {
+    "says": "In German, an album of photos.",
+    "language": "de",
+    "wordsIn": "en",
+    "words": "Album: 2 photos",
+    "photos": 2,
+    "videos": 0
+   },
+   {
+    "says": "In Persian, an album of a photo and a video.",
+    "language": "fa",
+    "wordsIn": "en",
+    "words": "Album: 1 photo, 1 video",
+    "photos": 1,
+    "videos": 1
+   },
+   {
+    "says": "In Russian, its own words.",
+    "language": "ru",
+    "wordsIn": "ru",
+    "words": "Фото",
+    "kind": "photo"
+   },
+   {
+    "says": "In Arabic, its own words.",
+    "language": "ar",
+    "wordsIn": "ar",
+    "words": "رسالة صوتية",
+    "kind": "voice"
+   },
+   {
+    "says": "In Chinese, its own words.",
+    "language": "zh",
+    "wordsIn": "zh",
+    "words": "相册：2 张照片",
+    "photos": 2,
+    "videos": 0
+   },
+   {
+    "says": "In English.",
+    "language": "en",
+    "wordsIn": "en",
+    "words": "Album: 3 videos",
+    "photos": 0,
+    "videos": 3
+   }
   ]
  },
  "glue": [
@@ -8803,6 +8892,15 @@
      "testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges",
      "testAQuoteIsDrawnAgainWhenTheMessageItQuotesComesOrChanges"
     ]
+   }
+  },
+  {
+   "letter": "language",
+   "says": "A writer in a language other than those of wireLanguages quotes a file or an album by the English label (labelsOnTheWire) and shows the label of its own language on its screen.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
    }
   }
  ],

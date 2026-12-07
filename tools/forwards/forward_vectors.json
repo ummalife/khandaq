@@ -18,6 +18,12 @@
   "أُعيد توجيهها",
   "已转发"
  ],
+ "wireLanguages": [
+  "en",
+  "ru",
+  "ar",
+  "zh"
+ ],
  "unknownWords": [
   "Unknown",
   "Неизвестно",
@@ -1541,6 +1547,236 @@
    "text": "  \n",
    "to": "people",
    "goes": null
+  },
+  {
+   "what": "A writer in de writes the words of en: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "de",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A writer in fa writes the words of en: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "fa",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A writer in ur writes the words of en: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "ur",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A writer in ja writes the words of en: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "ja",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A writer in en writes the words of en: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "en",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A writer in ru writes the words of ru: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "ru",
+   "wordsIn": "ru"
+  },
+  {
+   "what": "A writer in ar writes the words of ar: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "ar",
+   "wordsIn": "ar"
+  },
+  {
+   "what": "A writer in zh writes the words of zh: the clients out there read the line in the four languages alone.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   },
+   "language": "zh",
+   "wordsIn": "zh"
+  },
+  {
+   "what": "Nobody with the group, by a writer in de: the English word for nobody.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": false,
+   "text": "Salam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "",
+     "group": "Lessons"
+    },
+    "words": "Salam"
+   },
+   "language": "de",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A forward of ours by a writer in de goes on with its header in the words it came in.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Переслано от Амина\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Амина"
+    },
+    "words": "Salam"
+   },
+   "language": "de",
+   "wordsIn": "en"
+  },
+  {
+   "what": "Nobody with the group, by a writer in fa: the English word for nobody.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": false,
+   "text": "Salam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "",
+     "group": "Lessons"
+    },
+    "words": "Salam"
+   },
+   "language": "fa",
+   "wordsIn": "en"
+  },
+  {
+   "what": "A forward of ours by a writer in fa goes on with its header in the words it came in.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Переслано от Амина\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Амина"
+    },
+    "words": "Salam"
+   },
+   "language": "fa",
+   "wordsIn": "en"
   }
  ],
  "glue": [
@@ -1698,6 +1934,15 @@
     "ios": [
      "testOurWordForUsIsShownOverOursAndNeverWritten"
     ]
+   }
+  },
+  {
+   "letter": "language",
+   "says": "A writer in a language other than those of wireLanguages writes the line in the words of English (the writes with a language), and shows its own words on its screen.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
    }
   }
  ],

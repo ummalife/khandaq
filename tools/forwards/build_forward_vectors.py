@@ -33,6 +33,11 @@ nobody, with the "group" of a row of a group in Saved Messages), or the "label" 
 "contact" or a "member"; and the "words". A client writes the line in its own words, nobody with the group as its
 word for nobody, the dot and the group; its test reads the line back with its own reader.
 
+The words of a line travel, and the clients out there read them only in the "wireLanguages" (English, Russian, Arabic,
+Chinese): a writer whose interface language is another one writes the words of English (docs/APP-LANGUAGES.md,
+decision 5), and shows its own on its screen. A write with a "language" is made by a writer in that language: its line
+is the one the writer makes in the language "wordsIn". A write without a language is made in any of the four.
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
@@ -66,6 +71,8 @@ MAX_HEADERS = 3
 FROM = ["Forwarded from ", "Переслано от ", "معاد توجيهها من ", "أُعيد توجيهها من ", "转发自"]
 # A line that names nobody, in the same languages, the two Arabic forms for the same reason.
 NOBODY = ["Forwarded", "Переслано", "معاد توجيهها", "أُعيد توجيهها", "已转发"]
+# The languages whose words of a line every client reads; a writer in any other writes those of English.
+WIRE_LANGUAGES = replies.WIRE_LANGUAGES
 # What an old iOS wrote for a name it did not have: "(null)", and "null" in any case.
 NULL = "(null)"
 # Spaces and control characters, which a header line is trimmed of (Java's String.trim).
@@ -292,9 +299,13 @@ def reads():
                line_said("Amina"), SALAM, "Yusuf")
 
 
-def forward_case(what, where, author, name, text, to, goes, confirmed=True, alias="", group=None):
-    return {"what": what, "from": where, "group": group, "author": author, "name": name, "alias": alias,
+def forward_case(what, where, author, name, text, to, goes, confirmed=True, alias="", group=None, language=None,
+                 words_in=None):
+    case = {"what": what, "from": where, "group": group, "author": author, "name": name, "alias": alias,
             "confirmed": confirmed, "text": text, "to": to, "goes": goes}
+    if language:
+        case.update(language=language, wordsIn=words_in)
+    return case
 
 
 def goes(header, words=SALAM):
@@ -360,6 +371,18 @@ def writes():
                        "people", goes({"name": "Amina"}, MARK + "Omar"))
     for text in ("", "  \n"):
         yield forward_case("Nothing to forward.", "person", "A", "Amina", text, "people", None)
+    for language, words_in in (("de", "en"), ("fa", "en"), ("ur", "en"), ("ja", "en"), ("en", "en"), ("ru", "ru"),
+                               ("ar", "ar"), ("zh", "zh")):
+        yield forward_case("A writer in %s writes the words of %s: the clients out there read the line in the four "
+                           "languages alone." % (language, words_in), "person", "A", "Amina", SALAM, "people",
+                           goes({"name": "Amina"}), language=language, words_in=words_in)
+    for language in ("de", "fa"):
+        yield forward_case("Nobody with the group, by a writer in %s: the English word for nobody." % language,
+                           "group", "A", "Amina", SALAM, "saved", goes({"name": "", "group": "Lessons"}),
+                           confirmed=False, group="Lessons", language=language, words_in="en")
+        yield forward_case("A forward of ours by a writer in %s goes on with its header in the words it came in."
+                           % language, "person", "me", "Yusuf", MARK + "Переслано от Амина" + hi, "people",
+                           goes({"name": "Амина"}), language=language, words_in="en")
 
 
 # ---- what the clients write ----
@@ -424,6 +447,9 @@ def wrong_cases(all_reads, all_writes):
     for case in all_writes:
         if write(case) != case["goes"]:
             yield "write %r %s %s: %s, not %s" % (case["text"], case["from"], case["to"], write(case), case["goes"])
+        if "language" in case and case["wordsIn"] != replies.wire_language(case["language"]):
+            yield "write in %s: the words of %s, not %s" % (case["language"], replies.wire_language(case["language"]),
+                                                             case["wordsIn"])
 
 
 def glues():
@@ -483,6 +509,8 @@ def glues():
                      "not in Saved Messages, and never written: no forward of a row with such a header says a word "
                      "for us.",
                      ios=["testOurWordForUsIsShownOverOursAndNeverWritten"]),
+        replies.glue("language", "A writer in a language other than those of wireLanguages writes the line in the "
+                     "words of English (the writes with a language), and shows its own words on its screen."),
     ]
 
 
@@ -505,7 +533,8 @@ def main(argv):
         return 1
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\" and \"Forward\"", "mark": MARK,
                        "dot": DOT, "headerMaxChars": HEADER_MAX_CHARS, "maxHeaders": MAX_HEADERS, "from": FROM,
-                       "nobody": NOBODY, "unknownWords": replies.UNKNOWN_WORDS, "selfWords": replies.SELF_WORDS,
+                       "nobody": NOBODY, "wireLanguages": WIRE_LANGUAGES, "unknownWords": replies.UNKNOWN_WORDS,
+                       "selfWords": replies.SELF_WORDS,
                        "keys": KEYS, "reads": all_reads, "writes": all_writes, "glue": all_glue,
                        "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:

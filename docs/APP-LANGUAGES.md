@@ -185,13 +185,18 @@ The right-to-left languages of the set are ar, ur, fa and ps.
   (`Translator::translate`); the checker requires it of every right-to-left language. Digits are the locale's
   (`QLocale::zeroDigit`), as on Android.
 
-**Decided (coordinator 07.12)**: the digits of our words follow the default numbering system of the language, the same
-in the three clients: Arabic-Indic (`arab`) in ar; Extended Arabic-Indic (`arabext`, `۰`) in fa and ps; Bengali
-(`beng`, `০`) in bn; 0 to 9 (`latn`) in ur, hi and every other language. Each client holds this as a fixed zero per
-language, as iOS holds Arabic now (`AppDigits`), rather than asking its own CLDR data, as Android and Qt carry
-versions of their own. design/DESIGN.md (Digits) says so. The ICU of macOS 27 (ICU 78) gives `latn` for bn and for
-Arabic without a region (`arab` for Saudi Arabia and Egypt): the list above is the decision and wins over it (section
-8).
+**Decided (coordinator 07.12)**: the digits of our words follow the current CLDR default numbering system of the
+language, as the ICU of macOS 27 (ICU 78) gives it, the same in the three clients; Arabic alone keeps Arabic-Indic,
+which the apps already show and their readers are used to, though CLDR now gives Arabic without a region 0 to 9. Each
+client holds the table as a fixed zero per language, as iOS holds Arabic now (`AppDigits`), rather than asking its own
+CLDR data (Android and Qt carry versions of their own); design/DESIGN.md (Digits) says so. A language added to the set
+takes its CLDR default into the table.
+
+| Digits | Zero | Languages of the set |
+|---|---|---|
+| `arab`, Arabic-Indic | `٠` U+0660 | ar |
+| `arabext`, Extended Arabic-Indic | `۰` U+06F0 | fa, ps |
+| `latn`, 0 to 9 | `0` U+0030 | ru, en, tr, id, ms, ur, hi, bn, uz, kk, ky, tg, az, tk, uk, bs, sq, fr, de, es, pt, it, nl, sw, am, so, ha, zh, ja |
 
 ### 2.6 Faults found in the shipped languages
 
@@ -408,8 +413,8 @@ again, and 87 faults and missing keys of Russian, Arabic, Chinese and English ar
    strings reach the TM only after a reader has read them again (section 1).
 2. Portuguese is Brazilian, as on the site, in the plain `pt` folders and files of every client.
 3. "Air" stays translatable, a theme name; the brand words are Khandaq and ID, with Arabic's "معرّف" (rule 5).
-4. Digits: the default numbering system of each language, the same in the three clients: ar `arab`, fa and ps
-   `arabext`, bn `beng`, ur, hi and the rest `latn` (section 2.5, design/DESIGN.md).
+4. Digits: the current CLDR default numbering system of each language, the same in the three clients, Arabic
+   excepted: ar `arab`; fa and ps `arabext`; bn, ur, hi and the rest `latn` (section 2.5, design/DESIGN.md).
 5. Words on the wire: no word today's clients do not recognise; a client in any other language writes the English
    form, and every receiver shows its own words (section 2.2).
 6. Fonts: the `.deb` recommends `fonts-noto-core` and `fonts-noto-cjk`; no Noto bundled; Urdu stays Naskh on the
@@ -424,8 +429,8 @@ again, and 87 faults and missing keys of Russian, Arabic, Chinese and English ar
 2. The fonts of the phones for Amharic, Bengali, Hindi and Japanese are assumed from the systems, not yet seen.
 3. The old TRIfA picker of the maintenance screen (`SelectLanguageActivity`) lists 15 languages; it should list the
    set or go.
-4. The ICU of macOS 27 (ICU 78) gives Bengali the digits 0 to 9 by default, not `beng`, and Arabic without a region
-   too: the decision of section 2.5 is kept as a fixed list per language, so no client depends on its own CLDR data;
-   whether bn keeps `beng` is the coordinator's to confirm.
+4. Digits of Bengali, decided (coordinator 07.12): the ICU of macOS 27 (ICU 78) gives Bengali 0 to 9 by default, not
+   `beng`, so bn is `latn`: the data wins over the first guess. Arabic stays `arab` although CLDR now gives Arabic
+   without a region 0 to 9, as the apps already show Arabic-Indic digits (section 2.5).
 5. The names of the design tokens are in the TM (client `tokens`) but `tm.py import` does not write
    `design/system/tokens.json`: `build.py` accepts the four languages only until batch 0.

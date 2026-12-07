@@ -640,9 +640,9 @@ what differs from iOS, or is particular to Android, is listed here.
   text, which then takes the whole width, so no word breaks inside a narrow column.
 - **Digits** follow the app's language, as the counts of the list do: the time of an entry and the tray
   are written in the language's digits, whatever digits the strings keep (`AirConversationModel.localDigits`). The
-  digits of a language are its default numbering system, the same in the three clients (docs/APP-LANGUAGES.md, 2.5;
-  coordinator 07.12.2026): Arabic-Indic in Arabic, Extended Arabic-Indic in Persian and Pashto, Bengali in Bengali,
-  0 to 9 in Urdu, Hindi and every other language.
+  digits of a language are its current CLDR default numbering system, held as a fixed table, the same in the three
+  clients (docs/APP-LANGUAGES.md, 2.5; coordinator 07.12.2026): Extended Arabic-Indic in Persian and Pashto, 0 to 9
+  in Bengali, Urdu, Hindi and every other language; Arabic alone keeps Arabic-Indic, which the apps show already.
 - **Mute switch** is `kq-switch`: a white knob in both states and both themes on a `line-strong`
   track, `switch-on` when on. A knob in the surface colour vanished on the dark theme.
 - **Verification date** is kept by `AirContactMarks` in the encrypted globals table of the profile,

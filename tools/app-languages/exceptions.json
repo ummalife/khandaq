@@ -5,6 +5,11 @@
    "desktop": [
     "ScreenshotGrabber|Escape|[Escape] key on the keyboard"
    ]
+  },
+  "tk": {
+   "desktop": [
+    "Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language"
+   ]
   }
  },
  "plural_free": {

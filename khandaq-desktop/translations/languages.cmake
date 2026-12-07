@@ -13,5 +13,6 @@ set(KHANDAQ_TRANSLATION_FILES
   kk.ts
   ky.ts
   az.ts
+  tk.ts
   zh_CN.ts
 )

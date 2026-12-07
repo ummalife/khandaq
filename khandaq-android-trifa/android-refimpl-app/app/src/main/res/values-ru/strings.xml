@@ -30,47 +30,29 @@
     <string name="onboarding_login_btn">Войти</string>
     <string name="back">Назад</string>
     <string name="onboarding_forgot_password">Забыли пароль?</string>
-    <string name="recovery_dialog_title">Забыли пароль?</string>
-    <string name="recovery_dialog_message">Профиль защищён вашим паролем, и без него расшифровать переписку невозможно: так устроено шифрование Khandaq. Восстановить или сбросить пароль нельзя.\n\nВы можете начать заново с новым профилем или восстановить резервную копию (.tox). При этом текущие сообщения и контакты будут удалены с этого устройства безвозвратно.</string>
-    <string name="recovery_create_new">Создать новый профиль</string>
-    <string name="recovery_import_backup">Импортировать профиль (.tox)</string>
-    <string name="recovery_confirm_wipe_title">Удалить текущий профиль?</string>
-    <string name="recovery_confirm_wipe_message">Это действие необратимо. Все сообщения и контакты на этом устройстве будут удалены. Продолжить?</string>
-    <string name="recovery_confirm_wipe_yes">Удалить и начать заново</string>
     <string name="import_step_1">Сохраните файл профиля .tox на это устройство (например, в «Загрузки» или из почты/мессенджера)</string>
     <string name="import_step_2">Нажмите кнопку «Импорт профиля» ниже</string>
     <string name="import_step_3">Выберите файл .tox в проводнике: профиль будет импортирован</string>
-    <string name="import_step_4">Проверьте имя нового профиля и нажмите ОК</string>
     <string name="chat_action_search">Поиск</string>
     <string name="chat_action_video">Видеозвонок</string>
     <string name="profile_label_name">Имя</string>
     <string name="profile_label_status">Статус</string>
     <string name="profile_label_myid">Ваш ID</string>
-    <string name="profile_label_capabilities">Tox Capabilities</string>
     <string name="profile_show_qr">Показать QR-код</string>
     <string name="settings_export_profile">Экспорт профиля</string>
     <string name="settings_import_profile">Импорт профиля</string>
     <string name="settings_import_subtitle">Зашифрованная резервная копия переносит весь профиль с чатами и файлами. Обычный файл .tox, который принимает импорт, переносит только Tox ID и контакты, без истории чатов.</string>
-    <string name="settings_dark_theme">Тёмная тема</string>
     <string name="myid_not_ready">Загружаем ваш ID</string>
-    <string name="settings_light_theme">Светлая тема</string>
     <string name="settings_hide_living_emoji">Скрыть эмодзи с изображением живого</string>
     <string name="settings_hide_living_emoji_hint">Скрывает лица, людей, животных и фигуры в наборах эмодзи, реакциях и сообщениях. Руки, сердца и растения остаются. Алкоголь, идолы, колдовство, черти, ЛГБТ-символика и символы других религий скрыты всегда.</string>
     <string name="emoji_hidden">Эмодзи скрыто</string>
-    <string name="settings_group_system">Системные сообщения групп</string>
     <string name="settings_advanced">Расширенные настройки</string>
-    <string name="settings_section_appearance">ОФОРМЛЕНИЕ</string>
-    <string name="settings_section_notifications">УВЕДОМЛЕНИЯ</string>
-    <string name="settings_section_data">ПРОФИЛЬ И ДАННЫЕ</string>
-    <string name="settings_section_advanced">ДОПОЛНИТЕЛЬНО</string>
-    <string name="settings_section_about">О ПРИЛОЖЕНИИ</string>
     <string name="profile_logout">Выйти</string>
     <string name="profile_logout_confirm">Выйти из профиля?</string>
     <!-- Профиль → Детали (PIN / смена пароля / удаление) -->
     <string name="profile_details">Детали</string>
     <string name="pd_lock_title">Блокировка приложения</string>
     <string name="pd_lock_summary">Запрашивать пароль при открытии приложения</string>
-    <string name="pd_lock_no_password">Сначала задайте пароль, чтобы включить блокировку</string>
     <string name="pd_timeout_title">Тайм-аут блокировки</string>
     <string name="pd_timeout_now">Сразу</string>
     <string name="pd_timeout_1m">Через 1 минуту</string>
@@ -84,16 +66,7 @@
     <string name="cp_password_rules">Минимум 6 символов, буквы и цифры</string>
     <string name="cp_restart_note">Базы профиля будут перешифрованы новым паролем. Приложение перезапустится; на больших профилях это может занять время.</string>
     <string name="cp_save">Изменить пароль</string>
-    <string name="cp_confirm_text">Изменить пароль сейчас? Приложение перезапустится и перешифрует данные. Убедитесь, что заряда хватит.</string>
-    <string name="cp_restarting">Перезапуск</string>
-    <string name="cp_err_old_wrong">Текущий пароль неверен</string>
-    <string name="cp_err_mismatch">Новые пароли не совпадают</string>
-    <string name="cp_err_weak">Слишком простой пароль: минимум 6 символов, буквы и цифры</string>
     <string name="cp_err_same">Новый пароль совпадает с текущим</string>
-    <string name="cp_err_generic">Не удалось изменить пароль</string>
-    <string name="cp_rekey_running">Перешифрование профиля</string>
-    <string name="cp_rekey_running_hint">Не закрывайте приложение. На больших профилях это может занять время.</string>
-    <string name="cp_rekey_failed_note">Пароль не изменён: действует прежний пароль.</string>
     <string name="pd_delete_profile">Удалить профиль</string>
     <string name="profile_edit_save">Сохранить изменения</string>
     <string name="profile_edit_name_hint">Ваше имя</string>
@@ -121,7 +94,6 @@
     <string name="chat_reply_unknown_sender">Неизвестно</string>
     <string name="chat_reply_deleted">Удалённое сообщение</string>
     <string name="chat_reply_target_missing">Этого сообщения нет на этом устройстве</string>
-    <string name="add_friend_activity_name">Добавить друга</string>
     <string name="message_list_activity_name">Разговор</string>
     <string name="conference_message_list_activity_name">Текстовая конференция</string>
     <string name="conference_audio_activity_name">Аудиоконференция</string>
@@ -142,7 +114,6 @@
     <string name="title_activity_crash">Сбой</string>
     <string name="title_activity_friendinfo">Информация о друге</string>
     <string name="message_list_open_friend_profile">Открыть профиль контакта</string>
-    <string name="main_profile_open">Открыть мой профиль</string>
     <string name="group_open_group_info">Открыть информацию о группе</string>
     <string name="group_member_list_title">Участники</string>
     <plurals name="group_header_member_count">
@@ -151,8 +122,6 @@
         <item quantity="many">%1$d участников, %2$d онлайн</item>
         <item quantity="other">%1$d участника, %2$d онлайн</item>
     </plurals>
-    <string name="group_header_discovering_peers">Поиск участников</string>
-    <string name="group_header_connecting_attempt">Подключение (попытка %1$d/%2$d)</string>
     <string name="friend_info_status_unknown">Статус не сохранён</string>
     <plurals name="friend_info_message_count">
         <item quantity="one">%1$d сообщение</item>
@@ -167,10 +136,7 @@
     <string name="global_search_section_messages">Сообщения:</string>
     <string name="global_search_no_results">Ничего не найдено</string>
     <!-- KHANDAQ PIN screen -->
-    <string name="pin_enter_title">Введите PIN-код</string>
     <string name="pin_set_title">Установите PIN-код</string>
-    <string name="pin_confirm_title">Подтвердите PIN-код</string>
-    <string name="pin_mismatch">PIN-код не совпал!</string>
     <string name="pin_delete">Удалить</string>
     <string name="chat_list_no_messages">Нет сообщений</string>
     <string name="chat_list_preview_you">Вы: %1$s</string>
@@ -184,7 +150,6 @@
     <string name="group_info_group_name_hint">Название группы</string>
     <string name="group_info_your_name_hint">Ваше имя в группе</string>
     <string name="group_info_copy_id">Копировать</string>
-    <string name="group_info_members_header">Участники (%1$d)</string>
     <string name="group_info_member_online">в сети</string>
     <string name="group_info_member_offline">не в сети</string>
     <string name="group_member_last_seen_just_now">был(а) только что</string>
@@ -201,7 +166,6 @@
         <item quantity="many">был(а) %d часов назад</item>
         <item quantity="other">был(а) %d часов назад</item>
     </plurals>
-    <string name="group_info_member_you">вы</string>
     <string name="group_info_connection_connected">Подключено</string>
     <string name="group_info_connection_connecting">Подключение</string>
     <string name="group_info_connection_disconnected">Не подключено</string>
@@ -212,137 +176,60 @@
     <string name="group_info_privacy_public">Публичная группа</string>
     <string name="group_info_privacy_private">Приватная группа</string>
     <string name="group_info_privacy_unknown">Неизвестная приватность</string>
-    <string name="group_info_message_count_user">Сообщений: %1$d</string>
-    <string name="group_info_system_message_count">Системных сообщений: %1$d</string>
     <string name="group_delete_system_msgs_title">Удалить системные сообщения</string>
-    <string name="group_delete_system_msgs_message">Удалить все системные сообщения (вход/выход) в этой группе навсегда?</string>
-    <string name="group_delete_system_msgs_confirm">Удалить</string>
-    <string name="group_delete_system_msgs_progress">Удаляем, подождите</string>
-    <string name="group_delete_system_msgs_done">Системные сообщения удалены</string>
-    <string name="group_member_probable_bot_short">бот</string>
-    <string name="group_member_action_info">Информация</string>
     <string name="group_member_action_private_msg">Личное сообщение в группе</string>
-    <string name="group_member_action_private_msg_to">Сообщение для %1$s</string>
-    <string name="group_member_action_private_msg_hint">Текст личного сообщения</string>
     <string name="group_member_action_send">Отправить</string>
     <string name="group_member_action_private_msg_sent">Личное сообщение отправлено</string>
-    <string name="group_member_action_private_msg_failed">Не удалось отправить</string>
     <string name="group_member_action_open_chat">Открыть личку</string>
     <string name="group_member_action_add_friend">Добавить в контакты</string>
     <string name="group_member_action_copy_id">Копировать ID</string>
     <string name="group_member_action_copy_done">ID скопирован</string>
-    <string name="group_member_action_mute">Выключить уведомления</string>
-    <string name="group_member_action_unmute">Включить уведомления</string>
-    <string name="group_member_action_mute_done">Уведомления выключены</string>
-    <string name="group_member_action_unmute_done">Уведомления включены</string>
-    <string name="group_member_action_kick">Удалить из группы</string>
     <string name="group_member_action_bot_info">Что это за бот?</string>
     <string name="group_member_action_bot_info_title">Автоматический клиент</string>
     <string name="group_member_action_bot_info_body">Это не живой тестировщик, а headless TRIfA/CI-клиент в публичной группе. Имена вроде Cameron Willis генерирует RandomNameGenerator в коде TRIfA. ID: %1$s</string>
-    <string name="group_title_saved_toast">Название группы обновлено</string>
-    <string name="group_title_save_failed_toast">Не удалось изменить название группы</string>
     <string name="title_activity_conferencepeerinfo">Информация о партнёре</string>
     <string name="title_activity_aboutpage">О программе</string>
     <string name="title_activity_set_password">Установка пароля</string>
-    <string name="title_activity_check_password">Введите пароль</string>
     <string name="title_activity_share">открыть в Khandaq</string>
     <string name="title_activity_maintenance">Техническое обслуживание</string>
-    <string-array name="spinner_own_status_array">
-        <item>онлайн</item>
-        <item>Прочь</item>
-        <item>Занятый</item>
-    </string-array>
     <string name="settings_toolbar_title">Настройки</string>
     <string name="pref_header_general">Общие</string>
-    <string name="pref_header_profile_backup">Резервная копия профиля</string>
     <string name="settings_backup_section_title">Резервная копия</string>
     <string name="settings_backup_export">Экспорт</string>
     <string name="settings_backup_import">Импорт</string>
     <string name="settings_export_tox_profile">Экспорт профиля (.tox)</string>
-    <string name="settings_export_tox_profile_summary">Сохраняет Tox ID и контакты. История чатов не переносится.</string>
     <string name="settings_import_tox_profile">Импорт профиля (.tox)</string>
-    <string name="settings_import_tox_profile_summary">Заменяет текущий профиль. Локальные чаты и данные будут удалены.</string>
     <string name="settings_import_tox_profile_pick_file">Выбрать файл</string>
     <string name="settings_import_tox_profile_picker_hint">В выборе файла откройте «Загрузки» или файловый менеджер и выберите профиль .tox.</string>
-    <string name="settings_export_tox_profile_confirm_picker">Выберите, куда сохранить профиль (например, «Загрузки»). Экспортируются только Tox ID и контакты; история чатов не переносится. Файл сохранится даже после удаления приложения.</string>
     <!-- KHANDAQ (re-audit 2026-08-21, R-06) -->
     <string name="settings_export_choose_title">Экспорт профиля</string>
     <string name="settings_export_choose_message">Зашифрованная резервная копия защищена паролем, который вы задаёте, и в неё попадают также чаты и файлы. Обычный файл .tox выбирайте только если переносите профиль в другое приложение Tox: этот файл и есть ваша личность, пароля на нём нет.</string>
-    <string name="settings_export_choose_raw">Обычный файл .tox</string>
     <string name="plaintext_export_warning_title">Этот файл и есть ваша личность</string>
     <string name="plaintext_export_warning_message">Обычный файл .tox содержит ваш приватный ключ. Кто получит копию, тот становится вами в Tox: сможет войти под вами, читать адресованное вам и писать от вашего имени. Пароля на нём нет, и отозвать его потом нельзя.\n\nЭкспортируйте его только для переноса профиля в другое приложение Tox и держите файл подальше от облачных папок, общего хранилища и вложений в переписке. Для резервной копии используйте зашифрованную копию.</string>
     <string name="plaintext_export_reauth_title">Подтвердите, что это вы</string>
     <string name="plaintext_export_reauth_description">Разблокируйте, чтобы выгрузить личность в открытом виде.</string>
-    <string name="plaintext_export_not_authenticated">Экспорт отменён: подтверждение не получено.</string>
     <string name="plaintext_export_not_authorised">Экспорт отклонён: запрос не был подтверждён.</string>
     <string name="plaintext_export_typed_confirm_word">ЭКСПОРТ</string>
     <string name="plaintext_export_typed_confirm_message">На устройстве нет блокировки экрана, поэтому разблокировать нечем. Введите %1$s для подтверждения.</string>
     <string name="maintenance_reveal_passwords_gate_message">На следующем экране пароль базы данных показывается в читаемом виде, и оттуда же можно выгрузить архив с приватным ключом. Любой, кто увидит экран или получит файл, получает полный доступ к аккаунту.</string>
     <string name="settings_export_tox_profile_confirm_yes">Экспорт</string>
     <string name="settings_export_tox_profile_done_persists">Файл сохранён:\n%1$s\n\nЭтот файл сохранится даже после удаления приложения.</string>
-    <string name="settings_export_tox_profile_failed">Не удалось экспортировать профиль.</string>
     <string name="settings_import_tox_profile_replace_warning">Текущий профиль, чаты и локальные данные будут заменены. Останутся только Tox ID и контакты из .tox. История чатов не переносится.</string>
     <string name="settings_import_tox_profile_invalid_file">Выбранный файл не похож на профиль Tox (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">Этот профиль .tox защищён паролем. Импортировать можно только незашифрованный экспорт: экспортируйте профиль без пароля и попробуйте снова.</string>
     <string name="voice_recording_locked">Запись закреплена: нажмите кнопку, чтобы отправить</string>
-    <string name="add_friend_paste_id">Вставить ID из буфера обмена</string>
-    <string name="tox_profile_load_failed">Не удалось загрузить профиль Tox (файл повреждён или защищён паролем). Он сохранён как savedata.tox.broken: приложение перезапустится с новым профилем.</string>
     <string name="settings_import_tox_profile_failed">Не удалось импортировать выбранный файл профиля.</string>
     <string name="layout___first_launch_import_profile_hint">Восстановить существующий профиль Khandaq/Tox из файла .tox. Импортируются только Tox ID и контакты; история чатов не переносится.</string>
-    <string name="pref_title_auto_accept_image">автоматически принимать изображения</string>
-    <string name="pref_description_auto_accept_image">автоматически принимать изображения и фотографии размером до 12 МБ</string>
-    <string name="pref_title_video_uv_reversed">поменять UV в видео</string>
-    <string name="pref_description_video_uv_reversed">Обратный порядок плоскостей UV в видео камеры</string>
-    <string name="pref_title_software_echo_cancel">Эхоподавление</string>
-    <string name="pref_description_software_echo_cancel">Использовать программное эхоподавление</string>
-    <string name="pref_title_higher_video_quality">Качество видео</string>
-    <string name="pref_description_higher_video_quality">Использовать улучшенное качество видео.
-\nТребуется перезапуск!</string>
-    <string-array name="pref_higher_video_quality_titles">
-        <item>низкая пропускная способность \n(250 кбит /с)</item>
-        <item>нормальная пропускная способность \n(2500 кбит /с)</item>
-        <item>высокая пропускная способность \n(3500 кбит /с)</item>
-    </string-array>
-    <string name="pref_title_camera_get_preview_format">Формат предварительного просмотра камеры</string>
-    <string name="pref_description_camera_get_preview_format">Формат предварительного просмотра камеры на некоторых телефонах неверен</string>
-    <string-array name="pref_camera_get_preview_format_titles">
-        <item>по умолчанию: YV12</item>
-        <item>некоторые телефоны: NV21</item>
-    </string-array>
-    <string name="pref_title_higher_audio_quality">Качество звука</string>
-    <string name="pref_description_higher_audio_quality">Использовать улучшенное качество звука.
-\nТребуется перезапуск!</string>
-    <string-array name="pref_higher_audio_quality_titles">
-        <item>низкий \n(6 кбит /с)</item>
-        <item>нормальный \n(32 кбит /с)</item>
-        <item>высокая \n(64 кбит /с)</item>
-    </string-array>
     <string name="pref_title_udp_enabled">включить UDP</string>
     <string name="pref_description_udp_enabled">на большинстве мобильных устройств UDP потребляет больше интернет-трафика.
 \nТребуется перезапуск!
 \nПо умолчанию выключено</string>
-    <string name="pref_title_orbot_enabled">включить Tor-прокси</string>
-    <string name="pref_description_orbot_enabled">Для использования этой опции нужно установить Orbot.
-\nТребуется перезапуск!</string>
-    <string name="pref_title_fps_half">снизить количество кадров в секунду</string>
-    <string name="pref_description_fps_half">Снизить частоту кадров вдвое: 12 кадров в секунду вместо 25 кадров в секунду</string>
-    <string name="pref_title_set_fps">установить количество кадров в секунду</string>
-    <string name="pref_description_set_fps">попробуйте выставить 15 кадров в секунду. На некоторых телефонах это может привести к сбою</string>
-    <string name="pref_title_display_name">Показать имя</string>
-    <string name="pref_default_display_name">Джон Смит</string>
-    <string name="pref_title_conference_show_system_messages">Системные сообщения</string>
-    <string name="pref_description_conference_show_system_messages">Показывать системные сообщения в конференциях</string>
     <string name="pref_title_local_discovery_enabled">Обнаружение в локальной сети</string>
     <string name="pref_description_local_discovery_enabled">использовать начальные узлы из локальной сети</string>
     <string name="pref_title_U_keep_nospam">сохранить NoSpam</string>
     <string name="pref_description_U_keep_nospam">сохранить значение NoSpam. Это небезопасно! Активируйте только если вы знаете, что делаете!</string>
-    <string name="pref_title_allow_screen_off_in_audio_call">Выключить экран</string>
-    <string name="pref_description_allow_screen_off_in_audio_call">Если у вас возникли проблемы с отключением экрана при аудиозвонках, отключите эту функцию</string>
     <string name="pref_title_X_zoom_incoming_video">Масштаб окна видеозвонка</string>
     <string name="pref_description_X_zoom_incoming_video">разрешать масштабировать окно видеозвонка. Функция не полностью работоспособна!</string>
-    <string name="pref_title_X_use_native_audio_play">Родная аудиосистема</string>
-    <string name="pref_description_X_use_native_audio_play">!! Экспериментальная функция !!
-\nИспользовать родную аудиосистему для воспроизведения звука</string>
     <string name="pref_title_X_battery_saving_mode">Режим экономии заряда батареи</string>
     <string name="pref_description_X_battery_saving_mode">!! Экспериментальная функция !!
 \nСэкономить чуть больше батареи за счёт замедленного обмена сообщениями.
@@ -353,27 +240,6 @@
     <string name="pref_title_X_eac_delay_ms">Задержка AEC</string>
     <string name="pref_description_X_eac_delay_ms">!! Экспериментальная функция !!
 \nЗадержка AEC в мс</string>
-    <string name="pref_title_add_friends_to_messages">Добавить друзей в сообщения</string>
-    <string-array name="pref_example_list_titles">
-        <item>Всегда</item>
-        <item>Когда возможно</item>
-        <item>Никогда</item>
-    </string-array>
-    <string-array name="pref_example_list_values">
-        <item>1</item>
-        <item>0</item>
-        <item>-1</item>
-    </string-array>
-    <string name="pref_header_data_sync">Данные и синхронизация</string>
-    <string name="pref_title_sync_frequency">Частота синхронизации</string>
-    <string-array name="pref_sync_frequency_titles">
-        <item>15 минут</item>
-        <item>30 минут</item>
-        <item>1 час</item>
-        <item>3 часа</item>
-        <item>6 часов</item>
-        <item>Никогда</item>
-    </string-array>
     <string name="pref_title_min_audio_samplingrate_out">Частота дискретизации звука</string>
     <string name="pref_description_min_audio_samplingrate_out">Значение по умолчанию 48000 Гц</string>
     <string-array name="pref_min_audio_samplingrate_out_titles">
@@ -401,33 +267,21 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="list_preference_entries">
-        <item>Вступление 1</item>
-        <item>Вступление 2</item>
-        <item>Вступление 3</item>
-    </string-array>
-    <string name="pref_title_system_sync_settings">Настройки системной синхронизации</string>
     <string name="pref_header_notifications">Уведомления</string>
     <string name="pref_title_new_message_notifications">Уведомления о новых сообщениях</string>
     <string name="pref_title_ringtone">Мелодия звонка</string>
     <string name="pref_title_notification_volume">Громкость уведомлений</string>
     <string name="pref_ringtone_silent">Тишина</string>
-    <string name="pref_title_vibrate">Вибрация</string>
     <string name="pref_title_send_read_receipts">Отправлять отчёты о прочтении</string>
     <string name="pref_description_send_read_receipts">Собеседники видят, когда вы прочитали их сообщения</string>
     <string name="pref_title_sound">Звук</string>
-    <string name="add_friend_activity_help">Вставьте ID друга в текстовое поле выше или нажмите кнопку QR-кода для сканирования кода друга с помощью камеры.</string>
-    <string name="add_friend_activity_add">Добавить друга</string>
     <string name="cancel">Отмена</string>
-    <string name="MainActivity_profile">Профиль</string>
     <string name="tab_contacts">Контакты</string>
     <string name="tab_chats">Чаты</string>
-    <string name="main_header_connecting">Соединение</string>
     <string name="chat_filter_groups">Группы</string>
     <string name="chat_filter_favorites">Избранные</string>
     <string name="favorites_chat_title">Избранное</string>
     <string name="favorites_chat_subtitle">Сохраняйте сообщения и заметки для себя</string>
-    <string name="forward_to_favorites">Переслать в «Избранное»</string>
     <string name="forward_to_favorites_done">Переслано в «Избранное»</string>
     <string name="add_self_disabled_use_favorites">Это ваш собственный ID: пишите себе в «Избранное»</string>
     <string name="chat_filter_add_favorite">Добавить в избранные</string>
@@ -447,19 +301,13 @@
     <string name="tab_profile">Профиль</string>
     <string name="theme_toggle_accessibility">Переключить тёмную тему</string>
     <string name="group_actions_menu_title">Действия с группами</string>
-    <string name="MainActivity_settings">Настройки</string>
-    <string name="MainActivity_logout_login">Выйти/Войти</string>
     <string name="MainActivity_maint">Техническое обслуживание</string>
     <string name="MainActivity_about">О программе</string>
-    <string name="MainActivity_exit">Закрыть приложение</string>
     <string name="MainActivity_available">Доступен</string>
     <string name="MainActivity_away">Отошёл</string>
     <string name="MainActivity_busy">Занят</string>
     <string name="MainActivity_no_button">нет</string>
     <string name="MainActivity_ok_take_me_there_button">Хорошо, примите меня туда</string>
-    <string name="MainActivity_info_dialog_title">ИНФОРМАЦИЯ</string>
-    <string name="MainActivity_add_to_batt_opt">Пожалуйста, добавьте Khandaq в список исключений экономии батареи!</string>
-    <string name="MainActivity_friend_is_typing">печатает</string>
     <string name="chat_presence_online">в сети</string>
     <string name="chat_presence_away">отошёл(ла)</string>
     <string name="chat_presence_busy">занят(а)</string>
@@ -476,7 +324,6 @@
         <item quantity="many">был(а) %d минут назад</item>
         <item quantity="other">был(а) %d минут назад</item>
     </plurals>
-    <string name="MainActivity_notification_new_message">новое сообщение</string>
     <string name="MainActivity_notification_new_message2">Новое сообщение</string>
     <string name="notification_media_file">📎 Файл</string>
     <string name="notification_media_photo">📷 Фото</string>
@@ -502,16 +349,11 @@
     <string name="MainActivity_error_starting_email_app">Ошибка запуска приложения электронной почты</string>
     <string name="MainActivity_no_email_app_found">Приложение электронной почты не найдено</string>
     <string name="MainActivity_toast_msg_deleted">Сообщения удалены</string>
-    <string name="MainActivity_toast_msg_exported">Сообщения экспортированы</string>
     <string name="MainActivity_toast_msgs_deleted">Сообщения удалены</string>
-    <string name="MainActivity_notification_new_message3">новое сообщение</string>
-    <string name="MainActivity_notification_new_message4">новое сообщение</string>
-    <string name="MainActivity_notification_new_message5">новое сообщение</string>
     <string name="Aboutpage_0">Журнал сбоев Khandaq</string>
     <string name="Aboutpage_2">Отправить журнал на почту</string>
     <string name="Aboutpage_4">Читаем отчёт о сбое</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_5b">Версия:</string>
     <string name="Aboutpage_6">Что такое Tox?</string>
     <string name="Aboutpage_license">Лицензия: GNU GPL v2+</string>
     <string name="Aboutpage_opensource">Лицензии</string>
@@ -519,7 +361,6 @@
     <string name="Aboutpage_upstream">На основе TRIfA (ToxAndroidRefImpl)</string>
     <string name="Aboutpage_website">Сайт</string>
     <string name="about_version_format">Версия %1$s, сборка %2$s</string>
-    <string name="about_section_support">Поддержка</string>
     <string name="about_section_legal">Правовая информация</string>
     <string name="about_section_debug">Сборка</string>
     <string name="about_crash_report_subtitle">Logcat и последний stack trace</string>
@@ -535,9 +376,6 @@
     <string name="about_toxcore_commit">Коммит c-toxcore</string>
     <!-- KHANDAQ (18.08): About screen — owner/developer credit, links to https://1sa.me/ -->
     <string name="about_credit_owner">Владелец и разработчик: Isa Dagestani</string>
-    <string name="AddFriendActivity_3">неверный ID</string>
-    <string name="AddFriendActivity_4">Нет ID</string>
-    <string name="add_id_dialog_title">добавить ID?</string>
     <string name="id_copied_to_clipboard">ID скопирован в буфер обмена</string>
     <string name="text_copied_to_clipboard">Скопировано в буфер обмена</string>
     <string name="friend_not_online">Контакт не в сети</string>
@@ -556,7 +394,6 @@
     <string name="maintenance_export_all_files_message">База и файлы зашифрованы, но ключ Tox-идентичности записывается БЕЗ ШИФРОВАНИЯ в:\n\n%1$s\n\nЛюбой, кто прочитает эту папку, сможет завладеть вашим аккаунтом. Лучше используйте зашифрованную резервную копию.</string>
     <string name="maintenance_export_confirm">Экспортировать</string>
     <string name="maintenance_show_passwords_title">Показать пароли</string>
-    <string name="maintenance_show_passwords_message">Будут показаны пароли базы данных и Tox.</string>
     <string name="maintenance_show_passwords_confirm">Да, показать пароли открытым текстом</string>
     <string name="set_password_setup_failed">Не удалось установить пароль. Попробуйте снова.</string>
     <string name="power_charging_connected">Зарядка подключена</string>
@@ -582,19 +419,14 @@
     <string name="restore_failed">Ошибка восстановления:</string>
     <string name="restore_too_new">Бэкап создан более новой версией приложения. Сначала обновите приложение.</string>
     <string name="files_exported_to">Файлы экспортированы в:\n%1$s</string>
-    <string name="files_export_failed">Не удалось сохранить файл</string>
 
-    <string name="share_id_label">ID:</string>
     <string name="CallingActivity_0">Задержка видео:</string>
     <string name="CallingActivity_23">Задержка видео:</string>
     <string name="ConferenceAudioActivity_17">Нажми, чтобы говорить</string>
     <string name="ConferenceAudioActivity_18">говорение</string>
     <string name="GroupActivityActive">Активный:</string>
     <string name="GroupActivityOffline">Не в сети:</string>
-    <string name="layout___toxid">Вставьте ID</string>
     <string name="attach_option_title">Прикрепить</string>
-    <string name="attach_option_camera_photo">Камера (фото)</string>
-    <string name="attach_option_camera_video">Снять видео</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Видео</string>
@@ -602,37 +434,20 @@
     <string name="attach_location">Геолокация</string>
     <string name="location_share_failed">Не удалось определить местоположение. Включите геолокацию и попробуйте снова.</string>
     <string name="chat_location_title">Геопозиция</string>
-    <string name="location_open_in_maps">Открыть в картах</string>
     <string name="forward_source_you">Вы</string>
     <string name="chat_forwarded_from_format">Переслано от %1$s</string>
     <string name="chat_forwarded_noname">Переслано</string>
     <string name="chat_forwarded_from_you">Переслано от вас</string>
     <string name="attach_send_selected">Отправить (%1$d)</string>
     <string name="attach_no_camera">Камера недоступна</string>
-    <string name="group_private_msg_label">Личное сообщение:</string>
     <string name="group_private_msg_hint">Написать личное сообщение</string>
-    <string name="group_private_msg_send">Отправить личное сообщение</string>
-    <string name="group_private_msg_sent">Личное сообщение отправлено</string>
-    <string name="group_private_msg_failed">Не удалось отправить личное сообщение</string>
-    <string name="peer_conn_direct_udp">Связь: напрямую</string>
-    <string name="peer_conn_relay_tcp">Связь: через ретранслятор, медленнее</string>
-    <string name="peer_conn_offline">Сейчас не в сети</string>
     <string name="friend_display_name_fallback">Контакт</string>
-    <string name="layout___scan_qr_code">сканировать QR-код</string>
-    <string name="layout___scan_qr_code_gallery">сканировать QR-код из галереи</string>
-    <string name="qr_scan_image_error">QR-код на этом изображении не найден.</string>
-    <string name="add_self_contact">добавить себя в контакты</string>
     <string name="add_self_contact_name">Избранное</string>
     <string name="add_self_contact_suffix">вы</string>
     <string name="add_self_success">Вы добавлены в список контактов</string>
     <string name="add_self_already_in_contacts">Вы уже есть в списке контактов</string>
     <string name="qr_scan_hint">Наведите камеру на QR-код</string>
-    <string name="qr_scan_camera_error">Камера недоступна. Закройте другие приложения с камерой и попробуйте снова.</string>
-    <string name="qr_scan_permission_denied">Для сканирования QR-кода нужен доступ к камере.</string>
     <string name="qr_scan_close">Закрыть сканер</string>
-    <string name="layout___enter_pass_longtext">Введите пароль
-\nНет опции восстановления!</string>
-    <string name="layout___unlock">Разблокировать</string>
     <string name="layout___name">Имя</string>
     <string name="layout___push_to_talk">Нажмите, чтобы говорить</string>
     <string name="layout___nick">Ник:</string>
@@ -654,26 +469,10 @@
     <string name="layout___test_ringtone_sound">проверить звук звонка</string>
     <string name="layout___export_tox_savedata_unsecure">экспортировать сохраненные данные Tox *небезопасно*</string>
     <string name="layout___im_port_tox_savadata_unsecure">импорт сохранённых данных Tox *небезопасно*</string>
-    <string name="layout___click_image_to_change_your_avatar">нажмите на изображение, чтобы изменить свой аватар</string>
     <string name="layout___remove_own_relay">удалить собственный релей</string>
     <string name="layout___relay_pubkey">Эстафета публичного ключа:</string>
-    <string name="layout___own_pubkey">Ваш ID:</string>
     <string name="layout___copy_toxid">Копировать ID</string>
-    <string name="layout___your_toxidenticon">Ваш значок ID</string>
     <string name="layout___active_network_connections">активные сетевые подключения:</string>
-    <string name="layout___error_getting_active_network_connections">*ошибка получения активных сетевых подключений*</string>
-    <string name="layout___set_password_or_skip">Установите пароль или пропустите.
-\n
-\nМинимум 8 символов, буквы и цифры.
-\n
-\nПри пропуске, пароль будет
-\nсгенерирован автоматически
-\nНет опции восстановления!</string>
-    <string name="layout___password">Пароль</string>
-    <string name="layout___password_again">Подтверждение пароля</string>
-    <string name="layout___set_password">Установить пароль</string>
-    <string name="layout___skip">пропустить</string>
-    <string name="layout___or">или</string>
     <string name="layout___leave">Покинуть</string>
     <string name="layout___delete">Удалить</string>
     <string name="layout___info">Информация</string>
@@ -690,28 +489,6 @@
     <string name="pref_description_X_tox_set_do_not_sync_av">!! Экспериментальная функция !!
 \nНе синхронизировать аудио и видео. Используйте эту настройку в крайнем случае, если у вас есть проблемы с видеозвонками.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">не синхронизировать аудио и видео</string>
-    <string name="pref_description_h264_encoder_use_intra_refresh">Кодировщик H264 должен использовать кадры внутреннего обновления</string>
-    <string name="pref_title_h264_encoder_use_intra_refresh">H264 внутреннее обновление</string>
-    <string name="pref_description_force_udp_only">принудительно использовать только UDP. При включении этой настройки некоторые контакты могут стать недоступными
-\nТребуется перезапуск!</string>
-    <string name="pref_title_force_udp_only">принудительный режим UDP</string>
-    <string name="pref_description_mic_gain_factor">Увеличьте усиление, если ваш микрофон слишком тихий</string>
-    <string name="pref_title_mic_gain_factor">Усиление микрофона</string>
-    <string name="pref_description_global_font_size">Размер текста в сообщениях (по умолчанию 17sp)</string>
-    <string name="pref_title_global_font_size">Размер шрифта</string>
-    <string-array name="pref_global_font_size_titles">
-        <item>очень мелкий (11)</item>
-        <item>мелкий (14)</item>
-        <item>обычный (17)</item>
-        <item>крупный (21)</item>
-        <item>больше (26)</item>
-        <item>очень крупный (32)</item>
-        <item>максимальный (48)</item>
-    </string-array>
-    <string name="pref_description_video_cam_resolution">Какое разрешение использовать для видеозвонков</string>
-    <string name="pref_title_video_cam_resolution">Разрешение камеры</string>
-    <string name="pref_description_auto_accept_video">автоматически принимать видео размером до 40 МБ</string>
-    <string name="pref_title_auto_accept_video">автоматически принимать видео</string>
     <string name="conference_audio_activity_player_name">Проигрыватель аудиоконференций</string>
     <string name="layout___migdb_do_not_close">НЕ закрывайте этот экран</string>
     <string name="layout___migdb_text">Перенос файлов базы данных</string>
@@ -755,24 +532,12 @@
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">Видео</string>
     <string name="media_label_audio">Аудио</string>
-    <string name="media_label_document">Документ</string>
     <string name="chat_ft_generic_file">Файл</string>
-    <string name="MainActivity_new_noti_token_dialog_text">Получен новый токен уведомления. Использовать этот токен\?</string>
-    <string name="MainActivity_new_noti_token_dialog_title">Токен</string>
     <string name="MainActivity_yes_button">да</string>
-    <string name="pref_description_auto_accept_all_upto">автоматически принимать все файлы размером до 200 МБ</string>
-    <string name="pref_title_auto_accept_all_upto">автоматически принимать все файлы</string>
     <string name="title_activity_wrong_credentials">Неверные учетные данные</string>
     <string name="wrong_credentials_error">Неверные учетные данные</string>
     <string name="layout___iobrowser_start">просмотреть зашифрованное хранилище</string>
-    <string name="pref_description_start_on_boot">запуск приложения после загрузки.
-\nНачиная с Android 10, Google отобрал эту возможность</string>
-    <string name="pref_title_start_on_boot">запускать при загрузке</string>
-    <string name="pref_title_window_security">запретить скриншоты</string>
     <string name="pref_title_compact_friendlist">Сжать список друзей</string>
-    <string name="title_activity_groupinfo">Информация о группе</string>
-    <string name="pref_description_window_security">Включение этой настройки добавит флаг FLAG_SECURE всем активити.
-\nЭто не позволит сделать скриншот программы, записать её на видео и увидеть миниатюру с содержимым в списке последних программ</string>
     <string name="add_public_group_activity_help">Создать открытую группу с указанным названием.</string>
     <string name="join_public_group_activity_help">Присоединиться к открытой группе с указанным ID группы.</string>
     <string name="join_public_group_failed">Не удалось присоединиться к открытой группе</string>
@@ -780,8 +545,6 @@
     <string name="join_public_group_failed_bad_id">Неверный ID группы. Скопируйте все 64 hex-символа.</string>
     <string name="join_public_group_failed_network">Не удалось найти группу в сети. Проверьте интернет и попробуйте снова.</string>
     <string name="join_public_group_failed_password">Для этой группы нужен пароль.</string>
-    <string name="join_public_group_error_no_id">Укажите ID группы</string>
-    <string name="join_public_group_error_illegal_chars">ID группы содержит недопустимые символы. Допустимы только A-F и 0-9.</string>
     <string name="join_public_group_error_length">ID группы должен состоять из 64 hex-символов.</string>
     <string name="join_public_group_joined">Вы присоединились к открытой группе</string>
     <string name="add_group_activity_add">Создать группу</string>
@@ -809,10 +572,7 @@
     <string name="add_group_failed_peer_name_too_long">Имя профиля слишком длинное для групп. Сократите его в настройках.</string>
     <string name="add_group_failed_too_many">Слишком много групп. Сначала выйдите из старой группы.</string>
     <string name="layout___group_id2">ID группы:</string>
-    <string name="layout___group_name2">Название группы:</string>
-    <string name="layout___group_myname2">моё имя в группе:</string>
     <string name="layout___group_id">ID группы</string>
-    <string name="layout___group_mypubjkey2">Мой публичный ключ:</string>
     <string name="layout___join_public_group">Присоединиться к открытой группе</string>
     <string name="pref_title_speakerphone_tweak">Исправление для громкоговорителя при звонках</string>
     <string name="pref_description_speakerphone_tweak">Если приложение не переключается на громкоговоритель при аудиозвонках, попробуйте включить эту опцию.</string>
@@ -822,33 +582,20 @@
     <string name="layout___conf_id">ID конференции:</string>
     <string name="add_group_activity_name">Создать частную группу</string>
     <string name="group_message_list_activity_name">Группа</string>
-    <string name="pref_title_use_incognito_keyboard2">клавиатура в режиме инкогнито</string>
-    <string name="pref_description_use_incognito_keyboard2">клавиатура не будет обучаться и обрабатывать вводимые слова</string>
     <string name="pref_description_compact_friendlist">Сделать список друзей более компактным. Удобно, если у вас много друзей</string>
-    <string name="pref_title_allow_file_sharing_to_trifa_via_intent">поделиться файлами</string>
     <string name="layout___capabilities">Возможности:</string>
     <string name="layout___conf_title">Название:</string>
     <string name="add_group_activity_help">Создать частную (доступную только по приглашению) группу с указанным названием.</string>
     <string name="title_activity_conferenceinfo">Информация о конференции</string>
     <string name="add_public_group_activity_name">Создать открытую группу</string>
     <string name="join_public_activity_name">Присоединиться к открытой группе</string>
-    <string name="pref_description_allow_file_sharing_to_trifa_via_intent">добавляет возможность отправить файлы в Khandaq через функцию Android \"Поделиться\".</string>
-    <string name="pref_title_use_camera_x">Удаление фона</string>
-    <string name="pref_description_use_camera_x">!! Экспериментальная функция !!
-\nИспользовать CameraX и Remove background в видеозвонках
-\nЭта функция может не работать от слова совсем. Не полагайтесь на неё слишком сильно!</string>
     <string name="layout___group_name">Название группы</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">экспортировать зашифрованные чаты *небезопасно*</string>
     <string name="layout___add_friend">Добавить друга</string>
     <string name="layout___export_tox_encrypted_files_unsecure">экспортировать зашифрованные файлы *небезопасно*</string>
     <string name="layout___create_new_private_group">Создать новую частную группу</string>
-    <string name="pref_title_download_push_msg_app">Скачать Tox Push Message App</string>
-    <string name="pref_title_use_push_service">Использовать PUSH сервис</string>
-    <string name="pref_description_use_push_service">Внимание: relay Khandaq (push.khandaq.org) через Google FCM пробуждает приложение в офлайне. Содержимое сообщений через push не передаётся. HTTPS к relay Khandaq, не через Tox.</string>
     <string name="title_activity_grouppeerinfo">Участник группы</string>
-    <string name="pref_description_compact_chatlist">Отображать сообщения чата более компактно</string>
     <string name="layout___remove_friends_pushurl">удалить дружественную PUSH ссылку</string>
-    <string name="pref_title_compact_chatlist">Компактный список чатов</string>
     <string name="MainActivity_setup_push_tip_title">Настроить PUSH уведомления</string>
     <string name="MainActivity_setup_push_tip_text">Вы не установили приложение Push Notification App и не настроили Push уведомления. Khandaq будет работать без PUSH уведомлений, но Вы должны быть постоянно онлайн для получения входящих сообщений. PUSH уведомления сохраняют заряд батареи и интернет трафик.
 \n
@@ -861,41 +608,19 @@
     <string name="profile_avatar_error_generic">Не удалось установить фото профиля</string>
     <string name="profile_avatar_error_too_large">Слишком большой файл (макс. 10 МБ)</string>
     <string name="profile_avatar_error_unsupported">Неподдерживаемый или повреждённый формат изображения</string>
-    <string name="profile_save_hint">Фото сохраняется сразу при выборе. Нажмите «Сохранить», чтобы применить ник и статус.</string>
-    <string name="profile_share_id_title">Ваш ID:</string>
-    <string name="profile_qr_content_description">QR-код вашего ID</string>
     <string name="layout___remove_own_pushurl">удалить Push URL</string>
-    <string name="pref_title_allow_open_encrypted_file_via_intent">Открыть файл с зашифрованного хранилища</string>
-    <string name="pref_description_allow_open_encrypted_file_via_intent">Открыть файл прямо с шифрованного хранилища через Интернет. Это может быть потенциально опасно, вредоносное приложение может открыть другие файлы внутри хранилища Khandaq.</string>
     <string name="layout___own_pushurl">PUSH ссылка:</string>
     <string name="layout___friends_pushurl">Дружественная PUSH ссылка:</string>
-    <string name="pref_description_message_paging_num_msgs_per_page">Установить отображаемое число сообщений на странице. 0 отключает постраничное отображение</string>
-    <string name="pref_title_message_paging_num_msgs_per_page">Постраничное отображение сообщений</string>
-    <string name="pref_title_allow_push_server_ntfy">Дать доступ серверу ntfy.sh</string>
     <string name="pref_title_notification_show_content">Показывать содержимое уведомлений</string>
     <string name="pref_description_notification_show_content">Отображать текст и отправителя сообщения в уведомлениях</string>
-    <string name="pref_description_allow_push_server_ntfy">Внимание: Дача ntfy.sh серверу доступа к пуш уведомлениям может привести к утечке ваших метаданных о временных метках при получении пуш уведомлений, если ваш друг подпишется к серверу с вашим пуш токеном. У ntfy.sh нет НИКАКОЙ аутентификации. Вы были предупреждены.</string>
     <string name="pref_title_custom_bootstrap_nodes">Использовать пользовательские начальные узлы</string>
-    <string name="pref_description_mic_gain_factor_toggle">Если ваш микрофон слишком чувствительный, включите эту настройку, чтобы отрегулировать коэффициент усиления микрофона</string>
     <string name="title_activity_export">Экспорт</string>
-    <string name="pref_title_mic_gain_factor_toggle">Усиление микрофона для более низкой громкости</string>
-    <string name="pref_title_gainprocessing_active">Усиление микрофона</string>
-    <string name="pref_description_gainprocessing_active">настроить усиление микрофона в полуавтоматическом режиме, чтобы сделать звук громче.\nЕсли во время звонков возникают проблемы, попробуйте отключить эту опцию</string>
-    <string name="pref_title_rnnoise_active">Фоновый шум</string>
-    <string name="pref_description_rnnoise_active">Убрать фоновый шум при помощи RNNoise</string>
-    <string name="pref_title_allow_enable_ngc_features">NGC - Новые Групповые Чаты</string>
-    <string name="pref_description_enable_ngc_features">Новые групповые чаты (NGC) с улучшенными сообщениями, голосом и видео.</string>
-    <string name="pref_description_toxirc_muted_peers_01">Беззвучный Пользователь 1 (оставьте пустым если не используется)</string>
-    <string name="pref_description_toxirc_muted_peers_02">Беззвучный Пользователь 2 (оставьте пустым если не используется)</string>
-    <string name="pref_description_toxirc_muted_peers_03">Беззвучный Пользователь 3 (оставьте пустым если не используется)</string>
     <string name="join_public_group_activity_warning">Введите 64-символьный ID группы. Подключение может занять несколько секунд.</string>
     <string name="group_send_observer_role">Вы наблюдатель в этой группе и не можете отправлять сообщения. Попросите модератора сменить вашу роль на «Участник».</string>
     <string name="group_send_not_connected">Группа ещё не подключена. Переподключаемся: попробуйте через несколько секунд.</string>
     <string name="group_send_group_not_found">Группа не активна в Tox. Выйдите и зайдите в группу заново.</string>
     <string name="group_send_left_group">Вы вышли из этой группы.</string>
     <string name="group_udp_blocked_hint">Не удаётся подключиться к этой группе. Возможно, ваша сеть блокирует обнаружение участников (частое явление в мобильных сетях или некоторых регионах). Попросите участника добавить вас в контакты и пригласить в группу.</string>
-    <string name="group_share_invite_chooser">Поделиться приглашением</string>
-    <string name="group_share_invite_template">Приглашаю в мою группу Khandaq.\n\nID группы:\n%1$s\n\nЕсли не подключается (некоторые сети блокируют обнаружение участников), добавьте меня в контакты, и я приглашу вас.\n\nМой Tox ID:\n%2$s</string>
     <string name="group_send_too_long">Сообщение слишком длинное.</string>
     <string name="group_sys_you_joined">Вы присоединились к группе</string>
     <string name="group_sys_peer_joined">%1$s вошёл(а) в группу</string>
@@ -925,34 +650,21 @@
     <string name="group_invite_friend_fail_send">Не удалось связаться с контактом. Убедитесь, что он в сети.</string>
     <string name="group_invite_friend_invite_fail">Не удалось создать приглашение в группу.</string>
     <string name="group_invite_no_friends_available">Нет контактов для приглашения.</string>
-    <string name="group_send_voice_confirm_title">Отправить голосовое?</string>
-    <string name="group_send_voice_confirm_message">Отправить это голосовое сообщение в группу?</string>
     <string name="group_mention_notification_prefix">"Упомянул(а) вас: "</string>
     <string name="group_peer_unknown">Неизвестно</string>
-    <string name="group_incoming_message_error">Не удалось обработать входящее групповое сообщение.</string>
     <string name="group_file_send_failed">Не удалось отправить файл в группу.</string>
     <string name="group_image_shrink_failed">Не удалось подготовить изображение к отправке.</string>
-    <string name="group_incoming_file_error">Не удалось обработать входящий групповой файл.</string>
-    <string name="chat_file_too_large">Файл слишком большой.</string>
     <string name="chat_file_empty">Нельзя отправить пустой файл.</string>
-    <string name="chat_incoming_file_too_large">Входящий файл слишком большой.</string>
     <string name="chat_opening_file_failed">Не удалось открыть файл.</string>
     <string name="chat_media_still_downloading">Файл ещё загружается. Подождите немного.</string>
-    <string name="chat_media_retry_download">Повторить загрузку</string>
-    <string name="group_file_too_large">Файл слишком большой для этой группы (макс. %1$s).</string>
-    <string name="group_file_send_large_confirm_title">Отправить большой файл?</string>
-    <string name="group_file_send_large_confirm_message">Этот файл (%1$s) может передаваться долго. Отправить?</string>
     <string name="group_file_prepare_failed">Не удалось подготовить файл к отправке.</string>
     <string name="group_video_join_title">Присоединиться к групповому видео?</string>
     <string name="group_video_join_message">Отправить своё видео и аудио всем в группе?</string>
     <string name="group_video_join_confirm">Да, начать видео</string>
     <string name="group_video_join_failed">Не удалось начать групповое видео</string>
     <string name="group_video_join_decline">Нет</string>
-    <string name="call_permission_mic_required">Для звонков нужен доступ к микрофону.</string>
-    <string name="call_permission_camera_required">Для видеозвонков нужен доступ к камере.</string>
     <string name="call_start_failed">Не удалось начать звонок.</string>
     <string name="call_log_failed">Звонок не удался</string>
-    <string name="invite_friend_success">Вы получили запрос на добавление в друзья</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Переключить уведомления</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Вы хотите отключить/включить звук уведомлений для этого друга?</string>
     <string name="MessageListHolder_file_incoming_cancel_ft_title">Отменить передачу</string>
@@ -968,18 +680,8 @@
     <string name="file_transfer_progress_format">%1$s / %2$s, %3$d%%</string>
     <string name="MessageListHolder_file_outgoing_cancel_ft_title">Отменить передачу</string>
     <string name="MessageListHolder_file_outgoing_cancel_ft_message">Вы хотите отменить передачу этого файла?</string>
-    <string name="MainActivity_manually_logged_out_true">Подключиться</string>
-    <string name="MainActivity_manually_logged_out_false">Отключиться</string>
-    <string name="notification_status_online">В сети</string>
     <string name="notification_fgs_title" translatable="false">Khandaq</string>
     <string name="notification_fgs_text">Работает в фоне</string>
-    <string name="notification_status_offline">Не в сети</string>
-    <string name="notification_status_connecting">Подключение</string>
-    <string name="notification_status_offline_manual">Не в сети (выход)</string>
-    <string name="notification_status_online_tor">В сети (Tor)</string>
-    <string name="notification_status_offline_tor">Не в сети (Tor)</string>
-    <string name="notification_quality_medium">стабильно</string>
-    <string name="notification_quality_weak">слабый сигнал</string>
     <string name="notification_channel_toxservice">Фоновый сервис</string>
     <string name="notification_channel_toxservice_desc">Поддерживает соединение Khandaq. Без оповещений.</string>
     <string name="notification_channel_fcm_wake">Push-пробуждение</string>
@@ -997,70 +699,35 @@
     <string name="notification_incoming_call_decline">Отклонить</string>
     <string name="notification_incoming_call_accept">Принять</string>
     <string name="network_diag_title">Диагностика сети</string>
-    <string name="network_diag_summary">Статус DHT, реле, журнал переподключений</string>
     <string name="network_diag_refresh">Обновить</string>
     <string name="network_diag_export">Экспорт журнала</string>
-    <string name="network_diag_export_failed">Не удалось выгрузить журнал</string>
-    <string name="pref_title_network_diagnostics">Диагностика сети</string>
-    <string name="pref_title_use_H264_hw_encoding">Аппаратное кодирование H264</string>
-    <string name="pref_description_use_H264_hw_encoding">Использовать аппаратное ускорение для кодирования H264</string>
-    <string name="pref_title_allow_push_server_sunup">Разрешить сервер Mozilla sunup</string>
-    <string name="pref_description_allow_push_server_sunup">ВНИМАНИЕ: сервер Mozilla sunup для push-уведомлений может раскрывать метаданные о времени получения уведомлений, если друг подпишется с вашим push-токеном. У sunup нет паролей и аутентификации. Вы были предупреждены.</string>
-    <string name="pref_title_toxirc_muted_peers_01">Беззвучные пользователи моста Toxirc</string>
-    <string name="MainActivity_join_trifa_groupchat">Сообщество Khandaq</string>
-    <string name="layout___join_khandaq_community">Сообщество Khandaq</string>
     <string name="voice_recording_cancel">Отмена</string>
     <string name="voice_recording_send">Отправить голосовое сообщение</string>
     <string name="voice_recording_pause">Приостановить запись</string>
     <string name="voice_recording_resume">Продолжить запись</string>
     <string name="voice_recording_too_short">Слишком коротко. Удерживайте дольше или нажмите, чтобы записывать без рук.</string>
-    <string name="incoming_filetransfer_size_too_large">Слишком большой объём входящего файла. Могут быть приняты файлы объёмом до 2 Гбайт.</string>
-    <string name="layout___peer_first_join_date">Дата первого подключения:</string>
     <string name="layout___group_peerlimit">Лимит человек (пиров)</string>
-    <string name="layout___group_message_stats">Сообщений в группе:</string>
     <string name="layout___friend_message_stats">Сообщений:</string>
     <string name="layout___conf_message_stats">Сообщений в конференции:</string>
-    <string name="layout___group_peerlimit2">Лимит человек (пиров):</string>
     <string name="layout___ipaddress">IP:</string>
     <string name="layout___audio_roundtrip_test_start">Тест задержки звука</string>
     <string name="layout___report_issue">Сообщить о баге или проблеме</string>
     <string name="layout___reveal_passwords">Показать пароли и экспорт</string>
-    <string name="layout___delete_group_system_msgs">Удалить системные сообщения</string>
     <string name="layout___load_network_connections">загрузить сетевые подключения</string>
-    <string name="group_peer_kick_button">Удалить из группы</string>
-    <string name="group_peer_kick_hint_cannot_founder">Основателя группы удалить нельзя.</string>
-    <string name="group_peer_kick_hint_cannot_self">Вы не можете удалить себя.</string>
-    <string name="group_peer_kick_hint_no_permission">Удалять участников могут только основатель или модератор.</string>
-    <string name="group_peer_kick_hint_moderator_limit">Модератор может удалять только обычных участников и наблюдателей.</string>
-    <string name="group_peer_kick_confirm_title">Удалить из группы?</string>
-    <string name="group_peer_kick_confirm_message">%1$s больше не сможет отправлять сообщения в этой группе.</string>
-    <string name="group_peer_kick_success">%1$s удалён(а) из группы.</string>
     <string name="group_peer_kick_failed">Не удалось удалить участника. Попробуйте позже.</string>
     <string name="message_edited_marker">изменено</string>
 
     <!-- KHANDAQ (#248): completed localization -->
     <string name="connection_quality_strong">Связь: хорошая</string>
-    <string name="connection_quality_medium">Связь: стабильная</string>
-    <string name="connection_quality_weak">Связь: слабая</string>
-    <string name="connection_quality_offline">Связь: нет соединения</string>
     <string name="connection_reconnect_toast">Переподключаемся</string>
-    <string name="message_tap_failed_to_retry">Нажмите на красный значок, чтобы отправить снова</string>
-    <string name="friend_request_dialog_title">Запрос в контакты</string>
     <string name="friend_request_accept">Принять</string>
     <string name="friend_request_decline">Отклонить</string>
-    <string name="delete_group_title">Удалить группу?</string>
-    <string name="delete_group_message">Удалить эту группу и все сообщения?</string>
     <string name="file_transfer_upload_failed">Не удалось отправить</string>
     <string name="file_transfer_cancel">Отменить передачу</string>
     <string name="file_transfer_progress_with_speed">%1$s / %2$s, %3$d%%, %4$s</string>
     <string name="group_header_reconnecting_peers">Переподключаемся к участникам</string>
     <string name="group_info_members_empty">Пока нет участников</string>
     <string name="group_info_section_manage">Управление группой</string>
-    <string name="group_info_copy_invite">Скопировать ID группы</string>
-    <string name="group_info_invite_short_id">Нажмите, чтобы скопировать, ID %1$s</string>
-    <string name="group_info_debug_section">Для разработчика</string>
-    <string name="group_info_debug_dump_peers">Выгрузить офлайн-участников (отладка)</string>
-    <string name="group_info_reconnect">Переподключиться</string>
     <string name="group_info_voice_state_set">Применить настройки голоса</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_title">Язык приложения</string>

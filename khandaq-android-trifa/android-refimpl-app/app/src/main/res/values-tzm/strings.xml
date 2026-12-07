@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pref_title_higher_audio_quality">Taɣara n Ugeṛḍ</string>
-    <string name="pref_title_higher_video_quality">Taɣara n Uvidyu</string>
     <string name="pref_header_general">Amatay</string>
     <string name="settings_toolbar_title">Tisɣal</string>
     <string name="title_activity_maintenance">Tanṭṭuft</string>
     <string name="title_activity_share">Ṛẓem s TRIfA</string>
-    <string name="title_activity_check_password">Sekcem Taguri n uzeray</string>
     <string name="title_activity_aboutpage">Γef</string>
     <string name="title_activity_settings">Tisɣal</string>
     <string name="title_activity_profile">Ifres</string>
@@ -22,17 +19,10 @@
     <string name="group_video_join_message">Send your video and audio to everyone in this group?</string>
     <string name="group_video_join_confirm">Yes, start video</string>
     <string name="group_video_join_decline">No</string>
-    <string name="group_send_voice_confirm_title">Send voice message?</string>
-    <string name="group_send_voice_confirm_message">Send this voice message to the group?</string>
     <string name="group_peer_unknown">Unknown</string>
-    <string name="group_incoming_message_error">Could not process incoming group message.</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>
-    <string name="group_incoming_file_error">Could not process incoming group file.</string>
-    <string name="chat_file_too_large">File is too large.</string>
-    <string name="chat_incoming_file_too_large">Incoming file is too large.</string>
     <string name="chat_opening_file_failed">Could not open file.</string>
-    <string name="group_file_too_large">File is too large for this group.</string>
     <string name="group_file_prepare_failed">Could not prepare file for sending.</string>
     <string name="add_group_failed_empty_name">Arsem awal n tarha.</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
@@ -52,7 +42,6 @@
 %1$s</string>
     <string name="maintenance_export_confirm">Export</string>
     <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>

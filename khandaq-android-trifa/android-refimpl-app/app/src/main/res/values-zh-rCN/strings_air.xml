@@ -7,7 +7,6 @@
     <string name="air_new_contact">新联系人</string>
     <string name="air_you">你</string>
     <string name="air_you_hint">打开你的个人资料</string>
-    <string name="air_you_share">分享 ID</string>
     <string name="air_you_copy">复制 ID</string>
     <string name="air_you_copied">ID 已复制</string>
     <string name="air_you_qr">你的 ID 二维码</string>
@@ -87,9 +86,6 @@
     <string name="air_hint_request_sent">请求已发送</string>
     <string name="air_hint_saved">仅保存在此设备上</string>
     <string name="air_hint_no_messages">暂无消息</string>
-    <string name="air_menu_select">选择</string>
-    <string name="air_menu_remove_contact">删除联系人</string>
-    <string name="air_selected_format">已选择：%1$d</string>
     <string name="air_empty_nothing_title">这里还没有人</string>
     <string name="air_empty_nothing_body">把对方的 ID 粘贴到顶部的输入框，或打开“新联系人”。</string>
     <string name="air_empty_no_match_title">没有找到</string>
@@ -170,7 +166,6 @@
     <string name="air_dossier_notifications_title">通知</string>
     <string name="air_dossier_push_on_format">通知可以送达。%1$s 不在线时，手机会收到不含文字的信号，并自行取回消息。</string>
     <string name="air_dossier_push_off">不会有通知：对方的应用没有开启通知。对方打开 Khandaq 时消息才会送达。</string>
-    <string name="air_dossier_mute">静音</string>
     <string name="air_dossier_verify_title">核对密钥</string>
     <string name="air_dossier_not_verified">尚未核对密钥。</string>
     <string name="air_dossier_verified_format">已于 %1$s 核对密钥。</string>
@@ -404,7 +399,6 @@
     <string name="air_group_hint_offline">未连接到群组：消息会留在本设备，连接后发出</string>
     <string name="air_group_hint_alone">群组里目前只有你：可在群组资料中邀请他人</string>
     <string name="air_group_hint_none">当前无人在线：成员上线后会收到</string>
-    <string name="air_group_dossier_hint">打开群组资料</string>
     <string name="air_group_read_only_observer">只读。你是旁观者：管理员可以授予你发言权。</string>
     <string name="air_group_read_only_moderators">只读。这里只有管理员和创建者可以发言。</string>
     <string name="air_group_read_only_founder">只读。这里只有创建者可以发言。</string>
@@ -415,7 +409,6 @@
     <string name="air_group_member_status_format">%1$s，%2$s</string>
     <string name="air_group_member_offline">离线</string>
     <string name="air_group_your_role">你的角色</string>
-    <string name="air_group_write_privately">私信</string>
     <string name="air_group_member_mute">在此群组中静音</string>
     <string name="air_group_member_unmute">在此群组中取消静音</string>
     <string name="air_group_member_muted_format">已在此群组中将 %1$s 静音</string>
@@ -528,7 +521,6 @@
     <string name="air_group_author_unconfirmed">作者未确认</string>
     <string name="air_group_author_unknown">群成员</string>
     <string name="air_group_mentions_you">提到了你</string>
-    <string name="air_group_private_to_you">发给你的私信</string>
     <string name="air_group_private_to_format">发给 %1$s 的私信</string>
     <!-- The group dossier (redesign, stage 3b), the iOS keys and words -->
     <string name="air_group_dossier_title">群组</string>

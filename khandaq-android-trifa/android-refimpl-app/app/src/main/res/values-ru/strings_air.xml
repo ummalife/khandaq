@@ -7,7 +7,6 @@
     <string name="air_new_contact">Новый контакт</string>
     <string name="air_you">Вы</string>
     <string name="air_you_hint">Открывает ваш профиль</string>
-    <string name="air_you_share">Поделиться ID</string>
     <string name="air_you_copy">Копировать ID</string>
     <string name="air_you_copied">ID скопирован</string>
     <string name="air_you_qr">QR-код вашего ID</string>
@@ -87,9 +86,6 @@
     <string name="air_hint_request_sent">запрос отправлен</string>
     <string name="air_hint_saved">только на этом устройстве</string>
     <string name="air_hint_no_messages">сообщений пока нет</string>
-    <string name="air_menu_select">Выбрать</string>
-    <string name="air_menu_remove_contact">Удалить контакт</string>
-    <string name="air_selected_format">Выбрано: %1$d</string>
     <string name="air_empty_nothing_title">Пока никого нет</string>
     <string name="air_empty_nothing_body">Вставьте ID человека в строку сверху или откройте «Новый контакт».</string>
     <string name="air_empty_no_match_title">Ничего не нашлось</string>
@@ -191,7 +187,6 @@
     <string name="air_dossier_notifications_title">Уведомления</string>
     <string name="air_dossier_push_on_format">Доходят. Когда %1$s не в сети, телефон получает сигнал без текста и сам забирает сообщения.</string>
     <string name="air_dossier_push_off">Уведомлений не будет: приложение собеседника их не подключило. Сообщения дойдут, когда собеседник откроет Khandaq.</string>
-    <string name="air_dossier_mute">Без звука</string>
     <string name="air_dossier_verify_title">Сверка ключа</string>
     <string name="air_dossier_not_verified">Ключ не сверен.</string>
     <string name="air_dossier_verified_format">Ключ сверен %1$s</string>
@@ -434,7 +429,6 @@
     <string name="air_group_hint_offline">Нет связи с группой: сообщения подождут на этом устройстве и уйдут, когда связь появится</string>
     <string name="air_group_hint_alone">В группе пока только вы: пригласите людей из досье группы</string>
     <string name="air_group_hint_none">Сейчас никого нет в сети: участники получат сообщение, когда появятся</string>
-    <string name="air_group_dossier_hint">Открывает досье группы</string>
     <string name="air_group_read_only_observer">Только чтение. Вы наблюдатель: право писать может дать модератор.</string>
     <string name="air_group_read_only_moderators">Только чтение. Здесь пишут только модераторы и основатель.</string>
     <string name="air_group_read_only_founder">Только чтение. Здесь пишет только основатель.</string>
@@ -445,7 +439,6 @@
     <string name="air_group_member_status_format">%1$s, %2$s</string>
     <string name="air_group_member_offline">не в сети</string>
     <string name="air_group_your_role">Ваша роль</string>
-    <string name="air_group_write_privately">Написать лично</string>
     <string name="air_group_member_mute">Без звука в этой группе</string>
     <string name="air_group_member_unmute">Со звуком в этой группе</string>
     <string name="air_group_member_muted_format">%1$s: без звука в этой группе</string>
@@ -561,7 +554,6 @@
     <string name="air_group_author_unconfirmed">Автор не подтверждён</string>
     <string name="air_group_author_unknown">Участник группы</string>
     <string name="air_group_mentions_you">Упоминает вас</string>
-    <string name="air_group_private_to_you">Личное сообщение вам</string>
     <string name="air_group_private_to_format">Личное сообщение для %1$s</string>
     <!-- The group dossier (redesign, stage 3b), the iOS keys and words -->
     <string name="air_group_dossier_title">Группа</string>

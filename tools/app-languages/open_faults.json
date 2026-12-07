@@ -12,19 +12,10 @@
   ]
  },
  "android": {
-  "ru": [
-   "english profile_label_capabilities",
-   "missing pref_video_cam_resolution_titles"
-  ],
   "ar": [
-   "brand layout___own_pubkey",
-   "brand pref_description_use_push_service",
-   "english MainActivity_info_dialog_title",
-   "english MainActivity_join_trifa_groupchat",
    "english files_exported_to",
    "english import_toxsave_ok_message",
    "english import_toxsave_ok_title",
-   "english layout___join_khandaq_community",
    "english maintenance_export_all_files_title",
    "english maintenance_export_confirm",
    "english maintenance_export_encrypted_chats_message",
@@ -35,26 +26,16 @@
    "english maintenance_report_bug_message",
    "english maintenance_report_bug_title",
    "english maintenance_show_passwords_confirm",
-   "english maintenance_show_passwords_message",
    "english maintenance_show_passwords_title",
    "missing maintenance_reveal_passwords_gate_message",
-   "missing network_diag_export_failed",
-   "missing plaintext_export_not_authenticated",
-   "missing pref_dark_mode_titles",
-   "missing pref_global_font_size_titles",
-   "missing pref_video_cam_resolution_titles",
-   "placeholder group_file_too_large"
+   "missing pref_dark_mode_titles"
   ],
   "zh": [
-   "brand layout___own_pubkey",
-   "brand pref_description_use_push_service",
-   "english MainActivity_join_trifa_groupchat",
    "english about_jni_commit",
    "english about_toxcore_commit",
    "english files_exported_to",
    "english import_toxsave_ok_message",
    "english import_toxsave_ok_title",
-   "english layout___join_khandaq_community",
    "english maintenance_export_all_files_title",
    "english maintenance_export_confirm",
    "english maintenance_export_encrypted_chats_message",
@@ -65,14 +46,9 @@
    "english maintenance_report_bug_message",
    "english maintenance_report_bug_title",
    "english maintenance_show_passwords_confirm",
-   "english maintenance_show_passwords_message",
    "english maintenance_show_passwords_title",
    "missing maintenance_reveal_passwords_gate_message",
-   "missing network_diag_export_failed",
-   "missing plaintext_export_not_authenticated",
-   "missing pref_dark_mode_titles",
-   "missing pref_global_font_size_titles",
-   "placeholder group_file_too_large"
+   "missing pref_dark_mode_titles"
   ]
  },
  "desktop": {}

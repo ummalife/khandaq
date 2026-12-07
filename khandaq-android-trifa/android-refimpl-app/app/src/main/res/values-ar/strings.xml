@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="add_friend_activity_name">أضف صديق</string>
     <string name="message_list_activity_name">دردشة</string>
     <string name="conference_message_list_activity_name">مؤتمر نصي</string>
     <string name="conference_audio_activity_name">مؤتمر صوتي</string>
@@ -15,91 +14,24 @@
     <string name="title_activity_conferencepeerinfo">معلومات الأقران</string>
     <string name="title_activity_aboutpage">حول</string>
     <string name="title_activity_set_password">ضبط كلمة السر</string>
-    <string name="title_activity_check_password">أدخل كلمة المرور</string>
     <string name="title_activity_share">مفتوح مع Khandaq</string>
     <string name="title_activity_maintenance">اعمال صيانة</string>
-    <string-array name="spinner_own_status_array">
-        <item>عبر الانترنت</item>
-        <item>بعيدا</item>
-        <item>مشغول</item>
-    </string-array>
     <string name="settings_toolbar_title">الإعدادات</string>
     <string name="pref_header_general">جنرال لواء</string>
-    <string name="pref_title_auto_accept_image">قبول تلقائي للصورة</string>
-    <string name="pref_description_auto_accept_image">قبول تلقائي للصور والصور التي يصل حجمها إلى 12 ميغابايت</string>
-    <string name="pref_title_video_uv_reversed">عكس الأشعة فوق البنفسجية في الفيديو</string>
-    <string name="pref_description_video_uv_reversed">اعكس ترتيب الطائرات فوق البنفسجية في فيديو الكاميرا</string>
-    <string name="pref_title_software_echo_cancel">إلغاء الصدى</string>
-    <string name="pref_description_software_echo_cancel">استخدم إلغاء صدى البرنامج</string>
-    <string name="pref_title_higher_video_quality">جودة الفيديو</string>
-    <string name="pref_description_higher_video_quality">استخدام جودة فيديو أفضل. \nالتغيير يحتاج إلى RESTART!</string>
-    <string-array name="pref_higher_video_quality_titles">
-        <item>نطاق ترددي منخفض \n(250 كيلو بايت /ثانية)</item>
-        <item>عرض النطاق العادي \n(2500 كيلو بايت /ثانية)</item>
-        <item>نطاق ترددي مرتفع \n(3500 كيلو بايت /ثانية)</item>
-    </string-array>
-    <string name="pref_title_camera_get_preview_format">تنسيق معاينة الكاميرا</string>
-    <string name="pref_description_camera_get_preview_format">يبدو أن تنسيق معاينة الكاميرا بتنسيق خاطئ على بعض الهواتف</string>
-    <string-array name="pref_camera_get_preview_format_titles">
-        <item>الافتراضي: YV12</item>
-        <item>بعض الهواتف: NV21</item>
-    </string-array>
-    <string name="pref_title_higher_audio_quality">جودة الصوت</string>
-    <string name="pref_description_higher_audio_quality">استخدام جودة صوت أفضل. \nالتغيير يحتاج إلى RESTART!</string>
-    <string-array name="pref_higher_audio_quality_titles">
-        <item>منخفض \n(6 كيلو بايت /ثانية)</item>
-        <item>عادي \n(32 كيلو بايت /ثانية)</item>
-        <item>عالي \n(64 كيلو بايت /ثانية)</item>
-    </string-array>
     <string name="pref_title_udp_enabled">تمكين UDP</string>
     <string name="pref_description_udp_enabled">بالنسبة لمعظم الأجهزة المحمولة ، سيتسبب UDP في حركة مرور على الإنترنت أكثر بكثير. \nالتغيير يحتاج إلى RESTART! \nإعداد الإعداد الافتراضي متوقف</string>
-    <string name="pref_title_orbot_enabled">تمكين Tor Proxy</string>
-    <string name="pref_description_orbot_enabled">تحتاج إلى تثبيت Orbot لاستخدام هذا. \nالتغيير يحتاج إلى RESTART!</string>
-    <string name="pref_title_fps_half">إطارات في الثانية أقل</string>
-    <string name="pref_description_fps_half">Video Framerate 1/2: حتى 12 إطارًا في الثانية بدلاً من 25 إطارًا في الثانية</string>
-    <string name="pref_title_set_fps">تعيين إطارا في الثانية</string>
-    <string name="pref_description_set_fps">حاول ضبط معدل إطارات الفيديو بمعدل 15 إطارًا في الثانية ، وقد يتعطل هذا في بعض الهواتف</string>
-    <string name="pref_title_display_name">اسم العرض</string>
-    <string name="pref_default_display_name">جون سميث</string>
-    <string name="pref_title_conference_show_system_messages">رسائل النظام</string>
-    <string name="pref_description_conference_show_system_messages">إظهار رسائل النظام في المؤتمرات</string>
     <string name="pref_title_local_discovery_enabled">اكتشاف LAN</string>
     <string name="pref_description_local_discovery_enabled">استخدام العقد على LAN المحلية للتشغيل</string>
     <string name="pref_title_U_keep_nospam">الاحتفاظ بـ NoSpam</string>
     <string name="pref_description_U_keep_nospam">الحفاظ على قيمة NoSpam. هذا ليس آمنًا ، قم بالتنشيط فقط إذا كنت تعرف ما تفعله!</string>
-    <string name="pref_title_allow_screen_off_in_audio_call">قم بإيقاف تشغيل الشاشة</string>
-    <string name="pref_description_allow_screen_off_in_audio_call">إذا واجهت مشاكل مع إيقاف تشغيل الشاشة في Audiocall ، فاضبط هذا على</string>
     <string name="pref_title_X_zoom_incoming_video">تكبير نافذة محادثة فيديو</string>
     <string name="pref_description_X_zoom_incoming_video">السماح بتكبير /تصغير نافذة مكالمة الفيديو. هذا لا يعمل بشكل كامل!</string>
-    <string name="pref_title_X_use_native_audio_play">نظام الصوت الأصلي</string>
-    <string name="pref_description_X_use_native_audio_play">!! تجريبي !! \nاستخدم الصوت الأصلي لتشغيل الصوت</string>
     <string name="pref_title_X_battery_saving_mode">وضع توفير البطارية</string>
     <string name="pref_description_X_battery_saving_mode">!! تجريبي !! \nسيوفر هذا قدرًا أكبر قليلاً من طاقة البطارية ، لكن الرسالة ستستغرق وقتًا أطول في الإرسال والاستقبال. \nربما هناك بعض التأثيرات السيئة الأخرى أيضًا!</string>
     <string name="pref_title_X_misc_button_enabled">متفرقات. زر</string>
     <string name="pref_description_X_misc_button_enabled">!! تجريبي !! \nإضافة زر على شاشة الاتصال لإرسال رسالة ثابتة</string>
     <string name="pref_title_X_eac_delay_ms">تأخير AEC</string>
     <string name="pref_description_X_eac_delay_ms">!! تجريبي !! \nتأخير AEC بالميلي ثانية</string>
-    <string name="pref_title_add_friends_to_messages">أضف أصدقاء إلى الرسائل</string>
-    <string-array name="pref_example_list_titles">
-        <item>دائما</item>
-        <item>عندما يكون ذلك ممكنا</item>
-        <item>أبدا</item>
-    </string-array>
-    <string-array name="pref_example_list_values">
-        <item>1</item>
-        <item>0</item>
-        <item>-1</item>
-    </string-array>
-    <string name="pref_header_data_sync">البيانات</string>
-    <string name="pref_title_sync_frequency">تردد المزامنة</string>
-    <string-array name="pref_sync_frequency_titles">
-        <item>15 دقيقة</item>
-        <item>30 دقيقة</item>
-        <item>ساعة واحدة</item>
-        <item>3 ساعات</item>
-        <item>6 ساعات</item>
-        <item>أبدا</item>
-    </string-array>
     <string name="pref_title_min_audio_samplingrate_out">معدل أخذ عينات الصوت</string>
     <string name="pref_description_min_audio_samplingrate_out">الإعداد الافتراضي هو 48000 هرتز</string>
     <string-array name="pref_min_audio_samplingrate_out_titles">
@@ -127,65 +59,36 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string-array name="list_preference_entries">
-        <item>الإدخال 1</item>
-        <item>الإدخال 2</item>
-        <item>الدخول 3</item>
-    </string-array>
-    <string name="pref_title_system_sync_settings">إعدادات مزامنة النظام</string>
     <string name="pref_header_notifications">إشعارات</string>
     <string name="pref_title_new_message_notifications">إخطارات رسالة جديدة</string>
     <string name="pref_title_ringtone">نغمة الرنين</string>
     <string name="pref_ringtone_silent">صامتة</string>
-    <string name="pref_title_vibrate">تذبذب</string>
     <string name="pref_title_sound">صوت</string>
-    <string name="add_friend_activity_help">الصق معرف التوكس لصديقك في مربع النص أعلاه أو اضغط على     زر رمز الاستجابة السريعة لمسح رمز الصديق باستخدام الكاميرا.</string>
-    <string name="add_friend_activity_add">أضف صديق</string>
     <string name="cancel">إلغاء</string>
-    <string name="MainActivity_profile">الملف الشخصي</string>
-    <string name="MainActivity_settings">الإعدادات</string>
-    <string name="MainActivity_logout_login">تسجيل الخروج /تسجيل الدخول</string>
     <string name="MainActivity_maint">اعمال صيانة</string>
     <string name="MainActivity_about">حول</string>
-    <string name="MainActivity_exit">خروج</string>
     <string name="MainActivity_available">متاح</string>
     <string name="MainActivity_away">بعيدا</string>
     <string name="MainActivity_busy">مشغول</string>
     <string name="MainActivity_no_button">لا</string>
     <string name="MainActivity_ok_take_me_there_button">حسنا ، خذني هناك</string>
-    <string name="MainActivity_info_dialog_title">INFO</string>
-    <string name="MainActivity_add_to_batt_opt">الرجاء إضافة Khandaq إلى قائمة الاستثناءات لتحسين البطارية!</string>
-    <string name="MainActivity_friend_is_typing">صديق يكتب ...</string>
-    <string name="MainActivity_notification_new_message">رسالة جديدة</string>
     <string name="MainActivity_notification_new_message2">رسالة جديدة</string>
     <string name="MainActivity_button_ok">حسنا</string>
     <string name="MainActivity_error_starting_email_app">خطأ في بدء تطبيق البريد الإلكتروني</string>
     <string name="MainActivity_no_email_app_found">لم يتم العثور على تطبيق بريد إلكتروني</string>
     <string name="MainActivity_toast_msg_deleted">تم حذف الرسائل</string>
-    <string name="MainActivity_toast_msg_exported">تم تصدير الرسائل</string>
     <string name="MainActivity_toast_msgs_deleted">تم حذف الرسائل</string>
-    <string name="MainActivity_notification_new_message3">رسالة جديدة</string>
-    <string name="MainActivity_notification_new_message4">رسالة جديدة</string>
-    <string name="MainActivity_notification_new_message5">رسالة جديدة</string>
     <string name="Aboutpage_0">Khandaq سجل الأعطال</string>
     <string name="Aboutpage_2">إرسال السجل بالبريد</string>
     <string name="Aboutpage_4">جاري قراءة تقرير العطل</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_5b">الإصدار:</string>
     <string name="Aboutpage_6">ما هو التوكس؟</string>
-    <string name="Aboutpage_8">المكتبات المستعملة:</string>
-    <string name="AddFriendActivity_3">ID غير صحيح</string>
-    <string name="AddFriendActivity_4">لا يوجد ID</string>
     <string name="CallingActivity_0">تأخير الفيديو:</string>
     <string name="CallingActivity_23">تأخير الفيديو:</string>
     <string name="ConferenceAudioActivity_17">اضغط للتحدث</string>
     <string name="ConferenceAudioActivity_18">تتحدث ...</string>
     <string name="GroupActivityActive">نشيط:</string>
     <string name="GroupActivityOffline">غير متصل على الانترنت:</string>
-    <string name="layout___toxid">ID</string>
-    <string name="layout___scan_qr_code">مسح رمز الاستجابة السريعة</string>
-    <string name="layout___enter_pass_longtext">أدخل كلمة المرور \nلا يوجد خيار استرداد!</string>
-    <string name="layout___unlock">الغاء القفل</string>
     <string name="layout___name">اسم</string>
     <string name="layout___push_to_talk">اضغط للتحدث</string>
     <string name="layout___nick">نيك:</string>
@@ -207,19 +110,10 @@
     <string name="layout___test_ringtone_sound">اختبار صوت نغمة الرنين</string>
     <string name="layout___export_tox_savedata_unsecure">تصدير ساماتا المحفوظة * غير آمنة *</string>
     <string name="layout___im_port_tox_savadata_unsecure">IM-port TOX SAVADATA * غير آمن *</string>
-    <string name="layout___click_image_to_change_your_avatar">انقر فوق الصورة لتغيير الصورة الرمزية الخاصة بك</string>
     <string name="layout___remove_own_relay">إزالة التتابع الخاصة</string>
     <string name="layout___relay_pubkey">تتابع Pubkey:</string>
-    <string name="layout___own_pubkey">Pubkey الخاصة:</string>
     <string name="layout___copy_toxid">نسخ المعرّف</string>
-    <string name="layout___your_toxidenticon">ID icon الخاص بك</string>
     <string name="layout___active_network_connections">اتصالات الشبكة النشطة:</string>
-    <string name="layout___error_getting_active_network_connections">* خطأ في الحصول على اتصالات شبكة نشطة *</string>
-    <string name="layout___set_password_or_skip">تعيين كلمة المرور أو التخطي. \n\nعند تحديد تخطي \nسيتم إنشاء كلمة المرور تلقائيًا \nلا يوجد خيار استرداد!</string>
-    <string name="layout___password">كلمه السر</string>
-    <string name="layout___password_again">أدخل كلمة السر مرة أخرى</string>
-    <string name="layout___set_password">ضبط كلمة السر</string>
-    <string name="layout___skip">تخطى</string>
     <string name="layout___leave">غادر</string>
     <string name="layout___delete">حذف</string>
     <string name="layout___info">معلومات</string>
@@ -230,12 +124,6 @@
     <string name="layout___online">عبر الانترنت</string>
     <string name="layout___copy">نسخ</string>
     <string name="layout___export">تصدير</string>
-    <string name="pref_description_global_font_size">اختر حجم الخط</string>
-    <string name="pref_title_global_font_size">حجم الخط</string>
-    <string name="pref_description_video_cam_resolution">أبعاد الفيديو المستعملة في المكالمات</string>
-    <string name="pref_title_video_cam_resolution">أبعاد الكاميرا</string>
-    <string name="pref_description_auto_accept_video">قبول تلقائي لمقاطع فيديو يصل حجمها إلى 40 ميغابايت</string>
-    <string name="pref_title_auto_accept_video">إقبل الفيديوهات تلقائيا</string>
     <string name="conference_audio_activity_player_name">مشغل المؤتمر الصوتي</string>
     <string name="layout___migdb_do_not_close">عدم إغلاق هذه الشاشة</string>
     <string name="layout___migdb_text">ترحيل ملفات قاعدة البيانات</string>
@@ -245,47 +133,17 @@
     <string name="pref_description_X_tox_set_do_not_sync_av">!!التجريبيه !!
 \nلا تقم بمزامنة الفيديو أو الصوت. استخدم هذا الإعداد إذا كانت لديك مشاكل في مكالمة الفيديو ، كحل أخير.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">لا تزامن AV</string>
-    <string name="pref_description_h264_encoder_use_intra_refresh">يجب أن تستخدم أداة ترميز H264 إطارات التحديث الداخلية</string>
-    <string name="pref_title_h264_encoder_use_intra_refresh">تحديث داخلي H264</string>
-    <string name="pref_description_force_udp_only">هذا سوف يفرض وضع UDP فقط، قد لا يكون الوصول إلى بعض جهات الاتصال مع هذا الإعداد قيد التشغيل
-\nتغيير احتياجات إعادة تشغيل!</string>
-    <string name="pref_title_force_udp_only">فرض وضع UDP</string>
-    <string name="pref_description_mic_gain_factor">قم بتعيين ربح أعلى إذا كان الميكروفون الخاص بك يسجل بصوت منخفض</string>
-    <string name="pref_title_mic_gain_factor">كسب الميكروفون</string>
     <string name="wrong_credentials_error">أوراق اعتماد خاطئة</string>
     <string name="title_activity_wrong_credentials">أوراق اعتماد خاطئة</string>
     <string name="layout___iobrowser_start">استعراض التخزين المشفر</string>
     <string name="messages_search_default_text">بحث...</string>
-    <string name="MainActivity_new_noti_token_dialog_text">تم استلام رمز إعلام جديد. استخدم هذا الرمز؟</string>
-    <string name="MainActivity_new_noti_token_dialog_title">رمز</string>
     <string name="MainActivity_yes_button">نعم</string>
-    <string name="pref_description_auto_accept_all_upto">قبول تلقائي لجميع الملفات التي يصل حجمها إلى 200 ميغا بايت</string>
-    <string name="pref_title_auto_accept_all_upto">قبول تلقائي لجميع الملفات</string>
-    <string name="pref_description_start_on_boot">بدء تشغيل التطبيق بعد التمهيد.
-\nجوجل لا يسمح هذا بعد الآن بدءا من الروبوت 10</string>
-    <string name="pref_title_start_on_boot">بدء التشغيل على التمهيد</string>
-    <string name="pref_description_compact_chatlist">عرض رسالة الدردشة أكثر ضغطًا مما يوفر مساحة</string>
-    <string name="pref_title_compact_chatlist">قائمة الدردشة المضغوطة</string>
     <string name="pref_description_compact_friendlist">اجعل قائمة الأصدقاء أكثر إحكاما ، إذا كانت لديك قائمة كبيرة من الأصدقاء</string>
     <string name="pref_title_compact_friendlist">قائمة الأصدقاء المضغوطة</string>
-    <string name="invite_friend_success">لقد تلقيت طلب صداقة</string>
     <string name="layout___create_new_public_group">إنشاء مجموعة عامة جديدة</string>
     <string name="layout___join_public_group">انضم إلى مجموعة عامة</string>
     <string name="pref_title_speakerphone_tweak">إصلاح مكبر الصوت للمكالمات</string>
-    <string name="pref_description_allow_open_encrypted_file_via_intent">فتح الملفات مباشرة من التخزين المشفر عبر Intent. قد يكون هذا خطيرًا ، لأن التطبيقات الضارة الأخرى يمكن أن تفتح ملفات أخرى في وحدة التخزين المشفرة في Khandaq.</string>
-    <string name="pref_title_mic_gain_factor_toggle">كسب الميكروفون لخفض مستوى الصوت</string>
-    <string name="pref_description_mic_gain_factor_toggle">إذا كان الميكروفون الخاص بك يسجل بحساسية كبيرة جدًا ، فقم بتمكين هذا الإعداد وسيقوم عامل كسب الميكروفون في الواقع بخفض مستوى صوت الميكروفون</string>
-    <string name="pref_description_use_push_service">تحذير: سيستخدم هذا Google FCM أو Unified Push لحفظ البطارية والنطاق الترددي.
-\nسيجعل التطبيق HTTPS: اتصالات ببعض خوادم PUSH مباشرة (وليس عبر Tox).
-\nقم بتنشيط هذا فقط إذا قبلت ذلك.
-\nتحتاج هذه الميزة إلى تثبيت تطبيق Tox Push Message.</string>
-    <string name="pref_title_download_push_msg_app">تحميل تطبيقة جوجل الخاصة بخدمة push</string>
-    <string name="pref_description_allow_file_sharing_to_trifa_via_intent">مشاركة الملفات على Khandaq عبر Share Intent.</string>
     <string name="add_private_group_success">لقد قمت بإنشاء مجموعة خاصة</string>
-    <string name="pref_title_use_camera_x">إزالة الخلفية</string>
-    <string name="pref_description_enable_ngc_features">دردشات جماعية جديدة (NGC) مع رسائل وصوت وفيديو محسّنة.</string>
-    <string name="pref_title_allow_enable_ngc_features">NGC - دردشات المجموعة الجديدة</string>
-    <string name="pref_description_toxirc_muted_peers_03">مستخدم كتم الصوت 3 (اتركه فارغا إذا لم يتم استخدامه)</string>
     <string name="add_public_group_success">لقد قمت بإنشاء مجموعة عامة</string>
     <string name="join_public_group_activity_help">انضم إلى مجموعة عامة باستخدام معرف المجموعة المحدد.</string>
     <string name="MessageListHolder_file_incoming_cancel_ft_title">إلغاء نقل الملفات</string>
@@ -296,8 +154,6 @@
     <string name="join_public_group_failed_bad_id">معرف مجموعة غير صالح. انسخ جميع الرموز الست عشرية الـ64.</string>
     <string name="join_public_group_failed_network">تعذر الوصول إلى المجموعة عبر الشبكة. تحقق من الإنترنت وحاول مرة أخرى.</string>
     <string name="join_public_group_failed_password">تتطلب هذه المجموعة كلمة مرور.</string>
-    <string name="join_public_group_error_no_id">أدخل معرف المجموعة</string>
-    <string name="join_public_group_error_illegal_chars">معرف المجموعة يحتوي على أحرف غير صالحة. المسموح فقط A-F و0-9.</string>
     <string name="join_public_group_error_length">يجب أن يتكون معرف المجموعة من 64 حرفًا ست عشريًا.</string>
 
     <string name="join_group_activity_join">إنضم للمجموعة</string>
@@ -307,15 +163,8 @@
     <string name="FriendListHolder_toggle_notification_silent_message">هل تريد تبديل صمت الإشعارات لهذا الصديق؟</string>
     <string name="ProfileActivity_delete_avatar_dialog_text">هل تريد ازالة صورة حسابك؟</string>
     <string name="layout___own_pushurl">دفع URL:</string>
-    <string name="pref_title_message_paging_num_msgs_per_page">ترحيل الرسائل</string>
-    <string name="pref_description_message_paging_num_msgs_per_page">قم بتعيين عدد الرسائل المراد عرضها في كل صفحة. 0 يعني عدم وجود ترحيل</string>
-    <string name="pref_title_allow_push_server_ntfy">السماح بخادم ntfy.sh</string>
-    <string name="pref_description_allow_push_server_ntfy">تحذير: اسمح لخادم ntfy.sh بدفع الإشعارات ، فقد يؤدي ذلك إلى تسريب البيانات الوصفية للطوابع الزمنية عند تلقي إشعارات الدفع ، إذا اشترك أحد الأصدقاء برمز الدفع الخاص بك. ntfy.sh ليس لديه كلمات مرور ولا مصادقة. لقد تم تحذيرك.</string>
     <string name="pref_description_speakerphone_tweak">إذا لم يتحول التطبيق إلى مكبر الصوت في مكالمة ، فحاول تنشيط هذا الإصلاح.</string>
-    <string name="incoming_filetransfer_size_too_large">حجم الملف الوارد كبير جدًا. يمكن استلام الملفات التي تصل إلى 2 غيغابايت فقط.</string>
     <string name="layout___group_name">اسم المجموعة</string>
-    <string name="pref_title_window_security">منع لقطات تصوير الشاشة</string>
-    <string name="title_activity_groupinfo">معلومات المجموعة</string>
     <string name="layout___create_new_private_group">إنشاء مجموعة خاصة جديدة</string>
     <string name="layout___audio_roundtrip_test_start">اختبار الكمون الصوتي</string>
     <string name="layout___export_tox_encrypted_files_unsecure">تصدير الملفات المشفرة
@@ -324,29 +173,16 @@
     <string name="layout___remove_own_pushurl">إزالة Push URL</string>
     <string name="layout___group_id">معرف مجموعة</string>
     <string name="add_public_group_activity_name">إنشاء مجموعة عامة</string>
-    <string name="pref_description_use_camera_x">!! تجريبي !!
-\nاستخدم CameraX وقم بإزالة الخلفية في مكالمات الفيديو
-\nقد لا يعمل هذا بشكل كامل حتى الآن ، يرجى توخي الحذر وعدم الاعتماد على هذا للعمل دائمًا!</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">ازالة صورة حسابك</string>
     <string name="title_activity_grouppeerinfo">عضو المجموعة</string>
-    <string name="pref_description_window_security">اختار المنع يضع علامة امان للتطبيقات
-\nهذا يمنع تصوير وتسجيل الشاشة</string>
     <string name="join_public_activity_name">انضم إلى المجموعة العامة</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">تصدير تلمحلدثات المشفرة
 \n\"غير آمن\"</string>
     <string name="MainActivity_setup_push_tip_text">لم تقم بتثبيت تطبيق Push Notification وإعداد إعلام Push Notification. ستعمل Khandaq بشكل كامل بدون إشعار الدفع ، ولكن يجب أن تكون متصلاً بالإنترنت باستمرار لتلقي الرسائل. مع التنبيه الفوري يمكنك حفظ البطارية وعرض النطاق الترددي للإنترنت.
 \n
 \nهل تريد أن ترى كيف يمكنك إعداد إشعارات الدفع الآن؟</string>
-    <string name="layout___group_myname2">اسمي في المجموعة:</string>
-    <string name="pref_title_use_incognito_keyboard2">لوحة مفاتيح غبية</string>
     <string name="layout___add_friend">أضف صديق</string>
-    <string name="pref_description_use_incognito_keyboard2">اختر هذه اللوحة اذا اردت منع لوحة المفاتيح من ان تتعلم من كلماتك</string>
-    <string name="pref_title_use_push_service">استعما خدمة push من جوجل</string>
-    <string name="pref_title_toxirc_muted_peers_01">تم كتم المستخدمين Toxirc Bridge</string>
-    <string name="pref_description_toxirc_muted_peers_01">مستخدم كتم الصوت 1 (اتركه فارغا إذا لم يتم استخدامه)</string>
-    <string name="layout___group_mypubjkey2">بلدي بابكي:</string>
     <string name="pref_title_custom_bootstrap_nodes">استخدم عقد Bootstrap المخصصة</string>
-    <string name="pref_title_allow_open_encrypted_file_via_intent">فتح الملفات من التخزين المشفر</string>
     <string name="add_group_activity_help">قم بإنشاء مجموعة خاصة جديدة (بدعوة فقط) باسم مجموعة محدد.</string>
     <string name="add_public_group_activity_help">أنشئ مجموعة عامة جديدة باسم مجموعة محدد.</string>
     <string name="add_group_activity_add">إنشاء مجموعة</string>
@@ -355,10 +191,7 @@
     <string name="add_friend_success">لقد قمت بإضافة صديق جديد</string>
     <string name="MessageListHolder_file_outgoing_cancel_ft_title">إلغاء نقل الملفات</string>
     <string name="MessageListHolder_file_outgoing_cancel_ft_message">هل تريد إلغاء هذا الملف؟</string>
-    <string name="layout___group_name2">اسم المجموعة:</string>
     <string name="layout___capabilities">الامكانيات:</string>
-    <string name="pref_description_toxirc_muted_peers_02">مستخدم كتم الصوت 2 (اتركه فارغا إذا لم يتم استخدامه)</string>
-    <string name="pref_title_allow_file_sharing_to_trifa_via_intent">مشاركة الملفات</string>
     <string name="add_private_group_failed">فشل إنشاء مجموعة خاصة</string>
     <string name="group_password_placeholder">كلمة مرور المجموعة (للمجموعات الخاصة فقط)</string>
     <string name="group_password_set">تعيين كلمة مرور المجموعة</string>
@@ -375,26 +208,16 @@
     <string name="layout___conf_id">معرف المؤتمر:</string>
     <string name="layout___group_id2">معرف مجموعة:</string>
     <string name="layout___remove_friends_pushurl">إزالة الأصدقاء دفع URL</string>
-    <string name="layout___peer_first_join_date">تاريخ التسجيل الأول:</string>
-    <string name="MainActivity_join_trifa_groupchat">Khandaq Community</string>
-    <string name="layout___join_khandaq_community">Khandaq Community</string>
     <string name="pref_title_notification_show_content">وحدة الإخطار</string>
     <string name="group_video_join_title">الانضمام إلى فيديو المجموعة؟</string>
     <string name="group_video_join_message">إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟</string>
     <string name="group_video_join_confirm">نعم، بدء الفيديو</string>
     <string name="group_video_join_failed">تعذّر بدء الفيديو الجماعي</string>
     <string name="group_video_join_decline">لا</string>
-    <string name="group_send_voice_confirm_title">إرسال رسالة صوتية؟</string>
-    <string name="group_send_voice_confirm_message">إرسال هذه الرسالة الصوتية إلى المجموعة؟</string>
     <string name="group_peer_unknown">غير معروف</string>
-    <string name="group_incoming_message_error">تعذّر معالجة رسالة المجموعة الواردة.</string>
     <string name="group_file_send_failed">فشل إرسال الملف إلى المجموعة.</string>
     <string name="group_image_shrink_failed">تعذّر تحضير الصورة للإرسال.</string>
-    <string name="group_incoming_file_error">تعذّر معالجة ملف المجموعة الوارد.</string>
-    <string name="chat_file_too_large">الملف كبير جداً.</string>
-    <string name="chat_incoming_file_too_large">الملف الوارد كبير جداً.</string>
     <string name="chat_opening_file_failed">تعذّر فتح الملف.</string>
-    <string name="group_file_too_large">الملف كبير جداً لهذه المجموعة.</string>
     <string name="group_file_prepare_failed">تعذّر تحضير الملف للإرسال.</string>
     <string name="add_group_failed_empty_name">أدخل اسم المجموعة.</string>
     <string name="maintenance_exporting">جارٍ التصدير</string>
@@ -418,7 +241,6 @@
     <string name="maintenance_export_all_files_message">قاعدة البيانات والملفات مشفّرة، لكن مفتاح هوية Tox يُكتب بدون تشفير إلى:\n\n%1$s\n\nيمكن لأي شخص يقرأ هذا المجلد الاستيلاء على حسابك. يُفضّل استخدام النسخة الاحتياطية المشفّرة.</string>
     <string name="maintenance_export_confirm">Export</string>
     <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
@@ -455,46 +277,28 @@
     <string name="onboarding_login_btn">تسجيل الدخول</string>
     <string name="back">رجوع</string>
     <string name="onboarding_forgot_password">نسيت كلمة المرور؟</string>
-    <string name="recovery_dialog_title">نسيت كلمة المرور؟</string>
-    <string name="recovery_dialog_message">ملفك الشخصي محمي بكلمة المرور، وبدونها لا يمكن فك تشفير الرسائل: هكذا يعمل التشفير في Khandaq. ولا يمكن استعادة كلمة المرور أو إعادة تعيينها.\n\nيمكنك البدء من جديد بملف شخصي جديد أو استعادة نسخة احتياطية (.tox). سيؤدي ذلك إلى حذف الرسائل وجهات الاتصال الحالية من هذا الجهاز نهائيا.</string>
-    <string name="recovery_create_new">إنشاء ملف شخصي جديد</string>
-    <string name="recovery_import_backup">استيراد ملف شخصي (.tox)</string>
-    <string name="recovery_confirm_wipe_title">حذف الملف الشخصي الحالي؟</string>
-    <string name="recovery_confirm_wipe_message">لا يمكن التراجع عن هذا. سيتم حذف جميع الرسائل وجهات الاتصال من هذا الجهاز. هل تريد المتابعة؟</string>
-    <string name="recovery_confirm_wipe_yes">احذف وابدأ من جديد</string>
     <string name="import_step_1">احفظ ملف .tox على هذا الجهاز (مثلا في مجلد التنزيلات، أو من البريد الإلكتروني أو من تطبيق مراسلة)</string>
     <string name="import_step_2">اضغط على زر “استيراد ملف شخصي” بالأسفل</string>
     <string name="import_step_3">اختر ملف .tox من منتقي الملفات: وسيتم استيراد ملفك الشخصي</string>
-    <string name="import_step_4">تحقق من اسم الملف الشخصي الجديد واضغط موافق</string>
     <string name="chat_action_search">بحث</string>
     <string name="chat_action_video">مكالمة فيديو</string>
     <string name="profile_label_name">الاسم</string>
     <string name="profile_label_status">الحالة</string>
     <string name="profile_label_myid">معرّفك</string>
-    <string name="profile_label_capabilities">إمكانات Tox</string>
     <string name="profile_show_qr">عرض رمز QR</string>
     <string name="settings_export_profile">تصدير الملف الشخصي</string>
     <string name="settings_import_profile">استيراد ملف شخصي</string>
     <string name="settings_import_subtitle">تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع المحادثات والملفات. أما ملف .tox العادي، وهو الملف الذي يقبله الاستيراد، فينقل Tox ID وجهات الاتصال فقط، دون سجل المحادثات.</string>
-    <string name="settings_dark_theme">المظهر الداكن</string>
     <string name="myid_not_ready">جاري تحميل معرفك</string>
-    <string name="settings_light_theme">المظهر الفاتح</string>
     <string name="settings_hide_living_emoji">إخفاء الرموز التعبيرية لذوات الأرواح</string>
     <string name="settings_hide_living_emoji_hint">تخفي الوجوه والأشخاص والحيوانات والمجسّمات في لوحات الرموز التعبيرية والتفاعلات والرسائل. تبقى الأيدي والقلوب والنباتات. أمّا الخمور والأصنام والسحر والشياطين ورموز المثلية ورموز الأديان الأخرى فهي مخفية دائمًا.</string>
     <string name="emoji_hidden">رمز تعبيري مخفي</string>
-    <string name="settings_group_system">رسائل النظام في المجموعات</string>
     <string name="settings_advanced">إعدادات متقدمة</string>
-    <string name="settings_section_appearance">المظهر</string>
-    <string name="settings_section_notifications">الإشعارات</string>
-    <string name="settings_section_data">الملف الشخصي &amp; البيانات</string>
-    <string name="settings_section_advanced">خيارات متقدمة</string>
-    <string name="settings_section_about">حول التطبيق</string>
     <string name="profile_logout">تسجيل الخروج</string>
     <string name="profile_logout_confirm">تسجيل الخروج من هذا الملف الشخصي؟</string>
     <string name="profile_details">التفاصيل</string>
     <string name="pd_lock_title">قفل التطبيق</string>
     <string name="pd_lock_summary">طلب كلمة المرور عند فتح التطبيق</string>
-    <string name="pd_lock_no_password">عين كلمة مرور أولا لتفعيل قفل التطبيق</string>
     <string name="pd_timeout_title">مهلة القفل</string>
     <string name="pd_timeout_now">فورا</string>
     <string name="pd_timeout_1m">بعد دقيقة</string>
@@ -508,16 +312,7 @@
     <string name="cp_password_rules">6 أحرف على الأقل، مع حروف وأرقام</string>
     <string name="cp_restart_note">ستتم إعادة تشفير قواعد بيانات الملف الشخصي بكلمة المرور الجديدة. سيعاد تشغيل التطبيق، وقد يستغرق ذلك بعض الوقت في الملفات الكبيرة.</string>
     <string name="cp_save">تغيير كلمة المرور</string>
-    <string name="cp_confirm_text">هل تريد تغيير كلمة المرور الآن؟ سيعاد تشغيل التطبيق وستعاد تشفير بياناتك. تأكد من أن البطارية ليست على وشك النفاد.</string>
-    <string name="cp_restarting">جاري إعادة التشغيل</string>
-    <string name="cp_err_old_wrong">كلمة المرور الحالية غير صحيحة</string>
-    <string name="cp_err_mismatch">كلمتا المرور الجديدتان غير متطابقتين</string>
-    <string name="cp_err_weak">كلمة المرور ضعيفة: 6 أحرف على الأقل، حروف وأرقام</string>
     <string name="cp_err_same">كلمة المرور الجديدة مطابقة للحالية</string>
-    <string name="cp_err_generic">تعذر تغيير كلمة المرور</string>
-    <string name="cp_rekey_running">جاري إعادة تشفير ملفك الشخصي</string>
-    <string name="cp_rekey_running_hint">لا تغلق التطبيق. قد يستغرق ذلك بعض الوقت في الملفات الكبيرة.</string>
-    <string name="cp_rekey_failed_note">لم تتغير كلمة المرور: كلمة المرور القديمة ما زالت سارية.</string>
     <string name="pd_delete_profile">حذف الملف الشخصي</string>
     <string name="profile_edit_save">حفظ التغييرات</string>
     <string name="profile_edit_name_hint">اسمك</string>
@@ -530,13 +325,8 @@
     <string name="settings_dl_never">أبدا</string>
     <string name="settings_dl_wifi">عبر Wi-Fi فقط</string>
     <string name="settings_dl_always">Wi-Fi &amp; بيانات الجوال</string>
-    <string name="main_header_connecting">جاري الاتصال</string>
     <string name="connection_quality_strong">الاتصال: جيد</string>
-    <string name="connection_quality_medium">الاتصال: مستقر</string>
-    <string name="connection_quality_weak">الاتصال: ضعيف</string>
-    <string name="connection_quality_offline">الاتصال: غير متصل</string>
     <string name="connection_reconnect_toast">جاري إعادة الاتصال</string>
-    <string name="message_tap_failed_to_retry">اضغط على الأيقونة الحمراء لإعادة الإرسال</string>
     <string name="chat_date_today">اليوم</string>
     <string name="chat_date_yesterday">أمس</string>
     <string name="chat_reply_action">رد</string>
@@ -553,19 +343,9 @@
     <string name="chat_reply_deleted">رسالة محذوفة</string>
     <string name="chat_reply_target_missing">هذه الرسالة غير موجودة على هذا الجهاز</string>
     <string name="notification_fgs_text">يعمل في الخلفية</string>
-    <string name="notification_status_online">متصل</string>
     <string name="network_diag_title">تشخيص الشبكة</string>
-    <string name="network_diag_summary">حالة DHT، المرحلات، سجل إعادة الاتصال</string>
     <string name="network_diag_refresh">تحديث</string>
     <string name="network_diag_export">تصدير السجل</string>
-    <string name="pref_title_network_diagnostics">تشخيص الشبكة</string>
-    <string name="notification_status_offline">غير متصل</string>
-    <string name="notification_status_connecting">جاري الاتصال</string>
-    <string name="notification_status_offline_manual">غير متصل (تم تسجيل الخروج)</string>
-    <string name="notification_status_online_tor">متصل (Tor)</string>
-    <string name="notification_status_offline_tor">غير متصل (Tor)</string>
-    <string name="notification_quality_medium">مستقر</string>
-    <string name="notification_quality_weak">إشارة ضعيفة</string>
     <string name="notification_channel_toxservice">خدمة الخلفية</string>
     <string name="notification_channel_toxservice_desc">تبقي Khandaq متصلا. بدون تنبيهات.</string>
     <string name="notification_channel_fcm_wake">إيقاظ عبر الإشعارات</string>
@@ -584,39 +364,24 @@
     <string name="notification_incoming_call_accept">قبول</string>
     <string name="password_toggle_content_description">إظهار كلمة المرور أو إخفاؤها</string>
     <string name="title_activity_export">تصدير</string>
-    <string name="pref_header_profile_backup">نسخة احتياطية للملف الشخصي</string>
     <string name="settings_backup_section_title">النسخ الاحتياطي</string>
     <string name="settings_backup_export">تصدير</string>
     <string name="settings_backup_import">استيراد</string>
     <string name="settings_export_tox_profile">تصدير الملف الشخصي (.tox)</string>
-    <string name="settings_export_tox_profile_summary">يحفظ Tox ID وجهات الاتصال. سجل المحادثات غير مشمول.</string>
     <string name="settings_import_tox_profile">استيراد ملف شخصي (.tox)</string>
-    <string name="settings_import_tox_profile_summary">يستبدل الملف الشخصي الحالي. يمحو المحادثات والبيانات المحلية.</string>
     <string name="settings_import_tox_profile_pick_file">اختيار ملف</string>
     <string name="settings_import_tox_profile_picker_hint">في نافذة اختيار الملفات، افتح مجلد التنزيلات أو مدير الملفات واختر ملف .tox.</string>
-    <string name="settings_export_tox_profile_confirm_picker">اختر مكان حفظ ملفك الشخصي (مجلد التنزيلات مثلا). يتم تضمين Tox ID وجهات الاتصال فقط، ولا يتم تصدير سجل المحادثات. سيبقى الملف حتى لو حذفت التطبيق.</string>
     <string name="settings_export_tox_profile_confirm_yes">تصدير</string>
     <string name="settings_export_tox_profile_done_persists">تم حفظ الملف:\n%1$s\n\nسيبقى هذا الملف حتى لو حذفت التطبيق.</string>
-    <string name="settings_export_tox_profile_failed">تعذر تصدير الملف الشخصي.</string>
     <string name="settings_import_tox_profile_replace_warning">سيتم استبدال ملفك الشخصي الحالي ومحادثاتك وبياناتك المحلية. لن يبقى سوى Tox ID وجهات الاتصال من ملف .tox. لا يتم نقل سجل المحادثات.</string>
     <string name="settings_import_tox_profile_invalid_file">الملف المحدد لا يبدو ملف Tox شخصيا صالحا (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">ملف ‎.tox هذا محمي بكلمة مرور. لا يستطيع Khandaq استيراد سوى الملفات المصدرة غير المشفرة: صدّر الملف الشخصي بدون كلمة مرور وحاول مرة أخرى.</string>
     <string name="voice_recording_locked">تم تثبيت التسجيل: اضغط الزر للإرسال</string>
-    <string name="add_friend_paste_id">لصق المعرف من الحافظة</string>
-    <string name="tox_profile_load_failed">تعذر تحميل ملفك الشخصي في Tox (الملف تالف أو محمي بكلمة مرور). تم الاحتفاظ به باسم savedata.tox.broken: سيعاد تشغيل التطبيق الآن بملف شخصي جديد.</string>
     <string name="settings_import_tox_profile_failed">تعذر استيراد الملف الشخصي المحدد.</string>
     <string name="layout___first_launch_import_profile_hint">استعد ملفا شخصيا موجودا في Khandaq/Tox من ملف .tox. يتم استيراد Tox ID وجهات الاتصال فقط، وسجل المحادثات غير مشمول.</string>
     <string name="pref_title_dark_mode">المظهر</string>
     <string name="pref_description_dark_mode">افتراضي النظام أو داكن أو فاتح. يطبق بعد الخروج من الإعدادات.</string>
-    <string name="pref_title_use_H264_hw_encoding">ترميز H264 بالعتاد</string>
-    <string name="pref_description_use_H264_hw_encoding">استخدام تسريع العتاد لترميز فيديو H264</string>
-    <string name="pref_title_gainprocessing_active">كسب الميكروفون</string>
-    <string name="pref_description_gainprocessing_active">ضبط كسب الميكروفون تلقائيا لرفع مستوى الصوت.\nإذا واجهت مشكلة أثناء المكالمات، جرب إيقاف هذا الخيار</string>
-    <string name="pref_title_rnnoise_active">ضوضاء الخلفية</string>
-    <string name="pref_description_rnnoise_active">إزالة ضوضاء الخلفية باستخدام RNNoise</string>
     <string name="pref_description_notification_show_content">عرض نص الرسالة واسم المرسل في الإشعارات</string>
-    <string name="pref_title_allow_push_server_sunup">السماح بخادم Mozilla sunup</string>
-    <string name="pref_description_allow_push_server_sunup">تحذير: السماح بخادم Mozilla sunup للإشعارات الفورية قد يكشف بيانات وصفية عن أوقات استلامك للإشعارات إذا اشترك أحد جهات اتصالك برمز الإشعارات الخاص بك. خادم Mozilla sunup بلا كلمات مرور وبلا أي مصادقة. لقد تم تحذيرك.</string>
     <string name="pref_title_notification_volume">مستوى صوت الإشعارات</string>
     <string name="pref_title_send_read_receipts">إرسال إشعارات القراءة</string>
     <string name="pref_description_send_read_receipts">السماح لجهات الاتصال بمعرفة أنك قرأت رسائلهم</string>
@@ -625,8 +390,6 @@
     <string name="group_send_group_not_found">هذه المجموعة غير نشطة في Tox. غادر المجموعة ثم انضم إليها من جديد.</string>
     <string name="group_send_left_group">لقد غادرت هذه المجموعة.</string>
     <string name="group_udp_blocked_hint">تعذر الاتصال بهذه المجموعة. قد تكون شبكتك تحجب اكتشاف الأقران (يحدث كثيرا على بيانات الجوال أو في بعض المناطق). اطلب من أحد الأعضاء إضافتك كجهة اتصال ودعوتك إلى المجموعة.</string>
-    <string name="group_share_invite_chooser">مشاركة دعوة المجموعة</string>
-    <string name="group_share_invite_template">انضم إلى مجموعتي في Khandaq.\n\nمعرف المجموعة:\n%1$s\n\nإذا لم يتم الاتصال (بعض الشبكات تحجب اكتشاف الأقران)، أضفني كجهة اتصال وسأدعوك إليها.\n\nTox ID الخاص بي:\n%2$s</string>
     <string name="group_send_too_long">الرسالة طويلة جدا.</string>
     <string name="group_sys_you_joined">لقد انضممت إلى المجموعة</string>
     <string name="group_sys_peer_joined">انضم %1$s إلى المجموعة</string>
@@ -659,11 +422,6 @@
     <string name="group_mention_notification_prefix">"ذكرك: "</string>
     <string name="chat_file_empty">لا يمكن إرسال ملف فارغ.</string>
     <string name="chat_media_still_downloading">لا يزال هذا الملف قيد التنزيل. يرجى الانتظار.</string>
-    <string name="chat_media_retry_download">إعادة التنزيل</string>
-    <string name="group_file_send_large_confirm_title">إرسال ملف كبير؟</string>
-    <string name="group_file_send_large_confirm_message">قد يستغرق نقل هذا الملف (%1$s) وقتا طويلا. هل تريد إرساله على أي حال؟</string>
-    <string name="call_permission_mic_required">إذن الميكروفون مطلوب لإجراء المكالمات.</string>
-    <string name="call_permission_camera_required">إذن الكاميرا مطلوب لمكالمات الفيديو.</string>
     <string name="call_start_failed">تعذر بدء المكالمة.</string>
     <string name="call_log_failed">فشلت المكالمة</string>
     <string name="add_group_failed_not_ready">لا يزال التطبيق قيد التحميل. حاول بعد بضع ثوان.</string>
@@ -677,11 +435,8 @@
     <string name="add_friend_failed_not_ready">لا يزال التطبيق قيد التحميل. حاول بعد بضع ثوان.</string>
     <string name="add_friend_failed_memory">لا توجد ذاكرة كافية لإضافة جهة اتصال.</string>
     <string name="add_friend_already_in_contacts">جهة الاتصال موجودة في قائمتك بالفعل</string>
-    <string name="friend_request_dialog_title">طلب صداقة</string>
     <string name="friend_request_accept">قبول</string>
     <string name="friend_request_decline">رفض</string>
-    <string name="delete_group_title">حذف المجموعة؟</string>
-    <string name="delete_group_message">هل تريد حذف هذه المجموعة وكل رسائلها؟</string>
     <string name="file_transfer_incomplete">التنزيل غير مكتمل</string>
     <string name="file_transfer_incomplete_retry">اضغط إعادة المحاولة أو اطلب من المرسل إعادة الإرسال.</string>
     <string name="file_transfer_download_failed">فشل التنزيل</string>
@@ -700,7 +455,6 @@
     <string name="chat_filter_favorites">المفضلة</string>
     <string name="favorites_chat_title">الرسائل المحفوظة</string>
     <string name="favorites_chat_subtitle">احفظ الرسائل والملاحظات لنفسك</string>
-    <string name="forward_to_favorites">إعادة توجيه إلى «الرسائل المحفوظة»</string>
     <string name="forward_to_favorites_done">تمت إعادة التوجيه إلى «الرسائل المحفوظة»</string>
     <string name="add_self_disabled_use_favorites">هذا معرّفك أنت: اكتب لنفسك في «الرسائل المحفوظة»</string>
     <string name="chat_filter_add_favorite">إضافة إلى المفضلة</string>
@@ -720,8 +474,6 @@
     <string name="tab_profile">الملف الشخصي</string>
     <string name="theme_toggle_accessibility">تبديل الوضع الداكن</string>
     <string name="group_actions_menu_title">إجراءات المجموعة</string>
-    <string name="MainActivity_manually_logged_out_true">الاتصال</string>
-    <string name="MainActivity_manually_logged_out_false">قطع الاتصال</string>
     <string name="chat_presence_online">متصل</string>
     <string name="chat_presence_away">بعيد</string>
     <string name="chat_presence_busy">مشغول</string>
@@ -765,7 +517,6 @@
     <string name="voice_recording_resume">متابعة التسجيل</string>
     <string name="voice_recording_too_short">قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اضغط مرة واحدة للتسجيل دون إمساك الزر.</string>
     <string name="message_list_open_friend_profile">فتح ملف جهة الاتصال</string>
-    <string name="main_profile_open">فتح ملفي الشخصي</string>
     <string name="group_open_group_info">فتح معلومات المجموعة</string>
     <string name="group_member_list_title">الأعضاء</string>
     <plurals name="group_header_member_count">
@@ -776,8 +527,6 @@
         <item quantity="many">%1$d عضوًا، %2$d متصل</item>
         <item quantity="other">%1$d عضو، %2$d متصل</item>
     </plurals>
-    <string name="group_header_discovering_peers">جاري البحث عن الأعضاء</string>
-    <string name="group_header_connecting_attempt">جاري الاتصال (محاولة %1$d/%2$d)</string>
     <string name="group_header_reconnecting_peers">جاري إعادة الاتصال بالأقران</string>
     <string name="friend_info_status_unknown">لا توجد حالة محفوظة</string>
     <plurals name="friend_info_message_count">
@@ -794,10 +543,7 @@
     <string name="global_search_section_chats">جهات الاتصال والمجموعات:</string>
     <string name="global_search_section_messages">الرسائل:</string>
     <string name="global_search_no_results">لا توجد نتائج</string>
-    <string name="pin_enter_title">أدخل رمز PIN</string>
     <string name="pin_set_title">تعيين رمز PIN</string>
-    <string name="pin_confirm_title">تأكيد رمز PIN</string>
-    <string name="pin_mismatch">رمز PIN غير مطابق!</string>
     <string name="pin_delete">حذف</string>
     <string name="chat_list_no_messages">لا توجد رسائل</string>
     <string name="chat_list_preview_you">أنت: %1$s</string>
@@ -812,14 +558,8 @@
     <string name="group_info_group_name_hint">اسم المجموعة</string>
     <string name="group_info_your_name_hint">اسمك في هذه المجموعة</string>
     <string name="group_info_copy_id">نسخ</string>
-    <string name="group_info_copy_invite">نسخ معرف المجموعة</string>
-    <string name="group_info_invite_short_id">اضغط للنسخ، المعرف %1$s</string>
-    <string name="group_info_debug_section">المطور</string>
-    <string name="group_info_debug_dump_peers">تفريغ الأقران غير المتصلين (تصحيح)</string>
-    <string name="group_info_reconnect">إعادة الاتصال</string>
     <string name="group_info_voice_state_set">تطبيق سياسة الصوت</string>
     <string name="group_info_members_header_default">الأعضاء</string>
-    <string name="group_info_members_header">الأعضاء (%1$d)</string>
     <string name="group_info_member_online">متصل</string>
     <string name="group_info_member_offline">غير متصل</string>
     <string name="group_member_last_seen_just_now">آخر ظهور الآن</string>
@@ -840,7 +580,6 @@
         <item quantity="many">آخر ظهور قبل %d ساعة</item>
         <item quantity="other">آخر ظهور قبل %d ساعة</item>
     </plurals>
-    <string name="group_info_member_you">أنت</string>
     <string name="group_info_connection_connected">متصل</string>
     <string name="group_info_connection_connecting">جاري الاتصال</string>
     <string name="group_info_connection_disconnected">غير متصل</string>
@@ -851,51 +590,29 @@
     <string name="group_info_privacy_public">مجموعة عامة</string>
     <string name="group_info_privacy_private">مجموعة خاصة</string>
     <string name="group_info_privacy_unknown">خصوصية غير معروفة</string>
-    <string name="group_info_message_count_user">الرسائل: %1$d</string>
-    <string name="group_info_system_message_count">رسائل النظام: %1$d</string>
     <string name="group_delete_system_msgs_title">حذف رسائل النظام</string>
-    <string name="group_delete_system_msgs_message">حذف كل رسائل النظام (الانضمام/المغادرة) في هذه المجموعة نهائيا؟</string>
-    <string name="group_delete_system_msgs_confirm">حذف</string>
-    <string name="group_delete_system_msgs_progress">جاري الحذف، يرجى الانتظار</string>
-    <string name="group_delete_system_msgs_done">تم حذف رسائل النظام</string>
-    <string name="group_member_probable_bot_short">بوت</string>
-    <string name="group_member_action_info">معلومات</string>
     <string name="group_member_action_private_msg">رسالة خاصة في المجموعة</string>
-    <string name="group_member_action_private_msg_to">رسالة إلى %1$s</string>
-    <string name="group_member_action_private_msg_hint">نص الرسالة الخاصة</string>
     <string name="group_member_action_send">إرسال</string>
     <string name="group_member_action_private_msg_sent">تم إرسال الرسالة الخاصة</string>
-    <string name="group_member_action_private_msg_failed">فشل الإرسال</string>
     <string name="group_member_action_open_chat">فتح محادثة مباشرة</string>
     <string name="group_member_action_add_friend">إضافة إلى جهات الاتصال</string>
     <string name="group_member_action_copy_id">نسخ المعرف</string>
     <string name="group_member_action_copy_done">تم نسخ المعرف</string>
-    <string name="group_member_action_mute">كتم الإشعارات</string>
-    <string name="group_member_action_unmute">إلغاء كتم الإشعارات</string>
-    <string name="group_member_action_mute_done">تم كتم الإشعارات</string>
-    <string name="group_member_action_unmute_done">تم إلغاء كتم الإشعارات</string>
-    <string name="group_member_action_kick">إزالة من المجموعة</string>
     <string name="group_member_action_bot_info">ما هذا البوت؟</string>
     <string name="group_member_action_bot_info_title">عميل آلي</string>
     <string name="group_member_action_bot_info_body">ليس مختبرا بشريا: عميل TRIfA/CI بلا واجهة في المجموعة العامة. أسماء مثل Cameron Willis تأتي من RandomNameGenerator في TRIfA. المعرف: %1$s</string>
-    <string name="group_title_saved_toast">تم تحديث اسم المجموعة</string>
-    <string name="group_title_save_failed_toast">تعذر تحديث اسم المجموعة</string>
     <string name="profile_save_button">حفظ الملف الشخصي</string>
     <string name="profile_saved_toast">تم حفظ الملف الشخصي</string>
     <string name="profile_avatar_saved_toast">تم تحديث صورة الملف الشخصي</string>
     <string name="profile_avatar_error_generic">تعذر تعيين صورة الملف الشخصي</string>
     <string name="profile_avatar_error_too_large">الصورة كبيرة جدا (الحد الأقصى 10 ميغابايت)</string>
     <string name="profile_avatar_error_unsupported">صيغة صورة غير مدعومة أو تالفة</string>
-    <string name="profile_save_hint">تحفظ الصورة تلقائيا عند اختيارها. اضغط حفظ لتطبيق الاسم والحالة.</string>
-    <string name="profile_share_id_title">معرفك:</string>
-    <string name="profile_qr_content_description">رمز QR لمعرفك</string>
     <string name="Aboutpage_protocol">البروتوكول: Tox</string>
     <string name="Aboutpage_license">الترخيص: GNU GPL v2+</string>
     <string name="Aboutpage_website">الموقع الإلكتروني</string>
     <string name="Aboutpage_opensource">التراخيص</string>
     <string name="Aboutpage_upstream">مبني على TRIfA (ToxAndroidRefImpl)</string>
     <string name="about_version_format">الإصدار %1$s، البناء %2$s</string>
-    <string name="about_section_support">الدعم</string>
     <string name="about_section_legal">معلومات قانونية</string>
     <string name="about_section_debug">تفاصيل البناء</string>
     <string name="about_crash_report_subtitle">إرفاق سجل logcat وتتبع آخر تعطل</string>
@@ -911,7 +628,6 @@
     <string name="about_toxcore_commit">commit الخاص بـ c-toxcore</string>
     <!-- KHANDAQ (18.08): About screen — owner/developer credit, links to https://1sa.me/ -->
     <string name="about_credit_owner">المالك والمطور: عيسى الداغستاني</string>
-    <string name="add_id_dialog_title">إضافة المعرف؟</string>
     <string name="id_copied_to_clipboard">تم نسخ المعرف إلى الحافظة</string>
     <string name="text_copied_to_clipboard">تم النسخ إلى الحافظة</string>
     <string name="friend_not_online">جهة الاتصال غير متصلة</string>
@@ -920,7 +636,6 @@
     <string name="backup_password_title">نسخة احتياطية مشفرة</string>
     <string name="settings_export_choose_title">تصدير الملف الشخصي</string>
     <string name="settings_export_choose_message">النسخة الاحتياطية المشفرة محمية بكلمة مرور تختارها، وتحمل أيضًا محادثاتك وملفاتك. اختر ملف ‎.tox العادي فقط إذا كنت تنقل هذا الملف الشخصي إلى تطبيق Tox آخر: هذا الملف هو هويتك، وليس عليه كلمة مرور.</string>
-    <string name="settings_export_choose_raw">ملف ‎.tox عادي</string>
     <string name="backup_password_enter">كلمة مرور النسخة الاحتياطية</string>
     <string name="backup_password_confirm">تأكيد كلمة المرور</string>
     <string name="backup_password_warning">تحمي كلمة المرور هذه ملفك الشخصي بالكامل: الرسائل والوسائط والهوية. إذا فقدتها فلن يمكن فتح النسخة الاحتياطية، ولا توجد طريقة لاستعادتها.</string>
@@ -936,7 +651,6 @@
     <string name="restore_in_progress">جاري استعادة النسخة الاحتياطية</string>
     <string name="restore_failed">فشلت الاستعادة:</string>
     <string name="restore_too_new">تم إنشاء هذه النسخة الاحتياطية بإصدار أحدث من التطبيق. يرجى تحديث التطبيق أولا.</string>
-    <string name="share_id_label">المعرف:</string>
     <string name="chat_filter_spinner_description">تصفية الرسائل في هذه المحادثة</string>
     <string name="chat_filter_all_messages">كل الرسائل</string>
     <string name="chat_filter_files_only">الملفات فقط</string>
@@ -976,11 +690,8 @@
     <string name="media_send_counter_format">%1$d / %2$d</string>
     <string name="media_label_video">فيديو</string>
     <string name="media_label_audio">صوت</string>
-    <string name="media_label_document">مستند</string>
     <string name="chat_ft_generic_file">ملف</string>
     <string name="attach_option_title">إرفاق</string>
-    <string name="attach_option_camera_photo">الكاميرا (صورة)</string>
-    <string name="attach_option_camera_video">تسجيل فيديو</string>
     <string name="attach_option_gallery">المعرض</string>
     <string name="attach_chip_camera">كاميرا</string>
     <string name="attach_chip_video">فيديو</string>
@@ -988,57 +699,31 @@
     <string name="attach_location">الموقع</string>
     <string name="location_share_failed">تعذر تحديد موقعك. فعل خدمة الموقع وأعد المحاولة.</string>
     <string name="chat_location_title">الموقع</string>
-    <string name="location_open_in_maps">فتح في الخرائط</string>
     <string name="forward_source_you">أنت</string>
     <string name="chat_forwarded_from_format">معاد توجيهها من %1$s</string>
     <string name="chat_forwarded_noname">معاد توجيهها</string>
     <string name="chat_forwarded_from_you">معاد توجيهها منك</string>
     <string name="attach_send_selected">إرسال (%1$d)</string>
     <string name="attach_no_camera">لا توجد كاميرا متاحة</string>
-    <string name="group_private_msg_label">رسالة خاصة:</string>
     <string name="group_private_msg_hint">اكتب رسالة خاصة</string>
-    <string name="group_private_msg_send">إرسال رسالة خاصة</string>
-    <string name="group_private_msg_sent">تم إرسال الرسالة الخاصة</string>
-    <string name="group_private_msg_failed">تعذر إرسال الرسالة الخاصة</string>
-    <string name="peer_conn_direct_udp">الاتصال: مباشر</string>
-    <string name="peer_conn_relay_tcp">الاتصال: عبر خادم وسيط، أبطأ</string>
-    <string name="peer_conn_offline">غير متصل الآن</string>
     <string name="friend_display_name_fallback">جهة اتصال</string>
-    <string name="layout___scan_qr_code_gallery">مسح رمز QR من المعرض</string>
     <string name="qr_scan_hint">وجه الكاميرا نحو رمز QR</string>
-    <string name="qr_scan_camera_error">الكاميرا غير متاحة. أغلق التطبيقات الأخرى التي تستخدم الكاميرا وأعد المحاولة.</string>
-    <string name="qr_scan_permission_denied">يلزم إذن الكاميرا لمسح رموز QR.</string>
     <string name="qr_scan_close">إغلاق الماسح</string>
-    <string name="qr_scan_image_error">لم يتم العثور على رمز QR في هذه الصورة.</string>
-    <string name="add_self_contact">إضافة نفسي إلى جهات الاتصال</string>
     <string name="add_self_contact_name">الرسائل المحفوظة</string>
     <string name="add_self_contact_suffix">أنت</string>
     <string name="add_self_success">تمت إضافتك إلى قائمة جهات الاتصال</string>
     <string name="add_self_already_in_contacts">أنت موجود بالفعل في قائمة جهات الاتصال</string>
     <string name="layout___group_peerlimit">حد الأعضاء</string>
-    <string name="layout___group_message_stats">الرسائل في المجموعة:</string>
     <string name="layout___friend_message_stats">الرسائل:</string>
     <string name="layout___conf_message_stats">الرسائل في المؤتمر:</string>
-    <string name="layout___group_peerlimit2">حد الأعضاء:</string>
     <string name="layout___ipaddress">IP:</string>
     <string name="layout___report_issue">الإبلاغ عن خلل أو مشكلة</string>
     <string name="layout___reveal_passwords">إظهار كلمات المرور والتصدير</string>
-    <string name="layout___delete_group_system_msgs">حذف رسائل النظام</string>
-    <string name="layout___or">أو</string>
-    <string name="group_peer_kick_button">إزالة من المجموعة</string>
-    <string name="group_peer_kick_hint_cannot_founder">لا يمكن إزالة منشئ المجموعة.</string>
-    <string name="group_peer_kick_hint_cannot_self">لا يمكنك إزالة نفسك.</string>
-    <string name="group_peer_kick_hint_no_permission">يمكن للمنشئ أو المشرف فقط إزالة الأعضاء.</string>
-    <string name="group_peer_kick_hint_moderator_limit">يمكن للمشرفين إزالة الأعضاء العاديين والمراقبين فقط.</string>
-    <string name="group_peer_kick_confirm_title">إزالة من المجموعة؟</string>
-    <string name="group_peer_kick_confirm_message">لن يتمكن %1$s من إرسال رسائل في هذه المجموعة بعد الآن.</string>
-    <string name="group_peer_kick_success">تمت إزالة %1$s من المجموعة.</string>
     <string name="group_peer_kick_failed">تعذر إزالة هذا العضو. حاول مرة أخرى لاحقا.</string>
     <string name="message_edited_marker">معدلة</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_title">لغة التطبيق</string>
     <string name="group_msg_sender_unverified">مُعاد من السجل، لم يتم التحقق من المرسل</string>
-    <string name="files_export_failed">تعذّر حفظ الملف</string>
     <!-- KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the claimed author name
          when relayed history names an author whose signing key is stale and the relaying
          peer is somebody else. The row is kept; the identity is not asserted. -->

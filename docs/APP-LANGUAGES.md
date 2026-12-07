@@ -211,11 +211,11 @@ this commit):
 - Android ru, ar, zh (and the inherited de, es, fa, fr, hi, it, tr): the stored values of Advanced settings,
   `pref_higher_audio_quality_values` (reversed: "low" stores what English stores for "high") and
   `pref_min_audio_samplingrate_out_values` ("Авто" where the code compares with "Auto"), were translated.
-  Fixed in batch 0: the 11 value arrays are `translatable="false"` in `values/` and in no `values-*` folder, and
-  `StoredValueMigration` puts back once what was stored under them. A stored "0" of Audio quality was the pick of
-  High in every language from 0.2.46 to 0.2.99 (English too stored "0" for High until 0.2.100) and in ru, ar and zh
-  in 0.2.100, and is never a default (Settings writes the defaults when it first inflates its preferences): it
-  becomes "2", High, in any language.
+  Fixed in batch 0: the 11 value arrays (7 once the unused went) are `translatable="false"` in `values/` and in no
+  `values-*` folder, and `StoredValueMigration` puts back once what was stored under them. A stored "0" of Audio
+  quality was the pick of High in every language from 0.2.46 to 0.2.99 (English too stored "0" for High until 0.2.100)
+  and in ru, ar and zh in 0.2.100, and is never a default (Settings writes the defaults when it first inflates its
+  preferences): it becomes "2", High, in any language.
 - iOS ar `import_to_khandaq` reads "Move to Antidote".
 - Android ar and zh `pref_description_use_push_service` still describe the old push service; `group_file_too_large`
   drops the size limit; 15 strings of the maintenance and import screens are English in both.
@@ -262,7 +262,12 @@ A language is whole in a client when, for every key of that client's English sou
 
 Every key of the English is user-visible by this contract. Strings no code reads are removed from the English, not
 left untranslated: some 280 Android keys and 180 iOS keys have no reference in the code (a first count, by name;
-section 6, batch 0).
+section 6, batch 0). Android, batch 0: 285 keys went from the English and every translation, each unused by Android
+lint (`UnusedResources`) and named nowhere else; `password_toggle_content_description` stays (it overrides Material's
+string of the password toggle), and so does `forward_source_you` (tools/forwards reads it as a word older clients
+wrote). 29 keys only the 5 layouts no code inflates name (`activity_groupinfo`, `activity_check_password`,
+`activity_change_password`, `activity_profile_details`, `settings_backup_footer`) stay until those layouts go: they
+hold ids that old instrumentation tests and `GroupMemberActions` still name.
 
 ### Exceptions
 

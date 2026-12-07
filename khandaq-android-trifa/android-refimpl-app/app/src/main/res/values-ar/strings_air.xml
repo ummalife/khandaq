@@ -7,7 +7,6 @@
     <string name="air_new_contact">جهة اتصال جديدة</string>
     <string name="air_you">أنت</string>
     <string name="air_you_hint">يفتح ملفك الشخصي</string>
-    <string name="air_you_share">مشاركة المعرّف</string>
     <string name="air_you_copy">نسخ المعرّف</string>
     <string name="air_you_copied">تم نسخ المعرّف</string>
     <string name="air_you_qr">رمز QR لمعرّفك</string>
@@ -87,9 +86,6 @@
     <string name="air_hint_request_sent">أُرسل الطلب</string>
     <string name="air_hint_saved">على هذا الجهاز فقط</string>
     <string name="air_hint_no_messages">لا رسائل بعد</string>
-    <string name="air_menu_select">تحديد</string>
-    <string name="air_menu_remove_contact">حذف جهة الاتصال</string>
-    <string name="air_selected_format">المحدد: %1$d</string>
     <string name="air_empty_nothing_title">لا أحد هنا بعد</string>
     <string name="air_empty_nothing_body">الصق معرّف الشخص في السطر أعلاه أو افتح «جهة اتصال جديدة».</string>
     <string name="air_empty_no_match_title">لم يُعثر على شيء</string>
@@ -205,7 +201,6 @@
     <string name="air_dossier_notifications_title">الإشعارات</string>
     <string name="air_dossier_push_on_format">تصل الإشعارات. حين يكون %1$s غير متصل، يتلقى الهاتف إشارة بلا نص ويجلب الرسائل بنفسه.</string>
     <string name="air_dossier_push_off">لن تصل إشعارات: لم يفعّلها تطبيق الطرف الآخر. ستصل الرسائل حين يفتح Khandaq.</string>
-    <string name="air_dossier_mute">كتم الصوت</string>
     <string name="air_dossier_verify_title">التحقق من المفتاح</string>
     <string name="air_dossier_not_verified">لم يتم التحقق من المفتاح.</string>
     <string name="air_dossier_verified_format">تم التحقق من المفتاح في %1$s.</string>
@@ -454,7 +449,6 @@
     <string name="air_group_hint_offline">لا اتصال بالمجموعة: تنتظر الرسائل على هذا الجهاز وتُرسل عند الاتصال</string>
     <string name="air_group_hint_alone">أنت وحدك في المجموعة حتى الآن: ادعُ آخرين من ملف المجموعة</string>
     <string name="air_group_hint_none">لا أحد متصل الآن: يستلمها الأعضاء عند اتصالهم</string>
-    <string name="air_group_dossier_hint">يفتح ملف المجموعة</string>
     <string name="air_group_read_only_observer">قراءة فقط. أنت مراقب: يمكن لمشرف أن يمنحك حق الكتابة.</string>
     <string name="air_group_read_only_moderators">قراءة فقط. يكتب هنا المشرفون والمؤسس فقط.</string>
     <string name="air_group_read_only_founder">قراءة فقط. يكتب هنا المؤسس فقط.</string>
@@ -465,7 +459,6 @@
     <string name="air_group_member_status_format">%1$s، %2$s</string>
     <string name="air_group_member_offline">غير متصل</string>
     <string name="air_group_your_role">دورك</string>
-    <string name="air_group_write_privately">راسله على انفراد</string>
     <string name="air_group_member_mute">كتم في هذه المجموعة</string>
     <string name="air_group_member_unmute">إلغاء الكتم في هذه المجموعة</string>
     <string name="air_group_member_muted_format">كُتم %1$s في هذه المجموعة</string>
@@ -583,7 +576,6 @@
     <string name="air_group_author_unconfirmed">المرسل غير مؤكد</string>
     <string name="air_group_author_unknown">عضو في المجموعة</string>
     <string name="air_group_mentions_you">يذكرك</string>
-    <string name="air_group_private_to_you">رسالة خاصة إليك</string>
     <string name="air_group_private_to_format">رسالة خاصة إلى %1$s</string>
     <!-- The group dossier (redesign, stage 3b), the iOS keys and words -->
     <string name="air_group_dossier_title">المجموعة</string>

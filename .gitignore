@@ -179,6 +179,9 @@ docs/**
 # KHANDAQ (emoji, task 27): what no client offers or draws and what Hide emoji of living beings takes away, with
 # tools/emoji/ (the rules, the reference and the vectors); it travels with the code, like the other contracts.
 !docs/DESIGN-emoji.md
+# KHANDAQ (app languages, task 25): every language of the site in every client, with tools/app-languages/ (the
+# checker, the glossary and the exceptions); it travels with the code, like the other contracts.
+!docs/APP-LANGUAGES.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

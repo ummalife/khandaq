@@ -833,6 +833,10 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
         if (! theFriend.isConnected) {
             // Friend is offline now
+            // KHANDAQ (task 28): and types no more. toxcore neither clears a friend's typing nor calls its callback when
+            // the link goes, so a person who went offline while typing stayed "typing" in the chat list until they came
+            // back; a new connection gives their state again.
+            theFriend.isTyping = NO;
             NSDate *dateOffline = [tox friendGetLastOnlineWithFriendNumber:friendNumber error:nil];
             NSTimeInterval timeSince = [dateOffline timeIntervalSince1970];
             theFriend.lastSeenOnlineInterval = timeSince;

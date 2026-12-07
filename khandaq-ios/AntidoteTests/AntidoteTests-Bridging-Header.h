@@ -1046,6 +1046,8 @@ struct Tox;
 extern void friendNameCallback(struct Tox *_Nullable cTox, uint32_t friendNumber, const uint8_t *_Nullable cName, size_t length,
                                void *_Nullable userData);
 extern NSString *_Nonnull OCTToxStringFromUTF8BytesLossy(const uint8_t *_Nullable bytes, size_t length);
+// Task 28: toxcore's callback of a friend's typing, for the tests that feed it as toxcore calls it (TypingIndicatorTests).
+extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumber, bool isTyping, void *_Nullable userData);
 // The submanagers that keep the profile's name and a contact's alias (docs/NAMES.md §3.3), made by the tests; objcTox is
 // unchanged by these declarations.
 @interface OCTSubmanagerUserImpl : NSObject

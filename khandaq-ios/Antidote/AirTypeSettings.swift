@@ -142,13 +142,14 @@ final class AirTypeSettings {
     }
 
     /// A size as a percentage as the app's language writes it, whatever the phone's region: "100%" in English,
-    /// "100 %" in Russian, Arabic-Indic digits in Arabic.
+    /// "100 %" in Russian, Arabic-Indic digits in Arabic, the digits of the language in each (task 25, AppDigits).
     static func percent(_ factor: CGFloat, language: String = AppLanguage.current) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .percent
-        formatter.locale = Locale(identifier: language)
+        formatter.locale = AppDigits.numbersLocale(language)
         formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: Double(factor))) ?? "\(Int((factor * 100).rounded())) %"
+        let written = formatter.string(from: NSNumber(value: Double(factor))) ?? "\(Int((factor * 100).rounded())) %"
+        return AppDigits.local(written, language: language)
     }
 
     fileprivate func choose(_ change: (inout AppearanceText) -> Void) {

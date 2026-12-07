@@ -77,7 +77,7 @@ enum NameDisplay {
     /// A contact as every screen names them; "Contact #A1B2C3" when nothing is left.
     static func contact(nickname: String?, name: String?, publicKey: String) -> String {
         let clean = contactCleanName(nickname: nickname, name: name, publicKey: publicKey)
-        return clean.isEmpty ? KhandaqNames.fallbackLabel(publicKey: publicKey, role: .contact, language: language) : clean
+        return clean.isEmpty ? KhandaqNames.shownFallbackLabel(publicKey: publicKey, role: .contact, language: language) : clean
     }
 
     /// A member's cleaned name ("" for none, for the stand-in "Peer N" too).
@@ -96,7 +96,7 @@ enum NameDisplay {
             return clean
         }
         if let key = publicKey, key.count == 64 {
-            return KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: language)
+            return KhandaqNames.shownFallbackLabel(publicKey: key, role: .member, language: language)
         }
         if let peerId = peerId, peerId != UInt32.max {
             // A name: its number stays in 0 to 9 in every language (UX-1, CNT-10).

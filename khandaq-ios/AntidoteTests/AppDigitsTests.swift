@@ -98,6 +98,72 @@ final class AppDigitsTests: XCTestCase {
                        "عضو #A1A1A1")
     }
 
+    /// KHANDAQ (task 25): a value put into our words in a language written right to left stands isolated (FSI, PDI) when
+    /// the sentence could move it, so its signs and punctuation keep their place: "-30dB" did not read "30dB-", nor
+    /// "#A1B2C3" "A1B2C3#", nor a file name "jpg.photo". Words of the language stay as they are; a value isolated already
+    /// is not isolated twice; a language written left to right takes it as it is.
+    func testAValueInARightToLeftSentenceStandsIsolated() {
+        let fsi = "\u{2068}"
+        let pdi = "\u{2069}"
+        XCTAssertEqual(AppDigits.format("القيمة %@ والمفتاح %@", locale: nil, arguments: ["-30dB", "#A1B2C3"], language: "ar"),
+                       "القيمة " + fsi + "-30dB" + pdi + " والمفتاح " + fsi + "#A1B2C3" + pdi)
+        XCTAssertEqual(AppDigits.format("مقدار %2$@ برای %1$@", locale: nil, arguments: ["#A1B2C3", "-30dB"], language: "fa"),
+                       "مقدار " + fsi + "-30dB" + pdi + " برای " + fsi + "#A1B2C3" + pdi)
+        XCTAssertEqual(AppDigits.format("%@ (%d)", locale: nil, arguments: ["photo.jpg", 5], language: "ur"),
+                       fsi + "photo.jpg" + pdi + " (5)")
+        XCTAssertEqual(AppDigits.format("%@", locale: nil, arguments: [fsi + "Amina" + pdi], language: "ar"), fsi + "Amina" + pdi)
+        // Words of the language and a number of its digits stay as they are: the sentence does not move them.
+        XCTAssertEqual(AppDigits.format("%1$@، %2$@", locale: nil, arguments: ["المؤسس", "غير متصل"], language: "ar"),
+                       "المؤسس، غير متصل")
+        XCTAssertEqual(AppDigits.format("%@ م.ب", locale: nil, arguments: ["١٫٣"], language: "ar"), "١٫٣ م.ب")
+        // A sentence whose letters were all in the text put in keeps the direction they gave it.
+        XCTAssertEqual(AppDigits.format("%@", locale: nil, arguments: ["-٣٠ ديسيبل"], language: "ar"),
+                       "\u{200F}" + fsi + "-٣٠ ديسيبل" + pdi)
+        XCTAssertEqual(AppDigits.format("Value %@ of %@", locale: nil, arguments: ["-30dB", "#A1B2C3"], language: "en"),
+                       "Value -30dB of #A1B2C3")
+        use("ar")
+        let file = String(localized: "air_tray_file_format", "photo.jpg", AirByteSize.text(12_600_000))
+        XCTAssertTrue(holds(file, fsi + "photo.jpg" + pdi), file)
+        use("en")
+        XCTAssertFalse(String(localized: "air_tray_file_format", "photo.jpg", AirByteSize.text(12_600_000)).contains(fsi))
+    }
+
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.5, decided): Arabic in Arabic-Indic digits, Persian and Pashto in
+    /// Extended Arabic-Indic, Bengali, Urdu, Hindi and English in 0 to 9; the extension's own count writes the same, and
+    /// so do the dates of the app, whatever the phone and its region.
+    func testTheDigitsOfEachLanguageAreThoseOfTheTable() {
+        let zeros: [String: Unicode.Scalar] = ["ar": "\u{0660}", "fa": "\u{06F0}", "ps": "\u{06F0}", "bn": "0", "ur": "0",
+                                               "hi": "0", "en": "0"]
+        let counts = ["ar": "١٢٣٤", "fa": "۱۲۳۴", "ps": "۱۲۳۴", "bn": "1234", "ur": "1234", "hi": "1234", "en": "1234"]
+        for (language, zero) in zeros {
+            XCTAssertEqual(AppDigits.zero(forLanguage: language), zero, language)
+            XCTAssertEqual(AppDigits.number(1234, language: language), counts[language], language)
+            XCTAssertEqual(PushPreviewText.number(1234, language: language), counts[language], language)
+        }
+        XCTAssertEqual(AppDigits.local("18:05", language: "fa"), "۱۸:۰۵")
+        XCTAssertEqual(AppDigits.local("١٨:٠٥", language: "ps"), "۱۸:۰۵")
+        XCTAssertEqual(AppDigits.local("۱۸:۰۵", language: "ur"), "18:05")
+
+        let year = Date(timeIntervalSince1970: 1_790_000_000)
+        func written(_ language: String, on phone: String) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = AppLanguage.locale(forLanguage: language, system: Locale(identifier: phone))
+            formatter.calendar = Calendar(identifier: .gregorian)
+            formatter.timeZone = TimeZone(identifier: "UTC")
+            formatter.dateFormat = "yyyy"
+            return formatter.string(from: year)
+        }
+        for phone in ["en_US", "fa_IR", "ur_IN", "ar_SA", "hi_IN", "uz_AF"] {
+            XCTAssertEqual(written("fa", on: phone), "۲۰۲۶", phone)
+            XCTAssertEqual(written("ps", on: phone), "۲۰۲۶", phone)
+            XCTAssertEqual(written("ur", on: phone), "2026", phone)
+            XCTAssertEqual(written("hi", on: phone), "2026", phone)
+            XCTAssertEqual(written("bn", on: phone), "2026", phone)
+        }
+        // Uzbek on a phone in Afghanistan, whose region writes Extended Arabic-Indic: 0 to 9, as the table says.
+        XCTAssertEqual(written("uz", on: "uz_AF"), "2026")
+    }
+
     /// The words of an album, in the app and in the push the extension words, write its counts in the digits of the
     /// language, after a switch as well; the extension writes them itself, as AppDigits does in the app.
     func testTheWordsOfAnAlbumCountInTheDigitsOfTheLanguage() {

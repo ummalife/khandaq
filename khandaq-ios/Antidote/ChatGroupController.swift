@@ -1363,7 +1363,7 @@ extension ChatGroupController: UITableViewDataSource {
                 outgoing: message.isOutgoing(),
                 authorName: AirGroupTranscript.authorName(of: message),
                 authorLabel: authorKey.count == 64
-                    ? KhandaqNames.fallbackLabel(publicKey: authorKey, role: .member, language: NameDisplay.language) : "",
+                    ? KhandaqNames.shownFallbackLabel(publicKey: authorKey, role: .member, language: NameDisplay.language) : "",
                 withholdsAuthor: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
         }
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; another author is named

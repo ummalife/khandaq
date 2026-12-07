@@ -812,7 +812,7 @@
 "group_voice_all" = "所有成员";
 "group_voice_moderator" = "管理员和创建者";
 "group_voice_founder" = "仅创建者";
-"group_voice_set_failed" = "无法更新语音权限。";
+"group_voice_set_failed" = "无法更改谁可以发言。";
 "group_show_invite_qr" = "显示邀请二维码";
 "group_peer_limit_invalid" = "请输入大于零的数字。";
 "group_private_message_action" = "私聊";
@@ -1863,3 +1863,47 @@
 "air_lock_current_pin" = "输入当前 PIN 码";
 "air_lock_new_pin" = "新 PIN 码";
 "air_lock_changed" = "应用锁已更改。";
+
+/* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
+"push_preview_new_message" = "新消息";
+"push_preview_new_reaction" = "新的表情回应";
+"push_preview_voice" = "语音消息";
+"push_preview_video" = "视频";
+"push_preview_photo" = "照片";
+"push_preview_file" = "文件";
+"push_preview_reacted_text" = "对“{b}”回应了 {e}";
+"push_preview_reacted_voice" = "对你的语音消息回应了 {e}";
+"push_preview_reacted_video" = "对你的视频回应了 {e}";
+"push_preview_reacted_photo" = "对你的照片回应了 {e}";
+"push_preview_reacted_file" = "对你的文件回应了 {e}";
+"push_preview_reacted_message" = "对你的消息回应了 {e}";
+"push_preview_location" = "位置";
+"push_preview_reacted_location" = "对你的位置回应了 {e}";
+"push_preview_emoji_hidden" = "表情已隐藏";
+/* What an album holds, and its title: in a notification, over the album, and in the quote of a reply to it, which travels (written in English by a device in a language other than en, ru, ar and zh). */
+"push_album_photos" = "%d 张照片";
+"push_album_videos" = "%d 个视频";
+"push_album_holds_format" = "%1$@，%2$@";
+"push_album_title_format" = "相册：%@";
+
+/* KHANDAQ (names, docs/NAMES.md 3.2 and 5.2; task 25): what a name that breaks a rule is told (name_error_<code>, the codes of tools/names/name_vectors.json; {remove}, {max}, {char} and {word} are put in, a text bidi-isolated), and the label of a key whose owner has no name (name_fallback_*, followed by " #" and the key's last 6 hex digits). */
+"name_error_empty" = "请输入名字。";
+"name_error_too_long" = "名字太长。请删去 {remove} 个字符。";
+"name_error_markup" = "名字中不允许使用 HTML 和代码。请只使用文字和数字。";
+"name_error_digit" = "名字中不允许使用这种数字符号：“{char}”。请使用普通的文字和数字。";
+"name_error_punctuation" = "连字符和撇号只能放在两个文字之间，不能使用其他标点符号：“{char}”。";
+"name_error_symbol" = "名字中不允许使用符号：“{char}”。请只使用文字和数字。";
+"name_error_emoji" = "名字中不允许使用表情符号。请删除它们。";
+"name_error_space" = "词与词之间只能使用普通空格，不能使用制表符或换行。";
+"name_error_double_space" = "词与词之间只能有一个空格。";
+"name_error_invisible" = "名字中含有不可见字符。请删除它们或重新输入名字。";
+"name_error_unsupported" = "名字中含有不支持的字符。请重新输入名字。";
+"name_error_mark_without_letter" = "重音或元音符号必须紧跟在字母之后。";
+"name_error_too_many_marks" = "一个字母上的符号太多：最多保留 {max} 个不同的符号。";
+"name_error_compat_char" = "请使用普通的字母和数字代替花式字符：“{char}”。";
+"name_error_mixed_script" = "“{word}”一词混用了不同的文字。请每个词只用一种文字输入。";
+"name_error_no_letter" = "名字中至少要有一个字母或文字。";
+"name_error_mixed_digits" = "名字中混用了不同文字的数字：“{char}”。所有数字请使用同一种写法。";
+"name_error_username_space" = "用户名不能包含空格。";
+"name_fallback_member" = "成员";
+"name_fallback_contact" = "联系人";

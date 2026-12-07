@@ -550,6 +550,19 @@ final class MediaAlbumMenuTests: XCTestCase {
         XCTAssertNil(none.link)
     }
 
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md decision 5): the quote of a reply to an album travels, so a device in a
+    /// language other than those every client reads writes it in English; a caption is the person's words.
+    func testTheQuoteOfAnAlbumIsWrittenInWordsEveryClientReads() throws {
+        let plain = try self.album(caption: nil)
+        XCTAssertEqual(MediaAlbumActions.quote(of: plain, language: "fa"), "Album: 2 photos")
+        XCTAssertEqual(MediaAlbumActions.quote(of: plain, language: "de"), "Album: 2 photos")
+        XCTAssertEqual(MediaAlbumActions.quote(of: plain, language: "en"), "Album: 2 photos")
+        XCTAssertEqual(MediaAlbumActions.quote(of: plain, language: "ru"), "Альбом: 2 фото")
+        XCTAssertEqual(MediaAlbumActions.quote(of: plain, language: "ar"), "ألبوم: صورتان")
+        XCTAssertEqual(MediaAlbumActions.quote(of: plain, language: "zh"), "相册：2 张照片")
+        XCTAssertEqual(MediaAlbumActions.quote(of: try self.album(caption: "Trip to Alanya"), language: "fa"), "Trip to Alanya")
+    }
+
     /// An album of two photos with `caption`, as the log reads it.
     private func album(caption words: String?) throws -> MediaAlbumLog.Album {
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: words != nil))

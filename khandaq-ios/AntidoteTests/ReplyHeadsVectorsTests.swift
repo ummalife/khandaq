@@ -143,6 +143,44 @@ final class ReplyHeadsVectorsTests: XCTestCase {
 
     /// The words an older version wrote for nobody and the words for us are nobody's name, and the labels of files and
     /// albums, in every language and with any number, are labels; other words are not.
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md decision 5, "language" of tools/replies): a device in a language other than
+    /// those every client reads quotes a file or an album by the English label, one in those languages by its own, and
+    /// every label it writes is one the receivers of today read. A file without a name iOS does not quote yet (a file is
+    /// quoted by its name): a gap of docs/PARITY.md MSG-02.
+    func testAWriterInAnotherLanguageQuotesByTheEnglishLabel() throws {
+        let heads = try Self.heads()
+        XCTAssertEqual(Set(try XCTUnwrap(heads["wireLanguages"] as? [String])), AppStrings.wireLanguages)
+        let cases = try XCTUnwrap(heads["labelsOnTheWire"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 11)
+        let files: [String: (name: String, uti: String?)] = [
+            "photo": ("IMG_0001.jpg", "public.jpeg"), "video": ("clip.mp4", "public.mpeg-4"),
+            "voice": ("voice_E4954286.file.m4a", nil), "audio": ("song.mp3", "public.mp3"),
+        ]
+        var quoted = 0
+        for one in cases {
+            let language = try XCTUnwrap(one["language"] as? String)
+            let words = try XCTUnwrap(one["words"] as? String)
+            XCTAssertEqual(AppStrings.wireLanguage(language), one["wordsIn"] as? String, language)
+            if let kind = one["kind"] as? String {
+                guard let file = files[kind] else {
+                    continue
+                }
+                XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: file.name, filePath: nil, uti: file.uti,
+                                                                    language: language), words, "\(language) \(kind)")
+            }
+            else {
+                let photos = one["photos"] as? Int ?? 0
+                let videos = one["videos"] as? Int ?? 0
+                XCTAssertEqual(MediaAlbumActions.quote(count: photos + videos, videos: videos, language: language), words,
+                               "\(language) album")
+            }
+            XCTAssertTrue(ReplyHeads.isFileLabel(words) || ReplyHeads.isAlbumLabel(words),
+                          "\(language): \(words) is no label the receivers read")
+            quoted += 1
+        }
+        XCTAssertEqual(quoted, cases.count - 1, "every case but the file without a name")
+    }
+
     func testTheWordsAndTheLabelsOfTheHeads() throws {
         let heads = try Self.heads()
         let unknownWords = try XCTUnwrap(heads["unknownWords"] as? [String])

@@ -275,7 +275,8 @@ final class AirSystemLineTests: XCTestCase {
         XCTAssertEqual(line.spokenText, "img src x onerror alert 1 Bilal 2026 Admin joined the group")
 
         for language in ["en", "ru", "ar", "zh"] {
-            let label = KhandaqNames.fallbackLabel(publicKey: bilal, role: .member, language: language)
+            // KHANDAQ (task 25): as a screen shows it, "#A1B2C3" isolated in Arabic.
+            let label = KhandaqNames.shownFallbackLabel(publicKey: bilal, role: .member, language: language)
             for stand in ["Peer 7", "", "\u{200B}"] {
                 let made = AirSystemLine.make(text: "Peer 7 joined the group",
                                               payload: payload("group_system_peer_left", [(stand, bilal)]), bundle: try lproj(language))

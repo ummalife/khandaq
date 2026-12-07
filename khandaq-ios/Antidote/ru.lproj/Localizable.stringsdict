@@ -302,5 +302,65 @@
 			<string>%d приглашения уйдут при появлении в сети</string>
 		</dict>
 	</dict>
+	<key>push_album_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@photos@</string>
+		<key>photos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d фото</string>
+			<key>few</key>
+			<string>%d фото</string>
+			<key>many</key>
+			<string>%d фото</string>
+			<key>other</key>
+			<string>%d фото</string>
+		</dict>
+	</dict>
+	<key>push_album_videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@videos@</string>
+		<key>videos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d видео</string>
+			<key>few</key>
+			<string>%d видео</string>
+			<key>many</key>
+			<string>%d видео</string>
+			<key>other</key>
+			<string>%d видео</string>
+		</dict>
+	</dict>
+	<key>group_chat_list_private_unread_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d личное непрочит.</string>
+			<key>few</key>
+			<string>%d личных непрочит.</string>
+			<key>many</key>
+			<string>%d личных непрочит.</string>
+			<key>other</key>
+			<string>%d личного непрочит.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

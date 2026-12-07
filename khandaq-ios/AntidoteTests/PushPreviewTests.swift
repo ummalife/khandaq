@@ -911,6 +911,54 @@ final class PushPreviewTests: XCTestCase {
                        "Реакция ❤️ на вашу геопозицию")
     }
 
+    /// KHANDAQ (task 25): the words of a preview come from Localizable.strings now, and say what the code said in each
+    /// language before (the marks stay in the code).
+    func testTheLinesOfEachLanguageAreThoseOfBefore() {
+        let before: [String: [String]] = [
+            "en": ["New message", "New reaction", "🎤 Voice message", "🎬 Video", "📷 Photo", "📎 File", "📎 {b}",
+                   "Reacted {e} to \"{b}\"", "Reacted {e} to your voice message", "Reacted {e} to your video",
+                   "Reacted {e} to your photo", "Reacted {e} to your file", "Reacted {e} to your message", "📍 Location",
+                   "Reacted {e} to your location", "Emoji hidden"],
+            "ru": ["Новое сообщение", "Новая реакция", "🎤 Голосовое сообщение", "🎬 Видео", "📷 Фото", "📎 Файл", "📎 {b}",
+                   "Реакция {e} на «{b}»", "Реакция {e} на ваше голосовое сообщение", "Реакция {e} на ваше видео",
+                   "Реакция {e} на ваше фото", "Реакция {e} на ваш файл", "Реакция {e} на ваше сообщение", "📍 Геопозиция",
+                   "Реакция {e} на вашу геопозицию", "Эмодзи скрыто"],
+            "ar": ["رسالة جديدة", "تفاعل جديد", "🎤 رسالة صوتية", "🎬 فيديو", "📷 صورة", "📎 ملف", "📎 {b}",
+                   "تفاعل {e} مع «{b}»", "تفاعل {e} مع رسالتك الصوتية", "تفاعل {e} مع الفيديو الخاص بك", "تفاعل {e} مع صورتك",
+                   "تفاعل {e} مع ملفك", "تفاعل {e} مع رسالتك", "📍 الموقع", "تفاعل {e} مع موقعك", "رمز تعبيري مخفي"],
+            "zh": ["新消息", "新的表情回应", "🎤 语音消息", "🎬 视频", "📷 照片", "📎 文件", "📎 {b}", "对“{b}”回应了 {e}",
+                   "对你的语音消息回应了 {e}", "对你的视频回应了 {e}", "对你的照片回应了 {e}", "对你的文件回应了 {e}",
+                   "对你的消息回应了 {e}", "📍 位置", "对你的位置回应了 {e}", "表情已隐藏"],
+        ]
+        for (language, lines) in before {
+            let s = PushPreviewText.strings(language)
+            XCTAssertEqual([s.newMessage, s.newReaction, s.voice, s.video, s.photo, s.file, s.namedFile, s.reactedText,
+                            s.reactedVoice, s.reactedVideo, s.reactedPhoto, s.reactedFile, s.reactedMessage, s.location,
+                            s.reactedLocation, s.emojiHidden], lines, language)
+        }
+        let albums: [String: [String]] = [
+            "en": ["📷 Album: 1 photo", "📷 Album: 2 photos", "📷 Album: 3 photos, 1 video", "🎬 Album: 20 videos"],
+            "ru": ["📷 Альбом: 1 фото", "📷 Альбом: 2 фото", "📷 Альбом: 3 фото, 1 видео", "🎬 Альбом: 20 видео"],
+            "ar": ["📷 ألبوم: صورة واحدة", "📷 ألبوم: صورتان", "📷 ألبوم: ٣ صور، فيديو واحد", "🎬 ألبوم: ٢٠ فيديو"],
+            "zh": ["📷 相册：1 张照片", "📷 相册：2 张照片", "📷 相册：3 张照片，1 个视频", "🎬 相册：20 个视频"],
+        ]
+        for (language, lines) in albums {
+            XCTAssertEqual([PushPreviewText.albumBody(count: 1, videos: 0, language: language),
+                            PushPreviewText.albumBody(count: 2, videos: 0, language: language),
+                            PushPreviewText.albumBody(count: 4, videos: 1, language: language),
+                            PushPreviewText.albumBody(count: 20, videos: 20, language: language)], lines, language)
+        }
+        // Arabic counts every number of an album as before: 0, 1, 2, 3 to 10, 11 and more.
+        let arabic = (0...20).map { PushPreviewText.albumHolds(count: $0, videos: 0, language: "ar") }
+        XCTAssertEqual(arabic[0], "٠ صورة")
+        XCTAssertEqual(arabic[1], "صورة واحدة")
+        XCTAssertEqual(arabic[2], "صورتان")
+        XCTAssertEqual(arabic[3], "٣ صور")
+        XCTAssertEqual(arabic[10], "١٠ صور")
+        XCTAssertEqual(arabic[11], "١١ صورة")
+        XCTAssertEqual(arabic[20], "٢٠ صورة")
+    }
+
     func testEveryLanguageHasEveryLine() {
         for language in PushPreviewText.languages {
             let s = PushPreviewText.strings(language)

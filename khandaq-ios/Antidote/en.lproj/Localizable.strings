@@ -823,7 +823,7 @@
 "group_voice_all" = "All members";
 "group_voice_moderator" = "Moderators and founder";
 "group_voice_founder" = "Founder only";
-"group_voice_set_failed" = "Could not update voice state.";
+"group_voice_set_failed" = "Could not change who can write.";
 "group_show_invite_qr" = "Show invite QR code";
 "group_peer_limit_invalid" = "Enter a number greater than zero.";
 "group_private_message_action" = "Private message";
@@ -1874,3 +1874,47 @@
 "air_lock_current_pin" = "Enter the current PIN";
 "air_lock_new_pin" = "New PIN";
 "air_lock_changed" = "The lock was changed.";
+
+/* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
+"push_preview_new_message" = "New message";
+"push_preview_new_reaction" = "New reaction";
+"push_preview_voice" = "Voice message";
+"push_preview_video" = "Video";
+"push_preview_photo" = "Photo";
+"push_preview_file" = "File";
+"push_preview_reacted_text" = "Reacted {e} to \"{b}\"";
+"push_preview_reacted_voice" = "Reacted {e} to your voice message";
+"push_preview_reacted_video" = "Reacted {e} to your video";
+"push_preview_reacted_photo" = "Reacted {e} to your photo";
+"push_preview_reacted_file" = "Reacted {e} to your file";
+"push_preview_reacted_message" = "Reacted {e} to your message";
+"push_preview_location" = "Location";
+"push_preview_reacted_location" = "Reacted {e} to your location";
+"push_preview_emoji_hidden" = "Emoji hidden";
+/* What an album holds, and its title: in a notification, over the album, and in the quote of a reply to it, which travels (written in English by a device in a language other than en, ru, ar and zh). */
+"push_album_photos" = "%d photos";
+"push_album_videos" = "%d videos";
+"push_album_holds_format" = "%1$@, %2$@";
+"push_album_title_format" = "Album: %@";
+
+/* KHANDAQ (names, docs/NAMES.md 3.2 and 5.2; task 25): what a name that breaks a rule is told (name_error_<code>, the codes of tools/names/name_vectors.json; {remove}, {max}, {char} and {word} are put in, a text bidi-isolated), and the label of a key whose owner has no name (name_fallback_*, followed by " #" and the key's last 6 hex digits). */
+"name_error_empty" = "Enter a name.";
+"name_error_too_long" = "The name is too long. Shorten it by {remove} character(s).";
+"name_error_markup" = "HTML and code are not allowed in a name. Use letters and digits only.";
+"name_error_digit" = "This number sign is not allowed in a name: “{char}”. Use regular letters and digits.";
+"name_error_punctuation" = "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “{char}”.";
+"name_error_symbol" = "Symbols are not allowed in a name: “{char}”. Use letters and digits only.";
+"name_error_emoji" = "Emoji are not allowed in a name. Remove them.";
+"name_error_space" = "Separate words with a regular space only, not with tabs or line breaks.";
+"name_error_double_space" = "Use a single space between words.";
+"name_error_invisible" = "The name contains invisible characters. Delete them or type the name again.";
+"name_error_unsupported" = "The name contains an unsupported character. Type the name again.";
+"name_error_mark_without_letter" = "An accent or vowel mark must follow a letter.";
+"name_error_too_many_marks" = "Too many marks on one letter: keep at most {max} different ones.";
+"name_error_compat_char" = "Use regular letters and digits instead of styled ones: “{char}”.";
+"name_error_mixed_script" = "The word “{word}” mixes alphabets. Type each word in one alphabet.";
+"name_error_no_letter" = "A name needs at least one letter.";
+"name_error_mixed_digits" = "The name mixes digits of different writing systems: “{char}”. Type all digits the same way.";
+"name_error_username_space" = "A username cannot contain spaces.";
+"name_fallback_member" = "Member";
+"name_fallback_contact" = "Contact";

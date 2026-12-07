@@ -457,10 +457,14 @@ enum MessageReplyHelper {
     /// KHANDAQ (wave 1, 30.11.2026, spec C): what the quote of a reply to a file says, put in the reply's header by the
     /// one who answers, the words of Android (ChatMediaHelper.messageMediaDisplayLabel): a voice message, a photo, a
     /// video or an audio file by its kind, another file by its name; nil for a file without a name. The header travels,
-    /// so the quote reads the same on every client, in the language of the one who answered.
-    static func replyPreviewLabel(fileName: String?, filePath: String?, uti: String?) -> String? {
+    /// so the quote reads the same on every client, in the language of the one who answered. KHANDAQ (task 25,
+    /// docs/APP-LANGUAGES.md decision 5): in English from a device in a language other than those every client reads
+    /// (AppStrings.wireLanguages); each reader shows the kind in its own words.
+    static func replyPreviewLabel(fileName: String?, filePath: String?, uti: String?,
+                                  language: String = AppLanguage.current) -> String? {
+        let words = AppStrings.wireLanguage(language)
         if VoiceMessageHelper.isVoiceMessage(fileName: fileName, filePath: filePath) {
-            return String(localized: "voice_message_label")
+            return AppStrings.string("voice_message_label", language: words)
         }
         let type = uti.flatMap { UTType($0) }
             ?? fileName.flatMap { name -> UTType? in
@@ -469,13 +473,13 @@ enum MessageReplyHelper {
             }
         if let type = type {
             if type.conforms(to: .image) {
-                return String(localized: "media_label_photo")
+                return AppStrings.string("media_label_photo", language: words)
             }
             if type.conforms(to: .movie) || type.conforms(to: .video) {
-                return String(localized: "media_label_video")
+                return AppStrings.string("media_label_video", language: words)
             }
             if type.conforms(to: .audio) {
-                return String(localized: "media_label_audio")
+                return AppStrings.string("media_label_audio", language: words)
             }
         }
         guard let fileName = fileName?.trimmingCharacters(in: .whitespacesAndNewlines), !fileName.isEmpty else {

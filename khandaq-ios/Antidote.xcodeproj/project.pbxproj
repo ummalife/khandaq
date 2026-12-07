@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KQLANG250000000000000011 /* AppStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000001 /* AppStrings.swift */; };
+		KQLANG250000000000000012 /* AppStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000001 /* AppStrings.swift */; };
+		KQLANG250000000000000013 /* AppStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000001 /* AppStrings.swift */; };
+		KQLANG250000000000000021 /* AppLanguageList.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000002 /* AppLanguageList.swift */; };
+		KQLANG250000000000000022 /* AppLanguageList.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000002 /* AppLanguageList.swift */; };
+		KQLANG250000000000000023 /* AppLanguageList.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000002 /* AppLanguageList.swift */; };
+		KQLANG250000000000000031 /* AppLanguagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLANG250000000000000003 /* AppLanguagesTests.swift */; };
 		KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */; };
 		KQBUBL0000000000000000F7 /* ChatLogLayoutTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000F8 /* ChatLogLayoutTimeTests.swift */; };
 		KQBUBL0000000000000000F5 /* AirBubbleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000F6 /* AirBubbleTests.swift */; };
@@ -752,6 +759,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KQLANG250000000000000001 /* AppStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStrings.swift; sourceTree = "<group>"; };
+		KQLANG250000000000000002 /* AppLanguageList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguageList.swift; sourceTree = "<group>"; };
+		KQLANG250000000000000003 /* AppLanguagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguagesTests.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineCellSnapshotTest.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000F8 /* ChatLogLayoutTimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatLogLayoutTimeTests.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000F6 /* AirBubbleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleTests.swift; sourceTree = "<group>"; };
@@ -1577,6 +1587,7 @@
 				KQMSGV3ACK00000000000002 /* MsgV3ReceiptTests.swift */,
 				B0C0FFEE0640000000000005 /* PushPreviewTests.swift */,
 				KHLOCTEST000000000000002 /* LocalizationTest.swift */,
+				KQLANG250000000000000003 /* AppLanguagesTests.swift */,
 				KHLOCTEST000000000000004 /* MessageForwarderTest.swift */,
 				KHGROUPFILEV2SEND0T1B002 /* GroupFileV2SendTests.swift */,
 				KHAIRLONGSEND00000T1B002 /* AirLongSendTests.swift */,
@@ -2233,6 +2244,8 @@
 				11F08D171DE0610B00F80F5F /* InfoPlist.strings */,
 				11FA0ED31BC5842800F3DA5B /* AppDelegate.swift */,
 				AA11BB22CC33DD44EE550002 /* AppLanguage.swift */,
+				KQLANG250000000000000002 /* AppLanguageList.swift */,
+				KQLANG250000000000000001 /* AppStrings.swift */,
 				KHNDQPUSH001A1B2C3D4E5F60001 /* KhandaqPush.swift */,
 				KHNDQPUSH003A1B2C3D4E5F60003 /* KhandaqPushManager.swift */,
 				1164764419794D3300DB20B8 /* Images.xcassets */,
@@ -2291,6 +2304,7 @@
 				1164762C19794D3300DB20B8 /* Frameworks */,
 				1164762D19794D3300DB20B8 /* Resources */,
 				F334EF7D7E56B63481570925 /* [CP] Copy Pods Resources */,
+				KQLANG250000000000000040 /* Copy offered languages */,
 				AF2C92A2279AB3F10094C08D /* Embed App Extensions */,
 			);
 			buildRules = (
@@ -2411,10 +2425,38 @@
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
 				ru,
-				zh,
+				en,
 				ar,
+				tr,
+				id,
+				ms,
+				ur,
+				fa,
+				hi,
+				bn,
+				uz,
+				kk,
+				ky,
+				tg,
+				az,
+				tk,
+				uk,
+				bs,
+				sq,
+				fr,
+				de,
+				es,
+				pt,
+				it,
+				nl,
+				sw,
+				am,
+				so,
+				ha,
+				ps,
+				zh,
+				ja,
 				Base,
 			);
 			mainGroup = 1164762619794D3300DB20B8;
@@ -2605,6 +2647,22 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		KQLANG250000000000000040 /* Copy offered languages */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy offered languages";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/bash \"${SRCROOT}/scripts/copy-offered-languages.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
 		008EF89EF3FF486967EBDAF6 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -2779,6 +2837,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KQLANG250000000000000011 /* AppStrings.swift in Sources */,
+				KQLANG250000000000000021 /* AppLanguageList.swift in Sources */,
 				KHNAMES0000000000000016 /* OwnNameCheck.swift in Sources */,
 				KHNAMES0000000000000012 /* PushNameMirror.swift in Sources */,
 				KHNAMES000000000000000C /* NameDisplay.swift in Sources */,
@@ -3100,6 +3160,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KQLANG250000000000000031 /* AppLanguagesTests.swift in Sources */,
 				KHNAMES0000000000000018 /* OwnNameTests.swift in Sources */,
 				KHNAMES0000000000000014 /* NamePacketTests.swift in Sources */,
 				KHNAMES0000000000000010 /* NameDisplaySafetyTests.swift in Sources */,
@@ -3291,6 +3352,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KQLANG250000000000000012 /* AppStrings.swift in Sources */,
+				KQLANG250000000000000022 /* AppLanguageList.swift in Sources */,
 				KHNAMES0000000000000003 /* KhandaqNames.swift in Sources */,
 				E27TAB030612000000000027 /* EmojiRulesTables.swift in Sources */,
 				E27RUL030612000000000027 /* EmojiRules.swift in Sources */,
@@ -3304,6 +3367,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KQLANG250000000000000013 /* AppStrings.swift in Sources */,
+				KQLANG250000000000000023 /* AppLanguageList.swift in Sources */,
 				KHSHREXT004A1B2C3D4E5F6 /* ShareViewController.swift in Sources */,
 				KHSHREXT005A1B2C3D4E5F6 /* ShareInboxStorage.swift in Sources */,
 			);

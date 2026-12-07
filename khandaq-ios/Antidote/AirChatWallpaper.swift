@@ -248,9 +248,9 @@ enum AirWallpaperSetting: String, CaseIterable {
         let formatter = NumberFormatter()
         formatter.numberStyle = .percent
         // The language's own percent, as the text size writes it, whatever the phone's region writes ("%35" in
-        // Turkey); Arabic in its own digits and sign ("٣٥٪"), which a locale of the language alone does not always
-        // give: the digits are made the language's at the end too (AppDigits).
-        formatter.locale = Locale(identifier: language == "ar" ? "ar@numbers=arab" : language)
+        // Turkey); Arabic in its own digits and sign ("٣٥٪"), Persian and Pashto in theirs (task 25), which a locale of
+        // the language alone does not always give: the digits are made the language's at the end too (AppDigits).
+        formatter.locale = AppDigits.numbersLocale(language)
         formatter.maximumFractionDigits = 0
         let rounded = (value * 100).rounded() / 100
         if self == .brightness && rounded > 0 {

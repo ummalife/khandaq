@@ -158,6 +158,51 @@ class LocalizationTest: XCTestCase {
         XCTAssertEqual(AppLanguage.locale(forLanguage: "ru", system: Locale(identifier: "en_US")).identifier, "ru_US")
     }
 
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md 3): a key the language in use lacks reads English, never the key, a
+    /// count in English's forms. The language here is a table the test makes, with one key.
+    func testAKeyTheLanguageLacksReadsEnglish() throws {
+        use("en")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lacks-\(UUID().uuidString).lproj")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try "\"alert_cancel\" = \"Abbrechen\";\n".write(to: folder.appendingPathComponent("Localizable.strings"),
+                                                        atomically: true, encoding: .utf8)
+        Bundle.setLanguageBundle(Bundle(path: folder.path))
+        XCTAssertEqual(String(localized: "alert_cancel"), "Abbrechen")
+        XCTAssertEqual(String(localized: "error_ok_button"), "OK")
+        XCTAssertEqual(String(localized: "group_member_count_format", 1), "1 member")
+        XCTAssertEqual(String(localized: "group_member_count_format", 3), "3 members")
+        XCTAssertEqual(String(localized: "no_such_key_in_any_table"), "no_such_key_in_any_table")
+    }
+
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.6): the private messages a group holds unread agree with their number
+    /// in Russian (one form for every number before, the plural of five for one).
+    func testRussianPrivateUnreadAgreesWithTheNumber() {
+        use("ru")
+        XCTAssertEqual(String(localized: "group_chat_list_private_unread_format", 1), "1 личное непрочит.")
+        XCTAssertEqual(String(localized: "group_chat_list_private_unread_format", 3), "3 личных непрочит.")
+        XCTAssertEqual(String(localized: "group_chat_list_private_unread_format", 5), "5 личных непрочит.")
+        XCTAssertEqual(String(localized: "group_chat_list_private_unread_format", 21), "21 личное непрочит.")
+    }
+
+    /// KHANDAQ (task 25, docs/APP-LANGUAGES.md 2.6): the bytes left and over the limit take Arabic's six forms (one
+    /// form for every number before).
+    func testArabicBytesLeftAndOverTakeTheirSixForms() {
+        use("ar")
+        let left = [0: "المتبقي: ٠ بايت", 1: "المتبقي: بايت واحد", 2: "المتبقي: بايتان", 5: "المتبقي: ٥ بايتات",
+                    11: "المتبقي: ١١ بايت", 100: "المتبقي: ١٠٠ بايت"]
+        for (count, words) in left {
+            XCTAssertEqual(String(localized: "air_compose_bytes_left", count), words, "\(count)")
+        }
+        let over = [1: "أكثر من الحد ببايت واحد", 2: "أكثر من الحد ببايتين", 7: "أكثر من الحد بـ ٧ بايتات",
+                    40: "أكثر من الحد بـ ٤٠ بايت"]
+        for (count, words) in over {
+            XCTAssertEqual(String(localized: "air_compose_bytes_over", count), words, "\(count)")
+        }
+    }
+
     // KHANDAQ (0.2.57, SPEC-community item 5): Report is in every language the actions of a message are in.
     func testReportIsInTheLanguagesOfTheOtherMessageActions() {
         let expected = ["en": "Report", "ru": "Пожаловаться", "ar": "إبلاغ", "zh": "举报"]

@@ -773,6 +773,7 @@ enum MessageForwarder {
                               isGroup: Bool,
                               groupTitle: String?,
                               withholdsAuthor: Bool,
+                              language: String = NameDisplay.language,
                               friend: (String) -> OCTFriend?) -> ForwardSource {
         var source = ForwardSource(ours: inSavedMessages || message.isOutgoing(),
                                    authorName: nil,
@@ -780,6 +781,9 @@ enum MessageForwarder {
                                    isGroup: isGroup,
                                    groupTitle: groupTitle.flatMap { $0.isEmpty ? nil : $0 },
                                    authorLabel: "")
+        // KHANDAQ (task 25): the label of a key goes into the header, which travels: in the words every client reads
+        // (ForwardHeaders.headerLine), those of the device's `language` or English.
+        let wireLanguage = AppStrings.wireLanguage(language)
         if source.ours {
             source.authorName = ownName
         }
@@ -787,14 +791,14 @@ enum MessageForwarder {
             // KHANDAQ (01.12.2026): the header travels, so it has the name they give themselves: the alias you gave them
             // stays on this device (docs/NAMES.md §1).
             source.authorName = NameDisplay.contactCleanName(nickname: nil, name: author.name, publicKey: author.publicKey)
-            source.authorLabel = KhandaqNames.fallbackLabel(publicKey: author.publicKey, role: .contact, language: NameDisplay.language)
+            source.authorLabel = KhandaqNames.fallbackLabel(publicKey: author.publicKey, role: .contact, language: wireLanguage)
         }
         else {
             // A member by the name and the key the row kept of them (#83: a file keeps them on its file).
             source.authorName = AirGroupTranscript.authorName(of: message)
             let key = AirGroupTranscript.authorKey(of: message).uppercased()
             if key.count == 64 {
-                source.authorLabel = KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: NameDisplay.language)
+                source.authorLabel = KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: wireLanguage)
             }
         }
         return source
@@ -807,7 +811,8 @@ enum MessageForwarder {
     /// lines name.
     static func forwardedText(_ message: OCTMessageAbstract,
                               source: ForwardSource,
-                              toSaved: Bool) -> (header: String?, words: String)? {
+                              toSaved: Bool,
+                              language: String = AppLanguage.current) -> (header: String?, words: String)? {
         guard let raw = message.messageText?.text, !raw.isEmpty else {
             return nil
         }
@@ -821,7 +826,7 @@ enum MessageForwarder {
                                              toSaved: toSaved) else {
             return nil
         }
-        return (goes.header.map { ForwardHeaders.headerLine($0, label: source.authorLabel) }, goes.words)
+        return (goes.header.map { ForwardHeaders.headerLine($0, label: source.authorLabel, language: language) }, goes.words)
     }
 
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).

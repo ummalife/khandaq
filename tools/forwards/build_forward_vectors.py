@@ -511,7 +511,8 @@ def glues():
                      ios=["testOurWordForUsIsShownOverOursAndNeverWritten"]),
         replies.glue("language", "A writer in a language other than those of wireLanguages writes the line in the "
                      "words of English (the writes with a language), and shows its own words on its screen.",
-                     desktop=["aWriterInAnotherLanguageWritesTheEnglishWords"]),
+                     desktop=["aWriterInAnotherLanguageWritesTheEnglishWords"],
+                     ios=["testAWriterInAnotherLanguageWritesTheWordsOfEnglish"]),
     ]
 
 

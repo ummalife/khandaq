@@ -6779,3 +6779,149 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         return message
     }
 }
+
+/**
+ KHANDAQ (task 25, docs/APP-LANGUAGES.md 6, "How a batch is verified"): pictures for the eyes of the languages of the app,
+ only with TEST_RUNNER_KQ_LANG_SHOTS set to a folder and TEST_RUNNER_KQ_LANG_SHOTS_LANGS to languages the build offers
+ ("fa,hi,ar"): a conversation of a group with a reply and a file (times and a size in view), the chat list, and Settings
+ with the Language sheet open, in the light theme. A profile of the test's own; nothing is checked but that each screen
+ opened in its language.
+ */
+final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+    }
+
+    override func tearDown() {
+        closeGroupScreen()
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: AppLanguage.systemLanguagesKey)
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    func testShotsOfTheLanguages() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["KQ_LANG_SHOTS"], !path.isEmpty else {
+            throw XCTSkip("pictures for the eyes, only with TEST_RUNNER_KQ_LANG_SHOTS")
+        }
+        let folder = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for language in (environment["KQ_LANG_SHOTS_LANGS"] ?? "en").split(separator: ",").map(String.init) {
+            AppLanguage.set(language)
+            XCTAssertEqual(AppLanguage.current, language, "\(language) is not offered in this build")
+            try shootConversation(into: folder.appendingPathComponent("conversation-\(language).png"))
+            closeGroupScreen()
+            try shootList(into: folder.appendingPathComponent("list-\(language).png"))
+            closeGroupScreen()
+            try shootSettings(into: folder.appendingPathComponent("settings-\(language).png"))
+        }
+    }
+
+    private func shootConversation(into file: URL) throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 3 * 3600
+        let question = try storeWords("Salam! The notes of Thursday are in the file below.", of: amina, at: asked, in: chat,
+                                      realmManager)
+        try storeFile("notes-2026.pdf", size: 2_400_000, of: amina, at: asked + 60, in: chat, realmManager)
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = MessageReplyHelper.stableLocalId(question.uniqueIdentifier)
+        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(amina)
+        meta.sortTimestampMs = Int64(asked * 1000)
+        meta.senderName = "Amina"
+        meta.previewText = question.messageText?.text ?? ""
+        _ = try store(MessageReplyHelper.encode(meta, bodyText: "Thank you, I will read them tonight."), at: asked + 600, in: chat,
+                      realmManager)
+        try storeWords("See you on Thursday at 18:30.", of: amina, at: lastRead - 120, in: chat, realmManager)
+        _ = try open(chat, realmManager)
+        try shoot(into: file)
+    }
+
+    private func shootList(into file: URL) throws {
+        let (chat, realmManager) = try group()
+        try storeWords("See you on Thursday at 18:30.", of: amina, at: lastRead - 120, in: chat, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        kept += [groups, friends, chats, objects, user]
+        let list = ChatListController(theme: ThemeAppearance.resolvedTheme(), submanagerChats: chats, submanagerGroups: groups,
+                                      submanagerObjects: objects, submanagerFriends: friends, submanagerUser: user)
+        try show(UINavigationController(rootViewController: list))
+        try shoot(into: file)
+    }
+
+    private func shootSettings(into file: URL) throws {
+        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+        try show(settings)
+        settings.viewWillAppear(false)
+        func rows(in view: UIView) -> [AirSettingRow] {
+            return view.subviews.flatMap { [$0 as? AirSettingRow].compactMap { $0 } + rows(in: $0) }
+        }
+        let row = try XCTUnwrap(rows(in: settings.view).first { $0.accessibilityIdentifier == "settings.main.language" },
+                                "no Language row")
+        row.sendActions(for: .touchUpInside)
+        XCTAssertNotNil(settings.presentedViewController as? UIAlertController, "the Language row opened no sheet")
+        try shoot(into: file)
+        settings.presentedViewController?.dismiss(animated: false, completion: nil)
+    }
+
+    /// `controller` alone in a window of the app's scene, light, laid out in the direction of the language.
+    private func show(_ controller: UIViewController) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = controller
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+    }
+
+    /// The window as it is drawn, light, after the main loop ran, into `file`.
+    private func shoot(into file: URL) throws {
+        let window = try XCTUnwrap(self.window)
+        window.overrideUserInterfaceStyle = .light
+        AppLanguage.applyDirection(to: window)
+        settle(for: 1.5)
+        window.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: file)
+    }
+
+    /// A file of a member of `size` bytes, offered and not accepted yet: its name and size in view.
+    @discardableResult
+    private func storeFile(_ name: String, size: OCTToxFileSize, of key: String, at date: TimeInterval, in chat: OCTChat,
+                           _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileSize = size
+        file.fileType = .waitingConfirmation
+        file.fileUTI = "com.adobe.pdf"
+        file.groupSenderPubkey = key.lowercased()
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.groupSenderPeerId = 7
+        message.messageFile = file
+        realmManager.add(message)
+        return message
+    }
+}

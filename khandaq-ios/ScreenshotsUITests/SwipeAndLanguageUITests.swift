@@ -490,6 +490,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         static let seconds: TimeInterval = 66
     }
 
+    /// The name first launch is given, in the run's language. KHANDAQ (task 23): a name needs a letter (docs/NAMES.md);
+    /// "9001" left the first page's Next off, and every walk that signed up stopped there.
+    private static var firstLaunchName: String {
+        let lang = ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en"
+        return firstLaunchNames[lang] ?? "Samir"
+    }
+
     /// The demo people of OCTManagerMock, the part of each name the walk looks for in a row.
     private static let demoPeople: [String: (amina: String, yusuf: String, bilal: String, long: String)] = [
         "en": ("Amina", "Yusuf", "Bilal", "Maximilian"),
@@ -3653,7 +3660,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let name = app.textFields["air.first.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 30), "the first launch did not start:\n\(app.debugDescription)")
         name.tap()
-        name.typeText("9001")
+        name.typeText(Self.firstLaunchName)
         app.buttons["air.step.main"].tap()
         let skip = app.descendants(matching: .any)["air.first.password.skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 10), "no password page")
@@ -4432,7 +4439,7 @@ private extension SwipeAndLanguageUITests {
             // First launch: the name, the password, the ID.
             let name = app.textFields["air.first.name"]
             if name.exists {
-                fill(name, with: "9001")
+                fill(name, with: Self.firstLaunchName)
                 main.tap()
                 _ = app.secureTextFields["air.first.password"].waitForExistence(timeout: 10)
                 continue

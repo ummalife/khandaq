@@ -56,7 +56,10 @@ class OCTManagerMock: NSObject, OCTManager {
     }
     
     func configuration() -> OCTManagerConfiguration {
-        return OCTManagerConfiguration()
+        // KHANDAQ (task 23): with a file storage, as a real manager's has: AppCoordinator reads the profile's folder from
+        // it since #931, and a bare configuration's was nil, so every UI test of the mock crashed at the end of the first
+        // launch.
+        return OCTManagerConfiguration.default()
     }
     
     func exportToxSaveFile() throws -> String {

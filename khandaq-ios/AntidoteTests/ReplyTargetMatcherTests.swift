@@ -655,7 +655,14 @@ class ReplyTargetMatcherTests: XCTestCase {
             names[language] = table["air_chat_back_to_reply"]
         }
         XCTAssertEqual(names["en"], "Back to the reply")
-        XCTAssertEqual(Set(names.values).count, AppLanguage.supportedCodes.count, "a language lacks it, or two say it alike")
+        // Every language has words of its own for it; two may say it alike (Indonesian and Malay: "Kembali ke
+        // balasan"), as it only names the button to a screen reader.
+        for language in AppLanguage.supportedCodes {
+            XCTAssertFalse((names[language] ?? "").isEmpty, "\(language) lacks it")
+            if language != "en" {
+                XCTAssertNotEqual(names[language], names["en"], "\(language) says it in English")
+            }
+        }
     }
 }
 

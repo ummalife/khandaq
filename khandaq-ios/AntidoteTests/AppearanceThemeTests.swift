@@ -245,9 +245,15 @@ final class AppearanceThemeTests: XCTestCase {
             let spec = try XCTUnwrap(themes[id] as? [String: Any])
             let names = try XCTUnwrap(spec["names"] as? [String: String], id)
             for language in AppLanguage.supportedCodes {
-                XCTAssertEqual(KQPalette.name(id, language: language), names[language], "\(id) \(language)")
+                if let name = names[language] {
+                    XCTAssertEqual(KQPalette.name(id, language: language), name, "\(id) \(language)")
+                } else {
+                    // KHANDAQ (task 25): a language beyond tokens.json's names the theme from its translation memory
+                    // (design/system/build.py --check holds them to it).
+                    XCTAssertFalse(KQPalette.name(id, language: language).isEmpty, "\(id) \(language)")
+                }
             }
-            XCTAssertEqual(KQPalette.name(id, language: "de"), names["en"], "\(id): another language reads English")
+            XCTAssertEqual(KQPalette.name(id, language: "he"), names["en"], "\(id): a language outside the set reads English")
         }
         XCTAssertEqual(KQPalette.name("dusk", language: "en"), "dusk")
     }

@@ -1,0 +1,586 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>air_cmd_id_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>бракує %d символів</string>
+			<key>many</key>
+			<string>бракує %d символів</string>
+			<key>one</key>
+			<string>бракує %d символу</string>
+			<key>other</key>
+			<string>бракує %d символу</string>
+		</dict>
+	</dict>
+	<key>air_compose_bytes_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@bytes@</string>
+		<key>bytes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>залишилося %d байти</string>
+			<key>many</key>
+			<string>залишилося %d байтів</string>
+			<key>one</key>
+			<string>залишився %d байт</string>
+			<key>other</key>
+			<string>залишилося %d байта</string>
+		</dict>
+	</dict>
+	<key>air_compose_bytes_over</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@bytes@</string>
+		<key>bytes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>на %d байти більше за ліміт</string>
+			<key>many</key>
+			<string>на %d байтів більше за ліміт</string>
+			<key>one</key>
+			<string>на %d байт більше за ліміт</string>
+			<key>other</key>
+			<string>на %d байта більше за ліміт</string>
+		</dict>
+	</dict>
+	<key>air_compose_parts_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Вирушить як %d повідомлення</string>
+			<key>many</key>
+			<string>Вирушить як %d повідомлень</string>
+			<key>one</key>
+			<string>Вирушить як %d повідомлення</string>
+			<key>other</key>
+			<string>Вирушить як %d повідомлення</string>
+		</dict>
+	</dict>
+	<key>air_eta_hours_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d год</string>
+			<key>many</key>
+			<string>%d год</string>
+			<key>one</key>
+			<string>%d год</string>
+			<key>other</key>
+			<string>%d год</string>
+		</dict>
+	</dict>
+	<key>air_eta_minutes_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d хв</string>
+			<key>many</key>
+			<string>%d хв</string>
+			<key>one</key>
+			<string>%d хв</string>
+			<key>other</key>
+			<string>%d хв</string>
+		</dict>
+	</dict>
+	<key>air_group_members_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@members@</string>
+		<key>members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d учасники</string>
+			<key>many</key>
+			<string>%d учасників</string>
+			<key>one</key>
+			<string>%d учасник</string>
+			<key>other</key>
+			<string>%d учасника</string>
+		</dict>
+	</dict>
+	<key>air_invite_later</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@later@</string>
+		<key>later</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d запрошення вирушать, щойно контакти з’являться в мережі</string>
+			<key>many</key>
+			<string>%d запрошень вирушать, щойно контакти з’являться в мережі</string>
+			<key>one</key>
+			<string>%d запрошення вирушить, щойно контакти з’являться в мережі</string>
+			<key>other</key>
+			<string>%d запрошення вирушать, щойно контакти з’являться в мережі</string>
+		</dict>
+	</dict>
+	<key>air_invite_sent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@sent@</string>
+		<key>sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Надіслано %d запрошення</string>
+			<key>many</key>
+			<string>Надіслано %d запрошень</string>
+			<key>one</key>
+			<string>Надіслано %d запрошення</string>
+			<key>other</key>
+			<string>Надіслано %d запрошення</string>
+		</dict>
+	</dict>
+	<key>air_nc_verdict_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Залишилося %d символи.</string>
+			<key>many</key>
+			<string>Залишилося %d символів.</string>
+			<key>one</key>
+			<string>Залишився %d символ.</string>
+			<key>other</key>
+			<string>Залишилося %d символу.</string>
+		</dict>
+	</dict>
+	<key>air_presence_away_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>не в мережі %d дні</string>
+			<key>many</key>
+			<string>не в мережі %d днів</string>
+			<key>one</key>
+			<string>не в мережі %d день</string>
+			<key>other</key>
+			<string>не в мережі %d дня</string>
+		</dict>
+	</dict>
+	<key>air_presence_away_hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hours@</string>
+		<key>hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>не в мережі %d години</string>
+			<key>many</key>
+			<string>не в мережі %d годин</string>
+			<key>one</key>
+			<string>не в мережі %d годину</string>
+			<key>other</key>
+			<string>не в мережі %d години</string>
+		</dict>
+	</dict>
+	<key>air_presence_away_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>не в мережі %d хвилини</string>
+			<key>many</key>
+			<string>не в мережі %d хвилин</string>
+			<key>one</key>
+			<string>не в мережі %d хвилину</string>
+			<key>other</key>
+			<string>не в мережі %d хвилини</string>
+		</dict>
+	</dict>
+	<key>air_reach_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d дн. тому</string>
+			<key>many</key>
+			<string>%d дн. тому</string>
+			<key>one</key>
+			<string>%d дн. тому</string>
+			<key>other</key>
+			<string>%d дн. тому</string>
+		</dict>
+	</dict>
+	<key>air_reach_hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hours@</string>
+		<key>hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d год тому</string>
+			<key>many</key>
+			<string>%d год тому</string>
+			<key>one</key>
+			<string>%d год тому</string>
+			<key>other</key>
+			<string>%d год тому</string>
+		</dict>
+	</dict>
+	<key>air_reach_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d хв тому</string>
+			<key>many</key>
+			<string>%d хв тому</string>
+			<key>one</key>
+			<string>%d хв тому</string>
+			<key>other</key>
+			<string>%d хв тому</string>
+		</dict>
+	</dict>
+	<key>air_tray_head_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>У дорозі: %d повідомлення</string>
+			<key>many</key>
+			<string>У дорозі: %d повідомлень</string>
+			<key>one</key>
+			<string>У дорозі: %d повідомлення</string>
+			<key>other</key>
+			<string>У дорозі: %d повідомлення</string>
+		</dict>
+	</dict>
+	<key>group_chat_list_private_unread_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d непрочитані особисті</string>
+			<key>many</key>
+			<string>%d непрочитаних особистих</string>
+			<key>one</key>
+			<string>%d непрочитане особисте</string>
+			<key>other</key>
+			<string>%d непрочитаного особистого</string>
+		</dict>
+	</dict>
+	<key>group_danger_footer_with_system_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>few</key>
+			<string>Очищення історії видаляє повідомлення лише на пристрої. Окремо можна видалити %ld системні повідомлення.</string>
+			<key>many</key>
+			<string>Очищення історії видаляє повідомлення лише на пристрої. Окремо можна видалити %ld системних повідомлень.</string>
+			<key>one</key>
+			<string>Очищення історії видаляє повідомлення лише на пристрої. Окремо можна видалити %ld системне повідомлення.</string>
+			<key>other</key>
+			<string>Очищення історії видаляє повідомлення лише на пристрої. Окремо можна видалити %ld системного повідомлення.</string>
+		</dict>
+	</dict>
+	<key>group_delete_system_msgs_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>few</key>
+			<string>%ld повідомлення</string>
+			<key>many</key>
+			<string>%ld повідомлень</string>
+			<key>one</key>
+			<string>%ld повідомлення</string>
+			<key>other</key>
+			<string>%ld повідомлення</string>
+		</dict>
+	</dict>
+	<key>group_member_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@members@</string>
+		<key>members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d учасники</string>
+			<key>many</key>
+			<string>%d учасників</string>
+			<key>one</key>
+			<string>%d учасник</string>
+			<key>other</key>
+			<string>%d учасника</string>
+		</dict>
+	</dict>
+	<key>group_member_last_seen_hours_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Востаннє в мережі %d год тому</string>
+			<key>many</key>
+			<string>Востаннє в мережі %d год тому</string>
+			<key>one</key>
+			<string>Востаннє в мережі %d год тому</string>
+			<key>other</key>
+			<string>Востаннє в мережі %d год тому</string>
+		</dict>
+	</dict>
+	<key>group_member_last_seen_minutes_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Востаннє в мережі %d хв тому</string>
+			<key>many</key>
+			<string>Востаннє в мережі %d хв тому</string>
+			<key>one</key>
+			<string>Востаннє в мережі %d хв тому</string>
+			<key>other</key>
+			<string>Востаннє в мережі %d хв тому</string>
+		</dict>
+	</dict>
+	<key>group_member_online_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@members@</string>
+		<key>members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%1$d учасники, %2$d у мережі</string>
+			<key>many</key>
+			<string>%1$d учасників, %2$d у мережі</string>
+			<key>one</key>
+			<string>%1$d учасник, %2$d у мережі</string>
+			<key>other</key>
+			<string>%1$d учасника, %2$d у мережі</string>
+		</dict>
+	</dict>
+	<key>group_peer_private_unread_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d непрочитані особисті</string>
+			<key>many</key>
+			<string>%d непрочитаних особистих</string>
+			<key>one</key>
+			<string>%d непрочитане особисте</string>
+			<key>other</key>
+			<string>%d непрочитаного особистого</string>
+		</dict>
+	</dict>
+	<key>push_album_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@photos@</string>
+		<key>photos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d фото</string>
+			<key>many</key>
+			<string>%d фото</string>
+			<key>one</key>
+			<string>%d фото</string>
+			<key>other</key>
+			<string>%d фото</string>
+		</dict>
+	</dict>
+	<key>push_album_videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@videos@</string>
+		<key>videos</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d відео</string>
+			<key>many</key>
+			<string>%d відео</string>
+			<key>one</key>
+			<string>%d відео</string>
+			<key>other</key>
+			<string>%d відео</string>
+		</dict>
+	</dict>
+	<key>status_last_seen_hours_ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>востаннє в мережі %d год тому</string>
+			<key>many</key>
+			<string>востаннє в мережі %d год тому</string>
+			<key>one</key>
+			<string>востаннє в мережі %d год тому</string>
+			<key>other</key>
+			<string>востаннє в мережі %d год тому</string>
+		</dict>
+	</dict>
+	<key>status_last_seen_minutes_ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>востаннє в мережі %d хв тому</string>
+			<key>many</key>
+			<string>востаннє в мережі %d хв тому</string>
+			<key>one</key>
+			<string>востаннє в мережі %d хв тому</string>
+			<key>other</key>
+			<string>востаннє в мережі %d хв тому</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

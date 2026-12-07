@@ -19,5 +19,6 @@
     <locale android:name="tg" />
     <locale android:name="az" />
     <locale android:name="tk" />
+    <locale android:name="uk" />
     <locale android:name="zh-CN" />
 </locale-config>

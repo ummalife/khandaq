@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="nl_NL">
+<TS version="2.1" language="nl">
 <context>
     <name>AVForm</name>
-    <message>
-        <source>Audio/Video</source>
-        <translation>Audio/video</translation>
-    </message>
     <message>
         <source>Default resolution</source>
         <translation>Standaardresolutie</translation>
@@ -17,11 +13,11 @@
     </message>
     <message>
         <source>Select region</source>
-        <translation>Selecteer regio</translation>
+        <translation>Gebied selecteren</translation>
     </message>
     <message>
-        <source>Screen %1</source>
-        <translation>Scherm %1</translation>
+        <source>Screen %1 (%2 fps)</source>
+        <translation>Scherm %1 (%2 fps)</translation>
     </message>
     <message>
         <source>Audio Settings</source>
@@ -49,19 +45,7 @@
     </message>
     <message>
         <source>Video device</source>
-        <translation>Video-apparaat</translation>
-    </message>
-    <message>
-        <source>Set resolution of your camera.
-The higher values, the better video quality your friends may get.
-Note though that with better video quality there is needed better internet connection.
-Sometimes your connection may not be good enough to handle higher video quality,
-which may lead to problems with video calls.</source>
-        <translation>Stel de resolutie van je camera in.
-Hoe hoger de resolutie, des te beter de videokwaliteit die je vrienden te zien krijgen.
-Let er echter op dat je voor een hogere resolutie ook een betere internetverbinding nodig hebt.
-Het is mogelijk dat je internetverbinding niet snel genoeg is om een hogere videokwaliteit te ondersteunen,
-wat tot problemen kan leiden met videogesprekken.</translation>
+        <translation>Videoapparaat</translation>
     </message>
     <message>
         <source>Resolution</source>
@@ -69,15 +53,47 @@ wat tot problemen kan leiden met videogesprekken.</translation>
     </message>
     <message>
         <source>Rescan devices</source>
-        <translation>Apparaten opnieuw scannen</translation>
+        <translation>Apparaten opnieuw zoeken</translation>
     </message>
     <message>
         <source>Test Sound</source>
         <translation>Testgeluid</translation>
     </message>
     <message>
+        <source>Test microphone</source>
+        <translation>Microfoon testen</translation>
+    </message>
+    <message>
+        <source>Listen to your microphone while adjusting gain. Use headphones to avoid echo.</source>
+        <translation>Luister naar je microfoon terwijl je de versterking aanpast. Gebruik een koptelefoon om echo te voorkomen.</translation>
+    </message>
+    <message>
+        <source>Echo cancellation</source>
+        <translation>Echo-onderdrukking</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>Haalt tijdens een gesprek het geluid van je luidsprekers uit je microfoon, zodat de andere kant zichzelf niet hoort.</translation>
+    </message>
+    <message>
+        <source>Noise reduction</source>
+        <translation>Ruisonderdrukking</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>Haalt tijdens een gesprek constant achtergrondgeluid, zoals een ventilator of verkeer, uit je stem.</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>Automatisch microfoonniveau</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>Maakt tijdens een gesprek een zachte stem luider en een harde zachter, zodat de andere kant je op één niveau hoort.</translation>
+    </message>
+    <message>
         <source>Audio quality</source>
-        <translation>Audiokwaliteit</translation>
+        <translation>Geluidskwaliteit</translation>
     </message>
     <message>
         <source>High (64 kbps)</source>
@@ -92,503 +108,6575 @@ wat tot problemen kan leiden met videogesprekken.</translation>
         <translation>Laag (16 kbps)</translation>
     </message>
     <message>
-        <source>Very low (8 kbps)</source>
-        <translation>Zeer laag (8 kbps)</translation>
-    </message>
-    <message>
         <source>Threshold</source>
         <translation>Drempelwaarde</translation>
     </message>
     <message>
         <source>Use slider to set the volume of your speakers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Stel met de schuifregelaar het volume van je luidsprekers in.</translation>
     </message>
     <message>
         <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set resolution of your camera.
-The higher values, the better video quality your friends may get.
-Note that with better video quality, you use more bandwidth.
-Sometimes your connection may not be good enough to handle higher video quality,
-which may lead to problems with video calls.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kwaliteit van de verzonden audio. Verlaag deze instelling als je bandbreedte niet hoog genoeg is of als je minder bandbreedte wilt gebruiken.</translation>
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use slider to set the gain of your input device ranging from %1dB to %2dB.</source>
-        <translation type="unfinished"></translation>
+        <translation>Speel een testgeluid af terwijl je het uitvoervolume wijzigt.</translation>
     </message>
     <message>
         <source>Use slider to set the activation volume for your input device.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AboutForm</name>
-    <message>
-        <source>About</source>
-        <translation>Over</translation>
+        <translation>Stel met de schuifregelaar het activeringsvolume van je invoerapparaat in.</translation>
     </message>
     <message>
-        <source>Owner and developer — Isa Dagestani (%1)</source>
-        <comment>`%1` is replaced with a link to the developer homepage</comment>
-        <translation>Eigenaar en ontwikkelaar – Isa Dagestani (%1)</translation>
+        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
+        <translation>De resolutie van je camera. Hoe hoger, hoe scherper het beeld dat je contacten krijgen, en hoe beter de verbinding die een videogesprek nodig heeft.</translation>
     </message>
     <message>
-        <source>Original author: %1</source>
-        <translation>Oorspronkelijke auteur: %1</translation>
-    </message>
-    <message>
-        <source>You are using Khandaq version %1.</source>
-        <translation>Je gebruikt Khandaq-versie %1.</translation>
-    </message>
-    <message>
-        <source>Commit hash: %1</source>
-        <translation>Commit-hash: %1</translation>
-    </message>
-    <message>
-        <source>toxcore version: %1</source>
-        <translation>toxcore-versie: %1</translation>
-    </message>
-    <message>
-        <source>Qt version: %1</source>
-        <translation>Qt-versie: %1</translation>
-    </message>
-    <message>
-        <source>A list of all known issues may be found at our %1 at Github. If you discover a bug or security vulnerability within Khandaq, please report it according to the guidelines in our %2 wiki article.</source>
-        <comment>`%1` is replaced by translation of `bug tracker`
-`%2` is replaced by translation of `Writing Useful Bug Reports`</comment>
-        <translation>Een lijst van bekende problemen kun je vinden op onze %1 op GitHub. Als je een probleem of beveiligingsfout in Khandaq tegenkomt, gelieve deze dan te melden volgens de richtlijnen in ons wiki-artikel %2.</translation>
-    </message>
-    <message>
-        <source>Click here to report a bug.</source>
-        <translation>Klik hier om een probleem te melden.</translation>
-    </message>
-    <message>
-        <source>See a full list of %1 at Github</source>
-        <comment>`%1` is replaced with translation of word `contributors`</comment>
-        <translation>Bekijk een volledige lijst van %1 op GitHub</translation>
-    </message>
-    <message>
-        <source>bug-tracker</source>
-        <comment>Replaces `%1` in the `A list of all known…`</comment>
-        <translation type="unfinished">bugtracker</translation>
-    </message>
-    <message>
-        <source>Writing Useful Bug Reports</source>
-        <comment>Replaces `%2` in the `A list of all known…`</comment>
-        <translation type="unfinished">Nuttige probleemmeldingen schrijven</translation>
-    </message>
-    <message>
-        <source>contributors</source>
-        <comment>Replaces `%1` in `See a full list of…`</comment>
-        <translation type="unfinished">bijdragers</translation>
-    </message>
-</context>
-<context>
-    <name>AboutFriendForm</name>
-    <message>
-        <source>Dialog</source>
-        <translation>Dialoogvenster</translation>
-    </message>
-    <message>
-        <source>username</source>
-        <translation>gebruikersnaam</translation>
-    </message>
-    <message>
-        <source>status message</source>
-        <translation>statusbericht</translation>
-    </message>
-    <message>
-        <source>Used aliases:</source>
-        <translation>Gebruikte aliassen:</translation>
-    </message>
-    <message>
-        <source>HISTORY OF ALIASES</source>
-        <translation>ALIASGESCHIEDENIS</translation>
-    </message>
-    <message>
-        <source>Automatically accept files from contact if set</source>
-        <translation>Indien ingesteld automatisch bestanden van dit contact aanvaarden</translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation>Standaardlocatie om bestanden op te slaan:</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Handmatig</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation>Audio</translation>
-    </message>
-    <message>
-        <source>Audio + Video</source>
-        <translation>Audio + video</translation>
-    </message>
-    <message>
-        <source>Automatically accept group chat invitations from this contact if set.</source>
-        <translation>Indien ingesteld groepsgespreksuitnodigingen van dit contact automatisch aanvaarden.</translation>
-    </message>
-    <message>
-        <source>Remove history (operation can not be undone!)</source>
-        <translation>Geschiedenis verwijderen (kan niet ongedaan gemaakt worden!)</translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation>Notities</translation>
-    </message>
-    <message>
-        <source>Input field for notes about the contact</source>
-        <translation>Invoerveld voor notities over het contact</translation>
-    </message>
-    <message>
-        <source>History removed</source>
-        <translation>Geschiedenis verwijderd</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the public key of your friend, use it to verify their identity via another channel. You can not send this to other people so they can add this contact.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dit is de publieke sleutel van jouw vriend, gebruik het om zijn/haar identiteit te bevestigen over een ander kanaal. Je kan dit niet naar andere mensen sturen om dit contact toe te voegen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Public key (not ToxID):</source>
-        <translation>Publieke sleutel (geen ToxID):</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>Bevestiging</translation>
-    </message>
-    <message>
-        <source>Are you sure to remove %1 chat history?</source>
-        <translation>Weet je zeker dat je %1 gespreksgeschiedenis wilt verwijderen?</translation>
-    </message>
-    <message>
-        <source>Failed to remove chat history with %1!</source>
-        <translation>Kon chatgeschiedenis met %1 niet verwijderen!</translation>
-    </message>
-    <message>
-        <source>Auto-accept files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept for this contact is disabled</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept call:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto-accept group invites</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can save comments about this contact here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose an auto-accept directory</source>
-        <extracomment>popup title</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AboutSettings</name>
-    <message>
-        <source>Version</source>
-        <translation>Versie</translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation>Licentie</translation>
-    </message>
-    <message>
-        <source>Authors</source>
-        <translation>Auteurs</translation>
-    </message>
-    <message>
-        <source>Known Issues</source>
-        <translation>Bekende problemen</translation>
-    </message>
-    <message>
-        <source>Open update download link</source>
-        <translation>Update-downloadlink openen</translation>
-    </message>
-    <message>
-        <source>Update available</source>
-        <translation>Nieuwe versie beschikbaar</translation>
-    </message>
-    <message>
-        <source>Khandaq is up to date ✓</source>
-        <translation type="unfinished">deze Khandaq versie is actueel ✓</translation>
-    </message>
-    <message>
-        <source>Currently running an untested/unstable version of Khandaq</source>
-        <translation type="unfinished"></translation>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>Stel met de schuifregelaar de versterking van je invoerapparaat in, van %1 tot %2.</translation>
     </message>
 </context>
 <context>
     <name>AddFriendForm</name>
     <message>
-        <source>Add Friends</source>
-        <translation>Vrienden toevoegen</translation>
-    </message>
-    <message>
-        <source>Send friend request</source>
-        <translation>Vriendschapsverzoek sturen</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t add friend</source>
-        <translation>Kon vriend niet toevoegen</translation>
-    </message>
-    <message>
-        <source>Invalid Tox ID format</source>
-        <translation>Ongeldige Tox-ID</translation>
-    </message>
-    <message>
-        <source>Add a friend</source>
-        <translation>Vriend toevoegen</translation>
-    </message>
-    <message>
-        <source>Friend requests</source>
-        <translation>Vriendschapsverzoeken</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>Aanvaarden</translation>
-    </message>
-    <message>
-        <source>Reject</source>
-        <translation>Weigeren</translation>
-    </message>
-    <message>
-        <source>Type in Tox ID of your friend</source>
-        <translation>Voer de Tox-ID van je vriend in</translation>
-    </message>
-    <message>
-        <source>Friend request message</source>
-        <translation>Bericht voor vriendschapsverzoek</translation>
-    </message>
-    <message>
-        <source>Type message to send with the friend request or leave empty to send a default message</source>
-        <translation>Voer een bericht in om samen met het vriendschapsverzoek te sturen, of laat leeg om een standaardbericht te sturen</translation>
-    </message>
-    <message>
-        <source>You can&apos;t add yourself as a friend!</source>
-        <extracomment>When trying to add your own Tox ID as friend</extracomment>
-        <translation>Je kunt jezelf niet als vriend toevoegen!</translation>
-    </message>
-    <message>
-        <source>Open contact list</source>
-        <translation>Contactlijst openen</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open file</source>
-        <translation>Kon bestand niet openen</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t open the contact file</source>
-        <extracomment>Error message when trying to open a contact list file to import</extracomment>
-        <translation>Kon het contactbestand niet openen</translation>
-    </message>
-    <message>
-        <source>Invalid file</source>
-        <translation>Ongeldig bestand</translation>
-    </message>
-    <message>
-        <source>We couldn&apos;t find any contacts to import in this file!</source>
-        <translation>We konden in dit bestand geen contacten vinden om te importeren!</translation>
-    </message>
-    <message>
-        <source>Tox ID</source>
-        <extracomment>Tox ID of the person you&apos;re sending a friend request to</extracomment>
-        <translation>Tox-ID</translation>
-    </message>
-    <message>
-        <source>Message</source>
-        <extracomment>The message you send in friend requests</extracomment>
-        <translation>Bericht</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <extracomment>Button to choose a file with a list of contacts to import</extracomment>
-        <translation>Openen</translation>
-    </message>
-    <message>
-        <source>Send friend requests</source>
-        <translation>Vriendschapsverzoeken sturen</translation>
-    </message>
-    <message>
-        <source>%1 here! Tox me maybe?</source>
-        <extracomment>Default message in friend requests if the field is left blank. Write something appropriate!</extracomment>
-        <translation>%1 hier! Tox met me!</translation>
-    </message>
-    <message>
-        <source>Import a list of contacts, one Tox ID per line</source>
-        <translation>Importeer een lijst van contacten, één Tox-ID per regel</translation>
-    </message>
-    <message numerus="yes">
-        <source>Ready to import %n contact(s), click send to confirm</source>
-        <translation>
-            <numerusform>Klaar om %n contact te importeren, klik om te bevestigen</numerusform>
-            <numerusform>Klaar om %n contacten te importeren, klik om te bevestigen</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Import contacts</source>
         <translation>Contacten importeren</translation>
     </message>
     <message>
-        <source>Tox ID, 76 hexadecimal characters</source>
-        <translation type="unfinished"></translation>
+        <source>Couldn&apos;t send the request</source>
+        <translation>Het verzoek kon niet worden verstuurd</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n request(s) sent.</source>
+        <translation>
+            <numerusform>%n verzoek verstuurd.</numerusform>
+            <numerusform>%n verzoeken verstuurd.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: already in your contacts.</source>
+        <translation>
+            <numerusform>%n ID overgeslagen: staat al in je contacten.</numerusform>
+            <numerusform>%n ID’s overgeslagen: staan al in je contacten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: repeated in the file.</source>
+        <translation>
+            <numerusform>%n ID overgeslagen: komt dubbel voor in het bestand.</numerusform>
+            <numerusform>%n ID’s overgeslagen: komen dubbel voor in het bestand.</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 Tox ID is invalid</source>
-        <comment>Tox address error</comment>
-        <translation type="unfinished"></translation>
+        <source>Couldn&apos;t send the requests</source>
+        <translation>De verzoeken konden niet worden verstuurd</translation>
     </message>
     <message>
-        <source>76 hexadecimal characters</source>
-        <extracomment>Tox ID format description</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Choose a file with IDs</source>
+        <translation>Kies een bestand met ID’s</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t import contacts</source>
+        <translation>Contacten importeren is mislukt</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be opened. Check that it can be read.</source>
+        <translation>Het bestand kon niet worden geopend. Controleer of het leesbaar is.</translation>
+    </message>
+    <message>
+        <source>There are no IDs in this file. Each line holds one ID of 76 characters.</source>
+        <translation>Er staan geen ID’s in dit bestand. Elke regel bevat één ID van 76 tekens.</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <extracomment>Button that opens the system dialog to choose a text file of IDs, one per line</extracomment>
+        <translation>Bestand kiezen</translation>
+    </message>
+    <message>
+        <source>Send requests</source>
+        <translation>Verzoeken versturen</translation>
+    </message>
+    <message>
+        <source>Choose a text file with one ID on each line.</source>
+        <translation>Kies een tekstbestand met één ID per regel.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Requests are ready for %n ID(s) from the file.</source>
+        <translation>
+            <numerusform>Er zijn verzoeken klaar voor %n ID uit het bestand.</numerusform>
+            <numerusform>Er zijn verzoeken klaar voor %n ID’s uit het bestand.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
-    <name>AdvancedForm</name>
+    <name>Air</name>
     <message>
-        <source>Advanced</source>
-        <translation>Geavanceerd</translation>
+        <source>Clear history</source>
+        <comment>dossier of a person, button under Files, and the verb of its question</comment>
+        <translation>Geschiedenis wissen</translation>
     </message>
     <message>
-        <source>really</source>
-        <translation>écht</translation>
+        <source>Clear the history of this chat?</source>
+        <comment>question before the history of a conversation with a person is cleared</comment>
+        <translation>De geschiedenis van deze chat wissen?</translation>
     </message>
     <message>
-        <source>not</source>
-        <translation>niets</translation>
+        <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a conversation with a person does</comment>
+        <translation>De berichten worden alleen van dit apparaat verwijderd; de ander houdt ze. De bestanden die je hebt opgeslagen, blijven op de schijf staan.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>%n bericht dat nog niet is verstuurd, wordt niet meer verstuurd.</numerusform>
+            <numerusform>%n berichten die nog niet zijn verstuurd, worden niet meer verstuurd.</numerusform>
+        </translation>
     </message>
     <message>
-        <source>IMPORTANT NOTE</source>
-        <translation>BELANGRIJKE OPMERKING</translation>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>Emoji van levende wezens verbergen</translation>
     </message>
     <message>
-        <source>Reset settings</source>
-        <translation>Instellingen herstellen</translation>
+        <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>Verbergt gezichten, mensen, dieren en figuren in emojipanelen, reacties en berichten. Handen, harten en planten blijven. Alcohol, afgoden, tovenarij, duivels, lhbti-symbolen en symbolen van andere religies worden altijd verborgen.</translation>
     </message>
     <message>
-        <source>All settings will be reset to default. Are you sure?</source>
-        <translation>Alle instellingen zullen teruggebracht worden naar de standaardinstellingen. Weet je het zeker?</translation>
+        <source>Emoji hidden</source>
+        <comment>A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)</comment>
+        <translation>Emoji verborgen</translation>
     </message>
     <message>
-        <source>Yes</source>
-        <translation>Ja</translation>
+        <source>You</source>
+        <comment>accessible name of your own block at the top</comment>
+        <translation>Jij</translation>
     </message>
     <message>
-        <source>No</source>
-        <translation>Nee</translation>
+        <source>Opens your profile</source>
+        <comment>tooltip of your own block</comment>
+        <translation>Opent je profiel</translation>
     </message>
     <message>
-        <source>Logs (*.log)</source>
-        <translation>Logboeken (*.log)</translation>
+        <source>Status</source>
+        <comment>button that opens the online, away, busy menu</comment>
+        <translation>Status</translation>
     </message>
     <message>
-        <source>Unless you %1 know what you are doing, please do %2 change anything here. Changes made here may lead to problems with Khandaq, and even to loss of your data, e.g. history.%3</source>
-        <translation type="unfinished"></translation>
+        <source>online, direct</source>
+        <comment>own node: connected over UDP</comment>
+        <translation>online, direct</translation>
     </message>
     <message>
-        <source>Changes here are applied only after restarting Khandaq.</source>
-        <translation type="unfinished"></translation>
+        <source>online, via a relay</source>
+        <comment>own node: connected through a TCP relay</comment>
+        <translation>online, via een relay</translation>
     </message>
     <message>
-        <source>Save file</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AdvancedSettings</name>
-    <message>
-        <source>Save settings to the working directory instead of the usual conf dir</source>
-        <extracomment>describes makeToxPortable checkbox</extracomment>
-        <translation>Sla instellingen op in de map waarin Khandaq draait in plaats van de normale configuratielocatie</translation>
+        <source>connecting</source>
+        <comment>own node or a contact: the link is being set up</comment>
+        <translation>verbinden</translation>
     </message>
     <message>
-        <source>Make Tox portable</source>
-        <translation>Tox portabel maken</translation>
+        <source>no network: messages wait</source>
+        <comment>own node: the device has no network</comment>
+        <translation>geen netwerk: berichten wachten</translation>
     </message>
     <message>
-        <source>Reset to default settings</source>
-        <translation>Standaardinstellingen herstellen</translation>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>geen verbinding via dit internet</translation>
     </message>
     <message>
-        <source>Portable</source>
-        <translation>Portabel</translation>
+        <source>No network</source>
+        <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
+        <translation>Geen netwerk</translation>
     </message>
     <message>
-        <source>Enable IPv6 (recommended)</source>
-        <extracomment>Text on a checkbox to enable IPv6</extracomment>
-        <translation>Gebruik IPv6 (aanbevolen)</translation>
+        <source>Messages and files will wait and go on their own once you&apos;re back online.</source>
+        <comment>band at the top of the window, after No network</comment>
+        <translation>Berichten en bestanden wachten en worden vanzelf verstuurd zodra je weer online bent.</translation>
     </message>
     <message>
-        <source>Enable UDP (recommended)</source>
-        <extracomment>Text on checkbox to disable UDP</extracomment>
-        <translation>Gebruik UDP (aanbevolen)</translation>
+        <source>Connecting</source>
+        <comment>band at the top of the window: the network is back and the app is getting online</comment>
+        <translation>Verbinden</translation>
     </message>
     <message>
-        <source>Proxy type:</source>
-        <translation>Proxy-type:</translation>
+        <source>Back online</source>
+        <comment>band at the top of the window, for a moment before it goes: the app is online again</comment>
+        <translation>Weer online</translation>
     </message>
     <message>
-        <source>Address:</source>
-        <extracomment>Text on proxy addr label</extracomment>
-        <translation>Adres:</translation>
+        <source>Khandaq %1 is available</source>
+        <comment>update band at the top of the window: a newer version is out; %1 is its number</comment>
+        <translation>Khandaq %1 is beschikbaar</translation>
     </message>
     <message>
-        <source>Port:</source>
-        <extracomment>Text on proxy port label</extracomment>
-        <translation>Poort:</translation>
+        <source>Khandaq %1 is downloaded</source>
+        <comment>update band at the top of the window: the checked file waits to be installed by hand; %1 is the version</comment>
+        <translation>Khandaq %1 is gedownload</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <comment>update band at the top of the window and Settings, About: button that downloads and installs the new version</comment>
+        <translation>Bijwerken</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <comment>update band at the top of the window: button that opens the release notes</comment>
+        <translation>Wat is er nieuw</translation>
+    </message>
+    <message>
+        <source>Hide until the next start</source>
+        <comment>update band at the top of the window: tooltip of the cross</comment>
+        <translation>Verbergen tot de volgende start</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <comment>update band at the top of the window: %1 is how much has come, in percent</comment>
+        <translation>Downloaden: %1%</translation>
+    </message>
+    <message>
+        <source>Preparing the update</source>
+        <comment>update band at the top of the window: the download is checked and being unpacked</comment>
+        <translation>Update wordt voorbereid</translation>
+    </message>
+    <message>
+        <source>Restarting</source>
+        <comment>update band at the top of the window: Khandaq quits so the new version takes its place</comment>
+        <translation>Wordt opnieuw gestart</translation>
+    </message>
+    <message>
+        <source>The download did not finish</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>De download is niet voltooid</translation>
+    </message>
+    <message>
+        <source>The file did not pass the check and was deleted</source>
+        <comment>update band at the top of the window: error, the download is not the signed release</comment>
+        <translation>Het bestand heeft de controle niet doorstaan en is verwijderd</translation>
+    </message>
+    <message>
+        <source>The update could not be unpacked</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>De update kon niet worden uitgepakt</translation>
+    </message>
+    <message>
+        <source>Not installed: permission was not given</source>
+        <comment>update band at the top of the window: Windows asked for permission to install and it was refused</comment>
+        <translation>Niet geïnstalleerd: er is geen toestemming gegeven</translation>
+    </message>
+    <message>
+        <source>The update could not start</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>De update kon niet starten</translation>
+    </message>
+    <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>Je naam bevat tekens die niet zijn toegestaan</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>Corrigeren</translation>
+    </message>
+    <message>
+        <source>Install it with this command: %1</source>
+        <comment>update band at the top of the window: Linux package; %1 is the command</comment>
+        <translation>Installeer hem met deze opdracht: %1</translation>
+    </message>
+    <message>
+        <source>Quit Khandaq and put the new version in place of this one</source>
+        <comment>update band at the top of the window: this copy cannot be replaced by Khandaq itself</comment>
+        <translation>Sluit Khandaq en zet de nieuwe versie in de plaats van deze</translation>
+    </message>
+    <message>
+        <source>Khandaq could not finish the update. Nothing was deleted, but some of your files may not be back in place: your settings (khandaq.ini) and the profiles folder, which holds your profiles. Look for them in these folders:</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back; the folders follow, one a line</comment>
+        <translation>Khandaq kon de update niet afronden. Er is niets verwijderd, maar sommige bestanden staan misschien niet meer op hun plek: je instellingen (khandaq.ini) en de map profiles, die je profielen bevat. Zoek ze in deze mappen:</translation>
+    </message>
+    <message>
+        <source>Close Khandaq, move them into the folder you start Khandaq from, and start it again.</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back: the last line, after the folders</comment>
+        <translation>Sluit Khandaq, zet ze in de map van waaruit je Khandaq start, en start de app opnieuw.</translation>
+    </message>
+    <message>
+        <source>A new update is available</source>
+        <comment>update window: title of a regular update</comment>
+        <translation>Er is een nieuwe update beschikbaar</translation>
+    </message>
+    <message>
+        <source>An important update is available</source>
+        <comment>update window: title of an important update</comment>
+        <translation>Er is een belangrijke update beschikbaar</translation>
+    </message>
+    <message>
+        <source>Update Khandaq to continue</source>
+        <comment>update window over the whole app: this version must be updated, for a reason the next line says</comment>
+        <translation>Werk Khandaq bij om door te gaan</translation>
+    </message>
+    <message>
+        <source>Your version: %1</source>
+        <comment>update window: %1 is the version running now</comment>
+        <translation>Je versie: %1</translation>
+    </message>
+    <message>
+        <source>New version: %1</source>
+        <comment>update window: %1 is the version on offer</comment>
+        <translation>Nieuwe versie: %1</translation>
+    </message>
+    <message>
+        <source>More on khandaq.org</source>
+        <comment>update window: link to the release notes on the site</comment>
+        <translation>Meer op khandaq.org</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <comment>update window and update band: button and tooltip of the cross; the window comes back after a while</comment>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>This version has a serious security problem. Update to keep your conversations safe.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>Deze versie heeft een ernstig beveiligingsprobleem. Werk de app bij om je gesprekken veilig te houden.</translation>
+    </message>
+    <message>
+        <source>This version no longer works with current versions of Khandaq. Update to stay in touch.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>Deze versie werkt niet meer met de huidige versies van Khandaq. Werk de app bij om in contact te blijven.</translation>
+    </message>
+    <message>
+        <source>You can update when the call, the voice recording or the file transfer ends.</source>
+        <comment>update window: Update is off while one of these runs</comment>
+        <translation>Je kunt bijwerken als het gesprek, de spraakopname of de bestandsoverdracht klaar is.</translation>
+    </message>
+    <message>
+        <source>The update installs when the call, the voice recording or the file transfer ends</source>
+        <comment>update band at the top of the window and update window: Update was pressed and the update waits</comment>
+        <translation>De update wordt geïnstalleerd als het gesprek, de spraakopname of de bestandsoverdracht klaar is</translation>
+    </message>
+    <message>
+        <source>Continue for now</source>
+        <comment>update window over the whole app: button after the update failed; the window comes back at the next start</comment>
+        <translation>Voorlopig doorgaan</translation>
+    </message>
+    <message>
+        <source>Installing the update</source>
+        <comment>update band at the top of the window: the Linux package manager installs the new version</comment>
+        <translation>Update wordt geïnstalleerd</translation>
+    </message>
+    <message>
+        <source>The update was not installed</source>
+        <comment>update band at the top of the window: error, the Linux package manager did not install the package</comment>
+        <translation>De update is niet geïnstalleerd</translation>
+    </message>
+    <message>
+        <source>Find a chat or paste an ID</source>
+        <comment>placeholder of the command line</comment>
+        <translation>Zoek een chat of plak een ID</translation>
+    </message>
+    <message>
+        <source>Press / to search</source>
+        <comment>tooltip of the key hint in the command line</comment>
+        <translation>Druk op / om te zoeken</translation>
+    </message>
+    <message>
+        <source>New contact</source>
+        <comment>button and empty state action</comment>
+        <translation>Nieuw contact</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>button that opens creating and joining groups</comment>
+        <translation>Groepen</translation>
+    </message>
+    <message>
+        <source>File transfers</source>
+        <comment>button that opens the list of file transfers</comment>
+        <translation>Bestandsoverdrachten</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <comment>filter button with a bookmark</comment>
+        <translation>Favorieten</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <comment>button that opens the settings</comment>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <comment>filter pill</comment>
+        <translation>Verzoeken</translation>
+    </message>
+    <message>
+        <source>In transit</source>
+        <comment>filter pill: messages still on their way</comment>
+        <translation>Onderweg</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <comment>list section</comment>
+        <translation>Nu online</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>list section</comment>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Just for you</source>
+        <comment>list section of saved messages</comment>
+        <translation>Alleen voor jou</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>list section of message search results</comment>
+        <translation>Berichten</translation>
+    </message>
+    <message>
+        <source>Incoming request</source>
+        <comment>label of a friend request card</comment>
+        <translation>Inkomend verzoek</translation>
+    </message>
+    <message>
+        <source>key %1. You will see the name once you accept the request</source>
+        <comment>%1 is the start of the public key</comment>
+        <translation>sleutel %1. Je ziet de naam zodra je het verzoek accepteert</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>friend request card button</comment>
+        <translation>Accepteren</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>friend request card button</comment>
+        <translation>Weigeren</translation>
+    </message>
+    <message>
+        <source>online</source>
+        <comment>contact reach mark</comment>
+        <translation>online</translation>
+    </message>
+    <message>
+        <source>waiting for reply</source>
+        <comment>contact reach mark: our request is not answered yet</comment>
+        <translation>wacht op antwoord</translation>
+    </message>
+    <message>
+        <source>%1 online</source>
+        <comment>group reach mark: %1 members online</comment>
+        <translation>%1 online</translation>
+    </message>
+    <message>
+        <source>nobody online</source>
+        <comment>group reach mark</comment>
+        <translation>niemand online</translation>
+    </message>
+    <message>
+        <source>just now</source>
+        <comment>contact last seen</comment>
+        <translation>zojuist</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 min geleden</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 u geleden</translation>
+    </message>
+    <message>
+        <source>%1 d ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 d geleden</translation>
+    </message>
+    <message>
+        <source>a while ago</source>
+        <comment>contact last seen a week or more ago</comment>
+        <translation>een tijdje geleden</translation>
+    </message>
+    <message>
+        <source>in transit</source>
+        <comment>state of our last message</comment>
+        <translation>onderweg</translation>
+    </message>
+    <message>
+        <source>sent</source>
+        <comment>state of our last message</comment>
+        <translation>verstuurd</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>state of our last message</comment>
+        <translation>bezorgd</translation>
+    </message>
+    <message>
+        <source>seen</source>
+        <comment>state of our last message: the person has read it</comment>
+        <translation>gelezen</translation>
+    </message>
+    <message>
+        <source>not sent</source>
+        <comment>state of our last message: it broke</comment>
+        <translation>niet verstuurd</translation>
+    </message>
+    <message>
+        <source>%1 in transit</source>
+        <comment>row flag: %1 messages on their way</comment>
+        <translation>%1 onderweg</translation>
+    </message>
+    <message>
+        <source>unread: %1</source>
+        <comment>accessible text of the unread badge</comment>
+        <translation>ongelezen: %1</translation>
+    </message>
+    <message>
+        <source>You were mentioned</source>
+        <comment>accessible text of the @ flag</comment>
+        <translation>Je bent vermeld</translation>
+    </message>
+    <message>
+        <source>request sent</source>
+        <comment>row hint of a contact who has not answered yet</comment>
+        <translation>verzoek verstuurd</translation>
+    </message>
+    <message>
+        <source>no messages yet</source>
+        <comment>row hint of a conversation without messages</comment>
+        <translation>nog geen berichten</translation>
+    </message>
+    <message>
+        <source>typing</source>
+        <comment>row preview while the contact types</comment>
+        <translation>typt</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <comment>row preview of words typed in the conversation and not sent; %1 is the words</comment>
+        <translation>Concept: %1</translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <comment>row preview of a file, %1 is the file name</comment>
+        <translation>Bestand: %1</translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <comment>button that opens the menu of a row</comment>
+        <translation>Acties</translation>
+    </message>
+    <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>Contact verwijderen</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <comment>row action</comment>
+        <translation>Toevoegen aan favorieten</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <comment>row action</comment>
+        <translation>Verwijderen uit favorieten</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>Vastzetten</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>Losmaken</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>Je kunt niet meer dan 5 chats vastzetten</translation>
+    </message>
+    <message>
+        <source>Nobody here yet</source>
+        <comment>empty list</comment>
+        <translation>Nog niemand hier</translation>
+    </message>
+    <message>
+        <source>Paste a person’s ID into the line at the top or open “New contact”.</source>
+        <comment>empty list</comment>
+        <translation>Plak de ID van iemand in de regel bovenaan of open “Nieuw contact”.</translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <comment>search found nothing</comment>
+        <translation>Niets gevonden</translation>
+    </message>
+    <message>
+        <source>No names or messages match. If it is an ID, check that it is complete: 76 characters.</source>
+        <comment>search found nothing</comment>
+        <translation>Geen namen of berichten gevonden. Is het een ID, controleer dan of die volledig is: 76 tekens.</translation>
+    </message>
+    <message>
+        <source>No requests</source>
+        <comment>requests filter is empty</comment>
+        <translation>Geen verzoeken</translation>
+    </message>
+    <message>
+        <source>Incoming requests appear here, and yours that are still waiting for a reply.</source>
+        <comment>requests filter is empty</comment>
+        <translation>Inkomende verzoeken verschijnen hier, net als die van jou die nog op antwoord wachten.</translation>
+    </message>
+    <message>
+        <source>Everything delivered</source>
+        <comment>in transit filter is empty</comment>
+        <translation>Alles bezorgd</translation>
+    </message>
+    <message>
+        <source>Messages waiting for someone to come online gather here.</source>
+        <comment>in transit filter is empty</comment>
+        <translation>Berichten die wachten tot iemand online komt, verzamelen zich hier.</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <comment>favorites filter is empty</comment>
+        <translation>Nog geen favorieten</translation>
+    </message>
+    <message>
+        <source>Mark a chat in its menu and it will be here.</source>
+        <comment>favorites filter is empty</comment>
+        <translation>Markeer een chat in het menu ervan en hij staat hier.</translation>
+    </message>
+    <message>
+        <source>Show all chats</source>
+        <comment>empty state action</comment>
+        <translation>Alle chats tonen</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>theme choice</comment>
+        <translation>Systeem volgen</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>theme choice</comment>
+        <translation>Licht</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <comment>theme choice</comment>
+        <translation>Donker</translation>
+    </message>
+    <message>
+        <source>Group name</source>
+        <comment>label of the group title dialog</comment>
+        <translation>Groepsnaam</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>accessible name of the list of chats</comment>
+        <translation>Chats</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>state of our message: the person is online and it is leaving right now</comment>
+        <translation>wordt verstuurd</translation>
+    </message>
+    <message>
+        <source>Search the conversation</source>
+        <comment>button in the conversation header</comment>
+        <translation>Zoeken in het gesprek</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>accessible name of the audio call button in the conversation header</comment>
+        <translation>Bellen</translation>
+    </message>
+    <message>
+        <source>Video call</source>
+        <comment>accessible name of the video call button in the conversation header</comment>
+        <translation>Videogesprek</translation>
+    </message>
+    <message>
+        <source>Opens the dossier: link, notifications, key</source>
+        <comment>tooltip of the name in the conversation header</comment>
+        <translation>Opent het dossier: verbinding, meldingen, sleutel</translation>
+    </message>
+    <message>
+        <source>Closes the dossier</source>
+        <comment>tooltip of the name while the dossier is open</comment>
+        <translation>Sluit het dossier</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <comment>day mark in the conversation</comment>
+        <translation>Vandaag</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <comment>day mark in the conversation</comment>
+        <translation>Gisteren</translation>
+    </message>
+    <message>
+        <source>online, via a relay</source>
+        <comment>line under the name in the conversation header</comment>
+        <translation>online, via een relay</translation>
+    </message>
+    <message>
+        <source>waiting for a reply to the request</source>
+        <comment>line under the name: our request is not answered yet</comment>
+        <translation>wacht op antwoord op het verzoek</translation>
+    </message>
+    <message>
+        <source>online in «%1»</source>
+        <comment>line under the name: no link of their own yet, but online in one of our groups; %1 is the group&apos;s name</comment>
+        <translation>online in “%1”</translation>
+    </message>
+    <message>
+        <source>offline for under a minute</source>
+        <comment>line under the name</comment>
+        <translation>minder dan een minuut offline</translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n minute(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>%n minuut offline</numerusform>
+            <numerusform>%n minuten offline</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n hour(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>%n uur offline</numerusform>
+            <numerusform>%n uur offline</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n day(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>%n dag offline</numerusform>
+            <numerusform>%n dagen offline</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline for over a week</source>
+        <comment>line under the name</comment>
+        <translation>meer dan een week offline</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <comment>placeholder of the message field</comment>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>button that sends the message</comment>
+        <translation>Versturen</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the Send button while the field holds a saved message being edited; as message_edit_save on iOS</comment>
+        <translation>Opslaan</translation>
+    </message>
+    <message>
+        <source>Attach a file</source>
+        <comment>paperclip button of the message field</comment>
+        <translation>Bestand bijvoegen</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>button of the message field that opens the emoji</comment>
+        <translation>Emoji</translation>
+    </message>
+    <message>
+        <source>Record a voice message</source>
+        <comment>microphone button of the message field</comment>
+        <translation>Spraakbericht opnemen</translation>
+    </message>
+    <message>
+        <source>Cancel the voice message</source>
+        <comment>the cross in place of the paperclip while a voice message is recorded</comment>
+        <translation>Spraakbericht annuleren</translation>
+    </message>
+    <message>
+        <source>Recording a voice message</source>
+        <comment>in place of the message field while a voice message is recorded</comment>
+        <translation>Spraakbericht wordt opgenomen</translation>
+    </message>
+    <message>
+        <source>Recording paused</source>
+        <comment>in place of the message field while the recording of a voice message is paused</comment>
+        <translation>Opname gepauzeerd</translation>
+    </message>
+    <message>
+        <source>Pause recording</source>
+        <comment>button while a voice message is recorded: what the microphone hears is not taken until it goes on</comment>
+        <translation>Opname pauzeren</translation>
+    </message>
+    <message>
+        <source>Resume recording</source>
+        <comment>the same button while the recording of a voice message is paused: it goes on</comment>
+        <translation>Opname hervatten</translation>
+    </message>
+    <message>
+        <source>Too short: a voice message lasts at least a second</source>
+        <comment>toast when a voice message was shorter than a second</comment>
+        <translation>Te kort: een spraakbericht duurt minstens een seconde</translation>
+    </message>
+    <message>
+        <source>No microphone: check that one is connected</source>
+        <comment>toast when no microphone could be opened for a voice message</comment>
+        <translation>Geen microfoon: controleer of er een is aangesloten</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A voice message goes only while you are both online.</source>
+        <comment>why a voice message cannot be recorded or sent now: %1 is the person</comment>
+        <translation>%1 is offline. Een spraakbericht gaat alleen als jullie allebei online zijn.</translation>
+    </message>
+    <message>
+        <source>Without the microphone a voice message cannot be recorded. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone for a voice message</comment>
+        <translation>Zonder de microfoon kan er geen spraakbericht worden opgenomen. Sta het toe in Systeeminstellingen: Privacy en beveiliging, Microfoon.</translation>
+    </message>
+    <message>
+        <source>The voice message could not be saved</source>
+        <comment>dialog when a recorded voice message could not be written to disk</comment>
+        <translation>Het spraakbericht kon niet worden opgeslagen</translation>
+    </message>
+    <message>
+        <source>A voice message lasts up to 5 minutes: this one was sent</source>
+        <comment>toast when a voice message reached its longest length and went by itself</comment>
+        <translation>Een spraakbericht duurt maximaal 5 minuten: dit bericht is verstuurd</translation>
+    </message>
+    <message>
+        <source>The note stays only on this device</source>
+        <comment>line under the field of notes to yourself</comment>
+        <translation>De notitie blijft alleen op dit apparaat</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) left</source>
+        <comment>length counter under the message field</comment>
+        <translation>
+            <numerusform>nog %n byte over</numerusform>
+            <numerusform>nog %n bytes over</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over one message: it goes in parts</source>
+        <comment>length counter: the text is longer than one message and is sent as several</comment>
+        <translation>
+            <numerusform>%n byte meer dan één bericht: het wordt in delen verstuurd</numerusform>
+            <numerusform>%n bytes meer dan één bericht: het wordt in delen verstuurd</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>In transit: %n message(s)</source>
+        <comment>heading of the tray of messages waiting for the person</comment>
+        <translation>
+            <numerusform>Onderweg: %n bericht</numerusform>
+            <numerusform>Onderweg: %n berichten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They go on their own once %1 comes online.</source>
+        <comment>under the tray heading; %1 is the first name</comment>
+        <translation>Ze worden vanzelf verstuurd zodra %1 online komt.</translation>
+    </message>
+    <message>
+        <source>You can edit or cancel it until it goes</source>
+        <comment>tooltip of a message in the tray</comment>
+        <translation>Je kunt het bewerken of annuleren tot het verstuurd wordt</translation>
+    </message>
+    <message>
+        <source>Collapses the tray</source>
+        <comment>tooltip of the tray heading while the tray is open</comment>
+        <translation>Klapt het vak in</translation>
+    </message>
+    <message>
+        <source>Shows the messages in transit</source>
+        <comment>tooltip of the tray heading while the tray is collapsed</comment>
+        <translation>Toont de berichten die onderweg zijn</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>action on a message in the tray or on one not sent</comment>
+        <translation>Versturen annuleren</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>action on a message in the tray or on one not sent: its text goes back to the field</comment>
+        <translation>Bewerken</translation>
+    </message>
+    <message>
+        <source>Not sent. Retry</source>
+        <comment>link beside a message the network gave up on</comment>
+        <translation>Niet verstuurd. Opnieuw proberen</translation>
+    </message>
+    <message>
+        <source>Sends the message again</source>
+        <comment>tooltip of the retry link</comment>
+        <translation>Verstuurt het bericht opnieuw</translation>
+    </message>
+    <message>
+        <source>Opens actions for the message</source>
+        <comment>tooltip of a message not sent</comment>
+        <translation>Opent acties voor het bericht</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <comment>action on a message not sent</comment>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>dossier section: how this computer reaches the person</comment>
+        <translation>Verbinding</translation>
+    </message>
+    <message>
+        <source>Direct, with no relay.</source>
+        <comment>dossier, link section</comment>
+        <translation>Direct, zonder relay.</translation>
+    </message>
+    <message>
+        <source>Via a relay. It passes on encrypted messages and cannot see what they say.</source>
+        <comment>dossier, link section</comment>
+        <translation>Via een relay. Die geeft versleutelde berichten door en kan niet zien wat erin staat.</translation>
+    </message>
+    <message>
+        <source>No link right now. Messages wait in transit and go on their own.</source>
+        <comment>dossier, link section</comment>
+        <translation>Nu geen verbinding. Berichten wachten onderweg en worden vanzelf verstuurd.</translation>
+    </message>
+    <message>
+        <source>relay</source>
+        <comment>label under the middle point of the link picture</comment>
+        <translation>relay</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>dossier section</comment>
+        <translation>Meldingen</translation>
+    </message>
+    <message>
+        <source>This computer does not send the signal with no text: messages reach the person once they open Khandaq.</source>
+        <comment>dossier, notifications section: the desktop app sends no push signal to the other person&apos;s phone</comment>
+        <translation>Deze computer stuurt het signaal zonder tekst niet: berichten komen bij de ander aan zodra die Khandaq opent.</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>dossier button: no sound or alerts from this conversation</comment>
+        <translation>Dempen</translation>
+    </message>
+    <message>
+        <source>No sound or alerts from this conversation on this device.</source>
+        <comment>dossier, notifications section, while muted</comment>
+        <translation>Geen geluid of meldingen van dit gesprek op dit apparaat.</translation>
+    </message>
+    <message>
+        <source>Key check</source>
+        <comment>dossier section and the title of the key check</comment>
+        <translation>Sleutelcontrole</translation>
+    </message>
+    <message>
+        <source>The key is not verified.</source>
+        <comment>dossier, key check section</comment>
+        <translation>De sleutel is niet geverifieerd.</translation>
+    </message>
+    <message>
+        <source>Key verified on %1.</source>
+        <comment>dossier, key check section; %1 is a date</comment>
+        <translation>Sleutel geverifieerd op %1.</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <comment>dossier button that opens the key check</comment>
+        <translation>Verifiëren</translation>
+    </message>
+    <message>
+        <source>Undo verification</source>
+        <comment>dossier button</comment>
+        <translation>Verificatie ongedaan maken</translation>
+    </message>
+    <message>
+        <source>Ask the other person to read their ID from their profile. If its first 64 characters match the key below, you are talking to the right person.</source>
+        <comment>key check</comment>
+        <translation>Vraag de ander om de ID uit het eigen profiel voor te lezen. Komen de eerste 64 tekens overeen met de sleutel hieronder, dan praat je met de juiste persoon.</translation>
+    </message>
+    <message>
+        <source>It matches</source>
+        <comment>key check button</comment>
+        <translation>Het komt overeen</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>dossier section with the public key in groups of four</comment>
+        <translation>Sleutel</translation>
+    </message>
+    <message>
+        <source>Copy key</source>
+        <comment>dossier button</comment>
+        <translation>Sleutel kopiëren</translation>
+    </message>
+    <message>
+        <source>Key copied</source>
+        <comment>confirmation after copying the key</comment>
+        <translation>Sleutel gekopieerd</translation>
+    </message>
+    <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>De volledige ID komt zodra de ander online is met een actuele Khandaq.</translation>
+    </message>
+    <message>
+        <source>QR code</source>
+        <comment>dossier button</comment>
+        <translation>QR-code</translation>
+    </message>
+    <message>
+        <source>Key: %1</source>
+        <comment>title of the QR code window; %1 is the name</comment>
+        <translation>Sleutel: %1</translation>
+    </message>
+    <message>
+        <source>Compare it with the ID in their profile: the first 64 characters must match.</source>
+        <comment>QR code window</comment>
+        <translation>Vergelijk hem met de ID in diens profiel: de eerste 64 tekens moeten overeenkomen.</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>dossier section: files of this conversation</comment>
+        <translation>Bestanden</translation>
+    </message>
+    <message>
+        <source>Attachments</source>
+        <comment>dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation</comment>
+        <translation>Bijlagen</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>Attachments: the tab of the files that are neither audio nor voice messages</comment>
+        <translation>Bestanden</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <comment>Attachments: the tab of the audio files</comment>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <comment>Attachments: the tab of the voice messages</comment>
+        <translation>Spraak</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <comment>Attachments: a tab with no files in it</comment>
+        <translation>Hier is nog niets</translation>
+    </message>
+    <message>
+        <source>This file has not been downloaded yet.</source>
+        <comment>Attachments: under a file of theirs that has not come whole</comment>
+        <translation>Dit bestand is nog niet gedownload.</translation>
+    </message>
+    <message>
+        <source>This file is no longer on this computer.</source>
+        <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
+        <translation>Dit bestand staat niet meer op deze computer.</translation>
+    </message>
+    <message>
+        <source>%1, %2 at %3</source>
+        <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
+        <translation>%1, %2 om %3</translation>
+    </message>
+    <message>
+        <source>Show %1 in folder</source>
+        <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
+        <translation>%1 tonen in map</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <comment>dossier button</comment>
+        <translation>Blokkeren</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dossier button that removes the contact</comment>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>dossier button</comment>
+        <translation>Naam wijzigen</translation>
+    </message>
+    <message>
+        <source>Saved Messages</source>
+        <comment>title of the notes to yourself</comment>
+        <translation>Bewaarde berichten</translation>
+    </message>
+    <message>
+        <source>only on this device</source>
+        <comment>row hint of the notes to yourself</comment>
+        <translation>alleen op dit apparaat</translation>
+    </message>
+    <message>
+        <source>Asks first, then deletes the contact and hides requests from this key</source>
+        <comment>tooltip of the Block button in the dossier</comment>
+        <translation>Vraagt eerst, verwijdert dan het contact en verbergt verzoeken van deze sleutel</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <comment>title of the block confirmation; %1 is the contact&apos;s name</comment>
+        <translation>%1 blokkeren?</translation>
+    </message>
+    <message>
+        <source>The contact and the conversation are deleted from this device, and new requests from this key will not be shown.</source>
+        <comment>block confirmation</comment>
+        <translation>Het contact en het gesprek worden van dit apparaat verwijderd, en nieuwe verzoeken van deze sleutel worden niet getoond.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>dialog button that closes it and changes nothing</comment>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Blocked</source>
+        <comment>settings, privacy: the keys blocked on this device</comment>
+        <translation>Geblokkeerd</translation>
     </message>
     <message>
         <source>None</source>
+        <comment>settings, privacy: no key is blocked</comment>
         <translation>Geen</translation>
     </message>
     <message>
-        <source>SOCKS5</source>
-        <translation>SOCKS5</translation>
+        <source>Requests from blocked keys are not shown. The list is kept on this device only.</source>
+        <comment>settings, privacy: under the Blocked row</comment>
+        <translation>Verzoeken van geblokkeerde sleutels worden niet getoond. De lijst wordt alleen op dit apparaat bewaard.</translation>
     </message>
     <message>
-        <source>HTTP</source>
-        <translation>HTTP</translation>
+        <source>Keys you block from a contact&apos;s dossier appear here.</source>
+        <comment>settings, privacy: the block list is empty</comment>
+        <translation>Sleutels die je blokkeert vanuit het dossier van een contact, verschijnen hier.</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>Debug</translation>
+        <source>Unblock</source>
+        <comment>button beside a blocked key</comment>
+        <translation>Deblokkeren</translation>
     </message>
     <message>
-        <source>Export Debug Log</source>
-        <translation>Debuglogboek exporteren</translation>
+        <source>Key unblocked</source>
+        <comment>toast after Unblock</comment>
+        <translation>Sleutel gedeblokkeerd</translation>
     </message>
     <message>
-        <source>Copy Debug Log</source>
-        <translation>Debuglogboek kopiëren</translation>
+        <source>Delete message</source>
+        <comment>menu action on a message in Saved Messages</comment>
+        <translation>Bericht verwijderen</translation>
     </message>
     <message>
-        <source>Enable LAN discovery</source>
-        <translation>LAN-herkenning aanzetten</translation>
+        <source>Delete this message?</source>
+        <comment>title of the confirmation before a saved message is deleted</comment>
+        <translation>Dit bericht verwijderen?</translation>
     </message>
     <message>
-        <source>Connection settings</source>
-        <translation type="unfinished"></translation>
+        <source>Saved messages are kept only on this device, so it cannot be brought back.</source>
+        <comment>confirmation before a saved message is deleted</comment>
+        <translation>Bewaarde berichten staan alleen op dit apparaat, dus het kan niet worden teruggehaald.</translation>
     </message>
     <message>
-        <source>Disabling this allows, e.g., Tox over Tor. It adds load to the Tox network however, so uncheck only when necessary.</source>
-        <extracomment>force tcp checkbox tooltip</extracomment>
-        <translation type="unfinished"></translation>
+        <source>Edit message</source>
+        <comment>menu action on a message in Saved Messages: its words go into the field to be changed</comment>
+        <translation>Bericht bewerken</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <comment>over the field while a saved message is being edited; as chat_edit_header on Android</comment>
+        <translation>Bewerken</translation>
+    </message>
+    <message>
+        <source>Cancel editing</source>
+        <comment>the cross over the field while a saved message is being edited: it stays as it was</comment>
+        <translation>Bewerken annuleren</translation>
+    </message>
+    <message>
+        <source>Text too long to edit-sync (max ~1300 bytes)</source>
+        <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
+        <translation>Tekst te lang om de bewerking te synchroniseren (max. ~1300 bytes)</translation>
+    </message>
+    <message>
+        <source>Could not edit the message</source>
+        <comment>Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android</comment>
+        <translation>Het bericht kon niet worden bewerkt</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>dialog button that deletes</comment>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>%1 B</source>
+        <comment>file size in bytes; %1 is the number</comment>
+        <translation>%1 B</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <comment>file size in kilobytes (1 KB is 1000 bytes); %1 is the number</comment>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <comment>file size in megabytes (1 MB is 1000 KB); %1 is the number</comment>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <comment>file size in gigabytes (1 GB is 1000 MB); %1 is the number</comment>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1/s</source>
+        <comment>how fast a file travels; %1 is a size such as 1.2 MB</comment>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <source>Unblocking does not bring the contact back: that takes a new request.</source>
+        <comment>settings, privacy: above the blocked keys, under the note of the Blocked row</comment>
+        <translation>Deblokkeren brengt het contact niet terug: daarvoor is een nieuw verzoek nodig.</translation>
+    </message>
+    <message>
+        <source>Their ID</source>
+        <comment>new contact: label of the ID field</comment>
+        <translation>ID van de ander</translation>
+    </message>
+    <message>
+        <source>Paste the ID: 76 characters, digits and letters A to F</source>
+        <comment>new contact: the empty ID field</comment>
+        <translation>Plak de ID: 76 tekens, cijfers en letters A tot en met F</translation>
+    </message>
+    <message>
+        <source>key</source>
+        <comment>new contact: ruler part, the 64 characters of the public key</comment>
+        <translation>sleutel</translation>
+    </message>
+    <message>
+        <source>antispam</source>
+        <comment>new contact: ruler part, the 8 characters of the antispam (nospam)</comment>
+        <translation>antispam</translation>
+    </message>
+    <message>
+        <source>check</source>
+        <comment>new contact: ruler part, the 4 characters of the checksum</comment>
+        <translation>controle</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3</source>
+        <comment>new contact: a ruler part for screen readers; %1 is its name, %2 how many are typed, %3 how many it takes</comment>
+        <translation>%1: %2 van %3</translation>
+    </message>
+    <message>
+        <source>Spaces, line breaks and a tox: prefix can stay: the field cleans them up.</source>
+        <comment>new contact: verdict while the ID field is empty</comment>
+        <translation>Spaties, regeleinden en een voorvoegsel tox: mogen blijven staan: het veld ruimt ze op.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) left.</source>
+        <comment>new contact: verdict while the ID is not whole</comment>
+        <translation>
+            <numerusform>Nog %n teken.</numerusform>
+            <numerusform>Nog %n tekens.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The check does not match: the ID has a typo or was not copied whole. Copy it again.</source>
+        <comment>new contact: verdict, the checksum failed</comment>
+        <translation>De controlesom klopt niet: de ID bevat een typfout of is niet volledig gekopieerd. Kopieer hem opnieuw.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>new contact: verdict</comment>
+        <translation>Dit is je eigen ID: die stuur je naar anderen, die voeg je niet toe.</translation>
+    </message>
+    <message>
+        <source>%1 is already in your contacts.</source>
+        <comment>new contact: verdict; %1 is the contact&apos;s name</comment>
+        <translation>%1 staat al in je contacten.</translation>
+    </message>
+    <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>Dit is je eigen sleutel.</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>“%1” staat in je contacten.</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>Dit is een sleutel, geen ID: een Khandaq-ID heeft 76 tekens. Vraag de persoon om diens ID, of gebruik “Toevoegen aan contacten” bij die persoon in een groep.</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request. It is waiting in Requests.</source>
+        <comment>new contact: verdict</comment>
+        <translation>Deze persoon heeft je al een verzoek gestuurd. Het wacht in “Verzoeken”.</translation>
+    </message>
+    <message>
+        <source>This key is blocked on this device. Sending the request lifts the block.</source>
+        <comment>new contact: verdict</comment>
+        <translation>Deze sleutel is op dit apparaat geblokkeerd. Als je het verzoek verstuurt, wordt de blokkering opgeheven.</translation>
+    </message>
+    <message>
+        <source>The ID is fine. The request goes as soon as they are online.</source>
+        <comment>new contact: verdict</comment>
+        <translation>De ID is in orde. Het verzoek wordt verstuurd zodra de ander online is.</translation>
+    </message>
+    <message>
+        <source>Paste the whole ID first: 76 characters.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Plak eerst de volledige ID: 76 tekens.</translation>
+    </message>
+    <message>
+        <source>You cannot add your own ID.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Je kunt je eigen ID niet toevoegen.</translation>
+    </message>
+    <message>
+        <source>Fix the ID first.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Corrigeer eerst de ID.</translation>
+    </message>
+    <message>
+        <source>They are already in your contacts.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Deze persoon staat al in je contacten.</translation>
+    </message>
+    <message>
+        <source>Accept their request in Requests.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>Accepteer het verzoek in “Verzoeken”.</translation>
+    </message>
+    <message>
+        <source>Open chat</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>Chat openen</translation>
+    </message>
+    <message>
+        <source>Open Requests</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>Verzoeken openen</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>new contact: under the empty ID field</comment>
+        <translation>Plakken</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>new contact: under the ID field</comment>
+        <translation>Wissen</translation>
+    </message>
+    <message>
+        <source>Message with the request</source>
+        <comment>new contact: label of the message field</comment>
+        <translation>Bericht bij het verzoek</translation>
+    </message>
+    <message>
+        <source>They read it before they accept. Left empty, the greeting in the field goes.</source>
+        <comment>new contact: under the message field</comment>
+        <translation>De ander leest het voordat die accepteert. Laat je het leeg, dan gaat de begroeting in het veld mee.</translation>
+    </message>
+    <message>
+        <source>Too long for a request: shorten the message.</source>
+        <comment>new contact: the message is over 1016 bytes</comment>
+        <translation>Te lang voor een verzoek: maak het bericht korter.</translation>
+    </message>
+    <message>
+        <source>Hello! Could you please add me to your contact list?</source>
+        <comment>new contact: the greeting sent when the message is left empty</comment>
+        <translation>Hallo! Wil je me toevoegen aan je contactenlijst?</translation>
+    </message>
+    <message>
+        <source>Send request</source>
+        <comment>new contact: the main button</comment>
+        <translation>Verzoek versturen</translation>
+    </message>
+    <message>
+        <source>The request was not sent. Try again.</source>
+        <comment>new contact: Tox refused the request</comment>
+        <translation>Het verzoek is niet verstuurd. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Your ID</source>
+        <comment>new contact: heading over your own ID</comment>
+        <translation>Je ID</translation>
+    </message>
+    <message>
+        <source>Send it to people who want to add you.</source>
+        <comment>new contact: under your own ID</comment>
+        <translation>Stuur hem naar mensen die je willen toevoegen.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>new contact: copies your own ID</comment>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>toast after Copy</comment>
+        <translation>ID gekopieerd</translation>
+    </message>
+    <message>
+        <source>Import contacts from a file</source>
+        <comment>new contact: link to the import of a list of IDs</comment>
+        <translation>Contacten importeren uit een bestand</translation>
+    </message>
+    <message>
+        <source>Request on its way</source>
+        <comment>new contact: after Send request</comment>
+        <translation>Verzoek onderweg</translation>
+    </message>
+    <message>
+        <source>The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.</source>
+        <comment>new contact: after Send request</comment>
+        <translation>Het verzoek wordt verstuurd zodra de ander online is. De naam wordt bekend zodra die het accepteert. Tot dan staat de persoon in de lijst met “wacht op antwoord”.</translation>
+    </message>
+    <message>
+        <source>Request accepted</source>
+        <comment>new contact: the person accepted while the panel was open</comment>
+        <translation>Verzoek geaccepteerd</translation>
+    </message>
+    <message>
+        <source>%1 is in your contacts: you can write now.</source>
+        <comment>new contact: %1 is the name</comment>
+        <translation>%1 staat in je contacten: je kunt nu schrijven.</translation>
+    </message>
+    <message>
+        <source>them</source>
+        <comment>new contact: the person whose name is not known yet</comment>
+        <translation>de ander</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>new contact: closes the panel after sending</comment>
+        <translation>Gereed</translation>
+    </message>
+    <message>
+        <source>You and %1, the link is not there yet</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>Jij en %1, er is nog geen verbinding</translation>
+    </message>
+    <message>
+        <source>You and %1, connected</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>Jij en %1, verbonden</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <comment>button that closes a panel</comment>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>New contact with this ID</source>
+        <comment>command line: row over the matches when it holds the start of an ID</comment>
+        <translation>Nieuw contact met deze ID</translation>
+    </message>
+    <message>
+        <source>the ID is fine</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>de ID is in orde</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) missing</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>
+            <numerusform>nog %n teken nodig</numerusform>
+            <numerusform>nog %n tekens nodig</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>this is your ID</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>dit is je ID</translation>
+    </message>
+    <message>
+        <source>the check does not match</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>de controlesom klopt niet</translation>
+    </message>
+    <message>
+        <source>already in contacts</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>al in contacten</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>dit is je sleutel</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>een sleutel, geen ID</translation>
+    </message>
+    <message>
+        <source>Join the group with this key</source>
+        <comment>command line: row over the matches when it holds a whole group key</comment>
+        <translation>Deelnemen aan de groep met deze sleutel</translation>
+    </message>
+    <message>
+        <source>if the group is open to anyone with its key</source>
+        <comment>command line: note of the Join row</comment>
+        <translation>als de groep open is voor iedereen met de sleutel</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>command line: row over the matches when it holds the key of a group in the list; %1 is the group</comment>
+        <translation>%1 openen</translation>
+    </message>
+    <message>
+        <source>already in your groups</source>
+        <comment>command line: note of the row of a group in the list</comment>
+        <translation>al in je groepen</translation>
+    </message>
+    <message>
+        <source>Choose a conversation in the list. To add someone, paste their ID into the line at the top.</source>
+        <comment>the conversation column while no conversation is open</comment>
+        <translation>Kies een gesprek in de lijst. Om iemand toe te voegen, plak je diens ID in de regel bovenaan.</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>label of a group invitation card</comment>
+        <translation>Groepsuitnodiging</translation>
+    </message>
+    <message>
+        <source>%1 invites you.</source>
+        <comment>group invitation card: %1 is the contact who invites</comment>
+        <translation>%1 nodigt je uit.</translation>
+    </message>
+    <message>
+        <source>You can join once %1 is online.</source>
+        <comment>group invitation card and toast: %1 is the contact who invites</comment>
+        <translation>Je kunt deelnemen zodra %1 online is.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <comment>group invitation card button</comment>
+        <translation>Deelnemen</translation>
+    </message>
+    <message>
+        <source>Request declined</source>
+        <comment>toast after Decline on a friend request card</comment>
+        <translation>Verzoek geweigerd</translation>
+    </message>
+    <message>
+        <source>Invitation declined</source>
+        <comment>toast after Decline on a group invitation card</comment>
+        <translation>Uitnodiging geweigerd</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>toast button that takes the last action back</comment>
+        <translation>Ongedaan maken</translation>
+    </message>
+    <message>
+        <source>founder</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>oprichter</translation>
+    </message>
+    <message>
+        <source>moderator</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>moderator</translation>
+    </message>
+    <message>
+        <source>member</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>lid</translation>
+    </message>
+    <message>
+        <source>observer</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>waarnemer</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>You founded the group. You manage its members, moderators and settings.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Je hebt de groep opgericht. Je beheert de leden, moderators en instellingen.</translation>
+    </message>
+    <message>
+        <source>You are a moderator. You make members observers and observers members, and you can remove them from the group.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Je bent moderator. Je maakt leden waarnemer en waarnemers lid, en je kunt ze uit de groep verwijderen.</translation>
+    </message>
+    <message>
+        <source>You are a member. You write in the group; the founder and the moderators manage it.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Je bent lid. Je schrijft in de groep; de oprichter en de moderators beheren hem.</translation>
+    </message>
+    <message>
+        <source>You are an observer. You read the group but cannot write; a moderator can give you the right to write.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>Je bent waarnemer. Je leest de groep maar kunt niet schrijven; een moderator kan je schrijfrecht geven.</translation>
+    </message>
+    <message>
+        <source>%1, %2 online</source>
+        <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
+        <translation>%1, %2 online</translation>
+    </message>
+    <message>
+        <source>%1, only you online</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1, alleen jij online</translation>
+    </message>
+    <message>
+        <source>%1, not connected to the group</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1, niet verbonden met de groep</translation>
+    </message>
+    <message>
+        <source>only you online</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>alleen jij online</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>niet verbonden met de groep</translation>
+    </message>
+    <message>
+        <source>Only you are in the group so far: invite people from the group dossier</source>
+        <comment>line under the field of a group</comment>
+        <translation>Alleen jij zit nog in de groep: nodig mensen uit via het groepsdossier</translation>
+    </message>
+    <message>
+        <source>Opens the group dossier</source>
+        <comment>tooltip of the group header</comment>
+        <translation>Opent het groepsdossier</translation>
+    </message>
+    <message>
+        <source>Read only. You are an observer: a moderator can give you the right to write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>Alleen lezen. Je bent waarnemer: een moderator kan je schrijfrecht geven.</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the moderators and the founder write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>Alleen lezen. Hier schrijven alleen de moderators en de oprichter.</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the founder writes.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>Alleen lezen. Hier schrijft alleen de oprichter.</translation>
+    </message>
+    <message>
+        <source>Write to a moderator</source>
+        <comment>button of the read-only bar</comment>
+        <translation>Schrijven naar een moderator</translation>
+    </message>
+    <message>
+        <source>Write to the founder</source>
+        <comment>button of the read-only bar</comment>
+        <translation>Schrijven naar de oprichter</translation>
+    </message>
+    <message>
+        <source>No moderator of this group is known yet</source>
+        <comment>read-only bar while nobody can be asked</comment>
+        <translation>Er is nog geen moderator van deze groep bekend</translation>
+    </message>
+    <message>
+        <source>Whom to write to</source>
+        <comment>menu of the moderators to write to</comment>
+        <translation>Naar wie schrijven</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>member row: %1 is the role, %2 online or offline</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <comment>member row: not online now</comment>
+        <translation>offline</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <comment>member row of your own</comment>
+        <translation>%1 (jij)</translation>
+    </message>
+    <message>
+        <source>Opens the actions for this member</source>
+        <comment>tooltip of a member row</comment>
+        <translation>Opent de acties voor dit lid</translation>
+    </message>
+    <message>
+        <source>Your name in the group</source>
+        <comment>group dossier section and its field: our name in this group only</comment>
+        <translation>Je naam in de groep</translation>
+    </message>
+    <message>
+        <source>Members of this group see it. Your profile name stays as it is.</source>
+        <comment>group dossier: under the field of our name in the group</comment>
+        <translation>Leden van deze groep zien hem. Je profielnaam blijft zoals hij is.</translation>
+    </message>
+    <message>
+        <source>Your role</source>
+        <comment>group dossier section</comment>
+        <translation>Je rol</translation>
+    </message>
+    <message>
+        <source>Who gets a message now</source>
+        <comment>group dossier section</comment>
+        <translation>Wie krijgt nu een bericht</translation>
+    </message>
+    <message>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier: %1 online of %2 others</comment>
+        <translation>Nu online: %1 van %2, jij niet meegeteld. De anderen krijgen berichten zodra ze online komen.</translation>
+    </message>
+    <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>Nu online: %1, jij niet meegeteld. De anderen krijgen berichten zodra ze online komen.</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <comment>group dossier section</comment>
+        <translation>Leden</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>Leden die dit apparaat heeft gezien: %1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>Lang niet gezien</translation>
+    </message>
+    <message>
+        <source>Find a member</source>
+        <comment>placeholder of the member search</comment>
+        <translation>Lid zoeken</translation>
+    </message>
+    <message>
+        <source>Nobody with that name</source>
+        <comment>member search found nobody</comment>
+        <translation>Niemand met die naam</translation>
+    </message>
+    <message>
+        <source>Group key</source>
+        <comment>group dossier section</comment>
+        <translation>Groepssleutel</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>group dossier: copies the group key</comment>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Invite</source>
+        <comment>group dossier and New group: invite contacts</comment>
+        <translation>Uitnodigen</translation>
+    </message>
+    <message>
+        <source>Group key copied</source>
+        <comment>toast after copying the group key</comment>
+        <translation>Groepssleutel gekopieerd</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>title of the QR code of a group key</comment>
+        <translation>Groep %1</translation>
+    </message>
+    <message>
+        <source>Scan to find the group by its key</source>
+        <comment>under the QR code of a group key</comment>
+        <translation>Scan om de groep via de sleutel te vinden</translation>
+    </message>
+    <message>
+        <source>Members join by invitation, so the key is not shown.</source>
+        <comment>group dossier of a group by invitation only, in place of the group key</comment>
+        <translation>Leden komen erin op uitnodiging, dus de sleutel wordt niet getoond.</translation>
+    </message>
+    <message>
+        <source>No notifications for new messages of this group; the unread count stays in the list.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>Geen meldingen voor nieuwe berichten in deze groep; het aantal ongelezen berichten blijft in de lijst staan.</translation>
+    </message>
+    <message>
+        <source>New messages of this group come with a notification.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>Nieuwe berichten in deze groep komen met een melding.</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <comment>group dossier button</comment>
+        <translation>De groep verlaten</translation>
+    </message>
+    <message>
+        <source>Its messages stop coming, and the history leaves this device.</source>
+        <comment>group dossier, under Leave the group</comment>
+        <translation>Je krijgt geen berichten meer van de groep, en de geschiedenis verdwijnt van dit apparaat.</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <comment>question before leaving: %1 is the group</comment>
+        <translation>%1 verlaten?</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need an invitation or the group key.</source>
+        <comment>question before leaving a group</comment>
+        <translation>De leden zien dat je bent vertrokken. Om terug te komen heb je een uitnodiging of de groepssleutel nodig.</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need a new invitation.</source>
+        <comment>question before leaving a group by invitation only</comment>
+        <translation>De leden zien dat je bent vertrokken. Om terug te komen heb je een nieuwe uitnodiging nodig.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <comment>button that leaves the group</comment>
+        <translation>Verlaten</translation>
+    </message>
+    <message>
+        <source>Write privately</source>
+        <comment>member menu and the field of private messages</comment>
+        <translation>Privé schrijven</translation>
+    </message>
+    <message>
+        <source>Make moderator</source>
+        <comment>member menu</comment>
+        <translation>Moderator maken</translation>
+    </message>
+    <message>
+        <source>Make member</source>
+        <comment>member menu</comment>
+        <translation>Lid maken</translation>
+    </message>
+    <message>
+        <source>Make observer</source>
+        <comment>member menu</comment>
+        <translation>Waarnemer maken</translation>
+    </message>
+    <message>
+        <source>Remove from the group</source>
+        <comment>member menu</comment>
+        <translation>Uit de groep verwijderen</translation>
+    </message>
+    <message>
+        <source>Make %1 a moderator?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 moderator maken?</translation>
+    </message>
+    <message>
+        <source>Make %1 a member?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 lid maken?</translation>
+    </message>
+    <message>
+        <source>Make %1 an observer?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 waarnemer maken?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the group?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 uit de groep verwijderen?</translation>
+    </message>
+    <message>
+        <source>A moderator makes members observers and back and can remove them.</source>
+        <comment>question before making someone a moderator</comment>
+        <translation>Een moderator maakt leden waarnemer en weer lid, en kan ze verwijderen.</translation>
+    </message>
+    <message>
+        <source>A member writes in the group and manages nothing.</source>
+        <comment>question before making someone a member</comment>
+        <translation>Een lid schrijft in de groep en beheert niets.</translation>
+    </message>
+    <message>
+        <source>An observer reads the group but cannot write.</source>
+        <comment>question before making someone an observer</comment>
+        <translation>Een waarnemer leest de groep maar kan niet schrijven.</translation>
+    </message>
+    <message>
+        <source>The group&apos;s messages stop coming. Coming back takes a new invitation or, in an open group, its key.</source>
+        <comment>question before removing someone from a group</comment>
+        <translation>De berichten van de groep komen niet meer binnen. Terugkomen kan alleen met een nieuwe uitnodiging of, in een open groep, met de sleutel.</translation>
+    </message>
+    <message>
+        <source>%1 is a moderator now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 is nu moderator</translation>
+    </message>
+    <message>
+        <source>%1 is a member now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 is nu lid</translation>
+    </message>
+    <message>
+        <source>%1 is an observer now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>%1 is nu waarnemer</translation>
+    </message>
+    <message>
+        <source>%1 is no longer in the group</source>
+        <comment>toast after removing: %1 is the member</comment>
+        <translation>%1 zit niet meer in de groep</translation>
+    </message>
+    <message>
+        <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
+        <comment>invitation list</comment>
+        <translation>Een uitnodiging gaat via je verbinding met het contact: een contact dat nu offline is, krijgt hem zodra het online is.</translation>
+    </message>
+    <message>
+        <source>Choose whom to invite</source>
+        <comment>invitation list: why the button waits</comment>
+        <translation>Kies wie je wilt uitnodigen</translation>
+    </message>
+    <message>
+        <source>gets the invitation once online</source>
+        <comment>invitation list: a contact who is offline; the invitation waits for them</comment>
+        <translation>krijgt de uitnodiging zodra die online is</translation>
+    </message>
+    <message>
+        <source>already in the group</source>
+        <comment>invitation list: a contact who is in the group already and cannot be chosen</comment>
+        <translation>al in de groep</translation>
+    </message>
+    <message>
+        <source>%1 (already in the group)</source>
+        <comment>contact menu, Invite to group: a group the contact is in already, which cannot be chosen; %1 is the item with the name of the group</comment>
+        <translation>%1 (al in de groep)</translation>
+    </message>
+    <message>
+        <source>«%1» is already in the group</source>
+        <comment>toast after inviting: the contact is in the group already; %1 is the contact&apos;s name</comment>
+        <translation>“%1” zit al in de groep</translation>
+    </message>
+    <message>
+        <source>No contacts yet: add someone first.</source>
+        <comment>invitation list without contacts</comment>
+        <translation>Nog geen contacten: voeg eerst iemand toe.</translation>
+    </message>
+    <message>
+        <source>No contact with that name</source>
+        <comment>invitation list search found nobody</comment>
+        <translation>Geen contact met die naam</translation>
+    </message>
+    <message>
+        <source>Find a contact</source>
+        <comment>placeholder of the invitation list search</comment>
+        <translation>Contact zoeken</translation>
+    </message>
+    <message>
+        <source>New group</source>
+        <comment>title of the New group panel</comment>
+        <translation>Nieuwe groep</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>New group: the name field</comment>
+        <translation>Naam</translation>
+    </message>
+    <message>
+        <source>For example, Book club</source>
+        <comment>New group: placeholder of the name</comment>
+        <translation>Bijvoorbeeld Leesclub</translation>
+    </message>
+    <message>
+        <source>Everyone you invite sees it. You can change it later in the group dossier.</source>
+        <comment>New group: under the name</comment>
+        <translation>Iedereen die je uitnodigt, ziet hem. Je kunt hem later wijzigen in het groepsdossier.</translation>
+    </message>
+    <message>
+        <source>Who can join</source>
+        <comment>New group and group dossier section</comment>
+        <translation>Wie kan deelnemen</translation>
+    </message>
+    <message>
+        <source>By invitation only</source>
+        <comment>who can join a group</comment>
+        <translation>Alleen op uitnodiging</translation>
+    </message>
+    <message>
+        <source>Only people invited by a member can join. The group key alone does not let anyone in.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>Alleen mensen die door een lid zijn uitgenodigd, kunnen deelnemen. Met alleen de groepssleutel komt niemand binnen.</translation>
+    </message>
+    <message>
+        <source>Open to anyone with the group key</source>
+        <comment>who can join a group</comment>
+        <translation>Open voor iedereen met de groepssleutel</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can join, no invitation needed.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>Iedereen met de groepssleutel kan deelnemen, zonder uitnodiging.</translation>
+    </message>
+    <message>
+        <source>Contacts online get the invitation at once, the others once they come online.</source>
+        <comment>New group: over the contacts to invite</comment>
+        <translation>Contacten die online zijn, krijgen de uitnodiging meteen, de anderen zodra ze online komen.</translation>
+    </message>
+    <message>
+        <source>Create group</source>
+        <comment>New group: the main button</comment>
+        <translation>Groep maken</translation>
+    </message>
+    <message>
+        <source>Name the group to create it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>Geef de groep een naam om hem te maken</translation>
+    </message>
+    <message>
+        <source>The name is too long for a group: shorten it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>De naam is te lang voor een groep: maak hem korter</translation>
+    </message>
+    <message>
+        <source>Could not create the group. Try again.</source>
+        <comment>New group: toxcore refused it</comment>
+        <translation>De groep kon niet worden gemaakt. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Join a group by its key</source>
+        <comment>New group: the quiet link to joining by key</comment>
+        <translation>Deelnemen aan een groep via de sleutel</translation>
+    </message>
+    <message>
+        <source>Create a new group</source>
+        <comment>join by key: the quiet link back to New group</comment>
+        <translation>Een nieuwe groep maken</translation>
+    </message>
+    <message>
+        <source>Join a group</source>
+        <comment>title of the panel while it joins by key</comment>
+        <translation>Deelnemen aan een groep</translation>
+    </message>
+    <message>
+        <source>A group open to anyone with its key can be joined here. A group by invitation only needs an invitation from one of its members.</source>
+        <comment>join by key: under the field</comment>
+        <translation>Aan een groep die open is voor iedereen met de sleutel, kun je hier deelnemen. Voor een groep die alleen op uitnodiging is, heb je een uitnodiging van een van de leden nodig.</translation>
+    </message>
+    <message>
+        <source>A group key has 64 characters: 0 to 9 and A to F.</source>
+        <comment>join by key: why Join waits</comment>
+        <translation>Een groepssleutel heeft 64 tekens: 0 tot en met 9 en A tot en met F.</translation>
+    </message>
+    <message>
+        <source>You are in this group already.</source>
+        <comment>join by key: the key is of a group in the list</comment>
+        <translation>Je zit al in deze groep.</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>join by key: opens the group that is in the list already</comment>
+        <translation>Groep openen</translation>
+    </message>
+    <message>
+        <source>Private messages with %1</source>
+        <comment>title of the private messages with a member: %1</comment>
+        <translation>Privéberichten met %1</translation>
+    </message>
+    <message>
+        <source>Only %1 gets these messages. They are kept on this device, not in the group.</source>
+        <comment>private messages: %1 is the member</comment>
+        <translation>Alleen %1 krijgt deze berichten. Ze worden op dit apparaat bewaard, niet in de groep.</translation>
+    </message>
+    <message>
+        <source>Nothing written privately yet.</source>
+        <comment>private messages: none yet</comment>
+        <translation>Nog niets privé geschreven.</translation>
+    </message>
+    <message>
+        <source>Not sent: the group is not connected or the member left. Try again.</source>
+        <comment>private messages: toxcore refused the message</comment>
+        <translation>Niet verstuurd: de groep is niet verbonden of het lid is vertrokken. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Privately to %1: other members don&apos;t see this</source>
+        <comment>first line of our private message in the feed of a group: %1 is the member it went to</comment>
+        <translation>Privé aan %1: andere leden zien dit niet</translation>
+    </message>
+    <message>
+        <source>Privately to you: other members don&apos;t see this</source>
+        <comment>first line of a private message to us in the feed of a group</comment>
+        <translation>Privé aan jou: andere leden zien dit niet</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>member menu and a member&apos;s private messages: asks the member to become a contact</comment>
+        <translation>Toevoegen aan contacten</translation>
+    </message>
+    <message>
+        <source>Open the conversation</source>
+        <comment>member menu and a member&apos;s private messages: the member is a contact already</comment>
+        <translation>Gesprek openen</translation>
+    </message>
+    <message>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>Het verzoek wordt verstuurd zodra “%1” weer in “%2” is.</translation>
+    </message>
+    <message>
+        <source>Request sent: %1 will be in your contacts once they accept</source>
+        <comment>toast after the offer to become contacts went: %1 is the member</comment>
+        <translation>Verzoek verstuurd: %1 staat in je contacten zodra die het accepteert</translation>
+    </message>
+    <message>
+        <source>The request did not leave. Try again.</source>
+        <comment>toast: the offer to become contacts could not be sent</comment>
+        <translation>Het verzoek is niet verstuurd. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>%1 is now in your contacts</source>
+        <comment>toast: the member accepted the offer to become contacts; %1 is the member</comment>
+        <translation>%1 staat nu in je contacten</translation>
+    </message>
+    <message>
+        <source>From the group «%1»</source>
+        <comment>contact request card of a member of a group: %1 is the group</comment>
+        <translation>Uit de groep “%1”</translation>
+    </message>
+    <message>
+        <source>%1, from the group «%2»</source>
+        <comment>notification of a contact request of a member of a group: %1 is the member, %2 the group</comment>
+        <translation>%1, uit de groep “%2”</translation>
+    </message>
+    <message>
+        <source>I accepted your request from the group «%1»</source>
+        <comment>the words of the contact request that accepts the offer of a member: %1 is the group</comment>
+        <translation>Ik heb je verzoek uit de groep “%1” geaccepteerd</translation>
+    </message>
+    <message>
+        <source>Key in this group</source>
+        <comment>a member&apos;s private messages: the title over the member&apos;s key in the group</comment>
+        <translation>Sleutel in deze groep</translation>
+    </message>
+    <message>
+        <source>This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.</source>
+        <comment>a member&apos;s private messages: under the member&apos;s key in the group</comment>
+        <translation>Deze sleutel hoort alleen in deze groep bij deze persoon: hij voegt de persoon niet als contact toe. Gebruik “Toevoegen aan contacten”.</translation>
+    </message>
+    <message>
+        <source>«%1» in the group «%2»</source>
+        <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
+        <translation>“%1” in de groep “%2”</translation>
+    </message>
+    <message>
+        <source>Send a contact request</source>
+        <comment>row over the list and New contact: sends the member the offer to become contacts</comment>
+        <translation>Contactverzoek versturen</translation>
+    </message>
+    <message>
+        <source>Members to mention</source>
+        <comment>the list of members over the field after @</comment>
+        <translation>Leden om te vermelden</translation>
+    </message>
+    <message>
+        <source>Mute in this group</source>
+        <comment>member menu: no notifications for this member&apos;s messages</comment>
+        <translation>Dempen in deze groep</translation>
+    </message>
+    <message>
+        <source>Unmute in this group</source>
+        <comment>member menu</comment>
+        <translation>Dempen opheffen in deze groep</translation>
+    </message>
+    <message>
+        <source>%1 muted in this group</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1 gedempt in deze groep</translation>
+    </message>
+    <message>
+        <source>%1 unmuted</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1 niet meer gedempt</translation>
+    </message>
+    <message>
+        <source>Hide their messages</source>
+        <comment>member menu: this device stops showing the member&apos;s messages and voice</comment>
+        <translation>Berichten verbergen</translation>
+    </message>
+    <message>
+        <source>Show their messages</source>
+        <comment>member menu</comment>
+        <translation>Berichten tonen</translation>
+    </message>
+    <message>
+        <source>%1: messages hidden on this device</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: berichten verborgen op dit apparaat</translation>
+    </message>
+    <message>
+        <source>%1: messages shown again</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: berichten weer zichtbaar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n member(s)</source>
+        <comment>group header: how many are in the group, you included</comment>
+        <translation>
+            <numerusform>%n lid</numerusform>
+            <numerusform>%n leden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over the limit of a group message</source>
+        <comment>length counter of a group: Send waits until the text is shorter</comment>
+        <translation>
+            <numerusform>%n byte boven de limiet van een groepsbericht</numerusform>
+            <numerusform>%n bytes boven de limiet van een groepsbericht</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Invite %n</source>
+        <comment>invitation list: the main button</comment>
+        <translation>
+            <numerusform>%n uitnodigen</numerusform>
+            <numerusform>%n uitnodigen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) sent</source>
+        <comment>toast after inviting</comment>
+        <translation>
+            <numerusform>%n uitnodiging verstuurd</numerusform>
+            <numerusform>%n uitnodigingen verstuurd</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) will go once the contacts are online</source>
+        <comment>toast after inviting: invitations kept for contacts who are offline</comment>
+        <translation>
+            <numerusform>%n uitnodiging wordt verstuurd zodra het contact online is</numerusform>
+            <numerusform>%n uitnodigingen worden verstuurd zodra de contacten online zijn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Create and invite %n</source>
+        <comment>New group: the main button with contacts chosen</comment>
+        <translation>
+            <numerusform>Maken en %n uitnodigen</numerusform>
+            <numerusform>Maken en %n uitnodigen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>An observer cannot write here, not even privately: ask a moderator outside the group.</source>
+        <comment>group: why an observer cannot ask or answer in private messages, which toxcore refuses to observers</comment>
+        <translation>Een waarnemer kan hier niet schrijven, ook niet privé: vraag het een moderator buiten de groep.</translation>
+    </message>
+    <message>
+        <source>No connection to the group: you can send once it connects</source>
+        <comment>line under the field of a group: Send waits, the desktop keeps no group message for later</comment>
+        <translation>Geen verbinding met de groep: je kunt versturen zodra er verbinding is</translation>
+    </message>
+    <message>
+        <source>Nobody else is online: you can send once someone comes online</source>
+        <comment>line under the field of a group: Send waits, a message now would reach nobody</comment>
+        <translation>Niemand anders is online: je kunt versturen zodra iemand online komt</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>file entry: receive the file</comment>
+        <translation>Accepteren</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>file entry: refuse the file</comment>
+        <translation>Weigeren</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>file entry: pause the transfer</comment>
+        <translation>Pauzeren</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <comment>file entry: go on with a paused transfer</comment>
+        <translation>Hervatten</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>file entry: stop the transfer for good</comment>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <comment>file entry: send a file of ours that was not sent</comment>
+        <translation>Opnieuw versturen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>file entry: open the file that is here</comment>
+        <translation>Openen</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <comment>file entry: open the folder that holds the file</comment>
+        <translation>Tonen in map</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <comment>file entry: a file of Khandaq Community that is on this computer already and waits for a click: shows it</comment>
+        <translation>Tonen</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <comment>file entry while it moves: %1 is a size such as 1.2 MB</comment>
+        <translation>Nog %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2, %3/s, %4 left</source>
+        <comment>file entry while it moves, 3 s into it: %1 what moved and %2 the size, such as 1.2 GB; %3 a size moved each second; %4 a time such as 5 min</comment>
+        <translation>%1 van %2, %3/s, nog %4</translation>
+    </message>
+    <message>
+        <source>less than a minute</source>
+        <comment>time left of a file that moves: 45 s or less</comment>
+        <translation>minder dan een minuut</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <comment>time left of a file that moves, in minutes; short, as 5 min</comment>
+        <translation>
+            <numerusform>%n min</numerusform>
+            <numerusform>%n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <comment>time left of a file that moves, in hours; short, as 1 h; minutes follow it</comment>
+        <translation>
+            <numerusform>%n u</numerusform>
+            <numerusform>%n u</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>time left of a file that moves: %1 the hours, %2 the minutes, as 1 h 30 min</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>more than a day</source>
+        <comment>time left of a file that moves: a day or more</comment>
+        <translation>meer dan een dag</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <comment>file entry: we paused the transfer</comment>
+        <translation>Gepauzeerd</translation>
+    </message>
+    <message>
+        <source>Paused on the other side</source>
+        <comment>file entry: the other person paused the transfer, only they can go on</comment>
+        <translation>Gepauzeerd aan de andere kant</translation>
+    </message>
+    <message>
+        <source>Waits for %1 to accept it</source>
+        <comment>file entry of ours: %1 is the person who has to accept it</comment>
+        <translation>Wacht tot %1 het accepteert</translation>
+    </message>
+    <message>
+        <source>Waits for someone in the group to come online</source>
+        <comment>file entry of ours in a group where nobody else is online now: it goes when someone is</comment>
+        <translation>Wacht tot iemand in de groep online komt</translation>
+    </message>
+    <message>
+        <source>The download stopped</source>
+        <comment>file entry of theirs that broke or was cancelled</comment>
+        <translation>De download is gestopt</translation>
+    </message>
+    <message>
+        <source>You stopped the download.</source>
+        <comment>file entry of theirs the person stopped or declined</comment>
+        <translation>Je hebt de download gestopt.</translation>
+    </message>
+    <message>
+        <source>%1 is offline. Download it again when they are back.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>%1 is offline. Download het opnieuw zodra die persoon terug is.</translation>
+    </message>
+    <message>
+        <source>Nothing came from %1 for a minute.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>Er kwam een minuut lang niets van %1.</translation>
+    </message>
+    <message>
+        <source>The sender cancelled it</source>
+        <comment>file entry of theirs: the person who sent it cancelled the transfer before it was all here</comment>
+        <translation>De afzender heeft het geannuleerd</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <comment>file entry of ours that broke or was cancelled</comment>
+        <translation>Niet verstuurd</translation>
+    </message>
+    <message>
+        <source>Waiting for the connection</source>
+        <comment>file entry, either way: the other person went offline in the middle of the transfer; it goes on by itself from where it stopped once they are back</comment>
+        <translation>Wachten op verbinding</translation>
+    </message>
+    <message>
+        <source>The file waits for your click</source>
+        <comment>file entry, for a screen reader: a file of Khandaq Community that is on this computer already; nothing of it shows before the click on Show</comment>
+        <translation>Het bestand wacht op je klik</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what a screen reader says for a file: %1 the name, %2 the size or the length</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Save the file</source>
+        <comment>title of the dialog that chooses where a received file goes</comment>
+        <translation>Bestand opslaan</translation>
+    </message>
+    <message>
+        <source>A group takes files up to %1</source>
+        <comment>group: tooltip of the paperclip and the reason of a refusal; %1 is a size such as 200 MB</comment>
+        <translation>Een groep neemt bestanden tot %1</translation>
+    </message>
+    <message>
+        <source>The file wasn&apos;t sent</source>
+        <comment>title of the dialog when a file could not be sent</comment>
+        <translation>Het bestand is niet verstuurd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t accept the file</source>
+        <comment>title of the dialog when a received file could not be saved</comment>
+        <translation>Het bestand kon niet worden geaccepteerd</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A file goes only while you are both online.</source>
+        <comment>why a file was not sent: %1 is the person</comment>
+        <translation>%1 is offline. Een bestand gaat alleen als jullie allebei online zijn.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) is too large: a file can be up to %3.</source>
+        <comment>why a file was not sent: %1 the file name, %2 its size, %3 the limit; sizes such as 200 MB</comment>
+        <translation>%1 (%2) is te groot: een bestand mag maximaal %3 zijn.</translation>
+    </message>
+    <message>
+        <source>%1 is empty: there is nothing to send.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 is leeg: er is niets te versturen.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. Check that the file is still there and can be opened.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 kon niet worden gelezen. Controleer of het bestand er nog is en kan worden geopend.</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to. Choose another one.</source>
+        <comment>why a received file could not be saved</comment>
+        <translation>In deze map kan niet worden geschreven. Kies een andere.</translation>
+    </message>
+    <message>
+        <source>The group is not connected right now. Try again once it is.</source>
+        <comment>why a file was not sent to a group</comment>
+        <translation>De groep is nu niet verbonden. Probeer het opnieuw zodra dat wel zo is.</translation>
+    </message>
+    <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>Wordt bewaard in Bewaarde berichten</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>%1 van %2 bestanden konden niet worden bewaard in Bewaarde berichten</translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 needs %2, %3 free.</source>
+        <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
+        <translation>Niet genoeg ruimte: %1 heeft %2 nodig, %3 vrij.</translation>
+    </message>
+    <message>
+        <source>Their Khandaq takes files up to %1.</source>
+        <comment>toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB</comment>
+        <translation>De Khandaq van de ander neemt bestanden tot %1.</translation>
+    </message>
+    <message>
+        <source>Download again</source>
+        <comment>file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again</comment>
+        <translation>Opnieuw downloaden</translation>
+    </message>
+    <message>
+        <source>%1 did not send it again. It may no longer be on their device.</source>
+        <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
+        <translation>%1 heeft het niet opnieuw verstuurd. Misschien staat het niet meer op diens apparaat.</translation>
+    </message>
+    <message>
+        <source>Send to the group?</source>
+        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <translation>Naar de groep versturen?</translation>
+    </message>
+    <message>
+        <source>About %1 to send to the group.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
+        <translation>Ongeveer %1 om naar de groep te versturen.</translation>
+    </message>
+    <message>
+        <source>More than a day to send to the group.</source>
+        <comment>question before a long send to a group: the estimate is a day or more</comment>
+        <translation>Meer dan een dag om naar de groep te versturen.</translation>
+    </message>
+    <message>
+        <source>Send in a personal chat</source>
+        <comment>question before a long send to a group: send the same files to one person instead</comment>
+        <translation>Versturen in een persoonlijke chat</translation>
+    </message>
+    <message>
+        <source>A personal chat takes files up to %1.</source>
+        <comment>question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB</comment>
+        <translation>Een persoonlijke chat neemt bestanden tot %1.</translation>
+    </message>
+    <message>
+        <source>%1 is blocked on this device: the files were not sent.</source>
+        <comment>after Send in a personal chat: %1 the person chosen, whom this device blocked</comment>
+        <translation>%1 is op dit apparaat geblokkeerd: de bestanden zijn niet verstuurd.</translation>
+    </message>
+    <message>
+        <source>%1 (%2): update Khandaq to get this file.</source>
+        <comment>a group text the desktop sends for members whose Khandaq is too old for a file over 200 MB: %1 the name of the file, %2 its size such as 1.2 GB; it must read exactly as the phones send it</comment>
+        <translation>%1 (%2): werk Khandaq bij om dit bestand te krijgen.</translation>
+    </message>
+    <message>
+        <source>A file of %1 did not come in: the limit is %2</source>
+        <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
+        <translation>Een bestand van %1 is niet binnengekomen: de limiet is %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %n file(s)?</source>
+        <comment>dialog before files go: the title; the files are listed under it, then Cancel and Send</comment>
+        <translation>
+            <numerusform>%n bestand versturen?</numerusform>
+            <numerusform>%n bestanden versturen?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more file(s)</source>
+        <comment>dialog before files go: under the files listed, how many more go with them</comment>
+        <translation>
+            <numerusform>Nog %n bestand</numerusform>
+            <numerusform>Nog %n bestanden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add more</source>
+        <comment>dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list</comment>
+        <translation>Meer toevoegen</translation>
+    </message>
+    <message>
+        <source>Video message</source>
+        <comment>a round video message, a circle: its kind, as a reply quotes it</comment>
+        <translation>Videobericht</translation>
+    </message>
+    <message>
+        <source>Video message, %1</source>
+        <comment>the chat list: the last entry is a video message; %1 its length such as 0:12</comment>
+        <translation>Videobericht, %1</translation>
+    </message>
+    <message>
+        <source>Video message, %1, from %2</source>
+        <comment>what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it</comment>
+        <translation>Videobericht, %1, van %2</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
+        <translation>Nog niet bekeken</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <comment>video message: plays it with sound, the action a screen reader offers</comment>
+        <translation>Afspelen</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <comment>the name a voice note shows and a screen reader says</comment>
+        <translation>Spraakbericht</translation>
+    </message>
+    <message>
+        <source>Listen</source>
+        <comment>voice note: plays it</comment>
+        <translation>Luisteren</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>voice note: pauses it</comment>
+        <translation>Pauzeren</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12</comment>
+        <translation>%1 van %2</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <comment>voice note or audio file: what a screen reader says for the button of its speed, and its tooltip</comment>
+        <translation>Afspeelsnelheid</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t play the voice message</source>
+        <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
+        <translation>Het spraakbericht kon niet worden afgespeeld</translation>
+    </message>
+    <message>
+        <source>Try again.</source>
+        <comment>what to do after an error that has no other advice</comment>
+        <translation>Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>button that closes an error dialog</comment>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>error dialog: shows the code for support</comment>
+        <translation>Meer info</translation>
+    </message>
+    <message>
+        <source>Code for support: %1</source>
+        <comment>error dialog: %1 is a code such as toxav_call 2</comment>
+        <translation>Code voor ondersteuning: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>error dialog: copies the code for support</comment>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Call, %1</source>
+        <comment>a call in the transcript: %1 is its length such as 4:12</comment>
+        <translation>Gesprek, %1</translation>
+    </message>
+    <message>
+        <source>Call, %1, cut off</source>
+        <comment>a call in the transcript that ended by an error: %1 is its length</comment>
+        <translation>Gesprek, %1, afgebroken</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <comment>a call of theirs in the transcript that nobody answered</comment>
+        <translation>Gemiste oproep</translation>
+    </message>
+    <message>
+        <source>No answer</source>
+        <comment>a call of ours in the transcript that nobody answered</comment>
+        <translation>Geen antwoord</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <comment>a call of ours in the transcript, written by an older version</comment>
+        <translation>Uitgaande oproep</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <comment>a call of theirs: the band while it rings, and in the transcript of an older version</comment>
+        <translation>Inkomende oproep</translation>
+    </message>
+    <message>
+        <source>Calling</source>
+        <comment>the call band while our call rings</comment>
+        <translation>Bellen</translation>
+    </message>
+    <message>
+        <source>%1 is offline: the call will not get through</source>
+        <comment>question before calling someone offline: %1 is the person</comment>
+        <translation>%1 is offline: de oproep komt niet aan</translation>
+    </message>
+    <message>
+        <source>You can wait here: the call starts once they are online.</source>
+        <comment>question before calling someone offline</comment>
+        <translation>Je kunt hier wachten: het gesprek begint zodra de ander online is.</translation>
+    </message>
+    <message>
+        <source>Wait and call</source>
+        <comment>button: wait for the person and call once they are online</comment>
+        <translation>Wachten en bellen</translation>
+    </message>
+    <message>
+        <source>Waiting for %1 to come online</source>
+        <comment>the call band while it waits: %1 is the person</comment>
+        <translation>Wachten tot %1 online komt</translation>
+    </message>
+    <message>
+        <source>The call starts on its own once they are online.</source>
+        <comment>the call band while it waits</comment>
+        <translation>Het gesprek begint vanzelf zodra de ander online is.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the call band: stop waiting for the person</comment>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>No access to the microphone</source>
+        <comment>title of the dialog when macOS refuses the microphone</comment>
+        <translation>Geen toegang tot de microfoon</translation>
+    </message>
+    <message>
+        <source>Without the microphone the other person will not hear you. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone</comment>
+        <translation>Zonder de microfoon hoort de ander je niet. Sta het toe in Systeeminstellingen: Privacy en beveiliging, Microfoon.</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title of the dialog when macOS refuses the camera</comment>
+        <translation>Geen toegang tot de camera</translation>
+    </message>
+    <message>
+        <source>Without the camera the other person will not see you; the call can go with sound. Allow it in System Settings: Privacy and Security, Camera.</source>
+        <comment>dialog when macOS refuses the camera</comment>
+        <translation>Zonder de camera ziet de ander je niet; het gesprek kan met geluid doorgaan. Sta het toe in Systeeminstellingen: Privacy en beveiliging, Camera.</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <comment>button that opens the privacy settings of the system</comment>
+        <translation>Systeeminstellingen openen</translation>
+    </message>
+    <message>
+        <source>Call without video</source>
+        <comment>button: a video call goes with sound alone</comment>
+        <translation>Bellen zonder video</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>Opnemen</translation>
+    </message>
+    <message>
+        <source>With video</source>
+        <comment>the call band of an incoming video call: answer with our camera on</comment>
+        <translation>Met video</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>Weigeren</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <comment>the call band: ends the call, or stops ours that rings</comment>
+        <translation>Beëindigen</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <comment>the call band</comment>
+        <translation>Microfoon uit</translation>
+    </message>
+    <message>
+        <source>Unmute the microphone</source>
+        <comment>the call band</comment>
+        <translation>Microfoon aan</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>Geluid uit</translation>
+    </message>
+    <message>
+        <source>Unmute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>Geluid aan</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t start the call</source>
+        <comment>title of the dialog when a call could not start</comment>
+        <translation>Het gesprek kon niet worden gestart</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t answer the call</source>
+        <comment>title of the dialog when a call could not be answered</comment>
+        <translation>Het gesprek kon niet worden beantwoord</translation>
+    </message>
+    <message>
+        <source>A call with this person is already on.</source>
+        <comment>why a call could not start</comment>
+        <translation>Er loopt al een gesprek met deze persoon.</translation>
+    </message>
+    <message>
+        <source>%1 is no longer calling.</source>
+        <comment>why a call could not be answered: the person hung up first</comment>
+        <translation>%1 belt niet meer.</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <comment>the video call stage: the switch of our microphone, under its circle</comment>
+        <translation>Microfoon</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>the video call stage: the switch of the other person&apos;s voice, under its circle</comment>
+        <translation>Geluid</translation>
+    </message>
+    <message>
+        <source>Self view</source>
+        <comment>the video call stage: shows or hides the small box with our own video, under its circle</comment>
+        <translation>Eigen beeld</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>the video call stage: shows or hides the conversation under the video, under its circle</comment>
+        <translation>Berichten</translation>
+    </message>
+    <message>
+        <source>Full screen</source>
+        <comment>the video call stage: the switch between the window and the full screen, under its circle</comment>
+        <translation>Volledig scherm</translation>
+    </message>
+    <message>
+        <source>Direct link</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>Directe verbinding</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>Via een relay</translation>
+    </message>
+    <message>
+        <source>No link right now</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>Nu geen verbinding</translation>
+    </message>
+    <message>
+        <source>QR code of your ID</source>
+        <comment>You: what a screen reader says for the QR code</comment>
+        <translation>QR-code van je ID</translation>
+    </message>
+    <message>
+        <source>Copy ID</source>
+        <comment>You: copies your whole ID</comment>
+        <translation>ID kopiëren</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>You: toast after Copy ID</comment>
+        <translation>ID gekopieerd</translation>
+    </message>
+    <message>
+        <source>Copy QR code</source>
+        <comment>You: copies the picture of the QR code</comment>
+        <translation>QR-code kopiëren</translation>
+    </message>
+    <message>
+        <source>QR code copied</source>
+        <comment>You: toast after Copy QR code</comment>
+        <translation>QR-code gekopieerd</translation>
+    </message>
+    <message>
+        <source>Save QR code</source>
+        <comment>You: saves the picture of the QR code to a file; also the title of the save dialog</comment>
+        <translation>QR-code opslaan</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png)</source>
+        <comment>You: file type of the saved QR code; keep (*.png)</comment>
+        <translation>PNG-afbeelding (*.png)</translation>
+    </message>
+    <message>
+        <source>Profile photo</source>
+        <comment>You: what a screen reader says for your photo</comment>
+        <translation>Profielfoto</translation>
+    </message>
+    <message>
+        <source>Changes the photo</source>
+        <comment>You: what a click on the photo does</comment>
+        <translation>Wijzigt de foto</translation>
+    </message>
+    <message>
+        <source>Choose a photo</source>
+        <comment>You: menu of the photo; also the title of the file dialog</comment>
+        <translation>Foto kiezen</translation>
+    </message>
+    <message>
+        <source>Remove the photo</source>
+        <comment>You: menu of the photo</comment>
+        <translation>Foto verwijderen</translation>
+    </message>
+    <message>
+        <source>Images (%1)</source>
+        <comment>You: file type filter of the photo dialog; %1 is the list of extensions</comment>
+        <translation>Afbeeldingen (%1)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t changed</source>
+        <comment>You: title of the error when a photo could not be set</comment>
+        <translation>De foto is niet gewijzigd</translation>
+    </message>
+    <message>
+        <source>This file can&apos;t be read as a picture. Choose another one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>Dit bestand kan niet als afbeelding worden gelezen. Kies een ander.</translation>
+    </message>
+    <message>
+        <source>The picture is too large. Choose a smaller one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>De afbeelding is te groot. Kies een kleinere.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>You: label of the name field</comment>
+        <translation>Naam</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <comment>You: placeholder of the name field</comment>
+        <translation>Je naam</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>You: label of the status field</comment>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>A line your contacts see</source>
+        <comment>You: placeholder of the status field</comment>
+        <translation>Een regel die je contacten zien</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>You: toast once the name or the status is saved</comment>
+        <translation>Opgeslagen</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>You: section with the parts of your ID</comment>
+        <translation>Meer info</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <comment>You, Details: row, how our node is linked (the Link row of Settings, Network)</comment>
+        <translation>Verbinding</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <comment>You: the state pill, our node is online (directly or via a relay)</comment>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>You: the state pill, the computer has no network</comment>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>You: the first part of the ID, 64 characters</comment>
+        <translation>Sleutel</translation>
+    </message>
+    <message>
+        <source>Antispam</source>
+        <comment>You: the second part of the ID, 8 characters</comment>
+        <translation>Antispam</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <comment>You: the last part of the ID, 4 characters</comment>
+        <translation>Controlesom</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
+        <translation>Link kopiëren</translation>
+    </message>
+    <message>
+        <source>Link copied</source>
+        <comment>You: toast after Copy link</comment>
+        <translation>Link gekopieerd</translation>
+    </message>
+    <message>
+        <source>Share profile</source>
+        <comment>You: button with a menu of the ways to share your link</comment>
+        <translation>Profiel delen</translation>
+    </message>
+    <message>
+        <source>Copy invitation</source>
+        <comment>You, Share profile: copies a sentence with your link, ready to send</comment>
+        <translation>Uitnodiging kopiëren</translation>
+    </message>
+    <message>
+        <source>Invitation copied</source>
+        <comment>You: toast after Copy invitation</comment>
+        <translation>Uitnodiging gekopieerd</translation>
+    </message>
+    <message>
+        <source>Add me on Khandaq: %1</source>
+        <comment>the sentence Copy invitation copies; %1 is the link</comment>
+        <translation>Voeg me toe op Khandaq: %1</translation>
+    </message>
+    <message>
+        <source>Reset link</source>
+        <comment>You, Share profile: changes the antispam, so old links stop working</comment>
+        <translation>Link vernieuwen</translation>
+    </message>
+    <message>
+        <source>Reset your link?</source>
+        <comment>You: question before resetting the link</comment>
+        <translation>Je link vernieuwen?</translation>
+    </message>
+    <message>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>Oude links, QR-codes en je oude ID nemen geen nieuwe verzoeken meer aan. Je contacten blijven.</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>You: the verb of the question before resetting the link</comment>
+        <translation>Vernieuwen</translation>
+    </message>
+    <message>
+        <source>Link reset: share the new one</source>
+        <comment>You: toast after resetting the link</comment>
+        <translation>Link vernieuwd: deel de nieuwe</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>Mijn profiel</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>Mijn QR-code</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>Scan om mij toe te voegen</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>Opent de code op volledig scherm</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>Meer</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>Naam bewerken</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>Status bewerken</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>Foto wijzigen</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>QR-code tonen</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>Je ID wordt geladen</translation>
+    </message>
+    <message>
+        <source>Invitation</source>
+        <comment>the card a link to a person opens: its title</comment>
+        <translation>Uitnodiging</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>the card a link to a group opens: its title</comment>
+        <translation>Groepsuitnodiging</translation>
+    </message>
+    <message>
+        <source>Khandaq link</source>
+        <comment>the card of a link that cannot be opened: its title</comment>
+        <translation>Khandaq-link</translation>
+    </message>
+    <message>
+        <source>Name given in the link</source>
+        <comment>link card: under a name that only the link says, which anyone can write</comment>
+        <translation>Naam uit de link</translation>
+    </message>
+    <message>
+        <source>Contact %1</source>
+        <comment>link card: a person whose link gives no name; %1 is the end of their key, #A1B2C3</comment>
+        <translation>Contact %1</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>link card: a group whose link gives no name; %1 is the end of its key, #A1B2C3</comment>
+        <translation>Groep %1</translation>
+    </message>
+    <message>
+        <source>Show the whole ID</source>
+        <comment>link card: shows the whole ID or key the link holds</comment>
+        <translation>Hele ID tonen</translation>
+    </message>
+    <message>
+        <source>This is your own link.</source>
+        <comment>link card: the link is to your own profile</comment>
+        <translation>Dit is je eigen link.</translation>
+    </message>
+    <message>
+        <source>You blocked this person.</source>
+        <comment>link card: the person is blocked on this device</comment>
+        <translation>Je hebt deze persoon geblokkeerd.</translation>
+    </message>
+    <message>
+        <source>Request sent, waiting for a reply.</source>
+        <comment>link card: our request to the person has not been accepted yet</comment>
+        <translation>Verzoek verstuurd, wacht op antwoord.</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request.</source>
+        <comment>link card: their request waits in Requests</comment>
+        <translation>Deze persoon heeft je al een verzoek gestuurd.</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <comment>link card: accepts the request the person sent</comment>
+        <translation>Verzoek accepteren</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>link card: sends a contact request, as New contact does</comment>
+        <translation>Toevoegen aan contacten</translation>
+    </message>
+    <message>
+        <source>Join the group</source>
+        <comment>link card: joins a group open to anyone with its key</comment>
+        <translation>Deelnemen aan de groep</translation>
+    </message>
+    <message>
+        <source>The link is damaged or cut short. Ask for it to be sent again.</source>
+        <comment>link card: the link does not check out</comment>
+        <translation>De link is beschadigd of afgebroken. Vraag of hij opnieuw gestuurd kan worden.</translation>
+    </message>
+    <message>
+        <source>This link needs a newer version of Khandaq. Update the app.</source>
+        <comment>link card: the link is of a kind or version this app does not know</comment>
+        <translation>Voor deze link is een nieuwere versie van Khandaq nodig. Werk de app bij.</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq link.</source>
+        <comment>link card, or the paste of first launch: the text holds no link of ours</comment>
+        <translation>Dit is geen Khandaq-link.</translation>
+    </message>
+    <message>
+        <source>Enter an ID yourself</source>
+        <comment>link card of a damaged link: opens an empty New contact</comment>
+        <translation>Zelf een ID invoeren</translation>
+    </message>
+    <message>
+        <source>Download the new version</source>
+        <comment>link card of a link for a newer app: opens the download page of khandaq.org</comment>
+        <translation>De nieuwe versie downloaden</translation>
+    </message>
+    <message>
+        <source>Have an invitation link?</source>
+        <comment>first launch, ID ready: over the button that pastes a link someone sent</comment>
+        <translation>Heb je een uitnodigingslink?</translation>
+    </message>
+    <message>
+        <source>Paste an invitation link</source>
+        <comment>first launch, ID ready: reads the clipboard only when pressed</comment>
+        <translation>Uitnodigingslink plakken</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>You: section of the profile password</comment>
+        <translation>Wachtwoord</translation>
+    </message>
+    <message>
+        <source>The profile and its history are encrypted with this password.</source>
+        <comment>You: under Password while the profile has one</comment>
+        <translation>Het profiel en de geschiedenis zijn versleuteld met dit wachtwoord.</translation>
+    </message>
+    <message>
+        <source>The profile has no password: its files on this device are not encrypted.</source>
+        <comment>You: under Password while the profile has none</comment>
+        <translation>Het profiel heeft geen wachtwoord: de bestanden op dit apparaat zijn niet versleuteld.</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>You: button while the profile has no password</comment>
+        <translation>Wachtwoord instellen</translation>
+    </message>
+    <message>
+        <source>Change password</source>
+        <comment>You: button while the profile has a password</comment>
+        <translation>Wachtwoord wijzigen</translation>
+    </message>
+    <message>
+        <source>Type the new password twice.</source>
+        <comment>You: title of the dialog that takes a new password</comment>
+        <translation>Typ het nieuwe wachtwoord twee keer.</translation>
+    </message>
+    <message>
+        <source>Password saved</source>
+        <comment>You: toast after setting or changing the password</comment>
+        <translation>Wachtwoord opgeslagen</translation>
+    </message>
+    <message>
+        <source>Remove password</source>
+        <comment>You: button</comment>
+        <translation>Wachtwoord verwijderen</translation>
+    </message>
+    <message>
+        <source>Remove the password?</source>
+        <comment>You: question before removing the password</comment>
+        <translation>Het wachtwoord verwijderen?</translation>
+    </message>
+    <message>
+        <source>The profile and its history are then stored unencrypted, and anyone who opens the app on this computer can get into it.</source>
+        <comment>You: consequence of removing the password</comment>
+        <translation>Het profiel en de geschiedenis worden dan onversleuteld opgeslagen, en iedereen die de app op deze computer opent, kan erin.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>You: the verb of the question before removing the password</comment>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Password removed</source>
+        <comment>You: toast after removing the password</comment>
+        <translation>Wachtwoord verwijderd</translation>
+    </message>
+    <message>
+        <source>The password wasn&apos;t changed</source>
+        <comment>You: title of the error when the password could not change</comment>
+        <translation>Het wachtwoord is niet gewijzigd</translation>
+    </message>
+    <message>
+        <source>The history could not take the new password. Try again.</source>
+        <comment>You: why the password could not change</comment>
+        <translation>De geschiedenis kon het nieuwe wachtwoord niet overnemen. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Profile file</source>
+        <comment>You: section of the file the profile is kept in</comment>
+        <translation>Profielbestand</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>You: renames the profile file</comment>
+        <translation>Naam wijzigen</translation>
+    </message>
+    <message>
+        <source>Rename the profile</source>
+        <comment>You: title of the rename dialog</comment>
+        <translation>Profiel hernoemen</translation>
+    </message>
+    <message>
+        <source>New name of the profile file</source>
+        <comment>You: label of the field in the rename dialog</comment>
+        <translation>Nieuwe naam van het profielbestand</translation>
+    </message>
+    <message>
+        <source>Profile renamed</source>
+        <comment>You: toast after renaming the profile</comment>
+        <translation>Profiel hernoemd</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t renamed</source>
+        <comment>You: title of the error when the profile could not be renamed</comment>
+        <translation>Het profiel is niet hernoemd</translation>
+    </message>
+    <message>
+        <source>A profile named %1 already exists. Choose another name.</source>
+        <comment>You: why the profile could not be renamed</comment>
+        <translation>Er bestaat al een profiel met de naam %1. Kies een andere naam.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <comment>You: saves a copy of the profile file</comment>
+        <translation>Exporteren</translation>
+    </message>
+    <message>
+        <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
+        <comment>You: under the profile file</comment>
+        <translation>Het profielbestand bevat je ID en contacten. De chatgeschiedenis blijft op dit apparaat.</translation>
+    </message>
+    <message>
+        <source>Tox profile (*.tox)</source>
+        <comment>You: file type of an exported profile; keep (*.tox)</comment>
+        <translation>Tox-profiel (*.tox)</translation>
+    </message>
+    <message>
+        <source>Profile exported</source>
+        <comment>You: toast after exporting the profile</comment>
+        <translation>Profiel geëxporteerd</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t exported</source>
+        <comment>You: title of the error when the profile could not be saved</comment>
+        <translation>Het profiel is niet geëxporteerd</translation>
+    </message>
+    <message>
+        <source>This folder can&apos;t be written to. Choose another one.</source>
+        <comment>You: why a file could not be saved</comment>
+        <translation>In deze map kan niet worden geschreven. Kies een andere.</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <comment>You: button; also the verb of its question</comment>
+        <translation>Uitloggen</translation>
+    </message>
+    <message>
+        <source>Log out of the profile?</source>
+        <comment>You: question before logging out</comment>
+        <translation>Uitloggen uit het profiel?</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device; you can log in again with its password.</source>
+        <comment>You: what logging out means, under the button and in its question</comment>
+        <translation>Het profiel blijft op dit apparaat; je kunt opnieuw inloggen met het wachtwoord.</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.</source>
+        <comment>You: what logging out means for a profile without a password</comment>
+        <translation>Het profiel blijft op dit apparaat. Het heeft geen wachtwoord, dus iedereen die de app op deze computer opent, kan er weer in.</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device</source>
+        <comment>You: button at the bottom</comment>
+        <translation>Profiel van dit apparaat verwijderen</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device?</source>
+        <comment>You: question before deleting the profile</comment>
+        <translation>Profiel van dit apparaat verwijderen?</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer. Without an exported copy they cannot be brought back.</source>
+        <comment>You: consequence of deleting; %1 is the name of the profile</comment>
+        <translation>%1: het profiel, de contacten en de geschiedenis worden van deze computer gewist. Zonder geëxporteerde kopie kunnen ze niet worden teruggehaald.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t delete the profile</source>
+        <comment>You: title of the error when files of the profile stayed</comment>
+        <translation>Het profiel kon niet worden verwijderd</translation>
+    </message>
+    <message>
+        <source>These files are still on this device: %1. Remove them by hand.</source>
+        <comment>You: the files that could not be deleted, separated by commas</comment>
+        <translation>Deze bestanden staan nog op dit apparaat: %1. Verwijder ze handmatig.</translation>
+    </message>
+    <message>
+        <source>QR code saved</source>
+        <comment>You: toast after Save QR code</comment>
+        <translation>QR-code opgeslagen</translation>
+    </message>
+    <message>
+        <source>The QR code wasn&apos;t saved</source>
+        <comment>You: title of the error when the QR code could not be saved</comment>
+        <translation>De QR-code is niet opgeslagen</translation>
+    </message>
+    <message>
+        <source>The profile file couldn&apos;t be renamed. Try another name.</source>
+        <comment>You: why the profile could not be renamed when no other profile has the name</comment>
+        <translation>Het profielbestand kon niet worden hernoemd. Probeer een andere naam.</translation>
+    </message>
+    <message>
+        <source>Sections of the settings</source>
+        <comment>Settings: screen reader name of the column of sections</comment>
+        <translation>Onderdelen van de instellingen</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <comment>Settings: section</comment>
+        <translation>Weergave</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>Settings: section</comment>
+        <translation>Meldingen</translation>
+    </message>
+    <message>
+        <source>Sounds</source>
+        <comment>Settings: section; the set of chat sounds and Sounds in chat</comment>
+        <translation>Geluiden</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <comment>Settings: section</comment>
+        <translation>Privacy</translation>
+    </message>
+    <message>
+        <source>Calls</source>
+        <comment>Settings: section of the call devices</comment>
+        <translation>Oproepen</translation>
+    </message>
+    <message>
+        <source>Profile transfer</source>
+        <comment>Settings: section of exporting and importing the profile</comment>
+        <translation>Profieloverdracht</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <comment>Settings: section</comment>
+        <translation>Netwerk</translation>
+    </message>
+    <message>
+        <source>Startup</source>
+        <comment>Settings: section of starting the app, its icon and its windows</comment>
+        <translation>Opstarten</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>Chats</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>Gegevens en opslag</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>Help</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>Veelgestelde vragen</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <comment>Settings: section of the versions and the license</comment>
+        <translation>Over</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <comment>Settings, Appearance: the heading of the theme cards</comment>
+        <translation>Thema</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <comment>Settings, Appearance: row of Match system, Light and Dark</comment>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Theme: %1</source>
+        <comment>Settings, Appearance: a theme card for a screen reader; %1 is the name of the theme</comment>
+        <translation>Thema: %1</translation>
+    </message>
+    <message>
+        <source>Black background in the dark theme</source>
+        <comment>Settings, Appearance: switch under the theme cards</comment>
+        <translation>Zwarte achtergrond in het donkere thema</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <comment>Settings, Appearance: the bar of a theme previewed, puts it on</comment>
+        <translation>Toepassen</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
+        <translation>Taal</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>Systeem volgen</translation>
+    </message>
+    <message>
+        <source>Chat list</source>
+        <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
+        <translation>Chatlijst</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <comment>Settings, Appearance: chat list choice</comment>
+        <translation>Normaal</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: chat list choice, the rows closer together</comment>
+        <translation>Compact</translation>
+    </message>
+    <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>Grootte van berichten</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>Exacte grootte</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Extra klein</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Klein</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Gemiddeld</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Groot</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>Extra groot</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>Vettere tekst</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>Regelafstand</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>Compact</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>Normaal</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>Ruim</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>Standaard</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>Terugzetten</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>Voorbeeld</translation>
+    </message>
+    <message>
+        <source>Font per script</source>
+        <comment>Settings, Appearance: heading of the faces of people&apos;s words, one per script</comment>
+        <translation>Lettertype per schrift</translation>
+    </message>
+    <message>
+        <source>Latin and Cyrillic</source>
+        <comment>Settings, Appearance: the face of Latin and Cyrillic letters in messages</comment>
+        <translation>Latijns en Cyrillisch</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>Settings, Appearance: the face of Arabic letters in messages</comment>
+        <translation>Arabisch</translation>
+    </message>
+    <message>
+        <source>Plex</source>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app&apos;s own</comment>
+        <translation>Plex</translation>
+    </message>
+    <message>
+        <source>Naskh</source>
+        <comment>Settings, Appearance: font choice for Arabic, Noto Naskh Arabic</comment>
+        <translation>Naskh</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <comment>Settings, Appearance: font choice, the font of the system</comment>
+        <translation>Systeem</translation>
+    </message>
+    <message>
+        <source>Interface size</source>
+        <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
+        <translation>Interfacegrootte</translation>
+    </message>
+    <message>
+        <source>Takes effect after Khandaq restarts.</source>
+        <comment>Settings, Appearance: under the interface size, chosen but not yet in force</comment>
+        <translation>Gaat in nadat Khandaq opnieuw is gestart.</translation>
+    </message>
+    <message>
+        <source>Restart Khandaq?</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>Khandaq opnieuw starten?</translation>
+    </message>
+    <message>
+        <source>The interface takes its new size when Khandaq starts again.</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>De interface krijgt de nieuwe grootte als Khandaq opnieuw start.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
+        <translation>Opnieuw starten</translation>
+    </message>
+    <message>
+        <source>Text formatting</source>
+        <comment>Settings, Appearance: bold, italic and code written with marks such as *bold*</comment>
+        <translation>Tekstopmaak</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Appearance: text formatting choice, the text shows as it was written</comment>
+        <translation>Uit</translation>
+    </message>
+    <message>
+        <source>Keep the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted with its marks shown</comment>
+        <translation>Tekens tonen</translation>
+    </message>
+    <message>
+        <source>Hide the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted without its marks</comment>
+        <translation>Tekens verbergen</translation>
+    </message>
+    <message>
+        <source>Smileys as pictures</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>Smileys als afbeeldingen</translation>
+    </message>
+    <message>
+        <source>Smiley set</source>
+        <comment>Settings, Appearance: which pictures the smileys use</comment>
+        <translation>Smileyset</translation>
+    </message>
+    <message>
+        <source>Smiley size</source>
+        <comment>Settings, Appearance: number field in pixels</comment>
+        <translation>Smileygrootte</translation>
+    </message>
+    <message>
+        <source>%1 px</source>
+        <comment>Settings: a size in pixels in a number field; %1 is the number</comment>
+        <translation>%1 px</translation>
+    </message>
+    <message>
+        <source>Colored names in groups</source>
+        <comment>Settings, Appearance: each member&apos;s name in a colour of its own</comment>
+        <translation>Gekleurde namen in groepen</translation>
+    </message>
+    <message>
+        <source>Group system messages</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>Systeemberichten in groepen</translation>
+    </message>
+    <message>
+        <source>Who joined, left or changed their name</source>
+        <comment>Settings, Appearance: under Group system messages</comment>
+        <translation>Wie deelnam, vertrok of de naam wijzigde</translation>
+    </message>
+    <message>
+        <source>Check spelling</source>
+        <comment>Settings, Appearance: in the message field</comment>
+        <translation>Spelling controleren</translation>
+    </message>
+    <message>
+        <source>Notify about new messages</source>
+        <comment>Settings, Notifications: the switch the other rows depend on</comment>
+        <translation>Meldingen bij nieuwe berichten</translation>
+    </message>
+    <message>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile&apos;s notifications (task 18)</comment>
+        <translation>Inhoud van meldingen</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>Uit</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>Geen tekst</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>Geen naam van afzender</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>Normaal</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>“Geen tekst” noemt wie schreef en laat de tekst weg. “Geen naam van afzender” toont de tekst zonder de naam, de groep of de foto, al kan de tekst zelf verraden wie schreef. “Uit” toont niets voor dit profiel.</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>Tot je hier kiest, laten systeemmeldingen ook de naam weg, zoals ze deden met “Berichttekst tonen” uit.</translation>
+    </message>
+    <message>
+        <source>System notifications</source>
+        <comment>Settings, Notifications: the banners of the system, outside the window</comment>
+        <translation>Systeemmeldingen</translation>
+    </message>
+    <message>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
+        <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
+        <translation>Ze komen via het Khandaq-pictogram: zet het aan bij “Opstarten”.</translation>
+    </message>
+    <message>
+        <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
+        <comment>Settings, Notifications: why System notifications is off on a desktop without a tray</comment>
+        <translation>Deze desktop toont geen pictogrammen in het systeemvak, en systeemmeldingen komen via het Khandaq-pictogram.</translation>
+    </message>
+    <message>
+        <source>Open the window on a new message</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>Venster openen bij een nieuw bericht</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>Geluid</translation>
+    </message>
+    <message>
+        <source>Sound while Busy</source>
+        <comment>Settings, Notifications: switch; Busy is the status</comment>
+        <translation>Geluid bij Bezet</translation>
+    </message>
+    <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>Geluiden in chat</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>Een geluid als je een bericht verstuurt of ontvangt in een open chat</translation>
+    </message>
+    <message>
+        <source>Sound set</source>
+        <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
+        <translation>Geluidenset</translation>
+    </message>
+    <message>
+        <source>Tap a set to hear its notification</source>
+        <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
+        <translation>Tik op een set om de melding ervan te horen</translation>
+    </message>
+    <message>
+        <source>Drops</source>
+        <comment>name of a set of chat sounds: water drops (the default)</comment>
+        <translation>Druppels</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <comment>name of a set of chat sounds: small plastic clicks</comment>
+        <translation>Klikjes</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <comment>name of a set of chat sounds: knocks on wood</comment>
+        <translation>Hout</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <comment>name of a set of chat sounds: pages flicked</comment>
+        <translation>Papier</translation>
+    </message>
+    <message>
+        <source>Bubbles</source>
+        <comment>name of a set of chat sounds: bubbles that pop</comment>
+        <translation>Bubbels</translation>
+    </message>
+    <message>
+        <source>Mute notifications</source>
+        <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
+        <translation>Meldingen dempen</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <comment>a chat&apos;s menu, Mute notifications: first item while the chat is muted; turns its notifications on again</comment>
+        <translation>Dempen opheffen</translation>
+    </message>
+    <message>
+        <source>For 1 hour</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for an hour</comment>
+        <translation>Voor 1 uur</translation>
+    </message>
+    <message>
+        <source>For 8 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 8 hours</comment>
+        <translation>Voor 8 uur</translation>
+    </message>
+    <message>
+        <source>For 12 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 12 hours</comment>
+        <translation>Voor 12 uur</translation>
+    </message>
+    <message>
+        <source>For 1 day</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for a day</comment>
+        <translation>Voor 1 dag</translation>
+    </message>
+    <message>
+        <source>For 3 days</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 3 days</comment>
+        <translation>Voor 3 dagen</translation>
+    </message>
+    <message>
+        <source>Until a date and time</source>
+        <comment>a chat&apos;s menu, Mute notifications: opens a picker of the date and time the mute ends</comment>
+        <translation>Tot een datum en tijd</translation>
+    </message>
+    <message>
+        <source>Forever</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it until it is unmuted</comment>
+        <translation>Voor altijd</translation>
+    </message>
+    <message>
+        <source>Mute until</source>
+        <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
+        <translation>Dempen tot</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>button of the picker of Until a date and time: mutes the chat until the time picked</comment>
+        <translation>Dempen</translation>
+    </message>
+    <message>
+        <source>Pick a time later than now</source>
+        <comment>toast: the time picked in Until a date and time is not later than now, so nothing was muted</comment>
+        <translation>Kies een tijd later dan nu</translation>
+    </message>
+    <message>
+        <source>Choose sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: submenu of the chat&apos;s own notification sound (Default, a set, No sound)</comment>
+        <translation>Geluid kiezen</translation>
+    </message>
+    <message>
+        <source>Turn off sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: its notifications keep showing, without a sound</comment>
+        <translation>Geluid uit</translation>
+    </message>
+    <message>
+        <source>Turn on sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: in place of Turn off sound while it is off</comment>
+        <translation>Geluid aan</translation>
+    </message>
+    <message>
+        <source>Default (%1)</source>
+        <comment>a chat&apos;s menu, Choose sound: the sound set of the settings; %1 is its name (Drops, Clicks, Wood, Paper, Bubbles)</comment>
+        <translation>Standaard (%1)</translation>
+    </message>
+    <message>
+        <source>No sound</source>
+        <comment>a chat&apos;s menu, Choose sound: the chat&apos;s notifications show without a sound</comment>
+        <translation>Geen geluid</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>Settings, Notifications: group of the rows about group chats</comment>
+        <translation>Groepen</translation>
+    </message>
+    <message>
+        <source>Only when someone mentions you</source>
+        <comment>Settings, Notifications: when a group message notifies</comment>
+        <translation>Alleen als iemand je vermeldt</translation>
+    </message>
+    <message>
+        <source>Other group messages are counted without a sound or a notification.</source>
+        <comment>Settings, Notifications: under Only when someone mentions you</comment>
+        <translation>Andere groepsberichten worden geteld zonder geluid of melding.</translation>
+    </message>
+    <message>
+        <source>Show that I&apos;m typing</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>Laten zien dat ik typ</translation>
+    </message>
+    <message>
+        <source>Send read receipts</source>
+        <comment>Settings, Privacy: switch; the second check of a message turns teal once it is read</comment>
+        <translation>Leesbevestigingen versturen</translation>
+    </message>
+    <message>
+        <source>Turned off, others do not see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>Als dit uit staat, zien anderen niet dat je hun berichten hebt gelezen.</translation>
+    </message>
+    <message>
+        <source>Keep chat history</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>Chatgeschiedenis bewaren</translation>
+    </message>
+    <message>
+        <source>Turned off, new messages are not kept on this device. Messages waiting to be sent are kept either way.</source>
+        <comment>Settings, Privacy: under Keep chat history</comment>
+        <translation>Als dit uit staat, worden nieuwe berichten niet op dit apparaat bewaard. Berichten die nog verstuurd moeten worden, worden hoe dan ook bewaard.</translation>
+    </message>
+    <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>Schermafbeeldingen blokkeren</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>De vensters van Khandaq blijven buiten de schermafbeeldingen en schermopnamen die de meeste apps op deze computer maken.</translation>
+    </message>
+    <message>
+        <source>Enter your PIN</source>
+        <comment>Lock screen: the prompt of a PIN</comment>
+        <translation>Voer je pincode in</translation>
+    </message>
+    <message>
+        <source>Enter your password</source>
+        <comment>Lock screen: the prompt of a password</comment>
+        <translation>Voer je wachtwoord in</translation>
+    </message>
+    <message>
+        <source>Wrong PIN. Try again.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>Onjuiste pincode. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Try again.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>Onjuist wachtwoord. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Too many tries. Try again in %1.</source>
+        <comment>Lock screen: a wait; %1 is minutes and seconds, such as 4:59</comment>
+        <translation>Te veel pogingen. Probeer het opnieuw over %1.</translation>
+    </message>
+    <message>
+        <source>Tries left before everything on this device is erased: %1.</source>
+        <comment>Lock screen: from the seventh wrong try when erasing is on; %1 is a number</comment>
+        <translation>Pogingen over voordat alles op dit apparaat wordt gewist: %1.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 entered</source>
+        <comment>Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers</comment>
+        <translation>%1 van %2 ingevoerd</translation>
+    </message>
+    <message>
+        <source>Delete the last digit</source>
+        <comment>Lock screen: the key that deletes a digit, for a screen reader</comment>
+        <translation>Laatste cijfer verwijderen</translation>
+    </message>
+    <message>
+        <source>Forgot PIN?</source>
+        <comment>Lock screen: quiet button</comment>
+        <translation>Pincode vergeten?</translation>
+    </message>
+    <message>
+        <source>Forgot password?</source>
+        <comment>Lock screen: quiet button, when the lock takes a password</comment>
+        <translation>Wachtwoord vergeten?</translation>
+    </message>
+    <message>
+        <source>Open without the PIN</source>
+        <comment>Lock screen: Forgot PIN, title</comment>
+        <translation>Openen zonder pincode</translation>
+    </message>
+    <message>
+        <source>Open with your recovery key, or with your profile&apos;s password where it has one. Then choose a new PIN.</source>
+        <comment>Lock screen: Forgot PIN, the words</comment>
+        <translation>Open met je herstelsleutel, of met het wachtwoord van je profiel als het er een heeft. Kies daarna een nieuwe pincode.</translation>
+    </message>
+    <message>
+        <source>Use a recovery key</source>
+        <comment>Lock screen: Forgot PIN, the verb</comment>
+        <translation>Herstelsleutel gebruiken</translation>
+    </message>
+    <message>
+        <source>Use the profile password</source>
+        <comment>Lock screen: Forgot PIN, a choice shown when the profile has a password</comment>
+        <translation>Profielwachtwoord gebruiken</translation>
+    </message>
+    <message>
+        <source>The 28 characters of the recovery key</source>
+        <comment>Lock screen: the field of a recovery key</comment>
+        <translation>De 28 tekens van de herstelsleutel</translation>
+    </message>
+    <message>
+        <source>This is not a recovery key. Check its 28 characters.</source>
+        <comment>Lock screen: text that is no recovery key</comment>
+        <translation>Dit is geen herstelsleutel. Controleer de 28 tekens.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>Lock screen: the verb of the recovery key and the profile password</comment>
+        <translation>Openen</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Menu, tray and shortcut: lock the app now</comment>
+        <translation>Vergrendelen</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the switch of the app lock</comment>
+        <translation>App-vergrendeling</translation>
+    </message>
+    <message>
+        <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
+        <comment>Settings, Privacy, Lock: what the switch does</comment>
+        <translation>Khandaq vraagt om een pincode of wachtwoord bij het openen, als je de app vergrendelt en na de tijd hieronder.</translation>
+    </message>
+    <message>
+        <source>Lock after</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>Vergrendelen na</translation>
+    </message>
+    <message>
+        <source>Immediately</source>
+        <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
+        <translation>Onmiddellijk</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
+        <translation>%1 minuut</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
+        <translation>%1 minuten</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
+        <translation>%1 minuten</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
+        <translation>%1 uur</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <comment>Settings, Privacy, Lock: the input format of the lock</comment>
+        <translation>Pincode of wachtwoord</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 6 digits; %1 is 6</comment>
+        <translation>%1 cijfers</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4</comment>
+        <translation>%1 cijfers</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>Settings, Privacy, Lock: the lock takes a password</comment>
+        <translation>Wachtwoord</translation>
+    </message>
+    <message>
+        <source>Change the PIN</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>Pincode wijzigen</translation>
+    </message>
+    <message>
+        <source>Change the lock password</source>
+        <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
+        <translation>Wachtwoord van de vergrendeling wijzigen</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
+        <translation>Wijzigen</translation>
+    </message>
+    <message>
+        <source>New recovery key</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>Nieuwe herstelsleutel</translation>
+    </message>
+    <message>
+        <source>The key you have now will open nothing.</source>
+        <comment>Settings, Privacy, Lock: under New recovery key</comment>
+        <translation>De sleutel die je nu hebt, opent dan niets meer.</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <comment>Settings, Privacy, Lock: the button and verb that make a new recovery key</comment>
+        <translation>Maken</translation>
+    </message>
+    <message>
+        <source>Erase after %1 wrong tries</source>
+        <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
+        <translation>Wissen na %1 onjuiste pogingen</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>Na tien onjuiste pogingen achter elkaar wordt elk profiel op deze computer gewist.</translation>
+    </message>
+    <message>
+        <source>Turn on the lock</source>
+        <comment>Lock: the question that sets a lock</comment>
+        <translation>Vergrendeling aanzetten</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
+        <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
+        <translation>Kies een pincode van %1 cijfers. Later kun je er %2 cijfers of een wachtwoord van maken.</translation>
+    </message>
+    <message>
+        <source>New PIN</source>
+        <comment>Lock: the field of a new PIN</comment>
+        <translation>Nieuwe pincode</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <comment>Lock: the field of a new password of the lock</comment>
+        <translation>Nieuw wachtwoord</translation>
+    </message>
+    <message>
+        <source>The same again</source>
+        <comment>Lock: the field that repeats a new PIN or password</comment>
+        <translation>Nog een keer hetzelfde</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <comment>Lock: the verb that sets a lock</comment>
+        <translation>Aanzetten</translation>
+    </message>
+    <message>
+        <source>This PIN cannot be used. Choose another.</source>
+        <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
+        <translation>Deze pincode kan niet worden gebruikt. Kies een andere.</translation>
+    </message>
+    <message>
+        <source>This password cannot be used. Choose another.</source>
+        <comment>Lock: a new password of the lock refused</comment>
+        <translation>Dit wachtwoord kan niet worden gebruikt. Kies een ander.</translation>
+    </message>
+    <message>
+        <source>The two do not match.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>De twee komen niet overeen.</translation>
+    </message>
+    <message>
+        <source>The lock was not changed</source>
+        <comment>Lock: a notice when a change did not happen</comment>
+        <translation>De vergrendeling is niet gewijzigd</translation>
+    </message>
+    <message>
+        <source>Nothing was written. Try again.</source>
+        <comment>Lock: under its title, when the vault could not be written</comment>
+        <translation>Er is niets weggeschreven. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>Huidige pincode</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>Huidig wachtwoord</translation>
+    </message>
+    <message>
+        <source>Turn off the lock?</source>
+        <comment>Lock: question</comment>
+        <translation>Vergrendeling uitzetten?</translation>
+    </message>
+    <message>
+        <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
+        <comment>Lock: what turning it off means</comment>
+        <translation>Khandaq opent dan zonder pincode, en de herstelsleutel opent niets meer.</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <comment>Lock: the verb that takes the lock off</comment>
+        <translation>Uitzetten</translation>
+    </message>
+    <message>
+        <source>Change to: %1</source>
+        <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
+        <translation>Wijzigen in: %1</translation>
+    </message>
+    <message>
+        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <comment>Lock: what another format means</comment>
+        <translation>Je krijgt een nieuwe herstelsleutel; de sleutel die je nu hebt, opent niets meer.</translation>
+    </message>
+    <message>
+        <source>Your recovery key</source>
+        <comment>Lock: the dialog that shows a new recovery key once</comment>
+        <translation>Je herstelsleutel</translation>
+    </message>
+    <message>
+        <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
+        <comment>Lock: under the recovery key</comment>
+        <translation>Schrijf hem op en bewaar hem weg van deze computer. Vergeet je de pincode, dan opent hij Khandaq. Hij wordt alleen nu getoond.</translation>
+    </message>
+    <message>
+        <source>I wrote it down</source>
+        <comment>Lock: the verb under a recovery key shown once</comment>
+        <translation>Ik heb hem opgeschreven</translation>
+    </message>
+    <message>
+        <source>No recovery key</source>
+        <comment>Lock: a notice when the person did not keep the recovery key</comment>
+        <translation>Geen herstelsleutel</translation>
+    </message>
+    <message>
+        <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
+        <comment>Lock: the one sentence said when the recovery key is not kept</comment>
+        <translation>Zonder de sleutel kom je langs een vergeten pincode alleen met het wachtwoord van het profiel, als het er een heeft, of door alles te wissen.</translation>
+    </message>
+    <message>
+        <source>Set a new PIN</source>
+        <comment>Lock: after it opened without the PIN</comment>
+        <translation>Stel een nieuwe pincode in</translation>
+    </message>
+    <message>
+        <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
+        <comment>Lock: under its title, after a recovery key or the profile&apos;s password opened it</comment>
+        <translation>Je hebt Khandaq zonder pincode geopend. Kies een nieuwe; je krijgt ook een nieuwe herstelsleutel.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>Lock: the verb that sets a new PIN after it opened without one</comment>
+        <translation>Opslaan</translation>
+    </message>
+    <message>
+        <source>The lock is on.</source>
+        <comment>Lock: said once it was set</comment>
+        <translation>De vergrendeling staat aan.</translation>
+    </message>
+    <message>
+        <source>The lock is off.</source>
+        <comment>Lock: said once it was taken off</comment>
+        <translation>De vergrendeling staat uit.</translation>
+    </message>
+    <message>
+        <source>The lock was changed.</source>
+        <comment>Lock: said after a new PIN, format or recovery key</comment>
+        <translation>De vergrendeling is gewijzigd.</translation>
+    </message>
+    <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>Alles wissen</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>Elk profiel op deze computer verdwijnt, met de chats, contacten, bestanden en instellingen, en de vergrendeling.</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>Alles op deze computer wissen?</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>Hiermee wordt het profiel %1 op deze computer gewist, met alles erin en de vergrendeling. Dit kan niet ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>Hiermee worden %1 profielen op deze computer gewist: %2, met alles erin en de vergrendeling. Dit kan niet ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>Hiermee worden de vergrendeling en alles wat Khandaq op deze computer bewaart gewist. Dit kan niet ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>Houd “Alles wissen” %1 seconden ingedrukt om te wissen.</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>Er is niets gewist</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>Khandaq kon het wissen niet starten. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Erase the history kept so far?</source>
+        <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
+        <translation>De tot nu toe bewaarde geschiedenis wissen?</translation>
+    </message>
+    <message>
+        <source>New messages are no longer kept. Erasing removes the chats kept so far from this device; messages waiting to be sent and Saved Messages stay.</source>
+        <comment>Settings, Privacy: the question once Keep chat history is turned off</comment>
+        <translation>Nieuwe berichten worden niet meer bewaard. Wissen verwijdert de tot nu toe bewaarde chats van dit apparaat; berichten die nog verstuurd moeten worden en Bewaarde berichten blijven staan.</translation>
+    </message>
+    <message>
+        <source>Erase</source>
+        <comment>Settings, Privacy: the verb of the history question</comment>
+        <translation>Wissen</translation>
+    </message>
+    <message>
+        <source>History erased</source>
+        <comment>Settings, Privacy: toast</comment>
+        <translation>Geschiedenis gewist</translation>
+    </message>
+    <message>
+        <source>Hidden in groups</source>
+        <comment>Settings, Privacy: the members whose messages this computer hides in every group</comment>
+        <translation>Verborgen in groepen</translation>
+    </message>
+    <message>
+        <source>Their messages are not shown in any group. The list is kept on this device only.</source>
+        <comment>Settings, Privacy: under Hidden in groups</comment>
+        <translation>Hun berichten worden in geen enkele groep getoond. De lijst wordt alleen op dit apparaat bewaard.</translation>
+    </message>
+    <message>
+        <source>Members whose messages you hide from a group&apos;s dossier appear here.</source>
+        <comment>Settings, Privacy: nobody is hidden</comment>
+        <translation>Leden van wie je de berichten verbergt via het dossier van een groep, verschijnen hier.</translation>
+    </message>
+    <message>
+        <source>Messages shown again</source>
+        <comment>Settings, Privacy: toast after Show their messages</comment>
+        <translation>Berichten weer zichtbaar</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>Importeren</translation>
+    </message>
+    <message>
+        <source>Import a profile?</source>
+        <comment>Settings, Profile transfer: question before the file is chosen</comment>
+        <translation>Een profiel importeren?</translation>
+    </message>
+    <message>
+        <source>The app logs out of this profile and opens the one from the file.</source>
+        <comment>Settings, Profile transfer: first sentence of the question; what logging out means follows it</comment>
+        <translation>De app logt uit bij dit profiel en opent dat uit het bestand.</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <comment>Settings, Profile transfer: the verb of the import question</comment>
+        <translation>Bestand kiezen</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t imported</source>
+        <comment>Settings, Profile transfer: title of the error</comment>
+        <translation>Het profiel is niet geïmporteerd</translation>
+    </message>
+    <message>
+        <source>Keep the profile next to the app</source>
+        <comment>Settings, Profile transfer: portable mode, for running from a removable drive</comment>
+        <translation>Profiel naast de app bewaren</translation>
+    </message>
+    <message>
+        <source>For running Khandaq from a removable drive. Chat history and contact photos stay in the folder they are in now.</source>
+        <comment>Settings, Profile transfer: under Keep the profile next to the app</comment>
+        <translation>Om Khandaq vanaf een verwisselbare schijf te gebruiken. Chatgeschiedenis en foto’s van contacten blijven in de map waar ze nu staan.</translation>
+    </message>
+    <message>
+        <source>Use UDP</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>UDP gebruiken</translation>
+    </message>
+    <message>
+        <source>Off while a proxy is set: a proxy carries TCP only.</source>
+        <comment>Settings, Network: under Use UDP</comment>
+        <translation>Uit zolang er een proxy is ingesteld: een proxy laat alleen TCP door.</translation>
+    </message>
+    <message>
+        <source>Use IPv6</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>IPv6 gebruiken</translation>
+    </message>
+    <message>
+        <source>Find contacts on the local network</source>
+        <comment>Settings, Network: LAN discovery</comment>
+        <translation>Contacten zoeken in het lokale netwerk</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
+        <translation>Proxy</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: no proxy</comment>
+        <translation>Geen</translation>
+    </message>
+    <message>
+        <source>Proxy address</source>
+        <comment>Settings, Network: field</comment>
+        <translation>Proxyadres</translation>
+    </message>
+    <message>
+        <source>Proxy port</source>
+        <comment>Settings, Network: number field</comment>
+        <translation>Proxypoort</translation>
+    </message>
+    <message>
+        <source>Network settings take effect the next time you log in.</source>
+        <comment>Settings, Network: under the proxy</comment>
+        <translation>Netwerkinstellingen gaan in bij de volgende keer dat je inlogt.</translation>
+    </message>
+    <message>
+        <source>Download attachments</source>
+        <comment>Settings, Network: row of Always, Small files and Never</comment>
+        <translation>Bijlagen downloaden</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>Altijd</translation>
+    </message>
+    <message>
+        <source>Small files</source>
+        <comment>Settings, Network: download attachments choice, files up to the size limit</comment>
+        <translation>Kleine bestanden</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>Nooit</translation>
+    </message>
+    <message>
+        <source>Size limit</source>
+        <comment>Settings, Network: number field in megabytes; bigger files wait for Accept</comment>
+        <translation>Groottelimiet</translation>
+    </message>
+    <message>
+        <source>Save files to</source>
+        <comment>Settings, Network: the folder files go to; also the title of the folder dialog</comment>
+        <translation>Bestanden opslaan in</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Network: chooses another folder</comment>
+        <translation>Wijzigen</translation>
+    </message>
+    <message>
+        <source>Files that do not download by themselves wait for Accept in the chat.</source>
+        <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
+        <translation>Bestanden die niet vanzelf worden gedownload, wachten in de chat op “Accepteren”.</translation>
+    </message>
+    <message>
+        <source>Technical log</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>Technisch logboek</translation>
+    </message>
+    <message>
+        <source>Save the log</source>
+        <comment>Settings, Network: button; also the title of the save dialog</comment>
+        <translation>Logboek opslaan</translation>
+    </message>
+    <message>
+        <source>Copy the log</source>
+        <comment>Settings, Network: button</comment>
+        <translation>Logboek kopiëren</translation>
+    </message>
+    <message>
+        <source>Log saved</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Logboek opgeslagen</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Logboek gekopieerd</translation>
+    </message>
+    <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>Diagnose kopiëren</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Diagnose gekopieerd</translation>
+    </message>
+    <message>
+        <source>The log wasn&apos;t saved</source>
+        <comment>Settings, Network: title of the error</comment>
+        <translation>Het logboek is niet opgeslagen</translation>
+    </message>
+    <message>
+        <source>Log (*.log)</source>
+        <comment>Settings, Network: file type of a saved log; keep (*.log)</comment>
+        <translation>Logboek (*.log)</translation>
+    </message>
+    <message>
+        <source>Restore default network settings</source>
+        <comment>Settings, Network: button in the danger style</comment>
+        <translation>Netwerkinstellingen terugzetten</translation>
+    </message>
+    <message>
+        <source>Restore default network settings?</source>
+        <comment>Settings, Network: question</comment>
+        <translation>Netwerkinstellingen terugzetten?</translation>
+    </message>
+    <message>
+        <source>UDP, IPv6, the local network and the proxy go back to the values of a new profile. They take effect the next time you log in.</source>
+        <comment>Settings, Network: consequence of restoring</comment>
+        <translation>UDP, IPv6, het lokale netwerk en de proxy gaan terug naar de waarden van een nieuw profiel. Ze gaan in bij de volgende keer dat je inlogt.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Network: the verb of the restore question</comment>
+        <translation>Terugzetten</translation>
+    </message>
+    <message>
+        <source>Network settings restored</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Netwerkinstellingen teruggezet</translation>
+    </message>
+    <message>
+        <source>Restore default appearance</source>
+        <comment>Settings, Appearance: button in the danger style</comment>
+        <translation>Standaardweergave terugzetten</translation>
+    </message>
+    <message>
+        <source>Restore default appearance?</source>
+        <comment>Settings, Appearance: question</comment>
+        <translation>Standaardweergave terugzetten?</translation>
+    </message>
+    <message>
+        <source>The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</source>
+        <comment>Settings, Appearance: consequence of restoring</comment>
+        <translation>Het thema, je kleuren, de chatachtergronden en de tekstinstellingen worden weer zoals Khandaq er eerst uitzag.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Appearance: the verb of the restore question</comment>
+        <translation>Terugzetten</translation>
+    </message>
+    <message>
+        <source>Your colours</source>
+        <comment>Settings, Appearance: the row under the black switch, and the title of its page</comment>
+        <translation>Je kleuren</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <comment>Settings, Appearance: the value of the Your colours row while they are the theme</comment>
+        <translation>Aan</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>Settings, Your colours: the button that goes back to Appearance</comment>
+        <translation>Terug</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <comment>Settings, Your colours: the light side, named in a warning of one side</comment>
+        <translation>licht</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <comment>Settings, Your colours: the dark side, named in a warning of one side</comment>
+        <translation>donker</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <comment>Settings, Your colours: group of the accent</comment>
+        <translation>Accent</translation>
+    </message>
+    <message>
+        <source>Your messages</source>
+        <comment>Settings, Your colours: group of the fill of your messages</comment>
+        <translation>Je berichten</translation>
+    </message>
+    <message>
+        <source>Their messages</source>
+        <comment>Settings, Your colours: group of the fill of their messages</comment>
+        <translation>Berichten van anderen</translation>
+    </message>
+    <message>
+        <source>Chat background</source>
+        <comment>Settings, Your colours: group of the ground of a conversation</comment>
+        <translation>Achtergrondkleur</translation>
+    </message>
+    <message>
+        <source>Theme&apos;s</source>
+        <comment>Settings, Your colours: the choice of the colour of the theme, no colour of yours</comment>
+        <translation>Van het thema</translation>
+    </message>
+    <message>
+        <source>Other colour</source>
+        <comment>Settings, Your colours: the choice that opens the colour picker</comment>
+        <translation>Andere kleur</translation>
+    </message>
+    <message>
+        <source>Reset colours</source>
+        <comment>Settings, Your colours: button, every group back to the theme&apos;s colour</comment>
+        <translation>Kleuren terugzetten</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>Settings, Your colours: a warning of both sides; %1 is the group, %2 the warning</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <comment>Settings, Your colours: a warning of one side; %1 is the group, %2 the side, %3 the warning</comment>
+        <translation>%1, %2: %3</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>Settings, Your colours: button of a warning, the nearest colour without it</comment>
+        <translation>Corrigeren</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <comment>Settings, Your colours: button of a warning, the colour stays and the warning goes</comment>
+        <translation>Behouden</translation>
+    </message>
+    <message>
+        <source>Fix the warning first</source>
+        <comment>Settings, Your colours: why Apply waits</comment>
+        <translation>Corrigeer eerst de waarschuwing</translation>
+    </message>
+    <message>
+        <source>Text on this colour can&apos;t be read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Tekst op deze kleur is niet te lezen</translation>
+    </message>
+    <message>
+        <source>Text on this colour is hard to read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Tekst op deze kleur is moeilijk te lezen</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Berichten vallen weg tegen de achtergrond</translation>
+    </message>
+    <message>
+        <source>Your messages look like theirs</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Je berichten lijken op die van anderen</translation>
+    </message>
+    <message>
+        <source>Looks like a private message</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a private message</comment>
+        <translation>Lijkt op een privébericht</translation>
+    </message>
+    <message>
+        <source>Looks like a message on its way</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message on its way</comment>
+        <translation>Lijkt op een bericht dat onderweg is</translation>
+    </message>
+    <message>
+        <source>Looks like a message that was not sent</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message that failed</comment>
+        <translation>Lijkt op een bericht dat niet is verstuurd</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of online</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of online</comment>
+        <translation>Lijkt op de kleur van online</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a message on its way</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a message on its way</comment>
+        <translation>Lijkt op de kleur van een bericht dat onderweg is</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of an error</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of an error</comment>
+        <translation>Lijkt op de kleur van een fout</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a private message</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a private message</comment>
+        <translation>Lijkt op de kleur van een privébericht</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of the keyboard focus</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of the keyboard focus</comment>
+        <translation>Lijkt op de kleur van de toetsenbordfocus</translation>
+    </message>
+    <message>
+        <source>Marks on this colour are hard to see</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>Markeringen op deze kleur zijn moeilijk te zien</translation>
+    </message>
+    <message>
+        <source>Chat wallpaper</source>
+        <comment>Settings, Appearance: the row under Your colours, and the title of its page</comment>
+        <translation>Chatachtergrond</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
+        <translation>Geen</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient down the view</comment>
+        <translation>Kleurverloop</translation>
+    </message>
+    <message>
+        <source>Radial</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient from the top middle</comment>
+        <translation>Radiaal</translation>
+    </message>
+    <message>
+        <source>Solid colour</source>
+        <comment>Settings, Chat wallpaper: the value of the row for a colour of its own</comment>
+        <translation>Effen kleur</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>Intensiteit</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>Schaal</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern and a gradient</comment>
+        <translation>Helderheid</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out</source>
+        <comment>Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value</comment>
+        <translation>%1 is verschoven naar %2 zodat berichten opvallen</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the light theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
+        <translation>%1 is verschoven naar %2 zodat berichten opvallen in het lichte thema</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the dark theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
+        <translation>%1 is verschoven naar %2 zodat berichten opvallen in het donkere thema</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the light theme</source>
+        <comment>Settings, Chat wallpaper: warning of the light side</comment>
+        <translation>Berichten vallen weg tegen de achtergrond in het lichte thema</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the dark theme</source>
+        <comment>Settings, Chat wallpaper: warning of the dark side</comment>
+        <translation>Berichten vallen weg tegen de achtergrond in het donkere thema</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>Settings, Chat wallpaper: button of what the fit moved, the person&apos;s values back</comment>
+        <translation>Terugzetten</translation>
+    </message>
+    <message>
+        <source>Wallpaper</source>
+        <comment>A chat&apos;s menu in the list and its dossier: the item and the section that open the chat&apos;s wallpaper</comment>
+        <translation>Achtergrond</translation>
+    </message>
+    <message>
+        <source>Reset for this chat</source>
+        <comment>A chat&apos;s wallpaper: the button that removes the chat&apos;s own wallpaper</comment>
+        <translation>Terugzetten voor deze chat</translation>
+    </message>
+    <message>
+        <source>Same as all chats</source>
+        <comment>A chat&apos;s dossier, Wallpaper: the value when the chat has no wallpaper of its own</comment>
+        <translation>Zoals alle chats</translation>
+    </message>
+    <message>
+        <source>Your photo</source>
+        <comment>Settings, Chat wallpaper: the tile of a photo of the person&apos;s own, and the value of the row for it</comment>
+        <translation>Je foto</translation>
+    </message>
+    <message>
+        <source>Choose another photo</source>
+        <comment>Settings, Chat wallpaper: the button under the settings of a photo that opens the picker again</comment>
+        <translation>Andere foto kiezen</translation>
+    </message>
+    <message>
+        <source>This picture could not be opened</source>
+        <comment>Settings, Chat wallpaper: the line when the picture chosen does not decode</comment>
+        <translation>Deze afbeelding kon niet worden geopend</translation>
+    </message>
+    <message>
+        <source>Dim</source>
+        <comment>Settings, Chat wallpaper: slider of a photo, how far it fades to the ground</comment>
+        <translation>Dimmen</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <comment>Settings, Chat wallpaper: slider of a photo chosen and not applied yet</comment>
+        <translation>Vervaging</translation>
+    </message>
+    <message>
+        <source>To change the blur, choose the photo again</source>
+        <comment>Settings, Chat wallpaper: the line in place of Blur once the photo is written</comment>
+        <translation>Kies de foto opnieuw om de vervaging te wijzigen</translation>
+    </message>
+    <message>
+        <source>Open Khandaq when you log in to the computer</source>
+        <comment>Settings, Startup and window: switch</comment>
+        <translation>Khandaq openen als je inlogt op de computer</translation>
+    </message>
+    <message>
+        <source>Khandaq icon</source>
+        <comment>Settings, Startup and window: group of the icon in the menu bar or the tray</comment>
+        <translation>Khandaq-pictogram</translation>
+    </message>
+    <message>
+        <source>Show in the menu bar</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the macOS menu bar</comment>
+        <translation>Tonen in de menubalk</translation>
+    </message>
+    <message>
+        <source>Show in the tray</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the system tray</comment>
+        <translation>Tonen in het systeemvak</translation>
+    </message>
+    <message>
+        <source>Start without the window</source>
+        <comment>Settings, Startup and window: only the icon shows at start</comment>
+        <translation>Starten zonder venster</translation>
+    </message>
+    <message>
+        <source>Hide the window on minimize</source>
+        <comment>Settings, Startup and window: minimizing leaves only the icon</comment>
+        <translation>Venster verbergen bij minimaliseren</translation>
+    </message>
+    <message>
+        <source>Keep running when the window is closed</source>
+        <comment>Settings, Startup and window: closing leaves only the icon</comment>
+        <translation>Actief blijven als het venster wordt gesloten</translation>
+    </message>
+    <message>
+        <source>Light icon</source>
+        <comment>Settings, Startup and window: for a dark menu bar or tray</comment>
+        <translation>Licht pictogram</translation>
+    </message>
+    <message>
+        <source>Chats in a separate window</source>
+        <comment>Settings, Startup and window: the chat opens apart from the list</comment>
+        <translation>Chats in een apart venster</translation>
+    </message>
+    <message>
+        <source>A window for each chat</source>
+        <comment>Settings, Startup and window: switch under Chats in a separate window</comment>
+        <translation>Een venster voor elke chat</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>Settings, Startup and window: group</comment>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Away when idle for</source>
+        <comment>Settings, Startup and window: number field in minutes; Away is the status</comment>
+        <translation>Afwezig bij inactiviteit na</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>Settings: a number of minutes in a number field; %1 is the number</comment>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Startup and window: Away when idle for, at 0</comment>
+        <translation>Nooit</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <comment>Settings, About</comment>
+        <translation>Versie</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <comment>Settings, About: the commit the app was built from</comment>
+        <translation>Build</translation>
+    </message>
+    <message>
+        <source>Toxcore version</source>
+        <comment>Settings, About</comment>
+        <translation>Toxcore-versie</translation>
+    </message>
+    <message>
+        <source>Qt version</source>
+        <comment>Settings, About</comment>
+        <translation>Qt-versie</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: switch</comment>
+        <translation>Op nieuwe versies controleren</translation>
+    </message>
+    <message>
+        <source>Check now</source>
+        <comment>Settings, About: button that checks for a newer version at once</comment>
+        <translation>Nu controleren</translation>
+    </message>
+    <message>
+        <source>Checking</source>
+        <comment>Settings, About: beside Check now, while it checks</comment>
+        <translation>Bezig met controleren</translation>
+    </message>
+    <message>
+        <source>You have the latest version</source>
+        <comment>Settings, About: beside Check now</comment>
+        <translation>Je hebt de nieuwste versie</translation>
+    </message>
+    <message>
+        <source>Version %1 is available</source>
+        <comment>Settings, About: beside Check now; %1 is the version</comment>
+        <translation>Versie %1 is beschikbaar</translation>
+    </message>
+    <message>
+        <source>Could not check</source>
+        <comment>Settings, About: beside Check now, when khandaq.org could not be reached or its answer was refused</comment>
+        <translation>Controleren is mislukt</translation>
+    </message>
+    <message>
+        <source>This build does not update itself</source>
+        <comment>Settings, About: beside Check now, in development builds and copies a package manager keeps</comment>
+        <translation>Deze build werkt zichzelf niet bij</translation>
+    </message>
+    <message>
+        <source>Owner and developer: Isa Dagestani</source>
+        <comment>Settings, About: credit</comment>
+        <translation>Eigenaar en ontwikkelaar: Isa Dagestani</translation>
+    </message>
+    <message>
+        <source>Khandaq is based on qTox, made by the qTox contributors.</source>
+        <comment>Settings, About</comment>
+        <translation>Khandaq is gebaseerd op qTox, gemaakt door de bijdragers van qTox.</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <comment>Settings, About: link to khandaq.org</comment>
+        <translation>Website</translation>
+    </message>
+    <message>
+        <source>qTox contributors</source>
+        <comment>Settings, About: link to the list of qTox contributors</comment>
+        <translation>Bijdragers van qTox</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
+        <translation>Probleem melden</translation>
+    </message>
+    <message>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>Er is geen mail-app ingesteld. Het adres van de ondersteuning en de details zijn gekopieerd.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <comment>Settings, About: group of the license notice</comment>
+        <translation>Licenties</translation>
+    </message>
+    <message>
+        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
+        <translation>Bestanden die in een groep worden verstuurd, worden opgeslagen zodra ze binnenkomen, elke groep in een eigen map in Khandaq Groups.</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <comment>Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language</comment>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>Opens the state of the network</source>
+        <comment>tooltip of the line under your name</comment>
+        <translation>Opent de status van het netwerk</translation>
+    </message>
+    <message>
+        <source>Waits in transit: the app is connecting. It will go on its own</source>
+        <comment>line under the message field while our own node looks for the network</comment>
+        <translation>Wacht onderweg: de app maakt verbinding. Het wordt vanzelf verstuurd</translation>
+    </message>
+    <message>
+        <source>Waits in transit: this computer has no network. It will go on its own</source>
+        <comment>line under the message field while the computer has no network</comment>
+        <translation>Wacht onderweg: deze computer heeft geen netwerk. Het wordt vanzelf verstuurd</translation>
+    </message>
+    <message>
+        <source>Technical details of the app and its connection, if support asks for them.</source>
+        <comment>Settings, Network: under the buttons of the log</comment>
+        <translation>Technische details van de app en de verbinding, als de ondersteuning erom vraagt.</translation>
+    </message>
+    <message>
+        <source>Online, direct</source>
+        <comment>Settings, Network: the state of our node, connected over UDP</comment>
+        <translation>Online, direct</translation>
+    </message>
+    <message>
+        <source>Online, via a relay</source>
+        <comment>Settings, Network: the state of our node, connected through a TCP relay</comment>
+        <translation>Online, via een relay</translation>
+    </message>
+    <message>
+        <source>Connecting</source>
+        <comment>Settings, Network: the state of our node, looking for the network</comment>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <comment>Settings, Network: the state of our node, the computer has no network</comment>
+        <translation>Geen netwerk</translation>
+    </message>
+    <message>
+        <source>Messages go at once, straight to the other device.</source>
+        <comment>Settings, Network: what the direct state means</comment>
+        <translation>Berichten worden meteen rechtstreeks naar het andere apparaat verstuurd.</translation>
+    </message>
+    <message>
+        <source>Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.</source>
+        <comment>Settings, Network: what the relay state means</comment>
+        <translation>Berichten worden meteen via een relay verstuurd: dit netwerk sluit de directe route af, en de bezorging lijdt er niet onder.</translation>
+    </message>
+    <message>
+        <source>This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.</source>
+        <comment>Settings, Network: what the connecting state means</comment>
+        <translation>Deze computer heeft internet en de app zoekt het netwerk. Nieuwe berichten wachten onderweg en worden vanzelf verstuurd.</translation>
+    </message>
+    <message>
+        <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
+        <comment>Settings, Network: what having no network means</comment>
+        <translation>Deze computer heeft geen internet. Nieuwe berichten wachten onderweg en worden verstuurd zodra het terug is.</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>Geen verbinding via dit internet</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>Geen verbinding met het Khandaq-netwerk via dit internet. Op mobiel internet in Rusland betekent dit meestal beperkingen; Khandaq maakt vanzelf weer verbinding via wifi of thuisinternet.</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <comment>Settings, Network: row, whether the computer has internet</comment>
+        <translation>Internet</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>Beschikbaar</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>Geen</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>Settings, Network: row, how our node is linked</comment>
+        <translation>Verbinding</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>Direct</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>Via een relay</translation>
+    </message>
+    <message>
+        <source>Not yet</source>
+        <comment>Settings, Network: value of the Link row while not linked</comment>
+        <translation>Nog niet</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <comment>Settings, Network: row, how many nodes our node is linked with; the value is a number</comment>
+        <translation>Knooppunten</translation>
+    </message>
+    <message>
+        <source>Relays this computer is connected to and contacts it reaches directly.</source>
+        <comment>Settings, Network: what the Nodes row counts</comment>
+        <translation>Relays waarmee deze computer verbonden is en contacten die hij direct bereikt.</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <comment>Settings, Network: button, only while the app connects with internet at hand</comment>
+        <translation>Opnieuw verbinden</translation>
+    </message>
+    <message>
+        <source>Connecting again</source>
+        <comment>Settings, Network: toast after Connect again</comment>
+        <translation>Wordt opnieuw verbonden</translation>
+    </message>
+    <message>
+        <source>Could not accept the request. Try again.</source>
+        <comment>error dialog under Couldn&apos;t add the contact: Tox refused to add the person</comment>
+        <translation>Het verzoek kon niet worden geaccepteerd. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Could not join the group.</source>
+        <comment>New group, under the key field: Tox refused to join</comment>
+        <translation>Deelnemen aan de groep is mislukt.</translation>
+    </message>
+    <message>
+        <source>The group did not take the change. Try again once it is connected.</source>
+        <comment>error dialog: toxcore refused a role change or a removal</comment>
+        <translation>De groep heeft de wijziging niet overgenomen. Probeer het opnieuw zodra hij verbonden is.</translation>
+    </message>
+    <message>
+        <source>Open the group to anyone with its key?</source>
+        <comment>question before the founder opens a group by invitation only</comment>
+        <translation>De groep openstellen voor iedereen met de sleutel?</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can then join without an invitation, and every member can see and share the key.</source>
+        <comment>question before opening a group to anyone with its key</comment>
+        <translation>Iedereen met de groepssleutel kan dan zonder uitnodiging deelnemen, en elk lid kan de sleutel zien en delen.</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>the verb of the question of opening a group to anyone with its key</comment>
+        <translation>Groep openen</translation>
+    </message>
+    <message>
+        <source>%1 wrote to you privately</source>
+        <comment>band of a private message in a group: %1 is the member</comment>
+        <translation>%1 heeft je privé geschreven</translation>
+    </message>
+    <message>
+        <source>New message</source>
+        <comment>notification and band: what came, when message text is not shown</comment>
+        <translation>Nieuw bericht</translation>
+    </message>
+    <message>
+        <source>New group message</source>
+        <comment>notification: what came in a group, when message text is not shown</comment>
+        <translation>Nieuw groepsbericht</translation>
+    </message>
+    <message>
+        <source>Incoming file</source>
+        <comment>notification and band: a file came, when file names are not shown</comment>
+        <translation>Inkomend bestand</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new message(s)</source>
+        <comment>title of a notification for messages from several chats; their names follow</comment>
+        <translation>
+            <numerusform>%n nieuw bericht</numerusform>
+            <numerusform>%n nieuwe berichten</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) from %1</source>
+        <comment>title of a notification for several messages from one chat; %1 is the chat</comment>
+        <translation>
+            <numerusform>%n bericht van %1</numerusform>
+            <numerusform>%n berichten van %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Invites you to a group</source>
+        <comment>notification and band under the name of who invites, when the group has no name</comment>
+        <translation>Nodigt je uit voor een groep</translation>
+    </message>
+    <message>
+        <source>Invites you to the group %1</source>
+        <comment>notification and band under the name of who invites; %1 is the group</comment>
+        <translation>Nodigt je uit voor de groep %1</translation>
+    </message>
+    <message>
+        <source>Opens the chat</source>
+        <comment>screen reader: what a click on the band of a message does</comment>
+        <translation>Opent de chat</translation>
+    </message>
+    <message>
+        <source>Opens the request</source>
+        <comment>screen reader: what a click on the band of a request does</comment>
+        <translation>Opent het verzoek</translation>
+    </message>
+    <message>
+        <source>Opens the invitation</source>
+        <comment>screen reader: what a click on the band of an invitation does</comment>
+        <translation>Opent de uitnodiging</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t add the contact</source>
+        <comment>title of the error when Tox refused a request or its acceptance</comment>
+        <translation>Het contact kon niet worden toegevoegd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t join the group</source>
+        <comment>title of the error when Tox refused to join a group</comment>
+        <translation>Deelnemen aan de groep is niet gelukt</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the role</source>
+        <comment>title of the error when the group refused a change of role</comment>
+        <translation>De rol kon niet worden gewijzigd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t remove the member</source>
+        <comment>title of the error when the group refused to remove a member</comment>
+        <translation>Het lid kon niet worden verwijderd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change who can join</source>
+        <comment>title of the error when the group refused a change of who can join</comment>
+        <translation>Wie kan deelnemen kon niet worden gewijzigd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change your name in the group</source>
+        <comment>title of the error when the group refused our name in it</comment>
+        <translation>Je naam in de groep kon niet worden gewijzigd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the name</source>
+        <comment>title of the error when the group refused its new name</comment>
+        <translation>De naam kon niet worden gewijzigd</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t invite to the group</source>
+        <comment>title of the error when no invitation went</comment>
+        <translation>Uitnodigen voor de groep is niet gelukt</translation>
+    </message>
+    <message>
+        <source>Not everyone was invited</source>
+        <comment>title of the error when some invitations went and some did not</comment>
+        <translation>Niet iedereen is uitgenodigd</translation>
+    </message>
+    <message>
+        <source>Try again once the group is connected and they are online.</source>
+        <comment>what to do when invitations did not go</comment>
+        <translation>Probeer het opnieuw zodra de groep verbonden is en zij online zijn.</translation>
+    </message>
+    <message>
+        <source>The screenshot couldn&apos;t be saved for sending. Try again.</source>
+        <comment>why a screenshot was not sent</comment>
+        <translation>De schermafbeelding kon niet worden opgeslagen om te versturen. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Open a local or network file?</source>
+        <comment>question before a link in a message opens a file:// or smb:// address</comment>
+        <translation>Een lokaal bestand of netwerkbestand openen?</translation>
+    </message>
+    <message>
+        <source>This link opens a file on your computer or network:
+
+%1
+
+Opening it can run a program on your computer. Links in messages come from other people.</source>
+        <comment>question before a file:// or smb:// link opens; %1 is the whole address</comment>
+        <translation>Deze link opent een bestand op je computer of netwerk:
+
+%1
+
+Als je het opent, kan er een programma op je computer worden uitgevoerd. Links in berichten komen van andere mensen.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>the verb of the question before a link to a file or a program opens</comment>
+        <translation>Openen</translation>
+    </message>
+    <message>
+        <source>Open a program?</source>
+        <comment>question before a received program opens</comment>
+        <translation>Een programma openen?</translation>
+    </message>
+    <message>
+        <source>%1 is a program. Opening it runs it on this computer, and a program from someone else can harm it.</source>
+        <comment>question before a received program opens; %1 is the file name</comment>
+        <translation>%1 is een programma. Als je het opent, wordt het op deze computer uitgevoerd, en een programma van iemand anders kan schade aanrichten.</translation>
+    </message>
+    <message>
+        <source>Clear the messages on screen?</source>
+        <comment>question of Clear displayed messages in a group or Saved Messages</comment>
+        <translation>De berichten op het scherm wissen?</translation>
+    </message>
+    <message>
+        <source>Only this window is cleared: the history on this device stays as it is.</source>
+        <comment>consequence of Clear displayed messages</comment>
+        <translation>Alleen dit venster wordt gewist: de geschiedenis op dit apparaat blijft zoals hij is.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>the verb of the question of Clear displayed messages</comment>
+        <translation>Wissen</translation>
+    </message>
+    <message>
+        <source>Mentions you</source>
+        <comment>what a screen reader says of a group message that mentions you</comment>
+        <translation>Vermeldt jou</translation>
+    </message>
+    <message>
+        <source>new reactions: %1</source>
+        <comment>accessible text of the reaction mark of a chat row: how many reactions to your messages you have not seen; as air_badge_reactions on the phones</comment>
+        <translation>nieuwe reacties: %1</translation>
+    </message>
+    <message>
+        <source>mentions of you: %1</source>
+        <comment>accessible text of the @ mark of a group row: how many mentions of you you have not seen; as air_badge_mentions on the phones</comment>
+        <translation>je bent %1 keer vermeld</translation>
+    </message>
+    <message>
+        <source>Next mention, %1</source>
+        <comment>the round @ button over the foot of a group chat: goes to the next mention of you not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>Volgende vermelding, %1</translation>
+    </message>
+    <message>
+        <source>Next reaction, %1</source>
+        <comment>the round button with an emoji over the foot of a chat: goes to the next of your messages with reactions not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>Volgende reactie, %1</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <comment>the only item of the menu of the @ button and of the reaction button of a chat: clears that mark without going through the messages</comment>
+        <translation>Alles als gelezen markeren</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>what a screen reader calls the list of messages of a conversation</comment>
+        <translation>Berichten</translation>
+    </message>
+    <message>
+        <source>Unread messages</source>
+        <comment>conversation: the line over the first message that came while it was not open; it opens there</comment>
+        <translation>Ongelezen berichten</translation>
+    </message>
+    <message>
+        <source>Remove %1 from contacts?</source>
+        <comment>title of the remove confirmation; %1 is the contact&apos;s name</comment>
+        <translation>%1 uit contacten verwijderen?</translation>
+    </message>
+    <message>
+        <source>The conversation is deleted from this device. To write to each other again, you will need a new request.</source>
+        <comment>remove confirmation</comment>
+        <translation>Het gesprek wordt van dit apparaat verwijderd. Om elkaar weer te schrijven, is een nieuw verzoek nodig.</translation>
+    </message>
+    <message>
+        <source>This message is in a form this app cannot show yet</source>
+        <comment>in place of a message whose markup this version cannot read, in the transcript, the list and notifications; as air_message_unknown_format on the phones</comment>
+        <translation>Dit bericht heeft een vorm die deze app nog niet kan tonen</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <comment>under a message its author changed after sending it; as message_edited_marker on the phones</comment>
+        <translation>bewerkt</translation>
+    </message>
+    <message>
+        <source>Read more</source>
+        <comment>under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones</comment>
+        <translation>Meer lezen</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <comment>in the quote of a reply, in place of the name when the reply does not say who wrote the quoted message; as chat_reply_unknown_sender on the phones</comment>
+        <translation>Onbekend</translation>
+    </message>
+    <message>
+        <source>Author not confirmed</source>
+        <comment>over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones</comment>
+        <translation>Auteur niet bevestigd</translation>
+    </message>
+    <message>
+        <source>In reply to %1</source>
+        <comment>what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones</comment>
+        <translation>Antwoord aan %1</translation>
+    </message>
+    <message>
+        <source>In reply to yourself</source>
+        <comment>the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones</comment>
+        <translation>Antwoord aan jezelf</translation>
+    </message>
+    <message>
+        <source>Reply to a message</source>
+        <comment>the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones</comment>
+        <translation>Antwoord op een bericht</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>Jij</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
+        <translation>Melden</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <comment>menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones</comment>
+        <translation>Beantwoorden</translation>
+    </message>
+    <message>
+        <source>Cancel reply</source>
+        <comment>the button that takes away the reply above the message field; as chat_reply_cancel on the phones</comment>
+        <translation>Antwoord annuleren</translation>
+    </message>
+    <message>
+        <source>The quoted message is not in this chat</source>
+        <comment>toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones</comment>
+        <translation>Het geciteerde bericht staat niet in deze chat</translation>
+    </message>
+    <message>
+        <source>Go to the quoted message</source>
+        <comment>what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does</comment>
+        <translation>Naar het geciteerde bericht gaan</translation>
+    </message>
+    <message>
+        <source>Deleted message</source>
+        <comment>in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones</comment>
+        <translation>Verwijderd bericht</translation>
+    </message>
+    <message>
+        <source>Back to the reply</source>
+        <comment>the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip</comment>
+        <translation>Terug naar het antwoord</translation>
+    </message>
+    <message>
+        <source>To the latest messages</source>
+        <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
+        <translation>Naar de nieuwste berichten</translation>
+    </message>
+    <message>
+        <source>To the latest messages, new: %1</source>
+        <comment>what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many</comment>
+        <translation>Naar de nieuwste berichten, nieuw: %1</translation>
+    </message>
+    <message>
+        <source>React</source>
+        <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
+        <translation>Reageren</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>menu action on a text of yours: its words go into the message field to change; as Telegram&apos;s Edit</comment>
+        <translation>Bewerken</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only</comment>
+        <translation>Vastzetten</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>menu action on a pinned message, and the cross of the bar over the chat: that pin goes, and the bar with the last one</comment>
+        <translation>Losmaken</translation>
+    </message>
+    <message>
+        <source>Copy Text</source>
+        <comment>menu action on a message: copies all its words, or the words chosen in it</comment>
+        <translation>Tekst kopiëren</translation>
+    </message>
+    <message>
+        <source>Copy Link</source>
+        <comment>menu action on a message: copies the link pressed, or the first link of its words</comment>
+        <translation>Link kopiëren</translation>
+    </message>
+    <message>
+        <source>Copy Photo</source>
+        <comment>menu action on a photo without words: copies the picture</comment>
+        <translation>Foto kopiëren</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose</comment>
+        <translation>Doorsturen</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages; asks first</comment>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Delete for Me</source>
+        <comment>the choice that deletes a message on this device only</comment>
+        <translation>Verwijderen voor mij</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <comment>the choice that deletes a message of yours for the person or the group too</comment>
+        <translation>Verwijderen voor iedereen</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a message: starts choosing messages with it; a click chooses more, Esc ends</comment>
+        <translation>Selecteren</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n message(s)?</source>
+        <comment>title of the confirmation before chosen messages are deleted</comment>
+        <translation>
+            <numerusform>%n bericht verwijderen?</numerusform>
+            <numerusform>%n berichten verwijderen?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Pinned Message</source>
+        <comment>the bar over a chat with the start of its pinned message; a click shows the message</comment>
+        <translation>Vastgezet bericht</translation>
+    </message>
+    <message>
+        <source>Pinned Message %1 of %2</source>
+        <comment>the bar over a chat with several pinned messages: %1 the number of the one it shows, 1 the earliest pinned, %2 how many the chat has; the bar of a chat with one says Pinned Message</comment>
+        <translation>Vastgezet bericht %1 van %2</translation>
+    </message>
+    <message>
+        <source>Forward to</source>
+        <comment>title of the window that chooses the chat a forward goes to</comment>
+        <translation>Doorsturen naar</translation>
+    </message>
+    <message>
+        <source>Search chats</source>
+        <comment>the search field of the window that chooses the chat a forward goes to</comment>
+        <translation>Chats zoeken</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>the button of the window that chooses a chat: the forward goes to the chat chosen</comment>
+        <translation>Versturen</translation>
+    </message>
+    <message>
+        <source>Forwarded from %1</source>
+        <comment>the first line of a forwarded message: %1 is who wrote it; as the phones write it</comment>
+        <translation>Doorgestuurd van %1</translation>
+    </message>
+    <message>
+        <source>Forwarded</source>
+        <comment>the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it</comment>
+        <translation>Doorgestuurd</translation>
+    </message>
+    <message>
+        <source>Forwarded from you</source>
+        <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
+        <translation>Doorgestuurd van jou</translation>
+    </message>
+    <message>
+        <source>No chat by that name</source>
+        <comment>the window that chooses the chats a forward goes to, when its search finds none</comment>
+        <translation>Geen chat met die naam</translation>
+    </message>
+    <message>
+        <source>Add a comment</source>
+        <comment>the field under the chats chosen for a forward: words that go before the messages forwarded</comment>
+        <translation>Opmerking toevoegen</translation>
+    </message>
+    <message>
+        <source>Send (%1)</source>
+        <comment>the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>Versturen (%1)</translation>
+    </message>
+    <message>
+        <source>Send to chats: %1</source>
+        <comment>what a screen reader says of the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>Versturen naar chats: %1</translation>
+    </message>
+    <message>
+        <source>You can choose up to 20 chats</source>
+        <comment>said when one more chat is chosen for a forward than it may go to; keep the number 20</comment>
+        <translation>Je kunt maximaal 20 chats kiezen</translation>
+    </message>
+    <message>
+        <source>Forwarded to chats: %1</source>
+        <comment>the line of the toast after a forward to several chats: %1 is how many got it</comment>
+        <translation>Doorgestuurd naar chats: %1</translation>
+    </message>
+    <message>
+        <source>Not sent to %1: %2</source>
+        <comment>a line of the toast after a forward: %1 is the chat that did not get it, %2 why, in the words of that chat</comment>
+        <translation>Niet verstuurd naar %1: %2</translation>
+    </message>
+    <message>
+        <source>A deleted message was not forwarded</source>
+        <comment>a line of the toast after a forward: a message chosen was deleted before Send</comment>
+        <translation>Een verwijderd bericht is niet doorgestuurd</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <comment>why a group takes no forward: you may not write there</comment>
+        <translation>Alleen lezen</translation>
+    </message>
+    <message>
+        <source>Files that are not on this device yet can&apos;t be forwarded</source>
+        <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
+        <translation>Bestanden die nog niet op dit apparaat staan, kunnen niet worden doorgestuurd</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
+        <translation>
+            <numerusform>%n geselecteerd</numerusform>
+            <numerusform>%n geselecteerd</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>a button of the bar of chosen messages: copies their words, one after another</comment>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>today at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read today; %1 is the time</comment>
+        <translation>vandaag om %1</translation>
+    </message>
+    <message>
+        <source>yesterday at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read yesterday; %1 is the time</comment>
+        <translation>gisteren om %1</translation>
+    </message>
+    <message>
+        <source>%1 at %2</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1 om %2</translation>
+    </message>
+    <message>
+        <source>read</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read, when is not known</comment>
+        <translation>gelezen</translation>
+    </message>
+    <message>
+        <source>delivered at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person today; %1 is the time</comment>
+        <translation>bezorgd om %1</translation>
+    </message>
+    <message>
+        <source>delivered yesterday at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person yesterday; %1 is the time</comment>
+        <translation>bezorgd gisteren om %1</translation>
+    </message>
+    <message>
+        <source>delivered %1 at %2</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person on a day before; %1 is the date, %2 the time</comment>
+        <translation>bezorgd %1 om %2</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person, when is not known</comment>
+        <translation>bezorgd</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>under the menu of a message of yours, after a clock: it has not reached the person yet</comment>
+        <translation>wordt verstuurd</translation>
+    </message>
+    <message>
+        <source>New reaction</source>
+        <comment>notification and band: someone reacted to your message, when message text is not shown</comment>
+        <translation>Nieuwe reactie</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to “%2”</source>
+        <comment>notification and band under who reacted to your message: %1 is the emoji, %2 the start of your message</comment>
+        <translation>Reageerde met %1 op “%2”</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your voice message</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>Reageerde met %1 op je spraakbericht</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your video</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>Reageerde met %1 op je video</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your photo</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>Reageerde met %1 op je foto</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your file</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>Reageerde met %1 op je bestand</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your message</source>
+        <comment>notification and band under who reacted: %1 is the emoji; the message has no words to show</comment>
+        <translation>Reageerde met %1 op je bericht</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>notification and band: a video came, in place of the name of its file</comment>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>notification and band: a photo came, in place of the name of its file</comment>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <comment>a place a phone shared: the name under its map, over its coordinates; alone in the list of chats and in notifications</comment>
+        <translation>Locatie</translation>
+    </message>
+    <message>
+        <source>Location: %1</source>
+        <comment>a place a phone shared, in the quote of a reply, a search hit and the export: %1 is its coordinates, as 55.75580, 37.61730</comment>
+        <translation>Locatie: %1</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your location</source>
+        <comment>notification and band under who reacted: %1 is the emoji, on a place you shared</comment>
+        <translation>Reageerde met %1 op je locatie</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <comment>dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own</comment>
+        <translation>Groeperen</translation>
+    </message>
+    <message>
+        <source>Up to 20 photos and videos at once</source>
+        <comment>dialog before photos go: why the 21st photo or video makes no album</comment>
+        <translation>Tot 20 foto’s en video’s tegelijk</translation>
+    </message>
+    <message>
+        <source>The caption is too long: shorten it</source>
+        <comment>dialog before photos go: under the caption past its limit; Send stays off</comment>
+        <translation>Het bijschrift is te lang: maak het korter</translation>
+    </message>
+    <message>
+        <source>Add a caption</source>
+        <comment>dialog before photos go: the empty field for the words of the album</comment>
+        <translation>Bijschrift toevoegen</translation>
+    </message>
+    <message>
+        <source>Album: %1</source>
+        <comment>an album of photos and videos in the list of chats, a reply and a notification: %1 is what it holds, as &quot;5 photos&quot;</comment>
+        <translation>Album: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <comment>what an album holds: how many photos</comment>
+        <translation>
+            <numerusform>%n foto</numerusform>
+            <numerusform>%n foto’s</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n video(s)</source>
+        <comment>what an album holds: how many videos</comment>
+        <translation>
+            <numerusform>%n video</numerusform>
+            <numerusform>%n video’s</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what an album holds: %1 how many photos, %2 how many videos, as &quot;3 photos, 2 videos&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>dialog before photos go, over Send: %1 the album, as &quot;Album: 5 photos&quot;, %2 the size of all of it, as &quot;12.4 MB&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>the viewer of an album, over the photo: %1 which one shows, %2 how many the album has</comment>
+        <translation>%1 van %2</translation>
+    </message>
+    <message>
+        <source>Download all</source>
+        <comment>menu of an album: accept every item still offered</comment>
+        <translation>Alles downloaden</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <comment>menu of an album of Khandaq Community: show every item that is on this computer already and waits for a click</comment>
+        <translation>Alles tonen</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>menu of an album of ours: stop every item that still goes or waits to go</comment>
+        <translation>Versturen annuleren</translation>
+    </message>
+    <message>
+        <source>Save all</source>
+        <comment>menu of an album: copy every item that is here into a folder</comment>
+        <translation>Alles opslaan</translation>
+    </message>
+    <message>
+        <source>Copy caption</source>
+        <comment>menu of an album: copy its words</comment>
+        <translation>Bijschrift kopiëren</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dialog before photos go: the control on a photo or video that takes it out of what goes</comment>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Drag to change the order</source>
+        <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
+        <translation>Sleep om de volgorde te wijzigen</translation>
+    </message>
+    <message>
+        <source>Chosen: %1 of %2</source>
+        <comment>dialog before photos go, over them: %1 how many photos and videos are chosen, %2 the most an album takes</comment>
+        <translation>Gekozen: %1 van %2</translation>
+    </message>
+    <message>
+        <source>Sending: %1 of %2, %3%</source>
+        <comment>over the bottom of an album of ours while it goes: %1 the items that went whole, %2 how many it has, %3 the share of its bytes that went, in percent</comment>
+        <translation>Versturen: %1 van %2, %3%</translation>
+    </message>
+    <message>
+        <source>Received: %1 of %2</source>
+        <comment>over the bottom of an album that comes: %1 the items here whole, %2 how many it has</comment>
+        <translation>Ontvangen: %1 van %2</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <comment>over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again</comment>
+        <translation>Niet verstuurd: %1</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the viewer of an album: copy the photo or video shown into a folder</comment>
+        <translation>Opslaan</translation>
+    </message>
+    <message>
+        <source>via a relay</source>
+        <comment>contact reach mark: online, connected through a TCP relay; short, it shares the line with the name</comment>
+        <translation>via een relay</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <comment>first launch: screen reader name of the progress; %1 is the step, %2 the number of steps</comment>
+        <translation>Stap %1 van %2</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>start window: the button that goes back a page</comment>
+        <translation>Terug</translation>
+    </message>
+    <message>
+        <source>What should we call you</source>
+        <comment>first launch, step 1: title</comment>
+        <translation>Hoe mogen we je noemen</translation>
+    </message>
+    <message>
+        <source>Only the people you add will see this name.</source>
+        <comment>first launch, step 1: under the title</comment>
+        <translation>Alleen de mensen die je toevoegt, zien deze naam.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>first launch, step 1: placeholder of the name field</comment>
+        <translation>Naam</translation>
+    </message>
+    <message>
+        <source>Type a name first.</source>
+        <comment>first launch, step 1: why Next waits</comment>
+        <translation>Typ eerst een naam.</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>start window: the main button that goes on to the next step</comment>
+        <translation>Volgende</translation>
+    </message>
+    <message>
+        <source>Move a profile from another device</source>
+        <comment>start window: quiet button that moves a profile file in</comment>
+        <translation>Profiel van een ander apparaat overzetten</translation>
+    </message>
+    <message>
+        <source>Add a photo (optional)</source>
+        <comment>first launch, step 1: what a click on the photo tile at the start of the name does; the photo can be skipped</comment>
+        <translation>Foto toevoegen (optioneel)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t added</source>
+        <comment>first launch, step 1: title of the error when the chosen picture could not be read</comment>
+        <translation>De foto is niet toegevoegd</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <comment>start window: name of the profile file when the name typed leaves nothing a file may be called</comment>
+        <translation>Profiel</translation>
+    </message>
+    <message>
+        <source>Profile password</source>
+        <comment>first launch, step 2: title</comment>
+        <translation>Profielwachtwoord</translation>
+    </message>
+    <message>
+        <source>A password cannot be recovered: there are no servers. Without a password, the profile on this device is not encrypted.</source>
+        <comment>first launch, step 2: under the title, said before the choice</comment>
+        <translation>Een wachtwoord kan niet worden hersteld: er zijn geen servers. Zonder wachtwoord is het profiel op dit apparaat niet versleuteld.</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>Wachtwoord instellen</translation>
+    </message>
+    <message>
+        <source>The profile and its history on this device are encrypted with the password, and the profile opens only with it.</source>
+        <comment>first launch, step 2: what Set a password means</comment>
+        <translation>Het profiel en de geschiedenis op dit apparaat worden met het wachtwoord versleuteld, en het profiel opent alleen daarmee.</translation>
+    </message>
+    <message>
+        <source>Continue without a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>Doorgaan zonder wachtwoord</translation>
+    </message>
+    <message>
+        <source>The profile and its history are kept on this device unencrypted: anyone who can open its files can read them. It opens without a password.</source>
+        <comment>first launch, step 2: what Continue without a password means</comment>
+        <translation>Het profiel en de geschiedenis worden onversleuteld op dit apparaat bewaard: iedereen die de bestanden kan openen, kan ze lezen. Het opent zonder wachtwoord.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>start window: placeholder of a password field</comment>
+        <translation>Wachtwoord</translation>
+    </message>
+    <message>
+        <source>Password again</source>
+        <comment>first launch, step 2: placeholder of the field that repeats the password</comment>
+        <translation>Wachtwoord herhalen</translation>
+    </message>
+    <message>
+        <source>At least 8 characters, with a letter and a digit.</source>
+        <comment>first launch, step 2: the rule of a new password, under its fields</comment>
+        <translation>Minstens 8 tekens, met een letter en een cijfer.</translation>
+    </message>
+    <message>
+        <source>Make up a password first.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Bedenk eerst een wachtwoord.</translation>
+    </message>
+    <message>
+        <source>The password is shorter than 8 characters.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Het wachtwoord is korter dan 8 tekens.</translation>
+    </message>
+    <message>
+        <source>The password needs a letter and a digit.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Het wachtwoord heeft een letter en een cijfer nodig.</translation>
+    </message>
+    <message>
+        <source>Type the password again in the second field.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>Typ het wachtwoord nogmaals in het tweede veld.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>De wachtwoorden komen niet overeen.</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <comment>password field: button that shows what is typed</comment>
+        <translation>Wachtwoord tonen</translation>
+    </message>
+    <message>
+        <source>Hide password</source>
+        <comment>password field: button that hides what is typed again</comment>
+        <translation>Wachtwoord verbergen</translation>
+    </message>
+    <message>
+        <source>Log in automatically</source>
+        <comment>start window: switch</comment>
+        <translation>Automatisch inloggen</translation>
+    </message>
+    <message>
+        <source>The password is kept in this computer&apos;s system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.</source>
+        <comment>start window: what Log in automatically means for a profile with a password</comment>
+        <translation>Het wachtwoord wordt bewaard in de systeemopslag voor inloggegevens van deze computer, en het profiel opent bij het starten zonder te vragen. Zet dit niet aan op een gedeelde computer.</translation>
+    </message>
+    <message>
+        <source>Create profile</source>
+        <comment>first launch, step 2: the main button</comment>
+        <translation>Profiel aanmaken</translation>
+    </message>
+    <message>
+        <source>Creating the profile</source>
+        <comment>first launch, step 2: the main button while the profile is being made</comment>
+        <translation>Profiel wordt aangemaakt</translation>
+    </message>
+    <message>
+        <source>The profile was not created. Try again.</source>
+        <comment>first launch, step 2: error under the choice</comment>
+        <translation>Het profiel is niet aangemaakt. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Your ID is ready</source>
+        <comment>first launch, step 3: title</comment>
+        <translation>Je ID is klaar</translation>
+    </message>
+    <message>
+        <source>Send your ID to the people you want to write to, or show them the QR code.</source>
+        <comment>first launch, step 3: under the title</comment>
+        <translation>Stuur je ID naar de mensen naar wie je wilt schrijven, of laat ze de QR-code zien.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <comment>first launch, step 3: button that copies or saves the ID and its QR code</comment>
+        <translation>Delen</translation>
+    </message>
+    <message>
+        <source>Add the first person</source>
+        <comment>first launch, step 3: the main button, opens New contact</comment>
+        <translation>Eerste persoon toevoegen</translation>
+    </message>
+    <message>
+        <source>Log in</source>
+        <comment>sign-in: the main button</comment>
+        <translation>Inloggen</translation>
+    </message>
+    <message>
+        <source>Opening the profile</source>
+        <comment>sign-in: the main button while the profile opens</comment>
+        <translation>Profiel wordt geopend</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <comment>sign-in: what a screen reader hears as the page comes; %1 the profile&apos;s name, %2 what the page says of it</comment>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>Enter the password first.</source>
+        <comment>sign-in: why Log in waits</comment>
+        <translation>Voer eerst het wachtwoord in.</translation>
+    </message>
+    <message>
+        <source>This profile has no password: it opens without one, and its files on this device are not encrypted.</source>
+        <comment>sign-in: under the name of a profile without a password</comment>
+        <translation>Dit profiel heeft geen wachtwoord: het opent zonder, en de bestanden op dit apparaat zijn niet versleuteld.</translation>
+    </message>
+    <message>
+        <source>No password</source>
+        <comment>sign-in: in the list of profiles, under a profile without a password</comment>
+        <translation>Geen wachtwoord</translation>
+    </message>
+    <message>
+        <source>The profile opens at start without asking.</source>
+        <comment>sign-in: what Log in automatically means for a profile without a password</comment>
+        <translation>Het profiel opent bij het starten zonder te vragen.</translation>
+    </message>
+    <message>
+        <source>Profiles on this device</source>
+        <comment>sign-in: title of the list of profiles</comment>
+        <translation>Profielen op dit apparaat</translation>
+    </message>
+    <message>
+        <source>Right-click a profile to delete it.</source>
+        <comment>sign-in: under the list of profiles</comment>
+        <translation>Klik met de rechtermuisknop op een profiel om het te verwijderen.</translation>
+    </message>
+    <message>
+        <source>Forgot the password?</source>
+        <comment>sign-in: quiet button under the password field</comment>
+        <translation>Wachtwoord vergeten?</translation>
+    </message>
+    <message>
+        <source>The password cannot be recovered</source>
+        <comment>sign-in: title of what Forgot the password says</comment>
+        <translation>Het wachtwoord kan niet worden hersteld</translation>
+    </message>
+    <message>
+        <source>There are no servers, and only you know the password. You can create a new profile with a new ID: this one stays on this device, in its file %1, and opens if you remember the password. Or delete this profile from this device.</source>
+        <comment>sign-in: what Forgot the password says; %1 is the name of the profile file</comment>
+        <translation>Er zijn geen servers, en alleen jij kent het wachtwoord. Je kunt een nieuw profiel met een nieuwe ID aanmaken: dit profiel blijft op dit apparaat, in het bestand %1, en opent als je het wachtwoord weer weet. Of verwijder dit profiel van dit apparaat.</translation>
+    </message>
+    <message>
+        <source>Create a new profile</source>
+        <comment>sign-in: quiet button; also a choice of Forgot the password</comment>
+        <translation>Nieuw profiel aanmaken</translation>
+    </message>
+    <message>
+        <source>Delete this profile</source>
+        <comment>sign-in: a choice of Forgot the password</comment>
+        <translation>Dit profiel verwijderen</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1: het profiel, de contacten en de geschiedenis worden zonder wachtwoord van deze computer gewist. Dit kan niet ongedaan worden gemaakt. Houd “Verwijderen” 3 seconden ingedrukt om het te wissen.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Check the keyboard language and Caps Lock.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Onjuist wachtwoord. Controleer de toetsenbordtaal en Caps Lock.</translation>
+    </message>
+    <message>
+        <source>The profile file is damaged. If you have an exported copy, move the profile in from it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Het profielbestand is beschadigd. Heb je een geëxporteerde kopie, zet het profiel daaruit over.</translation>
+    </message>
+    <message>
+        <source>No access to the profile file. Check that it is still in its folder and that you may read it, then try again.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Geen toegang tot het profielbestand. Controleer of het nog in de map staat en of je het mag lezen, en probeer het dan opnieuw.</translation>
+    </message>
+    <message>
+        <source>This profile is already open in Khandaq on this computer. Close it there, then log in here.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>Dit profiel is al geopend in Khandaq op deze computer. Sluit het daar en log dan hier in.</translation>
+    </message>
+    <message>
+        <source>The proxy in this profile&apos;s network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>De proxy in de netwerkinstellingen van dit profiel werkte niet, dus het profiel is niet geopend. Controleer of de proxy draait, of log in zonder proxy.</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy</source>
+        <comment>sign-in: button under the proxy error; also the verb of its question</comment>
+        <translation>Inloggen zonder proxy</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy?</source>
+        <comment>sign-in: question before the proxy is turned off</comment>
+        <translation>Inloggen zonder proxy?</translation>
+    </message>
+    <message>
+        <source>The proxy is turned off in the network settings of this profile: contacts and relays will see this computer&apos;s address.</source>
+        <comment>sign-in: consequence of logging in without the proxy</comment>
+        <translation>De proxy wordt uitgezet in de netwerkinstellingen van dit profiel: contacten en relays zien het adres van deze computer.</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start this profile. Try again; if it fails again, write to support and attach the details.</source>
+        <comment>sign-in: error under the password field when the reason has only a code</comment>
+        <translation>Khandaq kon dit profiel niet starten. Probeer het opnieuw; mislukt het weer, schrijf dan naar de ondersteuning en voeg de details toe.</translation>
+    </message>
+    <message>
+        <source>The profile did not open</source>
+        <comment>sign-in: title of the details of an error</comment>
+        <translation>Het profiel kon niet worden geopend</translation>
+    </message>
+    <message>
+        <source>Move a profile</source>
+        <comment>moving a profile in: title; also the title of the file dialog</comment>
+        <translation>Profiel overzetten</translation>
+    </message>
+    <message>
+        <source>Khandaq profile (*.tox)</source>
+        <comment>moving a profile in: the kind of file the file dialog shows</comment>
+        <translation>Khandaq-profiel (*.tox)</translation>
+    </message>
+    <message>
+        <source>The file &quot;%1&quot; is protected by a password. Enter the password the profile was saved with.</source>
+        <comment>moving a profile in: %1 is the name of the file</comment>
+        <translation>Het bestand “%1” is beveiligd met een wachtwoord. Voer het wachtwoord in waarmee het profiel is opgeslagen.</translation>
+    </message>
+    <message>
+        <source>Reading the file</source>
+        <comment>moving a profile in: the main button while the file is read</comment>
+        <translation>Bestand wordt gelezen</translation>
+    </message>
+    <message>
+        <source>This password does not open the file. It takes the profile&apos;s password on the device the file came from.</source>
+        <comment>moving a profile in: error under the password field</comment>
+        <translation>Dit wachtwoord opent het bestand niet. Het vraagt het wachtwoord van het profiel op het apparaat waar het bestand vandaan komt.</translation>
+    </message>
+    <message>
+        <source>Is this your profile?</source>
+        <comment>moving a profile in: title of the page with the name and the ID</comment>
+        <translation>Is dit jouw profiel?</translation>
+    </message>
+    <message>
+        <source>Check the name and the ID: the profile will be added to this device.</source>
+        <comment>moving a profile in: under the title</comment>
+        <translation>Controleer de naam en de ID: het profiel wordt aan dit apparaat toegevoegd.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>moving a profile in: the name of the profile in the file</comment>
+        <translation>Naam</translation>
+    </message>
+    <message>
+        <source>No name</source>
+        <comment>moving a profile in: the profile in the file has no name</comment>
+        <translation>Geen naam</translation>
+    </message>
+    <message>
+        <source>Move the profile here</source>
+        <comment>moving a profile in: the main button</comment>
+        <translation>Profiel hierheen overzetten</translation>
+    </message>
+    <message>
+        <source>Moving the profile</source>
+        <comment>moving a profile in: the main button while the profile is copied and opened</comment>
+        <translation>Profiel wordt overgezet</translation>
+    </message>
+    <message>
+        <source>Choose another file</source>
+        <comment>moving a profile in: button</comment>
+        <translation>Ander bestand kiezen</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq profile file. Choose a .tox file exported from a profile.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>Dit is geen profielbestand van Khandaq. Kies een .tox-bestand dat uit een profiel is geëxporteerd.</translation>
+    </message>
+    <message>
+        <source>The file is damaged, and the profile in it cannot be read. Choose another copy of it.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>Het bestand is beschadigd en het profiel erin kan niet worden gelezen. Kies een andere kopie ervan.</translation>
+    </message>
+    <message>
+        <source>The file could not be read. Check that it is still there and that you may read it, then choose it again.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>Het bestand kon niet worden gelezen. Controleer of het er nog is en of je het mag lezen, en kies het dan opnieuw.</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be copied into the folder of profiles. Try again.</source>
+        <comment>moving a profile in: why the profile was not moved</comment>
+        <translation>Het bestand kon niet naar de map met profielen worden gekopieerd. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>The profile was not moved</source>
+        <comment>moving a profile in: title of the error</comment>
+        <translation>Het profiel is niet overgezet</translation>
+    </message>
+    <message>
+        <source>It didn&apos;t open by itself at start. Log in to it here.</source>
+        <comment>under the password field of sign-in: the profile set to open at start did not</comment>
+        <translation>Het is bij het starten niet vanzelf geopend. Log hier in.</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <comment>The verb of the import question for a profile file opened with the app, as on the phones</comment>
+        <translation>Overzetten</translation>
+    </message>
+    <message>
+        <source>Open menu for %1</source>
+        <comment>what a screen reader says for the name of a member in a line of a group nobody wrote, as &quot;Amina has joined the group&quot;: it opens the member&apos;s menu, as a click on it does; %1 is the name</comment>
+        <translation>Menu openen voor %1</translation>
+    </message>
+    <message>
+        <source>Who can write</source>
+        <comment>group dossier section: who may write in the group</comment>
+        <translation>Wie kan schrijven</translation>
+    </message>
+    <message>
+        <source>All members</source>
+        <comment>who may write in a group</comment>
+        <translation>Alle leden</translation>
+    </message>
+    <message>
+        <source>Everyone except observers.</source>
+        <comment>who may write in a group: what All members means</comment>
+        <translation>Iedereen behalve waarnemers.</translation>
+    </message>
+    <message>
+        <source>Moderators and founder</source>
+        <comment>who may write in a group</comment>
+        <translation>Moderators en oprichter</translation>
+    </message>
+    <message>
+        <source>Founder only</source>
+        <comment>who may write in a group</comment>
+        <translation>Alleen de oprichter</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the name</source>
+        <comment>group dossier: the founder&apos;s switch</comment>
+        <translation>Alleen de oprichter en moderators wijzigen de naam</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the topic</source>
+        <comment>dossier of Khandaq Community, which keeps its name: the founder&apos;s switch</comment>
+        <translation>Alleen de oprichter en moderators wijzigen het onderwerp</translation>
+    </message>
+    <message>
+        <source>Group password</source>
+        <comment>group dossier section, and the field of joining by key</comment>
+        <translation>Groepswachtwoord</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <comment>group dossier: the group has a password</comment>
+        <translation>Ingesteld</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>group dossier: the group has no password</comment>
+        <translation>Geen</translation>
+    </message>
+    <message>
+        <source>New members will need the password. Those already in the group stay in it.</source>
+        <comment>group dossier: under the password field</comment>
+        <translation>Nieuwe leden hebben het wachtwoord nodig. Wie al in de groep zit, blijft erin.</translation>
+    </message>
+    <message>
+        <source>Password is too long.</source>
+        <comment>group password, under the field</comment>
+        <translation>Het wachtwoord is te lang.</translation>
+    </message>
+    <message>
+        <source>Member limit</source>
+        <comment>group dossier section: how many can be in the group</comment>
+        <translation>Ledenlimiet</translation>
+    </message>
+    <message>
+        <source>The group is full: new members cannot join until the limit is raised.</source>
+        <comment>group dossier: under the member limit</comment>
+        <translation>De groep is vol: nieuwe leden kunnen pas deelnemen als de limiet wordt verhoogd.</translation>
+    </message>
+    <message>
+        <source>The limit is a number from 1 to 65,535.</source>
+        <comment>group dossier: under the member limit when it is no such number</comment>
+        <translation>De limiet is een getal van 1 tot 65.535.</translation>
+    </message>
+    <message>
+        <source>The group&apos;s founder changes this.</source>
+        <comment>group dossier: under the settings a member sees</comment>
+        <translation>De oprichter van de groep wijzigt dit.</translation>
+    </message>
+    <message>
+        <source>This device is not in the group now, so its settings cannot change here.</source>
+        <comment>group dossier: why the founder&apos;s settings wait</comment>
+        <translation>Dit apparaat zit nu niet in de groep, dus de instellingen kunnen hier niet worden gewijzigd.</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>toast after a change of the group password or the member limit</comment>
+        <translation>Opgeslagen</translation>
+    </message>
+    <message>
+        <source>History for new members</source>
+        <comment>group dossier section of the founder: whether those who join get earlier messages</comment>
+        <translation>Geschiedenis voor nieuwe leden</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <comment>History for new members: the founder lets them get earlier messages</comment>
+        <translation>Zichtbaar</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <comment>History for new members: the founder keeps earlier messages from them</comment>
+        <translation>Verborgen</translation>
+    </message>
+    <message>
+        <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
+        <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
+        <translation>Nieuwe leden krijgen tot %1 berichten van de afgelopen %2 dagen van een lid dat online is.</translation>
+    </message>
+    <message>
+        <source>New members get only the messages of about the last 2 hours.</source>
+        <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
+        <translation>Nieuwe leden krijgen alleen de berichten van ongeveer de afgelopen 2 uur.</translation>
+    </message>
+    <message>
+        <source>New members get no earlier messages.</source>
+        <comment>History for new members, under Hidden, in a group by invitation only</comment>
+        <translation>Nieuwe leden krijgen geen eerdere berichten.</translation>
+    </message>
+    <message>
+        <source>Preview only: the picture was sent before you joined.</source>
+        <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
+        <translation>Alleen voorvertoning: de afbeelding is verstuurd voordat je deelnam.</translation>
+    </message>
+    <message>
+        <source>Invalid group password.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>Ongeldig groepswachtwoord.</translation>
+    </message>
+    <message>
+        <source>This group is full. The peer limit has been reached.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>Deze groep is vol. Het maximumaantal leden is bereikt.</translation>
+    </message>
+    <message>
+        <source>Enter password</source>
+        <comment>button after a wrong group password: opens joining by key on its password field</comment>
+        <translation>Wachtwoord invoeren</translation>
+    </message>
+    <message>
+        <source>If the founder set one</source>
+        <comment>join by key: placeholder of the password</comment>
+        <translation>Als de oprichter er een heeft ingesteld</translation>
+    </message>
+    <message>
+        <source>Leave it empty if the group has none.</source>
+        <comment>join by key: under the password</comment>
+        <translation>Laat leeg als de groep er geen heeft.</translation>
+    </message>
+    <message>
+        <source>The members of this group did not take the password. With the right one you join it as a new member.</source>
+        <comment>join by key: the key is of a group in the list that refused our password</comment>
+        <translation>De leden van deze groep hebben het wachtwoord niet aangenomen. Met het juiste wachtwoord neem je als nieuw lid deel.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the group&apos;s settings</source>
+        <comment>title of the error when the group refused a change of its password, its member limit, who writes or who renames it</comment>
+        <translation>De groepsinstellingen konden niet worden gewijzigd</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <comment>group dossier section: the history of the group on this device</comment>
+        <translation>Geschiedenis</translation>
+    </message>
+    <message>
+        <source>Remove service messages: %1</source>
+        <comment>group dossier button; %1 is how many there are</comment>
+        <translation>Systeemberichten verwijderen: %1</translation>
+    </message>
+    <message>
+        <source>Remove the service messages of this group?</source>
+        <comment>question before they are removed</comment>
+        <translation>De systeemberichten van deze groep verwijderen?</translation>
+    </message>
+    <message>
+        <source>Notes about joins, leaves and changes of the group are removed from this device.</source>
+        <comment>what removing the service messages of a group does</comment>
+        <translation>Regels over wie deelneemt of vertrekt en over wijzigingen van de groep worden van dit apparaat verwijderd.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>the verb of the question before the service messages of a group are removed</comment>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <comment>group dossier button, and the verb of its question</comment>
+        <translation>Geschiedenis wissen</translation>
+    </message>
+    <message>
+        <source>Clear the history of this group?</source>
+        <comment>question before the history of a group is cleared</comment>
+        <translation>De geschiedenis van deze groep wissen?</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a group does</comment>
+        <translation>De berichten worden alleen van dit apparaat verwijderd; de leden houden ze. De bestanden die je hebt opgeslagen, blijven op de schijf staan.</translation>
+    </message>
+    <message>
+        <source>Only on this device.</source>
+        <comment>group dossier: under Clear history</comment>
+        <translation>Alleen op dit apparaat.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t clear the history</source>
+        <comment>title of the error when the history of a group could not be cleared</comment>
+        <translation>De geschiedenis kon niet worden gewist</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <comment>New contact and joining a group by its key: button; opens the menu of where the code is</comment>
+        <translation>QR scannen</translation>
+    </message>
+    <message>
+        <source>QR from a picture</source>
+        <comment>QR menu, and the title of the file dialog</comment>
+        <translation>QR uit een afbeelding</translation>
+    </message>
+    <message>
+        <source>QR from the clipboard</source>
+        <comment>QR menu</comment>
+        <translation>QR van het klembord</translation>
+    </message>
+    <message>
+        <source>QR from the screen</source>
+        <comment>QR menu: a part of the screen is selected</comment>
+        <translation>QR van het scherm</translation>
+    </message>
+    <message>
+        <source>Reading the picture</source>
+        <comment>under the field while a picture is searched for a QR code</comment>
+        <translation>Afbeelding wordt gelezen</translation>
+    </message>
+    <message>
+        <source>There is no ID in this QR code.</source>
+        <comment>the QR code of the picture is not of Khandaq</comment>
+        <translation>Er staat geen ID in deze QR-code.</translation>
+    </message>
+    <message>
+        <source>No QR code found in this image.</source>
+        <comment>the picture has no QR code</comment>
+        <translation>Geen QR-code gevonden in deze afbeelding.</translation>
+    </message>
+    <message>
+        <source>There is no picture in the clipboard.</source>
+        <comment>QR from the clipboard</comment>
+        <translation>Er staat geen afbeelding op het klembord.</translation>
+    </message>
+    <message>
+        <source>The picture could not be read.</source>
+        <comment>QR from a picture</comment>
+        <translation>De afbeelding kon niet worden gelezen.</translation>
+    </message>
+    <message>
+        <source>The picture is too large.</source>
+        <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
+        <translation>De afbeelding is te groot.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>Herstel</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>Opnieuw</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>Knip</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>Kopieer</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>Plak</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>Selecteer alles</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>Chatvensters</translation>
     </message>
 </context>
 <context>
@@ -599,7 +6687,7 @@ which may lead to problems with video calls.</source>
     </message>
     <message>
         <source>Starts new instance and loads specified profile.</source>
-        <translation>Start nieuwe instantie en laadt specifiek profiel.</translation>
+        <translation>Start een nieuwe instantie en laadt het opgegeven profiel.</translation>
     </message>
     <message>
         <source>profile</source>
@@ -607,39 +6695,31 @@ which may lead to problems with video calls.</source>
     </message>
     <message>
         <source>Starts new instance and opens the login screen.</source>
-        <translation>Start nieuwe instantie en opent aanmeldscherm.</translation>
+        <translation>Start een nieuwe instantie en opent het inlogscherm.</translation>
     </message>
     <message>
         <source>Sets IPv6 &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation type="unfinished"></translation>
+        <translation>Zet IPv6 &lt;on&gt;/&lt;off&gt;. Standaard is AAN.</translation>
     </message>
     <message>
         <source>on/off</source>
-        <translation type="unfinished"></translation>
+        <translation>on/off</translation>
     </message>
     <message>
         <source>Sets UDP &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation type="unfinished"></translation>
+        <translation>Zet UDP &lt;on&gt;/&lt;off&gt;. Standaard is AAN.</translation>
     </message>
     <message>
         <source>Sets LAN discovery &lt;on&gt;/&lt;off&gt;. UDP off overrides. Default is ON.</source>
-        <translation type="unfinished"></translation>
+        <translation>Zet LAN-detectie &lt;on&gt;/&lt;off&gt;. UDP uit gaat voor. Standaard is AAN.</translation>
     </message>
     <message>
         <source>Sets proxy settings. Default is NONE.</source>
-        <translation type="unfinished"></translation>
+        <translation>Stelt de proxy in. Standaard is NONE.</translation>
     </message>
     <message>
         <source>(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation type="unfinished">Fout</translation>
-    </message>
-    <message>
-        <source>Failed to load profile automatically.</source>
-        <translation>Kon profiel niet automatisch laden.</translation>
+        <translation>(SOCKS5/HTTP/NONE):(ADRES):(POORT)</translation>
     </message>
 </context>
 <context>
@@ -649,293 +6729,67 @@ which may lead to problems with video calls.</source>
         <translation>Bestand versturen</translation>
     </message>
     <message>
-        <source>Khandaq wasn&apos;t able to open %1</source>
-        <translation>Khandaq kon %1 niet openen</translation>
-    </message>
-    <message>
-        <source>Unable to open</source>
-        <translation>Openen mislukt</translation>
-    </message>
-    <message>
-        <source>Bad idea</source>
-        <translation>Slecht idee</translation>
-    </message>
-    <message>
-        <source>Failed to open temporary file</source>
-        <comment>Temporary file for screenshot</comment>
-        <translation>Kon tijdelijk bestand niet openen</translation>
-    </message>
-    <message>
-        <source>Khandaq wasn&apos;t able to save the screenshot</source>
-        <translation>Khandaq kon de schermafdruk niet opslaan</translation>
-    </message>
-    <message>
         <source>Call duration: </source>
         <translation>Gespreksduur: </translation>
     </message>
-    <message>
-        <source>Copy</source>
-        <translation>Kopiëren</translation>
-    </message>
-    <message>
-        <source>You&apos;re trying to send a sequential file, which is not going to work!</source>
-        <translation>Je probeert een sequentieel bestand te sturen, maar dat kan niet!</translation>
-    </message>
-    <message>
-        <source>Filename contained illegal characters</source>
-        <translation>Bestandsnaam bevatte niet-toegestane tekens</translation>
-    </message>
-    <message>
-        <source>Illegal characters have been changed to _ 
-so you can save the file on Windows.</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
-    <name>ChatFormHeader</name>
+    <name>ChatQuotePreview</name>
     <message>
-        <source>Can&apos;t start audio call</source>
-        <translation>Kan audiogesprek niet starten</translation>
+        <source>Quote</source>
+        <translation>Citeren</translation>
     </message>
     <message>
-        <source>Start audio call</source>
-        <translation>Audiogesprek starten</translation>
-    </message>
-    <message>
-        <source>End audio call</source>
-        <translation>Audiogesprek beëindigen</translation>
-    </message>
-    <message>
-        <source>Cancel audio call</source>
-        <translation>Audiogesprek annuleren</translation>
-    </message>
-    <message>
-        <source>Accept audio call</source>
-        <translation>Audiogesprek aanvaarden</translation>
-    </message>
-    <message>
-        <source>Can&apos;t start video call</source>
-        <translation>Kan videogesprek niet starten</translation>
-    </message>
-    <message>
-        <source>Start video call</source>
-        <translation>Videogesprek starten</translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation>Videogesprek beëindigen</translation>
-    </message>
-    <message>
-        <source>Cancel video call</source>
-        <translation>Videogesprek annuleren</translation>
-    </message>
-    <message>
-        <source>Accept video call</source>
-        <translation>Videogesprek aanvaarden</translation>
-    </message>
-    <message>
-        <source>Sound can be disabled only during a call</source>
-        <translation>Geluid kan enkel uitgeschakeld worden tijdens een gesprek</translation>
-    </message>
-    <message>
-        <source>Unmute call</source>
-        <translation>Gesprek niet meer dempen</translation>
-    </message>
-    <message>
-        <source>Mute call</source>
-        <translation>Gesprek dempen</translation>
-    </message>
-    <message>
-        <source>Microphone can be muted only during a call</source>
-        <translation>Microfoon kan enkel gedempt worden tijdens een gesprek</translation>
-    </message>
-    <message>
-        <source>Unmute microphone</source>
-        <translation>Microfoon ontdempen</translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation>Microfoon dempen</translation>
-    </message>
-</context>
-<context>
-    <name>ChatTextEdit</name>
-    <message>
-        <source>Type your message here...</source>
-        <translation>Typ hier je bericht…</translation>
+        <source>Cancel quote</source>
+        <translation>Citaat annuleren</translation>
     </message>
 </context>
 <context>
     <name>ChatWidget</name>
     <message>
-        <source>pending</source>
-        <translation type="unfinished">wachtend</translation>
-    </message>
-    <message>
-        <source>%1 is typing</source>
-        <translation type="unfinished">%1 is aan het typen</translation>
-    </message>
-    <message>
         <source>Copy</source>
-        <translation type="unfinished">Kopiëren</translation>
+        <translation>Kopiëren</translation>
     </message>
     <message>
         <source>Select all</source>
-        <translation type="unfinished">Alles selecteren</translation>
-    </message>
-</context>
-<context>
-    <name>CircleWidget</name>
-    <message>
-        <source>Rename circle</source>
-        <comment>Menu for renaming a circle</comment>
-        <translation>Cirkel hernoemen</translation>
+        <translation>Alles selecteren</translation>
     </message>
     <message>
-        <source>Remove circle</source>
-        <comment>Menu for removing a circle</comment>
-        <translation>Cirkel verwijderen</translation>
-    </message>
-    <message>
-        <source>Open all in new window</source>
-        <translation>Alles openen in nieuw venster</translation>
+        <source>in transit</source>
+        <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
+        <translation>onderweg</translation>
     </message>
 </context>
 <context>
     <name>Core</name>
     <message>
-        <source>/me offers friendship, &quot;%1&quot;</source>
-        <translation>/me biedt vriendschap aan, ‘%1’</translation>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>Error while sending a request</comment>
+        <translation>De ID is niet geldig: er zit een typfout in of hij is niet volledig gekopieerd.</translation>
     </message>
     <message>
-        <source>Groupchat %1</source>
-        <translation>Groepschat %1</translation>
+        <source>The message is too long for a request.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Het bericht is te lang voor een verzoek.</translation>
     </message>
     <message>
-        <source>Invalid Tox ID</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished">Ongeldige Tox-ID</translation>
+        <source>They are already in your contacts.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Deze persoon staat al in je contacten.</translation>
     </message>
     <message>
-        <source>You need to write a message with your request</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished">Je vriendschapsverzoek moet een bericht bevatten</translation>
+        <source>Group %1</source>
+        <extracomment>Name of a group that has none; %1 is the start of the group key</extracomment>
+        <translation>Groep %1</translation>
     </message>
     <message>
-        <source>Your message is too long!</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished">Je bericht is te lang!</translation>
+        <source>User</source>
+        <translation>Gebruiker</translation>
     </message>
     <message>
-        <source>Friend is already added</source>
-        <comment>Error while sending friend request</comment>
-        <translation type="unfinished">Vriend is al toegevoegd</translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionStatus</name>
-    <message>
-        <source>All extensions supported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No extensions supported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Not all extensions supported</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Multipart Messages: </source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FileTransferWidget</name>
-    <message>
-        <source>Form</source>
-        <translation>Formulier</translation>
-    </message>
-    <message>
-        <source>10Mb</source>
-        <translation>10Mb</translation>
-    </message>
-    <message>
-        <source>0kb/s</source>
-        <translation>0kb/s</translation>
-    </message>
-    <message>
-        <source>ETA:10:10</source>
-        <translation>Verwachte resterende downloadtijd:10:10</translation>
-    </message>
-    <message>
-        <source>Filename</source>
-        <translation>Bestandsnaam</translation>
-    </message>
-    <message>
-        <source>Waiting to send...</source>
-        <comment>file transfer widget</comment>
-        <translation>Wachten om te versturen…</translation>
-    </message>
-    <message>
-        <source>Accept to receive this file</source>
-        <comment>file transfer widget</comment>
-        <translation>Aanvaard om dit bestand te ontvangen</translation>
-    </message>
-    <message>
-        <source>Location not writable</source>
-        <comment>Title of permissions popup</comment>
-        <translation>Locatie niet schrijfbaar</translation>
-    </message>
-    <message>
-        <source>You do not have permission to write that location. Choose another, or cancel the save dialog.</source>
-        <comment>text of permissions popup</comment>
-        <translation>Je hebt geen toegang om een bestand op deze locatie op te slaan. Kies een andere locatie of annuleer het opslaan.</translation>
-    </message>
-    <message>
-        <source>Paused</source>
-        <comment>file transfer widget</comment>
-        <translation>Gepauzeerd</translation>
-    </message>
-    <message>
-        <source>Resuming...</source>
-        <comment>file transfer widget</comment>
-        <translation>Hervatten…</translation>
-    </message>
-    <message>
-        <source>Open file</source>
-        <translation>Bestand openen</translation>
-    </message>
-    <message>
-        <source>Open file directory</source>
-        <translation>Bestandsmap openen</translation>
-    </message>
-    <message>
-        <source>Pause transfer</source>
-        <translation>Bestandsoverdracht pauzeren</translation>
-    </message>
-    <message>
-        <source>Cancel transfer</source>
-        <translation>Bestandsoverdracht annuleren</translation>
-    </message>
-    <message>
-        <source>Resume transfer</source>
-        <translation>Bestandsoverdracht hervatten</translation>
-    </message>
-    <message>
-        <source>Accept transfer</source>
-        <translation>Bestandsoverdracht aanvaarden</translation>
-    </message>
-    <message>
-        <source>Save a file</source>
-        <comment>Title of the file saving dialog</comment>
-        <translation>Bestand opslaan</translation>
-    </message>
-    <message>
-        <source>Remote paused</source>
-        <comment>file transfer widget</comment>
-        <translation type="unfinished"></translation>
+        <source>/me sent a request: &quot;%1&quot;</source>
+        <extracomment>Written into the history when you send a request; /me stands for your name</extracomment>
+        <translation>/me heeft een verzoek verstuurd: “%1”</translation>
     </message>
 </context>
 <context>
@@ -951,69 +6805,45 @@ so you can save the file on Windows.</source>
     <message>
         <source>Transferred files</source>
         <comment>&quot;Headline&quot; of the window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FriendListWidget</name>
-    <message>
-        <source>Today</source>
-        <translation>Vandaag</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation>Gisteren</translation>
-    </message>
-    <message>
-        <source>Last 7 days</source>
-        <translation>Afgelopen 7 dagen</translation>
-    </message>
-    <message>
-        <source>This month</source>
-        <translation>Deze maand</translation>
-    </message>
-    <message>
-        <source>Never</source>
-        <translation>Nooit</translation>
-    </message>
-    <message>
-        <source>Older than 6 months</source>
-        <translation type="unfinished"></translation>
+        <translation>Overgedragen bestanden</translation>
     </message>
 </context>
 <context>
     <name>FriendWidget</name>
+    <message>
+        <source>Auto accept files from this friend</source>
+        <comment>context menu entry</comment>
+        <translation>Bestanden van dit contact automatisch accepteren</translation>
+    </message>
     <message>
         <source>Invite to group</source>
         <comment>Menu to invite a friend to a groupchat</comment>
         <translation>Uitnodigen voor groep</translation>
     </message>
     <message>
-        <source>Move to circle...</source>
-        <comment>Menu to move a friend into a different circle</comment>
-        <translation>Verplaatsen naar cirkel…</translation>
+        <source>Open chat in new window</source>
+        <translation>Chat openen in nieuw venster</translation>
     </message>
     <message>
-        <source>To new circle</source>
-        <translation>Naar nieuwe cirkel</translation>
+        <source>Remove chat from this window</source>
+        <translation>Chat uit dit venster halen</translation>
     </message>
     <message>
-        <source>Remove from circle &apos;%1&apos;</source>
-        <translation>Verwijderen uit cirkel ‘%1’</translation>
+        <source>To new group</source>
+        <translation>Naar nieuwe groep</translation>
     </message>
     <message>
-        <source>Set alias...</source>
-        <translation>Alias instellen…</translation>
+        <source>Invite to group &apos;%1&apos;</source>
+        <translation>Uitnodigen voor groep “%1”</translation>
     </message>
     <message>
-        <source>Auto accept files from this friend</source>
-        <comment>context menu entry</comment>
-        <translation>Bestanden van deze vriend automatisch aanvaarden</translation>
+        <source>Show details</source>
+        <translation>Details tonen</translation>
     </message>
     <message>
         <source>Choose an auto accept directory</source>
         <comment>popup title</comment>
-        <translation>Kies een map om automatisch aanvaarde bestanden op te slaan</translation>
+        <translation>Kies een map voor automatisch geaccepteerde bestanden</translation>
     </message>
     <message>
         <source>New message</source>
@@ -1036,194 +6866,19 @@ so you can save the file on Windows.</source>
         <translation>Offline</translation>
     </message>
     <message>
-        <source>Open chat in new window</source>
-        <translation>Chat openen in nieuw venster</translation>
-    </message>
-    <message>
-        <source>Remove chat from this window</source>
-        <translation>Chat uit dit venster verwijderen</translation>
-    </message>
-    <message>
-        <source>To new group</source>
-        <translation>Naar nieuwe groep</translation>
-    </message>
-    <message>
-        <source>Invite to group &apos;%1&apos;</source>
-        <translation>Uitnodigen voor groep ‘%1’</translation>
-    </message>
-    <message>
-        <source>Show details</source>
-        <translation>Details tonen</translation>
-    </message>
-    <message>
-        <source>Move to circle &quot;%1&quot;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove friend</source>
-        <comment>Menu to remove the friend from the friend list</comment>
-        <translation type="unfinished">Vriend verwijderen</translation>
-    </message>
-    <message>
-        <source>Blocked</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Negotiating</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>GeneralForm</name>
-    <message>
-        <source>General</source>
-        <translation>Algemeen</translation>
-    </message>
-    <message>
-        <source>Choose an auto accept directory</source>
-        <comment>popup title</comment>
-        <translation>Kies een map om automatisch aanvaarde bestanden op te slaan</translation>
-    </message>
-</context>
-<context>
-    <name>GeneralSettings</name>
-    <message>
-        <source>General Settings</source>
-        <translation>Algemene instellingen</translation>
-    </message>
-    <message>
-        <source>The translation may not load until Khandaq restarts.</source>
-        <translation>De vertaling wordt mogelijk pas geladen als Khandaq opnieuw is opgestart.</translation>
-    </message>
-    <message>
-        <source>Language:</source>
-        <translation>Taal:</translation>
-    </message>
-    <message>
-        <source>Show system tray icon</source>
-        <translation>Pictogram tonen in systeemvak</translation>
-    </message>
-    <message>
-        <source>Enable light tray icon.</source>
-        <comment>toolTip for light icon setting</comment>
-        <translation>Licht systeemvakpictogram inschakelen.</translation>
-    </message>
-    <message>
-        <source>Light icon</source>
-        <translation>Licht pictogram</translation>
-    </message>
-    <message>
-        <source>Khandaq will start minimized in tray.</source>
-        <comment>toolTip for Start in tray setting</comment>
-        <translation>Khandaq zal geminimaliseerd in het systeemvak starten.</translation>
-    </message>
-    <message>
-        <source>Start in tray</source>
-        <translation>In systeemvak starten</translation>
-    </message>
-    <message>
-        <source>Close to tray</source>
-        <translation>Naar systeemvak sluiten</translation>
-    </message>
-    <message>
-        <source>Minimize to tray</source>
-        <translation>Naar systeemvak minimaliseren</translation>
-    </message>
-    <message>
-        <source>Set where files will be saved.</source>
-        <translation>Stel in waar bestanden opgeslagen worden.</translation>
-    </message>
-    <message>
-        <source>Autoaccept files</source>
-        <translation>Bestanden automatisch aanvaarden</translation>
-    </message>
-    <message>
-        <source>Set to 0 to disable</source>
-        <translation>Stel in op 0 om uit te schakelen</translation>
-    </message>
-    <message>
-        <source>Your status is changed to Away after set period of inactivity.</source>
-        <translation>Je status zal automatisch op afwezig gezet worden na een bepaalde periode van inactiviteit.</translation>
-    </message>
-    <message>
-        <source>Auto away after (0 to disable):</source>
-        <translation>Automatisch afwezig na (0 om uit te schakelen):</translation>
-    </message>
-    <message>
-        <source>Start Khandaq on operating system startup (current profile).</source>
-        <translation>Khandaq starten bij opstarten van besturingssysteem (huidige profiel).</translation>
-    </message>
-    <message>
-        <source>Show contacts&apos; status changes</source>
-        <translation>Statusveranderingen van contacten tonen</translation>
-    </message>
-    <message>
-        <source>Autostart</source>
-        <translation>Automatisch starten</translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation>Standaardmap om bestanden op te slaan:</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <translation>Op nieuwe versies controleren</translation>
-    </message>
-    <message>
-        <source>Spell checking</source>
-        <translation>Spellingscontrole</translation>
-    </message>
-    <message>
-        <source>Max autoaccept file size (0 to disable):</source>
-        <translation>Max. grootte automatisch geaccepteerde bestanden (0 om te deactiveren):</translation>
-    </message>
-    <message>
-        <source> MB</source>
-        <translation> MB</translation>
-    </message>
-    <message>
-        <source>After pressing minimize (_) Khandaq will minimize to tray,
-instead of system taskbar.</source>
-        <comment>toolTip for minimize to tray setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>After pressing close (X) Khandaq will close to tray,
-instead of closing entirely.</source>
-        <comment>toolTip for close to tray setting</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can set this on a per-friend basis by right clicking individual friends.</source>
-        <comment>autoaccept cb tooltip</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a chat message when a user joins or leaves a group</source>
-        <translation type="unfinished"></translation>
+        <translation>Onderhandelen</translation>
     </message>
 </context>
 <context>
     <name>GenericChatForm</name>
     <message>
-        <source>Send message</source>
-        <translation>Bericht versturen</translation>
-    </message>
-    <message>
-        <source>Smileys</source>
-        <translation>Smileys</translation>
-    </message>
-    <message>
-        <source>Send file(s)</source>
-        <translation>Bestand(en) versturen</translation>
+        <source>Send a screenshot</source>
+        <translation>Schermafbeelding versturen</translation>
     </message>
     <message>
         <source>Save chat log</source>
-        <translation>Chatgeschiedenis opslaan</translation>
-    </message>
-    <message>
-        <source>Send a screenshot</source>
-        <translation>Schermafdruk sturen</translation>
+        <translation>Chatlogboek opslaan</translation>
     </message>
     <message>
         <source>Clear displayed messages</source>
@@ -1235,15 +6890,11 @@ instead of closing entirely.</source>
     </message>
     <message>
         <source>Copy link address</source>
-        <translation>Koppelingsadres kopiëren</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>Bevestiging</translation>
+        <translation>Linkadres kopiëren</translation>
     </message>
     <message>
         <source>Search in text</source>
-        <translation>Tekst doorzoeken</translation>
+        <translation>Zoeken in tekst</translation>
     </message>
     <message>
         <source>Go to current date</source>
@@ -1251,91 +6902,45 @@ instead of closing entirely.</source>
     </message>
     <message>
         <source>Load chat history...</source>
-        <translation>Chatgeschiedenis laden…</translation>
+        <translation>Chatgeschiedenis laden...</translation>
     </message>
     <message>
         <source>Export to file</source>
-        <translation>Naar bestand exporteren</translation>
+        <translation>Exporteren naar bestand</translation>
     </message>
     <message>
-        <source>Are you sure that you want to clear all displayed messages?</source>
-        <translation type="unfinished"></translation>
+        <source>Send files</source>
+        <extracomment>The paper clip&apos;s menu: opens the system dialog, where one file or several are chosen</extracomment>
+        <translation>Bestanden versturen</translation>
     </message>
 </context>
 <context>
     <name>GroupChatForm</name>
-    <message numerus="yes">
-        <source>%n user(s) in chat</source>
-        <comment>Number of users in chat</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
     <message>
-        <source>mute</source>
-        <translation>dempen</translation>
-    </message>
-    <message>
-        <source>unmute</source>
-        <translation>ontdempen</translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteForm</name>
-    <message>
-        <source>Groups</source>
-        <translation>Groepen</translation>
-    </message>
-    <message>
-        <source>Create new group</source>
-        <translation>Nieuwe groep aanmaken</translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <translation>Groepsuitnodigingen</translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteWidget</name>
-    <message>
-        <source>Invited by %1 on %2 at %3.</source>
-        <translation>Uitgenodigd door %1 op %2 om %3.</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>Deelnemen</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>Weigeren</translation>
+        <source>Send a file</source>
+        <translation>Bestand versturen</translation>
     </message>
 </context>
 <context>
     <name>GroupWidget</name>
-    <message>
-        <source>Set title...</source>
-        <translation>Stel titel in…</translation>
-    </message>
-    <message>
-        <source>Quit group</source>
-        <comment>Menu to quit a groupchat</comment>
-        <translation>Groep verlaten</translation>
-    </message>
     <message>
         <source>Open chat in new window</source>
         <translation>Chat openen in nieuw venster</translation>
     </message>
     <message>
         <source>Remove chat from this window</source>
-        <translation>Chat verwijderen uit dit venster</translation>
+        <translation>Chat uit dit venster halen</translation>
+    </message>
+    <message>
+        <source>Copy Group ID</source>
+        <translation>Groeps-ID kopiëren</translation>
     </message>
     <message numerus="yes">
         <source>%n user(s) in chat</source>
         <comment>Number of users in chat</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n lid in de chat</numerusform>
+            <numerusform>%n leden in de chat</numerusform>
         </translation>
     </message>
     <message>
@@ -1348,413 +6953,14 @@ instead of closing entirely.</source>
     </message>
 </context>
 <context>
-    <name>IdentitySettings</name>
-    <message>
-        <source>Public Information</source>
-        <translation>Publieke informatie</translation>
-    </message>
-    <message>
-        <source>Tox ID</source>
-        <translation>Tox-ID</translation>
-    </message>
-    <message>
-        <source>Your Tox ID (click to copy)</source>
-        <translation>Jouw Tox-ID (klik om te kopiëren)</translation>
-    </message>
-    <message>
-        <source>This QR code contains your Tox ID. You may share this with your friends as well.</source>
-        <translation>Deze QR-code bevat je Tox-ID. Je kunt deze met vrienden delen.</translation>
-    </message>
-    <message>
-        <source>Save image</source>
-        <translation>Afbeelding opslaan</translation>
-    </message>
-    <message>
-        <source>Copy image</source>
-        <translation>Afbeelding kopiëren</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>Profiel</translation>
-    </message>
-    <message>
-        <source>Rename profile.</source>
-        <comment>tooltip for renaming profile button</comment>
-        <translation>Profiel hernoemen.</translation>
-    </message>
-    <message>
-        <source>Delete profile.</source>
-        <comment>delete profile button tooltip</comment>
-        <translation>Profiel verwijderen.</translation>
-    </message>
-    <message>
-        <source>Go back to the login screen</source>
-        <comment>tooltip for logout button</comment>
-        <translation>Ga terug naar het aanmeldscherm</translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <comment>import profile button</comment>
-        <translation>Uitloggen</translation>
-    </message>
-    <message>
-        <source>Remove password</source>
-        <translation>Wachtwoord verwijderen</translation>
-    </message>
-    <message>
-        <source>Change password</source>
-        <translation>Wachtwoord wijzigen</translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <comment>rename profile button</comment>
-        <translation>Hernoemen</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <comment>export profile button</comment>
-        <translation>Exporteren</translation>
-    </message>
-    <message>
-        <source>Allows you to export your Tox profile to a file.
-Profile does not contain your history.</source>
-        <comment>tooltip for profile exporting button</comment>
-        <translation>Exporteer je Tox-profiel naar een bestand.
-Dit bestand bevat geen chatgeschiedenis.</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <comment>delete profile button</comment>
-        <translation>Verwijderen</translation>
-    </message>
-    <message>
-        <source>Remove your password and encryption from your profile.</source>
-        <comment>Tooltip for the `Remove password` button.</comment>
-        <translation>Verwijder je wachtwoord en versleuteling van je profiel.</translation>
-    </message>
-    <message>
-        <source>Name input</source>
-        <translation>Naaminvoer</translation>
-    </message>
-    <message>
-        <source>Name visible to contacts</source>
-        <translation>Naam zichtbaar voor contacten</translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation>Invoer voor statusbericht</translation>
-    </message>
-    <message>
-        <source>Status message visible to contacts</source>
-        <translation>Statusbericht zichtbaar voor contacten</translation>
-    </message>
-    <message>
-        <source>Your Tox ID</source>
-        <translation>Je Tox-ID</translation>
-    </message>
-    <message>
-        <source>Save QR image as file</source>
-        <translation>QR-afbeelding opslaan als bestand</translation>
-    </message>
-    <message>
-        <source>Copy QR image to clipboard</source>
-        <translation>QR-afbeelding kopiëren naar klembord</translation>
-    </message>
-    <message>
-        <source>Rename profile.</source>
-        <translation>Profiel hernoemen.</translation>
-    </message>
-    <message>
-        <source>Delete profile.</source>
-        <translation>Profiel verwijderen.</translation>
-    </message>
-    <message>
-        <source>Export profile</source>
-        <translation>Profiel exporteren</translation>
-    </message>
-    <message>
-        <source>Remove password from profile</source>
-        <translation>Wachtwoord van profiel verwijderen</translation>
-    </message>
-    <message>
-        <source>Change profile password</source>
-        <translation>Wachtwoord van profiel wijzigen</translation>
-    </message>
-    <message>
-        <source>My name:</source>
-        <translation>Mijn naam:</translation>
-    </message>
-    <message>
-        <source>My status:</source>
-        <translation>Mijn status:</translation>
-    </message>
-    <message>
-        <source>My profile</source>
-        <translation>Mijn profiel</translation>
-    </message>
-    <message>
-        <source>This ID allows other Tox users to add and contact you.
-Share it with your friends to begin chatting.</source>
-        <comment>Tox ID tooltip</comment>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>LoadHistoryDialog</name>
     <message>
         <source>Load history dialog</source>
-        <translation type="unfinished"></translation>
+        <translation>Venster Geschiedenis laden</translation>
     </message>
     <message>
         <source>Load history from:</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>LoginScreen</name>
-    <message>
-        <source>Username:</source>
-        <translation>Gebruikersnaam:</translation>
-    </message>
-    <message>
-        <source>Password:</source>
-        <translation>Wachtwoord:</translation>
-    </message>
-    <message>
-        <source>Confirm:</source>
-        <translation>Bevestig:</translation>
-    </message>
-    <message>
-        <source>Password strength: %p%</source>
-        <translation>Wachtwoordsterkte: %p%</translation>
-    </message>
-    <message>
-        <source>Create Profile</source>
-        <translation>Profiel aanmaken</translation>
-    </message>
-    <message>
-        <source>If the profile does not have a password, Khandaq can skip the login screen</source>
-        <translation>Als het profiel geen wachtwoord heeft kan Khandaq het aanmeldscherm overslaan</translation>
-    </message>
-    <message>
-        <source>New Profile</source>
-        <translation>Nieuw profiel</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t create a new profile</source>
-        <translation>Kon geen nieuw profiel aanmaken</translation>
-    </message>
-    <message>
-        <source>The username must not be empty.</source>
-        <translation>De gebruikersnaam mag niet leeg zijn.</translation>
-    </message>
-    <message>
-        <source>The password must be at least 6 characters long.</source>
-        <translation>Het wachtwoord moet minstens 6 tekens lang zijn.</translation>
-    </message>
-    <message>
-        <source>A profile with this name already exists.</source>
-        <translation>Er bestaat al een profiel met deze naam.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load this profile</source>
-        <translation>Kon dit profiel niet laden</translation>
-    </message>
-    <message>
-        <source>This profile is already in use.</source>
-        <translation>Dit profiel is al in gebruik.</translation>
-    </message>
-    <message>
-        <source>Wrong password.</source>
-        <translation>Verkeerd wachtwoord.</translation>
-    </message>
-    <message>
-        <source>Load automatically</source>
-        <translation>Automatisch laden</translation>
-    </message>
-    <message>
-        <source>Import</source>
-        <translation>Importeren</translation>
-    </message>
-    <message>
-        <source>Load</source>
-        <translation>Laden</translation>
-    </message>
-    <message>
-        <source>Load Profile</source>
-        <translation>Profiel laden</translation>
-    </message>
-    <message>
-        <source>Password protected profiles can&apos;t be automatically loaded.</source>
-        <translation>Profielen beschermd met wachtwoord kunnen niet automatisch geladen worden.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t load profile</source>
-        <translation>Kon profiel niet laden</translation>
-    </message>
-    <message>
-        <source>There is no selected profile.
-
-You may want to create one.</source>
-        <translation>Er is geen profiel geselecteerd.
-
-Misschien wil je er een maken.</translation>
-    </message>
-    <message>
-        <source>Username input field</source>
-        <translation>Invoerveld voor gebruikersnaam</translation>
-    </message>
-    <message>
-        <source>Password input field, you can leave it empty (no password), or type at least 6 characters</source>
-        <translation>Wachtwoordinvoerveld, je kan dit leeg laten (geen wachtwoord), of minstens 6 tekens invoeren</translation>
-    </message>
-    <message>
-        <source>Password confirmation field</source>
-        <translation>Wachtwoordbevestigingsveld</translation>
-    </message>
-    <message>
-        <source>Create a new profile button</source>
-        <translation>Knop voor aanmaken van nieuw profiel</translation>
-    </message>
-    <message>
-        <source>Profile list</source>
-        <translation>Profiellijst</translation>
-    </message>
-    <message>
-        <source>List of profiles</source>
-        <translation>Lijst van profielen</translation>
-    </message>
-    <message>
-        <source>Password input</source>
-        <translation>Wachtwoordinvoer</translation>
-    </message>
-    <message>
-        <source>Load automatically checkbox</source>
-        <translation>Selectievakje voor automatisch laden</translation>
-    </message>
-    <message>
-        <source>Import profile</source>
-        <translation>Profiel importeren</translation>
-    </message>
-    <message>
-        <source>Load selected profile button</source>
-        <translation>Knop voor laden van geselecteerd profiel</translation>
-    </message>
-    <message>
-        <source>New profile creation page</source>
-        <translation>Pagina voor aanmaken van nieuw profiel</translation>
-    </message>
-    <message>
-        <source>Loading existing profile page</source>
-        <translation>Pagina voor laden van bestaand profiel</translation>
-    </message>
-    <message>
-        <source>The passwords you&apos;ve entered are different.
-Please make sure to enter the same password twice.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>Your name</source>
-        <translation>Je naam</translation>
-    </message>
-    <message>
-        <source>Your status</source>
-        <translation>Je status</translation>
-    </message>
-    <message>
-        <source>...</source>
-        <translation>…</translation>
-    </message>
-    <message>
-        <source>Add friends</source>
-        <translation>Vrienden toevoegen</translation>
-    </message>
-    <message>
-        <source>Create a group chat</source>
-        <translation>Groepschat aanmaken</translation>
-    </message>
-    <message>
-        <source>View completed file transfers</source>
-        <translation>Voltooide bestandsoverdrachten bekijken</translation>
-    </message>
-    <message>
-        <source>Change your settings</source>
-        <translation>Je instellingen wijzigen</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Sluiten</translation>
-    </message>
-    <message>
-        <source>Open profile</source>
-        <translation>Profiel openen</translation>
-    </message>
-    <message>
-        <source>Open profile page when clicked</source>
-        <translation>Profielpagina openen wanneer aangeklikt</translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation>Invoer voor statusbericht</translation>
-    </message>
-    <message>
-        <source>Set your status message that will be shown to others</source>
-        <translation>Je statusbericht instellen, dat aan anderen getoond zal worden</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <source>Set availability status</source>
-        <translation>Beschikbaarheidsstatus instellen</translation>
-    </message>
-    <message>
-        <source>Contact search</source>
-        <translation>Contacten doorzoeken</translation>
-    </message>
-    <message>
-        <source>Contact search input for known friends</source>
-        <translation>Invoer voor zoeken naar bekende vrienden in contacten</translation>
-    </message>
-    <message>
-        <source>Sorting and visibility</source>
-        <translation>Sortering en zichtbaarheid</translation>
-    </message>
-    <message>
-        <source>Set friends sorting and visibility</source>
-        <translation>Sortering en zichtbaarheid van vrienden instellen</translation>
-    </message>
-    <message>
-        <source>Open Add friends page</source>
-        <translation>Pagina voor toevoegen van vrienden openen</translation>
-    </message>
-    <message>
-        <source>Groupchat</source>
-        <translation>Groepschat</translation>
-    </message>
-    <message>
-        <source>Open groupchat management page</source>
-        <translation>Groepschat-beheerpagina openen</translation>
-    </message>
-    <message>
-        <source>File transfers history</source>
-        <translation>Bestandsoverdrachtgeschiedenis</translation>
-    </message>
-    <message>
-        <source>Open File transfers history</source>
-        <translation>Bestandsoverdrachtgeschiedenis openen</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation>Instellingen</translation>
-    </message>
-    <message>
-        <source>Open Settings</source>
-        <translation>Instellingen openen</translation>
+        <translation>Geschiedenis laden vanaf:</translation>
     </message>
 </context>
 <context>
@@ -1762,51 +6968,123 @@ Please make sure to enter the same password twice.</source>
     <message>
         <source>Executable file</source>
         <comment>popup title</comment>
-        <translation type="unfinished">Uitvoerbaar bestand</translation>
+        <translation>Uitvoerbaar bestand</translation>
     </message>
     <message>
         <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
         <comment>popup text</comment>
-        <translation type="unfinished">Je hebt Khandaq gevraagd een uitvoerbaar bestand te openen. Uitvoerbare bestanden kunnen schade toebrengen aan je computer. Weet je zeker dat je dit bestand wilt openen?</translation>
+        <translation>Je hebt Khandaq gevraagd een uitvoerbaar bestand te openen. Uitvoerbare bestanden kunnen je computer beschadigen. Weet je zeker dat je dit bestand wilt openen?</translation>
+    </message>
+</context>
+<context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>Voer een naam in.</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>De naam is te lang. Aantal tekens te veel: %1.</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>HTML en code zijn niet toegestaan in een naam. Gebruik alleen letters en cijfers.</translation>
+    </message>
+    <message>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>Dit getalteken is niet toegestaan in een naam: “%1”. Gebruik gewone letters en cijfers.</translation>
+    </message>
+    <message>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>Een koppelteken of apostrof mag alleen tussen twee letters staan; andere leestekens zijn niet toegestaan: “%1”.</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>Symbolen zijn niet toegestaan in een naam: “%1”. Gebruik alleen letters en cijfers.</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>Emoji zijn niet toegestaan in een naam. Verwijder ze.</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>Scheid woorden alleen met een gewone spatie, niet met tabs of regeleinden.</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>Gebruik één spatie tussen woorden.</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>De naam bevat onzichtbare tekens. Verwijder ze of typ de naam opnieuw.</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>De naam bevat een niet-ondersteund teken. Typ de naam opnieuw.</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>Een accent of klinkerteken moet na een letter staan.</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>Te veel tekens op één letter: houd er hoogstens %1 verschillende.</translation>
+    </message>
+    <message>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>Gebruik gewone letters en cijfers in plaats van opgemaakte: “%1”.</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>Het woord “%1” mengt alfabetten. Typ elk woord in één alfabet.</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>Een naam heeft minstens één letter nodig.</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>De naam mengt cijfers van verschillende schriften: “%1”. Typ alle cijfers op dezelfde manier.</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>Een gebruikersnaam mag geen spaties bevatten.</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>Lid #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>Contact #%1</translation>
     </message>
 </context>
 <context>
     <name>NetCamView</name>
     <message>
-        <source>Tox video</source>
-        <translation type="unfinished">Tox-video</translation>
-    </message>
-    <message>
-        <source>Full Screen</source>
-        <translation type="unfinished">Volledig scherm</translation>
-    </message>
-    <message>
-        <source>Toggle video preview</source>
-        <translation type="unfinished">Videovoorbeeld wisselen</translation>
-    </message>
-    <message>
-        <source>Mute audio</source>
-        <translation type="unfinished">Audio dempen</translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation type="unfinished">Microfoon dempen</translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation type="unfinished">Videogesprek beëindigen</translation>
-    </message>
-    <message>
-        <source>Exit full screen</source>
-        <translation type="unfinished">Volledig scherm afsluiten</translation>
-    </message>
-    <message>
-        <source>Hide messages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show messages</source>
-        <translation type="unfinished"></translation>
+        <source>Video call</source>
+        <extracomment>Title of the window of a video call</extracomment>
+        <translation>Videogesprek</translation>
     </message>
 </context>
 <context>
@@ -1824,413 +7102,34 @@ Please make sure to enter the same password twice.</source>
     <message>
         <source>Minimize</source>
         <comment>OS X Menu bar</comment>
-        <translation>Minimaliseren</translation>
+        <translation>Minimaliseer</translation>
     </message>
     <message>
         <source>Bring All to Front</source>
         <comment>OS X Menu bar</comment>
-        <translation>Alles naar de voorgrond brengen</translation>
+        <translation>Alles op voorgrond</translation>
     </message>
     <message>
         <source>Exit Fullscreen</source>
-        <translation>Volledig scherm verlaten</translation>
+        <translation>Schakel schermvullende weergave uit</translation>
     </message>
     <message>
         <source>Enter Fullscreen</source>
-        <translation>Volledig scherm gebruiken</translation>
-    </message>
-</context>
-<context>
-    <name>NotificationEdgeWidget</name>
-    <message numerus="yes">
-        <source>Unread message(s)</source>
-        <translation>
-            <numerusform>Ongelezen bericht</numerusform>
-            <numerusform>Ongelezen berichten</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>NotificationGenerator</name>
-    <message>
-        <source>New message</source>
-        <translation type="unfinished">Nieuw bericht</translation>
-    </message>
-    <message>
-        <source>New group message</source>
-        <translation type="unfinished">Nieuw groepsbericht</translation>
-    </message>
-    <message>
-        <source>Incoming file transfer</source>
-        <translation type="unfinished">Inkomende bestandsoverdracht</translation>
-    </message>
-    <message>
-        <source>%1 - file transfer</source>
-        <extracomment>e.g. Bob - file transfer</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group invite received</source>
-        <translation type="unfinished">Groepsuitnodiging ontvangen</translation>
-    </message>
-    <message>
-        <source>%1 invites you to join a group.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Friend request received</source>
-        <translation type="unfinished">Vriendschapsverzoek ontvangen</translation>
-    </message>
-    <message>
-        <source>Friend request received from %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Schakel schermvullende weergave in</translation>
     </message>
 </context>
 <context>
     <name>PasswordEdit</name>
     <message>
         <source>CAPS-LOCK ENABLED</source>
-        <translation>CAPS-LOCK INGESCHAKELD</translation>
-    </message>
-</context>
-<context>
-    <name>PrivacyForm</name>
-    <message>
-        <source>Privacy</source>
-        <translation>Privacy</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>Bevestiging</translation>
-    </message>
-    <message>
-        <source>Do you want to permanently delete all chat history?</source>
-        <translation>Wil je alle chatsgeschiedenis voorgoed verwijderen?</translation>
-    </message>
-</context>
-<context>
-    <name>PrivacySettings</name>
-    <message>
-        <source>Your friends will be able to see when you are typing.</source>
-        <comment>tooltip for typing notifications setting</comment>
-        <translation>Je vrienden kunnen zien wanneer je typt.</translation>
-    </message>
-    <message>
-        <source>Send typing notifications</source>
-        <translation>Typmeldingen versturen</translation>
-    </message>
-    <message>
-        <source>Keep chat history</source>
-        <translation>Chatgeschiedenis behouden</translation>
-    </message>
-    <message>
-        <source>NoSpam is part of your Tox ID.
-If you are being spammed with friend requests, you should change your NoSpam.
-People will be unable to add you with your old ID, but you will keep your current friends.</source>
-        <comment>toolTip for nospam</comment>
-        <translation>NoSpam is een deel van je Tox-ID.
-Als je gebombardeerd wordt met vriendschapsverzoeken is het verstandig om je NoSpam te veranderen.
-Mensen die je oude Tox-ID hebben kunnen je dan niet meer toevoegen, maar je huidige vriendenlijst wordt behouden.</translation>
-    </message>
-    <message>
-        <source>NoSpam</source>
-        <translation>NoSpam</translation>
-    </message>
-    <message>
-        <source>NoSpam is a part of your ID that can be changed at will.
-If you are getting spammed with friend requests, change the NoSpam.</source>
-        <translation>NoSpam is een deel van je Tox-ID dat veranderd kan worden.
-Verander de NoSpam als je gebombardeerd wordt met vriendschapsverzoeken.</translation>
-    </message>
-    <message>
-        <source>Generate random NoSpam</source>
-        <translation>Willekeurige NoSpam genereren</translation>
-    </message>
-    <message>
-        <source>Chat history keeping is still in development.
-Save format changes are possible, which may result in data loss.</source>
-        <comment>toolTip for Keep History setting</comment>
-        <translation>Het opslaan van chatgeschiedenis is nog in ontwikkeling.
-Het is mogelijk dat er zich veranderingen in het formaat voordoen, wat kan leiden tot gegevensverlies.</translation>
-    </message>
-    <message>
-        <source>Privacy</source>
-        <translation>Privacy</translation>
-    </message>
-    <message>
-        <source>BlackList</source>
-        <translation>Zwarte lijst</translation>
-    </message>
-    <message>
-        <source>Filter group messages by group members&apos; public keys. Put public keys here, one per line.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>Profile</name>
-    <message>
-        <source>Failed to derive key from password, the profile won&apos;t use the new password.</source>
-        <translation>Sleutel ophalen van wachtwoord mislukt, het profiel zal het nieuwe wachtwoord niet gebruiken.</translation>
-    </message>
-    <message>
-        <source>Toxing on Khandaq</source>
-        <translation>Toxt op Khandaq</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ProfileForm</name>
-    <message>
-        <source>Current profile: </source>
-        <translation>Huidig profiel: </translation>
-    </message>
-    <message>
-        <source>Choose a profile picture</source>
-        <translation>Kies een profielfoto</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>Fout</translation>
-    </message>
-    <message>
-        <source>Unable to open this file.</source>
-        <translation>Kan dit bestand niet openen.</translation>
-    </message>
-    <message>
-        <source>Unable to read this image.</source>
-        <translation>Kan deze afbeelding niet lezen.</translation>
-    </message>
-    <message>
-        <source>The supplied image is too large.
-Please use another image.</source>
-        <translation>De geselecteerde afbeelding is te groot.
-Gebruik een andere afbeelding.</translation>
-    </message>
-    <message>
-        <source>Rename &quot;%1&quot;</source>
-        <comment>renaming a profile</comment>
-        <translation>‘%1’ hernoemen</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t rename the profile to &quot;%1&quot;</source>
-        <translation>Kon het profiel niet hernoemen naar ‘%1’</translation>
-    </message>
-    <message>
-        <source>Location not writable</source>
-        <comment>Title of permissions popup</comment>
-        <translation>Locatie niet schrijfbaar</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to delete this profile?</source>
-        <comment>deletion confirmation text</comment>
-        <translation>Weet je zeker dat je dit profiel wilt verwijderen?</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <comment>save qr image</comment>
-        <translation>Opslaan</translation>
-    </message>
-    <message>
-        <source>Save QrCode (*.png)</source>
-        <comment>save dialog filter</comment>
-        <translation>QR-code opslaan (*.png)</translation>
-    </message>
-    <message>
-        <source>Nothing to remove</source>
-        <translation>Niets om te verwijderen</translation>
-    </message>
-    <message>
-        <source>Your profile does not have a password!</source>
-        <translation>Je profiel heeft geen wachtwoord!</translation>
-    </message>
-    <message>
-        <source>Please enter a new password.</source>
-        <translation>Voer een nieuw wachtwoord in.</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Verwijderen</translation>
-    </message>
-    <message>
-        <source>Files could not be deleted!</source>
-        <comment>deletion failed title</comment>
-        <translation>Bestanden konden niet verwijderd worden!</translation>
-    </message>
-    <message>
-        <source>Change password</source>
-        <comment>button text</comment>
-        <translation>Wachtwoord wijzigen</translation>
-    </message>
-    <message>
-        <source>Set profile password</source>
-        <comment>button text</comment>
-        <translation>Profielwachtwoord instellen</translation>
-    </message>
-    <message>
-        <source>Current profile location: %1</source>
-        <translation>Huidige profiellocatie: %1</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change password</source>
-        <translation>Kon wachtwoord niet wijzigen</translation>
-    </message>
-    <message>
-        <source>Empty path is unavaliable</source>
-        <translation>Leeg pad is niet beschikbaar</translation>
-    </message>
-    <message>
-        <source>Failed to rename</source>
-        <translation>Hernoemen mislukt</translation>
-    </message>
-    <message>
-        <source>Profile already exists</source>
-        <translation>Profiel bestaat al</translation>
-    </message>
-    <message>
-        <source>A profile named &quot;%1&quot; already exists.</source>
-        <translation>Een profiel met de naam ‘%1’ bestaat al.</translation>
-    </message>
-    <message>
-        <source>Empty name</source>
-        <translation>Lege naam</translation>
-    </message>
-    <message>
-        <source>Empty name is unavaliable</source>
-        <translation>Lege naam is niet beschikbaar</translation>
-    </message>
-    <message>
-        <source>Empty path</source>
-        <translation>Leeg pad</translation>
-    </message>
-    <message>
-        <source>Export profile</source>
-        <translation>Profiel exporteren</translation>
-    </message>
-    <message>
-        <source>Tox save file (*.tox)</source>
-        <extracomment>save dialog filter</extracomment>
-        <translation>Tox-opslagbestand (*.tox)</translation>
-    </message>
-    <message>
-        <source>The following files could not be deleted:</source>
-        <extracomment>deletion failed text part 1</extracomment>
-        <translation>De volgende bestanden konden niet verwijderd worden:</translation>
-    </message>
-    <message>
-        <source>Please manually remove them.</source>
-        <extracomment>deletion failed text part 2</extracomment>
-        <translation>Verwijder ze handmatig.</translation>
-    </message>
-    <message>
-        <source>Images (%1)</source>
-        <comment>filetype filter</comment>
-        <translation>Afbeeldingen (%1)</translation>
-    </message>
-    <message>
-        <source>You do not have permission to write to that location. Choose another, or cancel the save dialog.</source>
-        <comment>text of permissions popup</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to save file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The file you chose could not be saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Empty path is unavaliable.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tox user names cannot exceed %1 characters.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete profile</source>
-        <comment>deletion confirmation title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove password</source>
-        <comment>deletion confirmation title</comment>
-        <translation type="unfinished">Wachtwoord verwijderen</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to remove your password?</source>
-        <extracomment>deletion confirmation text</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This ID allows other Tox users to add and contact you.
-Share it with your friends to begin chatting.
-
-This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ProfileImporter</name>
-    <message>
-        <source>Import profile</source>
-        <comment>import dialog title</comment>
-        <translation>Profiel importeren</translation>
-    </message>
-    <message>
-        <source>Tox save file (*.tox)</source>
-        <comment>import dialog filter</comment>
-        <translation>Tox-opslagbestand (*.tox)</translation>
-    </message>
-    <message>
-        <source>Ignoring non-Tox file</source>
-        <comment>popup title</comment>
-        <translation>Niet-Tox-bestand wordt genegeerd</translation>
-    </message>
-    <message>
-        <source>Warning: You have chosen a file that is not a Tox save file; ignoring.</source>
-        <comment>popup text</comment>
-        <translation>Waarschuwing: het door jou gekozen bestand is geen Tox-opslagbestand; het wordt genegeerd.</translation>
-    </message>
-    <message>
-        <source>Profile already exists</source>
-        <comment>import confirm title</comment>
-        <translation>Profiel bestaat al</translation>
-    </message>
-    <message>
-        <source>A profile named &quot;%1&quot; already exists. Do you want to erase it?</source>
-        <comment>import confirm text</comment>
-        <translation>Er bestaat al een profiel met de naam ‘%1’. Wil je het wissen?</translation>
-    </message>
-    <message>
-        <source>File doesn&apos;t exist</source>
-        <translation>Bestand bestaat niet</translation>
-    </message>
-    <message>
-        <source>Profile doesn&apos;t exist</source>
-        <translation>Profiel bestaat niet</translation>
-    </message>
-    <message>
-        <source>Profile imported</source>
-        <translation>Profiel geïmporteerd</translation>
-    </message>
-    <message>
-        <source>%1.tox was successfully imported</source>
-        <translation>%1.tox is met succes geïmporteerd</translation>
+        <translation>CAPS LOCK STAAT AAN</translation>
     </message>
 </context>
 <context>
     <name>QApplication</name>
     <message>
         <source>Ok</source>
-        <translation>Oké</translation>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2251,60 +7150,7 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     </message>
 </context>
 <context>
-    <name>QMessageBox</name>
-    <message>
-        <source>Couldn&apos;t add friend</source>
-        <translation>Kon vriend niet toevoegen</translation>
-    </message>
-    <message>
-        <source>You can&apos;t add yourself as a friend!</source>
-        <comment>When trying to add your own Tox ID as friend</comment>
-        <translation>Je kunt jezelf niet als vriend toevoegen!</translation>
-    </message>
-    <message>
-        <source>%1 is not a valid Tox address.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>QObject</name>
-    <message>
-        <source>Default</source>
-        <translation>Standaard</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>Blauw</translation>
-    </message>
-    <message>
-        <source>Olive</source>
-        <translation>Olijfgroen</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>Rood</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>Violet</translation>
-    </message>
-    <message>
-        <source>Incoming call...</source>
-        <translation>Inkomende oproep…</translation>
-    </message>
-    <message>
-        <source>%1 here! Tox me maybe?</source>
-        <comment>Default message in Tox URI friend requests. Write something appropriate!</comment>
-        <translation>%1 hier! Tox met me!</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>Fout</translation>
-    </message>
-    <message>
-        <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
-        <translation>Khandaq kon je gespreksgeschiedenis niet openen, deze zal uitgeschakeld worden.</translation>
-    </message>
     <message>
         <source>None</source>
         <comment>No camera device set</comment>
@@ -2316,213 +7162,145 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
         <translation>Bureaublad</translation>
     </message>
     <message>
-        <source>Dark</source>
-        <translation>Donker</translation>
+        <source>Error</source>
+        <translation>Fout</translation>
     </message>
     <message>
-        <source>Dark blue</source>
-        <translation>Donkerblauw</translation>
-    </message>
-    <message>
-        <source>Dark olive</source>
-        <translation>Donkerolijfgroen</translation>
-    </message>
-    <message>
-        <source>Dark red</source>
-        <translation>Donkerrood</translation>
-    </message>
-    <message>
-        <source>Dark violet</source>
-        <translation>Donkerviolet</translation>
-    </message>
-    <message>
-        <source>online</source>
-        <comment>contact status</comment>
-        <translation>online</translation>
-    </message>
-    <message>
-        <source>away</source>
-        <comment>contact status</comment>
-        <translation>afwezig</translation>
-    </message>
-    <message>
-        <source>busy</source>
-        <comment>contact status</comment>
-        <translation>bezet</translation>
-    </message>
-    <message>
-        <source>offline</source>
-        <comment>contact status</comment>
-        <translation>offline</translation>
-    </message>
-    <message>
-        <source>blocked</source>
-        <comment>contact status</comment>
-        <translation>geblokkeerd</translation>
+        <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
+        <translation>Khandaq kon je chatgeschiedenis niet openen; die wordt uitgeschakeld.</translation>
     </message>
     <message>
         <source>Reformatting text...</source>
         <comment>Waiting for text to be reformatted</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 message(s) from %2 chats</source>
-        <extracomment>e.g. 3 messages from 2 chats</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 message(s) from %2</source>
-        <extracomment>e.g. 2 messages from Bob</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>negotitating</source>
-        <comment>contact status</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tekst wordt opnieuw opgemaakt...</translation>
     </message>
     <message>
         <source>Failed to send file &quot;%1&quot;</source>
-        <translation type="unfinished">Kon bestand ‘%1’ niet verzenden</translation>
+        <translation>Bestand “%1” versturen is mislukt</translation>
     </message>
     <message>
         <source>%1 has joined the group</source>
-        <translation type="unfinished">%1 neemt nu deel aan de groep</translation>
+        <translation>%1 is lid geworden van de groep</translation>
     </message>
     <message>
         <source>%1 has left the group</source>
-        <translation type="unfinished">%1 heeft de groep verlaten</translation>
+        <translation>%1 heeft de groep verlaten</translation>
     </message>
     <message>
         <source>%1 is now known as %2</source>
-        <translation type="unfinished">%1 staat nu bekend als %2</translation>
+        <translation>%1 heet nu %2</translation>
     </message>
     <message>
-        <source>%1 has set the title to %2</source>
-        <translation type="unfinished">%1 heeft de titel gewijzigd naar %2</translation>
+        <source>%1 renamed the group to %2</source>
+        <translation>%1 heeft de groep hernoemd tot %2</translation>
     </message>
     <message>
         <source>Cleared</source>
-        <translation type="unfinished">Gewist</translation>
-    </message>
-    <message>
-        <source>Call with %1 ended unexpectedly. %2</source>
-        <translation type="unfinished">Gesprek met %1 is onverwacht beëindigd. %2</translation>
-    </message>
-    <message>
-        <source>Call with %1 ended. %2</source>
-        <translation type="unfinished">Gesprek met %1 beëindigd. %2</translation>
+        <translation>Gewist</translation>
     </message>
     <message>
         <source>%1 is now %2</source>
         <comment>e.g. &quot;Dubslow is now online&quot;</comment>
-        <translation type="unfinished">%1 is nu %2</translation>
-    </message>
-    <message>
-        <source>Calling %1</source>
-        <translation type="unfinished">%1 bellen</translation>
-    </message>
-    <message>
-        <source>%1 calling</source>
-        <translation type="unfinished">%1 belt</translation>
+        <translation>%1 is nu %2</translation>
     </message>
     <message>
         <source>Message failed to send</source>
-        <translation type="unfinished">Bericht kon niet verstuurd worden</translation>
+        <translation>Het bericht kon niet worden verstuurd</translation>
     </message>
     <message>
         <source>Initializing</source>
-        <translation type="unfinished"></translation>
+        <translation>Initialiseren</translation>
     </message>
     <message>
         <source>Transmitting</source>
-        <translation type="unfinished"></translation>
+        <translation>Bezig met overdragen</translation>
     </message>
     <message>
         <source>Finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Voltooid</translation>
     </message>
     <message>
         <source>Broken</source>
-        <translation type="unfinished"></translation>
+        <translation>Mislukt</translation>
     </message>
     <message>
         <source>Canceled</source>
-        <translation type="unfinished"></translation>
+        <translation>Geannuleerd</translation>
     </message>
     <message>
         <source>Paused</source>
-        <translation type="unfinished">Gepauzeerd</translation>
+        <translation>Gepauzeerd</translation>
     </message>
     <message>
         <source>Remote paused</source>
-        <translation type="unfinished"></translation>
+        <translation>Gepauzeerd door de ander</translation>
     </message>
     <message>
         <source>File Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Bestandsnaam</translation>
     </message>
     <message>
         <source>Contact</source>
-        <translation type="unfinished"></translation>
+        <translation>Contact</translation>
     </message>
     <message>
         <source>Progress</source>
-        <translation type="unfinished"></translation>
+        <translation>Voortgang</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Grootte</translation>
     </message>
     <message>
         <source>Speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Snelheid</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished">Status</translation>
+        <translation>Status</translation>
     </message>
     <message>
         <source>Control</source>
-        <translation type="unfinished"></translation>
+        <translation>Bediening</translation>
     </message>
     <message>
         <source>You have joined the group</source>
-        <translation type="unfinished"></translation>
+        <translation>Je bent lid geworden van de groep</translation>
     </message>
     <message>
         <source>You have left the group</source>
-        <translation type="unfinished"></translation>
+        <translation>Je hebt de groep verlaten</translation>
     </message>
     <message>
         <source>Failed to load chat history</source>
-        <translation type="unfinished"></translation>
+        <translation>De chatgeschiedenis kon niet worden geladen</translation>
     </message>
     <message>
         <source>Database version (%1) is newer than we currently support (%2). Please upgrade Khandaq.</source>
-        <translation type="unfinished"></translation>
+        <translation>De databaseversie (%1) is nieuwer dan we nu ondersteunen (%2). Werk Khandaq bij.</translation>
     </message>
 </context>
 <context>
     <name>RemoveChatDialog</name>
     <message>
         <source>Remove friend</source>
-        <translation type="unfinished">Vriend verwijderen</translation>
+        <translation>Contact verwijderen</translation>
     </message>
     <message>
         <source>Remove all chat history with the friend if set</source>
-        <translation type="unfinished">Indien ingesteld alle gespreksgeschiedenis met de vriend verwijderen</translation>
+        <translation>Alle chatgeschiedenis met het contact verwijderen als dit aan staat</translation>
     </message>
     <message>
         <source>Also remove chat history</source>
-        <translation type="unfinished">Gespreksgeschiedenis ook verwijderen</translation>
+        <translation>Ook de chatgeschiedenis verwijderen</translation>
     </message>
     <message>
         <source>Are you sure you want to remove %1 from your contacts list?</source>
-        <translation type="unfinished">Weet je zeker dat je %1 uit je contactenlijst wil verwijderen?</translation>
+        <translation>Weet je zeker dat je %1 uit je contactenlijst wilt verwijderen?</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished">Verwijderen</translation>
+        <translation>Verwijderen</translation>
     </message>
 </context>
 <context>
@@ -2530,7 +7308,7 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     <message>
         <source>Click and drag to select a region. Press %1 to hide/show Khandaq window, or %2 to cancel.</source>
         <comment>Help text shown when no region has been selected yet</comment>
-        <translation>Klik en sleep om een gebied te selecteren. Druk op %1 om het Khandaq-venster te verbergen/herstellen, of %2 om te annuleren.</translation>
+        <translation>Klik en sleep om een gebied te selecteren. Druk op %1 om het Khandaq-venster te verbergen of te tonen, of op %2 om te annuleren.</translation>
     </message>
     <message>
         <source>Space</source>
@@ -2545,34 +7323,35 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     <message>
         <source>Press %1 to send a screenshot of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
         <comment>Help text shown when a region has been selected</comment>
-        <translation>Druk op %1 om een schermafdruk van de selectie te versturen, op %2 om het Khandaq-scherm te verbergen/herstellen, of op %3 om te annuleren.</translation>
+        <translation>Druk op %1 om een schermafbeelding van de selectie te versturen, op %2 om het Khandaq-venster te verbergen of te tonen, of op %3 om te annuleren.</translation>
     </message>
     <message>
         <source>Enter</source>
         <comment>[Enter] key on the keyboard</comment>
         <translation>Enter</translation>
     </message>
+    <message>
+        <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region with a QR code has been selected</comment>
+        <translation>Druk op %1 om de QR-code in de selectie te lezen, op %2 om het Khandaq-venster te verbergen of te tonen, of op %3 om te annuleren.</translation>
+    </message>
 </context>
 <context>
     <name>SearchForm</name>
     <message>
         <source>The text could not be found.</source>
-        <translation>De tekst kon niet gevonden worden.</translation>
+        <translation>De tekst is niet gevonden.</translation>
     </message>
     <message>
         <source>Start</source>
-        <translation>Start</translation>
+        <translation>Begin</translation>
     </message>
 </context>
 <context>
     <name>SearchSettingsForm</name>
     <message>
-        <source>Form</source>
-        <translation>Formulier</translation>
-    </message>
-    <message>
         <source>Start search:</source>
-        <translation>Zoekopdracht starten:</translation>
+        <translation>Zoeken starten:</translation>
     </message>
     <message>
         <source>from the end</source>
@@ -2608,11 +7387,11 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     </message>
     <message>
         <source>Select Date Dialog</source>
-        <translation type="unfinished"></translation>
+        <translation>Venster Datum kiezen</translation>
     </message>
     <message>
         <source>Select a date</source>
-        <translation type="unfinished">Selecteer een datum</translation>
+        <translation>Kies een datum</translation>
     </message>
 </context>
 <context>
@@ -2622,12 +7401,8 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
         <translation>Je wachtwoord instellen</translation>
     </message>
     <message>
-        <source>The password doesn&apos;t match.</source>
-        <translation>Het wachtwoord komt niet overeen.</translation>
-    </message>
-    <message>
         <source>Confirm:</source>
-        <translation>Bevestig:</translation>
+        <translation>Bevestigen:</translation>
     </message>
     <message>
         <source>Password:</source>
@@ -2643,7 +7418,7 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     </message>
     <message>
         <source>Confirm password input</source>
-        <translation>Invoer voor bevestigen van wachtwoord</translation>
+        <translation>Invoer voor wachtwoordbevestiging</translation>
     </message>
     <message>
         <source>Password input</source>
@@ -2651,245 +7426,22 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     </message>
     <message>
         <source>Password input field, minimum 6 characters long</source>
-        <translation>Wachtwoordinvoerveld, minimaal 6 tekens</translation>
-    </message>
-    <message>
-        <source>The password is too short.</source>
-        <translation type="unfinished"></translation>
+        <translation>Invoerveld voor wachtwoord, minimaal 6 tekens</translation>
     </message>
 </context>
 <context>
     <name>Settings</name>
     <message>
-        <source>Circle #%1</source>
-        <translation>Cirkel #%1</translation>
-    </message>
-    <message>
         <source>Failed to load personal settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Persoonlijke instellingen konden niet worden geladen</translation>
     </message>
     <message>
         <source>Unable to upgrade settings from version %1 to version %2. Cannot start Khandaq.</source>
-        <translation type="unfinished"></translation>
+        <translation>De instellingen kunnen niet worden bijgewerkt van versie %1 naar versie %2. Khandaq kan niet starten.</translation>
     </message>
     <message>
         <source>Failed to load global settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ToxURIDialog</name>
-    <message>
-        <source>Add a friend</source>
-        <comment>Title of the window to add a friend through Tox URI</comment>
-        <translation>Vriend toevoegen</translation>
-    </message>
-    <message>
-        <source>Do you want to add %1 as a friend?</source>
-        <translation>Wil je %1 als vriend toevoegen?</translation>
-    </message>
-    <message>
-        <source>User ID:</source>
-        <translation>Gebruikers-ID:</translation>
-    </message>
-    <message>
-        <source>Friend request message:</source>
-        <translation>Bericht voor vriendschapsverzoek:</translation>
-    </message>
-    <message>
-        <source>Send</source>
-        <comment>Send a friend request</comment>
-        <translation>Versturen</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <comment>Don&apos;t send a friend request</comment>
-        <translation>Annuleren</translation>
-    </message>
-</context>
-<context>
-    <name>UserInterfaceForm</name>
-    <message>
-        <source>None</source>
-        <translation>Geen</translation>
-    </message>
-    <message>
-        <source>User Interface</source>
-        <translation>Gebruikersinterface</translation>
-    </message>
-</context>
-<context>
-    <name>UserInterfaceSettings</name>
-    <message>
-        <source>Chat</source>
-        <translation>Chat</translation>
-    </message>
-    <message>
-        <source>Base font:</source>
-        <translation>Basislettertype:</translation>
-    </message>
-    <message>
-        <source>px</source>
-        <translation>px</translation>
-    </message>
-    <message>
-        <source>Size: </source>
-        <translation>Grootte: </translation>
-    </message>
-    <message>
-        <source>New text styling preference may not load until Khandaq restarts.</source>
-        <translation>De nieuwe tekststijlvoorkeur wordt mogelijk niet geladen totdat Khandaq opnieuw is opgestart.</translation>
-    </message>
-    <message>
-        <source>Text Style format:</source>
-        <translation>Tekststijlformaat:</translation>
-    </message>
-    <message>
-        <source>Select text styling preference.</source>
-        <translation>Selecteer een tekststijlvoorkeur.</translation>
-    </message>
-    <message>
-        <source>Plaintext</source>
-        <translation>Platte tekst</translation>
-    </message>
-    <message>
-        <source>Show formatting characters</source>
-        <translation>Formatteringstekens tonen</translation>
-    </message>
-    <message>
-        <source>Don&apos;t show formatting characters</source>
-        <translation>Formatteringstekens niet tonen</translation>
-    </message>
-    <message>
-        <source>New message</source>
-        <translation>Nieuw bericht</translation>
-    </message>
-    <message>
-        <source>Open Khandaq&apos;s window when you receive a new message and no window is open yet.</source>
-        <comment>tooltip for Show window setting</comment>
-        <translation>Khandaq-venster openen wanneer je een bericht ontvangt en er nog geen venster open is.</translation>
-    </message>
-    <message>
-        <source>Open window</source>
-        <translation>Venster openen</translation>
-    </message>
-    <message>
-        <source>Contact list</source>
-        <translation>Contactlijst</translation>
-    </message>
-    <message>
-        <source>Place groupchats at top of friend list</source>
-        <translation>Groepsgesprekken bovenaan vriendenlijst plaatsen</translation>
-    </message>
-    <message>
-        <source>Your contact list will be shown in compact mode.</source>
-        <comment>toolTip for compact layout setting</comment>
-        <translation>Je contactlijst zal in compacte modus getoond worden.</translation>
-    </message>
-    <message>
-        <source>Compact contact list</source>
-        <translation>Compacte contactenlijst</translation>
-    </message>
-    <message>
-        <source>Multiple windows mode</source>
-        <translation>Meerderevenstersmodus</translation>
-    </message>
-    <message>
-        <source>Open each chat in an individual window</source>
-        <translation>Elke chat openen in een apart venster</translation>
-    </message>
-    <message>
-        <source>Emoticons</source>
-        <translation>Emoticons</translation>
-    </message>
-    <message>
-        <source>Use emoticons</source>
-        <translation>Emoticons gebruiken</translation>
-    </message>
-    <message>
-        <source>Emoticon size:</source>
-        <translation>Emoticongrootte:</translation>
-    </message>
-    <message>
-        <source> px</source>
-        <translation> px</translation>
-    </message>
-    <message>
-        <source>Theme</source>
-        <translation>Thema</translation>
-    </message>
-    <message>
-        <source>Style:</source>
-        <translation>Stijl:</translation>
-    </message>
-    <message>
-        <source>Theme color:</source>
-        <translation>Themakleur:</translation>
-    </message>
-    <message>
-        <source>Timestamp format:</source>
-        <translation>Tijdsaanduiding:</translation>
-    </message>
-    <message>
-        <source>Date format:</source>
-        <translation>Datumformaat:</translation>
-    </message>
-    <message>
-        <source>Use identicons instead of empty avatars</source>
-        <translation>Identicons gebruiken in plaats van lege avatars</translation>
-    </message>
-    <message>
-        <source>Show a notification when you receive a new message and the window is not selected.</source>
-        <comment>tooltip for Notify setting</comment>
-        <translation>Toon een notificatie wanneer je een nieuw bericht ontvangt en het venster niet geselecteerd is.</translation>
-    </message>
-    <message>
-        <source>Notify</source>
-        <translation>Melden</translation>
-    </message>
-    <message>
-        <source>Group chats only notify when mentioned</source>
-        <translation>Groepchats alleen melden als je genoemd wordt</translation>
-    </message>
-    <message>
-        <source>Play sound</source>
-        <translation>Geluid afspelen</translation>
-    </message>
-    <message>
-        <source>Play sound while Busy</source>
-        <translation>Geluid afspelen indien Bezet</translation>
-    </message>
-    <message>
-        <source>Notify via desktop notifications</source>
-        <translation>Via bureaubladmeldingen melden</translation>
-    </message>
-    <message>
-        <source>Hide message sender and contents</source>
-        <translation>Afzender en berichtinhoud verbergen</translation>
-    </message>
-    <message>
-        <source>Use colored nicknames in group chats</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only notify about new messages in group chats when mentioned.</source>
-        <comment>toolTip for Group chats only notify when mentioned</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>If checked, group chats will be placed at the top of the friends list, otherwise, they&apos;ll be placed below online friends.</source>
-        <comment>toolTip for groupchat positioning</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>If enabled, every contact without an avatar will have a generated icon based on their Tox ID instead of the default picture. Requires restart to apply.</source>
-        <comment>toolTip for show identicons</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Smiley pack:</source>
-        <extracomment>Text on smiley pack label</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>Algemene instellingen konden niet worden geladen</translation>
     </message>
 </context>
 <context>
@@ -2911,15 +7463,11 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
     </message>
     <message>
         <source>File</source>
-        <translation>Bestand</translation>
+        <translation>Archief</translation>
     </message>
     <message>
         <source>Edit</source>
-        <translation>Bewerken</translation>
-    </message>
-    <message>
-        <source>Filter...</source>
-        <translation>Filteren…</translation>
+        <translation>Wijzig</translation>
     </message>
     <message>
         <source>Contacts</source>
@@ -2930,72 +7478,9 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
         <translation>Status</translation>
     </message>
     <message>
-        <source>Add new circle...</source>
-        <translation>Nieuwe cirkel toevoegen…</translation>
-    </message>
-    <message>
-        <source>By Name</source>
-        <translation>Op naam</translation>
-    </message>
-    <message>
-        <source>By Activity</source>
-        <translation>Op activiteit</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>Alle</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>Online</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Offline</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>Vrienden</translation>
-    </message>
-    <message>
-        <source>Groups</source>
-        <translation>Groepen</translation>
-    </message>
-    <message>
-        <source>Search Contacts</source>
-        <translation>Contacten doorzoeken</translation>
-    </message>
-    <message>
-        <source>Your name</source>
-        <translation>Je naam</translation>
-    </message>
-    <message>
-        <source>Groupchat #%1</source>
-        <translation>Groepsgesprek #%1</translation>
-    </message>
-    <message>
-        <source>Create new group...</source>
-        <translation>Nieuwe groep aanmaken…</translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <comment>Tray action menu to logout user</comment>
-        <translation>Uitloggen</translation>
-    </message>
-    <message>
         <source>Show</source>
         <comment>Tray action menu to show Khandaq window</comment>
         <translation>Tonen</translation>
-    </message>
-    <message>
-        <source>Add friend</source>
-        <comment>title of the window</comment>
-        <translation>Vriend toevoegen</translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <comment>title of the window</comment>
-        <translation>Groepsuitnodigingen</translation>
     </message>
     <message>
         <source>File transfers</source>
@@ -3003,70 +7488,30 @@ This ID includes the NoSpam code (in blue), and the checksum (in gray).</source>
         <translation>Bestandsoverdrachten</translation>
     </message>
     <message>
-        <source>Settings</source>
-        <comment>title of the window</comment>
-        <translation>Instellingen</translation>
-    </message>
-    <message>
-        <source>My profile</source>
-        <comment>title of the window</comment>
-        <translation>Mijn profiel</translation>
-    </message>
-    <message>
-        <source>Toxcore failed to start, the application will terminate after you close this message.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Toxcore failed to start with your proxy settings. Khandaq cannot run; please modify your settings and restart.</source>
-        <comment>popup text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t send friend request</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new friend request(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new group invite(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Exit</source>
         <comment>Tray action menu to exit Tox</comment>
-        <translation type="unfinished">Afsluiten</translation>
+        <translation>Afsluiten</translation>
     </message>
     <message>
         <source>Change status</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Edit profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Logout</source>
-        <translation type="unfinished">Uitloggen</translation>
+        <translation>Status wijzigen</translation>
     </message>
     <message>
         <source>Add contact...</source>
-        <translation type="unfinished"></translation>
+        <translation>Contact toevoegen...</translation>
     </message>
     <message>
         <source>Next conversation</source>
-        <translation type="unfinished"></translation>
+        <translation>Volgend gesprek</translation>
     </message>
     <message>
         <source>Previous conversation</source>
-        <translation type="unfinished"></translation>
+        <translation>Vorig gesprek</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <extracomment>Name of a group until its own name arrives; %1 is the start of the group key</extracomment>
+        <translation>Groep %1</translation>
     </message>
 </context>
 </TS>

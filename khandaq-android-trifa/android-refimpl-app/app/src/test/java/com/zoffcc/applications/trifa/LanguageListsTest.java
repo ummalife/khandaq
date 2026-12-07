@@ -144,9 +144,9 @@ public class LanguageListsTest
                      AppLocaleHelper.startupLocaleFor(Locale.forLanguageTag("ru-RU")).getLanguage());
         // Any Chinese is the Simplified the app is written in.
         assertEquals(Locale.SIMPLIFIED_CHINESE, AppLocaleHelper.startupLocaleFor(Locale.forLanguageTag("zh-TW")));
-        // German is not offered (yet): English.
-        assertEquals(Locale.ENGLISH, AppLocaleHelper.startupLocaleFor(Locale.forLanguageTag("de-DE")));
-        assertEquals(Locale.ENGLISH, AppLocaleHelper.startupLocaleFor(Locale.forLanguageTag("fa-IR")));
+        // A language outside the set (Hebrew, Korean) is never offered: English, whichever languages offered.json lists.
+        assertEquals(Locale.ENGLISH, AppLocaleHelper.startupLocaleFor(Locale.forLanguageTag("he-IL")));
+        assertEquals(Locale.ENGLISH, AppLocaleHelper.startupLocaleFor(Locale.forLanguageTag("ko-KR")));
         assertEquals(Locale.ENGLISH, AppLocaleHelper.startupLocaleFor(null));
     }
 

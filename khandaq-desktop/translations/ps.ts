@@ -1,0 +1,7517 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ps">
+<context>
+    <name>AVForm</name>
+    <message>
+        <source>Default resolution</source>
+        <translation>اصلي وضاحت</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>غیرفعال</translation>
+    </message>
+    <message>
+        <source>Select region</source>
+        <translation>د سکرین برخه وټاکئ</translation>
+    </message>
+    <message>
+        <source>Screen %1 (%2 fps)</source>
+        <translation>سکرین %1 (%2 fps)</translation>
+    </message>
+    <message>
+        <source>Audio Settings</source>
+        <translation>د غږ ترتیبات</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation>تقویه</translation>
+    </message>
+    <message>
+        <source>Playback device</source>
+        <translation>د غږولو وسیله</translation>
+    </message>
+    <message>
+        <source>Capture device</source>
+        <translation>د ثبت وسیله</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>د غږ کچه</translation>
+    </message>
+    <message>
+        <source>Video Settings</source>
+        <translation>د ویډیو ترتیبات</translation>
+    </message>
+    <message>
+        <source>Video device</source>
+        <translation>د ویډیو وسیله</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>وضاحت</translation>
+    </message>
+    <message>
+        <source>Rescan devices</source>
+        <translation>وسیلې بیا ولټوئ</translation>
+    </message>
+    <message>
+        <source>Test Sound</source>
+        <translation>د غږ ازموینه</translation>
+    </message>
+    <message>
+        <source>Test microphone</source>
+        <translation>د مایکروفون ازموینه</translation>
+    </message>
+    <message>
+        <source>Listen to your microphone while adjusting gain. Use headphones to avoid echo.</source>
+        <translation>د تقویې د تنظیمولو پر مهال خپل مایکروفون واورئ. د انګازې د مخنیوي لپاره هېډفون وکاروئ.</translation>
+    </message>
+    <message>
+        <source>Echo cancellation</source>
+        <translation>د انګازې لرې کول</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>په زنګ کې ستاسو له مایکروفون څخه د سپیکرونو غږ لرې کوي، ترڅو بل لوری خپل غږ وانه وري.</translation>
+    </message>
+    <message>
+        <source>Noise reduction</source>
+        <translation>د شور کمول</translation>
+    </message>
+    <message>
+        <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
+        <translation>په زنګ کې ستاسو له غږ څخه دوامداره شاوخوا شور، لکه پکه یا ترافیک، لرې کوي.</translation>
+    </message>
+    <message>
+        <source>Automatic microphone level</source>
+        <translation>د مایکروفون اتومات کچه</translation>
+    </message>
+    <message>
+        <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
+        <translation>په زنګ کې ټیټ غږ لوړوي او لوړ غږ ټیټوي، ترڅو بل لوری تاسو په یوه کچه واوري.</translation>
+    </message>
+    <message>
+        <source>Audio quality</source>
+        <translation>د غږ کیفیت</translation>
+    </message>
+    <message>
+        <source>High (64 kbps)</source>
+        <translation>لوړ (64 kbps)</translation>
+    </message>
+    <message>
+        <source>Medium (32 kbps)</source>
+        <translation>منځنی (32 kbps)</translation>
+    </message>
+    <message>
+        <source>Low (16 kbps)</source>
+        <translation>ټیټ (16 kbps)</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>پوله</translation>
+    </message>
+    <message>
+        <source>Use slider to set the volume of your speakers.</source>
+        <translation>د خپلو سپیکرونو د غږ کچې د ټاکلو لپاره سلایډر وکاروئ.</translation>
+    </message>
+    <message>
+        <source>Transmitted audio quality. Lower this setting if your bandwidth is not high enough or if you want to reduce bandwidth usage.</source>
+        <translation>د لېږل شوي غږ کیفیت. که ستاسو د انټرنېټ ظرفیت کافي نه وي یا غواړئ د هغه کارول کم کړئ، دا ترتیب ټیټ کړئ.</translation>
+    </message>
+    <message>
+        <source>Play a test sound while changing the output volume.</source>
+        <translation>د وتونکي غږ د کچې د بدلولو پر مهال د ازموینې غږ غږول.</translation>
+    </message>
+    <message>
+        <source>Use slider to set the activation volume for your input device.</source>
+        <translation>د خپلې ننوتونکې وسیلې د فعالېدو د غږ کچې د ټاکلو لپاره سلایډر وکاروئ.</translation>
+    </message>
+    <message>
+        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
+        <translation>ستاسو د کمرې وضاحت. هر څومره چې لوړ وي، ستاسو اړیکې روښانه انځور ترلاسه کوي، او ویډیويي زنګ ښه نښلون ته اړتیا لري.</translation>
+    </message>
+    <message>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>د خپلې ننوتونکې وسیلې د تقویې د ټاکلو لپاره سلایډر وکاروئ، له %1 څخه تر %2 پورې.</translation>
+    </message>
+</context>
+<context>
+    <name>AddFriendForm</name>
+    <message>
+        <source>Import contacts</source>
+        <translation>اړیکې وارد کړئ</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send the request</source>
+        <translation>غوښتنه ونه لېږل شوه</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n request(s) sent.</source>
+        <translation>
+            <numerusform>%n غوښتنه ولېږل شوه.</numerusform>
+            <numerusform>%n غوښتنې ولېږل شوې.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: already in your contacts.</source>
+        <translation>
+            <numerusform>%n ID پرېښودل شو: له مخکې ستاسو په اړیکو کې دی.</numerusform>
+            <numerusform>%n ID پرېښودل شول: له مخکې ستاسو په اړیکو کې دي.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ID(s) skipped: repeated in the file.</source>
+        <translation>
+            <numerusform>%n ID پرېښودل شو: په فایل کې تکرار شوی.</numerusform>
+            <numerusform>%n ID پرېښودل شول: په فایل کې تکرار شوي.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send the requests</source>
+        <translation>غوښتنې ونه لېږل شوې</translation>
+    </message>
+    <message>
+        <source>Choose a file with IDs</source>
+        <translation>د ID لرونکی فایل وټاکئ</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t import contacts</source>
+        <translation>اړیکې وارد نشوې</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be opened. Check that it can be read.</source>
+        <translation>فایل پرانیستل نشو. وګورئ چې د لوستلو وړ وي.</translation>
+    </message>
+    <message>
+        <source>There are no IDs in this file. Each line holds one ID of 76 characters.</source>
+        <translation>په دې فایل کې ID نشته. هره کرښه د 76 تورو یو ID لري.</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <extracomment>Button that opens the system dialog to choose a text file of IDs, one per line</extracomment>
+        <translation>فایل وټاکئ</translation>
+    </message>
+    <message>
+        <source>Send requests</source>
+        <translation>غوښتنې لېږل</translation>
+    </message>
+    <message>
+        <source>Choose a text file with one ID on each line.</source>
+        <translation>داسې متني فایل وټاکئ چې په هره کرښه کې یو ID ولري.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Requests are ready for %n ID(s) from the file.</source>
+        <translation>
+            <numerusform>له فایل څخه د %n ID لپاره غوښتنې چمتو دي.</numerusform>
+            <numerusform>له فایل څخه د %n ID لپاره غوښتنې چمتو دي.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Air</name>
+    <message>
+        <source>Clear history</source>
+        <comment>dossier of a person, button under Files, and the verb of its question</comment>
+        <translation>تاریخچه پاکول</translation>
+    </message>
+    <message>
+        <source>Clear the history of this chat?</source>
+        <comment>question before the history of a conversation with a person is cleared</comment>
+        <translation>د دې چټ تاریخچه پاکه شي؟</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a conversation with a person does</comment>
+        <translation>پیغامونه یوازې له دې وسیلې لرې کېږي؛ بل کس خپل ساتي. هغه فایلونه چې تاسو خوندي کړي، په ډیسک کې پاتې کېږي.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) not sent yet will not be sent.</source>
+        <comment>after what clearing the history of a conversation does, when messages of ours still wait for the person: they go too, unsent</comment>
+        <translation>
+            <numerusform>%n پیغام چې لا نه دی لېږل شوی، نه لېږل کېږي.</numerusform>
+            <numerusform>%n پیغامونه چې لا نه دي لېږل شوي، نه لېږل کېږي.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Hide emoji of living beings</source>
+        <comment>Settings, Chats: switch, as on the phones</comment>
+        <translation>د ژوندیو موجوداتو ایموجي پټول</translation>
+    </message>
+    <message>
+        <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
+        <comment>Settings, Chats: under Hide emoji of living beings</comment>
+        <translation>د ایموجي په پینلونو، غبرګونونو او پیغامونو کې مخونه، خلک، څاروي او شکلونه پټوي. لاسونه، زړونه او بوټي پاتې کېږي. الکول، بتان، جادو، شیطانان، د LGBT نښې او د نورو دینونو نښې تل پټې وي.</translation>
+    </message>
+    <message>
+        <source>Emoji hidden</source>
+        <comment>A message, a preview or a notification whose words had nothing but emoji the rules hide (docs/DESIGN-emoji.md)</comment>
+        <translation>ایموجي پټ شوی</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <comment>accessible name of your own block at the top</comment>
+        <translation>تاسو</translation>
+    </message>
+    <message>
+        <source>Opens your profile</source>
+        <comment>tooltip of your own block</comment>
+        <translation>ستاسو پروفایل پرانیزي</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>button that opens the online, away, busy menu</comment>
+        <translation>حالت</translation>
+    </message>
+    <message>
+        <source>online, direct</source>
+        <comment>own node: connected over UDP</comment>
+        <translation>آنلاین، مستقیم</translation>
+    </message>
+    <message>
+        <source>online, via a relay</source>
+        <comment>own node: connected through a TCP relay</comment>
+        <translation>آنلاین، د رېلې له لارې</translation>
+    </message>
+    <message>
+        <source>connecting</source>
+        <comment>own node or a contact: the link is being set up</comment>
+        <translation>نښلېږي</translation>
+    </message>
+    <message>
+        <source>no network: messages wait</source>
+        <comment>own node: the device has no network</comment>
+        <translation>شبکه نشته: پیغامونه انتظار کوي</translation>
+    </message>
+    <message>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>د دې انټرنېټ له لارې نښلون نشته</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
+        <translation>شبکه نشته</translation>
+    </message>
+    <message>
+        <source>Messages and files will wait and go on their own once you&apos;re back online.</source>
+        <comment>band at the top of the window, after No network</comment>
+        <translation>پیغامونه او فایلونه به انتظار وکړي او کله چې بیا آنلاین شئ، پخپله به ولاړ شي.</translation>
+    </message>
+    <message>
+        <source>Connecting</source>
+        <comment>band at the top of the window: the network is back and the app is getting online</comment>
+        <translation>نښلېږي</translation>
+    </message>
+    <message>
+        <source>Back online</source>
+        <comment>band at the top of the window, for a moment before it goes: the app is online again</comment>
+        <translation>بیا آنلاین</translation>
+    </message>
+    <message>
+        <source>Khandaq %1 is available</source>
+        <comment>update band at the top of the window: a newer version is out; %1 is its number</comment>
+        <translation>Khandaq %1 شته</translation>
+    </message>
+    <message>
+        <source>Khandaq %1 is downloaded</source>
+        <comment>update band at the top of the window: the checked file waits to be installed by hand; %1 is the version</comment>
+        <translation>Khandaq %1 ډاونلوډ شو</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <comment>update band at the top of the window and Settings, About: button that downloads and installs the new version</comment>
+        <translation>تازه کول</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <comment>update band at the top of the window: button that opens the release notes</comment>
+        <translation>څه نوي دي</translation>
+    </message>
+    <message>
+        <source>Hide until the next start</source>
+        <comment>update band at the top of the window: tooltip of the cross</comment>
+        <translation>تر بل پیل پورې پټول</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <comment>update band at the top of the window: %1 is how much has come, in percent</comment>
+        <translation>ډاونلوډ کېږي: %1%</translation>
+    </message>
+    <message>
+        <source>Preparing the update</source>
+        <comment>update band at the top of the window: the download is checked and being unpacked</comment>
+        <translation>تازه نسخه چمتو کېږي</translation>
+    </message>
+    <message>
+        <source>Restarting</source>
+        <comment>update band at the top of the window: Khandaq quits so the new version takes its place</comment>
+        <translation>بیا پیلېږي</translation>
+    </message>
+    <message>
+        <source>The download did not finish</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>ډاونلوډ بشپړ نشو</translation>
+    </message>
+    <message>
+        <source>The file did not pass the check and was deleted</source>
+        <comment>update band at the top of the window: error, the download is not the signed release</comment>
+        <translation>فایل له کتنې ونه وت او ړنګ شو</translation>
+    </message>
+    <message>
+        <source>The update could not be unpacked</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>تازه نسخه خلاصه نشوه</translation>
+    </message>
+    <message>
+        <source>Not installed: permission was not given</source>
+        <comment>update band at the top of the window: Windows asked for permission to install and it was refused</comment>
+        <translation>نصب نشو: اجازه ورنکړل شوه</translation>
+    </message>
+    <message>
+        <source>The update could not start</source>
+        <comment>update band at the top of the window: error</comment>
+        <translation>تازه نسخه پیل نشوه</translation>
+    </message>
+    <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>ستاسو نوم داسې توري لري چې اجازه یې نشته</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>اصلاح</translation>
+    </message>
+    <message>
+        <source>Install it with this command: %1</source>
+        <comment>update band at the top of the window: Linux package; %1 is the command</comment>
+        <translation>په دې کمانډ یې نصب کړئ: %1</translation>
+    </message>
+    <message>
+        <source>Quit Khandaq and put the new version in place of this one</source>
+        <comment>update band at the top of the window: this copy cannot be replaced by Khandaq itself</comment>
+        <translation>Khandaq بند کړئ او د دې نسخې پر ځای نوې نسخه کېږدئ</translation>
+    </message>
+    <message>
+        <source>Khandaq could not finish the update. Nothing was deleted, but some of your files may not be back in place: your settings (khandaq.ini) and the profiles folder, which holds your profiles. Look for them in these folders:</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back; the folders follow, one a line</comment>
+        <translation>Khandaq ونه توانېد چې تازه کول بشپړ کړي. هېڅ شی ړنګ نه شو، خو کېدای شي ستاسو ځینې فایلونه بېرته خپل ځای ته نه وي راغلي: ستاسو ترتیبات (khandaq.ini) او د پروفایلونو فولډر، چې ستاسو پروفایلونه لري. هغه په دې فولډرونو کې ولټوئ:</translation>
+    </message>
+    <message>
+        <source>Close Khandaq, move them into the folder you start Khandaq from, and start it again.</source>
+        <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back: the last line, after the folders</comment>
+        <translation>Khandaq بند کړئ، هغه هغه فولډر ته یوسئ چې Khandaq ترې پیلوئ، او بیا یې پیل کړئ.</translation>
+    </message>
+    <message>
+        <source>A new update is available</source>
+        <comment>update window: title of a regular update</comment>
+        <translation>نوې تازه نسخه شته</translation>
+    </message>
+    <message>
+        <source>An important update is available</source>
+        <comment>update window: title of an important update</comment>
+        <translation>مهمه تازه نسخه شته</translation>
+    </message>
+    <message>
+        <source>Update Khandaq to continue</source>
+        <comment>update window over the whole app: this version must be updated, for a reason the next line says</comment>
+        <translation>د دوام لپاره Khandaq تازه کړئ</translation>
+    </message>
+    <message>
+        <source>Your version: %1</source>
+        <comment>update window: %1 is the version running now</comment>
+        <translation>ستاسو نسخه: %1</translation>
+    </message>
+    <message>
+        <source>New version: %1</source>
+        <comment>update window: %1 is the version on offer</comment>
+        <translation>نوې نسخه: %1</translation>
+    </message>
+    <message>
+        <source>More on khandaq.org</source>
+        <comment>update window: link to the release notes on the site</comment>
+        <translation>نور په khandaq.org کې</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <comment>update window and update band: button and tooltip of the cross; the window comes back after a while</comment>
+        <translation>وروسته</translation>
+    </message>
+    <message>
+        <source>This version has a serious security problem. Update to keep your conversations safe.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>دا نسخه جدي امنیتي ستونزه لري. د خپلو خبرو د خوندي ساتلو لپاره یې تازه کړئ.</translation>
+    </message>
+    <message>
+        <source>This version no longer works with current versions of Khandaq. Update to stay in touch.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>دا نسخه نور د Khandaq له اوسنیو نسخو سره کار نه کوي. د اړیکې ساتلو لپاره یې تازه کړئ.</translation>
+    </message>
+    <message>
+        <source>You can update when the call, the voice recording or the file transfer ends.</source>
+        <comment>update window: Update is off while one of these runs</comment>
+        <translation>کله چې زنګ، غږیز ثبت یا د فایل لېږد پای ته ورسېږي، تازه کولی شئ.</translation>
+    </message>
+    <message>
+        <source>The update installs when the call, the voice recording or the file transfer ends</source>
+        <comment>update band at the top of the window and update window: Update was pressed and the update waits</comment>
+        <translation>کله چې زنګ، غږیز ثبت یا د فایل لېږد پای ته ورسېږي، تازه نسخه نصبېږي</translation>
+    </message>
+    <message>
+        <source>Continue for now</source>
+        <comment>update window over the whole app: button after the update failed; the window comes back at the next start</comment>
+        <translation>اوس لپاره دوام ورکړئ</translation>
+    </message>
+    <message>
+        <source>Installing the update</source>
+        <comment>update band at the top of the window: the Linux package manager installs the new version</comment>
+        <translation>تازه نسخه نصبېږي</translation>
+    </message>
+    <message>
+        <source>The update was not installed</source>
+        <comment>update band at the top of the window: error, the Linux package manager did not install the package</comment>
+        <translation>تازه نسخه نصب نشوه</translation>
+    </message>
+    <message>
+        <source>Find a chat or paste an ID</source>
+        <comment>placeholder of the command line</comment>
+        <translation>چټ ومومئ یا ID پېسټ کړئ</translation>
+    </message>
+    <message>
+        <source>Press / to search</source>
+        <comment>tooltip of the key hint in the command line</comment>
+        <translation>د لټون لپاره / کېکاږئ</translation>
+    </message>
+    <message>
+        <source>New contact</source>
+        <comment>button and empty state action</comment>
+        <translation>نوې اړیکه</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>button that opens creating and joining groups</comment>
+        <translation>ګروپونه</translation>
+    </message>
+    <message>
+        <source>File transfers</source>
+        <comment>button that opens the list of file transfers</comment>
+        <translation>د فایلونو لېږدونه</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <comment>filter button with a bookmark</comment>
+        <translation>خوښې</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <comment>button that opens the settings</comment>
+        <translation>ترتیبات</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <comment>filter pill</comment>
+        <translation>غوښتنې</translation>
+    </message>
+    <message>
+        <source>In transit</source>
+        <comment>filter pill: messages still on their way</comment>
+        <translation>په لاره کې</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <comment>list section</comment>
+        <translation>اوس آنلاین</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>list section</comment>
+        <translation>آفلاین</translation>
+    </message>
+    <message>
+        <source>Just for you</source>
+        <comment>list section of saved messages</comment>
+        <translation>یوازې ستاسو لپاره</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>list section of message search results</comment>
+        <translation>پیغامونه</translation>
+    </message>
+    <message>
+        <source>Incoming request</source>
+        <comment>label of a friend request card</comment>
+        <translation>راغلې غوښتنه</translation>
+    </message>
+    <message>
+        <source>key %1. You will see the name once you accept the request</source>
+        <comment>%1 is the start of the public key</comment>
+        <translation>کیلي %1. کله چې غوښتنه ومنئ، نوم به ووینئ</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>friend request card button</comment>
+        <translation>منل</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>friend request card button</comment>
+        <translation>ردول</translation>
+    </message>
+    <message>
+        <source>online</source>
+        <comment>contact reach mark</comment>
+        <translation>آنلاین</translation>
+    </message>
+    <message>
+        <source>waiting for reply</source>
+        <comment>contact reach mark: our request is not answered yet</comment>
+        <translation>د ځواب په تمه</translation>
+    </message>
+    <message>
+        <source>%1 online</source>
+        <comment>group reach mark: %1 members online</comment>
+        <translation>%1 آنلاین</translation>
+    </message>
+    <message>
+        <source>nobody online</source>
+        <comment>group reach mark</comment>
+        <translation>هېڅوک آنلاین نه دی</translation>
+    </message>
+    <message>
+        <source>just now</source>
+        <comment>contact last seen</comment>
+        <translation>همدا اوس</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 دقیقې مخکې</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 ساعته مخکې</translation>
+    </message>
+    <message>
+        <source>%1 d ago</source>
+        <comment>contact last seen</comment>
+        <translation>%1 ورځې مخکې</translation>
+    </message>
+    <message>
+        <source>a while ago</source>
+        <comment>contact last seen a week or more ago</comment>
+        <translation>ډېر وخت مخکې</translation>
+    </message>
+    <message>
+        <source>in transit</source>
+        <comment>state of our last message</comment>
+        <translation>په لاره کې</translation>
+    </message>
+    <message>
+        <source>sent</source>
+        <comment>state of our last message</comment>
+        <translation>لېږل شوی</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>state of our last message</comment>
+        <translation>رسېدلی</translation>
+    </message>
+    <message>
+        <source>seen</source>
+        <comment>state of our last message: the person has read it</comment>
+        <translation>لیدل شوی</translation>
+    </message>
+    <message>
+        <source>not sent</source>
+        <comment>state of our last message: it broke</comment>
+        <translation>نه دی لېږل شوی</translation>
+    </message>
+    <message>
+        <source>%1 in transit</source>
+        <comment>row flag: %1 messages on their way</comment>
+        <translation>%1 په لاره کې</translation>
+    </message>
+    <message>
+        <source>unread: %1</source>
+        <comment>accessible text of the unread badge</comment>
+        <translation>نالوستي: %1</translation>
+    </message>
+    <message>
+        <source>You were mentioned</source>
+        <comment>accessible text of the @ flag</comment>
+        <translation>تاسو یاد شوي یاست</translation>
+    </message>
+    <message>
+        <source>request sent</source>
+        <comment>row hint of a contact who has not answered yet</comment>
+        <translation>غوښتنه ولېږل شوه</translation>
+    </message>
+    <message>
+        <source>no messages yet</source>
+        <comment>row hint of a conversation without messages</comment>
+        <translation>تر اوسه پیغام نشته</translation>
+    </message>
+    <message>
+        <source>typing</source>
+        <comment>row preview while the contact types</comment>
+        <translation>لیکي</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <comment>row preview of words typed in the conversation and not sent; %1 is the words</comment>
+        <translation>مسوده: %1</translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <comment>row preview of a file, %1 is the file name</comment>
+        <translation>فایل: %1</translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <comment>button that opens the menu of a row</comment>
+        <translation>کړنې</translation>
+    </message>
+    <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>اړیکه لرې کړئ</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <comment>row action</comment>
+        <translation>خوښو ته زیاتول</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <comment>row action</comment>
+        <translation>له خوښو لرې کول</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>پن کول</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>پن لرې کول</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>تاسو له 5 چټونو ډېر نشئ پن کولی</translation>
+    </message>
+    <message>
+        <source>Nobody here yet</source>
+        <comment>empty list</comment>
+        <translation>دلته تر اوسه هېڅوک نشته</translation>
+    </message>
+    <message>
+        <source>Paste a person’s ID into the line at the top or open “New contact”.</source>
+        <comment>empty list</comment>
+        <translation>د یو کس ID په پورتنۍ کرښه کې پېسټ کړئ یا «نوې اړیکه» پرانیزئ.</translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <comment>search found nothing</comment>
+        <translation>هېڅ ونه موندل شو</translation>
+    </message>
+    <message>
+        <source>No names or messages match. If it is an ID, check that it is complete: 76 characters.</source>
+        <comment>search found nothing</comment>
+        <translation>هېڅ نوم یا پیغام سمون نه خوري. که ID وي، وګورئ چې بشپړ وي: 76 توري.</translation>
+    </message>
+    <message>
+        <source>No requests</source>
+        <comment>requests filter is empty</comment>
+        <translation>غوښتنې نشته</translation>
+    </message>
+    <message>
+        <source>Incoming requests appear here, and yours that are still waiting for a reply.</source>
+        <comment>requests filter is empty</comment>
+        <translation>راغلې غوښتنې دلته ښکاري، او ستاسو هغه غوښتنې هم چې لا د ځواب په تمه دي.</translation>
+    </message>
+    <message>
+        <source>Everything delivered</source>
+        <comment>in transit filter is empty</comment>
+        <translation>هر څه رسېدلي دي</translation>
+    </message>
+    <message>
+        <source>Messages waiting for someone to come online gather here.</source>
+        <comment>in transit filter is empty</comment>
+        <translation>هغه پیغامونه چې د چا د آنلاین کېدو په تمه دي، دلته راټولېږي.</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <comment>favorites filter is empty</comment>
+        <translation>تر اوسه خوښې نشته</translation>
+    </message>
+    <message>
+        <source>Mark a chat in its menu and it will be here.</source>
+        <comment>favorites filter is empty</comment>
+        <translation>چټ د هغه په مینو کې نښه کړئ، او دلته به وي.</translation>
+    </message>
+    <message>
+        <source>Show all chats</source>
+        <comment>empty state action</comment>
+        <translation>ټول چټونه ښودل</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>theme choice</comment>
+        <translation>د سیسټم په څېر</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>theme choice</comment>
+        <translation>روښانه</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <comment>theme choice</comment>
+        <translation>تیاره</translation>
+    </message>
+    <message>
+        <source>Group name</source>
+        <comment>label of the group title dialog</comment>
+        <translation>د ګروپ نوم</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>accessible name of the list of chats</comment>
+        <translation>چټونه</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>state of our message: the person is online and it is leaving right now</comment>
+        <translation>لېږل کېږي</translation>
+    </message>
+    <message>
+        <source>Search the conversation</source>
+        <comment>button in the conversation header</comment>
+        <translation>په دې چټ کې لټون</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>accessible name of the audio call button in the conversation header</comment>
+        <translation>زنګ</translation>
+    </message>
+    <message>
+        <source>Video call</source>
+        <comment>accessible name of the video call button in the conversation header</comment>
+        <translation>ویډیويي زنګ</translation>
+    </message>
+    <message>
+        <source>Opens the dossier: link, notifications, key</source>
+        <comment>tooltip of the name in the conversation header</comment>
+        <translation>دوسیه پرانیزي: نښلون، خبرتیاوې، کیلي</translation>
+    </message>
+    <message>
+        <source>Closes the dossier</source>
+        <comment>tooltip of the name while the dossier is open</comment>
+        <translation>دوسیه بندوي</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <comment>day mark in the conversation</comment>
+        <translation>نن</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <comment>day mark in the conversation</comment>
+        <translation>پرون</translation>
+    </message>
+    <message>
+        <source>online, via a relay</source>
+        <comment>line under the name in the conversation header</comment>
+        <translation>آنلاین، د رېلې له لارې</translation>
+    </message>
+    <message>
+        <source>waiting for a reply to the request</source>
+        <comment>line under the name: our request is not answered yet</comment>
+        <translation>غوښتنې ته د ځواب په تمه</translation>
+    </message>
+    <message>
+        <source>online in «%1»</source>
+        <comment>line under the name: no link of their own yet, but online in one of our groups; %1 is the group&apos;s name</comment>
+        <translation>په «%1» کې آنلاین</translation>
+    </message>
+    <message>
+        <source>offline for under a minute</source>
+        <comment>line under the name</comment>
+        <translation>له یوې دقیقې لږ راهیسې آفلاین</translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n minute(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>له %n دقیقې راهیسې آفلاین</numerusform>
+            <numerusform>له %n دقیقو راهیسې آفلاین</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n hour(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>له %n ساعت راهیسې آفلاین</numerusform>
+            <numerusform>له %n ساعتونو راهیسې آفلاین</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>offline for %n day(s)</source>
+        <comment>line under the name</comment>
+        <translation>
+            <numerusform>له %n ورځې راهیسې آفلاین</numerusform>
+            <numerusform>له %n ورځو راهیسې آفلاین</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline for over a week</source>
+        <comment>line under the name</comment>
+        <translation>له یوې اونۍ ډېر راهیسې آفلاین</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <comment>placeholder of the message field</comment>
+        <translation>پیغام</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>button that sends the message</comment>
+        <translation>لېږل</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the Send button while the field holds a saved message being edited; as message_edit_save on iOS</comment>
+        <translation>خوندي کول</translation>
+    </message>
+    <message>
+        <source>Attach a file</source>
+        <comment>paperclip button of the message field</comment>
+        <translation>فایل ضمیمه کړئ</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <comment>button of the message field that opens the emoji</comment>
+        <translation>ایموجي</translation>
+    </message>
+    <message>
+        <source>Record a voice message</source>
+        <comment>microphone button of the message field</comment>
+        <translation>غږیز پیغام ثبت کړئ</translation>
+    </message>
+    <message>
+        <source>Cancel the voice message</source>
+        <comment>the cross in place of the paperclip while a voice message is recorded</comment>
+        <translation>غږیز پیغام لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>Recording a voice message</source>
+        <comment>in place of the message field while a voice message is recorded</comment>
+        <translation>غږیز پیغام ثبتېږي</translation>
+    </message>
+    <message>
+        <source>Recording paused</source>
+        <comment>in place of the message field while the recording of a voice message is paused</comment>
+        <translation>ثبت ودرول شو</translation>
+    </message>
+    <message>
+        <source>Pause recording</source>
+        <comment>button while a voice message is recorded: what the microphone hears is not taken until it goes on</comment>
+        <translation>ثبت ودروئ</translation>
+    </message>
+    <message>
+        <source>Resume recording</source>
+        <comment>the same button while the recording of a voice message is paused: it goes on</comment>
+        <translation>ثبت ته دوام ورکړئ</translation>
+    </message>
+    <message>
+        <source>Too short: a voice message lasts at least a second</source>
+        <comment>toast when a voice message was shorter than a second</comment>
+        <translation>ډېر لنډ دی: غږیز پیغام لږ تر لږه یوه ثانیه وي</translation>
+    </message>
+    <message>
+        <source>No microphone: check that one is connected</source>
+        <comment>toast when no microphone could be opened for a voice message</comment>
+        <translation>مایکروفون نشته: وګورئ چې یو نښلول شوی وي</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A voice message goes only while you are both online.</source>
+        <comment>why a voice message cannot be recorded or sent now: %1 is the person</comment>
+        <translation>%1 آفلاین دي. غږیز پیغام یوازې هغه وخت ځي چې تاسو دواړه آنلاین یاست.</translation>
+    </message>
+    <message>
+        <source>Without the microphone a voice message cannot be recorded. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone for a voice message</comment>
+        <translation>له مایکروفون پرته غږیز پیغام نشي ثبتېدای. په «System Settings, Privacy and Security, Microphone» کې یې اجازه ورکړئ.</translation>
+    </message>
+    <message>
+        <source>The voice message could not be saved</source>
+        <comment>dialog when a recorded voice message could not be written to disk</comment>
+        <translation>غږیز پیغام خوندي نشو</translation>
+    </message>
+    <message>
+        <source>A voice message lasts up to 5 minutes: this one was sent</source>
+        <comment>toast when a voice message reached its longest length and went by itself</comment>
+        <translation>غږیز پیغام تر 5 دقیقو پورې وي: دا یو ولېږل شو</translation>
+    </message>
+    <message>
+        <source>The note stays only on this device</source>
+        <comment>line under the field of notes to yourself</comment>
+        <translation>یادښت یوازې په دې وسیله کې پاتې کېږي</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) left</source>
+        <comment>length counter under the message field</comment>
+        <translation>
+            <numerusform>%n بایټ پاتې دی</numerusform>
+            <numerusform>%n بایټ پاتې دي</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over one message: it goes in parts</source>
+        <comment>length counter: the text is longer than one message and is sent as several</comment>
+        <translation>
+            <numerusform>له یوه پیغام څخه %n بایټ زیات: په برخو کې ځي</numerusform>
+            <numerusform>له یوه پیغام څخه %n بایټ زیات: په برخو کې ځي</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>In transit: %n message(s)</source>
+        <comment>heading of the tray of messages waiting for the person</comment>
+        <translation>
+            <numerusform>په لاره کې: %n پیغام</numerusform>
+            <numerusform>په لاره کې: %n پیغامونه</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They go on their own once %1 comes online.</source>
+        <comment>under the tray heading; %1 is the first name</comment>
+        <translation>کله چې %1 آنلاین شي، پخپله به ولاړ شي.</translation>
+    </message>
+    <message>
+        <source>You can edit or cancel it until it goes</source>
+        <comment>tooltip of a message in the tray</comment>
+        <translation>تر هغه چې ولاړ نه شي، کولی شئ یې سم یا لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>Collapses the tray</source>
+        <comment>tooltip of the tray heading while the tray is open</comment>
+        <translation>د «په لاره کې» برخه ټولوي</translation>
+    </message>
+    <message>
+        <source>Shows the messages in transit</source>
+        <comment>tooltip of the tray heading while the tray is collapsed</comment>
+        <translation>په لاره کې پیغامونه ښيي</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>action on a message in the tray or on one not sent</comment>
+        <translation>لېږل لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>action on a message in the tray or on one not sent: its text goes back to the field</comment>
+        <translation>سمول</translation>
+    </message>
+    <message>
+        <source>Not sent. Retry</source>
+        <comment>link beside a message the network gave up on</comment>
+        <translation>ونه لېږل شو. بیا هڅه</translation>
+    </message>
+    <message>
+        <source>Sends the message again</source>
+        <comment>tooltip of the retry link</comment>
+        <translation>پیغام بیا لېږي</translation>
+    </message>
+    <message>
+        <source>Opens actions for the message</source>
+        <comment>tooltip of a message not sent</comment>
+        <translation>د پیغام کړنې پرانیزي</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <comment>action on a message not sent</comment>
+        <translation>بیا هڅه</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>dossier section: how this computer reaches the person</comment>
+        <translation>نښلون</translation>
+    </message>
+    <message>
+        <source>Direct, with no relay.</source>
+        <comment>dossier, link section</comment>
+        <translation>مستقیم، له رېلې پرته.</translation>
+    </message>
+    <message>
+        <source>Via a relay. It passes on encrypted messages and cannot see what they say.</source>
+        <comment>dossier, link section</comment>
+        <translation>د رېلې له لارې. کوډ شوي پیغامونه ورلېږدوي او نشي لیدلی چې څه وايي.</translation>
+    </message>
+    <message>
+        <source>No link right now. Messages wait in transit and go on their own.</source>
+        <comment>dossier, link section</comment>
+        <translation>همدا اوس نښلون نشته. پیغامونه «په لاره کې» انتظار کوي او پخپله ځي.</translation>
+    </message>
+    <message>
+        <source>relay</source>
+        <comment>label under the middle point of the link picture</comment>
+        <translation>رېلې</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>dossier section</comment>
+        <translation>خبرتیاوې</translation>
+    </message>
+    <message>
+        <source>This computer does not send the signal with no text: messages reach the person once they open Khandaq.</source>
+        <comment>dossier, notifications section: the desktop app sends no push signal to the other person&apos;s phone</comment>
+        <translation>دا کمپیوټر هغه سیګنال نه لېږي چې متن نه لري: پیغامونه هغه وخت کس ته رسېږي چې Khandaq پرانیزي.</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>dossier button: no sound or alerts from this conversation</comment>
+        <translation>خبرتیاوې بندول</translation>
+    </message>
+    <message>
+        <source>No sound or alerts from this conversation on this device.</source>
+        <comment>dossier, notifications section, while muted</comment>
+        <translation>په دې وسیله کې له دې چټ څخه غږ او خبرتیاوې نشته.</translation>
+    </message>
+    <message>
+        <source>Key check</source>
+        <comment>dossier section and the title of the key check</comment>
+        <translation>د کیلي تایید</translation>
+    </message>
+    <message>
+        <source>The key is not verified.</source>
+        <comment>dossier, key check section</comment>
+        <translation>کیلي تایید شوې نه ده.</translation>
+    </message>
+    <message>
+        <source>Key verified on %1.</source>
+        <comment>dossier, key check section; %1 is a date</comment>
+        <translation>کیلي په %1 تایید شوه.</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <comment>dossier button that opens the key check</comment>
+        <translation>تاییدول</translation>
+    </message>
+    <message>
+        <source>Undo verification</source>
+        <comment>dossier button</comment>
+        <translation>تایید لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>Ask the other person to read their ID from their profile. If its first 64 characters match the key below, you are talking to the right person.</source>
+        <comment>key check</comment>
+        <translation>له بل کس څخه وغواړئ چې خپل ID له خپل پروفایل څخه ولولي. که لومړي 64 توري یې له لاندې کیلي سره سمون ولري، تاسو له سم کس سره خبرې کوئ.</translation>
+    </message>
+    <message>
+        <source>It matches</source>
+        <comment>key check button</comment>
+        <translation>سمون خوري</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>dossier section with the public key in groups of four</comment>
+        <translation>کیلي</translation>
+    </message>
+    <message>
+        <source>Copy key</source>
+        <comment>dossier button</comment>
+        <translation>کیلي کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Key copied</source>
+        <comment>confirmation after copying the key</comment>
+        <translation>کیلي کاپي شوه</translation>
+    </message>
+    <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>د هغوی بشپړ ID هغه وخت راځي چې د Khandaq له تازه نسخې سره آنلاین وي.</translation>
+    </message>
+    <message>
+        <source>QR code</source>
+        <comment>dossier button</comment>
+        <translation>QR کوډ</translation>
+    </message>
+    <message>
+        <source>Key: %1</source>
+        <comment>title of the QR code window; %1 is the name</comment>
+        <translation>کیلي: %1</translation>
+    </message>
+    <message>
+        <source>Compare it with the ID in their profile: the first 64 characters must match.</source>
+        <comment>QR code window</comment>
+        <translation>دا د هغوی په پروفایل کې له ID سره پرتله کړئ: لومړي 64 توري باید سره سمون ولري.</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>dossier section: files of this conversation</comment>
+        <translation>فایلونه</translation>
+    </message>
+    <message>
+        <source>Attachments</source>
+        <comment>dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation</comment>
+        <translation>ضمیمې</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>Attachments: the tab of the files that are neither audio nor voice messages</comment>
+        <translation>فایلونه</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <comment>Attachments: the tab of the audio files</comment>
+        <translation>آډیو</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <comment>Attachments: the tab of the voice messages</comment>
+        <translation>غږیز</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <comment>Attachments: a tab with no files in it</comment>
+        <translation>دلته تر اوسه هېڅ نشته</translation>
+    </message>
+    <message>
+        <source>This file has not been downloaded yet.</source>
+        <comment>Attachments: under a file of theirs that has not come whole</comment>
+        <translation>دا فایل تر اوسه نه دی ډاونلوډ شوی.</translation>
+    </message>
+    <message>
+        <source>This file is no longer on this computer.</source>
+        <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
+        <translation>دا فایل نور په دې کمپیوټر کې نشته.</translation>
+    </message>
+    <message>
+        <source>%1, %2 at %3</source>
+        <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
+        <translation>%1، %2 په %3</translation>
+    </message>
+    <message>
+        <source>Show %1 in folder</source>
+        <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
+        <translation>%1 په فولډر کې ښودل</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <comment>dossier button</comment>
+        <translation>بندیز لګول</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dossier button that removes the contact</comment>
+        <translation>لرې کول</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>dossier button</comment>
+        <translation>نوم بدلول</translation>
+    </message>
+    <message>
+        <source>Saved Messages</source>
+        <comment>title of the notes to yourself</comment>
+        <translation>ساتل شوي پیغامونه</translation>
+    </message>
+    <message>
+        <source>only on this device</source>
+        <comment>row hint of the notes to yourself</comment>
+        <translation>یوازې په دې وسیله کې</translation>
+    </message>
+    <message>
+        <source>Asks first, then deletes the contact and hides requests from this key</source>
+        <comment>tooltip of the Block button in the dossier</comment>
+        <translation>لومړی پوښتنه کوي، بیا اړیکه ړنګوي او له دې کیلي څخه غوښتنې پټوي</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <comment>title of the block confirmation; %1 is the contact&apos;s name</comment>
+        <translation>پر %1 بندیز ولګېږي؟</translation>
+    </message>
+    <message>
+        <source>The contact and the conversation are deleted from this device, and new requests from this key will not be shown.</source>
+        <comment>block confirmation</comment>
+        <translation>اړیکه او چټ له دې وسیلې ړنګېږي، او له دې کیلي څخه نوې غوښتنې به نه ښودل کېږي.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>dialog button that closes it and changes nothing</comment>
+        <translation>لغوه</translation>
+    </message>
+    <message>
+        <source>Blocked</source>
+        <comment>settings, privacy: the keys blocked on this device</comment>
+        <translation>بندیز لګېدلي</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>settings, privacy: no key is blocked</comment>
+        <translation>نشته</translation>
+    </message>
+    <message>
+        <source>Requests from blocked keys are not shown. The list is kept on this device only.</source>
+        <comment>settings, privacy: under the Blocked row</comment>
+        <translation>له بندیز لګېدلو کیلیو څخه غوښتنې نه ښودل کېږي. دا لېست یوازې په دې وسیله کې ساتل کېږي.</translation>
+    </message>
+    <message>
+        <source>Keys you block from a contact&apos;s dossier appear here.</source>
+        <comment>settings, privacy: the block list is empty</comment>
+        <translation>هغه کیلي چې د اړیکې په دوسیه کې پرې بندیز لګوئ، دلته ښکاري.</translation>
+    </message>
+    <message>
+        <source>Unblock</source>
+        <comment>button beside a blocked key</comment>
+        <translation>بندیز لرې کول</translation>
+    </message>
+    <message>
+        <source>Key unblocked</source>
+        <comment>toast after Unblock</comment>
+        <translation>له کیلي څخه بندیز لرې شو</translation>
+    </message>
+    <message>
+        <source>Delete message</source>
+        <comment>menu action on a message in Saved Messages</comment>
+        <translation>پیغام ړنګ کړئ</translation>
+    </message>
+    <message>
+        <source>Delete this message?</source>
+        <comment>title of the confirmation before a saved message is deleted</comment>
+        <translation>دا پیغام ړنګ شي؟</translation>
+    </message>
+    <message>
+        <source>Saved messages are kept only on this device, so it cannot be brought back.</source>
+        <comment>confirmation before a saved message is deleted</comment>
+        <translation>ساتل شوي پیغامونه یوازې په دې وسیله کې ساتل کېږي، نو بېرته نشي راوړل کېدای.</translation>
+    </message>
+    <message>
+        <source>Edit message</source>
+        <comment>menu action on a message in Saved Messages: its words go into the field to be changed</comment>
+        <translation>پیغام سمول</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <comment>over the field while a saved message is being edited; as chat_edit_header on Android</comment>
+        <translation>سمول</translation>
+    </message>
+    <message>
+        <source>Cancel editing</source>
+        <comment>the cross over the field while a saved message is being edited: it stays as it was</comment>
+        <translation>سمول لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>Text too long to edit-sync (max ~1300 bytes)</source>
+        <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
+        <translation>متن د سمون د همغږۍ لپاره ډېر اوږد دی (تر ټولو ډېر ~1300 بایټ)</translation>
+    </message>
+    <message>
+        <source>Could not edit the message</source>
+        <comment>Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android</comment>
+        <translation>پیغام سم نشو</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>dialog button that deletes</comment>
+        <translation>ړنګول</translation>
+    </message>
+    <message>
+        <source>%1 B</source>
+        <comment>file size in bytes; %1 is the number</comment>
+        <translation>%1 بایټ</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <comment>file size in kilobytes (1 KB is 1000 bytes); %1 is the number</comment>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <comment>file size in megabytes (1 MB is 1000 KB); %1 is the number</comment>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <comment>file size in gigabytes (1 GB is 1000 MB); %1 is the number</comment>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1/s</source>
+        <comment>how fast a file travels; %1 is a size such as 1.2 MB</comment>
+        <translation>%1 په ثانیه کې</translation>
+    </message>
+    <message>
+        <source>Unblocking does not bring the contact back: that takes a new request.</source>
+        <comment>settings, privacy: above the blocked keys, under the note of the Blocked row</comment>
+        <translation>د بندیز لرې کول اړیکه بېرته نه راولي: د هغې لپاره نوې غوښتنه اړینه ده.</translation>
+    </message>
+    <message>
+        <source>Their ID</source>
+        <comment>new contact: label of the ID field</comment>
+        <translation>د هغوی ID</translation>
+    </message>
+    <message>
+        <source>Paste the ID: 76 characters, digits and letters A to F</source>
+        <comment>new contact: the empty ID field</comment>
+        <translation>ID پېسټ کړئ: 76 توري، عددونه او له A څخه تر F پورې توري</translation>
+    </message>
+    <message>
+        <source>key</source>
+        <comment>new contact: ruler part, the 64 characters of the public key</comment>
+        <translation>کیلي</translation>
+    </message>
+    <message>
+        <source>antispam</source>
+        <comment>new contact: ruler part, the 8 characters of the antispam (nospam)</comment>
+        <translation>سپام ضد</translation>
+    </message>
+    <message>
+        <source>check</source>
+        <comment>new contact: ruler part, the 4 characters of the checksum</comment>
+        <translation>کنټرول</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3</source>
+        <comment>new contact: a ruler part for screen readers; %1 is its name, %2 how many are typed, %3 how many it takes</comment>
+        <translation>%1: %2 له %3 څخه</translation>
+    </message>
+    <message>
+        <source>Spaces, line breaks and a tox: prefix can stay: the field cleans them up.</source>
+        <comment>new contact: verdict while the ID field is empty</comment>
+        <translation>فاصلې، نوې کرښې او د tox: مختاړی پاتې کېدای شي: ساحه یې پخپله پاکوي.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) left.</source>
+        <comment>new contact: verdict while the ID is not whole</comment>
+        <translation>
+            <numerusform>%n توری پاتې دی.</numerusform>
+            <numerusform>%n توري پاتې دي.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The check does not match: the ID has a typo or was not copied whole. Copy it again.</source>
+        <comment>new contact: verdict, the checksum failed</comment>
+        <translation>کنټرولي کوډ سمون نه خوري: په ID کې د لیکلو تېروتنه ده یا بشپړ نه دی کاپي شوی. بیا یې کاپي کړئ.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>new contact: verdict</comment>
+        <translation>دا ستاسو خپل ID دی: تاسو یې نورو ته لېږئ، نه یې زیاتوئ.</translation>
+    </message>
+    <message>
+        <source>%1 is already in your contacts.</source>
+        <comment>new contact: verdict; %1 is the contact&apos;s name</comment>
+        <translation>%1 له مخکې ستاسو په اړیکو کې شته.</translation>
+    </message>
+    <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>دا ستاسو خپله کیلي ده.</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>«%1» ستاسو په اړیکو کې شته.</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>دا کیلي ده، ID نه: د Khandaq ID 76 توري لري. له هغوی څخه یې ID وغواړئ، یا په ګروپ کې پر هغوی «اړیکو ته زیاتول» وکاروئ.</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request. It is waiting in Requests.</source>
+        <comment>new contact: verdict</comment>
+        <translation>دې کس له مخکې تاسو ته غوښتنه لېږلې. په «غوښتنې» کې انتظار کوي.</translation>
+    </message>
+    <message>
+        <source>This key is blocked on this device. Sending the request lifts the block.</source>
+        <comment>new contact: verdict</comment>
+        <translation>پر دې کیلي په دې وسیله کې بندیز لګېدلی. د غوښتنې لېږل بندیز لرې کوي.</translation>
+    </message>
+    <message>
+        <source>The ID is fine. The request goes as soon as they are online.</source>
+        <comment>new contact: verdict</comment>
+        <translation>ID سم دی. غوښتنه به هغه مهال ولاړه شي چې هغوی آنلاین شي.</translation>
+    </message>
+    <message>
+        <source>Paste the whole ID first: 76 characters.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>لومړی بشپړ ID پېسټ کړئ: 76 توري.</translation>
+    </message>
+    <message>
+        <source>You cannot add your own ID.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>تاسو خپل ID نشئ زیاتولی.</translation>
+    </message>
+    <message>
+        <source>Fix the ID first.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>لومړی ID سم کړئ.</translation>
+    </message>
+    <message>
+        <source>They are already in your contacts.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>هغوی له مخکې ستاسو په اړیکو کې دي.</translation>
+    </message>
+    <message>
+        <source>Accept their request in Requests.</source>
+        <comment>new contact: why Send request is off</comment>
+        <translation>د هغوی غوښتنه په «غوښتنې» کې ومنئ.</translation>
+    </message>
+    <message>
+        <source>Open chat</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>چټ پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Open Requests</source>
+        <comment>new contact: link beside the verdict</comment>
+        <translation>«غوښتنې» پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>new contact: under the empty ID field</comment>
+        <translation>پېسټ</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>new contact: under the ID field</comment>
+        <translation>پاکول</translation>
+    </message>
+    <message>
+        <source>Message with the request</source>
+        <comment>new contact: label of the message field</comment>
+        <translation>له غوښتنې سره پیغام</translation>
+    </message>
+    <message>
+        <source>They read it before they accept. Left empty, the greeting in the field goes.</source>
+        <comment>new contact: under the message field</comment>
+        <translation>هغوی یې له منلو مخکې لولي. که تش پرېښودل شي، په ساحه کې روغبړ ځي.</translation>
+    </message>
+    <message>
+        <source>Too long for a request: shorten the message.</source>
+        <comment>new contact: the message is over 1016 bytes</comment>
+        <translation>د غوښتنې لپاره ډېر اوږد دی: پیغام لنډ کړئ.</translation>
+    </message>
+    <message>
+        <source>Hello! Could you please add me to your contact list?</source>
+        <comment>new contact: the greeting sent when the message is left empty</comment>
+        <translation>سلام! مهرباني وکړئ، ایا ما خپلو اړیکو ته زیاتولی شئ؟</translation>
+    </message>
+    <message>
+        <source>Send request</source>
+        <comment>new contact: the main button</comment>
+        <translation>غوښتنه لېږل</translation>
+    </message>
+    <message>
+        <source>The request was not sent. Try again.</source>
+        <comment>new contact: Tox refused the request</comment>
+        <translation>غوښتنه ونه لېږل شوه. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Your ID</source>
+        <comment>new contact: heading over your own ID</comment>
+        <translation>ستاسو ID</translation>
+    </message>
+    <message>
+        <source>Send it to people who want to add you.</source>
+        <comment>new contact: under your own ID</comment>
+        <translation>دا هغو خلکو ته ولېږئ چې غواړي تاسو زیات کړي.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>new contact: copies your own ID</comment>
+        <translation>کاپي</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>toast after Copy</comment>
+        <translation>ID کاپي شو</translation>
+    </message>
+    <message>
+        <source>Import contacts from a file</source>
+        <comment>new contact: link to the import of a list of IDs</comment>
+        <translation>له فایل څخه اړیکې وارد کړئ</translation>
+    </message>
+    <message>
+        <source>Request on its way</source>
+        <comment>new contact: after Send request</comment>
+        <translation>غوښتنه په لاره کې ده</translation>
+    </message>
+    <message>
+        <source>The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.</source>
+        <comment>new contact: after Send request</comment>
+        <translation>غوښتنه به هغه مهال ولاړه شي چې هغوی آنلاین شي. کله چې یې ومني، نوم یې معلومېږي. تر هغه پورې هغوی په لېست کې د «د ځواب په تمه» په توګه ښکاري.</translation>
+    </message>
+    <message>
+        <source>Request accepted</source>
+        <comment>new contact: the person accepted while the panel was open</comment>
+        <translation>غوښتنه ومنل شوه</translation>
+    </message>
+    <message>
+        <source>%1 is in your contacts: you can write now.</source>
+        <comment>new contact: %1 is the name</comment>
+        <translation>%1 ستاسو په اړیکو کې شته: اوس کولی شئ ولیکئ.</translation>
+    </message>
+    <message>
+        <source>them</source>
+        <comment>new contact: the person whose name is not known yet</comment>
+        <translation>بل کس</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <comment>new contact: closes the panel after sending</comment>
+        <translation>بشپړ</translation>
+    </message>
+    <message>
+        <source>You and %1, the link is not there yet</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>تاسو او %1، تر اوسه نښلون نشته</translation>
+    </message>
+    <message>
+        <source>You and %1, connected</source>
+        <comment>new contact: the path picture for screen readers; %1 is the name</comment>
+        <translation>تاسو او %1، نښلول شوي</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <comment>button that closes a panel</comment>
+        <translation>بندول</translation>
+    </message>
+    <message>
+        <source>New contact with this ID</source>
+        <comment>command line: row over the matches when it holds the start of an ID</comment>
+        <translation>له دې ID سره نوې اړیکه</translation>
+    </message>
+    <message>
+        <source>the ID is fine</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID سم دی</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) missing</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>
+            <numerusform>%n توری کم دی</numerusform>
+            <numerusform>%n توري کم دي</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>this is your ID</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>دا ستاسو ID دی</translation>
+    </message>
+    <message>
+        <source>the check does not match</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>کنټرولي کوډ سمون نه خوري</translation>
+    </message>
+    <message>
+        <source>already in contacts</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>له مخکې په اړیکو کې</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>دا ستاسو کیلي ده</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>کیلي، ID نه</translation>
+    </message>
+    <message>
+        <source>Join the group with this key</source>
+        <comment>command line: row over the matches when it holds a whole group key</comment>
+        <translation>په دې کیلي ګروپ ته ورګډ شئ</translation>
+    </message>
+    <message>
+        <source>if the group is open to anyone with its key</source>
+        <comment>command line: note of the Join row</comment>
+        <translation>که ګروپ د هغه د کیلي لرونکي هر چا ته پرانیستی وي</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>command line: row over the matches when it holds the key of a group in the list; %1 is the group</comment>
+        <translation>%1 پرانیزئ</translation>
+    </message>
+    <message>
+        <source>already in your groups</source>
+        <comment>command line: note of the row of a group in the list</comment>
+        <translation>له مخکې ستاسو په ګروپونو کې</translation>
+    </message>
+    <message>
+        <source>Choose a conversation in the list. To add someone, paste their ID into the line at the top.</source>
+        <comment>the conversation column while no conversation is open</comment>
+        <translation>په لېست کې یو چټ وټاکئ. د یو چا د زیاتولو لپاره، د هغه ID په پورتنۍ کرښه کې پېسټ کړئ.</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>label of a group invitation card</comment>
+        <translation>ګروپ ته بلنه</translation>
+    </message>
+    <message>
+        <source>%1 invites you.</source>
+        <comment>group invitation card: %1 is the contact who invites</comment>
+        <translation>%1 تاسو ته بلنه درکوي.</translation>
+    </message>
+    <message>
+        <source>You can join once %1 is online.</source>
+        <comment>group invitation card and toast: %1 is the contact who invites</comment>
+        <translation>کله چې %1 آنلاین شي، ورګډېدای شئ.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <comment>group invitation card button</comment>
+        <translation>ورګډېدل</translation>
+    </message>
+    <message>
+        <source>Request declined</source>
+        <comment>toast after Decline on a friend request card</comment>
+        <translation>غوښتنه رد شوه</translation>
+    </message>
+    <message>
+        <source>Invitation declined</source>
+        <comment>toast after Decline on a group invitation card</comment>
+        <translation>بلنه رد شوه</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>toast button that takes the last action back</comment>
+        <translation>بېرته ګرځول</translation>
+    </message>
+    <message>
+        <source>founder</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>بنسټګر</translation>
+    </message>
+    <message>
+        <source>moderator</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>مدیر</translation>
+    </message>
+    <message>
+        <source>member</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>غړی</translation>
+    </message>
+    <message>
+        <source>observer</source>
+        <comment>group role, as a member row says it</comment>
+        <translation>لیدونکی</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1، %2</translation>
+    </message>
+    <message>
+        <source>You founded the group. You manage its members, moderators and settings.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>تاسو دا ګروپ جوړ کړی. د هغه غړي، مدیران او ترتیبات تاسو اداره کوئ.</translation>
+    </message>
+    <message>
+        <source>You are a moderator. You make members observers and observers members, and you can remove them from the group.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>تاسو مدیر یاست. تاسو غړي په لیدونکو او لیدونکي په غړو بدلوئ، او کولی شئ هغوی له ګروپ څخه لرې کړئ.</translation>
+    </message>
+    <message>
+        <source>You are a member. You write in the group; the founder and the moderators manage it.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>تاسو غړی یاست. تاسو په ګروپ کې لیکئ؛ بنسټګر او مدیران یې اداره کوي.</translation>
+    </message>
+    <message>
+        <source>You are an observer. You read the group but cannot write; a moderator can give you the right to write.</source>
+        <comment>group dossier: Your role</comment>
+        <translation>تاسو لیدونکی یاست. تاسو ګروپ لولئ خو لیکلی نشئ؛ یو مدیر کولی شي تاسو ته د لیکلو حق درکړي.</translation>
+    </message>
+    <message>
+        <source>%1, %2 online</source>
+        <comment>group header: %1 is the member count, %2 how many of the others are online</comment>
+        <translation>%1، %2 آنلاین</translation>
+    </message>
+    <message>
+        <source>%1, only you online</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1، یوازې تاسو آنلاین یاست</translation>
+    </message>
+    <message>
+        <source>%1, not connected to the group</source>
+        <comment>group header: %1 is the member count</comment>
+        <translation>%1، له ګروپ سره نښلون نشته</translation>
+    </message>
+    <message>
+        <source>only you online</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>یوازې تاسو آنلاین یاست</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>له ګروپ سره نښلون نشته</translation>
+    </message>
+    <message>
+        <source>Only you are in the group so far: invite people from the group dossier</source>
+        <comment>line under the field of a group</comment>
+        <translation>تر اوسه یوازې تاسو په ګروپ کې یاست: د ګروپ له دوسیې څخه خلک راوبلئ</translation>
+    </message>
+    <message>
+        <source>Opens the group dossier</source>
+        <comment>tooltip of the group header</comment>
+        <translation>د ګروپ دوسیه پرانیزي</translation>
+    </message>
+    <message>
+        <source>Read only. You are an observer: a moderator can give you the right to write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>یوازې لوستل. تاسو لیدونکی یاست: یو مدیر کولی شي تاسو ته د لیکلو حق درکړي.</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the moderators and the founder write.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>یوازې لوستل. دلته یوازې مدیران او بنسټګر لیکي.</translation>
+    </message>
+    <message>
+        <source>Read only. Here only the founder writes.</source>
+        <comment>bar in place of the field of a group</comment>
+        <translation>یوازې لوستل. دلته یوازې بنسټګر لیکي.</translation>
+    </message>
+    <message>
+        <source>Write to a moderator</source>
+        <comment>button of the read-only bar</comment>
+        <translation>مدیر ته ولیکئ</translation>
+    </message>
+    <message>
+        <source>Write to the founder</source>
+        <comment>button of the read-only bar</comment>
+        <translation>بنسټګر ته ولیکئ</translation>
+    </message>
+    <message>
+        <source>No moderator of this group is known yet</source>
+        <comment>read-only bar while nobody can be asked</comment>
+        <translation>د دې ګروپ کوم مدیر تر اوسه نه دی معلوم</translation>
+    </message>
+    <message>
+        <source>Whom to write to</source>
+        <comment>menu of the moderators to write to</comment>
+        <translation>چا ته ولیکئ</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>member row: %1 is the role, %2 online or offline</comment>
+        <translation>%1، %2</translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <comment>member row: not online now</comment>
+        <translation>آفلاین</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <comment>member row of your own</comment>
+        <translation>%1 (تاسو)</translation>
+    </message>
+    <message>
+        <source>Opens the actions for this member</source>
+        <comment>tooltip of a member row</comment>
+        <translation>د دې غړي کړنې پرانیزي</translation>
+    </message>
+    <message>
+        <source>Your name in the group</source>
+        <comment>group dossier section and its field: our name in this group only</comment>
+        <translation>په ګروپ کې ستاسو نوم</translation>
+    </message>
+    <message>
+        <source>Members of this group see it. Your profile name stays as it is.</source>
+        <comment>group dossier: under the field of our name in the group</comment>
+        <translation>د دې ګروپ غړي یې ویني. ستاسو د پروفایل نوم همداسې پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Your role</source>
+        <comment>group dossier section</comment>
+        <translation>ستاسو رول</translation>
+    </message>
+    <message>
+        <source>Who gets a message now</source>
+        <comment>group dossier section</comment>
+        <translation>اوس څوک پیغام ترلاسه کوي</translation>
+    </message>
+    <message>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier: %1 online of %2 others</comment>
+        <translation>اوس آنلاین: %1 له %2 څخه، پرته له تاسو. نور پیغامونه هغه وخت ترلاسه کوي چې آنلاین شي.</translation>
+    </message>
+    <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>اوس آنلاین: %1، پرته له تاسو. نور پیغامونه هغه وخت ترلاسه کوي چې آنلاین شي.</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <comment>group dossier section</comment>
+        <translation>غړي</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>هغه غړي چې دې وسیلې لیدلي: %1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>ډېر وخت نه دي لیدل شوي</translation>
+    </message>
+    <message>
+        <source>Find a member</source>
+        <comment>placeholder of the member search</comment>
+        <translation>غړی ومومئ</translation>
+    </message>
+    <message>
+        <source>Nobody with that name</source>
+        <comment>member search found nobody</comment>
+        <translation>په دې نوم هېڅوک نشته</translation>
+    </message>
+    <message>
+        <source>Group key</source>
+        <comment>group dossier section</comment>
+        <translation>د ګروپ کیلي</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>group dossier: copies the group key</comment>
+        <translation>کاپي</translation>
+    </message>
+    <message>
+        <source>Invite</source>
+        <comment>group dossier and New group: invite contacts</comment>
+        <translation>بلنه</translation>
+    </message>
+    <message>
+        <source>Group key copied</source>
+        <comment>toast after copying the group key</comment>
+        <translation>د ګروپ کیلي کاپي شوه</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>title of the QR code of a group key</comment>
+        <translation>ګروپ %1</translation>
+    </message>
+    <message>
+        <source>Scan to find the group by its key</source>
+        <comment>under the QR code of a group key</comment>
+        <translation>سکن یې کړئ ترڅو ګروپ د هغه د کیلي له مخې ومومئ</translation>
+    </message>
+    <message>
+        <source>Members join by invitation, so the key is not shown.</source>
+        <comment>group dossier of a group by invitation only, in place of the group key</comment>
+        <translation>غړي د بلنې له لارې ورګډېږي، نو کیلي نه ښودل کېږي.</translation>
+    </message>
+    <message>
+        <source>No notifications for new messages of this group; the unread count stays in the list.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>د دې ګروپ د نویو پیغامونو لپاره خبرتیاوې نشته؛ د نالوستو شمېر په لېست کې پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>New messages of this group come with a notification.</source>
+        <comment>group dossier, under Mute</comment>
+        <translation>د دې ګروپ نوي پیغامونه له خبرتیا سره راځي.</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <comment>group dossier button</comment>
+        <translation>له ګروپ څخه وتل</translation>
+    </message>
+    <message>
+        <source>Its messages stop coming, and the history leaves this device.</source>
+        <comment>group dossier, under Leave the group</comment>
+        <translation>د هغه پیغامونه نور نه راځي، او تاریخچه له دې وسیلې ځي.</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <comment>question before leaving: %1 is the group</comment>
+        <translation>له %1 څخه ووځئ؟</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need an invitation or the group key.</source>
+        <comment>question before leaving a group</comment>
+        <translation>غړي ویني چې تاسو وتلي یاست. د بېرته راتلو لپاره بلنې یا د ګروپ کیلي ته اړتیا لرئ.</translation>
+    </message>
+    <message>
+        <source>The members see that you left. To come back you need a new invitation.</source>
+        <comment>question before leaving a group by invitation only</comment>
+        <translation>غړي ویني چې تاسو وتلي یاست. د بېرته راتلو لپاره نوې بلنې ته اړتیا لرئ.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <comment>button that leaves the group</comment>
+        <translation>وتل</translation>
+    </message>
+    <message>
+        <source>Write privately</source>
+        <comment>member menu and the field of private messages</comment>
+        <translation>په خصوصي ډول ولیکئ</translation>
+    </message>
+    <message>
+        <source>Make moderator</source>
+        <comment>member menu</comment>
+        <translation>مدیر یې کړئ</translation>
+    </message>
+    <message>
+        <source>Make member</source>
+        <comment>member menu</comment>
+        <translation>غړی یې کړئ</translation>
+    </message>
+    <message>
+        <source>Make observer</source>
+        <comment>member menu</comment>
+        <translation>لیدونکی یې کړئ</translation>
+    </message>
+    <message>
+        <source>Remove from the group</source>
+        <comment>member menu</comment>
+        <translation>له ګروپ څخه لرې کول</translation>
+    </message>
+    <message>
+        <source>Make %1 a moderator?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 ته د مدیر رول ورکړل شي؟</translation>
+    </message>
+    <message>
+        <source>Make %1 a member?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 ته د غړي رول ورکړل شي؟</translation>
+    </message>
+    <message>
+        <source>Make %1 an observer?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 ته د لیدونکي رول ورکړل شي؟</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the group?</source>
+        <comment>question: %1 is the member</comment>
+        <translation>%1 له ګروپ څخه لرې شي؟</translation>
+    </message>
+    <message>
+        <source>A moderator makes members observers and back and can remove them.</source>
+        <comment>question before making someone a moderator</comment>
+        <translation>مدیر غړي په لیدونکو او بېرته په غړو بدلوي او کولی شي هغوی لرې کړي.</translation>
+    </message>
+    <message>
+        <source>A member writes in the group and manages nothing.</source>
+        <comment>question before making someone a member</comment>
+        <translation>غړی په ګروپ کې لیکي او هېڅ نه اداره کوي.</translation>
+    </message>
+    <message>
+        <source>An observer reads the group but cannot write.</source>
+        <comment>question before making someone an observer</comment>
+        <translation>لیدونکی ګروپ لولي خو لیکلی نشي.</translation>
+    </message>
+    <message>
+        <source>The group&apos;s messages stop coming. Coming back takes a new invitation or, in an open group, its key.</source>
+        <comment>question before removing someone from a group</comment>
+        <translation>د ګروپ پیغامونه نور نه راځي. بېرته راتلو ته نوې بلنه، یا په پرانیستي ګروپ کې د هغه کیلي اړینه ده.</translation>
+    </message>
+    <message>
+        <source>%1 is a moderator now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>د %1 رول اوس «مدیر» دی</translation>
+    </message>
+    <message>
+        <source>%1 is a member now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>د %1 رول اوس «غړی» دی</translation>
+    </message>
+    <message>
+        <source>%1 is an observer now</source>
+        <comment>toast after the change: %1 is the member</comment>
+        <translation>د %1 رول اوس «لیدونکی» دی</translation>
+    </message>
+    <message>
+        <source>%1 is no longer in the group</source>
+        <comment>toast after removing: %1 is the member</comment>
+        <translation>%1 نور په ګروپ کې نشته</translation>
+    </message>
+    <message>
+        <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
+        <comment>invitation list</comment>
+        <translation>بلنه ستاسو او د اړیکې ترمنځ د نښلون له لارې ځي: هغه اړیکه چې اوس آفلاین ده، کله چې آنلاین شي، بلنه ترلاسه کوي.</translation>
+    </message>
+    <message>
+        <source>Choose whom to invite</source>
+        <comment>invitation list: why the button waits</comment>
+        <translation>وټاکئ چې څوک راوبلئ</translation>
+    </message>
+    <message>
+        <source>gets the invitation once online</source>
+        <comment>invitation list: a contact who is offline; the invitation waits for them</comment>
+        <translation>کله چې آنلاین شي، بلنه ترلاسه کوي</translation>
+    </message>
+    <message>
+        <source>already in the group</source>
+        <comment>invitation list: a contact who is in the group already and cannot be chosen</comment>
+        <translation>له مخکې په ګروپ کې</translation>
+    </message>
+    <message>
+        <source>%1 (already in the group)</source>
+        <comment>contact menu, Invite to group: a group the contact is in already, which cannot be chosen; %1 is the item with the name of the group</comment>
+        <translation>%1 (له مخکې په ګروپ کې)</translation>
+    </message>
+    <message>
+        <source>«%1» is already in the group</source>
+        <comment>toast after inviting: the contact is in the group already; %1 is the contact&apos;s name</comment>
+        <translation>«%1» له مخکې په ګروپ کې شته</translation>
+    </message>
+    <message>
+        <source>No contacts yet: add someone first.</source>
+        <comment>invitation list without contacts</comment>
+        <translation>تر اوسه اړیکې نشته: لومړی یو څوک زیات کړئ.</translation>
+    </message>
+    <message>
+        <source>No contact with that name</source>
+        <comment>invitation list search found nobody</comment>
+        <translation>په دې نوم اړیکه نشته</translation>
+    </message>
+    <message>
+        <source>Find a contact</source>
+        <comment>placeholder of the invitation list search</comment>
+        <translation>اړیکه ومومئ</translation>
+    </message>
+    <message>
+        <source>New group</source>
+        <comment>title of the New group panel</comment>
+        <translation>نوی ګروپ</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>New group: the name field</comment>
+        <translation>نوم</translation>
+    </message>
+    <message>
+        <source>For example, Book club</source>
+        <comment>New group: placeholder of the name</comment>
+        <translation>د بېلګې په توګه، د کتاب کلب</translation>
+    </message>
+    <message>
+        <source>Everyone you invite sees it. You can change it later in the group dossier.</source>
+        <comment>New group: under the name</comment>
+        <translation>هر هغه څوک چې تاسو یې رابلئ، دا ویني. وروسته یې د ګروپ په دوسیه کې بدلولی شئ.</translation>
+    </message>
+    <message>
+        <source>Who can join</source>
+        <comment>New group and group dossier section</comment>
+        <translation>څوک ورګډېدای شي</translation>
+    </message>
+    <message>
+        <source>By invitation only</source>
+        <comment>who can join a group</comment>
+        <translation>یوازې د بلنې له لارې</translation>
+    </message>
+    <message>
+        <source>Only people invited by a member can join. The group key alone does not let anyone in.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>یوازې هغه خلک ورګډېدای شي چې یو غړي رابللي وي. یوازې د ګروپ کیلي هېچا ته د ننوتو اجازه نه ورکوي.</translation>
+    </message>
+    <message>
+        <source>Open to anyone with the group key</source>
+        <comment>who can join a group</comment>
+        <translation>د ګروپ کیلي لرونکي هر چا ته پرانیستی</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can join, no invitation needed.</source>
+        <comment>who can join a group: consequence</comment>
+        <translation>هر څوک چې د ګروپ کیلي ولري ورګډېدای شي، بلنې ته اړتیا نشته.</translation>
+    </message>
+    <message>
+        <source>Contacts online get the invitation at once, the others once they come online.</source>
+        <comment>New group: over the contacts to invite</comment>
+        <translation>آنلاین اړیکې بلنه سمدستي ترلاسه کوي، نور هغه وخت چې آنلاین شي.</translation>
+    </message>
+    <message>
+        <source>Create group</source>
+        <comment>New group: the main button</comment>
+        <translation>ګروپ جوړ کړئ</translation>
+    </message>
+    <message>
+        <source>Name the group to create it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>د جوړولو لپاره ګروپ ته نوم ورکړئ</translation>
+    </message>
+    <message>
+        <source>The name is too long for a group: shorten it</source>
+        <comment>New group: why the button waits</comment>
+        <translation>نوم د ګروپ لپاره ډېر اوږد دی: لنډ یې کړئ</translation>
+    </message>
+    <message>
+        <source>Could not create the group. Try again.</source>
+        <comment>New group: toxcore refused it</comment>
+        <translation>ګروپ جوړ نشو. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Join a group by its key</source>
+        <comment>New group: the quiet link to joining by key</comment>
+        <translation>د کیلي له لارې ګروپ ته ورګډ شئ</translation>
+    </message>
+    <message>
+        <source>Create a new group</source>
+        <comment>join by key: the quiet link back to New group</comment>
+        <translation>نوی ګروپ جوړ کړئ</translation>
+    </message>
+    <message>
+        <source>Join a group</source>
+        <comment>title of the panel while it joins by key</comment>
+        <translation>ګروپ ته ورګډ شئ</translation>
+    </message>
+    <message>
+        <source>A group open to anyone with its key can be joined here. A group by invitation only needs an invitation from one of its members.</source>
+        <comment>join by key: under the field</comment>
+        <translation>هغه ګروپ ته چې د کیلي لرونکي هر چا ته پرانیستی وي، دلته ورګډېدای شئ. هغه ګروپ چې یوازې د بلنې له لارې وي، د یوه غړي بلنې ته اړتیا لري.</translation>
+    </message>
+    <message>
+        <source>A group key has 64 characters: 0 to 9 and A to F.</source>
+        <comment>join by key: why Join waits</comment>
+        <translation>د ګروپ کیلي 64 توري لري: له 0 څخه تر 9 پورې او له A څخه تر F پورې.</translation>
+    </message>
+    <message>
+        <source>You are in this group already.</source>
+        <comment>join by key: the key is of a group in the list</comment>
+        <translation>تاسو له مخکې په دې ګروپ کې یاست.</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>join by key: opens the group that is in the list already</comment>
+        <translation>ګروپ پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Private messages with %1</source>
+        <comment>title of the private messages with a member: %1</comment>
+        <translation>له %1 سره خصوصي پیغامونه</translation>
+    </message>
+    <message>
+        <source>Only %1 gets these messages. They are kept on this device, not in the group.</source>
+        <comment>private messages: %1 is the member</comment>
+        <translation>دا پیغامونه یوازې %1 ترلاسه کوي. په دې وسیله کې ساتل کېږي، نه په ګروپ کې.</translation>
+    </message>
+    <message>
+        <source>Nothing written privately yet.</source>
+        <comment>private messages: none yet</comment>
+        <translation>تر اوسه په خصوصي ډول هېڅ نه دي لیکل شوي.</translation>
+    </message>
+    <message>
+        <source>Not sent: the group is not connected or the member left. Try again.</source>
+        <comment>private messages: toxcore refused the message</comment>
+        <translation>ونه لېږل شو: ګروپ نه دی نښلول شوی یا غړی وتلی. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Privately to %1: other members don&apos;t see this</source>
+        <comment>first line of our private message in the feed of a group: %1 is the member it went to</comment>
+        <translation>یوازې %1 ته: نور غړي دا نه ویني</translation>
+    </message>
+    <message>
+        <source>Privately to you: other members don&apos;t see this</source>
+        <comment>first line of a private message to us in the feed of a group</comment>
+        <translation>یوازې تاسو ته: نور غړي دا نه ویني</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>member menu and a member&apos;s private messages: asks the member to become a contact</comment>
+        <translation>اړیکو ته زیاتول</translation>
+    </message>
+    <message>
+        <source>Open the conversation</source>
+        <comment>member menu and a member&apos;s private messages: the member is a contact already</comment>
+        <translation>چټ پرانیزئ</translation>
+    </message>
+    <message>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>غوښتنه به هغه وخت ولاړه شي چې «%1» بېرته «%2» ته راشي.</translation>
+    </message>
+    <message>
+        <source>Request sent: %1 will be in your contacts once they accept</source>
+        <comment>toast after the offer to become contacts went: %1 is the member</comment>
+        <translation>غوښتنه ولېږل شوه: کله چې %1 یې ومني، ستاسو په اړیکو کې به وي</translation>
+    </message>
+    <message>
+        <source>The request did not leave. Try again.</source>
+        <comment>toast: the offer to become contacts could not be sent</comment>
+        <translation>غوښتنه ونه لېږل شوه. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>%1 is now in your contacts</source>
+        <comment>toast: the member accepted the offer to become contacts; %1 is the member</comment>
+        <translation>%1 اوس ستاسو په اړیکو کې شته</translation>
+    </message>
+    <message>
+        <source>From the group «%1»</source>
+        <comment>contact request card of a member of a group: %1 is the group</comment>
+        <translation>له «%1» ګروپ څخه</translation>
+    </message>
+    <message>
+        <source>%1, from the group «%2»</source>
+        <comment>notification of a contact request of a member of a group: %1 is the member, %2 the group</comment>
+        <translation>%1، له «%2» ګروپ څخه</translation>
+    </message>
+    <message>
+        <source>I accepted your request from the group «%1»</source>
+        <comment>the words of the contact request that accepts the offer of a member: %1 is the group</comment>
+        <translation>ما د «%1» له ګروپ څخه ستاسو غوښتنه ومنله</translation>
+    </message>
+    <message>
+        <source>Key in this group</source>
+        <comment>a member&apos;s private messages: the title over the member&apos;s key in the group</comment>
+        <translation>په دې ګروپ کې کیلي</translation>
+    </message>
+    <message>
+        <source>This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.</source>
+        <comment>a member&apos;s private messages: under the member&apos;s key in the group</comment>
+        <translation>دا کیلي یوازې په دې ګروپ کې د هغوی ده: هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.</translation>
+    </message>
+    <message>
+        <source>«%1» in the group «%2»</source>
+        <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
+        <translation>«%1» په «%2» ګروپ کې</translation>
+    </message>
+    <message>
+        <source>Send a contact request</source>
+        <comment>row over the list and New contact: sends the member the offer to become contacts</comment>
+        <translation>د اړیکې غوښتنه ولېږئ</translation>
+    </message>
+    <message>
+        <source>Members to mention</source>
+        <comment>the list of members over the field after @</comment>
+        <translation>د یادونې لپاره غړي</translation>
+    </message>
+    <message>
+        <source>Mute in this group</source>
+        <comment>member menu: no notifications for this member&apos;s messages</comment>
+        <translation>په دې ګروپ کې یې خبرتیاوې بندول</translation>
+    </message>
+    <message>
+        <source>Unmute in this group</source>
+        <comment>member menu</comment>
+        <translation>په دې ګروپ کې یې خبرتیاوې فعالول</translation>
+    </message>
+    <message>
+        <source>%1 muted in this group</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: په دې ګروپ کې خبرتیاوې بندې</translation>
+    </message>
+    <message>
+        <source>%1 unmuted</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: خبرتیاوې بیا فعالې شوې</translation>
+    </message>
+    <message>
+        <source>Hide their messages</source>
+        <comment>member menu: this device stops showing the member&apos;s messages and voice</comment>
+        <translation>د هغوی پیغامونه پټول</translation>
+    </message>
+    <message>
+        <source>Show their messages</source>
+        <comment>member menu</comment>
+        <translation>د هغوی پیغامونه ښودل</translation>
+    </message>
+    <message>
+        <source>%1: messages hidden on this device</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: پیغامونه په دې وسیله کې پټ شول</translation>
+    </message>
+    <message>
+        <source>%1: messages shown again</source>
+        <comment>toast: %1 is the member</comment>
+        <translation>%1: پیغامونه بیا ښکاري</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n member(s)</source>
+        <comment>group header: how many are in the group, you included</comment>
+        <translation>
+            <numerusform>%n غړی</numerusform>
+            <numerusform>%n غړي</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n byte(s) over the limit of a group message</source>
+        <comment>length counter of a group: Send waits until the text is shorter</comment>
+        <translation>
+            <numerusform>د ګروپي پیغام له حد څخه %n بایټ زیات</numerusform>
+            <numerusform>د ګروپي پیغام له حد څخه %n بایټ زیات</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Invite %n</source>
+        <comment>invitation list: the main button</comment>
+        <translation>
+            <numerusform>بلنه ورکړئ (%n)</numerusform>
+            <numerusform>بلنه ورکړئ (%n)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) sent</source>
+        <comment>toast after inviting</comment>
+        <translation>
+            <numerusform>%n بلنه ولېږل شوه</numerusform>
+            <numerusform>%n بلنې ولېږل شوې</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n invitation(s) will go once the contacts are online</source>
+        <comment>toast after inviting: invitations kept for contacts who are offline</comment>
+        <translation>
+            <numerusform>%n بلنه به هغه وخت ولاړه شي چې اړیکې آنلاین شي</numerusform>
+            <numerusform>%n بلنې به هغه وخت ولاړې شي چې اړیکې آنلاین شي</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Create and invite %n</source>
+        <comment>New group: the main button with contacts chosen</comment>
+        <translation>
+            <numerusform>جوړ یې کړئ او بلنه ورکړئ (%n)</numerusform>
+            <numerusform>جوړ یې کړئ او بلنه ورکړئ (%n)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>An observer cannot write here, not even privately: ask a moderator outside the group.</source>
+        <comment>group: why an observer cannot ask or answer in private messages, which toxcore refuses to observers</comment>
+        <translation>لیدونکی دلته نشي لیکلی، حتی په خصوصي ډول هم نه: له ګروپ بهر له یوه مدیر څخه وغواړئ.</translation>
+    </message>
+    <message>
+        <source>No connection to the group: you can send once it connects</source>
+        <comment>line under the field of a group: Send waits, the desktop keeps no group message for later</comment>
+        <translation>له ګروپ سره نښلون نشته: کله چې ونښلي، لېږلی شئ</translation>
+    </message>
+    <message>
+        <source>Nobody else is online: you can send once someone comes online</source>
+        <comment>line under the field of a group: Send waits, a message now would reach nobody</comment>
+        <translation>بل هېڅوک آنلاین نه دی: کله چې یو څوک آنلاین شي، لېږلی شئ</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <comment>file entry: receive the file</comment>
+        <translation>منل</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>file entry: refuse the file</comment>
+        <translation>ردول</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>file entry: pause the transfer</comment>
+        <translation>ودرول</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <comment>file entry: go on with a paused transfer</comment>
+        <translation>دوام</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>file entry: stop the transfer for good</comment>
+        <translation>لغوه</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <comment>file entry: send a file of ours that was not sent</comment>
+        <translation>بیا یې ولېږئ</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>file entry: open the file that is here</comment>
+        <translation>پرانیستل</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <comment>file entry: open the folder that holds the file</comment>
+        <translation>په فولډر کې ښودل</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <comment>file entry: a file of Khandaq Community that is on this computer already and waits for a click: shows it</comment>
+        <translation>ښودل</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <comment>file entry while it moves: %1 is a size such as 1.2 MB</comment>
+        <translation>%1 پاتې</translation>
+    </message>
+    <message>
+        <source>%1 of %2, %3/s, %4 left</source>
+        <comment>file entry while it moves, 3 s into it: %1 what moved and %2 the size, such as 1.2 GB; %3 a size moved each second; %4 a time such as 5 min</comment>
+        <translation>%1 له %2 څخه، %3 په ثانیه کې، %4 پاتې</translation>
+    </message>
+    <message>
+        <source>less than a minute</source>
+        <comment>time left of a file that moves: 45 s or less</comment>
+        <translation>له یوې دقیقې کم</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <comment>time left of a file that moves, in minutes; short, as 5 min</comment>
+        <translation>
+            <numerusform>%n دقیقه</numerusform>
+            <numerusform>%n دقیقې</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <comment>time left of a file that moves, in hours; short, as 1 h; minutes follow it</comment>
+        <translation>
+            <numerusform>%n ساعت</numerusform>
+            <numerusform>%n ساعته</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>time left of a file that moves: %1 the hours, %2 the minutes, as 1 h 30 min</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>more than a day</source>
+        <comment>time left of a file that moves: a day or more</comment>
+        <translation>له یوې ورځې ډېر</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <comment>file entry: we paused the transfer</comment>
+        <translation>ودرول شوی</translation>
+    </message>
+    <message>
+        <source>Paused on the other side</source>
+        <comment>file entry: the other person paused the transfer, only they can go on</comment>
+        <translation>په بل لوري کې ودرول شوی</translation>
+    </message>
+    <message>
+        <source>Waits for %1 to accept it</source>
+        <comment>file entry of ours: %1 is the person who has to accept it</comment>
+        <translation>د %1 د منلو په تمه</translation>
+    </message>
+    <message>
+        <source>Waits for someone in the group to come online</source>
+        <comment>file entry of ours in a group where nobody else is online now: it goes when someone is</comment>
+        <translation>په ګروپ کې د یو چا د آنلاین کېدو په تمه</translation>
+    </message>
+    <message>
+        <source>The download stopped</source>
+        <comment>file entry of theirs that broke or was cancelled</comment>
+        <translation>ډاونلوډ ودرېد</translation>
+    </message>
+    <message>
+        <source>You stopped the download.</source>
+        <comment>file entry of theirs the person stopped or declined</comment>
+        <translation>تاسو ډاونلوډ ودراوه.</translation>
+    </message>
+    <message>
+        <source>%1 is offline. Download it again when they are back.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>%1 آفلاین دي. کله چې بېرته راشي، بیا یې ډاونلوډ کړئ.</translation>
+    </message>
+    <message>
+        <source>Nothing came from %1 for a minute.</source>
+        <comment>file entry of theirs that stopped; %1 is its sender</comment>
+        <translation>یوه دقیقه له %1 څخه هېڅ رانغلل.</translation>
+    </message>
+    <message>
+        <source>The sender cancelled it</source>
+        <comment>file entry of theirs: the person who sent it cancelled the transfer before it was all here</comment>
+        <translation>لېږونکي لغوه کړ</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <comment>file entry of ours that broke or was cancelled</comment>
+        <translation>ونه لېږل شو</translation>
+    </message>
+    <message>
+        <source>Waiting for the connection</source>
+        <comment>file entry, either way: the other person went offline in the middle of the transfer; it goes on by itself from where it stopped once they are back</comment>
+        <translation>د نښلون په تمه</translation>
+    </message>
+    <message>
+        <source>The file waits for your click</source>
+        <comment>file entry, for a screen reader: a file of Khandaq Community that is on this computer already; nothing of it shows before the click on Show</comment>
+        <translation>فایل ستاسو د کلیک په تمه دی</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what a screen reader says for a file: %1 the name, %2 the size or the length</comment>
+        <translation>%1، %2</translation>
+    </message>
+    <message>
+        <source>Save the file</source>
+        <comment>title of the dialog that chooses where a received file goes</comment>
+        <translation>فایل خوندي کړئ</translation>
+    </message>
+    <message>
+        <source>A group takes files up to %1</source>
+        <comment>group: tooltip of the paperclip and the reason of a refusal; %1 is a size such as 200 MB</comment>
+        <translation>ګروپ تر %1 پورې فایلونه مني</translation>
+    </message>
+    <message>
+        <source>The file wasn&apos;t sent</source>
+        <comment>title of the dialog when a file could not be sent</comment>
+        <translation>فایل ونه لېږل شو</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t accept the file</source>
+        <comment>title of the dialog when a received file could not be saved</comment>
+        <translation>فایل ونه منل شو</translation>
+    </message>
+    <message>
+        <source>%1 is offline. A file goes only while you are both online.</source>
+        <comment>why a file was not sent: %1 is the person</comment>
+        <translation>%1 آفلاین دي. فایل یوازې هغه وخت ځي چې تاسو دواړه آنلاین یاست.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) is too large: a file can be up to %3.</source>
+        <comment>why a file was not sent: %1 the file name, %2 its size, %3 the limit; sizes such as 200 MB</comment>
+        <translation>%1 (%2) ډېر لوی دی: فایل تر %3 پورې کېدای شي.</translation>
+    </message>
+    <message>
+        <source>%1 is empty: there is nothing to send.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 تش دی: د لېږلو لپاره هېڅ نشته.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. Check that the file is still there and can be opened.</source>
+        <comment>why a file was not sent: %1 the file name</comment>
+        <translation>%1 لوستل نشو. وګورئ چې فایل لا هلته دی او پرانیستل کېدای شي.</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to. Choose another one.</source>
+        <comment>why a received file could not be saved</comment>
+        <translation>په دې فولډر کې نشي لیکل کېدای. بل وټاکئ.</translation>
+    </message>
+    <message>
+        <source>The group is not connected right now. Try again once it is.</source>
+        <comment>why a file was not sent to a group</comment>
+        <translation>ګروپ همدا اوس نه دی نښلول شوی. کله چې ونښلي، بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Saving to Saved Messages</source>
+        <comment>toast while files are still being copied into Saved Messages after 1 s</comment>
+        <translation>«ساتل شوي پیغامونه» ته خوندي کېږي</translation>
+    </message>
+    <message>
+        <source>Could not save %1 of %2 files to Saved Messages</source>
+        <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
+        <translation>%1 له %2 فایلونو څخه «ساتل شوي پیغامونه» ته خوندي نشول</translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 needs %2, %3 free.</source>
+        <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
+        <translation>کافي ځای نشته: %1 ته %2 ځای پکار دی، %3 خالي دی.</translation>
+    </message>
+    <message>
+        <source>Their Khandaq takes files up to %1.</source>
+        <comment>toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB</comment>
+        <translation>د هغوی Khandaq تر %1 پورې فایلونه مني.</translation>
+    </message>
+    <message>
+        <source>Download again</source>
+        <comment>file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again</comment>
+        <translation>بیا ډاونلوډ کړئ</translation>
+    </message>
+    <message>
+        <source>%1 did not send it again. It may no longer be on their device.</source>
+        <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
+        <translation>%1 بیا ونه لېږه. کېدای شي نور د هغوی په وسیله کې نه وي.</translation>
+    </message>
+    <message>
+        <source>Send to the group?</source>
+        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <translation>ګروپ ته ولېږل شي؟</translation>
+    </message>
+    <message>
+        <source>About %1 to send to the group.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
+        <translation>ګروپ ته لېږل به شاوخوا %1 وخت ونیسي.</translation>
+    </message>
+    <message>
+        <source>More than a day to send to the group.</source>
+        <comment>question before a long send to a group: the estimate is a day or more</comment>
+        <translation>ګروپ ته لېږل به له یوې ورځې ډېر وخت ونیسي.</translation>
+    </message>
+    <message>
+        <source>Send in a personal chat</source>
+        <comment>question before a long send to a group: send the same files to one person instead</comment>
+        <translation>په شخصي چټ کې یې ولېږئ</translation>
+    </message>
+    <message>
+        <source>A personal chat takes files up to %1.</source>
+        <comment>question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB</comment>
+        <translation>شخصي چټ تر %1 پورې فایلونه مني.</translation>
+    </message>
+    <message>
+        <source>%1 is blocked on this device: the files were not sent.</source>
+        <comment>after Send in a personal chat: %1 the person chosen, whom this device blocked</comment>
+        <translation>پر %1 په دې وسیله کې بندیز لګېدلی: فایلونه ونه لېږل شول.</translation>
+    </message>
+    <message>
+        <source>%1 (%2): update Khandaq to get this file.</source>
+        <comment>a group text the desktop sends for members whose Khandaq is too old for a file over 200 MB: %1 the name of the file, %2 its size such as 1.2 GB; it must read exactly as the phones send it</comment>
+        <translation>%1 (%2): د دې فایل د ترلاسه کولو لپاره Khandaq تازه کړئ.</translation>
+    </message>
+    <message>
+        <source>A file of %1 did not come in: the limit is %2</source>
+        <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
+        <translation>د %1 فایل رانغی: حد %2 دی</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %n file(s)?</source>
+        <comment>dialog before files go: the title; the files are listed under it, then Cancel and Send</comment>
+        <translation>
+            <numerusform>%n فایل ولېږل شي؟</numerusform>
+            <numerusform>%n فایلونه ولېږل شي؟</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more file(s)</source>
+        <comment>dialog before files go: under the files listed, how many more go with them</comment>
+        <translation>
+            <numerusform>%n نور فایل</numerusform>
+            <numerusform>%n نور فایلونه</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add more</source>
+        <comment>dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list</comment>
+        <translation>نور زیاتول</translation>
+    </message>
+    <message>
+        <source>Video message</source>
+        <comment>a round video message, a circle: its kind, as a reply quotes it</comment>
+        <translation>ویډیويي پیغام</translation>
+    </message>
+    <message>
+        <source>Video message, %1</source>
+        <comment>the chat list: the last entry is a video message; %1 its length such as 0:12</comment>
+        <translation>ویډیويي پیغام، %1</translation>
+    </message>
+    <message>
+        <source>Video message, %1, from %2</source>
+        <comment>what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it</comment>
+        <translation>ویډیويي پیغام، %1، له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
+        <translation>تر اوسه نه دی کتل شوی</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <comment>video message: plays it with sound, the action a screen reader offers</comment>
+        <translation>چلول</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <comment>the name a voice note shows and a screen reader says</comment>
+        <translation>غږیز پیغام</translation>
+    </message>
+    <message>
+        <source>Listen</source>
+        <comment>voice note: plays it</comment>
+        <translation>اورېدل</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <comment>voice note: pauses it</comment>
+        <translation>ودرول</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12</comment>
+        <translation>%1 له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <comment>voice note or audio file: what a screen reader says for the button of its speed, and its tooltip</comment>
+        <translation>د غږولو سرعت</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t play the voice message</source>
+        <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
+        <translation>غږیز پیغام ونه غږېد</translation>
+    </message>
+    <message>
+        <source>Try again.</source>
+        <comment>what to do after an error that has no other advice</comment>
+        <translation>بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <comment>button that closes an error dialog</comment>
+        <translation>سمه ده</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>error dialog: shows the code for support</comment>
+        <translation>تفصیلات</translation>
+    </message>
+    <message>
+        <source>Code for support: %1</source>
+        <comment>error dialog: %1 is a code such as toxav_call 2</comment>
+        <translation>د ملاتړ لپاره کوډ: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>error dialog: copies the code for support</comment>
+        <translation>کاپي</translation>
+    </message>
+    <message>
+        <source>Call, %1</source>
+        <comment>a call in the transcript: %1 is its length such as 4:12</comment>
+        <translation>زنګ، %1</translation>
+    </message>
+    <message>
+        <source>Call, %1, cut off</source>
+        <comment>a call in the transcript that ended by an error: %1 is its length</comment>
+        <translation>زنګ، %1، پرې شو</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <comment>a call of theirs in the transcript that nobody answered</comment>
+        <translation>له لاسه وتلی زنګ</translation>
+    </message>
+    <message>
+        <source>No answer</source>
+        <comment>a call of ours in the transcript that nobody answered</comment>
+        <translation>ځواب نشته</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <comment>a call of ours in the transcript, written by an older version</comment>
+        <translation>وتونکی زنګ</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <comment>a call of theirs: the band while it rings, and in the transcript of an older version</comment>
+        <translation>راتلونکی زنګ</translation>
+    </message>
+    <message>
+        <source>Calling</source>
+        <comment>the call band while our call rings</comment>
+        <translation>زنګ وهل کېږي</translation>
+    </message>
+    <message>
+        <source>%1 is offline: the call will not get through</source>
+        <comment>question before calling someone offline: %1 is the person</comment>
+        <translation>%1 آفلاین دي: زنګ به ورته ونه رسېږي</translation>
+    </message>
+    <message>
+        <source>You can wait here: the call starts once they are online.</source>
+        <comment>question before calling someone offline</comment>
+        <translation>تاسو دلته انتظار کولی شئ: کله چې هغوی آنلاین شي، زنګ پیلېږي.</translation>
+    </message>
+    <message>
+        <source>Wait and call</source>
+        <comment>button: wait for the person and call once they are online</comment>
+        <translation>انتظار او زنګ</translation>
+    </message>
+    <message>
+        <source>Waiting for %1 to come online</source>
+        <comment>the call band while it waits: %1 is the person</comment>
+        <translation>د %1 د آنلاین کېدو په تمه</translation>
+    </message>
+    <message>
+        <source>The call starts on its own once they are online.</source>
+        <comment>the call band while it waits</comment>
+        <translation>کله چې هغوی آنلاین شي، زنګ پخپله پیلېږي.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <comment>the call band: stop waiting for the person</comment>
+        <translation>لغوه</translation>
+    </message>
+    <message>
+        <source>No access to the microphone</source>
+        <comment>title of the dialog when macOS refuses the microphone</comment>
+        <translation>مایکروفون ته لاسرسی نشته</translation>
+    </message>
+    <message>
+        <source>Without the microphone the other person will not hear you. Allow it in System Settings: Privacy and Security, Microphone.</source>
+        <comment>dialog when macOS refuses the microphone</comment>
+        <translation>له مایکروفون پرته بل کس ستاسو غږ نه اوري. په «System Settings, Privacy and Security, Microphone» کې یې اجازه ورکړئ.</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title of the dialog when macOS refuses the camera</comment>
+        <translation>کمرې ته لاسرسی نشته</translation>
+    </message>
+    <message>
+        <source>Without the camera the other person will not see you; the call can go with sound. Allow it in System Settings: Privacy and Security, Camera.</source>
+        <comment>dialog when macOS refuses the camera</comment>
+        <translation>له کمرې پرته بل کس تاسو نه ویني؛ زنګ له غږ سره روان کېدای شي. په «System Settings, Privacy and Security, Camera» کې یې اجازه ورکړئ.</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <comment>button that opens the privacy settings of the system</comment>
+        <translation>د سیسټم ترتیبات پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Call without video</source>
+        <comment>button: a video call goes with sound alone</comment>
+        <translation>له ویډیو پرته زنګ</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>ځوابول</translation>
+    </message>
+    <message>
+        <source>With video</source>
+        <comment>the call band of an incoming video call: answer with our camera on</comment>
+        <translation>له ویډیو سره</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <comment>the call band of an incoming call</comment>
+        <translation>ردول</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <comment>the call band: ends the call, or stops ours that rings</comment>
+        <translation>پای</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <comment>the call band</comment>
+        <translation>مایکروفون بندول</translation>
+    </message>
+    <message>
+        <source>Unmute the microphone</source>
+        <comment>the call band</comment>
+        <translation>مایکروفون فعالول</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>غږ بندول</translation>
+    </message>
+    <message>
+        <source>Unmute the sound</source>
+        <comment>the call band: the other person&apos;s voice</comment>
+        <translation>غږ فعالول</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t start the call</source>
+        <comment>title of the dialog when a call could not start</comment>
+        <translation>زنګ پیل نشو</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t answer the call</source>
+        <comment>title of the dialog when a call could not be answered</comment>
+        <translation>زنګ ته ځواب ورنکړل شو</translation>
+    </message>
+    <message>
+        <source>A call with this person is already on.</source>
+        <comment>why a call could not start</comment>
+        <translation>له دې کس سره زنګ له مخکې روان دی.</translation>
+    </message>
+    <message>
+        <source>%1 is no longer calling.</source>
+        <comment>why a call could not be answered: the person hung up first</comment>
+        <translation>%1 نور زنګ نه وهي.</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <comment>the video call stage: the switch of our microphone, under its circle</comment>
+        <translation>مایکروفون</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>the video call stage: the switch of the other person&apos;s voice, under its circle</comment>
+        <translation>غږ</translation>
+    </message>
+    <message>
+        <source>Self view</source>
+        <comment>the video call stage: shows or hides the small box with our own video, under its circle</comment>
+        <translation>زما ویډیو</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>the video call stage: shows or hides the conversation under the video, under its circle</comment>
+        <translation>پیغامونه</translation>
+    </message>
+    <message>
+        <source>Full screen</source>
+        <comment>the video call stage: the switch between the window and the full screen, under its circle</comment>
+        <translation>بشپړ سکرین</translation>
+    </message>
+    <message>
+        <source>Direct link</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>مستقیم نښلون</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>د رېلې له لارې</translation>
+    </message>
+    <message>
+        <source>No link right now</source>
+        <comment>the video call stage in full screen: the link under the timer</comment>
+        <translation>همدا اوس نښلون نشته</translation>
+    </message>
+    <message>
+        <source>QR code of your ID</source>
+        <comment>You: what a screen reader says for the QR code</comment>
+        <translation>ستاسو د ID QR کوډ</translation>
+    </message>
+    <message>
+        <source>Copy ID</source>
+        <comment>You: copies your whole ID</comment>
+        <translation>ID کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>ID copied</source>
+        <comment>You: toast after Copy ID</comment>
+        <translation>ID کاپي شو</translation>
+    </message>
+    <message>
+        <source>Copy QR code</source>
+        <comment>You: copies the picture of the QR code</comment>
+        <translation>QR کوډ کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>QR code copied</source>
+        <comment>You: toast after Copy QR code</comment>
+        <translation>QR کوډ کاپي شو</translation>
+    </message>
+    <message>
+        <source>Save QR code</source>
+        <comment>You: saves the picture of the QR code to a file; also the title of the save dialog</comment>
+        <translation>QR کوډ خوندي کړئ</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png)</source>
+        <comment>You: file type of the saved QR code; keep (*.png)</comment>
+        <translation>PNG انځور (*.png)</translation>
+    </message>
+    <message>
+        <source>Profile photo</source>
+        <comment>You: what a screen reader says for your photo</comment>
+        <translation>د پروفایل انځور</translation>
+    </message>
+    <message>
+        <source>Changes the photo</source>
+        <comment>You: what a click on the photo does</comment>
+        <translation>انځور بدلوي</translation>
+    </message>
+    <message>
+        <source>Choose a photo</source>
+        <comment>You: menu of the photo; also the title of the file dialog</comment>
+        <translation>انځور وټاکئ</translation>
+    </message>
+    <message>
+        <source>Remove the photo</source>
+        <comment>You: menu of the photo</comment>
+        <translation>انځور لرې کړئ</translation>
+    </message>
+    <message>
+        <source>Images (%1)</source>
+        <comment>You: file type filter of the photo dialog; %1 is the list of extensions</comment>
+        <translation>انځورونه (%1)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t changed</source>
+        <comment>You: title of the error when a photo could not be set</comment>
+        <translation>انځور بدل نشو</translation>
+    </message>
+    <message>
+        <source>This file can&apos;t be read as a picture. Choose another one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>دا فایل د انځور په توګه نشي لوستل کېدای. بل وټاکئ.</translation>
+    </message>
+    <message>
+        <source>The picture is too large. Choose a smaller one.</source>
+        <comment>You: why a photo could not be set</comment>
+        <translation>انځور ډېر لوی دی. کوچنی وټاکئ.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>You: label of the name field</comment>
+        <translation>نوم</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <comment>You: placeholder of the name field</comment>
+        <translation>ستاسو نوم</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>You: label of the status field</comment>
+        <translation>حالت</translation>
+    </message>
+    <message>
+        <source>A line your contacts see</source>
+        <comment>You: placeholder of the status field</comment>
+        <translation>یوه کرښه چې ستاسو اړیکې یې ویني</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>You: toast once the name or the status is saved</comment>
+        <translation>خوندي شو</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <comment>You: section with the parts of your ID</comment>
+        <translation>تفصیلات</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <comment>You, Details: row, how our node is linked (the Link row of Settings, Network)</comment>
+        <translation>نښلون</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <comment>You: the state pill, our node is online (directly or via a relay)</comment>
+        <translation>آنلاین</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <comment>You: the state pill, the computer has no network</comment>
+        <translation>آفلاین</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <comment>You: the first part of the ID, 64 characters</comment>
+        <translation>کیلي</translation>
+    </message>
+    <message>
+        <source>Antispam</source>
+        <comment>You: the second part of the ID, 8 characters</comment>
+        <translation>د سپام ضد</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <comment>You: the last part of the ID, 4 characters</comment>
+        <translation>کنټرولي کوډ</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
+        <translation>لینک کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Link copied</source>
+        <comment>You: toast after Copy link</comment>
+        <translation>لینک کاپي شو</translation>
+    </message>
+    <message>
+        <source>Share profile</source>
+        <comment>You: button with a menu of the ways to share your link</comment>
+        <translation>پروفایل شریکول</translation>
+    </message>
+    <message>
+        <source>Copy invitation</source>
+        <comment>You, Share profile: copies a sentence with your link, ready to send</comment>
+        <translation>بلنه کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Invitation copied</source>
+        <comment>You: toast after Copy invitation</comment>
+        <translation>بلنه کاپي شوه</translation>
+    </message>
+    <message>
+        <source>Add me on Khandaq: %1</source>
+        <comment>the sentence Copy invitation copies; %1 is the link</comment>
+        <translation>په Khandaq کې ما زیات کړئ: %1</translation>
+    </message>
+    <message>
+        <source>Reset link</source>
+        <comment>You, Share profile: changes the antispam, so old links stop working</comment>
+        <translation>لینک بیا تنظیم کړئ</translation>
+    </message>
+    <message>
+        <source>Reset your link?</source>
+        <comment>You: question before resetting the link</comment>
+        <translation>خپل لینک بیا تنظیم کړئ؟</translation>
+    </message>
+    <message>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>زاړه لینکونه، QR کوډونه او ستاسو زوړ ID به نوې غوښتنې نه مني. ستاسو اړیکې پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>You: the verb of the question before resetting the link</comment>
+        <translation>بیا تنظیمول</translation>
+    </message>
+    <message>
+        <source>Link reset: share the new one</source>
+        <comment>You: toast after resetting the link</comment>
+        <translation>لینک بیا تنظیم شو: نوی یې شریک کړئ</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>زما پروفایل</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>زما QR کوډ</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>سکن یې کړئ ترڅو ما زیات کړئ</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>کوډ په بشپړ سکرین پرانیزي</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>نور</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>نوم سمول</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>حالت سمول</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>انځور بدلول</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>QR کوډ ښودل</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>ستاسو ID لوډ کېږي</translation>
+    </message>
+    <message>
+        <source>Invitation</source>
+        <comment>the card a link to a person opens: its title</comment>
+        <translation>بلنه</translation>
+    </message>
+    <message>
+        <source>Group invitation</source>
+        <comment>the card a link to a group opens: its title</comment>
+        <translation>ګروپ ته بلنه</translation>
+    </message>
+    <message>
+        <source>Khandaq link</source>
+        <comment>the card of a link that cannot be opened: its title</comment>
+        <translation>د Khandaq لینک</translation>
+    </message>
+    <message>
+        <source>Name given in the link</source>
+        <comment>link card: under a name that only the link says, which anyone can write</comment>
+        <translation>په لینک کې ورکړل شوی نوم</translation>
+    </message>
+    <message>
+        <source>Contact %1</source>
+        <comment>link card: a person whose link gives no name; %1 is the end of their key, #A1B2C3</comment>
+        <translation>اړیکه %1</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <comment>link card: a group whose link gives no name; %1 is the end of its key, #A1B2C3</comment>
+        <translation>ګروپ %1</translation>
+    </message>
+    <message>
+        <source>Show the whole ID</source>
+        <comment>link card: shows the whole ID or key the link holds</comment>
+        <translation>بشپړ ID ښودل</translation>
+    </message>
+    <message>
+        <source>This is your own link.</source>
+        <comment>link card: the link is to your own profile</comment>
+        <translation>دا ستاسو خپل لینک دی.</translation>
+    </message>
+    <message>
+        <source>You blocked this person.</source>
+        <comment>link card: the person is blocked on this device</comment>
+        <translation>تاسو پر دې کس بندیز لګولی.</translation>
+    </message>
+    <message>
+        <source>Request sent, waiting for a reply.</source>
+        <comment>link card: our request to the person has not been accepted yet</comment>
+        <translation>غوښتنه ولېږل شوه، د ځواب په تمه.</translation>
+    </message>
+    <message>
+        <source>This person has already sent you a request.</source>
+        <comment>link card: their request waits in Requests</comment>
+        <translation>دې کس له مخکې تاسو ته غوښتنه لېږلې.</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <comment>link card: accepts the request the person sent</comment>
+        <translation>غوښتنه منل</translation>
+    </message>
+    <message>
+        <source>Add to contacts</source>
+        <comment>link card: sends a contact request, as New contact does</comment>
+        <translation>اړیکو ته زیاتول</translation>
+    </message>
+    <message>
+        <source>Join the group</source>
+        <comment>link card: joins a group open to anyone with its key</comment>
+        <translation>ګروپ ته ورګډ شئ</translation>
+    </message>
+    <message>
+        <source>The link is damaged or cut short. Ask for it to be sent again.</source>
+        <comment>link card: the link does not check out</comment>
+        <translation>لینک خراب یا نیمګړی دی. وغواړئ چې بیا درولېږل شي.</translation>
+    </message>
+    <message>
+        <source>This link needs a newer version of Khandaq. Update the app.</source>
+        <comment>link card: the link is of a kind or version this app does not know</comment>
+        <translation>دا لینک د Khandaq نوې نسخې ته اړتیا لري. اپلیکېشن تازه کړئ.</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq link.</source>
+        <comment>link card, or the paste of first launch: the text holds no link of ours</comment>
+        <translation>دا د Khandaq لینک نه دی.</translation>
+    </message>
+    <message>
+        <source>Enter an ID yourself</source>
+        <comment>link card of a damaged link: opens an empty New contact</comment>
+        <translation>ID پخپله ولیکئ</translation>
+    </message>
+    <message>
+        <source>Download the new version</source>
+        <comment>link card of a link for a newer app: opens the download page of khandaq.org</comment>
+        <translation>نوې نسخه ډاونلوډ کړئ</translation>
+    </message>
+    <message>
+        <source>Have an invitation link?</source>
+        <comment>first launch, ID ready: over the button that pastes a link someone sent</comment>
+        <translation>د بلنې لینک لرئ؟</translation>
+    </message>
+    <message>
+        <source>Paste an invitation link</source>
+        <comment>first launch, ID ready: reads the clipboard only when pressed</comment>
+        <translation>د بلنې لینک پېسټ کړئ</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>You: section of the profile password</comment>
+        <translation>پاسورډ</translation>
+    </message>
+    <message>
+        <source>The profile and its history are encrypted with this password.</source>
+        <comment>You: under Password while the profile has one</comment>
+        <translation>پروفایل او د هغه تاریخچه په دې پاسورډ کوډ شوي دي.</translation>
+    </message>
+    <message>
+        <source>The profile has no password: its files on this device are not encrypted.</source>
+        <comment>You: under Password while the profile has none</comment>
+        <translation>پروفایل پاسورډ نه لري: په دې وسیله کې د هغه فایلونه کوډ شوي نه دي.</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>You: button while the profile has no password</comment>
+        <translation>پاسورډ وټاکئ</translation>
+    </message>
+    <message>
+        <source>Change password</source>
+        <comment>You: button while the profile has a password</comment>
+        <translation>پاسورډ بدل کړئ</translation>
+    </message>
+    <message>
+        <source>Type the new password twice.</source>
+        <comment>You: title of the dialog that takes a new password</comment>
+        <translation>نوی پاسورډ دوه ځله ولیکئ.</translation>
+    </message>
+    <message>
+        <source>Password saved</source>
+        <comment>You: toast after setting or changing the password</comment>
+        <translation>پاسورډ خوندي شو</translation>
+    </message>
+    <message>
+        <source>Remove password</source>
+        <comment>You: button</comment>
+        <translation>پاسورډ لرې کول</translation>
+    </message>
+    <message>
+        <source>Remove the password?</source>
+        <comment>You: question before removing the password</comment>
+        <translation>پاسورډ لرې شي؟</translation>
+    </message>
+    <message>
+        <source>The profile and its history are then stored unencrypted, and anyone who opens the app on this computer can get into it.</source>
+        <comment>You: consequence of removing the password</comment>
+        <translation>بیا پروفایل او د هغه تاریخچه ناکوډ شوي ساتل کېږي، او هر څوک چې په دې کمپیوټر کې اپلیکېشن پرانیزي، ورته ننوتلی شي.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>You: the verb of the question before removing the password</comment>
+        <translation>لرې کول</translation>
+    </message>
+    <message>
+        <source>Password removed</source>
+        <comment>You: toast after removing the password</comment>
+        <translation>پاسورډ لرې شو</translation>
+    </message>
+    <message>
+        <source>The password wasn&apos;t changed</source>
+        <comment>You: title of the error when the password could not change</comment>
+        <translation>پاسورډ بدل نشو</translation>
+    </message>
+    <message>
+        <source>The history could not take the new password. Try again.</source>
+        <comment>You: why the password could not change</comment>
+        <translation>تاریخچه په نوي پاسورډ کوډ نشوه. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Profile file</source>
+        <comment>You: section of the file the profile is kept in</comment>
+        <translation>د پروفایل فایل</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <comment>You: renames the profile file</comment>
+        <translation>نوم بدلول</translation>
+    </message>
+    <message>
+        <source>Rename the profile</source>
+        <comment>You: title of the rename dialog</comment>
+        <translation>د پروفایل نوم بدل کړئ</translation>
+    </message>
+    <message>
+        <source>New name of the profile file</source>
+        <comment>You: label of the field in the rename dialog</comment>
+        <translation>د پروفایل د فایل نوی نوم</translation>
+    </message>
+    <message>
+        <source>Profile renamed</source>
+        <comment>You: toast after renaming the profile</comment>
+        <translation>د پروفایل نوم بدل شو</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t renamed</source>
+        <comment>You: title of the error when the profile could not be renamed</comment>
+        <translation>د پروفایل نوم بدل نشو</translation>
+    </message>
+    <message>
+        <source>A profile named %1 already exists. Choose another name.</source>
+        <comment>You: why the profile could not be renamed</comment>
+        <translation>د %1 په نوم پروفایل له مخکې شته. بل نوم وټاکئ.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <comment>You: saves a copy of the profile file</comment>
+        <translation>صادرول</translation>
+    </message>
+    <message>
+        <source>The profile file holds your ID and contacts. Chat history stays on this device.</source>
+        <comment>You: under the profile file</comment>
+        <translation>د پروفایل فایل ستاسو ID او اړیکې لري. د چټونو تاریخچه په دې وسیله کې پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Tox profile (*.tox)</source>
+        <comment>You: file type of an exported profile; keep (*.tox)</comment>
+        <translation>Tox پروفایل (*.tox)</translation>
+    </message>
+    <message>
+        <source>Profile exported</source>
+        <comment>You: toast after exporting the profile</comment>
+        <translation>پروفایل صادر شو</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t exported</source>
+        <comment>You: title of the error when the profile could not be saved</comment>
+        <translation>پروفایل صادر نشو</translation>
+    </message>
+    <message>
+        <source>This folder can&apos;t be written to. Choose another one.</source>
+        <comment>You: why a file could not be saved</comment>
+        <translation>په دې فولډر کې نشي لیکل کېدای. بل وټاکئ.</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <comment>You: button; also the verb of its question</comment>
+        <translation>وتل</translation>
+    </message>
+    <message>
+        <source>Log out of the profile?</source>
+        <comment>You: question before logging out</comment>
+        <translation>له پروفایل څخه ووځئ؟</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device; you can log in again with its password.</source>
+        <comment>You: what logging out means, under the button and in its question</comment>
+        <translation>پروفایل په دې وسیله کې پاتې کېږي؛ تاسو کولی شئ د هغه په پاسورډ بیا ننوځئ.</translation>
+    </message>
+    <message>
+        <source>The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.</source>
+        <comment>You: what logging out means for a profile without a password</comment>
+        <translation>پروفایل په دې وسیله کې پاتې کېږي. پاسورډ نه لري، نو هر څوک چې په دې کمپیوټر کې اپلیکېشن پرانیزي، بیا ورته ننوتلی شي.</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device</source>
+        <comment>You: button at the bottom</comment>
+        <translation>پروفایل له دې وسیلې ړنګ کړئ</translation>
+    </message>
+    <message>
+        <source>Delete the profile from this device?</source>
+        <comment>You: question before deleting the profile</comment>
+        <translation>پروفایل له دې وسیلې ړنګ شي؟</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer. Without an exported copy they cannot be brought back.</source>
+        <comment>You: consequence of deleting; %1 is the name of the profile</comment>
+        <translation>%1: پروفایل، د هغه اړیکې او تاریخچه له دې کمپیوټر څخه پاکېږي. له صادر شوې کاپي پرته بېرته نشي راوړل کېدای.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t delete the profile</source>
+        <comment>You: title of the error when files of the profile stayed</comment>
+        <translation>پروفایل ړنګ نشو</translation>
+    </message>
+    <message>
+        <source>These files are still on this device: %1. Remove them by hand.</source>
+        <comment>You: the files that could not be deleted, separated by commas</comment>
+        <translation>دا فایلونه لا په دې وسیله کې دي: %1. په لاس یې لرې کړئ.</translation>
+    </message>
+    <message>
+        <source>QR code saved</source>
+        <comment>You: toast after Save QR code</comment>
+        <translation>QR کوډ خوندي شو</translation>
+    </message>
+    <message>
+        <source>The QR code wasn&apos;t saved</source>
+        <comment>You: title of the error when the QR code could not be saved</comment>
+        <translation>QR کوډ خوندي نشو</translation>
+    </message>
+    <message>
+        <source>The profile file couldn&apos;t be renamed. Try another name.</source>
+        <comment>You: why the profile could not be renamed when no other profile has the name</comment>
+        <translation>د پروفایل د فایل نوم بدل نشو. بل نوم وازمویئ.</translation>
+    </message>
+    <message>
+        <source>Sections of the settings</source>
+        <comment>Settings: screen reader name of the column of sections</comment>
+        <translation>د ترتیباتو برخې</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <comment>Settings: section</comment>
+        <translation>ښکارېدنه</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <comment>Settings: section</comment>
+        <translation>خبرتیاوې</translation>
+    </message>
+    <message>
+        <source>Sounds</source>
+        <comment>Settings: section; the set of chat sounds and Sounds in chat</comment>
+        <translation>غږونه</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <comment>Settings: section</comment>
+        <translation>محرمیت</translation>
+    </message>
+    <message>
+        <source>Calls</source>
+        <comment>Settings: section of the call devices</comment>
+        <translation>زنګونه</translation>
+    </message>
+    <message>
+        <source>Profile transfer</source>
+        <comment>Settings: section of exporting and importing the profile</comment>
+        <translation>د پروفایل لېږد</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <comment>Settings: section</comment>
+        <translation>شبکه</translation>
+    </message>
+    <message>
+        <source>Startup</source>
+        <comment>Settings: section of starting the app, its icon and its windows</comment>
+        <translation>پیل</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>چټونه</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>ډیټا او زېرمه</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>مرسته</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>پوښتنې او ځوابونه</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <comment>Settings: section of the versions and the license</comment>
+        <translation>په اړه</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <comment>Settings, Appearance: the heading of the theme cards</comment>
+        <translation>بڼه</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <comment>Settings, Appearance: row of Match system, Light and Dark</comment>
+        <translation>روښانه یا تیاره</translation>
+    </message>
+    <message>
+        <source>Theme: %1</source>
+        <comment>Settings, Appearance: a theme card for a screen reader; %1 is the name of the theme</comment>
+        <translation>بڼه: %1</translation>
+    </message>
+    <message>
+        <source>Black background in the dark theme</source>
+        <comment>Settings, Appearance: switch under the theme cards</comment>
+        <translation>په تیاره بڼه کې تور شالید</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <comment>Settings, Appearance: the bar of a theme previewed, puts it on</comment>
+        <translation>پلي کول</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
+        <translation>ژبه</translation>
+    </message>
+    <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>د سیسټم په څېر</translation>
+    </message>
+    <message>
+        <source>Chat list</source>
+        <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
+        <translation>د چټونو لېست</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <comment>Settings, Appearance: chat list choice</comment>
+        <translation>عادي</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: chat list choice, the rows closer together</comment>
+        <translation>ګڼ</translation>
+    </message>
+    <message>
+        <source>Message size</source>
+        <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
+        <translation>د پیغام اندازه</translation>
+    </message>
+    <message>
+        <source>Exact size</source>
+        <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
+        <translation>دقیقه اندازه</translation>
+    </message>
+    <message>
+        <source>Extra small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>ډېر کوچنی</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>کوچنی</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>منځنی</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>لوی</translation>
+    </message>
+    <message>
+        <source>Extra large</source>
+        <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
+        <translation>ډېر لوی</translation>
+    </message>
+    <message>
+        <source>Heavier text</source>
+        <comment>Settings, Appearance: the words of messages one weight heavier</comment>
+        <translation>پنډ متن</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <comment>Settings, Appearance: the room between the lines of a message</comment>
+        <translation>د کرښو ترمنځ واټن</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <comment>Settings, Appearance: line spacing choice, the lines closer together</comment>
+        <translation>ګڼ</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Appearance: line spacing choice</comment>
+        <translation>عادي</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <comment>Settings, Appearance: line spacing choice, the lines further apart</comment>
+        <translation>پراخ</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <comment>Settings, Appearance: the message size, Heavier and the line spacing as they come</comment>
+        <translation>اصلي</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <comment>Settings, Appearance: button that puts the message size, Heavier and the line spacing back</comment>
+        <translation>بیا تنظیمول</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <comment>Settings, Appearance: a short conversation in the chosen message size, as a screen reader names it</comment>
+        <translation>مخکتنه</translation>
+    </message>
+    <message>
+        <source>Font per script</source>
+        <comment>Settings, Appearance: heading of the faces of people&apos;s words, one per script</comment>
+        <translation>د هر لیکدود لپاره فونټ</translation>
+    </message>
+    <message>
+        <source>Latin and Cyrillic</source>
+        <comment>Settings, Appearance: the face of Latin and Cyrillic letters in messages</comment>
+        <translation>لاتیني او سیریلیک</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>Settings, Appearance: the face of Arabic letters in messages</comment>
+        <translation>عربي</translation>
+    </message>
+    <message>
+        <source>Plex</source>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app&apos;s own</comment>
+        <translation>Plex</translation>
+    </message>
+    <message>
+        <source>Naskh</source>
+        <comment>Settings, Appearance: font choice for Arabic, Noto Naskh Arabic</comment>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <comment>Settings, Appearance: font choice, the font of the system</comment>
+        <translation>سیسټم</translation>
+    </message>
+    <message>
+        <source>Interface size</source>
+        <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
+        <translation>د انټرفېس اندازه</translation>
+    </message>
+    <message>
+        <source>Takes effect after Khandaq restarts.</source>
+        <comment>Settings, Appearance: under the interface size, chosen but not yet in force</comment>
+        <translation>د Khandaq له بیا پیلېدو وروسته پلي کېږي.</translation>
+    </message>
+    <message>
+        <source>Restart Khandaq?</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>Khandaq بیا پیل شي؟</translation>
+    </message>
+    <message>
+        <source>The interface takes its new size when Khandaq starts again.</source>
+        <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
+        <translation>کله چې Khandaq بیا پیل شي، انټرفېس خپله نوې اندازه نیسي.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
+        <translation>بیا پیلول</translation>
+    </message>
+    <message>
+        <source>Text formatting</source>
+        <comment>Settings, Appearance: bold, italic and code written with marks such as *bold*</comment>
+        <translation>د متن بڼه</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Appearance: text formatting choice, the text shows as it was written</comment>
+        <translation>بند</translation>
+    </message>
+    <message>
+        <source>Keep the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted with its marks shown</comment>
+        <translation>نښې ساتل</translation>
+    </message>
+    <message>
+        <source>Hide the marks</source>
+        <comment>Settings, Appearance: text formatting choice, formatted without its marks</comment>
+        <translation>نښې پټول</translation>
+    </message>
+    <message>
+        <source>Smileys as pictures</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>سمایلي د انځورونو په توګه</translation>
+    </message>
+    <message>
+        <source>Smiley set</source>
+        <comment>Settings, Appearance: which pictures the smileys use</comment>
+        <translation>د سمایلي ټولګه</translation>
+    </message>
+    <message>
+        <source>Smiley size</source>
+        <comment>Settings, Appearance: number field in pixels</comment>
+        <translation>د سمایلي اندازه</translation>
+    </message>
+    <message>
+        <source>%1 px</source>
+        <comment>Settings: a size in pixels in a number field; %1 is the number</comment>
+        <translation>%1 px</translation>
+    </message>
+    <message>
+        <source>Colored names in groups</source>
+        <comment>Settings, Appearance: each member&apos;s name in a colour of its own</comment>
+        <translation>په ګروپونو کې رنګین نومونه</translation>
+    </message>
+    <message>
+        <source>Group system messages</source>
+        <comment>Settings, Appearance: switch</comment>
+        <translation>د ګروپ سیسټمي پیغامونه</translation>
+    </message>
+    <message>
+        <source>Who joined, left or changed their name</source>
+        <comment>Settings, Appearance: under Group system messages</comment>
+        <translation>څوک ورګډ شول، ووتل یا یې نوم بدل کړ</translation>
+    </message>
+    <message>
+        <source>Check spelling</source>
+        <comment>Settings, Appearance: in the message field</comment>
+        <translation>املا کتل</translation>
+    </message>
+    <message>
+        <source>Notify about new messages</source>
+        <comment>Settings, Notifications: the switch the other rows depend on</comment>
+        <translation>د نویو پیغامونو خبرتیا</translation>
+    </message>
+    <message>
+        <source>Notification content</source>
+        <comment>Settings, Notifications: the row of the four levels of this profile&apos;s notifications (task 18)</comment>
+        <translation>د خبرتیا منځپانګه</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Notifications, Notification content: nothing shows</comment>
+        <translation>بند</translation>
+    </message>
+    <message>
+        <source>No text</source>
+        <comment>Settings, Notifications, Notification content: who wrote, without the words</comment>
+        <translation>متن نه</translation>
+    </message>
+    <message>
+        <source>No sender name</source>
+        <comment>Settings, Notifications, Notification content: the words, without who wrote them</comment>
+        <translation>د لېږونکي نوم نه</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>Settings, Notifications, Notification content: who wrote and the words</comment>
+        <translation>عادي</translation>
+    </message>
+    <message>
+        <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
+        <comment>Settings, Notifications: under Notification content</comment>
+        <translation>«متن نه» دا ښيي چې چا لیکلي او خبرې نه ښيي. «د لېږونکي نوم نه» خبرې له نوم، ګروپ یا انځور پرته ښيي، که څه هم خبرې پخپله ښودلی شي چې چا لیکلي. «بند» د دې پروفایل لپاره هېڅ نه ښيي.</translation>
+    </message>
+    <message>
+        <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
+        <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
+        <translation>تر هغه چې تاسو دلته وټاکئ، د سیسټم خبرتیاوې نوم هم نه ښيي، لکه څنګه چې «د پیغام متن ښودل» بند وو.</translation>
+    </message>
+    <message>
+        <source>System notifications</source>
+        <comment>Settings, Notifications: the banners of the system, outside the window</comment>
+        <translation>د سیسټم خبرتیاوې</translation>
+    </message>
+    <message>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
+        <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
+        <translation>دا د Khandaq د آیکون له لارې راځي: په «پیل» کې یې فعال کړئ.</translation>
+    </message>
+    <message>
+        <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
+        <comment>Settings, Notifications: why System notifications is off on a desktop without a tray</comment>
+        <translation>دا ډیسکټاپ د سیسټم د ټرې آیکونونه نه ښيي، او د سیسټم خبرتیاوې د Khandaq د آیکون له لارې راځي.</translation>
+    </message>
+    <message>
+        <source>Open the window on a new message</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>په نوي پیغام کړکۍ پرانیستل</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <comment>Settings, Notifications: switch</comment>
+        <translation>غږ</translation>
+    </message>
+    <message>
+        <source>Sound while Busy</source>
+        <comment>Settings, Notifications: switch; Busy is the status</comment>
+        <translation>د «بوخت» په حالت کې غږ</translation>
+    </message>
+    <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>په چټ کې غږونه</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>په پرانیستي چټ کې د پیغام د لېږلو یا ترلاسه کولو پر مهال غږ</translation>
+    </message>
+    <message>
+        <source>Sound set</source>
+        <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
+        <translation>د غږونو ټولګه</translation>
+    </message>
+    <message>
+        <source>Tap a set to hear its notification</source>
+        <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
+        <translation>یوه ټولګه کېکاږئ ترڅو د هغې د خبرتیا غږ واورئ</translation>
+    </message>
+    <message>
+        <source>Drops</source>
+        <comment>name of a set of chat sounds: water drops (the default)</comment>
+        <translation>څاڅکي</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <comment>name of a set of chat sounds: small plastic clicks</comment>
+        <translation>کلیکونه</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <comment>name of a set of chat sounds: knocks on wood</comment>
+        <translation>لرګی</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <comment>name of a set of chat sounds: pages flicked</comment>
+        <translation>کاغذ</translation>
+    </message>
+    <message>
+        <source>Bubbles</source>
+        <comment>name of a set of chat sounds: bubbles that pop</comment>
+        <translation>پوکڼۍ</translation>
+    </message>
+    <message>
+        <source>Mute notifications</source>
+        <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
+        <translation>خبرتیاوې بندول</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <comment>a chat&apos;s menu, Mute notifications: first item while the chat is muted; turns its notifications on again</comment>
+        <translation>خبرتیاوې فعالول</translation>
+    </message>
+    <message>
+        <source>For 1 hour</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for an hour</comment>
+        <translation>د 1 ساعت لپاره</translation>
+    </message>
+    <message>
+        <source>For 8 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 8 hours</comment>
+        <translation>د 8 ساعتونو لپاره</translation>
+    </message>
+    <message>
+        <source>For 12 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 12 hours</comment>
+        <translation>د 12 ساعتونو لپاره</translation>
+    </message>
+    <message>
+        <source>For 1 day</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for a day</comment>
+        <translation>د 1 ورځې لپاره</translation>
+    </message>
+    <message>
+        <source>For 3 days</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 3 days</comment>
+        <translation>د 3 ورځو لپاره</translation>
+    </message>
+    <message>
+        <source>Until a date and time</source>
+        <comment>a chat&apos;s menu, Mute notifications: opens a picker of the date and time the mute ends</comment>
+        <translation>تر یوې نېټې او وخت پورې</translation>
+    </message>
+    <message>
+        <source>Forever</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it until it is unmuted</comment>
+        <translation>د تل لپاره</translation>
+    </message>
+    <message>
+        <source>Mute until</source>
+        <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
+        <translation>تر دې وخته خبرتیاوې بندې</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>button of the picker of Until a date and time: mutes the chat until the time picked</comment>
+        <translation>خبرتیاوې بندول</translation>
+    </message>
+    <message>
+        <source>Pick a time later than now</source>
+        <comment>toast: the time picked in Until a date and time is not later than now, so nothing was muted</comment>
+        <translation>له اوسني وخت وروسته وخت وټاکئ</translation>
+    </message>
+    <message>
+        <source>Choose sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: submenu of the chat&apos;s own notification sound (Default, a set, No sound)</comment>
+        <translation>غږ وټاکئ</translation>
+    </message>
+    <message>
+        <source>Turn off sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: its notifications keep showing, without a sound</comment>
+        <translation>غږ بندول</translation>
+    </message>
+    <message>
+        <source>Turn on sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: in place of Turn off sound while it is off</comment>
+        <translation>غږ فعالول</translation>
+    </message>
+    <message>
+        <source>Default (%1)</source>
+        <comment>a chat&apos;s menu, Choose sound: the sound set of the settings; %1 is its name (Drops, Clicks, Wood, Paper, Bubbles)</comment>
+        <translation>اصلي (%1)</translation>
+    </message>
+    <message>
+        <source>No sound</source>
+        <comment>a chat&apos;s menu, Choose sound: the chat&apos;s notifications show without a sound</comment>
+        <translation>بې غږه</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <comment>Settings, Notifications: group of the rows about group chats</comment>
+        <translation>ګروپونه</translation>
+    </message>
+    <message>
+        <source>Only when someone mentions you</source>
+        <comment>Settings, Notifications: when a group message notifies</comment>
+        <translation>یوازې کله چې څوک تاسو یاد کړي</translation>
+    </message>
+    <message>
+        <source>Other group messages are counted without a sound or a notification.</source>
+        <comment>Settings, Notifications: under Only when someone mentions you</comment>
+        <translation>نور ګروپي پیغامونه له غږ او خبرتیا پرته شمېرل کېږي.</translation>
+    </message>
+    <message>
+        <source>Show that I&apos;m typing</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>ښودل چې زه لیکم</translation>
+    </message>
+    <message>
+        <source>Send read receipts</source>
+        <comment>Settings, Privacy: switch; the second check of a message turns teal once it is read</comment>
+        <translation>د لوستلو رسید لېږل</translation>
+    </message>
+    <message>
+        <source>Turned off, others do not see that you have read their messages.</source>
+        <comment>Settings, Privacy: under Send read receipts</comment>
+        <translation>کله چې بند وي، نور نه ویني چې تاسو د هغوی پیغامونه لوستي دي.</translation>
+    </message>
+    <message>
+        <source>Keep chat history</source>
+        <comment>Settings, Privacy: switch</comment>
+        <translation>د چټونو تاریخچه ساتل</translation>
+    </message>
+    <message>
+        <source>Turned off, new messages are not kept on this device. Messages waiting to be sent are kept either way.</source>
+        <comment>Settings, Privacy: under Keep chat history</comment>
+        <translation>کله چې بند وي، نوي پیغامونه په دې وسیله کې نه ساتل کېږي. هغه پیغامونه چې د لېږلو په تمه دي، په هر حال ساتل کېږي.</translation>
+    </message>
+    <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>د سکرین انځور بندول</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>د Khandaq کړکۍ په دې کمپیوټر کې د ډېرو اپلیکېشنونو د سکرین له انځورونو او ثبتونو بهر پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Enter your PIN</source>
+        <comment>Lock screen: the prompt of a PIN</comment>
+        <translation>خپل PIN ولیکئ</translation>
+    </message>
+    <message>
+        <source>Enter your password</source>
+        <comment>Lock screen: the prompt of a password</comment>
+        <translation>خپل پاسورډ ولیکئ</translation>
+    </message>
+    <message>
+        <source>Wrong PIN. Try again.</source>
+        <comment>Lock screen: after any wrong PIN, the same words</comment>
+        <translation>PIN ناسم دی. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Try again.</source>
+        <comment>Lock screen: after any wrong password, the same words</comment>
+        <translation>پاسورډ ناسم دی. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Too many tries. Try again in %1.</source>
+        <comment>Lock screen: a wait; %1 is minutes and seconds, such as 4:59</comment>
+        <translation>ډېرې هڅې. %1 وروسته بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Tries left before everything on this device is erased: %1.</source>
+        <comment>Lock screen: from the seventh wrong try when erasing is on; %1 is a number</comment>
+        <translation>په دې وسیله کې د هر څه له پاکېدو مخکې پاتې هڅې: %1.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 entered</source>
+        <comment>Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers</comment>
+        <translation>%1 له %2 څخه لیکل شوي</translation>
+    </message>
+    <message>
+        <source>Delete the last digit</source>
+        <comment>Lock screen: the key that deletes a digit, for a screen reader</comment>
+        <translation>وروستی عدد ړنګ کړئ</translation>
+    </message>
+    <message>
+        <source>Forgot PIN?</source>
+        <comment>Lock screen: quiet button</comment>
+        <translation>PIN مو هېر شوی؟</translation>
+    </message>
+    <message>
+        <source>Forgot password?</source>
+        <comment>Lock screen: quiet button, when the lock takes a password</comment>
+        <translation>پاسورډ مو هېر شوی؟</translation>
+    </message>
+    <message>
+        <source>Open without the PIN</source>
+        <comment>Lock screen: Forgot PIN, title</comment>
+        <translation>له PIN پرته پرانیستل</translation>
+    </message>
+    <message>
+        <source>Open with your recovery key, or with your profile&apos;s password where it has one. Then choose a new PIN.</source>
+        <comment>Lock screen: Forgot PIN, the words</comment>
+        <translation>د بېرته راګرځولو په کیلي یې پرانیزئ، یا که پروفایل پاسورډ لري، په هغه. بیا نوی PIN وټاکئ.</translation>
+    </message>
+    <message>
+        <source>Use a recovery key</source>
+        <comment>Lock screen: Forgot PIN, the verb</comment>
+        <translation>د بېرته راګرځولو کیلي وکاروئ</translation>
+    </message>
+    <message>
+        <source>Use the profile password</source>
+        <comment>Lock screen: Forgot PIN, a choice shown when the profile has a password</comment>
+        <translation>د پروفایل پاسورډ وکاروئ</translation>
+    </message>
+    <message>
+        <source>The 28 characters of the recovery key</source>
+        <comment>Lock screen: the field of a recovery key</comment>
+        <translation>د بېرته راګرځولو د کیلي 28 توري</translation>
+    </message>
+    <message>
+        <source>This is not a recovery key. Check its 28 characters.</source>
+        <comment>Lock screen: text that is no recovery key</comment>
+        <translation>دا د بېرته راګرځولو کیلي نه ده. د هغې 28 توري وګورئ.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>Lock screen: the verb of the recovery key and the profile password</comment>
+        <translation>پرانیستل</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Menu, tray and shortcut: lock the app now</comment>
+        <translation>قلف کول</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <comment>Settings, Privacy: the switch of the app lock</comment>
+        <translation>د اپلیکېشن قلف</translation>
+    </message>
+    <message>
+        <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
+        <comment>Settings, Privacy, Lock: what the switch does</comment>
+        <translation>Khandaq د پرانیستلو پر مهال، کله چې یې قلف کړئ او له لاندې وخت وروسته PIN یا پاسورډ غواړي.</translation>
+    </message>
+    <message>
+        <source>Lock after</source>
+        <comment>Settings, Privacy, Lock: the auto-lock interval</comment>
+        <translation>د قلف کېدو وخت</translation>
+    </message>
+    <message>
+        <source>Immediately</source>
+        <comment>Settings, Privacy, Lock: locks as soon as the window leaves the screen</comment>
+        <translation>سمدستي</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 minute; %1 is 1</comment>
+        <translation>%1 دقیقه</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 5 minutes; %1 is 5</comment>
+        <translation>%1 دقیقې</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <comment>Settings, Privacy, Lock: the interval of 15 or 30 minutes; %1 is 15 or 30</comment>
+        <translation>%1 دقیقې</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <comment>Settings, Privacy, Lock: the interval of 1 hour; %1 is 1</comment>
+        <translation>%1 ساعت</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <comment>Settings, Privacy, Lock: the input format of the lock</comment>
+        <translation>PIN یا پاسورډ</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 6 digits; %1 is 6</comment>
+        <translation>%1 عددونه</translation>
+    </message>
+    <message>
+        <source>%1 digits</source>
+        <comment>Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4</comment>
+        <translation>%1 عددونه</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>Settings, Privacy, Lock: the lock takes a password</comment>
+        <translation>پاسورډ</translation>
+    </message>
+    <message>
+        <source>Change the PIN</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>PIN بدل کړئ</translation>
+    </message>
+    <message>
+        <source>Change the lock password</source>
+        <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
+        <translation>د قلف پاسورډ بدل کړئ</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
+        <translation>بدلول</translation>
+    </message>
+    <message>
+        <source>New recovery key</source>
+        <comment>Settings, Privacy, Lock: row and question</comment>
+        <translation>د بېرته راګرځولو نوې کیلي</translation>
+    </message>
+    <message>
+        <source>The key you have now will open nothing.</source>
+        <comment>Settings, Privacy, Lock: under New recovery key</comment>
+        <translation>هغه کیلي چې اوس یې لرئ، هېڅ به نه پرانیزي.</translation>
+    </message>
+    <message>
+        <source>Make</source>
+        <comment>Settings, Privacy, Lock: the button and verb that make a new recovery key</comment>
+        <translation>جوړول</translation>
+    </message>
+    <message>
+        <source>Erase after %1 wrong tries</source>
+        <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
+        <translation>له %1 ناسمو هڅو وروسته پاکول</translation>
+    </message>
+    <message>
+        <source>After ten wrong tries in a row, every profile on this computer is erased.</source>
+        <comment>Settings, Privacy, Lock: under the switch</comment>
+        <translation>له پرله پسې لسو ناسمو هڅو وروسته، په دې کمپیوټر کې هر پروفایل پاکېږي.</translation>
+    </message>
+    <message>
+        <source>Turn on the lock</source>
+        <comment>Lock: the question that sets a lock</comment>
+        <translation>قلف فعال کړئ</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
+        <comment>Lock: under its title; %1 is 6, %2 is 4</comment>
+        <translation>د %1 عددونو PIN وټاکئ. وروسته کولی شئ هغه %2 عددونه یا پاسورډ کړئ.</translation>
+    </message>
+    <message>
+        <source>New PIN</source>
+        <comment>Lock: the field of a new PIN</comment>
+        <translation>نوی PIN</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <comment>Lock: the field of a new password of the lock</comment>
+        <translation>نوی پاسورډ</translation>
+    </message>
+    <message>
+        <source>The same again</source>
+        <comment>Lock: the field that repeats a new PIN or password</comment>
+        <translation>همدا بیا</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <comment>Lock: the verb that sets a lock</comment>
+        <translation>فعالول</translation>
+    </message>
+    <message>
+        <source>This PIN cannot be used. Choose another.</source>
+        <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
+        <translation>دا PIN نشي کارول کېدای. بل وټاکئ.</translation>
+    </message>
+    <message>
+        <source>This password cannot be used. Choose another.</source>
+        <comment>Lock: a new password of the lock refused</comment>
+        <translation>دا پاسورډ نشي کارول کېدای. بل وټاکئ.</translation>
+    </message>
+    <message>
+        <source>The two do not match.</source>
+        <comment>Lock: the new PIN and its repetition differ</comment>
+        <translation>دواړه سره سمون نه خوري.</translation>
+    </message>
+    <message>
+        <source>The lock was not changed</source>
+        <comment>Lock: a notice when a change did not happen</comment>
+        <translation>قلف بدل نشو</translation>
+    </message>
+    <message>
+        <source>Nothing was written. Try again.</source>
+        <comment>Lock: under its title, when the vault could not be written</comment>
+        <translation>هېڅ شی ونه لیکل شو. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Current PIN</source>
+        <comment>Lock: the field of the PIN in force, asked before a change</comment>
+        <translation>اوسنی PIN</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <comment>Lock: the field of the lock password in force, asked before a change</comment>
+        <translation>اوسنی پاسورډ</translation>
+    </message>
+    <message>
+        <source>Turn off the lock?</source>
+        <comment>Lock: question</comment>
+        <translation>قلف غیرفعال شي؟</translation>
+    </message>
+    <message>
+        <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
+        <comment>Lock: what turning it off means</comment>
+        <translation>Khandaq به له PIN پرته پرانیستل کېږي، او د بېرته راګرځولو کیلي به هېڅ نه پرانیزي.</translation>
+    </message>
+    <message>
+        <source>Turn off</source>
+        <comment>Lock: the verb that takes the lock off</comment>
+        <translation>غیرفعالول</translation>
+    </message>
+    <message>
+        <source>Change to: %1</source>
+        <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
+        <translation>بدل یې کړئ: %1</translation>
+    </message>
+    <message>
+        <source>You get a new recovery key; the one you have now will open nothing.</source>
+        <comment>Lock: what another format means</comment>
+        <translation>تاسو د بېرته راګرځولو نوې کیلي ترلاسه کوئ؛ هغه چې اوس یې لرئ، هېڅ به نه پرانیزي.</translation>
+    </message>
+    <message>
+        <source>Your recovery key</source>
+        <comment>Lock: the dialog that shows a new recovery key once</comment>
+        <translation>ستاسو د بېرته راګرځولو کیلي</translation>
+    </message>
+    <message>
+        <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
+        <comment>Lock: under the recovery key</comment>
+        <translation>ویې لیکئ او له دې کمپیوټر څخه یې لرې وساتئ. که PIN مو هېر شي، Khandaq پرانیزي. یوازې اوس ښودل کېږي.</translation>
+    </message>
+    <message>
+        <source>I wrote it down</source>
+        <comment>Lock: the verb under a recovery key shown once</comment>
+        <translation>ما ولیکله</translation>
+    </message>
+    <message>
+        <source>No recovery key</source>
+        <comment>Lock: a notice when the person did not keep the recovery key</comment>
+        <translation>د بېرته راګرځولو کیلي نشته</translation>
+    </message>
+    <message>
+        <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
+        <comment>Lock: the one sentence said when the recovery key is not kept</comment>
+        <translation>له کیلي پرته، هېر شوی PIN یوازې د پروفایل په پاسورډ، که ولري، یا د هر څه په پاکولو سره تېرېدای شي.</translation>
+    </message>
+    <message>
+        <source>Set a new PIN</source>
+        <comment>Lock: after it opened without the PIN</comment>
+        <translation>نوی PIN وټاکئ</translation>
+    </message>
+    <message>
+        <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
+        <comment>Lock: under its title, after a recovery key or the profile&apos;s password opened it</comment>
+        <translation>تاسو Khandaq له PIN پرته پرانیست. نوی یې وټاکئ؛ د بېرته راګرځولو نوې کیلي به هم ترلاسه کړئ.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>Lock: the verb that sets a new PIN after it opened without one</comment>
+        <translation>خوندي کول</translation>
+    </message>
+    <message>
+        <source>The lock is on.</source>
+        <comment>Lock: said once it was set</comment>
+        <translation>قلف فعال دی.</translation>
+    </message>
+    <message>
+        <source>The lock is off.</source>
+        <comment>Lock: said once it was taken off</comment>
+        <translation>قلف غیرفعال دی.</translation>
+    </message>
+    <message>
+        <source>The lock was changed.</source>
+        <comment>Lock: said after a new PIN, format or recovery key</comment>
+        <translation>قلف بدل شو.</translation>
+    </message>
+    <message>
+        <source>Erase everything</source>
+        <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
+        <translation>هر څه پاک کړئ</translation>
+    </message>
+    <message>
+        <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
+        <comment>Settings, Privacy, Lock: under Erase everything</comment>
+        <translation>په دې کمپیوټر کې هر پروفایل له خپلو چټونو، اړیکو، فایلونو او ترتیباتو سره، او قلف هم، له منځه ځي.</translation>
+    </message>
+    <message>
+        <source>Erase everything on this computer?</source>
+        <comment>Lock: the question before Erase everything</comment>
+        <translation>په دې کمپیوټر کې هر څه پاک شي؟</translation>
+    </message>
+    <message>
+        <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
+        <translation>دا په دې کمپیوټر کې د %1 پروفایل او په هغه کې هر څه، له قلف سره، پاکوي. دا کار بېرته نشي ګرځول کېدای.</translation>
+    </message>
+    <message>
+        <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
+        <translation>دا په دې کمپیوټر کې %1 پروفایلونه پاکوي: %2، او په هغو کې هر څه، له قلف سره. دا کار بېرته نشي ګرځول کېدای.</translation>
+    </message>
+    <message>
+        <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
+        <comment>Lock: what Erase everything erases when no profile is left</comment>
+        <translation>دا قلف او هر هغه څه پاکوي چې Khandaq یې په دې کمپیوټر کې ساتي. دا کار بېرته نشي ګرځول کېدای.</translation>
+    </message>
+    <message>
+        <source>To erase, hold Erase everything for %1 seconds.</source>
+        <comment>Lock: after what Erase everything erases; %1 is 3</comment>
+        <translation>د پاکولو لپاره، «هر څه پاک کړئ» %1 ثانیې ونیسئ.</translation>
+    </message>
+    <message>
+        <source>Nothing was erased</source>
+        <comment>Lock: a notice when the erase could not start</comment>
+        <translation>هېڅ پاک نشو</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start the erase. Try again.</source>
+        <comment>Lock: under its title</comment>
+        <translation>Khandaq ونه توانېد چې پاکول پیل کړي. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Erase the history kept so far?</source>
+        <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
+        <translation>تر اوسه ساتل شوې تاریخچه پاکه شي؟</translation>
+    </message>
+    <message>
+        <source>New messages are no longer kept. Erasing removes the chats kept so far from this device; messages waiting to be sent and Saved Messages stay.</source>
+        <comment>Settings, Privacy: the question once Keep chat history is turned off</comment>
+        <translation>نوي پیغامونه نور نه ساتل کېږي. پاکول تر اوسه ساتل شوي چټونه له دې وسیلې لرې کوي؛ د لېږلو په تمه پیغامونه او «ساتل شوي پیغامونه» پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Erase</source>
+        <comment>Settings, Privacy: the verb of the history question</comment>
+        <translation>پاکول</translation>
+    </message>
+    <message>
+        <source>History erased</source>
+        <comment>Settings, Privacy: toast</comment>
+        <translation>تاریخچه پاکه شوه</translation>
+    </message>
+    <message>
+        <source>Hidden in groups</source>
+        <comment>Settings, Privacy: the members whose messages this computer hides in every group</comment>
+        <translation>په ګروپونو کې پټ شوي</translation>
+    </message>
+    <message>
+        <source>Their messages are not shown in any group. The list is kept on this device only.</source>
+        <comment>Settings, Privacy: under Hidden in groups</comment>
+        <translation>د هغوی پیغامونه په هېڅ ګروپ کې نه ښودل کېږي. لېست یوازې په دې وسیله کې ساتل کېږي.</translation>
+    </message>
+    <message>
+        <source>Members whose messages you hide from a group&apos;s dossier appear here.</source>
+        <comment>Settings, Privacy: nobody is hidden</comment>
+        <translation>هغه غړي چې د ګروپ له دوسیې څخه یې پیغامونه پټوئ، دلته ښکاري.</translation>
+    </message>
+    <message>
+        <source>Messages shown again</source>
+        <comment>Settings, Privacy: toast after Show their messages</comment>
+        <translation>پیغامونه بیا ښکاري</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <comment>Settings, Profile transfer: opens a profile from a file; also the title of the file dialog</comment>
+        <translation>واردول</translation>
+    </message>
+    <message>
+        <source>Import a profile?</source>
+        <comment>Settings, Profile transfer: question before the file is chosen</comment>
+        <translation>پروفایل وارد شي؟</translation>
+    </message>
+    <message>
+        <source>The app logs out of this profile and opens the one from the file.</source>
+        <comment>Settings, Profile transfer: first sentence of the question; what logging out means follows it</comment>
+        <translation>اپلیکېشن له دې پروفایل څخه وځي او هغه پروفایل پرانیزي چې په فایل کې دی.</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <comment>Settings, Profile transfer: the verb of the import question</comment>
+        <translation>فایل وټاکئ</translation>
+    </message>
+    <message>
+        <source>The profile wasn&apos;t imported</source>
+        <comment>Settings, Profile transfer: title of the error</comment>
+        <translation>پروفایل وارد نشو</translation>
+    </message>
+    <message>
+        <source>Keep the profile next to the app</source>
+        <comment>Settings, Profile transfer: portable mode, for running from a removable drive</comment>
+        <translation>پروفایل د اپلیکېشن تر څنګ ساتل</translation>
+    </message>
+    <message>
+        <source>For running Khandaq from a removable drive. Chat history and contact photos stay in the folder they are in now.</source>
+        <comment>Settings, Profile transfer: under Keep the profile next to the app</comment>
+        <translation>له لېرې کېدونکي ډرایو څخه د Khandaq د چلولو لپاره. د چټونو تاریخچه او د اړیکو انځورونه په هغه فولډر کې پاتې کېږي چې اوس پکې دي.</translation>
+    </message>
+    <message>
+        <source>Use UDP</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>د UDP کارول</translation>
+    </message>
+    <message>
+        <source>Off while a proxy is set: a proxy carries TCP only.</source>
+        <comment>Settings, Network: under Use UDP</comment>
+        <translation>تر هغه بند دی چې پراکسي ټاکل شوی وي: پراکسي یوازې TCP وړي.</translation>
+    </message>
+    <message>
+        <source>Use IPv6</source>
+        <comment>Settings, Network: switch</comment>
+        <translation>د IPv6 کارول</translation>
+    </message>
+    <message>
+        <source>Find contacts on the local network</source>
+        <comment>Settings, Network: LAN discovery</comment>
+        <translation>په محلي شبکه کې اړیکې موندل</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <comment>Settings, Network: row of None, SOCKS5 and HTTP</comment>
+        <translation>پراکسي</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: no proxy</comment>
+        <translation>نشته</translation>
+    </message>
+    <message>
+        <source>Proxy address</source>
+        <comment>Settings, Network: field</comment>
+        <translation>د پراکسي پته</translation>
+    </message>
+    <message>
+        <source>Proxy port</source>
+        <comment>Settings, Network: number field</comment>
+        <translation>د پراکسي پورټ</translation>
+    </message>
+    <message>
+        <source>Network settings take effect the next time you log in.</source>
+        <comment>Settings, Network: under the proxy</comment>
+        <translation>د شبکې ترتیبات هغه وخت پلي کېږي چې بل ځل ننوځئ.</translation>
+    </message>
+    <message>
+        <source>Download attachments</source>
+        <comment>Settings, Network: row of Always, Small files and Never</comment>
+        <translation>ضمیمې ډاونلوډ کول</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>تل</translation>
+    </message>
+    <message>
+        <source>Small files</source>
+        <comment>Settings, Network: download attachments choice, files up to the size limit</comment>
+        <translation>کوچني فایلونه</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Network: download attachments choice</comment>
+        <translation>هېڅکله</translation>
+    </message>
+    <message>
+        <source>Size limit</source>
+        <comment>Settings, Network: number field in megabytes; bigger files wait for Accept</comment>
+        <translation>د اندازې حد</translation>
+    </message>
+    <message>
+        <source>Save files to</source>
+        <comment>Settings, Network: the folder files go to; also the title of the folder dialog</comment>
+        <translation>د فایلونو د خوندي کولو ځای</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <comment>Settings, Network: chooses another folder</comment>
+        <translation>بدلول</translation>
+    </message>
+    <message>
+        <source>Files that do not download by themselves wait for Accept in the chat.</source>
+        <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
+        <translation>هغه فایلونه چې پخپله نه ډاونلوډ کېږي، په چټ کې د «منل» په تمه پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Technical log</source>
+        <comment>Settings, Network: group of the log support asks for</comment>
+        <translation>تخنیکي ثبت</translation>
+    </message>
+    <message>
+        <source>Save the log</source>
+        <comment>Settings, Network: button; also the title of the save dialog</comment>
+        <translation>ثبت خوندي کړئ</translation>
+    </message>
+    <message>
+        <source>Copy the log</source>
+        <comment>Settings, Network: button</comment>
+        <translation>ثبت کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Log saved</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>ثبت خوندي شو</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>ثبت کاپي شو</translation>
+    </message>
+    <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>تشخیص کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>تشخیص کاپي شو</translation>
+    </message>
+    <message>
+        <source>The log wasn&apos;t saved</source>
+        <comment>Settings, Network: title of the error</comment>
+        <translation>ثبت خوندي نشو</translation>
+    </message>
+    <message>
+        <source>Log (*.log)</source>
+        <comment>Settings, Network: file type of a saved log; keep (*.log)</comment>
+        <translation>ثبت (*.log)</translation>
+    </message>
+    <message>
+        <source>Restore default network settings</source>
+        <comment>Settings, Network: button in the danger style</comment>
+        <translation>د شبکې لومړني ترتیبات بېرته راوړئ</translation>
+    </message>
+    <message>
+        <source>Restore default network settings?</source>
+        <comment>Settings, Network: question</comment>
+        <translation>د شبکې لومړني ترتیبات بېرته راوړل شي؟</translation>
+    </message>
+    <message>
+        <source>UDP, IPv6, the local network and the proxy go back to the values of a new profile. They take effect the next time you log in.</source>
+        <comment>Settings, Network: consequence of restoring</comment>
+        <translation>UDP، IPv6، محلي شبکه او پراکسي د نوي پروفایل ارزښتونو ته ستنېږي. دا هغه وخت پلي کېږي چې بل ځل ننوځئ.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Network: the verb of the restore question</comment>
+        <translation>بېرته راوړل</translation>
+    </message>
+    <message>
+        <source>Network settings restored</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>د شبکې لومړني ترتیبات بېرته راغلل</translation>
+    </message>
+    <message>
+        <source>Restore default appearance</source>
+        <comment>Settings, Appearance: button in the danger style</comment>
+        <translation>لومړنۍ ښکارېدنه بېرته راوړئ</translation>
+    </message>
+    <message>
+        <source>Restore default appearance?</source>
+        <comment>Settings, Appearance: question</comment>
+        <translation>لومړنۍ ښکارېدنه بېرته راوړل شي؟</translation>
+    </message>
+    <message>
+        <source>The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</source>
+        <comment>Settings, Appearance: consequence of restoring</comment>
+        <translation>بڼه، ستاسو رنګونه، د چټونو شالیدونه او د متن ترتیبات به هغه حالت ته ستانه شي چې Khandaq په لومړي سر کې ښکارېده.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <comment>Settings, Appearance: the verb of the restore question</comment>
+        <translation>بېرته راوړل</translation>
+    </message>
+    <message>
+        <source>Your colours</source>
+        <comment>Settings, Appearance: the row under the black switch, and the title of its page</comment>
+        <translation>ستاسو رنګونه</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <comment>Settings, Appearance: the value of the Your colours row while they are the theme</comment>
+        <translation>فعال</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>Settings, Your colours: the button that goes back to Appearance</comment>
+        <translation>شاته</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <comment>Settings, Your colours: the light side, named in a warning of one side</comment>
+        <translation>روښانه</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <comment>Settings, Your colours: the dark side, named in a warning of one side</comment>
+        <translation>تیاره</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <comment>Settings, Your colours: group of the accent</comment>
+        <translation>برجسته رنګ</translation>
+    </message>
+    <message>
+        <source>Your messages</source>
+        <comment>Settings, Your colours: group of the fill of your messages</comment>
+        <translation>ستاسو پیغامونه</translation>
+    </message>
+    <message>
+        <source>Their messages</source>
+        <comment>Settings, Your colours: group of the fill of their messages</comment>
+        <translation>د نورو پیغامونه</translation>
+    </message>
+    <message>
+        <source>Chat background</source>
+        <comment>Settings, Your colours: group of the ground of a conversation</comment>
+        <translation>د چټ شالید</translation>
+    </message>
+    <message>
+        <source>Theme&apos;s</source>
+        <comment>Settings, Your colours: the choice of the colour of the theme, no colour of yours</comment>
+        <translation>د بڼې رنګ</translation>
+    </message>
+    <message>
+        <source>Other colour</source>
+        <comment>Settings, Your colours: the choice that opens the colour picker</comment>
+        <translation>بل رنګ</translation>
+    </message>
+    <message>
+        <source>Reset colours</source>
+        <comment>Settings, Your colours: button, every group back to the theme&apos;s colour</comment>
+        <translation>رنګونه بیا تنظیم کړئ</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>Settings, Your colours: a warning of both sides; %1 is the group, %2 the warning</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <comment>Settings, Your colours: a warning of one side; %1 is the group, %2 the side, %3 the warning</comment>
+        <translation>%1، %2: %3</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>Settings, Your colours: button of a warning, the nearest colour without it</comment>
+        <translation>اصلاح</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <comment>Settings, Your colours: button of a warning, the colour stays and the warning goes</comment>
+        <translation>ساتل</translation>
+    </message>
+    <message>
+        <source>Fix the warning first</source>
+        <comment>Settings, Your colours: why Apply waits</comment>
+        <translation>لومړی خبرداری اصلاح کړئ</translation>
+    </message>
+    <message>
+        <source>Text on this colour can&apos;t be read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>په دې رنګ متن نه لوستل کېږي</translation>
+    </message>
+    <message>
+        <source>Text on this colour is hard to read</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>په دې رنګ متن په سختۍ لوستل کېږي</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>پیغامونه له شالید سره ګډېږي</translation>
+    </message>
+    <message>
+        <source>Your messages look like theirs</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>ستاسو پیغامونه د نورو پیغامونو ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like a private message</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a private message</comment>
+        <translation>خصوصي پیغام ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like a message on its way</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message on its way</comment>
+        <translation>په لاره کې پیغام ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like a message that was not sent</source>
+        <comment>Settings, Your colours: warning, your messages near the fill of a message that failed</comment>
+        <translation>نالېږل شوي پیغام ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of online</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of online</comment>
+        <translation>د «آنلاین» رنګ ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a message on its way</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a message on its way</comment>
+        <translation>په لاره کې د پیغام رنګ ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of an error</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of an error</comment>
+        <translation>د تېروتنې رنګ ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of a private message</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of a private message</comment>
+        <translation>د خصوصي پیغام رنګ ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Looks like the colour of the keyboard focus</source>
+        <comment>Settings, Your colours: warning, the accent near the colour of the keyboard focus</comment>
+        <translation>د کیبورډ د فوکس رنګ ته ورته ښکاري</translation>
+    </message>
+    <message>
+        <source>Marks on this colour are hard to see</source>
+        <comment>Settings, Your colours: warning</comment>
+        <translation>په دې رنګ نښې په سختۍ لیدل کېږي</translation>
+    </message>
+    <message>
+        <source>Chat wallpaper</source>
+        <comment>Settings, Appearance: the row under Your colours, and the title of its page</comment>
+        <translation>د چټ شالیدي انځور</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
+        <translation>نشته</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient down the view</comment>
+        <translation>تدریجي رنګ</translation>
+    </message>
+    <message>
+        <source>Radial</source>
+        <comment>Settings, Chat wallpaper: the tile of the gradient from the top middle</comment>
+        <translation>دایروي</translation>
+    </message>
+    <message>
+        <source>Solid colour</source>
+        <comment>Settings, Chat wallpaper: the value of the row for a colour of its own</comment>
+        <translation>ساده رنګ</translation>
+    </message>
+    <message>
+        <source>Intensity</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>شدت</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern</comment>
+        <translation>پیمانه</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <comment>Settings, Chat wallpaper: slider of a pattern and a gradient</comment>
+        <translation>روښانتیا</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out</source>
+        <comment>Settings, Chat wallpaper: what the fit moved on both sides; %1 is the setting, %2 its value</comment>
+        <translation>%1: %2، ترڅو پیغامونه ښه ښکاره شي</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the light theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
+        <translation>%1: %2، ترڅو پیغامونه په روښانه بڼه کې ښه ښکاره شي</translation>
+    </message>
+    <message>
+        <source>%1 moved to %2 so messages stand out in the dark theme</source>
+        <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
+        <translation>%1: %2، ترڅو پیغامونه په تیاره بڼه کې ښه ښکاره شي</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the light theme</source>
+        <comment>Settings, Chat wallpaper: warning of the light side</comment>
+        <translation>په روښانه بڼه کې پیغامونه له شالید سره ګډېږي</translation>
+    </message>
+    <message>
+        <source>Messages blend into the background in the dark theme</source>
+        <comment>Settings, Chat wallpaper: warning of the dark side</comment>
+        <translation>په تیاره بڼه کې پیغامونه له شالید سره ګډېږي</translation>
+    </message>
+    <message>
+        <source>Set back</source>
+        <comment>Settings, Chat wallpaper: button of what the fit moved, the person&apos;s values back</comment>
+        <translation>بېرته اړول</translation>
+    </message>
+    <message>
+        <source>Wallpaper</source>
+        <comment>A chat&apos;s menu in the list and its dossier: the item and the section that open the chat&apos;s wallpaper</comment>
+        <translation>شالیدي انځور</translation>
+    </message>
+    <message>
+        <source>Reset for this chat</source>
+        <comment>A chat&apos;s wallpaper: the button that removes the chat&apos;s own wallpaper</comment>
+        <translation>د دې چټ لپاره بیا تنظیم کړئ</translation>
+    </message>
+    <message>
+        <source>Same as all chats</source>
+        <comment>A chat&apos;s dossier, Wallpaper: the value when the chat has no wallpaper of its own</comment>
+        <translation>لکه ټول چټونه</translation>
+    </message>
+    <message>
+        <source>Your photo</source>
+        <comment>Settings, Chat wallpaper: the tile of a photo of the person&apos;s own, and the value of the row for it</comment>
+        <translation>ستاسو انځور</translation>
+    </message>
+    <message>
+        <source>Choose another photo</source>
+        <comment>Settings, Chat wallpaper: the button under the settings of a photo that opens the picker again</comment>
+        <translation>بل انځور وټاکئ</translation>
+    </message>
+    <message>
+        <source>This picture could not be opened</source>
+        <comment>Settings, Chat wallpaper: the line when the picture chosen does not decode</comment>
+        <translation>دا انځور پرانیستل نشو</translation>
+    </message>
+    <message>
+        <source>Dim</source>
+        <comment>Settings, Chat wallpaper: slider of a photo, how far it fades to the ground</comment>
+        <translation>تیاره والی</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <comment>Settings, Chat wallpaper: slider of a photo chosen and not applied yet</comment>
+        <translation>تتوالی</translation>
+    </message>
+    <message>
+        <source>To change the blur, choose the photo again</source>
+        <comment>Settings, Chat wallpaper: the line in place of Blur once the photo is written</comment>
+        <translation>د تتوالي د بدلولو لپاره، انځور بیا وټاکئ</translation>
+    </message>
+    <message>
+        <source>Open Khandaq when you log in to the computer</source>
+        <comment>Settings, Startup and window: switch</comment>
+        <translation>کله چې کمپیوټر ته ننوځئ، Khandaq پرانیستل</translation>
+    </message>
+    <message>
+        <source>Khandaq icon</source>
+        <comment>Settings, Startup and window: group of the icon in the menu bar or the tray</comment>
+        <translation>د Khandaq آیکون</translation>
+    </message>
+    <message>
+        <source>Show in the menu bar</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the macOS menu bar</comment>
+        <translation>د مینو په پټۍ کې ښودل</translation>
+    </message>
+    <message>
+        <source>Show in the tray</source>
+        <comment>Settings, Startup and window: the Khandaq icon in the system tray</comment>
+        <translation>د سیسټم په ټرې کې ښودل</translation>
+    </message>
+    <message>
+        <source>Start without the window</source>
+        <comment>Settings, Startup and window: only the icon shows at start</comment>
+        <translation>له کړکۍ پرته پیلول</translation>
+    </message>
+    <message>
+        <source>Hide the window on minimize</source>
+        <comment>Settings, Startup and window: minimizing leaves only the icon</comment>
+        <translation>د کوچني کولو پر مهال کړکۍ پټول</translation>
+    </message>
+    <message>
+        <source>Keep running when the window is closed</source>
+        <comment>Settings, Startup and window: closing leaves only the icon</comment>
+        <translation>د کړکۍ له بندېدو وروسته روان پاتې کېدل</translation>
+    </message>
+    <message>
+        <source>Light icon</source>
+        <comment>Settings, Startup and window: for a dark menu bar or tray</comment>
+        <translation>روښانه آیکون</translation>
+    </message>
+    <message>
+        <source>Chats in a separate window</source>
+        <comment>Settings, Startup and window: the chat opens apart from the list</comment>
+        <translation>چټونه په جلا کړکۍ کې</translation>
+    </message>
+    <message>
+        <source>A window for each chat</source>
+        <comment>Settings, Startup and window: switch under Chats in a separate window</comment>
+        <translation>د هر چټ لپاره جلا کړکۍ</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <comment>Settings, Startup and window: group</comment>
+        <translation>حالت</translation>
+    </message>
+    <message>
+        <source>Away when idle for</source>
+        <comment>Settings, Startup and window: number field in minutes; Away is the status</comment>
+        <translation>«لرې» حالت له بې کارۍ وروسته</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>Settings: a number of minutes in a number field; %1 is the number</comment>
+        <translation>%1 دقیقې</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <comment>Settings, Startup and window: Away when idle for, at 0</comment>
+        <translation>هېڅکله</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <comment>Settings, About</comment>
+        <translation>نسخه</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <comment>Settings, About: the commit the app was built from</comment>
+        <translation>بیلډ</translation>
+    </message>
+    <message>
+        <source>Toxcore version</source>
+        <comment>Settings, About</comment>
+        <translation>د Toxcore نسخه</translation>
+    </message>
+    <message>
+        <source>Qt version</source>
+        <comment>Settings, About</comment>
+        <translation>د Qt نسخه</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <comment>Settings, About: switch</comment>
+        <translation>د تازه نسخو کتنه</translation>
+    </message>
+    <message>
+        <source>Check now</source>
+        <comment>Settings, About: button that checks for a newer version at once</comment>
+        <translation>اوس وګورئ</translation>
+    </message>
+    <message>
+        <source>Checking</source>
+        <comment>Settings, About: beside Check now, while it checks</comment>
+        <translation>کتنه کېږي</translation>
+    </message>
+    <message>
+        <source>You have the latest version</source>
+        <comment>Settings, About: beside Check now</comment>
+        <translation>تاسو وروستۍ نسخه لرئ</translation>
+    </message>
+    <message>
+        <source>Version %1 is available</source>
+        <comment>Settings, About: beside Check now; %1 is the version</comment>
+        <translation>%1 نسخه شته</translation>
+    </message>
+    <message>
+        <source>Could not check</source>
+        <comment>Settings, About: beside Check now, when khandaq.org could not be reached or its answer was refused</comment>
+        <translation>کتنه ونه شوه</translation>
+    </message>
+    <message>
+        <source>This build does not update itself</source>
+        <comment>Settings, About: beside Check now, in development builds and copies a package manager keeps</comment>
+        <translation>دا بیلډ ځان نه تازه کوي</translation>
+    </message>
+    <message>
+        <source>Owner and developer: Isa Dagestani</source>
+        <comment>Settings, About: credit</comment>
+        <translation>مالک او جوړوونکی: عیسی داغستاني</translation>
+    </message>
+    <message>
+        <source>Khandaq is based on qTox, made by the qTox contributors.</source>
+        <comment>Settings, About</comment>
+        <translation>Khandaq پر qTox ولاړ دی، چې د qTox مرستندویانو جوړ کړی.</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <comment>Settings, About: link to khandaq.org</comment>
+        <translation>وېبسایټ</translation>
+    </message>
+    <message>
+        <source>qTox contributors</source>
+        <comment>Settings, About: link to the list of qTox contributors</comment>
+        <translation>د qTox مرستندویان</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
+        <translation>د ستونزې راپور ورکړئ</translation>
+    </message>
+    <message>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>د برېښنالیک اپلیکېشن نه دی تنظیم شوی. د ملاتړ پته او تفصیلات کاپي شول.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <comment>Settings, About: group of the license notice</comment>
+        <translation>جوازونه</translation>
+    </message>
+    <message>
+        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
+        <translation>په ګروپ کې لېږل شوي فایلونه څنګه چې راځي خوندي کېږي، هر ګروپ په «Khandaq Groups» کې په خپل فولډر کې.</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <comment>Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language</comment>
+        <translation>ډاونلوډونه</translation>
+    </message>
+    <message>
+        <source>Opens the state of the network</source>
+        <comment>tooltip of the line under your name</comment>
+        <translation>د شبکې حالت پرانیزي</translation>
+    </message>
+    <message>
+        <source>Waits in transit: the app is connecting. It will go on its own</source>
+        <comment>line under the message field while our own node looks for the network</comment>
+        <translation>«په لاره کې» انتظار کوي: اپلیکېشن نښلېږي. پخپله به ولاړ شي</translation>
+    </message>
+    <message>
+        <source>Waits in transit: this computer has no network. It will go on its own</source>
+        <comment>line under the message field while the computer has no network</comment>
+        <translation>«په لاره کې» انتظار کوي: په دې کمپیوټر کې شبکه نشته. پخپله به ولاړ شي</translation>
+    </message>
+    <message>
+        <source>Technical details of the app and its connection, if support asks for them.</source>
+        <comment>Settings, Network: under the buttons of the log</comment>
+        <translation>د اپلیکېشن او د هغه د نښلون تخنیکي تفصیلات، که ملاتړ یې وغواړي.</translation>
+    </message>
+    <message>
+        <source>Online, direct</source>
+        <comment>Settings, Network: the state of our node, connected over UDP</comment>
+        <translation>آنلاین، مستقیم</translation>
+    </message>
+    <message>
+        <source>Online, via a relay</source>
+        <comment>Settings, Network: the state of our node, connected through a TCP relay</comment>
+        <translation>آنلاین، د رېلې له لارې</translation>
+    </message>
+    <message>
+        <source>Connecting</source>
+        <comment>Settings, Network: the state of our node, looking for the network</comment>
+        <translation>نښلېږي</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <comment>Settings, Network: the state of our node, the computer has no network</comment>
+        <translation>شبکه نشته</translation>
+    </message>
+    <message>
+        <source>Messages go at once, straight to the other device.</source>
+        <comment>Settings, Network: what the direct state means</comment>
+        <translation>پیغامونه سمدستي، نېغ بلې وسیلې ته ځي.</translation>
+    </message>
+    <message>
+        <source>Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.</source>
+        <comment>Settings, Network: what the relay state means</comment>
+        <translation>پیغامونه سمدستي د رېلې له لارې ځي: دا شبکه مستقیمه لاره بندوي، او په رسولو کې کومه ستونزه نه پېښېږي.</translation>
+    </message>
+    <message>
+        <source>This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.</source>
+        <comment>Settings, Network: what the connecting state means</comment>
+        <translation>په دې کمپیوټر کې انټرنېټ شته او اپلیکېشن شبکه لټوي. نوي پیغامونه «په لاره کې» انتظار کوي او پخپله ځي.</translation>
+    </message>
+    <message>
+        <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
+        <comment>Settings, Network: what having no network means</comment>
+        <translation>په دې کمپیوټر کې انټرنېټ نشته. نوي پیغامونه «په لاره کې» انتظار کوي او کله چې انټرنېټ بېرته راشي، ځي.</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>د دې انټرنېټ له لارې نښلون نشته</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>د دې انټرنېټ له لارې د Khandaq له شبکې سره نښلون نشته. په روسیه کې په موبایل انټرنېټ دا معمولاً د محدودیتونو معنا لري؛ په Wi-Fi یا د کور په انټرنېټ کې Khandaq پخپله بیا نښلي.</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <comment>Settings, Network: row, whether the computer has internet</comment>
+        <translation>انټرنېټ</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>شته</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>Settings, Network: value of the Internet row</comment>
+        <translation>نشته</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <comment>Settings, Network: row, how our node is linked</comment>
+        <translation>نښلون</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>مستقیم</translation>
+    </message>
+    <message>
+        <source>Via a relay</source>
+        <comment>Settings, Network: value of the Link row</comment>
+        <translation>د رېلې له لارې</translation>
+    </message>
+    <message>
+        <source>Not yet</source>
+        <comment>Settings, Network: value of the Link row while not linked</comment>
+        <translation>تر اوسه نه</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <comment>Settings, Network: row, how many nodes our node is linked with; the value is a number</comment>
+        <translation>نوډونه</translation>
+    </message>
+    <message>
+        <source>Relays this computer is connected to and contacts it reaches directly.</source>
+        <comment>Settings, Network: what the Nodes row counts</comment>
+        <translation>هغه رېلې چې دا کمپیوټر ورسره نښلول شوی او هغه اړیکې چې مستقیم ورته رسېږي.</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <comment>Settings, Network: button, only while the app connects with internet at hand</comment>
+        <translation>بیا نښلول</translation>
+    </message>
+    <message>
+        <source>Connecting again</source>
+        <comment>Settings, Network: toast after Connect again</comment>
+        <translation>بیا نښلېږي</translation>
+    </message>
+    <message>
+        <source>Could not accept the request. Try again.</source>
+        <comment>error dialog under Couldn&apos;t add the contact: Tox refused to add the person</comment>
+        <translation>غوښتنه ونه منل شوه. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Could not join the group.</source>
+        <comment>New group, under the key field: Tox refused to join</comment>
+        <translation>ګروپ ته ورګډېدل ونه شول.</translation>
+    </message>
+    <message>
+        <source>The group did not take the change. Try again once it is connected.</source>
+        <comment>error dialog: toxcore refused a role change or a removal</comment>
+        <translation>ګروپ بدلون ونه مانه. کله چې ونښلي، بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Open the group to anyone with its key?</source>
+        <comment>question before the founder opens a group by invitation only</comment>
+        <translation>ګروپ د کیلي لرونکي هر چا ته پرانیستل شي؟</translation>
+    </message>
+    <message>
+        <source>Anyone who has the group key can then join without an invitation, and every member can see and share the key.</source>
+        <comment>question before opening a group to anyone with its key</comment>
+        <translation>بیا هر څوک چې د ګروپ کیلي ولري، له بلنې پرته ورګډېدای شي، او هر غړی کیلي لیدلی او شریکولی شي.</translation>
+    </message>
+    <message>
+        <source>Open the group</source>
+        <comment>the verb of the question of opening a group to anyone with its key</comment>
+        <translation>ګروپ پرانیزئ</translation>
+    </message>
+    <message>
+        <source>%1 wrote to you privately</source>
+        <comment>band of a private message in a group: %1 is the member</comment>
+        <translation>%1 تاسو ته خصوصي پیغام ولېږه</translation>
+    </message>
+    <message>
+        <source>New message</source>
+        <comment>notification and band: what came, when message text is not shown</comment>
+        <translation>نوی پیغام</translation>
+    </message>
+    <message>
+        <source>New group message</source>
+        <comment>notification: what came in a group, when message text is not shown</comment>
+        <translation>نوی ګروپي پیغام</translation>
+    </message>
+    <message>
+        <source>Incoming file</source>
+        <comment>notification and band: a file came, when file names are not shown</comment>
+        <translation>راتلونکی فایل</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new message(s)</source>
+        <comment>title of a notification for messages from several chats; their names follow</comment>
+        <translation>
+            <numerusform>%n نوی پیغام</numerusform>
+            <numerusform>%n نوي پیغامونه</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n message(s) from %1</source>
+        <comment>title of a notification for several messages from one chat; %1 is the chat</comment>
+        <translation>
+            <numerusform>له %1 څخه %n پیغام</numerusform>
+            <numerusform>له %1 څخه %n پیغامونه</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Invites you to a group</source>
+        <comment>notification and band under the name of who invites, when the group has no name</comment>
+        <translation>تاسو یوه ګروپ ته رابولي</translation>
+    </message>
+    <message>
+        <source>Invites you to the group %1</source>
+        <comment>notification and band under the name of who invites; %1 is the group</comment>
+        <translation>تاسو «%1» ګروپ ته رابولي</translation>
+    </message>
+    <message>
+        <source>Opens the chat</source>
+        <comment>screen reader: what a click on the band of a message does</comment>
+        <translation>چټ پرانیزي</translation>
+    </message>
+    <message>
+        <source>Opens the request</source>
+        <comment>screen reader: what a click on the band of a request does</comment>
+        <translation>غوښتنه پرانیزي</translation>
+    </message>
+    <message>
+        <source>Opens the invitation</source>
+        <comment>screen reader: what a click on the band of an invitation does</comment>
+        <translation>بلنه پرانیزي</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t add the contact</source>
+        <comment>title of the error when Tox refused a request or its acceptance</comment>
+        <translation>اړیکه زیاته نشوه</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t join the group</source>
+        <comment>title of the error when Tox refused to join a group</comment>
+        <translation>ګروپ ته ورګډېدل ونه شول</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the role</source>
+        <comment>title of the error when the group refused a change of role</comment>
+        <translation>رول بدل نشو</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t remove the member</source>
+        <comment>title of the error when the group refused to remove a member</comment>
+        <translation>غړی لرې نشو</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change who can join</source>
+        <comment>title of the error when the group refused a change of who can join</comment>
+        <translation>دا بدل نشو چې څوک ورګډېدای شي</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change your name in the group</source>
+        <comment>title of the error when the group refused our name in it</comment>
+        <translation>په ګروپ کې ستاسو نوم بدل نشو</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the name</source>
+        <comment>title of the error when the group refused its new name</comment>
+        <translation>نوم بدل نشو</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t invite to the group</source>
+        <comment>title of the error when no invitation went</comment>
+        <translation>ګروپ ته بلنه ورنکړل شوه</translation>
+    </message>
+    <message>
+        <source>Not everyone was invited</source>
+        <comment>title of the error when some invitations went and some did not</comment>
+        <translation>ځینې کسان رانه بلل شول</translation>
+    </message>
+    <message>
+        <source>Try again once the group is connected and they are online.</source>
+        <comment>what to do when invitations did not go</comment>
+        <translation>کله چې ګروپ ونښلي او هغوی آنلاین شي، بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>The screenshot couldn&apos;t be saved for sending. Try again.</source>
+        <comment>why a screenshot was not sent</comment>
+        <translation>د سکرین انځور د لېږلو لپاره خوندي نشو. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Open a local or network file?</source>
+        <comment>question before a link in a message opens a file:// or smb:// address</comment>
+        <translation>محلي یا د شبکې فایل پرانیستل شي؟</translation>
+    </message>
+    <message>
+        <source>This link opens a file on your computer or network:
+
+%1
+
+Opening it can run a program on your computer. Links in messages come from other people.</source>
+        <comment>question before a file:// or smb:// link opens; %1 is the whole address</comment>
+        <translation>دا لینک ستاسو په کمپیوټر یا شبکه کې یو فایل پرانیزي:
+
+%1
+
+پرانیستل یې کولی شي ستاسو په کمپیوټر کې یو پروګرام وچلوي. په پیغامونو کې لینکونه له نورو خلکو راځي.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <comment>the verb of the question before a link to a file or a program opens</comment>
+        <translation>پرانیستل</translation>
+    </message>
+    <message>
+        <source>Open a program?</source>
+        <comment>question before a received program opens</comment>
+        <translation>پروګرام پرانیستل شي؟</translation>
+    </message>
+    <message>
+        <source>%1 is a program. Opening it runs it on this computer, and a program from someone else can harm it.</source>
+        <comment>question before a received program opens; %1 is the file name</comment>
+        <translation>%1 یو پروګرام دی. پرانیستل یې په دې کمپیوټر کې چلوي، او د بل چا پروګرام کولی شي زیان ورسوي.</translation>
+    </message>
+    <message>
+        <source>Clear the messages on screen?</source>
+        <comment>question of Clear displayed messages in a group or Saved Messages</comment>
+        <translation>په سکرین کې ښکاره پیغامونه پاک شي؟</translation>
+    </message>
+    <message>
+        <source>Only this window is cleared: the history on this device stays as it is.</source>
+        <comment>consequence of Clear displayed messages</comment>
+        <translation>یوازې دا کړکۍ پاکېږي: په دې وسیله کې تاریخچه همداسې پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <comment>the verb of the question of Clear displayed messages</comment>
+        <translation>پاکول</translation>
+    </message>
+    <message>
+        <source>Mentions you</source>
+        <comment>what a screen reader says of a group message that mentions you</comment>
+        <translation>تاسو یادوي</translation>
+    </message>
+    <message>
+        <source>new reactions: %1</source>
+        <comment>accessible text of the reaction mark of a chat row: how many reactions to your messages you have not seen; as air_badge_reactions on the phones</comment>
+        <translation>نوي غبرګونونه: %1</translation>
+    </message>
+    <message>
+        <source>mentions of you: %1</source>
+        <comment>accessible text of the @ mark of a group row: how many mentions of you you have not seen; as air_badge_mentions on the phones</comment>
+        <translation>تاسو یاد شوي یاست: %1</translation>
+    </message>
+    <message>
+        <source>Next mention, %1</source>
+        <comment>the round @ button over the foot of a group chat: goes to the next mention of you not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>بله یادونه، %1</translation>
+    </message>
+    <message>
+        <source>Next reaction, %1</source>
+        <comment>the round button with an emoji over the foot of a chat: goes to the next of your messages with reactions not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
+        <translation>بل غبرګون، %1</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <comment>the only item of the menu of the @ button and of the reaction button of a chat: clears that mark without going through the messages</comment>
+        <translation>ټول لوستل شوي وګڼئ</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <comment>what a screen reader calls the list of messages of a conversation</comment>
+        <translation>پیغامونه</translation>
+    </message>
+    <message>
+        <source>Unread messages</source>
+        <comment>conversation: the line over the first message that came while it was not open; it opens there</comment>
+        <translation>نالوستي پیغامونه</translation>
+    </message>
+    <message>
+        <source>Remove %1 from contacts?</source>
+        <comment>title of the remove confirmation; %1 is the contact&apos;s name</comment>
+        <translation>%1 له اړیکو څخه لرې شي؟</translation>
+    </message>
+    <message>
+        <source>The conversation is deleted from this device. To write to each other again, you will need a new request.</source>
+        <comment>remove confirmation</comment>
+        <translation>چټ له دې وسیلې ړنګېږي. د بیا یو بل ته لیکلو لپاره، نوې غوښتنې ته به اړتیا ولرئ.</translation>
+    </message>
+    <message>
+        <source>This message is in a form this app cannot show yet</source>
+        <comment>in place of a message whose markup this version cannot read, in the transcript, the list and notifications; as air_message_unknown_format on the phones</comment>
+        <translation>دا پیغام په داسې شکل کې دی چې دا اپلیکېشن یې لا نشي ښودلی</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <comment>under a message its author changed after sending it; as message_edited_marker on the phones</comment>
+        <translation>سم شوی</translation>
+    </message>
+    <message>
+        <source>Read more</source>
+        <comment>under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones</comment>
+        <translation>نور ولولئ</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <comment>in the quote of a reply, in place of the name when the reply does not say who wrote the quoted message; as chat_reply_unknown_sender on the phones</comment>
+        <translation>نامعلوم</translation>
+    </message>
+    <message>
+        <source>Author not confirmed</source>
+        <comment>over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones</comment>
+        <translation>لیکوال تایید شوی نه دی</translation>
+    </message>
+    <message>
+        <source>In reply to %1</source>
+        <comment>what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones</comment>
+        <translation>%1 ته په ځواب کې</translation>
+    </message>
+    <message>
+        <source>In reply to yourself</source>
+        <comment>the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones</comment>
+        <translation>خپل ځان ته په ځواب کې</translation>
+    </message>
+    <message>
+        <source>Reply to a message</source>
+        <comment>the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones</comment>
+        <translation>یو پیغام ته ځواب</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>تاسو</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
+        <translation>راپور ورکول</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <comment>menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones</comment>
+        <translation>ځواب</translation>
+    </message>
+    <message>
+        <source>Cancel reply</source>
+        <comment>the button that takes away the reply above the message field; as chat_reply_cancel on the phones</comment>
+        <translation>ځواب لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>The quoted message is not in this chat</source>
+        <comment>toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones</comment>
+        <translation>اقتباس شوی پیغام په دې چټ کې نشته</translation>
+    </message>
+    <message>
+        <source>Go to the quoted message</source>
+        <comment>what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does</comment>
+        <translation>اقتباس شوي پیغام ته ورشئ</translation>
+    </message>
+    <message>
+        <source>Deleted message</source>
+        <comment>in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones</comment>
+        <translation>ړنګ شوی پیغام</translation>
+    </message>
+    <message>
+        <source>Back to the reply</source>
+        <comment>the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip</comment>
+        <translation>ځواب ته بېرته</translation>
+    </message>
+    <message>
+        <source>To the latest messages</source>
+        <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
+        <translation>وروستیو پیغامونو ته</translation>
+    </message>
+    <message>
+        <source>To the latest messages, new: %1</source>
+        <comment>what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many</comment>
+        <translation>وروستیو پیغامونو ته، نوي: %1</translation>
+    </message>
+    <message>
+        <source>React</source>
+        <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
+        <translation>غبرګون</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <comment>menu action on a text of yours: its words go into the message field to change; as Telegram&apos;s Edit</comment>
+        <translation>سمول</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only</comment>
+        <translation>پن کول</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>menu action on a pinned message, and the cross of the bar over the chat: that pin goes, and the bar with the last one</comment>
+        <translation>پن لرې کول</translation>
+    </message>
+    <message>
+        <source>Copy Text</source>
+        <comment>menu action on a message: copies all its words, or the words chosen in it</comment>
+        <translation>متن کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Copy Link</source>
+        <comment>menu action on a message: copies the link pressed, or the first link of its words</comment>
+        <translation>لینک کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Copy Photo</source>
+        <comment>menu action on a photo without words: copies the picture</comment>
+        <translation>انځور کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose</comment>
+        <translation>وړاندې لېږل</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages; asks first</comment>
+        <translation>ړنګول</translation>
+    </message>
+    <message>
+        <source>Delete for Me</source>
+        <comment>the choice that deletes a message on this device only</comment>
+        <translation>زما لپاره ړنګ کړئ</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <comment>the choice that deletes a message of yours for the person or the group too</comment>
+        <translation>د ټولو لپاره ړنګ کړئ</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a message: starts choosing messages with it; a click chooses more, Esc ends</comment>
+        <translation>ټاکل</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n message(s)?</source>
+        <comment>title of the confirmation before chosen messages are deleted</comment>
+        <translation>
+            <numerusform>%n پیغام ړنګ شي؟</numerusform>
+            <numerusform>%n پیغامونه ړنګ شي؟</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Pinned Message</source>
+        <comment>the bar over a chat with the start of its pinned message; a click shows the message</comment>
+        <translation>پن شوی پیغام</translation>
+    </message>
+    <message>
+        <source>Pinned Message %1 of %2</source>
+        <comment>the bar over a chat with several pinned messages: %1 the number of the one it shows, 1 the earliest pinned, %2 how many the chat has; the bar of a chat with one says Pinned Message</comment>
+        <translation>پن شوی پیغام %1 له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Forward to</source>
+        <comment>title of the window that chooses the chat a forward goes to</comment>
+        <translation>چا ته وړاندې ولېږئ</translation>
+    </message>
+    <message>
+        <source>Search chats</source>
+        <comment>the search field of the window that chooses the chat a forward goes to</comment>
+        <translation>د چټونو لټون</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>the button of the window that chooses a chat: the forward goes to the chat chosen</comment>
+        <translation>لېږل</translation>
+    </message>
+    <message>
+        <source>Forwarded from %1</source>
+        <comment>the first line of a forwarded message: %1 is who wrote it; as the phones write it</comment>
+        <translation>له %1 څخه وړاندې لېږل شوی</translation>
+    </message>
+    <message>
+        <source>Forwarded</source>
+        <comment>the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it</comment>
+        <translation>وړاندې لېږل شوی</translation>
+    </message>
+    <message>
+        <source>Forwarded from you</source>
+        <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
+        <translation>له تاسو څخه وړاندې لېږل شوی</translation>
+    </message>
+    <message>
+        <source>No chat by that name</source>
+        <comment>the window that chooses the chats a forward goes to, when its search finds none</comment>
+        <translation>په دې نوم چټ نشته</translation>
+    </message>
+    <message>
+        <source>Add a comment</source>
+        <comment>the field under the chats chosen for a forward: words that go before the messages forwarded</comment>
+        <translation>تبصره زیاته کړئ</translation>
+    </message>
+    <message>
+        <source>Send (%1)</source>
+        <comment>the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>لېږل (%1)</translation>
+    </message>
+    <message>
+        <source>Send to chats: %1</source>
+        <comment>what a screen reader says of the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>چټونو ته لېږل: %1</translation>
+    </message>
+    <message>
+        <source>You can choose up to 20 chats</source>
+        <comment>said when one more chat is chosen for a forward than it may go to; keep the number 20</comment>
+        <translation>تاسو تر 20 چټونو پورې ټاکلی شئ</translation>
+    </message>
+    <message>
+        <source>Forwarded to chats: %1</source>
+        <comment>the line of the toast after a forward to several chats: %1 is how many got it</comment>
+        <translation>چټونو ته وړاندې لېږل شو: %1</translation>
+    </message>
+    <message>
+        <source>Not sent to %1: %2</source>
+        <comment>a line of the toast after a forward: %1 is the chat that did not get it, %2 why, in the words of that chat</comment>
+        <translation>%1 ته ونه لېږل شو: %2</translation>
+    </message>
+    <message>
+        <source>A deleted message was not forwarded</source>
+        <comment>a line of the toast after a forward: a message chosen was deleted before Send</comment>
+        <translation>ړنګ شوی پیغام وړاندې ونه لېږل شو</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <comment>why a group takes no forward: you may not write there</comment>
+        <translation>یوازې لوستل</translation>
+    </message>
+    <message>
+        <source>Files that are not on this device yet can&apos;t be forwarded</source>
+        <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
+        <translation>هغه فایلونه چې لا په دې وسیله کې نه دي، وړاندې نشي لېږل کېدای</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
+        <translation>
+            <numerusform>ټاکل شوي: %n</numerusform>
+            <numerusform>ټاکل شوي: %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>a button of the bar of chosen messages: copies their words, one after another</comment>
+        <translation>کاپي</translation>
+    </message>
+    <message>
+        <source>today at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read today; %1 is the time</comment>
+        <translation>نن په %1</translation>
+    </message>
+    <message>
+        <source>yesterday at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read yesterday; %1 is the time</comment>
+        <translation>پرون په %1</translation>
+    </message>
+    <message>
+        <source>%1 at %2</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1 په %2</translation>
+    </message>
+    <message>
+        <source>read</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read, when is not known</comment>
+        <translation>لوستل شوی</translation>
+    </message>
+    <message>
+        <source>delivered at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person today; %1 is the time</comment>
+        <translation>په %1 رسېدلی</translation>
+    </message>
+    <message>
+        <source>delivered yesterday at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person yesterday; %1 is the time</comment>
+        <translation>پرون په %1 رسېدلی</translation>
+    </message>
+    <message>
+        <source>delivered %1 at %2</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1 په %2 رسېدلی</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person, when is not known</comment>
+        <translation>رسېدلی</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>under the menu of a message of yours, after a clock: it has not reached the person yet</comment>
+        <translation>لېږل کېږي</translation>
+    </message>
+    <message>
+        <source>New reaction</source>
+        <comment>notification and band: someone reacted to your message, when message text is not shown</comment>
+        <translation>نوی غبرګون</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to “%2”</source>
+        <comment>notification and band under who reacted to your message: %1 is the emoji, %2 the start of your message</comment>
+        <translation>«%2» ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your voice message</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>ستاسو غږیز پیغام ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your video</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>ستاسو ویډیو ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your photo</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>ستاسو انځور ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your file</source>
+        <comment>notification and band under who reacted: %1 is the emoji</comment>
+        <translation>ستاسو فایل ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your message</source>
+        <comment>notification and band under who reacted: %1 is the emoji; the message has no words to show</comment>
+        <translation>ستاسو پیغام ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>notification and band: a video came, in place of the name of its file</comment>
+        <translation>ویډیو</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>notification and band: a photo came, in place of the name of its file</comment>
+        <translation>انځور</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <comment>a place a phone shared: the name under its map, over its coordinates; alone in the list of chats and in notifications</comment>
+        <translation>موقعیت</translation>
+    </message>
+    <message>
+        <source>Location: %1</source>
+        <comment>a place a phone shared, in the quote of a reply, a search hit and the export: %1 is its coordinates, as 55.75580, 37.61730</comment>
+        <translation>موقعیت: %1</translation>
+    </message>
+    <message>
+        <source>Reacted %1 to your location</source>
+        <comment>notification and band under who reacted: %1 is the emoji, on a place you shared</comment>
+        <translation>ستاسو موقعیت ته یې %1 غبرګون وښود</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <comment>dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own</comment>
+        <translation>یو ځای کول</translation>
+    </message>
+    <message>
+        <source>Up to 20 photos and videos at once</source>
+        <comment>dialog before photos go: why the 21st photo or video makes no album</comment>
+        <translation>په یو ځل تر 20 پورې انځورونه او ویډیوګانې</translation>
+    </message>
+    <message>
+        <source>The caption is too long: shorten it</source>
+        <comment>dialog before photos go: under the caption past its limit; Send stays off</comment>
+        <translation>تشریح ډېره اوږده ده: لنډه یې کړئ</translation>
+    </message>
+    <message>
+        <source>Add a caption</source>
+        <comment>dialog before photos go: the empty field for the words of the album</comment>
+        <translation>تشریح ور زیاته کړئ</translation>
+    </message>
+    <message>
+        <source>Album: %1</source>
+        <comment>an album of photos and videos in the list of chats, a reply and a notification: %1 is what it holds, as &quot;5 photos&quot;</comment>
+        <translation>البوم: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <comment>what an album holds: how many photos</comment>
+        <translation>
+            <numerusform>%n انځور</numerusform>
+            <numerusform>%n انځورونه</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n video(s)</source>
+        <comment>what an album holds: how many videos</comment>
+        <translation>
+            <numerusform>%n ویډیو</numerusform>
+            <numerusform>%n ویډیوګانې</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what an album holds: %1 how many photos, %2 how many videos, as &quot;3 photos, 2 videos&quot;</comment>
+        <translation>%1، %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>dialog before photos go, over Send: %1 the album, as &quot;Album: 5 photos&quot;, %2 the size of all of it, as &quot;12.4 MB&quot;</comment>
+        <translation>%1، %2</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>the viewer of an album, over the photo: %1 which one shows, %2 how many the album has</comment>
+        <translation>%1 له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Download all</source>
+        <comment>menu of an album: accept every item still offered</comment>
+        <translation>ټول ډاونلوډ کړئ</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <comment>menu of an album of Khandaq Community: show every item that is on this computer already and waits for a click</comment>
+        <translation>ټول ښودل</translation>
+    </message>
+    <message>
+        <source>Cancel sending</source>
+        <comment>menu of an album of ours: stop every item that still goes or waits to go</comment>
+        <translation>لېږل لغوه کړئ</translation>
+    </message>
+    <message>
+        <source>Save all</source>
+        <comment>menu of an album: copy every item that is here into a folder</comment>
+        <translation>ټول خوندي کړئ</translation>
+    </message>
+    <message>
+        <source>Copy caption</source>
+        <comment>menu of an album: copy its words</comment>
+        <translation>تشریح کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dialog before photos go: the control on a photo or video that takes it out of what goes</comment>
+        <translation>لرې کول</translation>
+    </message>
+    <message>
+        <source>Drag to change the order</source>
+        <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
+        <translation>د ترتیب بدلولو لپاره یې کش کړئ</translation>
+    </message>
+    <message>
+        <source>Chosen: %1 of %2</source>
+        <comment>dialog before photos go, over them: %1 how many photos and videos are chosen, %2 the most an album takes</comment>
+        <translation>ټاکل شوي: %1 له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Sending: %1 of %2, %3%</source>
+        <comment>over the bottom of an album of ours while it goes: %1 the items that went whole, %2 how many it has, %3 the share of its bytes that went, in percent</comment>
+        <translation>لېږل کېږي: %1 له %2 څخه، %3%</translation>
+    </message>
+    <message>
+        <source>Received: %1 of %2</source>
+        <comment>over the bottom of an album that comes: %1 the items here whole, %2 how many it has</comment>
+        <translation>ترلاسه شوي: %1 له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <comment>over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again</comment>
+        <translation>نه دي لېږل شوي: %1</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the viewer of an album: copy the photo or video shown into a folder</comment>
+        <translation>خوندي کول</translation>
+    </message>
+    <message>
+        <source>via a relay</source>
+        <comment>contact reach mark: online, connected through a TCP relay; short, it shares the line with the name</comment>
+        <translation>د رېلې له لارې</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <comment>first launch: screen reader name of the progress; %1 is the step, %2 the number of steps</comment>
+        <translation>ګام %1 له %2 څخه</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>start window: the button that goes back a page</comment>
+        <translation>شاته</translation>
+    </message>
+    <message>
+        <source>What should we call you</source>
+        <comment>first launch, step 1: title</comment>
+        <translation>تاسو ته په کوم نوم غږ وکړو</translation>
+    </message>
+    <message>
+        <source>Only the people you add will see this name.</source>
+        <comment>first launch, step 1: under the title</comment>
+        <translation>دا نوم به یوازې هغه خلک وویني چې تاسو یې زیاتوئ.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>first launch, step 1: placeholder of the name field</comment>
+        <translation>نوم</translation>
+    </message>
+    <message>
+        <source>Type a name first.</source>
+        <comment>first launch, step 1: why Next waits</comment>
+        <translation>لومړی یو نوم ولیکئ.</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>start window: the main button that goes on to the next step</comment>
+        <translation>بل</translation>
+    </message>
+    <message>
+        <source>Move a profile from another device</source>
+        <comment>start window: quiet button that moves a profile file in</comment>
+        <translation>له بلې وسیلې څخه پروفایل راولېږدوئ</translation>
+    </message>
+    <message>
+        <source>Add a photo (optional)</source>
+        <comment>first launch, step 1: what a click on the photo tile at the start of the name does; the photo can be skipped</comment>
+        <translation>انځور زیات کړئ (اختیاري)</translation>
+    </message>
+    <message>
+        <source>The photo wasn&apos;t added</source>
+        <comment>first launch, step 1: title of the error when the chosen picture could not be read</comment>
+        <translation>انځور زیات نشو</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <comment>start window: name of the profile file when the name typed leaves nothing a file may be called</comment>
+        <translation>پروفایل</translation>
+    </message>
+    <message>
+        <source>Profile password</source>
+        <comment>first launch, step 2: title</comment>
+        <translation>د پروفایل پاسورډ</translation>
+    </message>
+    <message>
+        <source>A password cannot be recovered: there are no servers. Without a password, the profile on this device is not encrypted.</source>
+        <comment>first launch, step 2: under the title, said before the choice</comment>
+        <translation>پاسورډ بېرته نشي ترلاسه کېدای: سرورونه نشته. له پاسورډ پرته، په دې وسیله کې پروفایل کوډ شوی نه وي.</translation>
+    </message>
+    <message>
+        <source>Set a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>پاسورډ وټاکئ</translation>
+    </message>
+    <message>
+        <source>The profile and its history on this device are encrypted with the password, and the profile opens only with it.</source>
+        <comment>first launch, step 2: what Set a password means</comment>
+        <translation>په دې وسیله کې پروفایل او د هغه تاریخچه په پاسورډ کوډ کېږي، او پروفایل یوازې په هغه پرانیستل کېږي.</translation>
+    </message>
+    <message>
+        <source>Continue without a password</source>
+        <comment>first launch, step 2: choice</comment>
+        <translation>له پاسورډ پرته دوام ورکړئ</translation>
+    </message>
+    <message>
+        <source>The profile and its history are kept on this device unencrypted: anyone who can open its files can read them. It opens without a password.</source>
+        <comment>first launch, step 2: what Continue without a password means</comment>
+        <translation>پروفایل او د هغه تاریخچه په دې وسیله کې ناکوډ شوي ساتل کېږي: هر څوک چې د هغه فایلونه پرانیستلی شي، لوستلی یې شي. له پاسورډ پرته پرانیستل کېږي.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <comment>start window: placeholder of a password field</comment>
+        <translation>پاسورډ</translation>
+    </message>
+    <message>
+        <source>Password again</source>
+        <comment>first launch, step 2: placeholder of the field that repeats the password</comment>
+        <translation>پاسورډ بیا</translation>
+    </message>
+    <message>
+        <source>At least 8 characters, with a letter and a digit.</source>
+        <comment>first launch, step 2: the rule of a new password, under its fields</comment>
+        <translation>لږ تر لږه 8 توري، چې پکې یو توری او یو عدد وي.</translation>
+    </message>
+    <message>
+        <source>Make up a password first.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>لومړی یو پاسورډ جوړ کړئ.</translation>
+    </message>
+    <message>
+        <source>The password is shorter than 8 characters.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>پاسورډ له 8 تورو لنډ دی.</translation>
+    </message>
+    <message>
+        <source>The password needs a letter and a digit.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>پاسورډ یو توري او یو عدد ته اړتیا لري.</translation>
+    </message>
+    <message>
+        <source>Type the password again in the second field.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>پاسورډ په دوهمه ساحه کې بیا ولیکئ.</translation>
+    </message>
+    <message>
+        <source>The passwords do not match.</source>
+        <comment>first launch, step 2: why Create profile waits</comment>
+        <translation>پاسورډونه سره سمون نه خوري.</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <comment>password field: button that shows what is typed</comment>
+        <translation>پاسورډ ښودل</translation>
+    </message>
+    <message>
+        <source>Hide password</source>
+        <comment>password field: button that hides what is typed again</comment>
+        <translation>پاسورډ پټول</translation>
+    </message>
+    <message>
+        <source>Log in automatically</source>
+        <comment>start window: switch</comment>
+        <translation>په اتومات ډول ننوتل</translation>
+    </message>
+    <message>
+        <source>The password is kept in this computer&apos;s system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.</source>
+        <comment>start window: what Log in automatically means for a profile with a password</comment>
+        <translation>پاسورډ د دې کمپیوټر د سیسټم د ننوتلو معلوماتو په زېرمه کې ساتل کېږي، او پروفایل د پیل پر مهال له پوښتنې پرته پرانیستل کېږي. دا په ګډ کمپیوټر کې مه فعالوئ.</translation>
+    </message>
+    <message>
+        <source>Create profile</source>
+        <comment>first launch, step 2: the main button</comment>
+        <translation>پروفایل جوړ کړئ</translation>
+    </message>
+    <message>
+        <source>Creating the profile</source>
+        <comment>first launch, step 2: the main button while the profile is being made</comment>
+        <translation>پروفایل جوړېږي</translation>
+    </message>
+    <message>
+        <source>The profile was not created. Try again.</source>
+        <comment>first launch, step 2: error under the choice</comment>
+        <translation>پروفایل جوړ نشو. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>Your ID is ready</source>
+        <comment>first launch, step 3: title</comment>
+        <translation>ستاسو ID چمتو دی</translation>
+    </message>
+    <message>
+        <source>Send your ID to the people you want to write to, or show them the QR code.</source>
+        <comment>first launch, step 3: under the title</comment>
+        <translation>خپل ID هغو خلکو ته ولېږئ چې غواړئ ورته ولیکئ، یا هغوی ته QR کوډ وښیئ.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <comment>first launch, step 3: button that copies or saves the ID and its QR code</comment>
+        <translation>شریکول</translation>
+    </message>
+    <message>
+        <source>Add the first person</source>
+        <comment>first launch, step 3: the main button, opens New contact</comment>
+        <translation>لومړی کس زیات کړئ</translation>
+    </message>
+    <message>
+        <source>Log in</source>
+        <comment>sign-in: the main button</comment>
+        <translation>ننوتل</translation>
+    </message>
+    <message>
+        <source>Opening the profile</source>
+        <comment>sign-in: the main button while the profile opens</comment>
+        <translation>پروفایل پرانیستل کېږي</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <comment>sign-in: what a screen reader hears as the page comes; %1 the profile&apos;s name, %2 what the page says of it</comment>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>Enter the password first.</source>
+        <comment>sign-in: why Log in waits</comment>
+        <translation>لومړی پاسورډ ولیکئ.</translation>
+    </message>
+    <message>
+        <source>This profile has no password: it opens without one, and its files on this device are not encrypted.</source>
+        <comment>sign-in: under the name of a profile without a password</comment>
+        <translation>دا پروفایل پاسورډ نه لري: له پاسورډ پرته پرانیستل کېږي، او په دې وسیله کې یې فایلونه کوډ شوي نه دي.</translation>
+    </message>
+    <message>
+        <source>No password</source>
+        <comment>sign-in: in the list of profiles, under a profile without a password</comment>
+        <translation>پاسورډ نشته</translation>
+    </message>
+    <message>
+        <source>The profile opens at start without asking.</source>
+        <comment>sign-in: what Log in automatically means for a profile without a password</comment>
+        <translation>پروفایل د پیل پر مهال له پوښتنې پرته پرانیستل کېږي.</translation>
+    </message>
+    <message>
+        <source>Profiles on this device</source>
+        <comment>sign-in: title of the list of profiles</comment>
+        <translation>په دې وسیله کې پروفایلونه</translation>
+    </message>
+    <message>
+        <source>Right-click a profile to delete it.</source>
+        <comment>sign-in: under the list of profiles</comment>
+        <translation>د ړنګولو لپاره پر پروفایل ښی کلیک وکړئ.</translation>
+    </message>
+    <message>
+        <source>Forgot the password?</source>
+        <comment>sign-in: quiet button under the password field</comment>
+        <translation>پاسورډ مو هېر شوی؟</translation>
+    </message>
+    <message>
+        <source>The password cannot be recovered</source>
+        <comment>sign-in: title of what Forgot the password says</comment>
+        <translation>پاسورډ بېرته نشي ترلاسه کېدای</translation>
+    </message>
+    <message>
+        <source>There are no servers, and only you know the password. You can create a new profile with a new ID: this one stays on this device, in its file %1, and opens if you remember the password. Or delete this profile from this device.</source>
+        <comment>sign-in: what Forgot the password says; %1 is the name of the profile file</comment>
+        <translation>سرورونه نشته، او یوازې تاسو پاسورډ پېژنئ. تاسو کولی شئ له نوي ID سره نوی پروفایل جوړ کړئ: دا پروفایل به په دې وسیله کې، په خپل %1 فایل کې، پاتې شي او که پاسورډ مو را یاد شي، پرانیستل کېږي. یا دا پروفایل له دې وسیلې ړنګ کړئ.</translation>
+    </message>
+    <message>
+        <source>Create a new profile</source>
+        <comment>sign-in: quiet button; also a choice of Forgot the password</comment>
+        <translation>نوی پروفایل جوړ کړئ</translation>
+    </message>
+    <message>
+        <source>Delete this profile</source>
+        <comment>sign-in: a choice of Forgot the password</comment>
+        <translation>دا پروفایل ړنګ کړئ</translation>
+    </message>
+    <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1: پروفایل، د هغه اړیکې او تاریخچه له پاسورډ پرته له دې کمپیوټر څخه پاکېږي. دا کار بېرته نشي ګرځول کېدای. د پاکولو لپاره، «ړنګول» 3 ثانیې ونیسئ.</translation>
+    </message>
+    <message>
+        <source>Wrong password. Check the keyboard language and Caps Lock.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>پاسورډ ناسم دی. د کیبورډ ژبه او Caps Lock وګورئ.</translation>
+    </message>
+    <message>
+        <source>The profile file is damaged. If you have an exported copy, move the profile in from it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>د پروفایل فایل خراب شوی. که صادر شوې کاپي لرئ، پروفایل له هغې څخه راولېږدوئ.</translation>
+    </message>
+    <message>
+        <source>No access to the profile file. Check that it is still in its folder and that you may read it, then try again.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>د پروفایل فایل ته لاسرسی نشته. وګورئ چې لا په خپل فولډر کې دی او تاسو یې د لوستلو اجازه لرئ، بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>This profile is already open in Khandaq on this computer. Close it there, then log in here.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>دا پروفایل له مخکې په دې کمپیوټر کې په Khandaq کې پرانیستی دی. هلته یې بند کړئ، بیا دلته ننوځئ.</translation>
+    </message>
+    <message>
+        <source>The proxy in this profile&apos;s network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.</source>
+        <comment>sign-in: error under the password field</comment>
+        <translation>د دې پروفایل د شبکې په ترتیباتو کې پراکسي کار ونه کړ، نو پروفایل پرانیستل نشو. وګورئ چې پراکسي روان دی، یا له هغه پرته ننوځئ.</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy</source>
+        <comment>sign-in: button under the proxy error; also the verb of its question</comment>
+        <translation>له پراکسي پرته ننوتل</translation>
+    </message>
+    <message>
+        <source>Log in without the proxy?</source>
+        <comment>sign-in: question before the proxy is turned off</comment>
+        <translation>له پراکسي پرته ننوځئ؟</translation>
+    </message>
+    <message>
+        <source>The proxy is turned off in the network settings of this profile: contacts and relays will see this computer&apos;s address.</source>
+        <comment>sign-in: consequence of logging in without the proxy</comment>
+        <translation>د دې پروفایل د شبکې په ترتیباتو کې پراکسي بند دی: اړیکې او رېلې به د دې کمپیوټر پته وویني.</translation>
+    </message>
+    <message>
+        <source>Khandaq could not start this profile. Try again; if it fails again, write to support and attach the details.</source>
+        <comment>sign-in: error under the password field when the reason has only a code</comment>
+        <translation>Khandaq ونه توانېد چې دا پروفایل پیل کړي. بیا هڅه وکړئ؛ که بیا ناکام شو، ملاتړ ته ولیکئ او تفصیلات ورسره ضمیمه کړئ.</translation>
+    </message>
+    <message>
+        <source>The profile did not open</source>
+        <comment>sign-in: title of the details of an error</comment>
+        <translation>پروفایل پرانیستل نشو</translation>
+    </message>
+    <message>
+        <source>Move a profile</source>
+        <comment>moving a profile in: title; also the title of the file dialog</comment>
+        <translation>پروفایل لېږدول</translation>
+    </message>
+    <message>
+        <source>Khandaq profile (*.tox)</source>
+        <comment>moving a profile in: the kind of file the file dialog shows</comment>
+        <translation>د Khandaq پروفایل (*.tox)</translation>
+    </message>
+    <message>
+        <source>The file &quot;%1&quot; is protected by a password. Enter the password the profile was saved with.</source>
+        <comment>moving a profile in: %1 is the name of the file</comment>
+        <translation>«%1» فایل په پاسورډ خوندي دی. هغه پاسورډ ولیکئ چې پروفایل پرې خوندي شوی و.</translation>
+    </message>
+    <message>
+        <source>Reading the file</source>
+        <comment>moving a profile in: the main button while the file is read</comment>
+        <translation>فایل لوستل کېږي</translation>
+    </message>
+    <message>
+        <source>This password does not open the file. It takes the profile&apos;s password on the device the file came from.</source>
+        <comment>moving a profile in: error under the password field</comment>
+        <translation>دا پاسورډ فایل نه پرانیزي. د پروفایل هغه پاسورډ پکار دی چې په هغه وسیله کې و چې فایل ترې راغلی.</translation>
+    </message>
+    <message>
+        <source>Is this your profile?</source>
+        <comment>moving a profile in: title of the page with the name and the ID</comment>
+        <translation>ایا دا ستاسو پروفایل دی؟</translation>
+    </message>
+    <message>
+        <source>Check the name and the ID: the profile will be added to this device.</source>
+        <comment>moving a profile in: under the title</comment>
+        <translation>نوم او ID وګورئ: پروفایل به دې وسیلې ته زیات شي.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <comment>moving a profile in: the name of the profile in the file</comment>
+        <translation>نوم</translation>
+    </message>
+    <message>
+        <source>No name</source>
+        <comment>moving a profile in: the profile in the file has no name</comment>
+        <translation>بې نومه</translation>
+    </message>
+    <message>
+        <source>Move the profile here</source>
+        <comment>moving a profile in: the main button</comment>
+        <translation>پروفایل دلته راولېږدوئ</translation>
+    </message>
+    <message>
+        <source>Moving the profile</source>
+        <comment>moving a profile in: the main button while the profile is copied and opened</comment>
+        <translation>پروفایل لېږدول کېږي</translation>
+    </message>
+    <message>
+        <source>Choose another file</source>
+        <comment>moving a profile in: button</comment>
+        <translation>بل فایل وټاکئ</translation>
+    </message>
+    <message>
+        <source>This is not a Khandaq profile file. Choose a .tox file exported from a profile.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>دا د Khandaq د پروفایل فایل نه دی. یو tox فایل وټاکئ چې له پروفایل څخه صادر شوی وي.</translation>
+    </message>
+    <message>
+        <source>The file is damaged, and the profile in it cannot be read. Choose another copy of it.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>فایل خراب شوی، او په هغه کې پروفایل نشي لوستل کېدای. د هغه بله کاپي وټاکئ.</translation>
+    </message>
+    <message>
+        <source>The file could not be read. Check that it is still there and that you may read it, then choose it again.</source>
+        <comment>moving a profile in: what is wrong with the file</comment>
+        <translation>فایل لوستل نشو. وګورئ چې لا هلته دی او تاسو یې د لوستلو اجازه لرئ، بیا یې وټاکئ.</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be copied into the folder of profiles. Try again.</source>
+        <comment>moving a profile in: why the profile was not moved</comment>
+        <translation>فایل د پروفایلونو فولډر ته کاپي نشو. بیا هڅه وکړئ.</translation>
+    </message>
+    <message>
+        <source>The profile was not moved</source>
+        <comment>moving a profile in: title of the error</comment>
+        <translation>پروفایل ونه لېږدول شو</translation>
+    </message>
+    <message>
+        <source>It didn&apos;t open by itself at start. Log in to it here.</source>
+        <comment>under the password field of sign-in: the profile set to open at start did not</comment>
+        <translation>د پیل پر مهال پخپله پرانیستل نشو. دلته ورته ننوځئ.</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <comment>The verb of the import question for a profile file opened with the app, as on the phones</comment>
+        <translation>لېږدول</translation>
+    </message>
+    <message>
+        <source>Open menu for %1</source>
+        <comment>what a screen reader says for the name of a member in a line of a group nobody wrote, as &quot;Amina has joined the group&quot;: it opens the member&apos;s menu, as a click on it does; %1 is the name</comment>
+        <translation>د %1 مینو پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Who can write</source>
+        <comment>group dossier section: who may write in the group</comment>
+        <translation>څوک لیکلی شي</translation>
+    </message>
+    <message>
+        <source>All members</source>
+        <comment>who may write in a group</comment>
+        <translation>ټول غړي</translation>
+    </message>
+    <message>
+        <source>Everyone except observers.</source>
+        <comment>who may write in a group: what All members means</comment>
+        <translation>له لیدونکو پرته ټول.</translation>
+    </message>
+    <message>
+        <source>Moderators and founder</source>
+        <comment>who may write in a group</comment>
+        <translation>مدیران او بنسټګر</translation>
+    </message>
+    <message>
+        <source>Founder only</source>
+        <comment>who may write in a group</comment>
+        <translation>یوازې بنسټګر</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the name</source>
+        <comment>group dossier: the founder&apos;s switch</comment>
+        <translation>یوازې بنسټګر او مدیران نوم بدلوي</translation>
+    </message>
+    <message>
+        <source>Only the founder and moderators change the topic</source>
+        <comment>dossier of Khandaq Community, which keeps its name: the founder&apos;s switch</comment>
+        <translation>یوازې بنسټګر او مدیران موضوع بدلوي</translation>
+    </message>
+    <message>
+        <source>Group password</source>
+        <comment>group dossier section, and the field of joining by key</comment>
+        <translation>د ګروپ پاسورډ</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <comment>group dossier: the group has a password</comment>
+        <translation>ټاکل شوی</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>group dossier: the group has no password</comment>
+        <translation>نشته</translation>
+    </message>
+    <message>
+        <source>New members will need the password. Those already in the group stay in it.</source>
+        <comment>group dossier: under the password field</comment>
+        <translation>نوي غړي به پاسورډ ته اړتیا ولري. هغه چې له مخکې په ګروپ کې دي، پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Password is too long.</source>
+        <comment>group password, under the field</comment>
+        <translation>پاسورډ ډېر اوږد دی.</translation>
+    </message>
+    <message>
+        <source>Member limit</source>
+        <comment>group dossier section: how many can be in the group</comment>
+        <translation>د غړو حد</translation>
+    </message>
+    <message>
+        <source>The group is full: new members cannot join until the limit is raised.</source>
+        <comment>group dossier: under the member limit</comment>
+        <translation>ګروپ ډک دی: نوي غړي تر هغه نشي ورګډېدای چې حد لوړ شي.</translation>
+    </message>
+    <message>
+        <source>The limit is a number from 1 to 65,535.</source>
+        <comment>group dossier: under the member limit when it is no such number</comment>
+        <translation>حد له 1 څخه تر 65535 پورې عدد دی.</translation>
+    </message>
+    <message>
+        <source>The group&apos;s founder changes this.</source>
+        <comment>group dossier: under the settings a member sees</comment>
+        <translation>دا د ګروپ بنسټګر بدلوي.</translation>
+    </message>
+    <message>
+        <source>This device is not in the group now, so its settings cannot change here.</source>
+        <comment>group dossier: why the founder&apos;s settings wait</comment>
+        <translation>دا وسیله اوس په ګروپ کې نشته، نو د هغه ترتیبات دلته نشي بدلېدای.</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <comment>toast after a change of the group password or the member limit</comment>
+        <translation>خوندي شو</translation>
+    </message>
+    <message>
+        <source>History for new members</source>
+        <comment>group dossier section of the founder: whether those who join get earlier messages</comment>
+        <translation>د نویو غړو لپاره تاریخچه</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <comment>History for new members: the founder lets them get earlier messages</comment>
+        <translation>ښکاره</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <comment>History for new members: the founder keeps earlier messages from them</comment>
+        <translation>پټه</translation>
+    </message>
+    <message>
+        <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
+        <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
+        <translation>نوي غړي له یوه آنلاین غړي څخه د وروستیو %2 ورځو تر %1 پیغامونو پورې ترلاسه کوي.</translation>
+    </message>
+    <message>
+        <source>New members get only the messages of about the last 2 hours.</source>
+        <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
+        <translation>نوي غړي یوازې د وروستیو شاوخوا 2 ساعتونو پیغامونه ترلاسه کوي.</translation>
+    </message>
+    <message>
+        <source>New members get no earlier messages.</source>
+        <comment>History for new members, under Hidden, in a group by invitation only</comment>
+        <translation>نوي غړي پخواني پیغامونه نه ترلاسه کوي.</translation>
+    </message>
+    <message>
+        <source>Preview only: the picture was sent before you joined.</source>
+        <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
+        <translation>یوازې مخکتنه: انځور ستاسو له ورګډېدو مخکې لېږل شوی و.</translation>
+    </message>
+    <message>
+        <source>Invalid group password.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>د ګروپ پاسورډ ناسم دی.</translation>
+    </message>
+    <message>
+        <source>This group is full. The peer limit has been reached.</source>
+        <comment>why the members of a group do not let us in</comment>
+        <translation>دا ګروپ ډک دی. د غړو حد پوره شوی.</translation>
+    </message>
+    <message>
+        <source>Enter password</source>
+        <comment>button after a wrong group password: opens joining by key on its password field</comment>
+        <translation>پاسورډ ولیکئ</translation>
+    </message>
+    <message>
+        <source>If the founder set one</source>
+        <comment>join by key: placeholder of the password</comment>
+        <translation>که بنسټګر ټاکلی وي</translation>
+    </message>
+    <message>
+        <source>Leave it empty if the group has none.</source>
+        <comment>join by key: under the password</comment>
+        <translation>که ګروپ پاسورډ نه لري، تش یې پرېږدئ.</translation>
+    </message>
+    <message>
+        <source>The members of this group did not take the password. With the right one you join it as a new member.</source>
+        <comment>join by key: the key is of a group in the list that refused our password</comment>
+        <translation>د دې ګروپ غړو پاسورډ ونه مانه. له سم پاسورډ سره د نوي غړي په توګه ورګډېږئ.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change the group&apos;s settings</source>
+        <comment>title of the error when the group refused a change of its password, its member limit, who writes or who renames it</comment>
+        <translation>د ګروپ ترتیبات بدل نشول</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <comment>group dossier section: the history of the group on this device</comment>
+        <translation>تاریخچه</translation>
+    </message>
+    <message>
+        <source>Remove service messages: %1</source>
+        <comment>group dossier button; %1 is how many there are</comment>
+        <translation>سیسټمي پیغامونه لرې کړئ: %1</translation>
+    </message>
+    <message>
+        <source>Remove the service messages of this group?</source>
+        <comment>question before they are removed</comment>
+        <translation>د دې ګروپ سیسټمي پیغامونه لرې شي؟</translation>
+    </message>
+    <message>
+        <source>Notes about joins, leaves and changes of the group are removed from this device.</source>
+        <comment>what removing the service messages of a group does</comment>
+        <translation>د ګروپ د ورګډېدو، وتلو او بدلونونو یادښتونه له دې وسیلې لرې کېږي.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>the verb of the question before the service messages of a group are removed</comment>
+        <translation>لرې کول</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <comment>group dossier button, and the verb of its question</comment>
+        <translation>تاریخچه پاکول</translation>
+    </message>
+    <message>
+        <source>Clear the history of this group?</source>
+        <comment>question before the history of a group is cleared</comment>
+        <translation>د دې ګروپ تاریخچه پاکه شي؟</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a group does</comment>
+        <translation>پیغامونه یوازې له دې وسیلې لرې کېږي؛ غړي خپل ساتي. هغه فایلونه چې تاسو خوندي کړي، په ډیسک کې پاتې کېږي.</translation>
+    </message>
+    <message>
+        <source>Only on this device.</source>
+        <comment>group dossier: under Clear history</comment>
+        <translation>یوازې په دې وسیله کې.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t clear the history</source>
+        <comment>title of the error when the history of a group could not be cleared</comment>
+        <translation>تاریخچه پاکه نشوه</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <comment>New contact and joining a group by its key: button; opens the menu of where the code is</comment>
+        <translation>QR سکن کړئ</translation>
+    </message>
+    <message>
+        <source>QR from a picture</source>
+        <comment>QR menu, and the title of the file dialog</comment>
+        <translation>له انځور څخه QR</translation>
+    </message>
+    <message>
+        <source>QR from the clipboard</source>
+        <comment>QR menu</comment>
+        <translation>له کلیپ بورډ څخه QR</translation>
+    </message>
+    <message>
+        <source>QR from the screen</source>
+        <comment>QR menu: a part of the screen is selected</comment>
+        <translation>له سکرین څخه QR</translation>
+    </message>
+    <message>
+        <source>Reading the picture</source>
+        <comment>under the field while a picture is searched for a QR code</comment>
+        <translation>انځور لوستل کېږي</translation>
+    </message>
+    <message>
+        <source>There is no ID in this QR code.</source>
+        <comment>the QR code of the picture is not of Khandaq</comment>
+        <translation>په دې QR کوډ کې ID نشته.</translation>
+    </message>
+    <message>
+        <source>No QR code found in this image.</source>
+        <comment>the picture has no QR code</comment>
+        <translation>په دې انځور کې QR کوډ ونه موندل شو.</translation>
+    </message>
+    <message>
+        <source>There is no picture in the clipboard.</source>
+        <comment>QR from the clipboard</comment>
+        <translation>په کلیپ بورډ کې انځور نشته.</translation>
+    </message>
+    <message>
+        <source>The picture could not be read.</source>
+        <comment>QR from a picture</comment>
+        <translation>انځور لوستل نشو.</translation>
+    </message>
+    <message>
+        <source>The picture is too large.</source>
+        <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
+        <translation>انځور ډېر لوی دی.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <comment>the Edit menu of macOS: takes back the last change of the field that has the focus</comment>
+        <translation>بېرته ګرځول</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <comment>the Edit menu of macOS: makes the change taken back again</comment>
+        <translation>بیا کول</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <comment>the Edit menu of macOS: moves the selected text to the clipboard</comment>
+        <translation>پرې کول</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>the Edit menu of macOS: copies what is selected</comment>
+        <translation>کاپي</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
+        <translation>پېسټ</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
+        <translation>ټول ټاکل</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>د چټ کړکۍ</translation>
+    </message>
+</context>
+<context>
+    <name>AppManager</name>
+    <message>
+        <source>Tox URI to parse</source>
+        <translation>د تحلیل لپاره Tox URI</translation>
+    </message>
+    <message>
+        <source>Starts new instance and loads specified profile.</source>
+        <translation>یو بل Khandaq پیلوي او ټاکل شوی پروفایل لوډ کوي.</translation>
+    </message>
+    <message>
+        <source>profile</source>
+        <translation>پروفایل</translation>
+    </message>
+    <message>
+        <source>Starts new instance and opens the login screen.</source>
+        <translation>یو بل Khandaq پیلوي او د ننوتلو سکرین پرانیزي.</translation>
+    </message>
+    <message>
+        <source>Sets IPv6 &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
+        <translation>IPv6 &lt;on&gt;/&lt;off&gt; ټاکي. اصلي ارزښت: ON.</translation>
+    </message>
+    <message>
+        <source>on/off</source>
+        <translation>on/off</translation>
+    </message>
+    <message>
+        <source>Sets UDP &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
+        <translation>UDP &lt;on&gt;/&lt;off&gt; ټاکي. اصلي ارزښت: ON.</translation>
+    </message>
+    <message>
+        <source>Sets LAN discovery &lt;on&gt;/&lt;off&gt;. UDP off overrides. Default is ON.</source>
+        <translation>په LAN کې موندنه &lt;on&gt;/&lt;off&gt; ټاکي. د UDP بندول پر دې غالب دي. اصلي ارزښت: ON.</translation>
+    </message>
+    <message>
+        <source>Sets proxy settings. Default is NONE.</source>
+        <translation>د پراکسي ترتیبات ټاکي. اصلي ارزښت: NONE.</translation>
+    </message>
+    <message>
+        <source>(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)</source>
+        <translation>(SOCKS5/HTTP/NONE):(پته):(پورټ)</translation>
+    </message>
+</context>
+<context>
+    <name>ChatForm</name>
+    <message>
+        <source>Send a file</source>
+        <translation>فایل لېږل</translation>
+    </message>
+    <message>
+        <source>Call duration: </source>
+        <translation>د زنګ موده: </translation>
+    </message>
+</context>
+<context>
+    <name>ChatQuotePreview</name>
+    <message>
+        <source>Quote</source>
+        <translation>اقتباس</translation>
+    </message>
+    <message>
+        <source>Cancel quote</source>
+        <translation>اقتباس لغوه کړئ</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWidget</name>
+    <message>
+        <source>Copy</source>
+        <translation>کاپي</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>ټول ټاکل</translation>
+    </message>
+    <message>
+        <source>in transit</source>
+        <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
+        <translation>په لاره کې</translation>
+    </message>
+</context>
+<context>
+    <name>Core</name>
+    <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>Error while sending a request</comment>
+        <translation>ID سم نه دی: د لیکلو تېروتنه لري یا بشپړ نه دی کاپي شوی.</translation>
+    </message>
+    <message>
+        <source>The message is too long for a request.</source>
+        <comment>Error while sending a request</comment>
+        <translation>پیغام د غوښتنې لپاره ډېر اوږد دی.</translation>
+    </message>
+    <message>
+        <source>They are already in your contacts.</source>
+        <comment>Error while sending a request</comment>
+        <translation>هغوی له مخکې ستاسو په اړیکو کې دي.</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <extracomment>Name of a group that has none; %1 is the start of the group key</extracomment>
+        <translation>ګروپ %1</translation>
+    </message>
+    <message>
+        <source>User</source>
+        <translation>کاروونکی</translation>
+    </message>
+    <message>
+        <source>/me sent a request: &quot;%1&quot;</source>
+        <extracomment>Written into the history when you send a request; /me stands for your name</extracomment>
+        <translation>/me غوښتنه ولېږله: «%1»</translation>
+    </message>
+</context>
+<context>
+    <name>FilesForm</name>
+    <message>
+        <source>Downloads</source>
+        <translation>ډاونلوډونه</translation>
+    </message>
+    <message>
+        <source>Uploads</source>
+        <translation>اپلوډونه</translation>
+    </message>
+    <message>
+        <source>Transferred files</source>
+        <comment>&quot;Headline&quot; of the window</comment>
+        <translation>لېږدول شوي فایلونه</translation>
+    </message>
+</context>
+<context>
+    <name>FriendWidget</name>
+    <message>
+        <source>Auto accept files from this friend</source>
+        <comment>context menu entry</comment>
+        <translation>له دې اړیکې څخه فایلونه په اتومات ډول منل</translation>
+    </message>
+    <message>
+        <source>Invite to group</source>
+        <comment>Menu to invite a friend to a groupchat</comment>
+        <translation>ګروپ ته بلنه</translation>
+    </message>
+    <message>
+        <source>Open chat in new window</source>
+        <translation>چټ په نوې کړکۍ کې پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Remove chat from this window</source>
+        <translation>چټ له دې کړکۍ لرې کړئ</translation>
+    </message>
+    <message>
+        <source>To new group</source>
+        <translation>نوي ګروپ ته</translation>
+    </message>
+    <message>
+        <source>Invite to group &apos;%1&apos;</source>
+        <translation>«%1» ګروپ ته بلنه</translation>
+    </message>
+    <message>
+        <source>Show details</source>
+        <translation>تفصیلات ښودل</translation>
+    </message>
+    <message>
+        <source>Choose an auto accept directory</source>
+        <comment>popup title</comment>
+        <translation>د اتومات منلو لپاره فولډر وټاکئ</translation>
+    </message>
+    <message>
+        <source>New message</source>
+        <translation>نوی پیغام</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>آنلاین</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>لرې</translation>
+    </message>
+    <message>
+        <source>Busy</source>
+        <translation>بوخت</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>آفلاین</translation>
+    </message>
+    <message>
+        <source>Negotiating</source>
+        <translation>همغږي کېږي</translation>
+    </message>
+</context>
+<context>
+    <name>GenericChatForm</name>
+    <message>
+        <source>Send a screenshot</source>
+        <translation>د سکرین انځور لېږل</translation>
+    </message>
+    <message>
+        <source>Save chat log</source>
+        <translation>د چټ ثبت خوندي کړئ</translation>
+    </message>
+    <message>
+        <source>Clear displayed messages</source>
+        <translation>ښودل شوي پیغامونه پاکول</translation>
+    </message>
+    <message>
+        <source>Quote selected text</source>
+        <translation>ټاکل شوی متن اقتباس کړئ</translation>
+    </message>
+    <message>
+        <source>Copy link address</source>
+        <translation>د لینک پته کاپي کړئ</translation>
+    </message>
+    <message>
+        <source>Search in text</source>
+        <translation>په متن کې لټون</translation>
+    </message>
+    <message>
+        <source>Go to current date</source>
+        <translation>اوسنۍ نېټې ته ورشئ</translation>
+    </message>
+    <message>
+        <source>Load chat history...</source>
+        <translation>د چټ تاریخچه لوډ کړئ</translation>
+    </message>
+    <message>
+        <source>Export to file</source>
+        <translation>فایل ته صادرول</translation>
+    </message>
+    <message>
+        <source>Send files</source>
+        <extracomment>The paper clip&apos;s menu: opens the system dialog, where one file or several are chosen</extracomment>
+        <translation>فایلونه لېږل</translation>
+    </message>
+</context>
+<context>
+    <name>GroupChatForm</name>
+    <message>
+        <source>Send a file</source>
+        <translation>فایل لېږل</translation>
+    </message>
+</context>
+<context>
+    <name>GroupWidget</name>
+    <message>
+        <source>Open chat in new window</source>
+        <translation>چټ په نوې کړکۍ کې پرانیزئ</translation>
+    </message>
+    <message>
+        <source>Remove chat from this window</source>
+        <translation>چټ له دې کړکۍ لرې کړئ</translation>
+    </message>
+    <message>
+        <source>Copy Group ID</source>
+        <translation>د ګروپ ID کاپي کړئ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n user(s) in chat</source>
+        <comment>Number of users in chat</comment>
+        <translation>
+            <numerusform>په چټ کې %n کاروونکی</numerusform>
+            <numerusform>په چټ کې %n کاروونکي</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>New Message</source>
+        <translation>نوی پیغام</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>آنلاین</translation>
+    </message>
+</context>
+<context>
+    <name>LoadHistoryDialog</name>
+    <message>
+        <source>Load history dialog</source>
+        <translation>د تاریخچې د لوډ کولو کړکۍ</translation>
+    </message>
+    <message>
+        <source>Load history from:</source>
+        <translation>تاریخچه له دې وخته لوډ کړئ:</translation>
+    </message>
+</context>
+<context>
+    <name>MessageBoxManager</name>
+    <message>
+        <source>Executable file</source>
+        <comment>popup title</comment>
+        <translation>د چلېدو وړ فایل</translation>
+    </message>
+    <message>
+        <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
+        <comment>popup text</comment>
+        <translation>تاسو له Khandaq څخه غوښتي چې د چلېدو وړ فایل پرانیزي. د چلېدو وړ فایلونه کولی شي ستاسو کمپیوټر ته زیان ورسوي. ایا ډاډه یاست چې غواړئ دا فایل پرانیزئ؟</translation>
+    </message>
+</context>
+<context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>یو نوم ولیکئ.</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>نوم ډېر اوږد دی. %1 توري ترې کم کړئ.</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>په نوم کې د HTML او کوډ اجازه نشته. یوازې توري او عددونه وکاروئ.</translation>
+    </message>
+    <message>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>دا د عدد نښه په نوم کې نه راتلی شي: «%1». عادي توري او عددونه وکاروئ.</translation>
+    </message>
+    <message>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>د نښلولو کرښه یا اپوستروف یوازې د دوو تورو ترمنځ راتلی شي؛ د نورو ټکي نښو اجازه نشته: «%1».</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>په نوم کې د سمبولونو اجازه نشته: «%1». یوازې توري او عددونه وکاروئ.</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>په نوم کې د ایموجي اجازه نشته. لرې یې کړئ.</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>کلمې یوازې په عادي فاصله جلا کړئ، نه په ټب یا نوې کرښه.</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>د کلمو ترمنځ یوازې یوه فاصله وکاروئ.</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>نوم نالیدونکي توري لري. ړنګ یې کړئ یا نوم بیا ولیکئ.</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>نوم داسې توری لري چې ملاتړ یې نه کېږي. نوم بیا ولیکئ.</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>د زور یا اعراب نښه باید له توري وروسته راشي.</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>پر یوه توري ډېرې نښې دي: تر ټولو ډېر %1 بېلې نښې وساتئ.</translation>
+    </message>
+    <message>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>د ښکلي شوو پر ځای عادي توري او عددونه وکاروئ: «%1».</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>«%1» کلمه الفبې ګډوي. هره کلمه په یوه الفبا ولیکئ.</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>نوم لږ تر لږه یو توري ته اړتیا لري.</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>نوم د بېلابېلو لیکدودونو عددونه ګډوي: «%1». ټول عددونه په یو ډول ولیکئ.</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>د کاروونکي نوم فاصلې نشي لرلی.</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>غړی #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>اړیکه #%1</translation>
+    </message>
+</context>
+<context>
+    <name>NetCamView</name>
+    <message>
+        <source>Video call</source>
+        <extracomment>Title of the window of a video call</extracomment>
+        <translation>ویډیويي زنګ</translation>
+    </message>
+</context>
+<context>
+    <name>Nexus</name>
+    <message>
+        <source>View</source>
+        <comment>OS X Menu bar</comment>
+        <translation>لید</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <comment>OS X Menu bar</comment>
+        <translation>کړکۍ</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <comment>OS X Menu bar</comment>
+        <translation>کوچنی کول</translation>
+    </message>
+    <message>
+        <source>Bring All to Front</source>
+        <comment>OS X Menu bar</comment>
+        <translation>ټول مخ ته راوړل</translation>
+    </message>
+    <message>
+        <source>Exit Fullscreen</source>
+        <translation>له بشپړ سکرین څخه وتل</translation>
+    </message>
+    <message>
+        <source>Enter Fullscreen</source>
+        <translation>بشپړ سکرین</translation>
+    </message>
+</context>
+<context>
+    <name>PasswordEdit</name>
+    <message>
+        <source>CAPS-LOCK ENABLED</source>
+        <translation>Caps Lock فعال دی</translation>
+    </message>
+</context>
+<context>
+    <name>QApplication</name>
+    <message>
+        <source>Ok</source>
+        <translation>سمه ده</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>لغوه</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>هو</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>نه</translation>
+    </message>
+    <message>
+        <source>LTR</source>
+        <comment>Translate this string to the string &apos;RTL&apos; in right-to-left languages (for example Hebrew and Arabic) to get proper widget layout</comment>
+        <translation>RTL</translation>
+    </message>
+</context>
+<context>
+    <name>QObject</name>
+    <message>
+        <source>None</source>
+        <comment>No camera device set</comment>
+        <translation>نشته</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <comment>Desktop as a camera input for screen sharing</comment>
+        <translation>ډیسکټاپ</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>تېروتنه</translation>
+    </message>
+    <message>
+        <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
+        <translation>Khandaq ونه توانېد چې ستاسو د چټونو ثبتونه پرانیزي، نو غیرفعال کېږي.</translation>
+    </message>
+    <message>
+        <source>Reformatting text...</source>
+        <comment>Waiting for text to be reformatted</comment>
+        <translation>د متن بڼه بیا جوړېږي</translation>
+    </message>
+    <message>
+        <source>Failed to send file &quot;%1&quot;</source>
+        <translation>«%1» فایل ونه لېږل شو</translation>
+    </message>
+    <message>
+        <source>%1 has joined the group</source>
+        <translation>%1 په ګروپ کې ګډون وکړ</translation>
+    </message>
+    <message>
+        <source>%1 has left the group</source>
+        <translation>%1 ګروپ پرېښود</translation>
+    </message>
+    <message>
+        <source>%1 is now known as %2</source>
+        <translation>%1 خپل نوم %2 ته بدل کړ</translation>
+    </message>
+    <message>
+        <source>%1 renamed the group to %2</source>
+        <translation>%1 د ګروپ نوم %2 ته بدل کړ</translation>
+    </message>
+    <message>
+        <source>Cleared</source>
+        <translation>پاک شو</translation>
+    </message>
+    <message>
+        <source>%1 is now %2</source>
+        <comment>e.g. &quot;Dubslow is now online&quot;</comment>
+        <translation>%1 اوس %2</translation>
+    </message>
+    <message>
+        <source>Message failed to send</source>
+        <translation>پیغام ونه لېږل شو</translation>
+    </message>
+    <message>
+        <source>Initializing</source>
+        <translation>چمتو کېږي</translation>
+    </message>
+    <message>
+        <source>Transmitting</source>
+        <translation>لېږدول کېږي</translation>
+    </message>
+    <message>
+        <source>Finished</source>
+        <translation>بشپړ شو</translation>
+    </message>
+    <message>
+        <source>Broken</source>
+        <translation>ناکام شو</translation>
+    </message>
+    <message>
+        <source>Canceled</source>
+        <translation>لغوه شو</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>ودرول شوی</translation>
+    </message>
+    <message>
+        <source>Remote paused</source>
+        <translation>بل لوري ودراوه</translation>
+    </message>
+    <message>
+        <source>File Name</source>
+        <translation>د فایل نوم</translation>
+    </message>
+    <message>
+        <source>Contact</source>
+        <translation>اړیکه</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>پرمختګ</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>اندازه</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>سرعت</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>حالت</translation>
+    </message>
+    <message>
+        <source>Control</source>
+        <translation>کنټرول</translation>
+    </message>
+    <message>
+        <source>You have joined the group</source>
+        <translation>تاسو په ګروپ کې ګډون وکړ</translation>
+    </message>
+    <message>
+        <source>You have left the group</source>
+        <translation>تاسو ګروپ پرېښود</translation>
+    </message>
+    <message>
+        <source>Failed to load chat history</source>
+        <translation>د چټ تاریخچه لوډ نشوه</translation>
+    </message>
+    <message>
+        <source>Database version (%1) is newer than we currently support (%2). Please upgrade Khandaq.</source>
+        <translation>د ډیټابېس نسخه (%1) له هغې نسخې نوې ده چې موږ یې اوس ملاتړ کوو (%2). مهرباني وکړئ Khandaq تازه کړئ.</translation>
+    </message>
+</context>
+<context>
+    <name>RemoveChatDialog</name>
+    <message>
+        <source>Remove friend</source>
+        <translation>اړیکه لرې کړئ</translation>
+    </message>
+    <message>
+        <source>Remove all chat history with the friend if set</source>
+        <translation>که ټاکل شوی وي، له اړیکې سره د چټ ټوله تاریخچه لرې کوي</translation>
+    </message>
+    <message>
+        <source>Also remove chat history</source>
+        <translation>د چټ تاریخچه هم لرې کړئ</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to remove %1 from your contacts list?</source>
+        <translation>ایا ډاډه یاست چې غواړئ %1 د خپلو اړیکو له لېست څخه لرې کړئ؟</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>لرې کول</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenshotGrabber</name>
+    <message>
+        <source>Click and drag to select a region. Press %1 to hide/show Khandaq window, or %2 to cancel.</source>
+        <comment>Help text shown when no region has been selected yet</comment>
+        <translation>د یوې برخې د ټاکلو لپاره کلیک وکړئ او کش یې کړئ. د Khandaq د کړکۍ د پټولو یا ښودلو لپاره %1، یا د لغوه کولو لپاره %2 کېکاږئ.</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <comment>[Space] key on the keyboard</comment>
+        <translation>Space</translation>
+    </message>
+    <message>
+        <source>Escape</source>
+        <comment>[Escape] key on the keyboard</comment>
+        <translation>Escape</translation>
+    </message>
+    <message>
+        <source>Press %1 to send a screenshot of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region has been selected</comment>
+        <translation>د ټاکل شوې برخې د سکرین انځور د لېږلو لپاره %1، د Khandaq د کړکۍ د پټولو یا ښودلو لپاره %2، یا د لغوه کولو لپاره %3 کېکاږئ.</translation>
+    </message>
+    <message>
+        <source>Enter</source>
+        <comment>[Enter] key on the keyboard</comment>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region with a QR code has been selected</comment>
+        <translation>د ټاکل شوې برخې د QR کوډ د لوستلو لپاره %1، د Khandaq د کړکۍ د پټولو یا ښودلو لپاره %2، یا د لغوه کولو لپاره %3 کېکاږئ.</translation>
+    </message>
+</context>
+<context>
+    <name>SearchForm</name>
+    <message>
+        <source>The text could not be found.</source>
+        <translation>متن ونه موندل شو.</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>پیل</translation>
+    </message>
+</context>
+<context>
+    <name>SearchSettingsForm</name>
+    <message>
+        <source>Start search:</source>
+        <translation>لټون پیل کړئ:</translation>
+    </message>
+    <message>
+        <source>from the end</source>
+        <translation>له پای څخه</translation>
+    </message>
+    <message>
+        <source>from the beginning</source>
+        <translation>له پیل څخه</translation>
+    </message>
+    <message>
+        <source>after date</source>
+        <translation>له نېټې وروسته</translation>
+    </message>
+    <message>
+        <source>before date</source>
+        <translation>له نېټې مخکې</translation>
+    </message>
+    <message>
+        <source>00.00.0000</source>
+        <translation>00.00.0000</translation>
+    </message>
+    <message>
+        <source>Case sensitive</source>
+        <translation>د غټو او وړو تورو توپیر</translation>
+    </message>
+    <message>
+        <source>Whole words only</source>
+        <translation>یوازې بشپړې کلمې</translation>
+    </message>
+    <message>
+        <source>Use regular expressions</source>
+        <translation>منظمې افادې کارول</translation>
+    </message>
+    <message>
+        <source>Select Date Dialog</source>
+        <translation>د نېټې د ټاکلو کړکۍ</translation>
+    </message>
+    <message>
+        <source>Select a date</source>
+        <translation>نېټه وټاکئ</translation>
+    </message>
+</context>
+<context>
+    <name>SetPasswordDialog</name>
+    <message>
+        <source>Set your password</source>
+        <translation>خپل پاسورډ وټاکئ</translation>
+    </message>
+    <message>
+        <source>Confirm:</source>
+        <translation>تایید:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>پاسورډ:</translation>
+    </message>
+    <message>
+        <source>Password strength: %p%</source>
+        <translation>د پاسورډ ځواک: %p%</translation>
+    </message>
+    <message>
+        <source>Confirm password</source>
+        <translation>پاسورډ تایید کړئ</translation>
+    </message>
+    <message>
+        <source>Confirm password input</source>
+        <translation>د پاسورډ د تایید ساحه</translation>
+    </message>
+    <message>
+        <source>Password input</source>
+        <translation>د پاسورډ ساحه</translation>
+    </message>
+    <message>
+        <source>Password input field, minimum 6 characters long</source>
+        <translation>د پاسورډ ساحه، لږ تر لږه 6 توري</translation>
+    </message>
+</context>
+<context>
+    <name>Settings</name>
+    <message>
+        <source>Failed to load personal settings</source>
+        <translation>شخصي ترتیبات لوډ نشول</translation>
+    </message>
+    <message>
+        <source>Unable to upgrade settings from version %1 to version %2. Cannot start Khandaq.</source>
+        <translation>ترتیبات له %1 نسخې څخه %2 نسخې ته تازه نشول. Khandaq نشي پیل کېدای.</translation>
+    </message>
+    <message>
+        <source>Failed to load global settings</source>
+        <translation>عمومي ترتیبات لوډ نشول</translation>
+    </message>
+</context>
+<context>
+    <name>Widget</name>
+    <message>
+        <source>Online</source>
+        <comment>Button to set your status to &apos;Online&apos;</comment>
+        <translation>آنلاین</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <comment>Button to set your status to &apos;Away&apos;</comment>
+        <translation>لرې</translation>
+    </message>
+    <message>
+        <source>Busy</source>
+        <comment>Button to set your status to &apos;Busy&apos;</comment>
+        <translation>بوخت</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>فایل</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>سمول</translation>
+    </message>
+    <message>
+        <source>Contacts</source>
+        <translation>اړیکې</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>حالت</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <comment>Tray action menu to show Khandaq window</comment>
+        <translation>ښودل</translation>
+    </message>
+    <message>
+        <source>File transfers</source>
+        <comment>title of the window</comment>
+        <translation>د فایلونو لېږدونه</translation>
+    </message>
+    <message>
+        <source>Exit</source>
+        <comment>Tray action menu to exit Tox</comment>
+        <translation>وتل</translation>
+    </message>
+    <message>
+        <source>Change status</source>
+        <translation>حالت بدلول</translation>
+    </message>
+    <message>
+        <source>Add contact...</source>
+        <translation>اړیکه زیاتول</translation>
+    </message>
+    <message>
+        <source>Next conversation</source>
+        <translation>بل چټ</translation>
+    </message>
+    <message>
+        <source>Previous conversation</source>
+        <translation>مخکینی چټ</translation>
+    </message>
+    <message>
+        <source>Group %1</source>
+        <extracomment>Name of a group until its own name arrives; %1 is the start of the group key</extracomment>
+        <translation>ګروپ %1</translation>
+    </message>
+</context>
+</TS>

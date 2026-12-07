@@ -14,15 +14,12 @@
 #   You should have received a copy of the GNU General Public License
 #   along with qTox.  If not, see <http://www.gnu.org/licenses/>
 
-# KHANDAQ (task 19C, SET-07): the app speaks English, Russian, Arabic and Chinese, the four languages of
-# every client (Air::interfaceLanguages); the other translations of qTox stay in this folder unbuilt.
-# Edit this list and Air::interfaceLanguages together.
-qt5_add_translation(translations_FILES
-  ar.ts
-  en.ts
-  ru.ts
-  zh_CN.ts
-)
+# KHANDAQ (task 25, batch 0): the translations of the languages the desktop offers, those of
+# tools/app-languages/offered.json; tools/app-languages/gen_language_lists.py writes the list into
+# languages.cmake, and Air::interfaceLanguages reads the same file (src/model/air/airlanguagelist.h).
+# The other translations of qTox stay in this folder unbuilt.
+include(${CMAKE_CURRENT_SOURCE_DIR}/languages.cmake)
+qt5_add_translation(translations_FILES ${KHANDAQ_TRANSLATION_FILES})
 
 # Generate a resource file which contains all translation files
 function(generate_translation_resource)

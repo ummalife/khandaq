@@ -19,6 +19,7 @@
 
 
 #include "translator.h"
+#include "src/model/air/airpreferences.h"
 #include <QApplication>
 #include <QDebug>
 #include <QLibraryInfo>
@@ -85,7 +86,11 @@ void Translator::translate(const QString& localeName)
                                 " right-to-left languages (for example Hebrew and"
                                 " Arabic) to get proper widget layout");
 
-    QGuiApplication::setLayoutDirection(direction == "RTL" ? Qt::RightToLeft : Qt::LeftToRight);
+    // KHANDAQ (task 25, batch 0): a language of the set is mirrored by its "dir" in
+    // tools/site-i18n/languages.json, so a right-to-left language reads right to left even where
+    // its translation is not whole; the translated word decides only outside the set.
+    QGuiApplication::setLayoutDirection(Air::rightToLeft(locale, direction) ? Qt::RightToLeft
+                                                                             : Qt::LeftToRight);
 
     for (auto pair : callbacks)
         pair.second();

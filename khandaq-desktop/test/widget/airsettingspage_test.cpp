@@ -26,6 +26,7 @@
 #include "src/chatlog/chatlinecontent.h"
 #include "src/core/toxid.h"
 #include "src/model/air/airderive.h"
+#include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airphoto.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airtypescale.h"
@@ -630,17 +631,23 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
     QAbstractButton* const row = languageRow();
     QVERIFY(row);
     QCOMPARE(row->accessibleDescription(), QStringLiteral("Match system"));
-    const QString chinese = Air::languageName(QStringLiteral("zh_CN"));
-    QCOMPARE(openLanguages(-1),
-             (QStringList{QStringLiteral("Match system *"), QStringLiteral("English"),
-                          QStringLiteral("Русский"), QStringLiteral("العربية"), chinese}));
+    // KHANDAQ (task 25, batch 0): then the languages offered.json offers, in the order of the set,
+    // by the names the site gives them.
+    QStringList listed{QStringLiteral("Match system *")};
+    for (const char* const code : AirLanguageList::OFFERED) {
+        listed.append(QString::fromUtf16(Air::listedLanguage(QLatin1String(code))->native));
+    }
+    QCOMPARE(openLanguages(-1), listed);
+    QCOMPARE(listed.mid(1, 4), (QStringList{QStringLiteral("Русский"), QStringLiteral("English"),
+                                            QStringLiteral("العربية"), QStringLiteral("简体中文")}));
 
     // Russian is kept and named; Match system again forgets it.
-    openLanguages(2);
+    const int russian = listed.indexOf(QStringLiteral("Русский"));
+    openLanguages(russian);
     QCOMPARE(settings->getTranslationChoice(), QStringLiteral("ru"));
     QCOMPARE(settings->getTranslation(), QStringLiteral("ru"));
     QCOMPARE(row->accessibleDescription(), QStringLiteral("Русский"));
-    QCOMPARE(openLanguages(0).at(2), QStringLiteral("Русский *"));
+    QCOMPARE(openLanguages(0).at(russian), QStringLiteral("Русский *"));
     QVERIFY(settings->getTranslationChoice().isEmpty());
     QCOMPARE(settings->getTranslation(), systemLanguage);
 

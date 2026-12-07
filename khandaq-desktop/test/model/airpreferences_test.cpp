@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airpreferences.h"
 #include "src/persistence/inotificationsettings.h"
 #include "src/platform/traynotify.h"
@@ -346,12 +347,30 @@ void TestAirPreferences::theAppCarriesOnlyTheTranslationsItOffers()
 
 void TestAirPreferences::offersTheLanguagesOfEveryClient()
 {
-    // KHANDAQ (task 19C, SET-07): the four of Android and iOS, in their order, after Match system.
-    QCOMPARE(Air::interfaceLanguages(), (QStringList{QStringLiteral("en"), QStringLiteral("ru"),
-                                                     QStringLiteral("ar"), QStringLiteral("zh_CN")}));
+    // KHANDAQ (task 25, batch 0): the languages tools/app-languages/offered.json lists for the
+    // desktop, as gen_language_lists.py writes them, in the order of the set, after Match system.
+    QStringList offered;
+    for (const char* const code : AirLanguageList::OFFERED) {
+        offered.append(QLatin1String(code));
+    }
+    QCOMPARE(Air::interfaceLanguages(), offered);
+    QVERIFY(offered.contains(QStringLiteral("en")));
+    QStringList set;
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        set.append(QLatin1String(language.code));
+    }
+    int before = -1;
+    for (const QString& code : offered) {
+        const int at = set.indexOf(code);
+        QVERIFY2(at > before, qPrintable(code));
+        before = at;
+    }
+    // Match system, a language of the set not offered and one outside it follow the system.
     QVERIFY(Air::followsSystemLanguage(QString()));
-    QVERIFY(Air::followsSystemLanguage(QStringLiteral("de")));
-    QVERIFY(!Air::followsSystemLanguage(QStringLiteral("ar")));
+    QVERIFY(Air::followsSystemLanguage(QStringLiteral("he")));
+    for (const QString& code : set) {
+        QCOMPARE(Air::followsSystemLanguage(code), !offered.contains(code));
+    }
 }
 
 void TestAirPreferences::theLanguageInEffectFollowsTheSystemUntilOneIsChosen()
@@ -377,37 +396,54 @@ void TestAirPreferences::theLanguageInEffectFollowsTheSystemUntilOneIsChosen()
     QCOMPARE(Air::languageInEffect(QStringLiteral("en"), system({"ru-RU"})), QStringLiteral("en"));
     QCOMPARE(Air::languageInEffect(QStringLiteral("de"), system({"ru-RU"})), QStringLiteral("ru"));
     QCOMPARE(Air::languageInEffect(QStringLiteral("zh_TW"), system({"de-DE"})), QStringLiteral("en"));
+
+    // KHANDAQ (task 25, batch 0): every language of the set is itself while offered.json offers it,
+    // and English before that, whatever region the system names; Portuguese of Portugal and of
+    // Brazil read the one Portuguese of the set, any Chinese its Chinese. A language outside the set
+    // is English.
+    const QStringList offered = Air::interfaceLanguages();
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        const QString code = QLatin1String(language.code);
+        const QString base = code.section(QLatin1Char('_'), 0, 0);
+        const QString expected = offered.contains(code) ? code : QStringLiteral("en");
+        for (const QString& tag : {base, base + QStringLiteral("-ZZ"), base + QStringLiteral("_ZZ"),
+                                   base.toUpper() + QStringLiteral("-Latn-ZZ")}) {
+            QCOMPARE(Air::languageInEffect(QString(), {tag}), expected);
+        }
+    }
+    QCOMPARE(Air::languageInEffect(QString(), system({"pt-PT"})),
+             Air::languageInEffect(QString(), system({"pt"})));
+    QCOMPARE(Air::languageInEffect(QString(), system({"pt_BR"})),
+             Air::languageInEffect(QString(), system({"pt"})));
+    QCOMPARE(Air::languageInEffect(QString(), system({"zh-Hant-TW"})), QStringLiteral("zh_CN"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"he-IL", "ko-KR"})), QStringLiteral("en"));
 }
 
 void TestAirPreferences::languagesAreNamedInThemselves()
 {
-    QCOMPARE(Air::languageName(QStringLiteral("ru")), QStringLiteral("Русский"));
-    QCOMPARE(Air::languageName(QStringLiteral("de")), QStringLiteral("Deutsch"));
-    QCOMPARE(Air::languageName(QStringLiteral("eo")), QStringLiteral("Esperanto"));
-    QCOMPARE(Air::languageName(QStringLiteral("jbo")), QStringLiteral("Lojban"));
-    QCOMPARE(Air::languageName(QStringLiteral("pr")), QStringLiteral("Pirate"));
-    // Qt says "American English", "español de España", and "português" for both translations.
-    QCOMPARE(Air::languageName(QStringLiteral("en")), QStringLiteral("English"));
-    QCOMPARE(Air::languageName(QStringLiteral("es")), QStringLiteral("Espa\u00F1ol"));
-    QCOMPARE(Air::languageName(QStringLiteral("pt")), QStringLiteral("Portugu\u00EAs (Portugal)"));
-    QCOMPARE(Air::languageName(QStringLiteral("pt_BR")), QStringLiteral("Portugu\u00EAs (Brasil)"));
-    // Tamazight, in Tifinagh as the translation is written; Qt has no name for it.
-    QCOMPARE(Air::languageName(QStringLiteral("ber")),
-             QStringLiteral("\u2D5C\u2D30\u2D4E\u2D30\u2D63\u2D49\u2D56\u2D5C"));
-    for (const QString& language : Air::interfaceLanguages()) {
-        QVERIFY2(!Air::languageName(language).isEmpty(), qPrintable(language));
+    // KHANDAQ (task 25, batch 0): as the site names them (languages.json "native"), whatever Qt
+    // says ("American English", "español de España", "o‘zbek").
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        QCOMPARE(Air::languageName(QLatin1String(language.code)), QString::fromUtf16(language.native));
     }
+    QCOMPARE(Air::languageName(QStringLiteral("ru")), QStringLiteral("Русский"));
+    QCOMPARE(Air::languageName(QStringLiteral("en")), QStringLiteral("English"));
+    QCOMPARE(Air::languageName(QStringLiteral("ar")), QStringLiteral("العربية"));
+    QCOMPARE(Air::languageName(QStringLiteral("zh_CN")), QStringLiteral("简体中文"));
+    QCOMPARE(Air::languageName(QStringLiteral("pt")), QStringLiteral("Portugu\u00EAs"));
+    QCOMPARE(Air::languageName(QStringLiteral("es")), QStringLiteral("Espa\u00F1ol"));
+    // A language outside the set, which is never offered, as Qt names it, with a capital.
+    QCOMPARE(Air::languageName(QStringLiteral("sv")), QStringLiteral("Svenska"));
 }
 
 void TestAirPreferences::noTwoLanguagesReadTheSame()
 {
     QSet<QString> names;
-    for (const QString& language : Air::interfaceLanguages()) {
-        const QString name = Air::languageName(language);
-        QVERIFY2(!names.contains(name), qPrintable(language));
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        const QString name = Air::languageName(QLatin1String(language.code));
+        QVERIFY2(!names.contains(name), language.code);
         names.insert(name);
-        // A language Qt does not know would be named by its code.
-        QVERIFY2(name != language, qPrintable(language));
+        QVERIFY2(name != QLatin1String(language.code), language.code);
     }
 }
 

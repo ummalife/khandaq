@@ -26,6 +26,7 @@
 #include "src/model/air/airlanguagelist.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airpreferences.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
@@ -127,6 +128,7 @@ private slots:
     void theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage();
     void theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn();
     void eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords();
+    void aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot();
 };
 
 void TestAirDigits::initTestCase()
@@ -330,6 +332,33 @@ void TestAirDigits::eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords()
             QVERIFY2(!hasLatinLetter(withYear) && !hasLatinLetter(thisYear), qPrintable(said));
         }
     }
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): the direction of a language of the set is its "dir" in
+ * tools/site-i18n/languages.json, whether its translation is whole, partial or not built: Persian,
+ * Urdu and Pashto are mirrored as Arabic is, with no .qm of theirs in the app today. A language
+ * outside the set follows the word its translation gives "LTR".
+ */
+void TestAirDigits::aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot()
+{
+    int rightToLeft = 0;
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        Translator::translate(QLatin1String{language.code});
+        QVERIFY2(QGuiApplication::layoutDirection()
+                     == (language.rightToLeft ? Qt::RightToLeft : Qt::LeftToRight),
+                 language.code);
+        rightToLeft += language.rightToLeft ? 1 : 0;
+    }
+    QCOMPARE(rightToLeft, 4);
+    Translator::translate(QStringLiteral("he"));
+    QCOMPARE(QGuiApplication::layoutDirection(), Qt::LeftToRight);
+    QVERIFY(Air::rightToLeft(QStringLiteral("he"), QStringLiteral("RTL")));
+    // The list wins for a language of the set, the word outside it.
+    QVERIFY(Air::rightToLeft(QStringLiteral("fa_IR"), QStringLiteral("LTR")));
+    QVERIFY(!Air::rightToLeft(QStringLiteral("de"), QStringLiteral("RTL")));
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(QGuiApplication::layoutDirection(), Qt::LeftToRight);
 }
 
 int main(int argc, char* argv[])

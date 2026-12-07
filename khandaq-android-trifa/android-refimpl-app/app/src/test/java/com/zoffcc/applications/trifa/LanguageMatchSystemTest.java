@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+
 import static com.zoffcc.applications.trifa.SettingsParitySource.LANGUAGES;
 import static com.zoffcc.applications.trifa.SettingsParitySource.body;
 import static com.zoffcc.applications.trifa.SettingsParitySource.java;
@@ -19,8 +21,12 @@ public class LanguageMatchSystemTest
     @Test
     public void match_system_comes_first_then_the_languages_offered()
     {
-        // In the order of tools/app-languages/offered.json (LanguageListsTest).
-        assertArrayEquals(new String[]{"_default_", "ru", "en", "ar", "zh-rCN"}, AppLocaleHelper.CHOICE_CODES);
+        // In the order of tools/app-languages/offered.json (LanguageListsTest), whichever languages it lists.
+        final String[] expected = new String[AppLanguageList.OFFERED.length + 1];
+        expected[0] = "_default_";
+        System.arraycopy(AppLanguageList.OFFERED, 0, expected, 1, AppLanguageList.OFFERED.length);
+        assertArrayEquals(expected, AppLocaleHelper.CHOICE_CODES);
+        assertArrayEquals(new String[]{"_default_", "ru", "en", "ar"}, Arrays.copyOf(AppLocaleHelper.CHOICE_CODES, 4));
         assertEquals(AppLocaleHelper.FOLLOW_SYSTEM, AppLocaleHelper.CHOICE_CODES[0]);
     }
 
@@ -31,9 +37,13 @@ public class LanguageMatchSystemTest
         assertEquals(1, AppLocaleHelper.choiceIndex(false, "ru"));
         assertEquals(2, AppLocaleHelper.choiceIndex(false, "en"));
         assertEquals(3, AppLocaleHelper.choiceIndex(false, "ar"));
-        assertEquals(4, AppLocaleHelper.choiceIndex(false, "zh-rCN"));
-        // A code the picker does not offer reads as English, the language the app then shows.
-        assertEquals(2, AppLocaleHelper.choiceIndex(false, "de"));
+        // Every language offered is the row of its place, whichever languages offered.json lists.
+        for (int i = 0; i < AppLanguageList.OFFERED.length; i++)
+        {
+            assertEquals(AppLanguageList.OFFERED[i], i + 1, AppLocaleHelper.choiceIndex(false, AppLanguageList.OFFERED[i]));
+        }
+        // A code the picker does not offer (one outside the set) reads as English, the language the app then shows.
+        assertEquals(2, AppLocaleHelper.choiceIndex(false, "he"));
     }
 
     @Test

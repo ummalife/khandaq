@@ -406,7 +406,18 @@ final class KQBackgroundTests: XCTestCase {
         let spec = try XCTUnwrap(tokens["backgrounds"] as? [String: Any])
         XCTAssertEqual(KQBackgroundTokens.order, spec["order"] as? [String])
         let names = try XCTUnwrap(spec["names"] as? [String: [String: String]])
-        XCTAssertEqual(KQBackgroundTokens.names, names)
+        // KHANDAQ (task 25): the languages tokens.json names read its names; every other language offered has names of
+        // its own, from its translation memory (design/system/build.py --check holds them to it).
+        XCTAssertEqual(Set(KQBackgroundTokens.names.keys), Set(names.keys))
+        for (id, generated) in KQBackgroundTokens.names {
+            let authored = names[id] ?? [:]
+            for (language, name) in authored {
+                XCTAssertEqual(generated[language], name, "\(id) \(language)")
+            }
+            for language in AppLanguage.supportedCodes where authored[language] == nil {
+                XCTAssertFalse((generated[language] ?? "").isEmpty, "\(id) \(language)")
+            }
+        }
         for id in KQBackgroundTokens.order {
             for language in ["en", "ru", "ar", "zh"] {
                 XCTAssertEqual(KQBackgrounds.name(id, language: language), names[id]?[language], "\(id) \(language)")

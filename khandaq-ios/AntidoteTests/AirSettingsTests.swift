@@ -101,7 +101,12 @@ class AirSettingsTests: XCTestCase {
             let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
                                                       forLocalization: language), language)
             let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
-            XCTAssertEqual(table["settings_acknowledgements"], expected[language], language)
+            if let words = expected[language] {
+                XCTAssertEqual(table["settings_acknowledgements"], words, language)
+            } else {
+                // KHANDAQ (task 25): every other language offered has words of its own for them.
+                XCTAssertFalse((table["settings_acknowledgements"] ?? "").isEmpty, language)
+            }
         }
         let about = SettingsAboutController(theme: ThemeAppearance.resolvedTheme())
         about.loadViewIfNeeded()
@@ -367,7 +372,8 @@ class AirSettingsTests: XCTestCase {
             AirLanguageSheet.pick(nil, window: nil) { chosen += 1 }
             XCTAssertEqual(chosen, 2, "following already, Match system changes nothing")
 
-            UserDefaults.standard.set("de", forKey: AppLanguage.storageKey)
+            // A stored language outside the set (Hebrew) reads as Match system, whichever languages are offered.
+            UserDefaults.standard.set("he", forKey: AppLanguage.storageKey)
             XCTAssertTrue(AppLanguage.followsSystem)
             XCTAssertEqual(AppLanguage.current, "en")
         }

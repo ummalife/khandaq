@@ -461,9 +461,11 @@ final class ContactOnlineInGroupTests: XCTestCase {
             for key in ["air_presence_in_group_format"] {
                 XCTAssertEqual(table[key]?.components(separatedBy: "%@").count, 2, "\(language): \(key) does not name it once")
             }
-            // The name of the group in quotes, as the other lines of the app name a group.
+            // The name of the group in quotes, as the other lines of the app name a group: the quotes of the language
+            // (« », “ ”, „ “, 「 」, French with its spaces).
             let presence = table["air_presence_in_group_format"] ?? ""
-            XCTAssertTrue(presence.contains("«%@»") || presence.contains("「%@」"), "\(language): the group's name is not in quotes")
+            let quoted = ["«%@»", "« %@ »", "«\u{00A0}%@\u{00A0}»", "«\u{202F}%@\u{202F}»", "“%@”", "„%@“", "「%@」"]
+            XCTAssertTrue(quoted.contains { presence.contains($0) }, "\(language): the group's name is not in quotes")
             if language == "en" {
                 XCTAssertEqual(table["air_presence_in_group_format"], "online in «%@»")
             }

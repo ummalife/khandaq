@@ -384,18 +384,19 @@ void TestAirPreferences::theLanguageInEffectFollowsTheSystemUntilOneIsChosen()
     };
     // Match system: the first of the system's languages the app speaks, English for none.
     QCOMPARE(Air::languageInEffect(QString(), system({"ru-RU", "en-US"})), QStringLiteral("ru"));
-    QCOMPARE(Air::languageInEffect(QString(), system({"de-DE", "ar-SA", "ru-RU"})),
+    // A language outside the set (Hebrew, Korean) is passed over, whichever languages offered.json lists.
+    QCOMPARE(Air::languageInEffect(QString(), system({"he-IL", "ar-SA", "ru-RU"})),
              QStringLiteral("ar"));
     QCOMPARE(Air::languageInEffect(QString(), system({"zh-Hans-CN"})), QStringLiteral("zh_CN"));
     QCOMPARE(Air::languageInEffect(QString(), system({"zh_TW"})), QStringLiteral("zh_CN"));
     QCOMPARE(Air::languageInEffect(QString(), system({"EN-gb"})), QStringLiteral("en"));
-    QCOMPARE(Air::languageInEffect(QString(), system({"de-DE", "fr-FR"})), QStringLiteral("en"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"he-IL", "ko-KR"})), QStringLiteral("en"));
     QCOMPARE(Air::languageInEffect(QString(), QStringList()), QStringLiteral("en"));
     // A chosen language stays whatever the system says; one no longer offered follows the system.
     QCOMPARE(Air::languageInEffect(QStringLiteral("ar"), system({"ru-RU"})), QStringLiteral("ar"));
     QCOMPARE(Air::languageInEffect(QStringLiteral("en"), system({"ru-RU"})), QStringLiteral("en"));
-    QCOMPARE(Air::languageInEffect(QStringLiteral("de"), system({"ru-RU"})), QStringLiteral("ru"));
-    QCOMPARE(Air::languageInEffect(QStringLiteral("zh_TW"), system({"de-DE"})), QStringLiteral("en"));
+    QCOMPARE(Air::languageInEffect(QStringLiteral("he"), system({"ru-RU"})), QStringLiteral("ru"));
+    QCOMPARE(Air::languageInEffect(QStringLiteral("zh_TW"), system({"ko-KR"})), QStringLiteral("en"));
 
     // KHANDAQ (task 25, batch 0): every language of the set is itself while offered.json offers it,
     // and English before that, whatever region the system names; Portuguese of Portugal and of

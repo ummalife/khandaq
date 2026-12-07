@@ -245,8 +245,9 @@ public class ForwardOriginTest
         // What the app says for us over a forward, in every language it has; and the word an older version wrote.
         final List<String> forYou = wordsOfTheApp("chat_forwarded_from_you");
         final List<String> us = wordsOfTheApp("forward_source_you");
-        assertEquals(forYou.toString(), 4, forYou.size());
-        assertEquals(us.toString(), 4, us.size());
+        // One a language the app offers (values/ is English), whichever languages offered.json lists.
+        assertEquals(forYou.toString(), AppLanguageList.OFFERED.length, forYou.size());
+        assertEquals(us.toString(), AppLanguageList.OFFERED.length, us.size());
         insertAmina();
         insertPeer(BILAL, "Bilal");
         final List<FavoritesChatHelper.ForwardText> sent = new ArrayList<>();

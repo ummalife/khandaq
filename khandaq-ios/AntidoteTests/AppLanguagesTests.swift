@@ -106,8 +106,8 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertEqual(AppStrings.string("alert_cancel", language: "xx"), "Cancel")
         XCTAssertEqual(AppStrings.string("no_such_key_in_any_table", language: "ru"), "no_such_key_in_any_table")
         XCTAssertEqual(PushPreviewText.strings("xx").newMessage, "New message")
-        // German is no language of the bundle: its words are English, counted by German's rules.
-        XCTAssertEqual(PushPreviewText.albumTitle(count: 3, videos: 1, language: "de"), "Album: 2 photos, 1 video")
+        // Swedish is no language of the set (so none of the bundle): its words are English, counted by its rules.
+        XCTAssertEqual(PushPreviewText.albumTitle(count: 3, videos: 1, language: "sv"), "Album: 2 photos, 1 video")
     }
 
     // MARK: - Direction

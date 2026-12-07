@@ -600,7 +600,9 @@ void TestAirSettingsPage::theLanguageIsARowOfTheListAfterAppearance()
     QCOMPARE(row->accessibleName(), QStringLiteral("Language"));
     // Opening its menu does not leave the section that is shown.
     page->showSection(AirSettingsPage::Section::Privacy);
-    QCOMPARE(openLanguages(-1).size(), 5);
+    // Match system and the languages offered.json lists, whichever they are.
+    QCOMPARE(openLanguages(-1).size(),
+             1 + int(sizeof(AirLanguageList::OFFERED) / sizeof(AirLanguageList::OFFERED[0])));
     QCOMPARE(page->currentSection(), AirSettingsPage::Section::Privacy);
     for (const QString& section : sectionNames) {
         const auto buttons = pane(section)->findChildren<QAbstractButton*>();
@@ -652,8 +654,9 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
         listed.append(QString::fromUtf16(Air::listedLanguage(QLatin1String(code))->native));
     }
     QCOMPARE(openLanguages(-1), listed);
-    QCOMPARE(listed.mid(1, 4), (QStringList{QStringLiteral("Русский"), QStringLiteral("English"),
-                                            QStringLiteral("العربية"), QStringLiteral("简体中文")}));
+    QCOMPARE(listed.mid(1, 3), (QStringList{QStringLiteral("Русский"), QStringLiteral("English"),
+                                            QStringLiteral("العربية")}));
+    QVERIFY(listed.contains(QStringLiteral("简体中文")));
 
     // Russian is kept and named; Match system again forgets it.
     const int russian = listed.indexOf(QStringLiteral("Русский"));
@@ -665,9 +668,9 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
     QVERIFY(settings->getTranslationChoice().isEmpty());
     QCOMPARE(settings->getTranslation(), systemLanguage);
 
-    // A language the list no longer offers reads as Match system.
+    // A language the list does not offer (one outside the set) reads as Match system.
     Translator::translate(QStringLiteral("en"));
-    settings->setTranslation(QStringLiteral("de"));
+    settings->setTranslation(QStringLiteral("he"));
     page->refresh();
     QCOMPARE(settings->getTranslation(), systemLanguage);
     QCOMPARE(row->accessibleDescription(), QStringLiteral("Match system"));

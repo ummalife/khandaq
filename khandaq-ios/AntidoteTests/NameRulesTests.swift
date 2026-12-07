@@ -295,8 +295,8 @@ final class NameRulesTests: XCTestCase {
         XCTAssertEqual(KhandaqNames.fallbackLabel(publicKey: key, role: .contact, language: "ru"), "Контакт #A1B2C3")
         XCTAssertEqual(KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: "ar"), "عضو #A1B2C3")
         XCTAssertEqual(KhandaqNames.fallbackLabel(publicKey: key, role: .contact, language: "zh"), "联系人 #A1B2C3")
-        // A language the app does not ship reads English.
-        XCTAssertEqual(KhandaqNames.fallbackLabel(publicKey: key, role: .contact, language: "de"), "Contact #A1B2C3")
+        // A language the app does not ship (Swedish, outside the set) reads English.
+        XCTAssertEqual(KhandaqNames.fallbackLabel(publicKey: key, role: .contact, language: "sv"), "Contact #A1B2C3")
     }
 
     /// Every message in every shipped language, its value isolated, and a value never read again as a placeholder.

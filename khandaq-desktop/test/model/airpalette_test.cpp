@@ -336,7 +336,14 @@ void TestAirPalette::theNamesAreThoseOfTheTokens()
         }
         QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("zh_CN"))),
                  names.value(QStringLiteral("zh")).toString());
-        QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("fr"))),
+        // KHANDAQ (task 25): every other language the app offers names the theme in its own words, from its
+        // translation memory (gen-design-tokens.py --check holds them to it), and a language outside the set
+        // reads English, whichever languages offered.json lists.
+        for (int language = 0; language < AirTokens::themeNameLanguageCount; ++language) {
+            QVERIFY2(qstrlen(AirTokens::themeNames[index][language]) > 0,
+                     AirTokens::themeNameLanguages[language]);
+        }
+        QCOMPARE(AirStrings::themeName(theme, QLocale(QStringLiteral("sv"))),
                  names.value(QStringLiteral("en")).toString());
     }
 }

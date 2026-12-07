@@ -276,7 +276,7 @@ final class LockSession
         final byte[] header = LockVault.headerBytes(new LockVault.Header(passes, memoryKib, salt, binder.binding(),
                                                                          format));
         final byte[] sk = primitives.random(LockVault.KEY_SIZE);
-        final byte[] slot = sealMain(header, input, binder, sk);
+        final byte[] slot = sealMain(header, input, binder, sk, 1);
         Arrays.fill(input, (byte) 0);
         if (slot == null || !write(LockVault.buildVault(primitives, header, new byte[][]{slot, null, null, null})))
         {
@@ -327,7 +327,7 @@ final class LockSession
         }
         final LockVault.Binder staged = binding.dueForFlag() ? binding.stageKey() : null;
         final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
-        final byte[] slot = sealMain(head, input, staged != null ? staged : binding.binder(), main.sk);
+        final byte[] slot = sealMain(head, input, staged != null ? staged : binding.binder(), main.sk, main.level);
         Arrays.fill(input, (byte) 0);
         // The main slot sealed again; the other slots drawn anew, so the file changes the same way whatever it holds.
         // Until the second space (A9) and the recovery keys (A11) the vault holds the main slot alone; those steps pass
@@ -343,6 +343,93 @@ final class LockSession
         return true;
     }
 
+    // ---- level 2 (task 18, A7; docs/DESIGN-spaces.md 5.1, 5.6) ----
+
+    /**
+     * key.bin of the main space, beside the vault until the spaces have folders of their own (A8): the profile secret
+     * (the database key) under the space's SK. It exists only at level 2, so it is also what says, before any PIN,
+     * that the main space is at level 2: the level in the slot can be read only with the PIN.
+     */
+    File keyFile()
+    {
+        return new File(vaultFile.getParentFile(), "key.bin");
+    }
+
+    /** The main space is at level 2: the vault in use and key.bin there. */
+    boolean levelTwo()
+    {
+        return vaultOn && keyFile().isFile();
+    }
+
+    /** The profile secret of the open main space, from key.bin; null when there is none or it does not open. */
+    byte[] profileSecret(final LockVault.Slot main)
+    {
+        if (!vaultOn || main.index != 0)
+        {
+            return null;
+        }
+        try
+        {
+            final File file = keyFile();
+            return file.isFile() ? LockVault.openProfileSecret(primitives, main.sk, main.spaceId,
+                                                                Files.readAllBytes(file.toPath())) : null;
+        }
+        catch (IOException e)
+        {
+            return null;
+        }
+    }
+
+    /** key.bin written for the open main space: the profile secret under its SK; false when it could not be. */
+    boolean writeProfileSecret(final LockVault.Slot main, final byte[] secret)
+    {
+        if (!vaultOn || main.index != 0 || secret == null || secret.length == 0)
+        {
+            return false;
+        }
+        final byte[] sealed = LockVault.sealProfileSecret(primitives, main.sk, main.spaceId,
+                                                          primitives.random(LockVault.NONCE_SIZE), secret);
+        return sealed != null && writeFile(keyFile(), sealed);
+    }
+
+    /** key.bin taken away: back at level 1, once a device copy of the secret is written again. */
+    void removeProfileSecret()
+    {
+        // noinspection ResultOfMethodCallIgnored
+        keyFile().delete();
+    }
+
+    /**
+     * The main slot sealed again with level, under the same PIN, typed: checked first to open the same space, so
+     * a level never moves with a PIN that is not the one in force. False when it does not open it, or the key store or
+     * the file refuses.
+     */
+    boolean setLevel(final LockVault.Slot main, final String typed, final int level)
+    {
+        final byte[] vault = vault();
+        final LockVault.Header header = LockVault.readHeader(vault);
+        if (header == null || main.index != 0 || main.kind != LockVault.KIND_MAIN || (level != 1 && level != 2))
+        {
+            return false;
+        }
+        final LockVault.Slot check = LockVault.unlock(primitives, binding.binder(), vault, typed);
+        final boolean same = check != null && check.index == 0 && Arrays.equals(check.sk, main.sk);
+        if (check != null)
+        {
+            check.wipe();
+        }
+        final byte[] input = same ? LockVault.normalizeInput(typed, header.format) : null;
+        if (input == null)
+        {
+            return false;
+        }
+        final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
+        final byte[] slot = sealMain(head, input, binding.binder(), main.sk, level);
+        Arrays.fill(input, (byte) 0);
+        // The vault holds the main slot alone until A9 and A11, as in changePin.
+        return slot != null && write(LockVault.buildVault(primitives, head, new byte[][]{slot, null, null, null}));
+    }
+
     /**
      * The lock taken away: the vault, the wrong tries, the binding's keys and the old record; without the vault, the
      * record and its wrong tries.
@@ -353,6 +440,8 @@ final class LockSession
         {
             // noinspection ResultOfMethodCallIgnored
             vaultFile.delete();
+            // noinspection ResultOfMethodCallIgnored
+            keyFile().delete();
             binding.deleteKeys();
         }
         state.delete();
@@ -427,7 +516,8 @@ final class LockSession
         }
     }
 
-    private byte[] sealMain(final byte[] header, final byte[] input, final LockVault.Binder binder, final byte[] sk)
+    private byte[] sealMain(final byte[] header, final byte[] input, final LockVault.Binder binder, final byte[] sk,
+                            final int level)
     {
         final LockVault.Header read = LockVault.readHeader(Arrays.copyOf(header, LockVault.VAULT_SIZE));
         if (read == null)
@@ -447,7 +537,7 @@ final class LockSession
         }
         final byte[] key = LockVault.unlockKey(y, 0);
         Arrays.fill(y, (byte) 0);
-        final byte[] plain = LockVault.slotPlain(LockVault.KIND_MAIN, 1, new byte[LockVault.SPACE_ID_SIZE], sk);
+        final byte[] plain = LockVault.slotPlain(LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE], sk);
         final byte[] slot = LockVault.sealSlot(primitives, header, LockVault.UNLOCK, 0, key,
                                                primitives.random(LockVault.NONCE_SIZE), plain);
         Arrays.fill(key, (byte) 0);
@@ -458,12 +548,17 @@ final class LockSession
     /** Written beside, synced, then renamed over: a crash leaves the old vault or the new one, never half. */
     private boolean write(final byte[] bytes)
     {
-        final File parent = vaultFile.getParentFile();
+        return writeFile(vaultFile, bytes);
+    }
+
+    private static boolean writeFile(final File target, final byte[] bytes)
+    {
+        final File parent = target.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs())
         {
             return false;
         }
-        final File next = new File(vaultFile.getPath() + ".new");
+        final File next = new File(target.getPath() + ".new");
         try (FileOutputStream out = new FileOutputStream(next))
         {
             out.write(bytes);
@@ -473,6 +568,6 @@ final class LockSession
         {
             return false;
         }
-        return next.renameTo(vaultFile);
+        return next.renameTo(target);
     }
 }

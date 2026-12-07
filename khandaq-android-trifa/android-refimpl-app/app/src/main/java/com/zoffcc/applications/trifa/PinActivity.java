@@ -97,6 +97,11 @@ public class PinActivity extends AirScreenActivity
     static final String MODE_UNLOCK = "unlock";
     static final String MODE_CHANGE = "change";
     static final String MODE_BIOMETRIC = "biometric";
+    /** The lock before the profile opens, at level 2: the PIN opens key.bin, the profile's key (task 18, A7; 5.6). */
+    static final String MODE_OPEN = "open";
+    /** Settings > Privacy > Lock: the current PIN, then the main space moves to EXTRA_LEVEL (task 18, A7). */
+    static final String MODE_LEVEL = "level";
+    static final String EXTRA_LEVEL = "level";
     /** The input of a new lock in MODE_SET: LockVault.FORMAT_SIX (when not given), FORMAT_FOUR or FORMAT_PASSWORD. */
     static final String EXTRA_FORMAT = "format";
 
@@ -175,12 +180,14 @@ public class PinActivity extends AirScreenActivity
 
     private boolean isUnlockIntent()
     {
-        return MODE_UNLOCK.equals(getIntent().getStringExtra(EXTRA_MODE));
+        final String asked = getIntent().getStringExtra(EXTRA_MODE);
+        return MODE_UNLOCK.equals(asked) || MODE_OPEN.equals(asked);
     }
 
+    /** The lock: over the open profile, or before it opens at level 2 (MODE_OPEN), on the lock ground, no way back. */
     private boolean unlockMode()
     {
-        return MODE_UNLOCK.equals(mode);
+        return MODE_UNLOCK.equals(mode) || MODE_OPEN.equals(mode);
     }
 
     /** The lock has no header, so no line under it; setting a PIN keeps both, as the other settings. */
@@ -209,8 +216,8 @@ public class PinActivity extends AirScreenActivity
     {
         super.onCreate(savedInstanceState);
         final String asked = getIntent().getStringExtra(EXTRA_MODE);
-        mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) || MODE_BIOMETRIC.equals(asked) ? asked
-                                                                                                    : MODE_SET;
+        mode = MODE_UNLOCK.equals(asked) || MODE_CHANGE.equals(asked) || MODE_BIOMETRIC.equals(asked)
+               || MODE_OPEN.equals(asked) || MODE_LEVEL.equals(asked) ? asked : MODE_SET;
         vault = AppLockHelper.vaultOn;
         session = AppLockHelper.lockSession(this);
         if (MODE_SET.equals(mode))
@@ -230,7 +237,8 @@ public class PinActivity extends AirScreenActivity
         }
         else
         {
-            if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode)))
+            if (!vault && (MODE_CHANGE.equals(mode) || MODE_BIOMETRIC.equals(mode) || MODE_OPEN.equals(mode)
+                           || MODE_LEVEL.equals(mode)))
             {
                 // Changing the PIN and biometrics come with the vault: biometrics unwrap its slot (9.1).
                 finish();
@@ -251,7 +259,7 @@ public class PinActivity extends AirScreenActivity
             }
         }
         length = format == LockVault.FORMAT_PASSWORD ? 0 : format;
-        biometrics = unlockMode() && vault && LockBiometric.on(this) && LockBiometric.available(this);
+        biometrics = MODE_UNLOCK.equals(mode) && vault && LockBiometric.on(this) && LockBiometric.available(this);
         final Resources res = getResources();
 
         final ActionBar actionBar = getSupportActionBar();
@@ -814,6 +822,11 @@ public class PinActivity extends AirScreenActivity
     /** One try at the lock, off the main thread; its answer not before 600 ms after the last key (7.3). */
     private void attempt(final String typed)
     {
+        if (MODE_LEVEL.equals(mode))
+        {
+            attemptLevel(typed);
+            return;
+        }
         setBusy(true);
         final long lastKey = SystemClock.uptimeMillis();
         final LockSession lock = session;
@@ -839,6 +852,11 @@ public class PinActivity extends AirScreenActivity
         {
             if (unlockMode())
             {
+                if (MODE_OPEN.equals(mode) && result.opened != null)
+                {
+                    openProfile(result.opened);
+                    return;
+                }
                 if (result.opened != null)
                 {
                     result.opened.wipe();
@@ -1007,6 +1025,87 @@ public class PinActivity extends AirScreenActivity
         {
             AirStepKit.showKeyboard(passwordField.edit);
         }
+    }
+
+    // ---- level 2 (task 18, A7; DESIGN-spaces.md 5.1, 5.6) ----
+
+    /**
+     * MODE_OPEN, the right PIN: key.bin opened with the slot's SK gives the profile's key, which goes to memory only,
+     * as a typed password's does, and the profile opens; SK is wiped. Biometrics are not offered here: after a restart
+     * the PIN is entered once (5.6), and the biometric copy holds SK without the space id key.bin is bound to.
+     */
+    private void openProfile(final LockVault.Slot slot)
+    {
+        setBusy(true);
+        final LockSession lock = session;
+        final android.content.Context app = getApplicationContext();
+        WORK.execute(() -> {
+            final byte[] secret = lock.profileSecret(slot);
+            if (secret != null)
+            {
+                AppLockHelper.finishLevelTwo(app);
+            }
+            slot.wipe();
+            main.post(() -> {
+                if (secret == null)
+                {
+                    setBusy(false);
+                    refuse(R.string.air_lock_open_failed);
+                    return;
+                }
+                TRIFAGlobals.PREF__DB_secrect_key__user_hash =
+                        new String(secret, java.nio.charset.StandardCharsets.UTF_8);
+                Arrays.fill(secret, (byte) 0);
+                AppLockHelper.markProcessUnlocked();
+                setResult(RESULT_OK);
+                finish();
+            });
+        });
+    }
+
+    /**
+     * MODE_LEVEL: the current PIN tried at the lock (its tries count), then the move to EXTRA_LEVEL with the same PIN,
+     * in the same work, so the PIN never outlives its try (5.1). The key of the open profile goes into key.bin.
+     */
+    private void attemptLevel(final String typed)
+    {
+        setBusy(true);
+        final long lastKey = SystemClock.uptimeMillis();
+        final LockSession lock = session;
+        final android.content.Context app = getApplicationContext();
+        final int level = getIntent().getIntExtra(EXTRA_LEVEL, 2);
+        WORK.execute(() -> {
+            final LockSession.Result result = lock.attempt(typed);
+            boolean moved = false;
+            if (result.right && result.opened != null)
+            {
+                final String key = MainActivity.PREF__DB_secrect_key;
+                moved = level == 2 ? AppLockHelper.toLevelTwo(app, result.opened, typed, key)
+                                   : AppLockHelper.toLevelOne(app, result.opened, typed);
+                result.opened.wipe();
+            }
+            final boolean done = moved;
+            final long early = lastKey + ANSWER_FLOOR_MS - SystemClock.uptimeMillis();
+            main.postDelayed(() -> {
+                if (isDestroyed() || isFinishing())
+                {
+                    return;
+                }
+                if (done)
+                {
+                    setResult(RESULT_OK);
+                    finish();
+                    return;
+                }
+                if (result.right)
+                {
+                    setBusy(false);
+                    refuse(R.string.air_lock_not_written);
+                    return;
+                }
+                answered(result);
+            }, Math.max(0L, early));
+        });
     }
 
     // ---- biometrics (task 18, A5; DESIGN-spaces.md 9.1) ----

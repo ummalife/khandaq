@@ -68,4 +68,15 @@
     <string name="air_lock_biometric_use_pin">Use PIN</string>
     <string name="air_lock_biometric_invalidated">A new fingerprint or face was added to this phone, so biometric unlock is off. Enter the PIN, then turn it on again.</string>
     <string name="air_lock_biometric_none">Add a fingerprint or face in the phone\'s settings first.</string>
+    <!-- Level 2 of the main space (task 18, A7, docs/DESIGN-spaces.md 5.6) -->
+    <string name="air_lock_level2_row">Open the profile only with the PIN</string>
+    <string name="air_lock_level2_note">After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone cannot open the profile without the PIN.</string>
+    <string name="air_lock_level2_question">Open the profile only with the PIN?</string>
+    <string name="air_lock_level2_warning">If you forget the PIN, the profile opens only with its password, where it has one. Without one, it is lost.</string>
+    <string name="air_lock_level2_verb">Turn on</string>
+    <string name="air_lock_open_failed">The profile did not open. Try again.</string>
+    <string name="air_level2_no_password_change">While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</string>
+    <string name="air_lock_level2_first_question">Open the profile without the PIN first?</string>
+    <string name="air_lock_level2_first_note">The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</string>
+    <string name="air_lock_level2_off_verb">Turn off</string>
 </resources>

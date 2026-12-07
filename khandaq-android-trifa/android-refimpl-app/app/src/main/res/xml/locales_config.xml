@@ -13,6 +13,7 @@
     <locale android:name="tr" />
     <locale android:name="id" />
     <locale android:name="ms" />
+    <locale android:name="ur" />
     <locale android:name="fa" />
     <locale android:name="hi" />
     <locale android:name="bn" />

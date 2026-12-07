@@ -204,22 +204,33 @@ public class KhandaqCommunityTest
 
     // ---- KHANDAQ (QA, 05.12.2026): a test profile of a debug build stays out (desktop: KHANDAQ_QA_NO_COMMUNITY) ----
 
+    /**
+     * KHANDAQ (07.12.2026, task 24): a debug build stays out of Khandaq Community unless files/qa-join-community asks
+     * it in; files/qa-no-community still keeps it out; a release build joins as it always has, whatever is there.
+     */
     @Test
-    public void the_qa_file_keeps_a_debug_build_out_and_a_release_build_never_reads_it() throws IOException
+    public void a_debug_build_joins_only_when_asked_and_a_release_build_as_always() throws IOException
     {
         final File files = Files.createTempDirectory("khandaq-qa-files").toFile();
         try
         {
-            assertFalse("no file: a debug build joins as every build", KhandaqCommunity.qaKeepsOut(true, files));
-            assertFalse(KhandaqCommunity.qaKeepsOut(true, null));
-            final File qa = new File(files, KhandaqCommunity.QA_NO_COMMUNITY_FILE);
-            assertTrue(qa.createNewFile());
-            assertTrue("the file keeps a debug build out", KhandaqCommunity.qaKeepsOut(true, files));
-            assertFalse("a release build ignores it", KhandaqCommunity.qaKeepsOut(false, files));
-            assertTrue(qa.delete());
-            assertTrue(qa.mkdir());
-            assertFalse("only a file counts", KhandaqCommunity.qaKeepsOut(true, files));
-            assertTrue(qa.delete());
+            assertTrue("no file: a debug build stays out", KhandaqCommunity.qaKeepsOut(true, files));
+            assertTrue(KhandaqCommunity.qaKeepsOut(true, null));
+            assertFalse("no file: a release build joins", KhandaqCommunity.qaKeepsOut(false, files));
+            assertFalse(KhandaqCommunity.qaKeepsOut(false, null));
+            final File join = new File(files, KhandaqCommunity.QA_JOIN_COMMUNITY_FILE);
+            assertTrue(join.createNewFile());
+            assertFalse("the file asks a debug build in", KhandaqCommunity.qaKeepsOut(true, files));
+            assertFalse(KhandaqCommunity.qaKeepsOut(false, files));
+            final File out = new File(files, KhandaqCommunity.QA_NO_COMMUNITY_FILE);
+            assertTrue(out.createNewFile());
+            assertTrue("qa-no-community keeps it out still", KhandaqCommunity.qaKeepsOut(true, files));
+            assertFalse("a release build ignores both", KhandaqCommunity.qaKeepsOut(false, files));
+            assertTrue(out.delete());
+            assertTrue(join.delete());
+            assertTrue(join.mkdir());
+            assertTrue("only a file asks it in", KhandaqCommunity.qaKeepsOut(true, files));
+            assertTrue(join.delete());
         }
         finally
         {

@@ -359,9 +359,10 @@ final class CommunityAutoJoin
                                                         (context == null) ? null : context.getFilesDir());
         if (out && !QA_KEPT_OUT_LOGGED.getAndSet(true))
         {
-            Log.i(TAG, "qa_no_community: " + KhandaqCommunity.QA_NO_COMMUNITY_FILE
-                       + " found, Khandaq Community is not joined by itself");
-            NetworkDiagnosticsLog.log("community", "QA: kept out (" + KhandaqCommunity.QA_NO_COMMUNITY_FILE + ")");
+            Log.i(TAG, "qa_no_community: a debug build without " + KhandaqCommunity.QA_JOIN_COMMUNITY_FILE
+                       + " (or with " + KhandaqCommunity.QA_NO_COMMUNITY_FILE
+                       + "), Khandaq Community is not joined by itself");
+            NetworkDiagnosticsLog.log("community", "QA: kept out (debug build)");
         }
         return out;
     }

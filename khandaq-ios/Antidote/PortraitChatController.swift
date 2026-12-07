@@ -12,11 +12,12 @@ class PortraitChatController: KeyboardNotificationController {
     private var reloadForGoneRowPending = false
 
     override var shouldAutorotate: Bool {
-        return false
+        // KHANDAQ (task 23): upright on a phone; an iPad turns.
+        return InterfaceIdiom.turnsOnTablet
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        return .portrait
+        return InterfaceIdiom.uprightOnPhone
     }
 
     /// KHANDAQ (TF 143032): the cell of a row the log's table still holds and its messages no longer have. The messages

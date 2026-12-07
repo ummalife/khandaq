@@ -4097,6 +4097,129 @@ final class SwipeAndLanguageUITests: XCTestCase {
         switchLanguage(toNativeName: "Русский",
                        rowTitles: [Expected.englishLanguageRow, Expected.arabicLanguageRow, "Язык"])
     }
+
+    // MARK: - The iPad (task 23)
+
+    /// KHANDAQ (task 23, 06.12.2026): the app at the iPad's own size, the owner's iPad having run it as a scaled iPhone:
+    /// first launch, Air, Create, the question of a row's Delete, a conversation and its attach sheet in a group,
+    /// Settings and You, each upright and on its side, to $KHANDAQ_UITEST_ARTIFACTS/ipad-<lang>/. "FirstLaunch" leaves
+    /// first launch to the walk. No call: a call would play its tones. Meant for an iPad simulator; on a phone it walks
+    /// the same screens upright and on its side.
+    func testIPadFirstLaunchWalkScreens() {
+        let lang = ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en"
+        auditDir = Self.artifactsDir + "ipad-\(lang)/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        if #available(iOS 17.0, *) {
+            XCUIDevice.shared.appearance = .light
+        }
+        defer {
+            XCUIDevice.shared.orientation = .portrait
+        }
+        guard let people = Self.demoPeople[lang] else {
+            return XCTFail("no demo names for \(lang)")
+        }
+        func both(_ name: String) {
+            XCUIDevice.shared.orientation = .portrait
+            sleep(1)
+            auditShot("\(name)-portrait")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(1)
+            auditShot("\(name)-landscape")
+            XCUIDevice.shared.orientation = .portrait
+            sleep(1)
+        }
+
+        // 0. iPadOS 26 opened the app in a window half the screen wide; the walk fills the screen with the window's zoom.
+        let name = app.textFields["air.first.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 30), "the first launch did not start")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = springboard.frame.size
+        if app.windows.firstMatch.frame.width < screen.width - 1 {
+            // The window's controls stand at its top left; the green one fills the screen.
+            let window = app.windows.firstMatch.frame
+            try? springboard.debugDescription.write(toFile: auditDir + "springboard-0.txt", atomically: true, encoding: .utf8)
+            springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.minX + 42, dy: 17)).tap()
+            sleep(1)
+            try? springboard.debugDescription.write(toFile: auditDir + "springboard-1.txt", atomically: true, encoding: .utf8)
+            // Tapped, the controls open: close, minimize and zoom, which fills the screen.
+            let fill = springboard.buttons["Zoom-button"]
+            if fill.waitForExistence(timeout: 2) {
+                fill.tap()
+                sleep(2)
+            }
+        }
+        try? "window \(app.windows.firstMatch.frame) screen \(screen)\n".write(toFile: auditDir + "window.txt", atomically: true,
+                                                                             encoding: .utf8)
+
+        // 1. First launch, upright and on its side, then into the app upright.
+        both("first-launch")
+        name.tap()
+        // A name needs a letter.
+        name.typeText("Isa 9001")
+        auditShot("first-launch-named")
+        app.buttons["air.step.main"].tap()
+        let skip = app.descendants(matching: .any)["air.first.password.skip"]
+        if !skip.waitForExistence(timeout: 15) {
+            auditShot("no-password-page")
+            return XCTFail("no password page")
+        }
+        both("first-launch-password")
+        skip.tap()
+        app.buttons["air.step.main"].tap()
+        XCTAssertTrue(app.buttons["air.first.share"].waitForExistence(timeout: 45), "no ID page")
+        auditShot("first-launch-id")
+        app.buttons["air.step.main"].tap()
+        app.leaveCommandLine()
+        openAir()
+        both("air")
+
+        // 2. Create, as a sheet over Air.
+        app.buttons["air.create"].tap()
+        XCTAssertTrue(app.buttons["air.newContact"].waitForExistence(timeout: 5), "Create did not open")
+        auditShot("create")
+        app.returnToAir()
+
+        // 3. Delete in a row's menu: the question points at the row (without a place an iPad before iPadOS 26 threw,
+        // and iPadOS 26 stands it in the middle as an alert).
+        let row = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@", people.amina))
+                .element(boundBy: 0)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "no row of \(people.amina)")
+        row.press(forDuration: 1.2)
+        let delete = app.buttons.matching(NSPredicate(format: "label IN %@", ["Delete", "Удалить", "حذف", "删除"])).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "no Delete in the row's menu")
+        delete.tap()
+        let question = app.sheets.element(boundBy: 0)
+        XCTAssertTrue(question.waitForExistence(timeout: 5) || app.otherElements["PopoverDismissRegion"].exists,
+                      "Delete does not ask")
+        auditShot("delete-question")
+        app.returnToAir()
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the chat went without Delete being pressed")
+
+        // 4. A conversation.
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        both("conversation")
+        app.returnToAir()
+
+        // 5. Settings and its first screens.
+        app.buttons["air.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "Settings did not open")
+        both("settings")
+        app.buttons["settings.appearance"].tap()
+        sleep(1)
+        both("settings-appearance")
+        app.returnToAir()
+
+        // 6. You.
+        XCTAssertTrue(app.returnToAir(), "not back on Air after Settings")
+        app.buttons["air.you"].tap()
+        let qrCard = app.buttons["air.you.qrCard"]
+        if !qrCard.waitForExistence(timeout: 10) {
+            auditShot("you-not-open")
+        }
+        XCTAssertTrue(qrCard.exists, "My profile did not open")
+        both("you")
+        app.returnToAir()
+    }
 }
 
 // MARK: - Helpers

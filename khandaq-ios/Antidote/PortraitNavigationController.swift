@@ -6,10 +6,11 @@ import UIKit
 
 class PortraitNavigationController: UINavigationController {
     override var shouldAutorotate : Bool {
-        return false
+        // KHANDAQ (task 23): upright on a phone; an iPad turns.
+        return InterfaceIdiom.turnsOnTablet
     }
 
     override var supportedInterfaceOrientations : UIInterfaceOrientationMask {
-        return UIInterfaceOrientationMask.portrait
+        return InterfaceIdiom.uprightOnPhone
     }
 }

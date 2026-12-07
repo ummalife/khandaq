@@ -608,6 +608,23 @@ enum AirConfirm {
         }
     }
 
+    /// KHANDAQ (task 23, 06.12.2026): on an iPad, a sheet that has no source yet takes `host`, the view of the screen
+    /// it comes over (place: from below at the middle of its bottom edge). Without one an iPad before iPadOS 26 throws
+    /// for an action sheet or a share sheet, and iPadOS 26 stands the question in the middle of the screen as an alert.
+    /// One with its source, and every sheet on a phone, is left as it is.
+    static func placeIfLoose(_ controller: UIViewController,
+                             at host: UIView,
+                             idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom) {
+        guard pointsAtSource(idiom), let popover = controller.popoverPresentationController,
+              popover.sourceView == nil, popover.barButtonItem == nil else {
+            return
+        }
+        if #available(iOS 16.0, *), popover.sourceItem != nil {
+            return
+        }
+        place(controller, at: host, idiom: idiom)
+    }
+
     /// A question points at its source only on an iPad (place).
     static func pointsAtSource(_ idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom) -> Bool {
         return idiom == .pad

@@ -1132,19 +1132,22 @@ private extension AirListDataSource {
         return (String(localized: pinned ? "air_pin_remove" : "chat_pin_action"), AirIcon.image("pin"))
     }
 
-    func confirmDeleteChat(_ chat: OCTChat) {
+    /// `source`: the row, which the question points at on an iPad (task 23).
+    func confirmDeleteChat(_ chat: OCTChat, from source: UIView? = nil) {
         guard !chat.isInvalidated else {
             return
         }
         if chat.isGroup {
-            delegate?.airList(self, present: ChatListContent.groupDeleteAlert(for: chat, submanagerGroups: submanagerGroups))
+            let alert = ChatListContent.groupDeleteAlert(for: chat, submanagerGroups: submanagerGroups)
+            AirConfirm.place(alert, at: source)
+            delegate?.airList(self, present: alert)
             return
         }
         // E21: a sheet from below, what happens in one sentence, the verb on the button.
         let sheet = AirConfirm.sheet(title: String(localized: "air_delete_chat_title"),
                                      message: String(localized: "air_delete_chat_message"),
                                      verb: String(localized: "alert_delete"),
-                                     source: nil) { [weak self] in
+                                     source: source) { [weak self] in
             guard !chat.isInvalidated else {
                 return
             }
@@ -1156,7 +1159,8 @@ private extension AirListDataSource {
     }
 
     /// The contact goes, and with them the conversation (as on the old contacts screen).
-    func confirmRemoveContact(_ friend: OCTFriend) {
+    /// `source`: the row, which the question points at on an iPad (task 23).
+    func confirmRemoveContact(_ friend: OCTFriend, from source: UIView? = nil) {
         guard !friend.isInvalidated else {
             return
         }
@@ -1165,7 +1169,7 @@ private extension AirListDataSource {
         let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(name)),
                                      message: String(localized: "air_dossier_remove_message"),
                                      verb: String(localized: "alert_delete"),
-                                     source: nil) { [weak self] in
+                                     source: source) { [weak self] in
             guard let self = self else {
                 return
             }
@@ -1325,7 +1329,7 @@ extension AirListDataSource: UITableViewDelegate {
 
         if let chat = liveChat(entry.id) {
             let delete = UIContextualAction(style: .destructive, title: String(localized: "alert_delete")) { [weak self] _, _, completion in
-                self?.confirmDeleteChat(chat)
+                self?.confirmDeleteChat(chat, from: tableView.cellForRow(at: indexPath))
                 completion(true)
             }
             delete.image = AirIcon.image("trash")
@@ -1370,7 +1374,7 @@ extension AirListDataSource: UITableViewDelegate {
         }
         else if let friend = friend(of: entry) {
             let remove = UIContextualAction(style: .destructive, title: String(localized: "air_menu_remove_contact")) { [weak self] _, _, completion in
-                self?.confirmRemoveContact(friend)
+                self?.confirmRemoveContact(friend, from: tableView.cellForRow(at: indexPath))
                 completion(true)
             }
             remove.image = AirIcon.image("trash")
@@ -1461,7 +1465,7 @@ extension AirListDataSource: UITableViewDelegate {
                 destructive.append(UIAction(title: String(localized: "alert_delete"),
                                             image: AirIcon.image("trash"),
                                             attributes: .destructive) { [weak self] _ in
-                    self?.confirmDeleteChat(chat)
+                    self?.confirmDeleteChat(chat, from: tableView.cellForRow(at: indexPath))
                 })
             }
 
@@ -1472,7 +1476,7 @@ extension AirListDataSource: UITableViewDelegate {
                 destructive.append(UIAction(title: String(localized: "air_menu_remove_contact"),
                                             image: AirIcon.image("trash"),
                                             attributes: .destructive) { [weak self] _ in
-                    self?.confirmRemoveContact(friend)
+                    self?.confirmRemoveContact(friend, from: tableView.cellForRow(at: indexPath))
                 })
             }
             return UIMenu(children: children + destructive)

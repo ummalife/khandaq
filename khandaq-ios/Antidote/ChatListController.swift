@@ -705,6 +705,8 @@ extension ChatListController: AirListDataSourceDelegate {
     }
 
     func airList(_ list: AirListDataSource, present controller: UIViewController) {
+        // KHANDAQ (task 23): a question about a row that has gone from the screen meanwhile.
+        AirConfirm.placeIfLoose(controller, at: view)
         present(controller, animated: true, completion: nil)
     }
 

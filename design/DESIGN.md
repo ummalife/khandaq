@@ -194,7 +194,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
 
 - **No tabs.** Air is the root of one navigation stack. Settings opens from its button, the profile
   from the "you" block, New contact from Create; each is pushed over Air. After a theme or language
-  change the same screen comes back over Air. The iPad keeps its split view.
+  change the same screen comes back over Air. The iPad takes the same stack at its own size, in every
+  orientation and in windows of any width (task 23, 06.12.2026): the split of the old iPad layout held the
+  screens from before the redesign and was never shipped; a two-column iPad is a design of its own, not yet made.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,

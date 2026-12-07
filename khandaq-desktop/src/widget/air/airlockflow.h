@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/persistence/locklevel.h"
 #include "src/persistence/lockvault.h"
 
 #include <QByteArray>
@@ -26,8 +27,10 @@
 #include <QStringList>
 
 #include <functional>
+#include <memory>
 
 class AirDialog;
+class Paths;
 class LockSession;
 class QObject;
 class QWidget;
@@ -53,6 +56,29 @@ struct Place
     std::function<void()> eraseDue;
     /** The session that tries the PIN in force; null for the one of folder (a test keeps its own store). */
     std::function<LockSession*(QObject* parent)> makeSession;
+
+    /** KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): the profile that is open, for its level. */
+    struct OpenProfile
+    {
+        /** Its name; empty without a profile. */
+        QString name;
+        /** Whether a password opens its file (Profile::passwordOpens); empty for a profile without a password. */
+        std::function<bool(const QString&)> passwordOpens;
+        /** Whether it logs in by itself at a start (Settings::getAutoLogin). */
+        bool autoLogin = false;
+        /** Where the copy of its password is kept (LockLevel::systemStore). */
+        LockLevel::CopyStore store;
+    };
+    OpenProfile profile;
+};
+
+/** KHANDAQ (task 18, D6; DESIGN-spaces.md 11): what opened the lock without the PIN, for the lock made anew. */
+struct Kept
+{
+    /** What a recovery key opened: the new lock keeps its SK, and every .lockkey with it. */
+    std::shared_ptr<LockVault::Opened> slot;
+    /** The profile's password that opened it: the open profile's .lockkey is sealed again under the new SK. */
+    std::shared_ptr<QString> password;
 };
 
 /** Called once at the end: whether the lock changed. */
@@ -60,7 +86,10 @@ using Done = std::function<void(bool changed)>;
 
 /** A new lock of 6 digits, then its recovery key. */
 void turnOn(QWidget* anchor, const Place& place, Done done);
-/** The lock taken off, after its PIN. */
+/**
+ * The lock taken off, after its PIN. KHANDAQ (task 18, D6): while the open profile opens only with the PIN, that is
+ * asked to be turned off first, and the lock stays on (done(true) once level 1 is back).
+ */
 void turnOff(QWidget* anchor, const Place& place, Done done);
 /** A new PIN or password in the format in force, after the one in force; the recovery key stays. */
 void changePin(QWidget* anchor, const Place& place, Done done);
@@ -70,10 +99,23 @@ void changeFormat(QWidget* anchor, const Place& place, LockVault::Format format,
 void newRecoveryKey(QWidget* anchor, const Place& place, Done done);
 /**
  * After a recovery key or the profile's password opened the lock (11): a new PIN in the format in force, and a new
- * recovery key, for a lock made anew. The desktop has the main space only (S1), at level 1, so nothing else holds
- * its SK.
+ * recovery key, for a lock made anew. KHANDAQ (task 18, D6): it keeps the SK a recovery key opened, so every .lockkey
+ * still opens; after the profile's password there is no SK to keep, so the open profile's .lockkey is sealed again
+ * under the new one, and those of the computer's other profiles go (each opens with its password).
  */
-void setAfterForgot(QWidget* anchor, const Place& place, Done done);
+void setAfterForgot(QWidget* anchor, const Place& place, const Kept& kept, Done done);
+
+/**
+ * KHANDAQ (task 18, D6; DESIGN-spaces.md 5.6): "Open the profile only with the PIN" for the profile of place: the
+ * question and its warning, the PIN in force and the profile's password, then LockLevel::turnOn.
+ */
+void levelTwoOn(QWidget* anchor, const Place& place, Done done);
+/** Back to level 1 for the profile of place, after the PIN in force: LockLevel::turnOff. */
+void levelTwoOff(QWidget* anchor, const Place& place, Done done);
+/** Whether the profile of place is at level 2. */
+bool levelTwoIsOn(const Place& place);
+/** The profile name as a Place takes it: its password checked against its file where it has one (encrypted). */
+Place::OpenProfile openProfile(const QString& name, bool encrypted, Paths& paths, bool autoLogin);
 /** A recovery key shown once, as its 28 characters; done when the person closes it. */
 void showRecoveryKey(QWidget* anchor, const QByteArray& key, std::function<void()> done);
 

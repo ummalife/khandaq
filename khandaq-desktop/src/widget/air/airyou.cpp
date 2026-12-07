@@ -26,6 +26,7 @@
 #include "src/model/links/links.h"
 #include "src/model/names/namerules.h"
 #include "src/model/profile/iprofileinfo.h"
+#include "src/persistence/locklevel.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airownname.h"
@@ -1078,6 +1079,7 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     // The password the profile and its history are encrypted with.
     QVBoxLayout* const password = section(page, &passwordTitle);
     passwordText = makeLabel(TextRole::Body, Color::Ink2, content);
+    passwordText->setObjectName(QStringLiteral("youPasswordText"));
     password->addWidget(passwordText);
     passwordButton = new AirButton(AirButton::Kind::Plain, content);
     passwordButton->setObjectName(QStringLiteral("youPassword"));
@@ -1466,9 +1468,15 @@ void AirYouPage::refreshFields()
 void AirYouPage::refreshProfile()
 {
     const bool encrypted = profileInfo.isEncrypted();
-    passwordText->setText(AirStrings::text(encrypted ? Text::YouPasswordOn : Text::YouPasswordOff));
+    // KHANDAQ (task 18, D6): at level 2 the password lives under the lock, sealed as it is: it does not change there.
+    const bool levelTwo = LockLevel::isOn(profileInfo.getProfileFolder(), profileInfo.getProfileName());
+    passwordText->setText(AirStrings::text(levelTwo    ? Text::LockLevelTwoNoChange
+                                           : encrypted ? Text::YouPasswordOn
+                                                       : Text::YouPasswordOff));
     passwordButton->setText(
         AirStrings::text(encrypted ? Text::YouPasswordChange : Text::YouPasswordSet));
+    passwordButton->setEnabled(!levelTwo);
+    passwordRemoveButton->setEnabled(!levelTwo);
     passwordRemoveButton->setVisible(encrypted);
     logoutNote->setText(logoutMessage());
     fileName->setText(profileInfo.getProfileName() + Core::TOX_EXT);

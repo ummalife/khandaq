@@ -25,6 +25,7 @@
 #include "src/model/links/links.h"
 #include "src/model/names/namerules.h"
 #include "src/model/profile/iprofileinfo.h"
+#include "src/persistence/locklevel.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airnewcontact.h"
@@ -135,7 +136,7 @@ public:
     }
     QString getProfileFolder() const override
     {
-        return QStringLiteral("/profiles/");
+        return folder;
     }
     RenameResult renameProfile(const QString& name) override
     {
@@ -193,6 +194,7 @@ public:
     QString username = QStringLiteral("Amina Rakhimova");
     QString status = QStringLiteral("Back after lunch");
     QString profileName = QStringLiteral("amina");
+    QString folder = QStringLiteral("/profiles/");
     QString password;
     QString renamedTo;
     QString avatarPath;
@@ -417,6 +419,7 @@ private slots:
     void theStatusMayBeEmpty();
     void passwordFollowsTheProfile();
     void removingThePasswordAsksFirst();
+    void thePasswordStaysWhileTheProfileOpensOnlyWithThePin();
     void renameSaysWhatHappened();
     void exportAndSaveSayWhatHappened();
     void aPhotoThatCannotBeReadIsSaid();
@@ -1236,6 +1239,33 @@ void TestAirYouPage::passwordFollowsTheProfile()
     AirDialog* const notice = openDialog(&page);
     QVERIFY(notice);
     QVERIFY(dialogSays(notice, AirStrings::text(Text::YouPasswordFailedTitle)));
+}
+
+void TestAirYouPage::thePasswordStaysWhileTheProfileOpensOnlyWithThePin()
+{
+    // KHANDAQ (task 18, D6): at level 2 the password is sealed under the lock as it is.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    FakeProfileInfo info;
+    info.folder = dir.path();
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    auto* const button = named<AirButton>(&page, "youPassword");
+    auto* const remove = named<AirButton>(&page, "youPasswordRemove");
+    auto* const text = named<QLabel>(&page, "youPasswordText");
+    QVERIFY(button->isEnabled());
+    QCOMPARE(text->text(), AirStrings::text(Text::YouPasswordOn));
+    QVERIFY(LockLevel::write(dir.path(), info.profileName, LockVault::SecretKey::fromBytes(QByteArray(32, 'k')),
+                             QStringLiteral("correct horse")));
+    page.refresh();
+    QVERIFY(!button->isEnabled());
+    QVERIFY(!remove->isEnabled());
+    QCOMPARE(text->text(), AirStrings::text(Text::LockLevelTwoNoChange));
+    QVERIFY(LockLevel::remove(dir.path(), info.profileName));
+    page.refresh();
+    QVERIFY(button->isEnabled());
+    QVERIFY(remove->isEnabled());
 }
 
 void TestAirYouPage::removingThePasswordAsksFirst()

@@ -4410,6 +4410,46 @@
         <translation>Khandaq 无法开始清除，请重试。</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>仅凭 PIN 码打开档案</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>重启后，在您输入 PIN 码之前 Khandaq 保持离线。档案的密码不会保存在这台电脑的系统凭据存储中。</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>请先在“我的资料”“密码”中为档案设置密码。</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>仅凭 PIN 码打开档案？</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>如果忘记 PIN 码，可以用档案的密码或恢复密钥打开档案。</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>档案仅凭 PIN 码打开时，无法更改其密码。请先在“设置”“隐私”“锁定”中关闭此项。</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>先改为无需 PIN 码打开档案？</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>档案仅凭 PIN 码打开，因此在关闭此项之前锁定会保持开启。之后即可关闭锁定。</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>抹除目前已保存的聊天记录？</translation>

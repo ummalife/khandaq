@@ -4438,6 +4438,46 @@
         <translation>O Khandaq não conseguiu começar a apagar. Tente novamente.</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>Abrir o perfil só com o PIN</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>Depois de reiniciar, o Khandaq fica offline até você digitar o PIN. A senha do perfil não fica guardada no armazenamento de credenciais do sistema deste computador.</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>Defina primeiro uma senha para o perfil em “Meu perfil, Senha”.</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>Abrir o perfil só com o PIN?</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>Se você esquecer o PIN, o perfil abre com a senha dele ou com a chave de recuperação.</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>Enquanto o perfil só abre com o PIN, a senha dele não pode ser alterada. Desative isso primeiro em “Configurações, Privacidade, Bloqueio do app”.</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>Abrir o perfil sem o PIN primeiro?</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>O perfil só abre com o PIN, então o bloqueio continua ativado até que isso seja desativado. Depois, você pode desativar o bloqueio.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Apagar o histórico guardado até agora?</translation>

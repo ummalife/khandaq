@@ -4438,6 +4438,46 @@
         <translation>Khandaq жок кылууну баштай алган жок. Кайра аракет кылыңыз.</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>Профилди PIN-код менен гана ачуу</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>Кайра иштетилгенден кийин PIN-кодду киргизмейинче Khandaq офлайн калат. Профилдин сырсөзү бул компьютердин системалык кирүү маалыматтары сактагычында сакталбайт.</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>Адегенде профилге «Менин профилим», «Сырсөз» бөлүмүнөн сырсөз коюңуз.</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>Профиль PIN-код менен гана ачылсынбы?</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>PIN-кодду унутуп калсаңыз, профиль өз сырсөзү же калыбына келтирүү ачкычы менен ачылат.</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>Профиль PIN-код менен гана ачылып турганда анын сырсөзүн өзгөртүүгө болбойт. Адегенде муну «Жөндөөлөр», «Купуялык», «Колдонмо кулпусу» бөлүмүнөн өчүрүңүз.</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>Адегенде профиль PIN-кодсуз ачылсынбы?</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>Профиль PIN-код менен гана ачылат, ошондуктан бул өчүрүлмөйүнчө кулпу күйүк калат. Андан кийин кулпуну өчүрө аласыз.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Ушуга чейин сакталган тарых жок кылынсынбы?</translation>

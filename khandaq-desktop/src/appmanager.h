@@ -20,6 +20,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
 #include <memory>
 
@@ -43,6 +44,18 @@ public:
 private slots:
     void cleanup();
 private:
+    /** KHANDAQ (task 18, D6): what the start lock of a profile at level 2 led to. */
+    enum class StartLockAnswer
+    {
+        /** The profile's password came: password holds it. */
+        Opened,
+        /** The sign-in window comes, as without level 2. */
+        SignIn,
+        /** Erase everything has begun: the app starts again. */
+        Erase,
+    };
+    /** The start lock of profileName (AirStartLock), before anything of the profile is read. */
+    StartLockAnswer askStartLock(const QString& profileName, QString& password);
     void preConstructionInitialization(const char* argv0);
     std::unique_ptr<QApplication> qapp;
     std::unique_ptr<MessageBoxManager> messageBoxManager;

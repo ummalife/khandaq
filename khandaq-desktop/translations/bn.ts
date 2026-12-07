@@ -4438,6 +4438,46 @@
         <translation>Khandaq মোছা শুরু করতে পারেনি। আবার চেষ্টা করুন।</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>শুধু PIN দিয়ে প্রোফাইল খুলুন</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>রিস্টার্টের পর আপনি PIN না দেওয়া পর্যন্ত Khandaq অফলাইনে থাকে। প্রোফাইলের পাসওয়ার্ড এই কম্পিউটারের সিস্টেম ক্রেডেনশিয়াল স্টোরে রাখা হয় না।</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>আগে “আমার প্রোফাইল”, “পাসওয়ার্ড”-এ গিয়ে প্রোফাইলের জন্য একটি পাসওয়ার্ড দিন।</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>শুধু PIN দিয়ে প্রোফাইল খুলবেন?</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>PIN ভুলে গেলে প্রোফাইল তার পাসওয়ার্ড বা পুনরুদ্ধার-কি দিয়ে খোলে।</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>প্রোফাইল শুধু PIN দিয়ে খোলা অবস্থায় তার পাসওয়ার্ড বদলানো যায় না। আগে “সেটিংস”, “গোপনীয়তা”, “অ্যাপ লক”-এ গিয়ে এটি বন্ধ করুন।</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>আগে PIN ছাড়া প্রোফাইল খুলবেন?</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>প্রোফাইল শুধু PIN দিয়ে খোলে, তাই এটি বন্ধ না করা পর্যন্ত লক চালু থাকে। তারপর আপনি লক বন্ধ করতে পারবেন।</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>এ পর্যন্ত রাখা ইতিহাস মুছে ফেলবেন?</translation>

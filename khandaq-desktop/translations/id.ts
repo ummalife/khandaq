@@ -4415,6 +4415,46 @@
         <translation>Khandaq tidak dapat memulai penghapusan. Coba lagi.</translation>
     </message>
     <message>
+        <source>Open the profile only with the PIN</source>
+        <comment>Settings, Privacy, Lock: the switch of level 2, the profile&apos;s password kept only under the lock; the words of the phones</comment>
+        <translation>Buka profil hanya dengan PIN</translation>
+    </message>
+    <message>
+        <source>After a restart, Khandaq stays offline until you enter the PIN. The profile&apos;s password is not kept in this computer&apos;s system credential store.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN</comment>
+        <translation>Setelah dimulai ulang, Khandaq tetap offline sampai Anda memasukkan PIN. Kata sandi profil tidak disimpan di penyimpanan kredensial sistem komputer ini.</translation>
+    </message>
+    <message>
+        <source>Set a password for the profile first, in My profile, Password.</source>
+        <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
+        <translation>Atur dulu kata sandi untuk profil di Profil saya, Kata sandi.</translation>
+    </message>
+    <message>
+        <source>Open the profile only with the PIN?</source>
+        <comment>Lock: the question before level 2; the words of the phones</comment>
+        <translation>Buka profil hanya dengan PIN?</translation>
+    </message>
+    <message>
+        <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
+        <comment>Lock: under the question before level 2</comment>
+        <translation>Jika Anda lupa PIN, profil dapat dibuka dengan kata sandinya atau dengan kunci pemulihan.</translation>
+    </message>
+    <message>
+        <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
+        <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
+        <translation>Selama profil hanya dibuka dengan PIN, kata sandinya tidak dapat diubah. Nonaktifkan itu dulu di Pengaturan, Privasi, Kunci aplikasi.</translation>
+    </message>
+    <message>
+        <source>Open the profile without the PIN first?</source>
+        <comment>Lock: the question when the lock is turned off at level 2; the words of the phones</comment>
+        <translation>Buka profil tanpa PIN terlebih dahulu?</translation>
+    </message>
+    <message>
+        <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
+        <comment>Lock: under that question; the words of the phones</comment>
+        <translation>Profil hanya dibuka dengan PIN, jadi kunci aplikasi tetap aktif sampai itu dinonaktifkan. Setelah itu Anda dapat menonaktifkan kunci aplikasi.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Hapus riwayat yang tersimpan sejauh ini?</translation>

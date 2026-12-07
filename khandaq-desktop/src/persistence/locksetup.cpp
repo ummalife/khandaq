@@ -19,6 +19,7 @@
 
 #include "locksetup.h"
 
+#include "locklevel.h"
 #include "locksession.h"
 
 #include <QDir>
@@ -149,7 +150,7 @@ bool acceptable(const QString& typed, LockVault::Format format)
     return !weak;
 }
 
-Result make(const QString& folder, const QString& typed, LockVault::Format format)
+Result make(const QString& folder, const QString& typed, LockVault::Format format, const LockVault::SecretKey* kept)
 {
     Result result;
     if (!ready() || !acceptable(typed, format)) {
@@ -164,7 +165,7 @@ Result make(const QString& folder, const QString& typed, LockVault::Format forma
     if (!unlockKeyFor(folder, header, typed, key)) {
         return result;
     }
-    QByteArray fresh = randomBytes(keySize);
+    QByteArray fresh = kept ? kept->toByteArray() : randomBytes(keySize);
     const SecretKey sk = SecretKey::fromBytes(fresh);
     sodiumWipe(fresh);
     const QByteArray unlock0 = sealSlot(head, SlotKind::Unlock, 0, key, randomBytes(nonceSize), mainContents(sk));
@@ -248,6 +249,14 @@ bool remove(const QString& folder)
     const QString pepper = pathIn(folder, LockSession::pepperFile);
     const bool vaultGone = !QFile::exists(vault) || QFile::remove(vault);
     const bool pepperGone = !QFile::exists(pepper) || QFile::remove(pepper);
-    return vaultGone && pepperGone;
+    if (!vaultGone) {
+        return false;
+    }
+    // KHANDAQ (task 18, D6): without the vault no .lockkey opens; each profile opens with its password again.
+    bool keysGone = true;
+    for (const QString& profile : LockLevel::profiles(folder)) {
+        keysGone = LockLevel::remove(folder, profile) && keysGone;
+    }
+    return pepperGone && keysGone;
 }
 } // namespace LockSetup

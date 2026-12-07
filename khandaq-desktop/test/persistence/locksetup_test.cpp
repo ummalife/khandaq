@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/locksetup.h"
 #include "src/persistence/lockvault.h"
@@ -98,6 +99,8 @@ private slots:
     void everyWriteDrawsTheEmptySlotsAnew();
     void aSlotNotTheMainOneChangesNothing();
     void takingTheLockOffTakesTheVaultAndItsBinding();
+    void takingTheLockOffTakesThePasswordsSealedUnderIt();
+    void aLockMadeAnewKeepsTheSkItIsGiven();
 
 private:
     std::unique_ptr<QTemporaryDir> folder;
@@ -261,6 +264,37 @@ void TestLockSetup::takingTheLockOffTakesTheVaultAndItsBinding()
     QVERIFY(!QFile::exists(QDir(path).filePath(LockSession::pepperFile)));
     // Nothing to take off: that is no failure.
     QVERIFY(LockSetup::remove(path));
+}
+
+void TestLockSetup::takingTheLockOffTakesThePasswordsSealedUnderIt()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    Opened opened;
+    QVERIFY(opens(path, firstPin, opened));
+    QVERIFY(LockLevel::write(path, QStringLiteral("Amina"), opened.contents.sk, QStringLiteral("the password 1")));
+    QVERIFY(LockLevel::write(path, QStringLiteral("work"), opened.contents.sk, QStringLiteral("the password 2")));
+    QVERIFY(LockSetup::remove(path));
+    // KHANDAQ (task 18, D6): nothing opens them without the vault; each profile opens with its password again.
+    QVERIFY(LockLevel::profiles(path).isEmpty());
+}
+
+void TestLockSetup::aLockMadeAnewKeepsTheSkItIsGiven()
+{
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    Opened first;
+    QVERIFY(opens(path, firstPin, first));
+    const LockSetup::Result again = LockSetup::make(path, secondPin, Format::Six, &first.contents.sk);
+    QVERIFY(again.written);
+    QVERIFY(!again.recoveryKey.isEmpty());
+    Opened second;
+    QVERIFY(opens(path, secondPin, second));
+    QCOMPARE(second.contents.sk.toByteArray(), first.contents.sk.toByteArray());
+    QVERIFY(!opens(path, firstPin));
+    // Without one, a new SK, as before.
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    Opened third;
+    QVERIFY(opens(path, firstPin, third));
+    QVERIFY(third.contents.sk.toByteArray() != first.contents.sk.toByteArray());
 }
 
 QTEST_GUILESS_MAIN(TestLockSetup)

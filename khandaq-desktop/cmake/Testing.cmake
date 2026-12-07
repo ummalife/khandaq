@@ -151,6 +151,8 @@ target_compile_definitions(test_locktries PRIVATE KHANDAQ_SPACES_VECTORS="${KHAN
 auto_test(persistence locksetup "" "")
 # KHANDAQ (task 18, D10): Erase everything, in its two steps.
 auto_test(persistence lockerase "" "")
+# KHANDAQ (task 18, D6): level 2, a profile's password under the lock, and the order of its moves.
+auto_test(persistence locklevel "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
 # KHANDAQ (task 16, stage 2b, part 3): a person's colours in force against the vectors "custom".
@@ -395,6 +397,8 @@ auto_test(widget airlockscreen "" "")
 auto_test(widget lockcover "" "")
 # KHANDAQ (task 18, D3): the questions that set, change and take off the lock.
 auto_test(widget airlockflow "" "")
+# KHANDAQ (task 18, D6): the lock of a start, before a profile at level 2.
+auto_test(widget airstartlock "" "")
 # KHANDAQ (task 18, D3): when the lock is due.
 auto_test(model autolock "" "")
 auto_test(widget airgroupviews "" "")

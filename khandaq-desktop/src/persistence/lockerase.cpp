@@ -19,6 +19,8 @@
 
 #include "lockerase.h"
 
+#include "locklevel.h"
+
 #include "credentialstore.h"
 #include "locksession.h"
 #include "paths.h"
@@ -50,7 +52,7 @@ const QStringList portableFolders{QStringLiteral("avatars"),         QStringLite
 /** The files of a profile beside its .tox, and the folder of its saved files. */
 const QStringList profileEndings{QStringLiteral(".tox"),    QStringLiteral(".db"),     QStringLiteral(".db-wal"),
                                  QStringLiteral(".db-shm"), QStringLiteral(".ini"),    QStringLiteral(".lock"),
-                                 QStringLiteral(".saved")};
+                                 QStringLiteral(".saved"),  LockLevel::fileSuffix()};
 
 /**
  * A folder that is surely the app's own and none of the person's: absolute, not a root nor the home folder, and with
@@ -111,6 +113,10 @@ void removeLock(const LockErase::Folders& folders, QStringList& left)
     const QDir settings(folders.settings);
     for (const QString& name : lockFiles) {
         removeInto(settings.filePath(name), left);
+    }
+    // KHANDAQ (task 18, D6): the profiles' passwords sealed under the lock go with it.
+    for (const QString& profile : LockLevel::profiles(folders.settings)) {
+        removeInto(LockLevel::pathOf(folders.settings, profile), left);
     }
     for (const QString& name : lockCredentials) {
         forget(folders, name);

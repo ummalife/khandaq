@@ -579,11 +579,22 @@ void TestAirSettingsPage::theLockLeadsPrivacyAndShowsItsRowsOnceSet()
     QVERIFY(eraseAfterTen->parentWidget()->isHidden());
     QVERIFY(!eraseAll->parentWidget()->isHidden());
 
+    // KHANDAQ (task 18, D6): level 2 is a row of a lock that is set.
+    auto* const levelTwo = page->findChild<QAbstractButton*>(QStringLiteral("settingsLockLevelTwo"));
+    QVERIFY(levelTwo);
+    QVERIFY(levelTwo->parentWidget()->isHidden());
+
     QVERIFY(LockSetup::make(folder, QStringLiteral("482915"), LockVault::Format::Six).written);
     page->refresh();
     QVERIFY(toggle->isChecked());
     QVERIFY(!after->isHidden());
     QVERIFY(!format->isHidden());
+    // A profile without a password of its own takes no level 2: the row waits, and says where its password is set.
+    QVERIFY(!levelTwo->parentWidget()->isHidden());
+    QVERIFY(!levelTwo->parentWidget()->isEnabled());
+    QVERIFY(!levelTwo->isChecked());
+    QVERIFY(wordsIn(QStringLiteral("privacy")).contains(AirStrings::text(AirStrings::Text::LockLevelTwoNoPassword)));
+    QVERIFY(!wordsIn(QStringLiteral("privacy")).contains(AirStrings::text(AirStrings::Text::LockLevelTwoDetail)));
     QVERIFY(!changePin->parentWidget()->isHidden());
     QVERIFY(changePassword->parentWidget()->isHidden());
     QVERIFY(!eraseAfterTen->parentWidget()->isHidden());

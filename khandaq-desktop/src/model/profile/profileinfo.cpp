@@ -18,6 +18,8 @@
 */
 
 #include "profileinfo.h"
+
+#include "src/persistence/locklevel.h"
 #include "src/core/core.h"
 #include "src/model/air/airyou.h"
 #include "src/nexus.h"
@@ -121,6 +123,10 @@ ProfileInfo::ProfileInfo(Core* core_, Profile* profile_, Settings& settings_, Ne
  */
 bool ProfileInfo::setPassword(const QString& password)
 {
+    // KHANDAQ (task 18, D6): at level 2 the password is sealed under the lock as it is; it changes once that is off.
+    if (passwordLocked()) {
+        return false;
+    }
     const ToxEncrypt* const before = profile->getPasskey();
     QString errorMsg = profile->setPassword(password);
     // The profile file takes the new password even when the history cannot (Profile::setPassword
@@ -137,10 +143,19 @@ bool ProfileInfo::setPassword(const QString& password)
  */
 bool ProfileInfo::deletePassword()
 {
+    if (passwordLocked()) {
+        return false;
+    }
     QString errorMsg = profile->setPassword("");
     // The profile file is saved without encryption whatever the history does: no password to keep.
     storePassword(QString());
     return errorMsg.isEmpty();
+}
+
+/** KHANDAQ (task 18, D6): whether the profile is at level 2, its password under the lock (LockLevel). */
+bool ProfileInfo::passwordLocked() const
+{
+    return LockLevel::isOn(settings.getPaths().getSettingsDirPath(), profile->getName());
 }
 
 /**

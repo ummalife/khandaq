@@ -135,6 +135,13 @@ bool LockCover::lock(std::unique_ptr<LockSession> next, AirLockScreen::PasswordC
     return true;
 }
 
+std::shared_ptr<LockVault::Opened> LockCover::takeOpened()
+{
+    std::shared_ptr<LockVault::Opened> taken;
+    taken.swap(openedBy);
+    return taken;
+}
+
 bool LockCover::locked() const
 {
     return !lockScreen.isNull();
@@ -258,6 +265,14 @@ void LockCover::unlock(int slot, bool withoutPin)
     lockScreen.clear();
     for (QWidget* const dialog : done->openDialogs()) {
         dialog->close();
+    }
+    // KHANDAQ (task 18, D6): a recovery key's slot is kept for the new PIN, which keeps its SK.
+    openedBy.reset();
+    if (withoutPin) {
+        const std::shared_ptr<LockVault::Opened> taken = std::make_shared<LockVault::Opened>();
+        if (session->takeOpened(*taken)) {
+            openedBy = taken;
+        }
     }
     // Both are inside the signal that opened the lock: they go once it returns.
     done->hide();

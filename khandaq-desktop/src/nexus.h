@@ -23,8 +23,10 @@
 #include "audio/iaudiocontrol.h"
 #include "src/model/air/airstart.h"
 #include "src/model/links/linkrouter.h"
+#include "src/persistence/lockvault.h"
 
 #include <QObject>
+#include <QString>
 #include <QStringList>
 
 #include <memory>
@@ -84,6 +86,24 @@ public:
     bool takeOpenRequest(bool profileFile, const QString& target);
     /** KHANDAQ (links, task 11): the IPC event that hands a link to the instance that runs. */
     static const QString linkEventKey;
+
+    /**
+     * KHANDAQ (task 18, D6): the lock of the computer opened at the start (AirStartLock), before a profile at level 2:
+     * the main window of the profile opened next does not ask for it again, and after a recovery key or the profile's
+     * password it asks for a new PIN (DESIGN-spaces.md 11).
+     */
+    struct StartLock
+    {
+        bool opened = false;
+        bool withoutPin = false;
+        /** What a recovery key opened, for the new PIN to keep its SK. */
+        std::shared_ptr<LockVault::Opened> slot;
+        /** The profile's password that opened it, for the open profile's .lockkey under the new PIN. */
+        std::shared_ptr<QString> password;
+    };
+    void setStartLock(const StartLock& opened);
+    /** What the start lock left for the main window, taken once. */
+    StartLock takeStartLock();
 
 #ifdef Q_OS_MAC
 public:
@@ -160,4 +180,5 @@ private:
     /** KHANDAQ (links, task 11): the one pending link and the one router (docs/LINKS.md §7, §8). */
     Links::PendingLinkStore pendingLinks;
     Links::Router linkRouter;
+    StartLock startLock;
 };

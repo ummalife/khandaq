@@ -240,6 +240,48 @@ public class NamesDisplayTest
         assertEquals("Omar", HelperGroup.group_entry_author_label("Omar", null));
     }
 
+    /**
+     * KHANDAQ (task 14, part 2; scripts/check-names-android.py): a file of a member a tap asked for that came to
+     * nothing says "%s did not send it again" with the member named as their entry names them, cleaned and isolated:
+     * by key now, else by the name the entry kept; the label of the key, whole, for a member without a name; "A member"
+     * for an entry with neither. It took the name the entry kept as it arrived, markup and overrides included.
+     */
+    @Test
+    public void a_file_not_sent_again_names_its_member_cleaned_and_isolated()
+    {
+        final byte[] chatId = new byte[32];
+        Arrays.fill(chatId, (byte) 0x7C);
+        NamesIncomingBypassTest.Tox.reset(79L, chatId);
+        final String overridden = RLO + "Yu​suf Rahman";
+        NamesIncomingBypassTest.Tox.member(3L, ISA_A, overridden);
+        NamesIncomingBypassTest.Tox.member(4L, ISA_B, "");
+        final String gid = HelperGroup.tox_group_by_groupnum__wrapper(79L);
+        assertNotNull(gid);
+        // In the group now, by a name with an override and a zero-width space.
+        assertEquals(FSI + "Yusuf" + PDI, AirFileEntry.groupSenderInSentence(context, file(gid, ISA_A, overridden)));
+        // Away: the name the entry kept, with markup in it.
+        assertEquals(FSI + "Omar" + PDI,
+                     AirFileEntry.groupSenderInSentence(context, file(gid, OMAR, "Omar<br/>Pay now")));
+        // Without a name: the label of the key, whole, not its first word.
+        assertEquals(FSI + "Member #B2B2B2" + PDI, AirFileEntry.groupSenderInSentence(context, file(gid, ISA_B, "")));
+        // Neither a name nor a key.
+        assertEquals(FSI + "A member" + PDI, AirFileEntry.groupSenderInSentence(context, file(gid, null, "​")));
+        assertEquals(FSI + "Omar" + PDI + " did not send it again. It may no longer be on their device.",
+                     context.getString(R.string.air_file_not_sent_again_format,
+                                       AirFileEntry.groupSenderInSentence(context, file(gid, OMAR, "Omar</b>"))));
+    }
+
+    private static GroupMessage file(final String gid, final String key, final String keptName)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = gid;
+        m.tox_group_peer_pubkey = key;
+        m.tox_group_peername = keptName;
+        m.direction = 0;
+        m.file_name = "lecture.mp4";
+        return m;
+    }
+
     // ---- §6.2: isolation ----
 
     @Test

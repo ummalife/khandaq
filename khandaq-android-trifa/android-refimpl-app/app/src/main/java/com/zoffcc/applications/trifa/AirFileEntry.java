@@ -556,7 +556,7 @@ final class AirFileEntry
                     if (!outgoing && GroupFileNotSentAgain.says(m.group_identifier, m.msg_id_hash))
                     {
                         e.note = context.getString(R.string.air_file_not_sent_again_format,
-                                                   AirConversationModel.shortName(m.tox_group_peername));
+                                                   groupSenderInSentence(context, m));
                     }
                     e.retry = view -> calls.onRetry();
                 }
@@ -732,6 +732,22 @@ final class AirFileEntry
         {
             return "";
         }
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5, §6.2): the member a file of the group is from, in a sentence of its entry: the first
+     * word of their name as the group knows it now by key, else of the name the entry kept, both cleaned
+     * (HelperGroup.group_entry_author_name, as the entry's author line); without a name the label of their key, whole
+     * ("Member #A1B2C3"); without either "A member". Isolated, as the desktop says it, so that a name of another
+     * script does not turn the sentence around.
+     */
+    static String groupSenderInSentence(final Context context, final GroupMessage m)
+    {
+        final String key = m.tox_group_peer_pubkey;
+        final String named = HelperGroup.group_entry_author_name(m.group_identifier, key, m.tox_group_peername);
+        final String shown = named != null ? AirConversationModel.shortName(named)
+                                           : HelperGroup.group_entry_author_label(null, key);
+        return NameRules.isolate(shown != null ? shown : context.getString(R.string.air_group_author_unknown));
     }
 
     @Nullable

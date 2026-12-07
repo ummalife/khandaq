@@ -61,7 +61,7 @@ public class GroupFileNotSentAgainTest
         assertTrue(entry.contains("e.state=State.FAILED;sayFailed(context,e);"
                                   + "if(!outgoing&&GroupFileNotSentAgain.says(m.group_identifier,m.msg_id_hash)){"
                                   + "e.note=context.getString(R.string.air_file_not_sent_again_format,"
-                                  + "AirConversationModel.shortName(m.tox_group_peername));}"));
+                                  + "groupSenderInSentence(context,m));}"));
         assertEquals(1, entry.split("GroupFileNotSentAgain.says\\(", -1).length - 1);
     }
 

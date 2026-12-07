@@ -130,12 +130,12 @@ public class ChatReplyOwnAuthorTest
 
         final String direct = bare(body(controller, "static void startReplyToMessage("));
         assertTrue(direct.contains(bare("if (message.direction == 1) {"
-                                        + " nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
+                                        + " nameOwnAuthor(meta, wire.getString(R.string.chat_reply_self_name),"
                                         + " TRIFAGlobals.global_my_name); } else {")));
 
         final String group = bare(body(controller, "static void startReplyToGroupMessage("));
         assertTrue(group.contains(bare("if (message.direction == 1) {"
-                                       + " nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
+                                       + " nameOwnAuthor(meta, wire.getString(R.string.chat_reply_self_name),"
                                        + " groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name); }"
                                        + " else if (")));
         // KHANDAQ (inbox #115): only these two say that a reply answers a message of ours, which its draft keeps.

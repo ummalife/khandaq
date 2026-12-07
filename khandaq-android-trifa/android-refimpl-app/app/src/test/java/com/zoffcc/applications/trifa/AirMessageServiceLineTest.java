@@ -96,7 +96,7 @@ public class AirMessageServiceLineTest
         // Forward to any chat.
         final String helper = ChatPinsTest.read(JAVA + "FavoritesChatHelper.java");
         final String forward = bare(ChatPinsTest.body(helper, "static ForwardText forwardText("));
-        assertTrue(forward.contains(bare(": groupRow(context, orma.selectFromGroupMessage().idEq(id).get(0));")));
+        assertTrue(forward.contains(bare(": groupRow(wire, orma.selectFromGroupMessage().idEq(id).get(0));")));
         assertTrue(forward.contains(bare("final String toPeople = row.written(false, nobody);")));
         final String row = bare(ChatPinsTest.body(helper, "private static ForwardRow groupRow("));
         assertTrue(row.contains(bare("GroupMessageLayoutHelper.plainTextForMessage(context, m)")));

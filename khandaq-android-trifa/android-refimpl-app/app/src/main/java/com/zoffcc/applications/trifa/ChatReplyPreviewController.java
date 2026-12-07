@@ -314,7 +314,9 @@ final class ChatReplyPreviewController
         {
             return;
         }
-        final String previewText = previewTextForDirectMessage(context, message);
+        // KHANDAQ (task 25, decision 5): the quote and the name of ours go on the wire in the words every client reads.
+        final Context wire = WireWords.context(context);
+        final String previewText = previewTextForDirectMessage(wire, message);
         if (previewText == null || previewText.trim().isEmpty())
         {
             return;
@@ -330,7 +332,7 @@ final class ChatReplyPreviewController
         if (message.direction == 1)
         {
             // KHANDAQ (0.2.58): the person knows you by your profile name.
-            nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name), TRIFAGlobals.global_my_name);
+            nameOwnAuthor(meta, wire.getString(R.string.chat_reply_self_name), TRIFAGlobals.global_my_name);
         }
         else
         {
@@ -356,7 +358,9 @@ final class ChatReplyPreviewController
             answerPrivately(context, message);
             return;
         }
-        final String previewText = previewTextForGroupMessage(context, message);
+        // KHANDAQ (task 25, decision 5): the quote and the name of ours go on the wire in the words every client reads.
+        final Context wire = WireWords.context(context);
+        final String previewText = previewTextForGroupMessage(wire, message);
         if (previewText == null || previewText.trim().isEmpty())
         {
             return;
@@ -370,7 +374,7 @@ final class ChatReplyPreviewController
         {
             // KHANDAQ (0.2.58): the group knows you by the name you have in it, else by your profile name.
             // Our own row has no name frozen on it (tox_group_peername is null on what we send).
-            nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),
+            nameOwnAuthor(meta, wire.getString(R.string.chat_reply_self_name),
                           groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name);
         }
         else if (TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey)

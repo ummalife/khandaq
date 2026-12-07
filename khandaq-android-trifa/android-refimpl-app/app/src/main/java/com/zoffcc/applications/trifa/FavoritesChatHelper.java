@@ -581,11 +581,13 @@ final class FavoritesChatHelper
         {
             return ForwardText.NONE;
         }
-        final String nobody = context.getString(R.string.chat_forwarded_noname);
+        // KHANDAQ (task 25, decision 5): the line of a forward and a service line in the words every client reads.
+        final Context wire = WireWords.context(context);
+        final String nobody = wire.getString(R.string.chat_forwarded_noname);
         try
         {
             final ForwardRow row = direct ? directRow(orma.selectFromMessage().idEq(id).get(0))
-                                          : groupRow(context, orma.selectFromGroupMessage().idEq(id).get(0));
+                                          : groupRow(wire, orma.selectFromGroupMessage().idEq(id).get(0));
             if (row == null)
             {
                 return ForwardText.NONE;
@@ -628,7 +630,7 @@ final class FavoritesChatHelper
             }
         });
 
-        final String nobody = context.getString(R.string.chat_forwarded_noname);
+        final String nobody = WireWords.context(context).getString(R.string.chat_forwarded_noname);
         final StringBuilder sb = new StringBuilder();
         // KHANDAQ (task 14, docs/LARGE-FILES.md section 4): the files are copied off the main thread, after the loop.
         final List<Object> files = new ArrayList<>();

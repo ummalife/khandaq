@@ -14,9 +14,6 @@
     <string name="layout___update_bootstrapnodes_from_internet">‏Bootstrapnodes را از اینترنت به روز کنید</string>
     <string name="layout___copy_toxid">‏ID را کپی کنید</string>
     <string name="group_password_placeholder">‏Group password (private groups only)</string>
-    <string name="group_password_set">‏Set group password</string>
-    <string name="group_topic_lock">‏Topic lock (founder only)</string>
-    <string name="group_privacy_set">‏Set privacy</string>
     <string name="group_create_private_password">‏Optional group password</string>
     <string name="group_file_send_failed">‏Group file send failed.</string>
     <string name="group_image_shrink_failed">‏Could not prepare image for sending.</string>

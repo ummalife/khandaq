@@ -141,8 +141,6 @@
 \nVideo veya sesi eşzamanlama. Video görüşmesinde sorun yaşıyorsanız, son çare olarak bu ayarı kullanın.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">AV eşzamanlama YAPMA</string>
     <string name="conference_audio_activity_player_name">Sesli Konferans Oynatıcısı</string>
-    <string name="layout___migdb_do_not_close">Bu ekranı KAPATMAYIN</string>
-    <string name="layout___migdb_text">Veri tabanı dosyalarını taşıma</string>
     <string name="messages_search_default_text">ara ...</string>
     <string name="MainActivity_yes_button">evet</string>
     <string name="wrong_credentials_error">Yanlış Kimlik Bilgileri</string>
@@ -186,9 +184,6 @@
     <string name="join_public_group_joined">Herkese açık gruba katıldınız</string>
     <string name="add_private_group_failed">Özel grup oluşturulamadı</string>
     <string name="group_password_placeholder">Grup parolası (yalnızca özel gruplar)</string>
-    <string name="group_password_set">Grup parolasını ayarla</string>
-    <string name="group_topic_lock">Konu kilidi (yalnızca kurucu)</string>
-    <string name="group_privacy_set">Gizliliği ayarla</string>
     <string name="group_create_private_password">İsteğe bağlı grup parolası</string>
 
     <string name="add_private_group_success">Özel bir grup oluşturdunuz</string>
@@ -201,7 +196,6 @@
 
     <string name="add_public_group_failed">Herkese açık grup oluşturulamadı</string>
     <string name="add_friend_success">Yeni bir arkadaş eklediniz</string>
-    <string name="layout___group_id2">Grup Kimliği:</string>
     <string name="add_public_group_success">Herkese açık bir grup oluşturdunuz</string>
     <string name="add_friend_failed">Arkadaş eklenemedi</string>
     <string name="pref_title_custom_bootstrap_nodes">Özel önyükleme düğümleri kullan</string>
@@ -217,7 +211,6 @@
 \nGrup kimliği aracılığıyla bir Genel Gruba katılmak henüz güvenilir bir şekilde çalışmıyor!!</string>
     <string name="layout___audio_roundtrip_test_start">Ses Gecikme Testi</string>
     <string name="layout___conf_message_stats">Konferanstaki Mesajlar:</string>
-    <string name="layout___group_peerlimit">Eş Sınırı</string>
     <string name="layout___friend_message_stats">Mesajlar:</string>
     <string name="layout___ipaddress">IP:</string>
     <string name="pref_description_notification_show_content">Bildirimlerde Mesaj Metnini ve Göndereni Göster</string>

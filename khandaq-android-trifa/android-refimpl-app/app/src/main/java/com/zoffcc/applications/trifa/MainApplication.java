@@ -123,6 +123,8 @@ public class MainApplication extends Application
             // last start wins over Lingver's stored one, as it does while the app runs (onConfigurationChanged).
             AppLocaleHelper.adoptPhoneAppLanguage(this);
             AppLocaleHelper.syncAppCompatLocalesFromLingver();
+            // KHANDAQ (task 25): a translation's %d in the decided digits of the language (AppDigits).
+            AppDigits.applyNumbering(getResources());
         }
         catch (Throwable ignored)
         {
@@ -215,6 +217,7 @@ public class MainApplication extends Application
         super.onConfigurationChanged(newConfig);
         AppLocaleHelper.adoptPhoneAppLanguage(this);
         AppLocaleHelper.redrawIfLanguageMoved(before);
+        AppDigits.applyNumbering(getResources());
     }
 
     @Override

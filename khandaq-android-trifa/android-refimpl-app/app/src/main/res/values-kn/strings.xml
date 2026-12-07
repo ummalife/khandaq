@@ -156,9 +156,6 @@
     <string name="join_group_activity_join">ಗುಂಪು ಸೇರಿ</string>
     <string name="add_private_group_failed">ಖಾಸಗಿ ಗುಂಪನ್ನು ರಚಿಸುವುದು ವಿಫಲವಾಗಿದೆ</string>
     <string name="group_password_placeholder">ಗುಂಪು ಪಾಸ್‌ವರ್ಡ್ (ಖಾಸಗಿ ಗುಂಪುಗಳಿಗೆ ಮಾತ್ರ)</string>
-    <string name="group_password_set">ಗುಂಪು ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ</string>
-    <string name="group_topic_lock">ವಿಷಯ ಲಾಕ್ (ಸ್ಥಾಪಕ ಮಾತ್ರ)</string>
-    <string name="group_privacy_set">ಗೌಪ್ಯತೆ ಹೊಂದಿಸಿ</string>
     <string name="group_create_private_password">ಐಚ್ಛಿಕ ಗುಂಪು ಪಾಸ್‌ವರ್ಡ್</string>
 
     <string name="add_private_group_success">ನೀವು ಖಾಸಗಿ ಗುಂಪನ್ನು ರಚಿಸಿದ್ದೀರಿ</string>
@@ -166,7 +163,6 @@
     <string name="add_friend_failed">ಸ್ನೇಹಿತನನ್ನು ಸೇರಿಸಲು ವಿಫಲವಾಗಿದೆ</string>
     <string name="MainActivity_yes_button">ಹೌದು</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">ಪ್ರೊಫೈಲ್ ಚಿತ್ರವನ್ನು ತೆಗೆದುಹಾಕಿ</string>
-    <string name="layout___group_id2">ಗುಂಪು ID:</string>
     <string name="layout___iobrowser_start">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಸಂಗ್ರಹಣೆಯನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ</string>
     <string name="layout___export_tox_encrypted_files_unsecure">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಿ *ಅಸುರಕ್ಷಿತ*</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಿ *ಅಸುರಕ್ಷಿತ*</string>
@@ -203,8 +199,6 @@
 \n
 \nಪುಶ್ ಅಧಿಸೂಚನೆಯನ್ನು ನೀವು ಈಗ ಹೇಗೆ ಹೊಂದಿಸಬಹುದು ಎಂದು ನೋಡಲು ಬಯಸುವಿರಾ\?</string>
     <string name="layout___group_name">ಸಮೂಹ ಹೆಸರು</string>
-    <string name="layout___migdb_text">ಡೇಟಾಬೇಸ್ ಫೈಲ್‌ಗಳನ್ನು ಸ್ಥಳಾಂತರಿಸಲಾಗುತ್ತಿದೆ</string>
-    <string name="layout___migdb_do_not_close">ಈ ಪರದೆಯನ್ನು ಮುಚ್ಚಬೇಡ</string>
     <string name="title_activity_wrong_credentials">ತಪ್ಪು ರುಜುವಾತುಗಳು</string>
     <string name="wrong_credentials_error">ತಪ್ಪು ರುಜುವಾತುಗಳು</string>
     <string name="layout___add_friend">ಗೆಳೆಯನನ್ನು ಸೇರಿಸು</string>

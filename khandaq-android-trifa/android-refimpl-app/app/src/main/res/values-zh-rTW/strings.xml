@@ -25,9 +25,6 @@
     <string name="title_activity_conferenceinfo">會議信息</string>
     <string name="settings_toolbar_title">設定</string>
     <string name="group_password_placeholder">群組密碼（僅私密群組）</string>
-    <string name="group_password_set">設定群組密碼</string>
-    <string name="group_topic_lock">話題鎖定（僅創辦人）</string>
-    <string name="group_privacy_set">設定隱私</string>
     <string name="group_create_private_password">選填群組密碼</string>
 
     <string name="group_video_join_title">加入群組視訊？</string>

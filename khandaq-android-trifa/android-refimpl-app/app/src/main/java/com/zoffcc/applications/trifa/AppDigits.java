@@ -1,11 +1,16 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.os.LocaleList;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
+import java.util.IllformedLocaleException;
 import java.util.Locale;
 
 /**
@@ -30,6 +35,74 @@ final class AppDigits
         }
         final int i = AppLanguages.index(locale);
         return i < 0 ? '0' : AppLanguageList.ZERO_DIGITS[i];
+    }
+
+    /**
+     * {@code locale} with the numbering system of its language by the decided table ("ar-u-nu-arab", "fa-u-nu-arabext",
+     * "bn-u-nu-latn"), so a number the platform formats for it (a translation's %d, the count of a plural, a date)
+     * comes out in the digits AppDigits writes; the language, its region and its resources stay as they are. A language
+     * outside the set is left as it is.
+     */
+    @Nullable
+    static Locale withNumbering(@Nullable final Locale locale)
+    {
+        final int i = AppLanguages.index(locale);
+        if (i < 0)
+        {
+            return locale;
+        }
+        final String numbering = AppLanguageList.NUMBERING_SYSTEMS[i];
+        if (numbering.equals(locale.getUnicodeLocaleType("nu")))
+        {
+            return locale;
+        }
+        try
+        {
+            return new Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("nu", numbering).build();
+        }
+        catch (IllformedLocaleException e)
+        {
+            return locale;
+        }
+    }
+
+    /**
+     * Puts the numbering system of its language into the first locale of {@code resources}, the one
+     * Resources.getString(id, args) and getQuantityString format with, and into the default locale when that is the
+     * same language. Called after Lingver set the language (it puts the plain locale back each time it sets one):
+     * for the app, for every screen as it is made, and after a change of configuration a screen takes itself.
+     */
+    static void applyNumbering(@Nullable final Resources resources)
+    {
+        if (resources == null)
+        {
+            return;
+        }
+        final Configuration configuration = resources.getConfiguration();
+        final LocaleList locales = configuration.getLocales();
+        if (locales.isEmpty())
+        {
+            return;
+        }
+        final Locale now = locales.get(0);
+        final Locale wanted = withNumbering(now);
+        if (wanted == null || wanted.equals(now))
+        {
+            return;
+        }
+        final Locale[] all = new Locale[locales.size()];
+        all[0] = wanted;
+        for (int k = 1; k < all.length; k++)
+        {
+            all[k] = locales.get(k);
+        }
+        final Configuration updated = new Configuration(configuration);
+        updated.setLocales(new LocaleList(all));
+        resources.updateConfiguration(updated, resources.getDisplayMetrics());
+        if (Locale.getDefault().getLanguage().equals(wanted.getLanguage()))
+        {
+            Locale.setDefault(wanted);
+        }
     }
 
     /** {@code locale}'s whole numbers ("1,234"), in the digits of its language. */

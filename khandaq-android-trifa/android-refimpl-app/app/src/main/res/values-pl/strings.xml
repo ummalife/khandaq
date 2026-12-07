@@ -110,7 +110,6 @@
     <string name="layout___create_text_group">Utwórz nową Grupę Tekstową</string>
     <string name="layout___create_audio_group">Utwórz nową Grupę Audio</string>
     <string name="layout___delete">Usuń</string>
-    <string name="layout___migdb_do_not_close">NIE ZAMYKAJ tego okna</string>
     <string name="layout___create_new_private_group">Utwórz nową Grupę Prywatną</string>
     <string name="title_activity_wrong_credentials">Błąd Uwierzytelnienia</string>
     <string name="MainActivity_notification_new_message2">nowa Wiadomość</string>
@@ -147,9 +146,6 @@
     <string name="layout___group_name">Nazwa Grupy</string>
     <string name="add_private_group_failed">Nie udało się utworzyć nowej Grupy Prywatnej</string>
     <string name="group_password_placeholder">Hasło grupy (tylko grupy prywatne)</string>
-    <string name="group_password_set">Ustaw hasło grupy</string>
-    <string name="group_topic_lock">Blokada tematu (tylko założyciel)</string>
-    <string name="group_privacy_set">Ustaw prywatność</string>
     <string name="group_create_private_password">Opcjonalne hasło grupy</string>
 
     <string name="MainActivity_setup_push_tip_title">Ustaw Powiadomienia Push</string>
@@ -158,7 +154,6 @@
     <string name="layout___push_to_talk">Naciśnij i mów</string>
     <string name="layout___nick">Pseudonim:</string>
     <string name="layout___conf_id">ID Konferencji:</string>
-    <string name="layout___group_id2">ID Grupy:</string>
     <string name="layout___status">Status:</string>
     <string name="add_friend_failed">Nie udało się dodać Kontaktu</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Czy chcesz wł/wył Powiadomienia dla tego Kontaktu\?</string>
@@ -172,7 +167,6 @@
     <string name="layout___test_notification_sound">testuj dźwięk Powiadomień</string>
     <string name="layout___export_tox_encrypted_files_unsecure">wyeksportuj zaszyfrowane pliki *niebezpieczne*</string>
     <string name="layout___copy">Kopiuj</string>
-    <string name="layout___migdb_text">Migruj plik bazy danych</string>
     <string name="layout___active_network_connections">aktywne Połączenia Sieciowe:</string>
     <string name="layout___add_as_toxproxy">dodaj jako ToxProxy</string>
     <string name="layout___peer_name">nazwa peer\'a</string>

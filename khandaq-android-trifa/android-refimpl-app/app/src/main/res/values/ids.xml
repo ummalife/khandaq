@@ -5,4 +5,9 @@
     <!-- KHANDAQ (29.11): a message row whose voice note's knob holds the touch; it does not swipe to reply then
          (ReplySwipeCallback.holdRow). -->
     <item name="reply_swipe_row_held" type="id" />
+    <!-- KHANDAQ (task 25): ids of layouts no code inflated any more (activity_check_password, activity_groupinfo),
+         gone with them; old instrumentation tests and GroupMemberActions.OLDER_PLACES still name them. -->
+    <item name="password_1_c" type="id" />
+    <item name="set_button_2" type="id" />
+    <item name="group_info_members_list" type="id" />
 </resources>

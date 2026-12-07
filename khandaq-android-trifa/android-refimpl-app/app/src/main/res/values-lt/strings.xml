@@ -118,13 +118,11 @@
     <string name="message_list_activity_name">Pokalbis</string>
     <string name="title_activity_wrong_credentials">Neteisingi įgaliojimai</string>
     <string name="wrong_credentials_error">Neteisingi įgaliojimai</string>
-    <string name="layout___migdb_text">Duomenų bazės failų perkėlimas</string>
     <string name="layout___export_tox_encrypted_chats_unsecure">eksportuoti šifruotus susirašinėjimus *nesaugu*</string>
     <string name="layout___export_tox_encrypted_files_unsecure">eksportuoti šifruotus failus *nesaugu*</string>
     <string name="layout___iobrowser_start">naršyti užšifruotą saugyklą</string>
     <string name="pref_description_compact_friendlist">Padaryti draugų sąrašą kompaktiškesnį, jei turite didelį jų sąrašą</string>
     <string name="pref_title_compact_friendlist">Suglaudinti draugų sąrašą</string>
-    <string name="layout___migdb_do_not_close">NEUŽDARYKITE šio ekrano</string>
     <string name="messages_search_default_text">ieškoti ...</string>
     <string name="MainActivity_yes_button">taip</string>
     <string name="layout___own_pushurl">Push URL:</string>
@@ -143,7 +141,6 @@
     <string name="MessageListHolder_file_outgoing_cancel_ft_message">Ar norite atšaukti šį failų perdavimą\?</string>
     <string name="layout___group_name">Grupės pavadinimas</string>
     <string name="layout___group_id">Grupės ID</string>
-    <string name="layout___group_id2">Grupės ID:</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Perjungti pranešimą</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Ar norite perjungti šio draugo pranešimų garsą\?</string>
     <string name="join_public_group_joined">Jūs prisijungėte prie viešos grupės</string>
@@ -166,9 +163,6 @@
     <string name="add_public_group_success">Sukūrėte viešą grupę</string>
     <string name="add_private_group_failed">Nepavyko sukurti privačios grupės</string>
     <string name="group_password_placeholder">Grupės slaptažodis (tik privačioms grupėms)</string>
-    <string name="group_password_set">Nustatyti grupės slaptažodį</string>
-    <string name="group_topic_lock">Temos užraktas (tik steigėjas)</string>
-    <string name="group_privacy_set">Nustatyti privatumą</string>
     <string name="group_create_private_password">Neprivalomas grupės slaptažodis</string>
 
     <string name="add_private_group_success">Sukūrėte privačią grupę</string>

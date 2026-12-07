@@ -26,10 +26,6 @@
     <string name="onboarding_create">Создать</string>
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_back">Назад</string>
-    <string name="onboarding_login_title">Войти в профиль</string>
-    <string name="onboarding_login_btn">Войти</string>
-    <string name="back">Назад</string>
-    <string name="onboarding_forgot_password">Забыли пароль?</string>
     <string name="import_step_1">Сохраните файл профиля .tox на это устройство (например, в «Загрузки» или из почты/мессенджера)</string>
     <string name="import_step_2">Нажмите кнопку «Импорт профиля» ниже</string>
     <string name="import_step_3">Выберите файл .tox в проводнике: профиль будет импортирован</string>
@@ -52,20 +48,13 @@
     <!-- Профиль → Детали (PIN / смена пароля / удаление) -->
     <string name="profile_details">Детали</string>
     <string name="pd_lock_title">Блокировка приложения</string>
-    <string name="pd_lock_summary">Запрашивать пароль при открытии приложения</string>
     <string name="pd_timeout_title">Тайм-аут блокировки</string>
     <string name="pd_timeout_now">Сразу</string>
     <string name="pd_timeout_1m">Через 1 минуту</string>
     <string name="pd_timeout_5m">Через 5 минут</string>
     <string name="pd_timeout_30m">Через 30 минут</string>
     <string name="pd_change_password">Изменить пароль</string>
-    <string name="cp_title">Изменить пароль</string>
-    <string name="cp_old_password">Текущий пароль</string>
     <string name="cp_new_password">Новый пароль</string>
-    <string name="cp_new_password_repeat">Повторите новый пароль</string>
-    <string name="cp_password_rules">Минимум 6 символов, буквы и цифры</string>
-    <string name="cp_restart_note">Базы профиля будут перешифрованы новым паролем. Приложение перезапустится; на больших профилях это может занять время.</string>
-    <string name="cp_save">Изменить пароль</string>
     <string name="cp_err_same">Новый пароль совпадает с текущим</string>
     <string name="pd_delete_profile">Удалить профиль</string>
     <string name="profile_edit_save">Сохранить изменения</string>
@@ -145,11 +134,6 @@
     <string name="chat_list_preview_file">Файл</string>
     <string name="chat_list_preview_empty">Сообщение</string>
     <string name="chat_list_time_yesterday">вчера</string>
-    <string name="group_info_members_header_default">Участники</string>
-    <string name="group_info_section_settings">НАСТРОЙКИ</string>
-    <string name="group_info_group_name_hint">Название группы</string>
-    <string name="group_info_your_name_hint">Ваше имя в группе</string>
-    <string name="group_info_copy_id">Копировать</string>
     <string name="group_info_member_online">в сети</string>
     <string name="group_info_member_offline">не в сети</string>
     <string name="group_member_last_seen_just_now">был(а) только что</string>
@@ -194,9 +178,6 @@
     <string name="title_activity_maintenance">Техническое обслуживание</string>
     <string name="settings_toolbar_title">Настройки</string>
     <string name="pref_header_general">Общие</string>
-    <string name="settings_backup_section_title">Резервная копия</string>
-    <string name="settings_backup_export">Экспорт</string>
-    <string name="settings_backup_import">Импорт</string>
     <string name="settings_export_tox_profile">Экспорт профиля (.tox)</string>
     <string name="settings_import_tox_profile">Импорт профиля (.tox)</string>
     <string name="settings_import_tox_profile_pick_file">Выбрать файл</string>
@@ -490,8 +471,6 @@
 \nНе синхронизировать аудио и видео. Используйте эту настройку в крайнем случае, если у вас есть проблемы с видеозвонками.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">не синхронизировать аудио и видео</string>
     <string name="conference_audio_activity_player_name">Проигрыватель аудиоконференций</string>
-    <string name="layout___migdb_do_not_close">НЕ закрывайте этот экран</string>
-    <string name="layout___migdb_text">Перенос файлов базы данных</string>
     <string name="messages_search_default_text">поиск</string>
     <string name="chat_filter_spinner_description">Фильтр сообщений в чате</string>
     <string name="chat_filter_all_messages">Все сообщения</string>
@@ -561,9 +540,6 @@
     <string name="add_friend_success">Вы добавили нового друга</string>
     <string name="add_private_group_failed">Не удалось создать частную группу</string>
     <string name="group_password_placeholder">Пароль группы (только для частных групп)</string>
-    <string name="group_password_set">Установить пароль группы</string>
-    <string name="group_topic_lock">Блокировка темы (только основатель)</string>
-    <string name="group_privacy_set">Установить приватность</string>
     <string name="group_create_private_password">Необязательный пароль группы</string>
 
     <string name="add_group_failed_not_ready">Мессенджер ещё загружается. Подождите несколько секунд.</string>
@@ -571,7 +547,6 @@
     <string name="add_group_failed_name_too_long">Слишком длинное название группы (макс. 48 байт).</string>
     <string name="add_group_failed_peer_name_too_long">Имя профиля слишком длинное для групп. Сократите его в настройках.</string>
     <string name="add_group_failed_too_many">Слишком много групп. Сначала выйдите из старой группы.</string>
-    <string name="layout___group_id2">ID группы:</string>
     <string name="layout___group_id">ID группы</string>
     <string name="layout___join_public_group">Присоединиться к открытой группе</string>
     <string name="pref_title_speakerphone_tweak">Исправление для громкоговорителя при звонках</string>
@@ -706,7 +681,6 @@
     <string name="voice_recording_pause">Приостановить запись</string>
     <string name="voice_recording_resume">Продолжить запись</string>
     <string name="voice_recording_too_short">Слишком коротко. Удерживайте дольше или нажмите, чтобы записывать без рук.</string>
-    <string name="layout___group_peerlimit">Лимит человек (пиров)</string>
     <string name="layout___friend_message_stats">Сообщений:</string>
     <string name="layout___conf_message_stats">Сообщений в конференции:</string>
     <string name="layout___ipaddress">IP:</string>
@@ -726,9 +700,6 @@
     <string name="file_transfer_cancel">Отменить передачу</string>
     <string name="file_transfer_progress_with_speed">%1$s / %2$s, %3$d%%, %4$s</string>
     <string name="group_header_reconnecting_peers">Переподключаемся к участникам</string>
-    <string name="group_info_members_empty">Пока нет участников</string>
-    <string name="group_info_section_manage">Управление группой</string>
-    <string name="group_info_voice_state_set">Применить «Кто может писать»</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_title">Язык приложения</string>
     <string name="group_msg_sender_unverified">Получено из истории, отправитель не подтверждён</string>

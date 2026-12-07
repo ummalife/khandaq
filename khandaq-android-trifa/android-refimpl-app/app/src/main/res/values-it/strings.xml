@@ -131,8 +131,6 @@
     <string name="pref_description_X_tox_set_do_not_sync_av">!! Sperimentale !!
 \nNon sincronizza video o audio. Usa questa impostazione se hai problemi con la videocall, come ultima risorsa.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">NON sincronizzare AV</string>
-    <string name="layout___migdb_do_not_close">NON CHIUDERE questa schermata</string>
-    <string name="layout___migdb_text">Spostare database</string>
     <string name="wrong_credentials_error">Credenziali sbagliate</string>
     <string name="title_activity_wrong_credentials">Credenziali sbagliate</string>
     <string name="layout___iobrowser_start">sfoglia l\'archivio crittografato</string>
@@ -186,9 +184,6 @@
 
     <string name="add_private_group_failed">La creazione di un gruppo pubblico è fallita</string>
     <string name="group_password_placeholder">Password del gruppo (solo gruppi privati)</string>
-    <string name="group_password_set">Imposta password gruppo</string>
-    <string name="group_topic_lock">Blocco argomento (solo fondatore)</string>
-    <string name="group_privacy_set">Imposta privacy</string>
     <string name="group_create_private_password">Password gruppo opzionale</string>
 
     <string name="MessageListHolder_file_outgoing_cancel_ft_title">annullare il trasferimento di file</string>
@@ -205,9 +200,7 @@
 \nl\'adesione a un gruppo pubblico tramite ID gruppo non funziona ancora in modo affidabile!!</string>
     <string name="add_private_group_success">Hai creato un gruppo privato</string>
     <string name="layout___group_id">ID di gruppo</string>
-    <string name="layout___group_id2">ID di gruppo:</string>
     <string name="layout___conf_message_stats">Messaggi in Conferenza:</string>
-    <string name="layout___group_peerlimit">Limite di nodi</string>
     <string name="layout___friend_message_stats">Messaggi:</string>
     <string name="pref_title_notification_show_content">Mostrare il contenuto delle notifiche</string>
     <string name="pref_description_notification_show_content">Visualizzare il testo dei messaggi e il sender nelle notifiche</string>

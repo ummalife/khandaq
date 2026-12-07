@@ -116,8 +116,6 @@
 \nA mudança precisa REINICIAR!
 \nA configuração padrão é OFF (desligado)</string>
     <string name="pref_header_notifications">Notificações</string>
-    <string name="layout___migdb_do_not_close">NÃO FECHE esta tela</string>
-    <string name="layout___migdb_text">Migrando arquivos do banco de dados</string>
     <string name="messages_search_default_text">procurar ...</string>
     <string name="wrong_credentials_error">Credenciais Erradas</string>
     <string name="title_activity_wrong_credentials">Credenciais Erradas</string>
@@ -159,9 +157,6 @@
     <string name="add_public_group_success">Você criou um Grupo Público</string>
     <string name="add_private_group_failed">Falha ao criar um grupo privado</string>
     <string name="group_password_placeholder">Senha do grupo (apenas grupos privados)</string>
-    <string name="group_password_set">Definir senha do grupo</string>
-    <string name="group_topic_lock">Bloqueio de tópico (apenas fundador)</string>
-    <string name="group_privacy_set">Definir privacidade</string>
     <string name="group_create_private_password">Senha opcional do grupo</string>
 
     <string name="add_private_group_success">Você criou um Grupo Privado</string>
@@ -176,7 +171,6 @@
     <string name="join_public_group_activity_help">Entrar em um Grupo Público com o ID de Grupo dado.</string>
     <string name="add_friend_success">Você adicionou um novo amigo</string>
     <string name="layout___group_id">ID do grupo</string>
-    <string name="layout___group_id2">ID do grupo:</string>
     <string name="layout___join_public_group">Entrar em um Grupo Público</string>
     <string name="add_group_activity_name">Criar Grupo Privado</string>
     <string name="group_message_list_activity_name">Grupo</string>
@@ -192,7 +186,6 @@
     <string name="layout___load_network_connections">carregar conexões de rede</string>
     <string name="layout___audio_roundtrip_test_start">Teste de Latência de Áudio</string>
     <string name="layout___conf_message_stats">Mensagens em Conferência:</string>
-    <string name="layout___group_peerlimit">Limite de Pares</string>
     <string name="layout___friend_message_stats">Mensagens:</string>
     <string name="pref_title_notification_show_content">Mostrar conteúdo da notificação</string>
     <string name="pref_description_notification_show_content">Exibir o texto da mensagem e o remetente nas notificações</string>

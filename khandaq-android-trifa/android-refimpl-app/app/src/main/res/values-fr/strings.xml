@@ -137,8 +137,6 @@
     <string name="pref_description_X_tox_set_do_not_sync_av">! ! Expérimental ! !
 \nNe pas synchroniser la vidéo ou l\'audio. Utilisez ce paramètre si vous avez des problèmes de vidéoconférence, en dernier recours.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">NE PAS synchroniser AV</string>
-    <string name="layout___migdb_do_not_close">NE FERMEZ PAS cet écran</string>
-    <string name="layout___migdb_text">Migration des fichiers de la base de données</string>
     <string name="wrong_credentials_error">Informations d’identification erronées</string>
     <string name="title_activity_wrong_credentials">Informations d’identification erronées</string>
     <string name="layout___iobrowser_start">parcourir le stockage chiffré</string>
@@ -181,7 +179,6 @@
     <string name="join_public_group_joined">Vous avez rejoint le groupe public</string>
     <string name="add_friend_failed">l\'ajout d\'un ami a échoué</string>
     <string name="layout___group_id">ID du groupe</string>
-    <string name="layout___group_id2">ID du groupe :</string>
     <string name="title_activity_grouppeerinfo">Infos sur les pairs du groupe</string>
     <string name="pref_title_custom_bootstrap_nodes">Utiliser des nœuds Bootstrap personnalisés</string>
     <string name="add_public_group_activity_help">Créer un nouveau groupe public avec un nom de groupe déterminé.</string>
@@ -189,9 +186,6 @@
     <string name="add_public_group_success">Vous avez créé un groupe public</string>
     <string name="add_private_group_failed">La création d\'un groupe privé a échoué</string>
     <string name="group_password_placeholder">Mot de passe du groupe (groupes privés uniquement)</string>
-    <string name="group_password_set">Définir le mot de passe</string>
-    <string name="group_topic_lock">Verrouillage du sujet (fondateur uniquement)</string>
-    <string name="group_privacy_set">Définir la confidentialité</string>
     <string name="group_create_private_password">Mot de passe de groupe optionnel</string>
 
     <string name="add_private_group_success">Vous avez créé un groupe privé</string>
@@ -213,7 +207,6 @@
     <string name="layout___load_network_connections">charger les connexions réseau</string>
     <string name="layout___audio_roundtrip_test_start">Test de latence audio</string>
     <string name="layout___conf_message_stats">Messages en conférence :</string>
-    <string name="layout___group_peerlimit">Limite de pairs</string>
     <string name="layout___friend_message_stats">Messages :</string>
     <string name="pref_description_notification_show_content">Afficher le message et l\'expéditeur dans les notifications</string>
     <string name="pref_title_notification_show_content">Afficher le contenu de la notification</string>

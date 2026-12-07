@@ -40,9 +40,6 @@
     <string name="add_public_group_success">நீங்கள் ஒரு பொதுக் குழுவை உருவாக்கியுள்ளீர்கள்</string>
     <string name="add_private_group_failed">ஒரு தனியார் குழுவை உருவாக்குவது தோல்வியடைந்தது</string>
     <string name="group_password_placeholder">குழு கடவுச்சொல் (தனியார் குழுக்களுக்கு மட்டும்)</string>
-    <string name="group_password_set">குழு கடவுச்சொல்லை அமை</string>
-    <string name="group_topic_lock">தலைப்பு பூட்டு (நிறுவனர் மட்டும்)</string>
-    <string name="group_privacy_set">தனியுரிமையை அமை</string>
     <string name="group_create_private_password">விருப்ப குழு கடவுச்சொல்</string>
 
     <string name="FriendListHolder_toggle_notification_silent_title">அறிவிப்பை மாற்றவும்</string>
@@ -76,7 +73,6 @@
     <string name="messages_search_default_text">தேடுங்கள் ...</string>
     <string name="layout___conf_id">மாநாட்டு ஐடி:</string>
     <string name="layout___conf_title">தலைப்பு:</string>
-    <string name="layout___group_id2">குழு ஐடி:</string>
     <string name="layout___friend_message_stats">செய்திகள்:</string>
     <string name="layout___conf_message_stats">மாநாட்டில் செய்திகள்:</string>
     <string name="layout___pubkey">பியூக்ச்:</string>
@@ -102,7 +98,6 @@
     <string name="layout___own_pushurl">புச் URL:</string>
     <string name="layout___create_text_group">உரை குழுவை உருவாக்கவும்</string>
     <string name="layout___export">ஏற்றுமதி</string>
-    <string name="layout___migdb_text">தரவுத்தள கோப்புகளை இடம்பெயர்கிறது</string>
     <string name="layout___join_public_group">ஒரு பொதுக் குழுவில் சேரவும்</string>
     <string name="group_message_list_activity_name">குழு</string>
     <string name="set_password_message_password_invalid">கடவுச்சொல் மிகக் குறைவு</string>
@@ -160,7 +155,6 @@
     <string name="layout___name">பெயர்</string>
     <string name="layout___push_to_talk">பேசத் தள்ளுங்கள்</string>
     <string name="layout___nick">நிக்:</string>
-    <string name="layout___group_peerlimit">தம வரம்பு</string>
     <string name="layout___capabilities">திறன்கள்:</string>
     <string name="layout___status">நிலை:</string>
     <string name="layout___ipaddress">Ip:</string>
@@ -183,7 +177,6 @@
     <string name="layout___peer_name">தம பெயர்</string>
     <string name="layout___online">ஆன்லைனில்</string>
     <string name="layout___copy">நகலெடு</string>
-    <string name="layout___migdb_do_not_close">இந்த திரையை மூட வேண்டாம்</string>
     <string name="title_activity_wrong_credentials">தவறான நற்சான்றிதழ்கள்</string>
     <string name="wrong_credentials_error">தவறான நற்சான்றிதழ்கள்</string>
     <string name="layout___add_friend">நண்பரைச் சேர்க்கவும்</string>

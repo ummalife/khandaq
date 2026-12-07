@@ -131,8 +131,6 @@
 \nNo sincroniza video ni audio. Utilice esta configuración si tiene problemas con las videollamadas, como último recurso.</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">NO sincronizar AV</string>
     <string name="conference_audio_activity_player_name">Reproductor de audioconferencia</string>
-    <string name="layout___migdb_do_not_close">NO CIERRE esta pantalla</string>
-    <string name="layout___migdb_text">Migrando los archivos de la base de datos</string>
     <string name="wrong_credentials_error">Credenciales incorrectas</string>
     <string name="title_activity_wrong_credentials">Credenciales incorrectas</string>
     <string name="layout___iobrowser_start">navegar por el almacenamiento encriptado</string>
@@ -178,7 +176,6 @@
     <string name="add_friend_success">Has añadido un nuevo amigo</string>
     <string name="layout___group_name">Nombre del grupo</string>
     <string name="layout___group_id">ID del grupo</string>
-    <string name="layout___group_id2">ID del grupo:</string>
     <string name="layout___create_new_private_group">Crear nuevo grupo privado</string>
     <string name="layout___create_new_public_group">Crear nuevo grupo público</string>
     <string name="pref_title_custom_bootstrap_nodes">Usar nodos de Bootstrap personalizados</string>
@@ -188,9 +185,6 @@
     <string name="title_activity_grouppeerinfo">Información de pares del grupo</string>
     <string name="add_private_group_failed">Error al crear un grupo privado</string>
     <string name="group_password_placeholder">Contraseña del grupo (solo grupos privados)</string>
-    <string name="group_password_set">Establecer contraseña</string>
-    <string name="group_topic_lock">Bloqueo de tema (solo fundador)</string>
-    <string name="group_privacy_set">Establecer privacidad</string>
     <string name="group_create_private_password">Contraseña opcional del grupo</string>
 
     <string name="add_private_group_success">Has creado un Grupo Privado</string>
@@ -207,7 +201,6 @@
     <string name="layout___load_network_connections">cargar las conexiones de red</string>
     <string name="layout___audio_roundtrip_test_start">Prueba de la latencia del audio</string>
     <string name="layout___conf_message_stats">Mensajes en Conferencia:</string>
-    <string name="layout___group_peerlimit">Límite de pares</string>
     <string name="layout___friend_message_stats">Mensajes:</string>
     <string name="pref_title_notification_show_content">Mostrar contenido de la notificación</string>
     <string name="pref_description_notification_show_content">Mostrar el texto del mensaje y el remitente en las notificaciones</string>

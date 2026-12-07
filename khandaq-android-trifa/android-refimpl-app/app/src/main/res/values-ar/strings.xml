@@ -125,8 +125,6 @@
     <string name="layout___copy">نسخ</string>
     <string name="layout___export">تصدير</string>
     <string name="conference_audio_activity_player_name">مشغل المؤتمر الصوتي</string>
-    <string name="layout___migdb_do_not_close">عدم إغلاق هذه الشاشة</string>
-    <string name="layout___migdb_text">ترحيل ملفات قاعدة البيانات</string>
     <string name="pref_description_X_audio_play_buffer_custom">!! التجريبيه!!
 \nالمخزن المؤقت لتشغيل الصوت بالبايت ، مضبوط على 0 لتعطيل الإعداد المخصص</string>
     <string name="pref_title_X_audio_play_buffer_custom">المخزن المؤقت لتشغيل الصوت</string>
@@ -194,9 +192,6 @@
     <string name="layout___capabilities">الامكانيات:</string>
     <string name="add_private_group_failed">فشل إنشاء مجموعة خاصة</string>
     <string name="group_password_placeholder">كلمة مرور المجموعة (للمجموعات الخاصة فقط)</string>
-    <string name="group_password_set">تعيين كلمة مرور المجموعة</string>
-    <string name="group_topic_lock">قفل الموضوع (المؤسس فقط)</string>
-    <string name="group_privacy_set">تعيين الخصوصية</string>
     <string name="group_create_private_password">كلمة مرور المجموعة (اختياري)</string>
 
     <string name="layout___conf_title">العنوان:</string>
@@ -206,7 +201,6 @@
     <string name="group_message_list_activity_name">مجموعة</string>
     <string name="MainActivity_setup_push_tip_title">إعداد إعلام دفع</string>
     <string name="layout___conf_id">معرف المؤتمر:</string>
-    <string name="layout___group_id2">معرف مجموعة:</string>
     <string name="layout___remove_friends_pushurl">إزالة الأصدقاء دفع URL</string>
     <string name="pref_title_notification_show_content">وحدة الإخطار</string>
     <string name="group_video_join_title">الانضمام إلى فيديو المجموعة؟</string>
@@ -268,10 +262,6 @@
     <string name="onboarding_create">إنشاء</string>
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_back">رجوع</string>
-    <string name="onboarding_login_title">تسجيل الدخول إلى الملف الشخصي</string>
-    <string name="onboarding_login_btn">تسجيل الدخول</string>
-    <string name="back">رجوع</string>
-    <string name="onboarding_forgot_password">نسيت كلمة المرور؟</string>
     <string name="import_step_1">احفظ ملف .tox على هذا الجهاز (مثلا في مجلد التنزيلات، أو من البريد الإلكتروني أو من تطبيق مراسلة)</string>
     <string name="import_step_2">اضغط على زر “استيراد ملف شخصي” بالأسفل</string>
     <string name="import_step_3">اختر ملف .tox من منتقي الملفات: وسيتم استيراد ملفك الشخصي</string>
@@ -293,20 +283,13 @@
     <string name="profile_logout_confirm">تسجيل الخروج من هذا الملف الشخصي؟</string>
     <string name="profile_details">التفاصيل</string>
     <string name="pd_lock_title">قفل التطبيق</string>
-    <string name="pd_lock_summary">طلب كلمة المرور عند فتح التطبيق</string>
     <string name="pd_timeout_title">مهلة القفل</string>
     <string name="pd_timeout_now">فورا</string>
     <string name="pd_timeout_1m">بعد دقيقة</string>
     <string name="pd_timeout_5m">بعد 5 دقائق</string>
     <string name="pd_timeout_30m">بعد 30 دقيقة</string>
     <string name="pd_change_password">تغيير كلمة المرور</string>
-    <string name="cp_title">تغيير كلمة المرور</string>
-    <string name="cp_old_password">كلمة المرور الحالية</string>
     <string name="cp_new_password">كلمة المرور الجديدة</string>
-    <string name="cp_new_password_repeat">أعد إدخال كلمة المرور الجديدة</string>
-    <string name="cp_password_rules">6 أحرف على الأقل، مع حروف وأرقام</string>
-    <string name="cp_restart_note">ستتم إعادة تشفير قواعد بيانات الملف الشخصي بكلمة المرور الجديدة. سيعاد تشغيل التطبيق، وقد يستغرق ذلك بعض الوقت في الملفات الكبيرة.</string>
-    <string name="cp_save">تغيير كلمة المرور</string>
     <string name="cp_err_same">كلمة المرور الجديدة مطابقة للحالية</string>
     <string name="pd_delete_profile">حذف الملف الشخصي</string>
     <string name="profile_edit_save">حفظ التغييرات</string>
@@ -359,9 +342,6 @@
     <string name="notification_incoming_call_accept">قبول</string>
     <string name="password_toggle_content_description">إظهار كلمة المرور أو إخفاؤها</string>
     <string name="title_activity_export">تصدير</string>
-    <string name="settings_backup_section_title">النسخ الاحتياطي</string>
-    <string name="settings_backup_export">تصدير</string>
-    <string name="settings_backup_import">استيراد</string>
     <string name="settings_export_tox_profile">تصدير الملف الشخصي (.tox)</string>
     <string name="settings_import_tox_profile">استيراد ملف شخصي (.tox)</string>
     <string name="settings_import_tox_profile_pick_file">اختيار ملف</string>
@@ -547,14 +527,6 @@
     <string name="chat_list_preview_file">ملف</string>
     <string name="chat_list_preview_empty">رسالة</string>
     <string name="chat_list_time_yesterday">أمس</string>
-    <string name="group_info_members_empty">لا يوجد أعضاء لعرضهم بعد</string>
-    <string name="group_info_section_settings">الإعدادات</string>
-    <string name="group_info_section_manage">إدارة المجموعة</string>
-    <string name="group_info_group_name_hint">اسم المجموعة</string>
-    <string name="group_info_your_name_hint">اسمك في هذه المجموعة</string>
-    <string name="group_info_copy_id">نسخ</string>
-    <string name="group_info_voice_state_set">تطبيق «من يمكنه الكتابة»</string>
-    <string name="group_info_members_header_default">الأعضاء</string>
     <string name="group_info_member_online">متصل</string>
     <string name="group_info_member_offline">غير متصل</string>
     <string name="group_member_last_seen_just_now">آخر ظهور الآن</string>
@@ -708,7 +680,6 @@
     <string name="add_self_contact_suffix">أنت</string>
     <string name="add_self_success">تمت إضافتك إلى قائمة جهات الاتصال</string>
     <string name="add_self_already_in_contacts">أنت موجود بالفعل في قائمة جهات الاتصال</string>
-    <string name="layout___group_peerlimit">حد الأعضاء</string>
     <string name="layout___friend_message_stats">الرسائل:</string>
     <string name="layout___conf_message_stats">الرسائل في المؤتمر:</string>
     <string name="layout___ipaddress">IP:</string>

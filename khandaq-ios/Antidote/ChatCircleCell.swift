@@ -131,24 +131,24 @@ final class ChatCircleCell: ChatGenericFileCell {
     override func setVideoDurationLabel(_ text: String) {}
 
     override func setButtonImage(_ image: UIImage) {
-        circleView.poster.image = image
+        circleView.showPoster(image, key: circlePath)
     }
 
     private func loadPoster() {
         guard let path = playablePath else {
-            circleView.poster.image = nil
+            circleView.showPoster(nil, key: nil)
             return
         }
         if let cached = ChatFileMediaLoader.cachedPreview(for: path) {
-            circleView.poster.image = cached.image
+            circleView.showPoster(cached.image, key: path)
             return
         }
-        circleView.poster.image = nil
+        circleView.showPoster(nil, key: nil)
         ChatFileMediaLoader.loadPreview(at: path) { [weak self] preview in
             guard let self = self, self.playablePath == path else {
                 return
             }
-            self.circleView.poster.image = preview?.image
+            self.circleView.showPoster(preview?.image, key: path)
         }
     }
 
@@ -253,7 +253,7 @@ final class ChatCircleCell: ChatGenericFileCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         VideoCirclePlayer.shared.release(circleView)
-        circleView.poster.image = nil
+        circleView.showPoster(nil, key: nil)
         grown = false
     }
 
@@ -341,8 +341,13 @@ final class VideoCircleView: UIView {
         var rightToLeft: Bool
     }
 
-    let clip = UIView()
+    /// The sunken disc a circle stands on before its picture comes.
+    let ground = CAShapeLayer()
+    /// The first picture, drawn round once (VideoCircleImages.round): nothing of the tile is masked at rest.
     let poster = UIImageView()
+    /// While a player shows its square frames: their corners painted in the flat ground of the log (no mask); over a
+    /// wallpaper that is not one colour the player's layer is cut by a circle instead, only while it plays.
+    let corners = UIImageView()
     let ring = CAShapeLayer()
     let playMark = UIImageView()
     let lengthLabel = UILabel()
@@ -369,13 +374,13 @@ final class VideoCircleView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        clip.clipsToBounds = true
-        clip.backgroundColor = KQColor.sunken
-        clip.isUserInteractionEnabled = false
-        addSubview(clip)
-        poster.contentMode = .scaleAspectFill
-        poster.clipsToBounds = true
-        clip.addSubview(poster)
+        layer.addSublayer(ground)
+        poster.contentMode = .scaleToFill
+        poster.isUserInteractionEnabled = false
+        addSubview(poster)
+        corners.isHidden = true
+        corners.isUserInteractionEnabled = false
+        addSubview(corners)
 
         ring.fillColor = nil
         ring.strokeColor = KQColor.accent.cgColor
@@ -472,7 +477,7 @@ final class VideoCircleView: UIView {
             layer.player = player
             layer.videoGravity = .resizeAspectFill
             if playerLayer == nil {
-                clip.layer.addSublayer(layer)
+                self.layer.insertSublayer(layer, above: poster.layer)
                 playerLayer = layer
             }
             setNeedsLayout()
@@ -481,7 +486,13 @@ final class VideoCircleView: UIView {
             playerLayer?.player = nil
             playerLayer?.removeFromSuperlayer()
             playerLayer = nil
+            corners.isHidden = true
         }
+    }
+
+    /// The first picture of the circle, or none: drawn round once, at the largest side a tile shows it.
+    func showPoster(_ image: UIImage?, key: String?) {
+        poster.image = image.map { VideoCircleImages.round($0, side: ChatCircleCell.grownSide, key: key) }
     }
 
     /// How it plays now: the play mark while it is here and nothing plays, the ring while it plays with sound.
@@ -533,12 +544,17 @@ final class VideoCircleView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let side = min(bounds.width, bounds.height)
-        clip.frame = CGRect(x: 0, y: 0, width: side, height: side)
-        clip.layer.cornerRadius = side / 2
-        poster.frame = clip.bounds
-        playerLayer?.frame = clip.bounds
+        let square = CGRect(x: 0, y: 0, width: side, height: side)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ground.frame = square
+        ground.path = UIBezierPath(ovalIn: square).cgPath
+        ground.fillColor = KQColor.sunken.resolvedColor(with: traitCollection).cgColor
+        poster.frame = square
+        roundPlayer(in: square)
+        CATransaction.commit()
         let inset = ring.lineWidth / 2
-        ring.frame = clip.frame
+        ring.frame = square
         // From the top, clockwise.
         ring.path = UIBezierPath(arcCenter: CGPoint(x: side / 2, y: side / 2), radius: side / 2 - inset,
                                  startAngle: -CGFloat.pi / 2, endAngle: 3 * CGFloat.pi / 2, clockwise: true).cgPath
@@ -566,6 +582,36 @@ final class VideoCircleView: UIView {
         let dotX = rightToLeft ? -KQSpace.x6 - KQSize.dot : side + KQSpace.x6
         unreadDot.frame = CGRect(x: dotX, y: side / 2 - KQSize.dot / 2, width: KQSize.dot, height: KQSize.dot)
         unreadDot.layer.cornerRadius = KQSize.dot / 2
+    }
+
+    /// The square frames of the player round: their corners painted in the ground of the log where it is one flat colour,
+    /// which costs nothing as the log scrolls; over a gradient, a pattern or a photo cut by a circle, a pass off screen for
+    /// the one circle that plays, as a picture of a bubble is cut there (AirBubbleCoverView).
+    private func roundPlayer(in square: CGRect) {
+        guard let player = playerLayer else {
+            corners.isHidden = true
+            return
+        }
+        player.frame = square
+        let flat = ChatWallpaperView.isFlat(around: self)
+        corners.isHidden = !flat
+        if flat {
+            player.mask = nil
+            let colour = ChatWallpaperView.logGround(around: self).resolvedColor(with: traitCollection)
+            corners.frame = square
+            corners.image = VideoCircleImages.corners(side: square.width, colour: colour)
+        }
+        else {
+            let mask = player.mask as? CAShapeLayer ?? CAShapeLayer()
+            mask.frame = player.bounds
+            mask.path = UIBezierPath(ovalIn: player.bounds).cgPath
+            player.mask = mask
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsLayout()
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
@@ -974,5 +1020,60 @@ final class VideoCircleAutoplay {
         let top = inverted ? insets.bottom : insets.top
         let bottom = inverted ? insets.top : insets.bottom
         return CGRect(x: frame.minX, y: frame.minY + top, width: frame.width, height: max(0, frame.height - top - bottom))
+    }
+}
+
+/// KHANDAQ (task 26): the pictures of a circle's tile drawn round once, so that nothing of a row is clipped to a round
+/// shape as the log scrolls (AirBubbleTests.testNothingOfABubbleIsDrawnOffScreen).
+enum VideoCircleImages {
+    private static let rounded = NSCache<NSString, UIImage>()
+    private static let covers = NSCache<NSString, UIImage>()
+
+    /// `image` aspect-filled into a circle `side` across, the rest clear. `key` (the file) keeps it for the next time.
+    static func round(_ image: UIImage, side: CGFloat, key: String?) -> UIImage {
+        let name = key.map { "\($0)|\(side)" as NSString }
+        if let name = name, let kept = rounded.object(forKey: name) {
+            return kept
+        }
+        let size = CGSize(width: side, height: side)
+        let made = UIGraphicsImageRenderer(size: size).image { _ in
+            UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).addClip()
+            let scale = max(side / max(image.size.width, 1), side / max(image.size.height, 1))
+            let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            image.draw(in: CGRect(x: (side - drawn.width) / 2, y: (side - drawn.height) / 2, width: drawn.width, height: drawn.height))
+        }
+        if let name = name {
+            rounded.setObject(made, forKey: name)
+        }
+        return made
+    }
+
+    /// A disc `side` across in `colour`: where a picture is still to come.
+    static func disc(side: CGFloat, colour: UIColor) -> UIImage {
+        let rect = CGRect(x: 0, y: 0, width: side, height: side)
+        return UIGraphicsImageRenderer(size: rect.size).image { _ in
+            colour.setFill()
+            UIBezierPath(ovalIn: rect).fill()
+        }
+    }
+
+    /// A square `side` across in `colour` with a round hole: the corners laid over square frames.
+    static func corners(side: CGFloat, colour: UIColor) -> UIImage {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        colour.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let name = "\(side)|\(red)|\(green)|\(blue)|\(alpha)" as NSString
+        if let kept = covers.object(forKey: name) {
+            return kept
+        }
+        let rect = CGRect(x: 0, y: 0, width: side, height: side)
+        let made = UIGraphicsImageRenderer(size: rect.size).image { context in
+            let shape = UIBezierPath(rect: rect)
+            shape.append(UIBezierPath(ovalIn: rect))
+            shape.usesEvenOddFillRule = true
+            colour.setFill()
+            shape.fill()
+        }
+        covers.setObject(made, forKey: name)
+        return made
     }
 }

@@ -18,8 +18,9 @@ final class ChatReplyQuoteView: UIControl {
     private let nameLabel = UILabel()
     private let previewLabel = UILabel()
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the quote of a circle shows its first picture, round, 32
-    /// across, at its start.
-    let circleThumb = UIImageView()
+    /// across, at its start: a layer of the plate (no view among its words) whose picture is drawn round once, so
+    /// nothing of it is masked as the log scrolls.
+    let circleThumb = CALayer()
     static let circleThumbSide: CGFloat = KQSize.chip
     private var nameLeading: Constraint?
     private var shownCirclePath: String?
@@ -40,22 +41,14 @@ final class ChatReplyQuoteView: UIControl {
         previewLabel.numberOfLines = 2
         addSubview(nameLabel)
         addSubview(previewLabel)
-        circleThumb.contentMode = .scaleAspectFill
-        circleThumb.clipsToBounds = true
-        circleThumb.backgroundColor = KQColor.sunken
-        circleThumb.layer.cornerRadius = ChatReplyQuoteView.circleThumbSide / 2
+        circleThumb.contentsGravity = kCAGravityResize
         circleThumb.isHidden = true
-        addSubview(circleThumb)
+        layer.addSublayer(circleThumb)
 
         nameLabel.snp.makeConstraints {
             nameLeading = $0.leading.equalToSuperview().offset(ChatReplyQuoteView.padding.width).constraint
             $0.trailing.equalToSuperview().inset(ChatReplyQuoteView.padding.width)
             $0.top.equalToSuperview().offset(ChatReplyQuoteView.padding.height)
-        }
-        circleThumb.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(ChatReplyQuoteView.padding.width)
-            $0.centerY.equalToSuperview()
-            $0.width.height.equalTo(ChatReplyQuoteView.circleThumbSide)
         }
         previewLabel.snp.makeConstraints {
             $0.leading.trailing.equalTo(nameLabel)
@@ -100,16 +93,44 @@ final class ChatReplyQuoteView: UIControl {
     private func showCircle(_ path: String?) {
         shownCirclePath = path
         circleThumb.isHidden = path == nil
-        circleThumb.image = path.flatMap { ChatFileMediaLoader.cachedPreview(for: $0)?.image }
+        showThumb(path.flatMap { ChatFileMediaLoader.cachedPreview(for: $0)?.image }, path: path)
         nameLeading?.update(offset: ChatReplyQuoteView.padding.width + thumbRoom)
-        if let path = path, circleThumb.image == nil {
+        if let path = path, circleThumb.contents == nil {
             ChatFileMediaLoader.loadPreview(at: path) { [weak self] preview in
                 guard let self = self, self.shownCirclePath == path else {
                     return
                 }
-                self.circleThumb.image = preview?.image
+                self.showThumb(preview?.image, path: path)
             }
         }
+        setNeedsLayout()
+    }
+
+    /// The picture of the quoted circle drawn round once at its side, on the sunken disc until it comes.
+    private func showThumb(_ image: UIImage?, path: String?) {
+        let side = ChatReplyQuoteView.circleThumbSide
+        let drawn = image.map { VideoCircleImages.round($0, side: side, key: path.map { $0 + "|quote" }) }
+            ?? VideoCircleImages.disc(side: side, colour: KQColor.sunken.resolvedColor(with: traitCollection))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        circleThumb.contents = image == nil && path == nil ? nil : drawn.cgImage
+        circleThumb.contentsScale = drawn.scale
+        CATransaction.commit()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !circleThumb.isHidden else {
+            return
+        }
+        let side = ChatReplyQuoteView.circleThumbSide
+        let padding = ChatReplyQuoteView.padding.width
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        circleThumb.frame = CGRect(x: rightToLeft ? bounds.width - padding - side : padding, y: (bounds.height - side) / 2,
+                                   width: side, height: side)
+        CATransaction.commit()
     }
 
     /// What the round picture takes at the start of the quote.

@@ -94,6 +94,33 @@ final class VideoMessagePlaybackTests: XCTestCase {
         XCTAssertNil(VideoCirclePlayer.shared.currentId)
     }
 
+    /// KHANDAQ (AirBubbleTests.testNothingOfABubbleIsDrawnOffScreen): nothing of a circle's row is clipped to a round
+    /// shape, masked or shadowed at rest or while it plays on the flat ground of a log: its pictures are drawn round once
+    /// and the corners of a player's square frames are painted in the ground.
+    func testNothingOfACircleIsDrawnOffScreenOnAFlatGround() throws {
+        let world = try open()
+        world.updateAutoplay()
+        for message in [world.notHere, world.theirs, world.ours] {
+            let cell = try world.cell(of: message)
+            var layers = [cell.contentView.layer]
+            while let layer = layers.popLast() {
+                XCTAssertNil(layer.mask, "\(layer)")
+                XCTAssertEqual(layer.shadowOpacity, 0, "\(layer)")
+                XCTAssertFalse(layer.masksToBounds && layer.cornerRadius > 0, "\(layer)")
+                XCTAssertFalse(layer.shouldRasterize, "\(layer)")
+                layers.append(contentsOf: layer.sublayers ?? [])
+            }
+        }
+        let ours = try world.cell(of: world.ours)
+        XCTAssertNotNil(ours.circleView.playerLayer, "ours autoplays")
+        XCTAssertFalse(ours.circleView.corners.isHidden, "the corners of its frames painted in the ground")
+        let theirs = try world.cell(of: world.theirs)
+        try waitFor("its first picture") { theirs.circleView.poster.image != nil }
+        let poster = try XCTUnwrap(theirs.circleView.poster.image?.cgImage.flatMap(CirclePixels.init))
+        XCTAssertLessThan(poster.alpha(1, 1), 10, "the first picture is round: its corner is clear")
+        XCTAssertGreaterThan(poster.alpha(poster.width / 2, poster.height / 2), 245)
+    }
+
     func testOneCircleAutoplaysMutedTheOneNearestTheEnd() throws {
         let world = try open()
         world.updateAutoplay()
@@ -337,8 +364,16 @@ final class VideoMessagePlaybackTests: XCTestCase {
         let quote = try XCTUnwrap(reply.bubble?.replyQuoteView)
         XCTAssertFalse(quote.isHidden)
         XCTAssertFalse(quote.circleThumb.isHidden, "the quoted circle shows round")
-        XCTAssertEqual(quote.circleThumb.layer.cornerRadius, ChatReplyQuoteView.circleThumbSide / 2)
-        try waitFor("its first picture in the quote") { quote.circleThumb.image != nil }
+        XCTAssertEqual(quote.circleThumb.frame.size, CGSize(width: ChatReplyQuoteView.circleThumbSide, height: ChatReplyQuoteView.circleThumbSide))
+        // A layer of the plate, drawn round once: no view among its words, nothing masked.
+        XCTAssertTrue(quote.subviews.allSatisfy { $0 is UILabel })
+        XCTAssertFalse(quote.circleThumb.masksToBounds)
+        XCTAssertNil(quote.circleThumb.mask)
+        try waitFor("its first picture in the quote") { quote.circleThumb.contents != nil }
+        let contents = try XCTUnwrap(quote.circleThumb.contents)
+        let thumb = try XCTUnwrap(CirclePixels(contents as! CGImage))
+        XCTAssertLessThan(thumb.alpha(1, 1), 10, "its corner is clear: the picture is round")
+        XCTAssertGreaterThan(thumb.alpha(thumb.width / 2, thumb.height / 2), 245)
         // A quote that says other words shows no circle.
         var meta = MessageReplyHelper.ReplyMeta()
         meta.previewText = "Wa alaykum as-salam"

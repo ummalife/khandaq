@@ -770,6 +770,15 @@ struct CirclePixels {
         data = bytes
     }
 
+    /// The alpha at `x`, `y` from the top left.
+    func alpha(_ x: Int, _ y: Int) -> Int {
+        let offset = (y * width + x) * 4 + 3
+        guard offset >= 0, offset < data.count else {
+            return 0
+        }
+        return Int(data[offset])
+    }
+
     /// The pixel at `x`, `y` from the top left.
     func at(_ x: Int, _ y: Int) -> (r: Int, g: Int, b: Int) {
         let offset = (y * width + x) * 4

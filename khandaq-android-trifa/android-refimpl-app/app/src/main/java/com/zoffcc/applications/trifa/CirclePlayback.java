@@ -1,0 +1,507 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Rect;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * KHANDAQ (task 26): how circles play in the conversation (docs/VIDEO-MESSAGES.md section 5), with the player the app
+ * uses for videos (Media3 ExoPlayer, MediaViewerActivity). Once here a circle autoplays muted and looping while it is
+ * at least half on screen; at most one does, the one nearest the end of the log; none with reduced motion
+ * (AirUi.reducedMotion: the system's animator scale at 0) or in Battery Saver (PowerManager, and its broadcast), and
+ * none while one plays with sound. A tap plays it with sound from the start on the media stream, the way a voice note
+ * plays: it grows to 280 (at once with reduced motion), its ring runs, its plate counts the time left down; a second
+ * tap pauses; scrolling it away, playing another one or leaving the conversation stops it and it shrinks back. Played
+ * with sound to its end, a circle of theirs loses its unread dot (CircleRows.markPlayed); a muted autoplay never does.
+ * Everything on the main thread; a file of the encrypted store is opened as a video's is (ChatMediaHelper).
+ */
+final class CirclePlayback
+{
+    private static final String TAG = "trifa.CirclePlayback";
+    /** The share of a circle on screen it needs to autoplay, and to go on playing with sound. */
+    static final float SHOWN_SHARE = 0.5f;
+    private static final long TICK_MS = 100L;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService OPEN = Executors.newSingleThreadExecutor(r -> {
+        final Thread t = new Thread(r, "circle-open");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** The tiles on screen now. */
+    private static final Set<CircleTileView> TILES = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The lists whose scrolling is heard. */
+    private static final Set<RecyclerView> LISTS = Collections.newSetFromMap(new WeakHashMap<>());
+
+    @Nullable
+    private static ExoPlayer player;
+    @Nullable
+    private static CircleTileView playing;
+    /** The tile that plays plays with sound (else muted, looping). */
+    private static boolean sound;
+    private static boolean paused;
+    /** A file being opened for this tile. */
+    @Nullable
+    private static CircleTileView opening;
+    private static boolean powerWatched;
+    @VisibleForTesting
+    static Boolean powerSaverForTests = null;
+    @VisibleForTesting
+    static Boolean reducedMotionForTests = null;
+    /** The players made and not released yet: one at most (CirclePlaybackTest). */
+    @VisibleForTesting
+    static int livePlayers;
+
+    private static final Runnable TICK = CirclePlayback::tick;
+    private static final Runnable UPDATE = CirclePlayback::update;
+
+    private static final RecyclerView.OnScrollListener SCROLL = new RecyclerView.OnScrollListener()
+    {
+        @Override
+        public void onScrolled(final RecyclerView recyclerView, final int dx, final int dy)
+        {
+            soon();
+        }
+    };
+
+    private CirclePlayback()
+    {
+    }
+
+    // ---- the choice (plain, for the tests) ----
+
+    /** A circle on screen as the choice sees it. */
+    static final class Candidate
+    {
+        /** How much of it is on screen, 0 to 1. */
+        final float shown;
+        /** Its bottom on screen: the larger, the nearer the end of the log. */
+        final int bottom;
+        /** Its file is here. */
+        final boolean here;
+
+        Candidate(final float shown, final int bottom, final boolean here)
+        {
+            this.shown = shown;
+            this.bottom = bottom;
+            this.here = here;
+        }
+    }
+
+    /**
+     * Which circle autoplays: the one nearest the end of the log of those here and at least half on screen; -1 for none,
+     * and none with reduced motion, in the power saver, or while one plays with sound.
+     */
+    static int autoplay(final List<Candidate> circles, final boolean reducedMotion, final boolean powerSaver,
+                        final boolean soundPlays)
+    {
+        if (reducedMotion || powerSaver || soundPlays)
+        {
+            return -1;
+        }
+        int best = -1;
+        for (int i = 0; i < circles.size(); i++)
+        {
+            final Candidate c = circles.get(i);
+            if (!c.here || c.shown < SHOWN_SHARE)
+            {
+                continue;
+            }
+            if (best < 0 || c.bottom > circles.get(best).bottom)
+            {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Whether a circle playing with sound goes on: while at least half of it is on screen. */
+    static boolean keepsSound(final float shown)
+    {
+        return shown >= SHOWN_SHARE;
+    }
+
+    /** Whether playing ends the unread dot: only with sound, to its end. */
+    static boolean clearsDot(final boolean withSound, final boolean toTheEnd)
+    {
+        return withSound && toTheEnd;
+    }
+
+    // ---- the tiles ----
+
+    static void attached(final CircleTileView tile, @Nullable final RecyclerView list)
+    {
+        TILES.add(tile);
+        if (list != null && LISTS.add(list))
+        {
+            list.addOnScrollListener(SCROLL);
+        }
+        watchPower(tile.getContext());
+        soon();
+    }
+
+    static void detached(final CircleTileView tile)
+    {
+        TILES.remove(tile);
+        if (tile == playing || tile == opening)
+        {
+            stop();
+        }
+        soon();
+    }
+
+    static void bound(final CircleTileView tile)
+    {
+        soon();
+    }
+
+    /** The tile shows another circle now: what played in it stops. */
+    static void released(final CircleTileView tile)
+    {
+        if (tile == playing || tile == opening)
+        {
+            stop();
+        }
+    }
+
+    static boolean isPlaying(final CircleTileView tile)
+    {
+        return tile == playing && player != null;
+    }
+
+    static boolean isSounding(final CircleTileView tile)
+    {
+        return isPlaying(tile) && sound;
+    }
+
+    /** Leaving the conversation, or a recording starts: everything stops. */
+    static void stopAll()
+    {
+        stop();
+    }
+
+    private static void soon()
+    {
+        MAIN.removeCallbacks(UPDATE);
+        MAIN.post(UPDATE);
+    }
+
+    /** What plays follows what is on screen. */
+    static void update()
+    {
+        final CircleTileView now = playing;
+        if (now != null && sound)
+        {
+            if (!keepsSound(shown(now)))
+            {
+                // Scrolled away: it stops and shrinks back.
+                stop();
+            }
+            else
+            {
+                return;
+            }
+        }
+        final List<CircleTileView> tiles = new ArrayList<>();
+        final List<Candidate> circles = new ArrayList<>();
+        for (final CircleTileView t : TILES)
+        {
+            final CircleTileView.Binding b = t.binding();
+            if (b == null || !t.isAttachedToWindow() || !t.isShown())
+            {
+                continue;
+            }
+            // Where it ends in the window: the lower, the nearer the end of the log (the newest row is at the bottom).
+            final Rect visible = new Rect();
+            final boolean any = t.getGlobalVisibleRect(visible);
+            tiles.add(t);
+            circles.add(new Candidate(shown(t), any ? visible.bottom : Integer.MIN_VALUE, b.here));
+        }
+        final Context context = tiles.isEmpty() ? null : tiles.get(0).getContext();
+        final int chosen = autoplay(circles, reducedMotion(), context != null && powerSaver(context), false);
+        final CircleTileView target = (chosen < 0) ? null : tiles.get(chosen);
+        if (target == playing || (target != null && target == opening))
+        {
+            return;
+        }
+        stop();
+        if (target != null)
+        {
+            open(target, false);
+        }
+    }
+
+    /** A tap on a circle that is here: with sound from the start, or a pause, or on again after a pause. */
+    static void tap(final CircleTileView tile)
+    {
+        if (tile == playing && sound && player != null)
+        {
+            if (paused)
+            {
+                paused = false;
+                player.play();
+                MAIN.post(TICK);
+            }
+            else
+            {
+                paused = true;
+                player.pause();
+            }
+            return;
+        }
+        stop();
+        // A voice note that plays stops: one sound at a time.
+        ChatVoicePlaybackManager.pause();
+        open(tile, true);
+    }
+
+    /** The screen reader's Play: with sound from the start, or on again after a pause. */
+    static void play(final CircleTileView tile)
+    {
+        if (tile == playing && sound && !paused)
+        {
+            return;
+        }
+        tap(tile);
+    }
+
+    /** The screen reader's Pause: only what plays with sound. */
+    static void pause(final CircleTileView tile)
+    {
+        if (tile == playing && sound && !paused)
+        {
+            tap(tile);
+        }
+    }
+
+    // ---- the player ----
+
+    private static void open(final CircleTileView tile, final boolean withSound)
+    {
+        final CircleTileView.Binding b = tile.binding();
+        if (b == null || !b.here || b.path == null)
+        {
+            return;
+        }
+        opening = tile;
+        final Context app = tile.getContext().getApplicationContext();
+        final String path = b.path;
+        final boolean framework = b.storageFramework;
+        OPEN.execute(() -> {
+            Uri uri = null;
+            try
+            {
+                uri = ChatMediaHelper.resolvePlaybackUri(app, path, null, framework, "video/mp4");
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "open: not playable");
+            }
+            final Uri found = uri;
+            MAIN.post(() -> {
+                if (opening != tile)
+                {
+                    return;
+                }
+                opening = null;
+                if (found != null && tile.isAttachedToWindow())
+                {
+                    start(tile, found, withSound);
+                }
+            });
+        });
+    }
+
+    private static void start(final CircleTileView tile, final Uri uri, final boolean withSound)
+    {
+        final ExoPlayer p = new ExoPlayer.Builder(tile.getContext()).build();
+        // The media stream, as a voice note plays; muted while it autoplays.
+        p.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                                                           .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                             false);
+        p.setVolume(withSound ? 1f : 0f);
+        p.setRepeatMode(withSound ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
+        p.setVideoTextureView(tile.video());
+        p.setMediaItem(MediaItem.fromUri(uri));
+        p.addListener(new Player.Listener()
+        {
+            @Override
+            public void onRenderedFirstFrame()
+            {
+                if (playing == tile)
+                {
+                    tile.videoDrawn();
+                }
+            }
+
+            @Override
+            public void onPlaybackStateChanged(final int state)
+            {
+                if (state == Player.STATE_ENDED && playing == tile)
+                {
+                    ended(tile, sound);
+                }
+            }
+        });
+        player = p;
+        livePlayers++;
+        playing = tile;
+        sound = withSound;
+        paused = false;
+        tile.showVideo(true);
+        p.prepare();
+        p.play();
+        if (withSound)
+        {
+            tile.setGrown(true, true);
+            MAIN.post(TICK);
+        }
+    }
+
+    private static void ended(final CircleTileView tile, final boolean withSound)
+    {
+        final CircleTileView.Binding b = tile.binding();
+        if (b != null && !b.ours && clearsDot(withSound, true))
+        {
+            CircleRows.markPlayed(tile.getContext(), b.group, b.rowId);
+            b.unread = false;
+            tile.setDotShown(false);
+        }
+        stop();
+        soon();
+    }
+
+    private static void tick()
+    {
+        final ExoPlayer p = player;
+        final CircleTileView tile = playing;
+        if (p == null || tile == null || !sound)
+        {
+            return;
+        }
+        final long duration = p.getDuration();
+        final long position = p.getCurrentPosition();
+        if (duration > 0)
+        {
+            tile.setPlayed(position / (float) duration, duration - position);
+        }
+        if (!paused)
+        {
+            MAIN.postDelayed(TICK, TICK_MS);
+        }
+    }
+
+    private static void stop()
+    {
+        MAIN.removeCallbacks(TICK);
+        opening = null;
+        final ExoPlayer p = player;
+        final CircleTileView tile = playing;
+        final boolean wasSound = sound;
+        player = null;
+        playing = null;
+        sound = false;
+        paused = false;
+        if (p != null)
+        {
+            p.release();
+            livePlayers--;
+        }
+        if (tile != null)
+        {
+            tile.showVideo(false);
+            tile.videoGone();
+            tile.setRest();
+            if (wasSound)
+            {
+                tile.setGrown(false, true);
+            }
+        }
+    }
+
+    // ---- what is on screen ----
+
+    private static float shown(final CircleTileView tile)
+    {
+        final int area = tile.getWidth() * tile.getHeight();
+        if (area <= 0 || !tile.isShown())
+        {
+            return 0f;
+        }
+        final Rect visible = new Rect();
+        if (!tile.getGlobalVisibleRect(visible))
+        {
+            return 0f;
+        }
+        return (visible.width() * (float) visible.height()) / area;
+    }
+
+    static boolean reducedMotion()
+    {
+        return (reducedMotionForTests != null) ? reducedMotionForTests : AirUi.reducedMotion();
+    }
+
+    static boolean powerSaver(final Context context)
+    {
+        if (powerSaverForTests != null)
+        {
+            return powerSaverForTests;
+        }
+        final PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return power != null && power.isPowerSaveMode();
+    }
+
+    /** Battery Saver turned on stops the autoplay at once; turned off, it may start again. */
+    private static void watchPower(final Context context)
+    {
+        if (powerWatched)
+        {
+            return;
+        }
+        powerWatched = true;
+        try
+        {
+            androidx.core.content.ContextCompat.registerReceiver(context.getApplicationContext(), new BroadcastReceiver()
+            {
+                @Override
+                public void onReceive(final Context c, final Intent intent)
+                {
+                    if (!sound)
+                    {
+                        stop();
+                    }
+                    soon();
+                }
+            }, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+               androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "power: not watched");
+        }
+    }
+}

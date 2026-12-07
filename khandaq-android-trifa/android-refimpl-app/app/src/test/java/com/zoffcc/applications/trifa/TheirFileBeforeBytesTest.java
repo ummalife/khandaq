@@ -113,8 +113,9 @@ public class TheirFileBeforeBytesTest
         final String entry = bare(read(JAVA + "AirFileEntry.java"));
         // The box: its kind by the name it came with, the plate, the mark, the first action on a tap, the box of its
         // kind and never one read from a part of the file.
-        assertTrue(entry.contains("e.before=(!e.outgoing&&e.state!=State.DONE&&e.state!=State.PREPARING&&!e.voice)"
-                                  + "?beforeBytes(e.fileName):null;if(v.preview!=null&&e.before!=null){showBefore("
+        // KHANDAQ (task 26): a circle before its bytes is its own tile, never this box.
+        assertTrue(entry.contains("e.before=(!circle&&!e.outgoing&&e.state!=State.DONE&&e.state!=State.PREPARING"
+                                  + "&&!e.voice)?beforeBytes(e.fileName):null;if(v.preview!=null&&e.before!=null){showBefore("
                                   + "context,v,e);}"));
         // KHANDAQ (task 24, D1): the box of its kind unless the tail of its BEGIN gave its shape (BeginTailTest).
         assertInOrder(entry, "if(pictured&&e.before!=null){finalBeginTail.Tailtail=toldTail(e);"

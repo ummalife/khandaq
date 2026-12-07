@@ -490,7 +490,7 @@
     <string name="voice_recording_send">إرسال رسالة صوتية</string>
     <string name="voice_recording_pause">إيقاف التسجيل مؤقتًا</string>
     <string name="voice_recording_resume">متابعة التسجيل</string>
-    <string name="voice_recording_too_short">قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اضغط مرة واحدة للتسجيل دون إمساك الزر.</string>
+    <string name="voice_recording_too_short">قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اسحب لأعلى للتسجيل دون إمساك الزر.</string>
     <string name="message_list_open_friend_profile">فتح ملف جهة الاتصال</string>
     <string name="group_open_group_info">فتح معلومات المجموعة</string>
     <string name="group_member_list_title">الأعضاء</string>

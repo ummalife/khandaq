@@ -680,7 +680,7 @@
     <string name="voice_recording_send">Отправить голосовое сообщение</string>
     <string name="voice_recording_pause">Приостановить запись</string>
     <string name="voice_recording_resume">Продолжить запись</string>
-    <string name="voice_recording_too_short">Слишком коротко. Удерживайте дольше или нажмите, чтобы записывать без рук.</string>
+    <string name="voice_recording_too_short">Слишком коротко. Удерживайте дольше или проведите вверх, чтобы записывать без удержания.</string>
     <string name="layout___friend_message_stats">Сообщений:</string>
     <string name="layout___conf_message_stats">Сообщений в конференции:</string>
     <string name="layout___ipaddress">IP:</string>

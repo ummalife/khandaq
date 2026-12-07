@@ -1379,7 +1379,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private void describeSendButton()
     {
         setDescription(micSend, activity.getString(ChatInputBarHelper.showsSend(field.getText())
-                                                   ? R.string.air_compose_send : R.string.air_compose_voice));
+                                                   ? R.string.air_compose_send : CircleButton.label(activity)));
     }
 
     /** Layout passes: the keyboard coming and going, and the reply or edit bar opening and closing. */

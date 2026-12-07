@@ -366,9 +366,9 @@ final class ChatInputBarHelper
         micSendButton.setScaleY(1f);
         micSendButton.setAlpha(1f);
         micSendButton.setTag(TAG_MIC_SEND_MODE, Boolean.FALSE);
-        micSendButton.setContentDescription(micSendButton.getContext().getString(R.string.air_compose_voice));
         applyIconTint(micSendButton, false);
-        micSendButton.setImageDrawable(micIcon);
+        // KHANDAQ (task 26): the microphone or the camera, as the button was switched (CircleButton).
+        CircleButton.show(micSendButton, micIcon);
         micSendButton.setColorFilter(null);
     }
 
@@ -414,8 +414,10 @@ final class ChatInputBarHelper
 
         button.setTag(TAG_MIC_SEND_MODE, showSend);
         // KHANDAQ (redesign, E13): TalkBack hears what a tap does now, in groups as in a conversation.
+        // KHANDAQ (task 26): while it records, what it records (CircleButton).
         button.setContentDescription(button.getContext().getString(
-                showSend ? R.string.air_compose_send : R.string.air_compose_voice));
+                showSend ? R.string.air_compose_send : CircleButton.label(button.getContext())));
+        CircleButton.offerSwitch(button, micDrawable);
         button.animate().cancel();
 
         // KHANDAQ (redesign, stage 2): with animations removed in the system settings the icon just swaps.
@@ -425,7 +427,7 @@ final class ChatInputBarHelper
             button.setScaleY(1f);
             button.setAlpha(1f);
             applyIconTint(button, showSend);
-            button.setImageDrawable(showSend ? sendDrawable : micDrawable);
+            button.setImageDrawable(showSend ? sendDrawable : CircleButton.glyph(button.getContext(), micDrawable));
             return;
         }
 
@@ -439,7 +441,8 @@ final class ChatInputBarHelper
                     // brings its own colours (white plane on a green circle), and leaving the tint on
                     // flattened it into a plain grey disc — clear it in send mode, restore for the mic.
                     applyIconTint(button, showSend);
-                    button.setImageDrawable(showSend ? sendDrawable : micDrawable);
+                    button.setImageDrawable(showSend ? sendDrawable
+                                                     : CircleButton.glyph(button.getContext(), micDrawable));
                     button.animate()
                             .scaleX(1f)
                             .scaleY(1f)

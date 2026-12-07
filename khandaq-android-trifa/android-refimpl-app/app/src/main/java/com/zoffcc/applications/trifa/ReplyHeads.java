@@ -30,7 +30,12 @@ final class ReplyHeads
             "Photo", "Video", "Audio", "Voice message", "File",
             "Фото", "Видео", "Аудио", "Голосовое сообщение", "Файл",
             "صورة", "فيديو", "صوت", "رسالة صوتية", "ملف",
-            "照片", "视频", "音频", "语音消息", "文件"));
+            "照片", "视频", "音频", "语音消息", "文件",
+            // KHANDAQ (task 26): a circle, docs/VIDEO-MESSAGES.md section 8.
+            "Video message", "Видеосообщение", "رسالة فيديو", "视频消息"));
+    /** KHANDAQ (task 26): the words a circle is quoted by, in the languages of section 8. */
+    private static final Set<String> CIRCLE_LABELS = new HashSet<>(Arrays.asList(
+            "Video message", "Видеосообщение", "رسالة فيديو", "视频消息"));
     /** And for an album, "#" for a number. */
     private static final List<AlbumLabel> ALBUM_LABELS = Arrays.asList(
             new AlbumLabel("Album: ", Arrays.asList("# photo", "# photos"), ", ", Arrays.asList("# video", "# videos")),
@@ -214,6 +219,22 @@ final class ReplyHeads
     static boolean isFileLabel(@Nullable final String words)
     {
         return FILE_LABELS.contains(ReplyTargetMatcher.oneLine(words));
+    }
+
+    /** KHANDAQ (task 26): whether a quote says "Video message", in any of the languages. */
+    static boolean isCircleLabel(@Nullable final String words)
+    {
+        return CIRCLE_LABELS.contains(ReplyTargetMatcher.oneLine(words));
+    }
+
+    /**
+     * KHANDAQ (task 26): the row id of the message a head quotes among {@code near}, by the rule that names its author;
+     * -1 for none.
+     */
+    static long targetRowId(final List<Near> near, final MessageReplyHelper.ReplyMeta head)
+    {
+        final Near row = target(near, head);
+        return (row == null) ? -1L : row.row.rowId;
     }
 
     static boolean isAlbumLabel(@Nullable final String words)

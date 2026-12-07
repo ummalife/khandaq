@@ -1,8 +1,11 @@
 package com.zoffcc.applications.trifa;
 
 import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import androidx.core.view.ViewCompat;
 
@@ -12,9 +15,11 @@ import java.util.Collections;
 
 /**
  * KHANDAQ (UX-1, 02.12.2026): the microphone of the field, one gesture in a person's and in a group's
- * conversation (design, "Recording"). The finger down starts a recording. Lifted within 250 ms it was a tap,
- * and the recording goes on hands-free, locked, as the long press of iOS begins at 0.25 s; held longer and
- * lifted, the recording is sent, or dropped with the hint when it is shorter than 0.7 s. Slid 90 dp toward the
+ * conversation (design, "Recording"). A recording starts once the finger has held 250 ms, as the long press of iOS
+ * begins at 0.25 s. KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): lifted before that without moving, the press
+ * was a tap, and the tap switches the button between the microphone and the camera (CircleButton); it no longer
+ * records hands-free, which the slide up and the screen reader's double tap still do. Held longer and lifted, the
+ * recording is sent, or dropped with the hint when it is shorter than 0.7 s. Slid 90 dp toward the
  * start edge, the left one or, in a right-to-left interface, the right one, it is cancelled; slid 80 dp up, it
  * is locked, the axis the finger went further along winning, as on iOS. The thresholds are in dp, never in
  * pixels: the 220 and 180 pixels before asked a finger for 55 dp on one phone and 110 on another, and the
@@ -30,7 +35,7 @@ import java.util.Collections;
  */
 final class AirVoiceHold implements View.OnTouchListener
 {
-    /** A press shorter than this is a tap: the long press of iOS begins at 0.25 s. */
+    /** A press shorter than this is a tap, and a recording starts once a press is this long: as iOS's long press. */
     static final long TAP_MS = 250L;
     /** A held recording shorter than this is dropped, with the hint, as on iOS. */
     static final long SHORTEST_MS = 700L;
@@ -60,6 +65,11 @@ final class AirVoiceHold implements View.OnTouchListener
         /** Ends the recording and drops it, or keeps one the thread has not begun from beginning. */
         void drop();
 
+        /** KHANDAQ (task 26): a tap, which switches the button between the microphone and the camera. */
+        default void tap(final View v)
+        {
+        }
+
         /** Says a hint over the chat: a short toast. */
         default void hint(final View v, final int text)
         {
@@ -74,8 +84,10 @@ final class AirVoiceHold implements View.OnTouchListener
         HOLD,
         /** Slid toward the start edge: dropped. */
         CANCEL,
-        /** Slid up, or lifted at once: hands-free. */
+        /** Slid up: hands-free. */
         LOCK,
+        /** Lifted within 250 ms without moving: no recording; the button switches (task 26). */
+        TAP,
         /** Lifted after the hold: sent. */
         SEND,
         /** Lifted before 0.7 s of the hold: dropped, with the hint. */
@@ -85,10 +97,23 @@ final class AirVoiceHold implements View.OnTouchListener
     private final Recorder recorder;
     /** The press went down on a button of ours: its events are not the click's. */
     private boolean ours = false;
+    /** This press has asked for its recording (at 250 ms). */
+    private boolean started = false;
     /** A recording of this press runs, and no step has ended it yet. */
     private boolean held = false;
+    /** The finger has not moved past the slop: lifted before 250 ms, the press is a tap. */
+    private boolean still = true;
     private float downX = 0f;
     private float downY = 0f;
+    /** The view the press went down on, while the start at 250 ms waits for it. */
+    private View pressed;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable startAfterHold = () -> {
+        if (ours && pressed != null)
+        {
+            begin();
+        }
+    };
 
     AirVoiceHold(final Recorder recorder)
     {
@@ -134,7 +159,7 @@ final class AirVoiceHold implements View.OnTouchListener
     {
         if (pressedMs < TAP_MS)
         {
-            return Step.LOCK;
+            return Step.TAP;
         }
         return pressedMs < SHORTEST_MS ? Step.TOO_SHORT : Step.SEND;
     }
@@ -151,6 +176,8 @@ final class AirVoiceHold implements View.OnTouchListener
         if (action == MotionEvent.ACTION_DOWN)
         {
             held = false;
+            started = false;
+            still = true;
             ours = !recorder.sendsWords() && !recorder.busy();
             if (!ours)
             {
@@ -158,16 +185,32 @@ final class AirVoiceHold implements View.OnTouchListener
             }
             downX = ev.getRawX();
             downY = ev.getRawY();
-            held = recorder.start();
+            // Nothing records yet: a tap within 250 ms switches the button, a hold records.
+            pressed = v;
+            main.removeCallbacks(startAfterHold);
+            main.postDelayed(startAfterHold, TAP_MS);
             return true;
         }
         if (!ours)
         {
             return false;
         }
+        final long pressedMs = ev.getEventTime() - ev.getDownTime();
         switch (action)
         {
             case MotionEvent.ACTION_MOVE:
+                if (!started)
+                {
+                    if (Math.hypot(ev.getRawX() - downX, ev.getRawY() - downY)
+                        > ViewConfiguration.get(v.getContext()).getScaledTouchSlop())
+                    {
+                        still = false;
+                    }
+                    if (pressedMs >= TAP_MS)
+                    {
+                        begin();
+                    }
+                }
                 if (held)
                 {
                     take(v, slide(ev.getRawX() - downX, ev.getRawY() - downY,
@@ -175,24 +218,53 @@ final class AirVoiceHold implements View.OnTouchListener
                 }
                 return true;
             case MotionEvent.ACTION_UP:
+                main.removeCallbacks(startAfterHold);
+                if (!started && pressedMs < TAP_MS)
+                {
+                    if (still)
+                    {
+                        take(v, Step.TAP);
+                    }
+                    release();
+                    return true;
+                }
+                begin();
                 if (held)
                 {
-                    take(v, lift(ev.getEventTime() - ev.getDownTime()));
+                    take(v, lift(pressedMs));
                 }
-                ours = false;
+                release();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                main.removeCallbacks(startAfterHold);
                 // The system took the press, a call or a dialog over the chat: dropped, as on iOS.
                 if (held)
                 {
                     held = false;
                     recorder.drop();
                 }
-                ours = false;
+                release();
                 return true;
             default:
                 return true;
         }
+    }
+
+    /** The recording of this press starts, once: at 250 ms, or at the first event after them. */
+    private void begin()
+    {
+        if (started)
+        {
+            return;
+        }
+        started = true;
+        held = recorder.start();
+    }
+
+    private void release()
+    {
+        ours = false;
+        pressed = null;
     }
 
     private void take(final View v, final Step step)
@@ -202,6 +274,9 @@ final class AirVoiceHold implements View.OnTouchListener
             case LOCK:
                 recorder.lock();
                 recorder.hint(v, R.string.voice_recording_locked);
+                break;
+            case TAP:
+                recorder.tap(v);
                 break;
             case CANCEL:
                 recorder.drop();

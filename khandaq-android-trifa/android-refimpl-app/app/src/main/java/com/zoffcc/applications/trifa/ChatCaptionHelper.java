@@ -120,6 +120,11 @@ public class ChatCaptionHelper
         {
             return false;
         }
+        // KHANDAQ (task 26): a circle has no caption; a text after it stays a text.
+        if (CircleRows.direct(m) != null)
+        {
+            return false;
+        }
         // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its bytes stands in
         // the box of its kind, by its name, and its caption under it, as under a picture.
         if ((m.direction == 0)
@@ -295,6 +300,11 @@ public class ChatCaptionHelper
         // group FT rows always render media-shaped bubbles for image/video (incl. the
         // tap-to-download placeholder), so the caption can merge in every state.
         if ((m == null) || (m.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value))
+        {
+            return false;
+        }
+        // KHANDAQ (task 26): a circle has no caption; a text after it stays a text.
+        if (CircleRows.group(m) != null)
         {
             return false;
         }

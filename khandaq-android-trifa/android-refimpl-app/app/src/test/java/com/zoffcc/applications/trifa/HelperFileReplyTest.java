@@ -424,7 +424,10 @@ public class HelperFileReplyTest
         // A voice note: before its copy, with the group it goes to.
         final String voice = body(group, "staticvoidsend_group_voice_recording_file(");
         assertTrue(voice.indexOf("HelperFileReply.takeForGroupFile(groupid)") < voice.indexOf("add_outgoing_file("));
-        assertEquals(3, count(group, "HelperFileReply.takeForGroupFile(")
+        // KHANDAQ (task 26): and a circle, as a voice note, before its copy (circle_host).
+        final String circle = body(group, "finalCircleRecorder.Hostcircle_host=newCircleRecorder.Host(");
+        assertTrue(circle.indexOf("HelperFileReply.takeForGroupFile(groupid)") < circle.indexOf("add_outgoing_file("));
+        assertEquals(4, count(group, "HelperFileReply.takeForGroupFile(")
                         + count(queue, "HelperFileReply.takeForGroupFile("));
 
         // 1:1 with a caption: as the send starts, before its files are dispatched (a dispatch from another thread

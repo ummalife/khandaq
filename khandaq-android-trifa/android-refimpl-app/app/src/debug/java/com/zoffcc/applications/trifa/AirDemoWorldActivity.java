@@ -17,7 +17,15 @@ public final class AirDemoWorldActivity extends Activity
     protected void onCreate(final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        AirDemoWorld.request(this, getIntent());
+        // KHANDAQ (task 26): the extra "circles" adds circles to a world seeded already (AirDemoCircles).
+        if (getIntent() != null && getIntent().getBooleanExtra(AirDemoCircles.EXTRA, false))
+        {
+            AirDemoCircles.request(this);
+        }
+        else
+        {
+            AirDemoWorld.request(this, getIntent());
+        }
         finish();
     }
 }

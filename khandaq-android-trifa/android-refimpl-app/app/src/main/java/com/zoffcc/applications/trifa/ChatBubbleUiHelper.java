@@ -1419,6 +1419,8 @@ final class ChatBubbleUiHelper
                                             KqType.REGULAR));
         quoteText.setTextColor(ContextCompat.getColor(context, R.color.kq_ink_2));
         quoteBlock.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_reply_quote));
+        // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
+        CircleQuote.bind(quoteBlock, replyMeta.targetDeleted ? null : CircleQuote.target(context, replyMeta));
         if (replyMeta.targetDeleted)
         {
             // Nothing to scroll to: the nearest message of that time would be another one.

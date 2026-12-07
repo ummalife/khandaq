@@ -412,7 +412,7 @@
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
                         android:background="@drawable/air_bg_composer_button"
-                        android:contentDescription="@string/air_compose_voice"
+                        android:contentDescription="@string/circle_record_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
                         app:tint="?attr/kqInk2" />

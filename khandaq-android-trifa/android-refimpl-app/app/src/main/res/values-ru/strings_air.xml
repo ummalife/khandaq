@@ -168,7 +168,6 @@
         <item quantity="other">на %1$d байта больше предела: так не сохранится</item>
     </plurals>
     <string name="air_compose_send">Отправить</string>
-    <string name="air_compose_voice">Голосовое сообщение: удерживайте, чтобы записать, или нажмите, чтобы записывать без рук</string>
     <string name="air_compose_attach">Прикрепить файл</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">В пути: %1$d сообщение</item>

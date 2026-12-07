@@ -48,8 +48,9 @@ public class SoundWiringTest
                                                  "FavoritesChatHelper.java", "GroupMessageListActivity.java",
                                                  "MediaSendPreviewHelper.java", "MessageListActivity.java",
                                                  "ShareActivity.java")), found);
-        assertEquals(4, count(code("MessageListActivity.java"), SENT));
-        assertEquals(5, count(code("GroupMessageListActivity.java"), SENT));
+        // KHANDAQ (task 26): and a circle that goes, in each chat (circle_host), as a voice note.
+        assertEquals(5, count(code("MessageListActivity.java"), SENT));
+        assertEquals(6, count(code("GroupMessageListActivity.java"), SENT));
         assertEquals(2, count(code("MediaSendPreviewHelper.java"), SENT));
         assertEquals(1, count(code("ConferenceMessageListActivity.java"), SENT));
         assertEquals(3, count(code("ShareActivity.java"), SENT));

@@ -1,0 +1,177 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.stream.Stream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 26): how circles are wired into the app (docs/VIDEO-MESSAGES.md sections 1 to 6), read from the
+ * sources where a behaviour needs a phone, a camera or a toxcore: both conversations take the two-way button and its
+ * access, a circle goes as a file under its name with its tag as the file id (MediaAlbumSend.writing, as an album's
+ * item), the encoder uses the system's codecs only and writes no turn and no place, nothing new is linked (no
+ * camera-video), the made-up source stays in debug builds, and a circle of theirs that is not one by the rules stays
+ * what it is.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class CircleWiringTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+
+    private static String read(final String path)
+    {
+        try
+        {
+            return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
+        }
+        catch (final IOException e)
+        {
+            throw new AssertionError(path, e);
+        }
+    }
+
+    @Test
+    public void both_conversations_take_the_two_way_button_its_access_and_its_end()
+    {
+        for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            final String source = read(JAVA + chat);
+            assertTrue(chat, source.contains("AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder("));
+            assertTrue(chat, source.contains("if (CircleChat.clicked("));
+            assertTrue(chat, source.contains("if (CircleChat.onPermissionsResult(this, requestCode))"));
+            assertTrue(chat, source.contains("CircleRecorder.leave();"));
+            assertTrue(chat, source.contains("CirclePlayback.stopAll();"));
+            // Sent as any file is, under its name, its tag the file id of every offer (DESIGN-media-albums.md 2.5).
+            assertTrue(chat, source.contains("MediaAlbumSend.writing(new String[]{tagHex, name},"));
+        }
+        // The camera first, then the microphone; the words with Open Settings when refused.
+        final String access = read(JAVA + "CircleChat.java");
+        assertTrue(access.contains("{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}"));
+        assertTrue(access.contains("R.string.circle_needs_access"));
+        assertTrue(access.contains("R.string.air_call_open_settings"));
+    }
+
+    @Test
+    public void the_encoder_uses_the_systems_codecs_and_writes_no_turn_and_no_place()
+    {
+        final String encoder = read(JAVA + "CircleEncoder.java") + read(JAVA + "CircleReencode.java");
+        assertTrue(encoder.contains("MediaFormat.MIMETYPE_VIDEO_AVC"));
+        assertTrue(encoder.contains("MediaFormat.MIMETYPE_AUDIO_AAC"));
+        assertTrue(encoder.contains("AACObjectLC"));
+        assertTrue(encoder.contains("MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4"));
+        assertTrue(encoder.contains("COLOR_FormatSurface"));
+        assertFalse("the turn is in the pixels", encoder.contains("setOrientationHint"));
+        assertFalse("no place", encoder.contains("setLocation"));
+        assertTrue(read(JAVA + "CircleRecorder.java").contains("VideoMessages.RETRY_VIDEO_KBPS"));
+    }
+
+    @Test
+    public void nothing_new_is_linked_and_the_test_source_stays_in_debug_builds() throws IOException
+    {
+        final String gradle = read("build.gradle");
+        assertFalse("camera-video would be a new dependency", gradle.contains("camera-video"));
+        for (final String file : new String[]{"CircleSource.java", "CircleEncoder.java", "CircleRecorder.java"})
+        {
+            assertFalse(file, read(JAVA + file).contains("androidx.camera.video"));
+        }
+        try (Stream<java.nio.file.Path> all = Files.walk(new File(JAVA).toPath()))
+        {
+            all.filter(p -> p.toString().endsWith(".java")).forEach(p -> {
+                final String source = read(p.toString());
+                assertFalse(p.toString(), source.contains("CircleTestSource"));
+                assertFalse(p.toString(), source.contains("CircleSource.testSource = "));
+            });
+        }
+        assertTrue(new File("src/debug/java/com/zoffcc/applications/trifa/CircleTestSource.java").isFile());
+    }
+
+    @Test
+    public void a_circle_is_drawn_round_where_its_file_would_be_and_takes_no_caption()
+    {
+        final String entry = read(JAVA + "AirFileEntry.java");
+        assertTrue(entry.contains("CircleEntry.draw("));
+        assertTrue(entry.contains("VideoMessages.kindOf("));
+        assertTrue(entry.contains("e.circle = CircleRows.group(m);"));
+        final String caption = read(JAVA + "ChatCaptionHelper.java");
+        assertTrue(caption.contains("if (CircleRows.direct(m) != null)"));
+        assertTrue(caption.contains("if (CircleRows.group(m) != null)"));
+        // The chat list and a reply say "Video message".
+        assertTrue(read(JAVA + "MediaAlbumUi.java").contains("CircleRows.listPreview(context, newest)"));
+        final String reply = read(JAVA + "ChatReplyPreviewController.java");
+        assertEquals(2, count(reply, "return context.getString(R.string.circle_kind);"));
+        assertTrue(read(JAVA + "ChatBubbleUiHelper.java").contains("CircleQuote.bind(quoteBlock,"));
+        // A forward is a new circle, a new tag of its length and side.
+        assertTrue(read(JAVA + "AirForwardSend.java").contains(
+                "VideoMessages.newTagHex(CIRCLE_RANDOM, piece.circle.durationMs, piece.circle.side)"));
+    }
+
+    @Test
+    public void a_circle_of_theirs_that_is_not_one_stays_what_it_is()
+    {
+        final String tag = VideoMessages.writeTagHex(5_000L, 480, new byte[VideoMessages.RANDOM_BYTES]);
+        // An ordinary id, a .mov, one over the cap: what the name says, as before.
+        assertFalse(VideoMessages.isCircle("circle_1a2b3c4d.mp4", 1_600_000L, "5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c"
+                                                                              + "5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c"));
+        assertEquals(VideoMessages.Kind.VIDEO, VideoMessages.kindOf("clip.mov", 1_600_000L, tag).kind);
+        assertEquals(VideoMessages.Kind.VIDEO,
+                     VideoMessages.kindOf("circle_00000000.mp4", VideoMessages.CAP_BYTES + 1L, tag).kind);
+        assertTrue(VideoMessages.isCircle("circle_00000000.mp4", VideoMessages.CAP_BYTES, tag));
+        // An album's tag is never a circle's, and a circle's is never an album's.
+        assertEquals(null, MediaAlbum.readTag(tag, MediaAlbum.Where.FILE));
+    }
+
+    @Test
+    public void a_circle_is_a_video_to_a_client_without_circles_and_to_the_push()
+    {
+        // What a client without circles reads: the name of an .mp4, which is a video's to every client and to the
+        // push previews (section 4); the push kind of a circle stays "video" (PushPreviewPayload by the name).
+        final String name = VideoMessages.fileName(new byte[]{0x1a, 0x2b, 0x3c, 0x4d});
+        assertEquals(PushPreviewPayload.KIND_VIDEO, PushPreviewPayload.fileKind(name, null));
+        assertEquals(VideoMessages.Kind.VIDEO, VideoMessages.kindOfName(name));
+        // The id is never parsed by the old paths: an album's reader passes it over as an ordinary id.
+        assertFalse(MediaAlbum.isTag(VideoMessages.writeTagHex(12_500L, 480, new byte[VideoMessages.RANDOM_BYTES]),
+                                     MediaAlbum.Where.FILE));
+    }
+
+    @Test
+    public void a_circle_of_ours_tells_its_tags_length_and_side_in_the_tail_of_its_begin()
+    {
+        // docs/VIDEO-MESSAGES.md section 4: the tail of LARGE-FILES.md 11.3 with the tag's length and its side as width
+        // and height, which a receiver keeps (BeginTail.of drops a circle's tail that says another).
+        final com.zoffcc.applications.sorm.GroupMessage g = new com.zoffcc.applications.sorm.GroupMessage();
+        g.file_name = "circle_1a2b3c4d.mp4";
+        g.filesize = 1_600_000L;
+        g.msg_id_hash = VideoMessages.writeTagHex(12_500L, 480, new byte[VideoMessages.RANDOM_BYTES]);
+        final VideoMessages.Tag tag = BeginTailPictures.circleOf(g);
+        assertEquals(12_500, tag.durationMs);
+        assertEquals(480, tag.side);
+        assertTrue(read(JAVA + "BeginTailPictures.java").contains("return videoTail(path, circleOf(g));"));
+        // A video that is no circle by the rules tells its own.
+        g.file_name = "clip.mov";
+        assertEquals(null, BeginTailPictures.circleOf(g));
+        g.file_name = "circle_1a2b3c4d.mp4";
+        g.msg_id_hash = "5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c";
+        assertEquals(null, BeginTailPictures.circleOf(g));
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1))
+        {
+            n++;
+        }
+        return n;
+    }
+}

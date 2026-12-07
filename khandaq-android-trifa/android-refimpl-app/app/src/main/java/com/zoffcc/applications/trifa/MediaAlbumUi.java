@@ -554,6 +554,12 @@ final class MediaAlbumUi
      */
     static String listPreview(final Context context, final Object newest)
     {
+        // KHANDAQ (task 26): a circle says "Video message, 0:12" (docs/VIDEO-MESSAGES.md section 5).
+        final String circle = CircleRows.listPreview(context, newest);
+        if (circle != null)
+        {
+            return circle;
+        }
         try
         {
             if ((newest instanceof Message) && isFile(newest))

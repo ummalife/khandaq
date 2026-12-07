@@ -245,6 +245,15 @@ final class AirFileEntry
             }
         }
 
+        // KHANDAQ (task 26): a circle by its tag, its name and its size (docs/VIDEO-MESSAGES.md section 3).
+        e.rowId = m.id;
+        e.storageFramework = m.storage_frame_work;
+        if (VideoMessages.readTag(m.ft_id_anchor_hex) != null)
+        {
+            final VideoMessages.Shown shown = VideoMessages.kindOf(
+                    CircleRows.directName(m), (e.total > 0) ? e.total : CircleRows.directSize(m), m.ft_id_anchor_hex);
+            e.circle = shown.isCircle() ? shown : null;
+        }
         final ChatTransferProgressHelper.Callbacks calls = ChatTransferProgressHelper.directCallbacks(context, itemRoot,
                                                                                                      m, outgoing);
         if (wait == FileResume.Wait.CONNECTION)
@@ -516,6 +525,11 @@ final class AirFileEntry
         e.path = m.filename_fullpath;
         e.total = snap.bytesTotal > 0 ? snap.bytesTotal : Math.max(0L, m.filesize);
         e.done = Math.max(0L, Math.min(snap.bytesDone, e.total));
+        // KHANDAQ (task 26): a circle by its tag, its name and its size (docs/VIDEO-MESSAGES.md section 3).
+        e.group = true;
+        e.rowId = m.id;
+        e.storageFramework = m.storage_frame_work;
+        e.circle = CircleRows.group(m);
         final ChatTransferProgressHelper.Callbacks calls = ChatTransferProgressHelper.groupCallbacks(context, m,
                                                                                                     outgoing);
         // KHANDAQ (task 14): ours while its copy for sending is made (GroupOutgoingCopy), as a file to a person: the
@@ -917,6 +931,33 @@ final class AirFileEntry
         final int meta = AirUi.color(context, e.fill.meta);
         final ColorStateList plate = ColorStateList.valueOf(AirUi.color(context, e.fill.plate));
         hideLegacy(v);
+        // KHANDAQ (task 26): a circle is a round tile of its own (CircleTileView): no box, no player, no head, no bar
+        // (its ring is the transfer's), no Save or Share under it (its menu has them, as a video's).
+        final boolean circle = e.circle != null;
+        final CircleTileView tile = (v.root == null) ? null : v.root.findViewById(R.id.circle_tile);
+        if (circle)
+        {
+            e.picture = false;
+            e.voice = false;
+            e.bar = false;
+            e.save = null;
+            e.share = null;
+            if (v.player != null)
+            {
+                v.player.setVisibility(View.GONE);
+            }
+            if (v.caption != null)
+            {
+                v.caption.setVisibility(View.GONE);
+            }
+        }
+        else if (tile != null)
+        {
+            tile.setVisibility(View.GONE);
+            tile.setSideListener(null);
+            CirclePlayback.released(tile);
+            CircleEntry.forget(v.container);
+        }
         if (v.previewContainer != null)
         {
             v.previewContainer.setVisibility(View.VISIBLE);
@@ -932,7 +973,8 @@ final class AirFileEntry
         // the copy's place, which holds nothing before.
         // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): one of theirs before its bytes stands in the box of its
         // kind, by its name, with a mark and nothing of the file; a tap does its first action.
-        e.before = (!e.outgoing && e.state != State.DONE && e.state != State.PREPARING && !e.voice)
+        // KHANDAQ (task 26): a circle before its bytes is its own tile (CircleTileView), never the box of a video.
+        e.before = (!circle && !e.outgoing && e.state != State.DONE && e.state != State.PREPARING && !e.voice)
                    ? beforeBytes(e.fileName) : null;
         if (v.preview != null && e.before != null)
         {
@@ -951,7 +993,7 @@ final class AirFileEntry
         final boolean pictured = visible(v.preview);
         final boolean playable = visible(v.player);
         // Under a photo or a voice note the first line goes: the preview already says what the file is.
-        final boolean head = !pictured && !playable;
+        final boolean head = !pictured && !playable && !circle;
 
         if (v.head != null)
         {
@@ -1038,7 +1080,16 @@ final class AirFileEntry
             final boolean says = head || visible(v.bar) || visible(v.note) || offers;
             v.row.setVisibility(says ? View.VISIBLE : View.GONE);
             // Under a picture the bubble's padding, under a player its gap.
-            setTopMargin(v.row, head ? 0 : res.getDimensionPixelSize(pictured ? R.dimen.kq_space_8 : R.dimen.kq_space_6));
+            setTopMargin(v.row, head ? 0 : res.getDimensionPixelSize(pictured || circle ? R.dimen.kq_space_8
+                                                                                        : R.dimen.kq_space_6));
+        }
+
+        if (circle)
+        {
+            CircleEntry.draw(context, v.root, v.previewContainer, v.bubble, v.frame, v.row, v.length, v.time,
+                             v.edited, v.mark, v.container, e.circle, circleBinding(context, e), e.fill, e.status,
+                             e.note, e.outgoing);
+            return;
         }
 
         if (pictured && e.before != null)
@@ -1141,6 +1192,44 @@ final class AirFileEntry
                 v.mark.setVisibility(View.VISIBLE);
             }
         }
+    }
+
+    /**
+     * KHANDAQ (task 26): what the tile of a circle shows (docs/VIDEO-MESSAGES.md section 5): theirs is here once whole,
+     * ours once its copy for sending is made; before that its length, its size and Download (a tap accepts), Download
+     * again or Send again (a tap asks again), or the ring of its transfer.
+     */
+    private static CircleTileView.Binding circleBinding(final Context context, final Entry e)
+    {
+        final CircleTileView.Binding b = new CircleTileView.Binding();
+        b.group = e.group;
+        b.rowId = e.rowId;
+        b.ours = e.outgoing;
+        b.here = e.outgoing ? (e.state != State.PREPARING) : (e.state == State.DONE);
+        b.path = e.path;
+        b.storageFramework = e.storageFramework;
+        b.durationMs = e.circle.durationMs;
+        b.sizeText = (e.total > 0) ? AirByteSize.text(context, e.total) : null;
+        final boolean moving = (e.state == State.MOVING) || (e.state == State.PAUSED) || (e.state == State.PREPARING)
+                               || (e.outgoing && e.state == State.WAITING);
+        b.transfer = (moving && e.total > 0 && e.state != State.DONE) ? (e.done / (float) e.total) : -1f;
+        if (!b.here)
+        {
+            if (e.accept != null)
+            {
+                b.mark = CircleTileView.Mark.DOWNLOAD;
+                final View.OnClickListener accept = e.accept;
+                b.act = () -> accept.onClick(null);
+            }
+            else if (e.retry != null)
+            {
+                b.mark = CircleTileView.Mark.RETRY;
+                final View.OnClickListener retry = e.retry;
+                b.act = () -> retry.onClick(null);
+            }
+        }
+        b.unread = !e.outgoing && b.here && !CircleRows.played(context, e.group, e.rowId);
+        return b;
     }
 
     /** The grid and the caption of an album took the place of the photo (MediaAlbumUi): its meta goes by them. */
@@ -1750,6 +1839,12 @@ final class AirFileEntry
         @Nullable
         View.OnClickListener share;
         AirConversationModel.EntryStatus status = AirConversationModel.EntryStatus.NONE;
+        /** KHANDAQ (task 26): a circle, with the length its tag says; null for any other file. */
+        @Nullable
+        VideoMessages.Shown circle;
+        boolean group;
+        long rowId = -1L;
+        boolean storageFramework;
     }
 
     /** The transfer helper's last reading of a group's file, kept on the row for the frame after it. */

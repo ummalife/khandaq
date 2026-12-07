@@ -1,0 +1,417 @@
+package com.zoffcc.applications.trifa;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Rect;
+import android.graphics.SurfaceTexture;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+
+import org.khandaq.messenger.R;
+
+import java.io.File;
+import java.util.Locale;
+
+/**
+ * KHANDAQ (task 26): what a circle shows while it records and in its preview (docs/VIDEO-MESSAGES.md section 1): over
+ * the dimmed conversation, the live picture in a circle in the middle, as large as fits and at most 320 dp across, the
+ * front camera's mirrored as a mirror is (the file is not); a progress ring around it that fills in a minute, in
+ * {@code accent}, 3 wide; in the field's row a red dot that does not blink and the time in tabular figures, then "Slide
+ * to cancel" while it is held, or Cancel (the trash glyph), Switch camera and Stop once locked. The preview plays the
+ * circle with sound, looping, with Delete and Send. Every button has its words for the screen reader.
+ */
+final class CircleOverlay extends FrameLayout
+{
+    /** The largest the live circle gets. */
+    static final int LIVE_MAX_DP = 320;
+    /** Between the circle and its ring. */
+    static final int RING_GAP_DP = 4;
+    private static final int DOT_DP = 8;
+    private static final int BUTTON_DP = 48;
+
+    /** What the buttons do: the recorder's work. */
+    interface Actions
+    {
+        void stop();
+
+        void cancel();
+
+        void switchCamera();
+
+        void send();
+
+        void delete();
+    }
+
+    private final Actions actions;
+    private final FrameLayout box;
+    private final FrameLayout round;
+    private final TextureView live;
+    private final CircleRingView ring;
+    private final LinearLayout row;
+    private final View dot;
+    private final TextView time;
+    private final TextView slide;
+    private final ImageButton cancel;
+    private final ImageButton switchCamera;
+    private final ImageButton stop;
+    private final ImageButton delete;
+    private final ImageButton send;
+    private final View spacer;
+    @Nullable
+    private TextureView playerView;
+    @Nullable
+    private ExoPlayer player;
+    private long shownSecond = -1L;
+
+    /** Shows it over {@code activity}'s content, held or locked. */
+    static CircleOverlay show(final Activity activity, final Actions actions, final boolean locked)
+    {
+        final ViewGroup content = activity.findViewById(android.R.id.content);
+        final CircleOverlay overlay = new CircleOverlay(activity, actions);
+        overlay.setId(R.id.circle_overlay);
+        content.addView(overlay, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        overlay.placeRow(activity, content);
+        if (locked)
+        {
+            overlay.setLocked();
+        }
+        else
+        {
+            overlay.setHeld();
+        }
+        return overlay;
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    CircleOverlay(final Context context, final Actions actions)
+    {
+        super(context);
+        this.actions = actions;
+        setBackgroundColor(AirUi.color(context, R.color.kq_scrim));
+        // The conversation under it takes no touch while it stands.
+        setClickable(true);
+        setOnTouchListener((v, ev) -> true);
+
+        box = new FrameLayout(context);
+        round = new FrameLayout(context);
+        round.setOutlineProvider(CircleRingView.ROUND);
+        round.setClipToOutline(true);
+        round.setBackgroundColor(AirUi.color(context, R.color.kq_fixed_black));
+        live = new TextureView(context);
+        live.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        round.addView(live, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        ring = new CircleRingView(context);
+        ring.setColor(AirUi.color(context, R.color.kq_accent));
+        box.addView(round, new LayoutParams(0, 0, Gravity.CENTER));
+        box.addView(ring, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        addView(box, new LayoutParams(0, 0, Gravity.CENTER));
+
+        row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundColor(AirUi.color(context, R.color.kq_surface));
+        final int pad = dp(12);
+        row.setPadding(pad, 0, pad, 0);
+        dot = new View(context);
+        final GradientDrawable red = new GradientDrawable();
+        red.setShape(GradientDrawable.OVAL);
+        red.setColor(AirUi.color(context, R.color.kq_danger));
+        dot.setBackground(red);
+        dot.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(DOT_DP), dp(DOT_DP));
+        dotParams.setMarginEnd(dp(8));
+        row.addView(dot, dotParams);
+        time = new TextView(context);
+        time.setTextAppearance(R.style.TextAppearance_KQ_Body);
+        time.setTextColor(AirUi.color(context, R.color.kq_ink));
+        time.setFontFeatureSettings("tnum");
+        time.setTextDirection(TEXT_DIRECTION_LTR);
+        row.addView(time, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        slide = new TextView(context);
+        slide.setTextAppearance(R.style.TextAppearance_KQ_Body);
+        slide.setTextColor(AirUi.color(context, R.color.kq_ink_2));
+        slide.setText(R.string.circle_slide_to_cancel);
+        slide.setGravity(Gravity.CENTER);
+        row.addView(slide, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        spacer = new View(context);
+        row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        cancel = button(context, R.drawable.kq_ic_trash, R.string.air_call_cancel, v -> actions.cancel());
+        switchCamera = button(context, R.drawable.air_call_ic_switch_camera, R.string.circle_switch_camera,
+                              v -> actions.switchCamera());
+        stop = button(context, R.drawable.baseline_stop_circle_24, R.string.circle_stop, v -> actions.stop());
+        delete = button(context, R.drawable.kq_ic_trash, R.string.air_you_delete_action, v -> actions.delete());
+        send = button(context, R.drawable.kq_ic_arrow_up, R.string.air_compose_send, v -> actions.send());
+        send.setBackground(AirChatPanel.sendIcon(context));
+        send.setImageDrawable(null);
+        for (final View b : new View[]{delete, cancel, switchCamera, stop, send})
+        {
+            row.addView(b, new LinearLayout.LayoutParams(dp(BUTTON_DP), dp(BUTTON_DP)));
+        }
+        addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, dp(56), Gravity.BOTTOM));
+
+        live.setSurfaceTextureListener(new TextureView.SurfaceTextureListener()
+        {
+            @Override
+            public void onSurfaceTextureAvailable(final SurfaceTexture surface, final int width, final int height)
+            {
+                final CircleRecorder r = CircleRecorder.current();
+                if (r != null)
+                {
+                    r.preview(surface, width, height);
+                }
+            }
+
+            @Override
+            public void onSurfaceTextureSizeChanged(final SurfaceTexture surface, final int width, final int height)
+            {
+                onSurfaceTextureAvailable(surface, width, height);
+            }
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(final SurfaceTexture surface)
+            {
+                final CircleRecorder r = CircleRecorder.current();
+                if (r != null)
+                {
+                    r.preview(null, 0, 0);
+                }
+                return true;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(final SurfaceTexture surface)
+            {
+            }
+        });
+        setMirrored(true);
+        setElapsed(0L);
+    }
+
+    private ImageButton button(final Context context, final int glyph, final int words,
+                               final View.OnClickListener work)
+    {
+        final ImageButton b = new ImageButton(context);
+        final Drawable icon = ContextCompat.getDrawable(context, glyph);
+        b.setImageDrawable(icon == null ? null : icon.mutate());
+        ImageViewCompat.setImageTintList(b, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
+        b.setBackground(null);
+        b.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        b.setContentDescription(context.getString(words));
+        b.setOnClickListener(work);
+        return b;
+    }
+
+    /** The field's row stands where the field's row is; the circle in the middle of what is left above it. */
+    private void placeRow(final Activity activity, final ViewGroup content)
+    {
+        final View field = activity.findViewById(R.id.emoji_bar);
+        if (field == null)
+        {
+            return;
+        }
+        final int[] at = new int[2];
+        final int[] contentAt = new int[2];
+        field.getLocationInWindow(at);
+        content.getLocationInWindow(contentAt);
+        final int bottom = content.getHeight() - (at[1] - contentAt[1] + field.getHeight());
+        final LayoutParams params = (LayoutParams) row.getLayoutParams();
+        params.height = Math.max(dp(48), field.getHeight());
+        params.bottomMargin = Math.max(0, bottom);
+        row.setLayoutParams(params);
+    }
+
+    @Override
+    protected void onMeasure(final int widthSpec, final int heightSpec)
+    {
+        final int width = MeasureSpec.getSize(widthSpec);
+        final int height = MeasureSpec.getSize(heightSpec);
+        final LayoutParams rowParams = (LayoutParams) row.getLayoutParams();
+        final int above = height - rowParams.height - rowParams.bottomMargin;
+        final int side = liveSide(width, above, getResources().getDisplayMetrics().density);
+        final int gap = dp(RING_GAP_DP) + Math.round(ring.strokeWidth());
+        final int outer = side + 2 * gap;
+        final LayoutParams boxParams = (LayoutParams) box.getLayoutParams();
+        boxParams.width = outer;
+        boxParams.height = outer;
+        boxParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        boxParams.topMargin = Math.max(0, (above - outer) / 2);
+        final LayoutParams roundParams = (LayoutParams) round.getLayoutParams();
+        roundParams.width = side;
+        roundParams.height = side;
+        roundParams.gravity = Gravity.CENTER;
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    /** The live circle: as large as fits, at most 320 dp across, with room for its ring. */
+    static int liveSide(final int width, final int heightAbove, final float density)
+    {
+        final int room = Math.min(width, heightAbove) - Math.round(2 * (24 + RING_GAP_DP + CircleRingView.STROKE_DP)
+                                                                   * density);
+        return Math.max(Math.round(48 * density), Math.min(Math.round(LIVE_MAX_DP * density), room));
+    }
+
+    // ---- the states ----
+
+    void setHeld()
+    {
+        show(true, true, false, false);
+    }
+
+    void setLocked()
+    {
+        show(true, false, true, false);
+        if (AirStepKit.exploringByTouch(getContext()))
+        {
+            stop.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        }
+    }
+
+    /** Stopped, while its file is finished: no button does anything more. */
+    void setEnding()
+    {
+        for (final View b : new View[]{cancel, switchCamera, stop})
+        {
+            b.setEnabled(false);
+        }
+    }
+
+    private void show(final boolean recording, final boolean held, final boolean locked, final boolean preview)
+    {
+        dot.setVisibility(recording ? VISIBLE : GONE);
+        time.setVisibility(recording ? VISIBLE : GONE);
+        slide.setVisibility(held ? VISIBLE : GONE);
+        spacer.setVisibility(held ? GONE : VISIBLE);
+        cancel.setVisibility(locked ? VISIBLE : GONE);
+        switchCamera.setVisibility(locked ? VISIBLE : GONE);
+        stop.setVisibility(locked ? VISIBLE : GONE);
+        delete.setVisibility(preview ? VISIBLE : GONE);
+        send.setVisibility(preview ? VISIBLE : GONE);
+        ring.setVisibility(recording ? VISIBLE : INVISIBLE);
+    }
+
+    /** The front camera's picture is shown as a mirror shows it; the file is not mirrored. */
+    void setMirrored(final boolean mirrored)
+    {
+        live.setScaleX(mirrored ? -1f : 1f);
+    }
+
+    /** The time recorded and the ring, which fills in a minute. */
+    void setElapsed(final long ms)
+    {
+        ring.setShare(ms / (float) VideoMessages.MAX_MS);
+        final long second = Math.max(0L, ms) / 1000L;
+        if (second != shownSecond)
+        {
+            shownSecond = second;
+            time.setText(AirUi.localDigits(getContext(), timerText(ms)));
+        }
+    }
+
+    /** The time of a recording as it runs: m:ss from 0:00. */
+    static String timerText(final long ms)
+    {
+        final long seconds = Math.max(0L, ms) / 1000L;
+        return String.format(Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
+    }
+
+    /** The preview: the circle plays with sound, looping, with Delete and Send. Nothing goes until Send. */
+    void showPreview(final File file)
+    {
+        show(false, false, false, true);
+        live.setVisibility(GONE);
+        final TextureView view = new TextureView(getContext());
+        view.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        round.addView(view, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        playerView = view;
+        final ExoPlayer made = new ExoPlayer.Builder(getContext()).build();
+        made.setVideoTextureView(view);
+        made.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)));
+        made.setRepeatMode(Player.REPEAT_MODE_ONE);
+        made.prepare();
+        made.play();
+        player = made;
+        if (AirStepKit.exploringByTouch(getContext()))
+        {
+            send.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        }
+    }
+
+    void dismiss()
+    {
+        if (player != null)
+        {
+            player.release();
+            player = null;
+        }
+        final ViewGroup parent = (ViewGroup) getParent();
+        if (parent != null)
+        {
+            parent.removeView(this);
+        }
+    }
+
+    private int dp(final int value)
+    {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
+                                                    getResources().getDisplayMetrics()));
+    }
+
+    /** For the tests: what the row shows now. */
+    boolean showsSlide()
+    {
+        return slide.getVisibility() == VISIBLE;
+    }
+
+    boolean showsLockedButtons()
+    {
+        return stop.getVisibility() == VISIBLE && switchCamera.getVisibility() == VISIBLE
+               && cancel.getVisibility() == VISIBLE;
+    }
+
+    boolean showsPreviewButtons()
+    {
+        return send.getVisibility() == VISIBLE && delete.getVisibility() == VISIBLE;
+    }
+
+    CharSequence timeText()
+    {
+        return time.getText();
+    }
+
+    float liveScaleX()
+    {
+        return live.getScaleX();
+    }
+
+    Rect circleBox()
+    {
+        return new Rect(box.getLeft() + round.getLeft(), box.getTop() + round.getTop(),
+                        box.getLeft() + round.getRight(), box.getTop() + round.getBottom());
+    }
+
+    CircleRingView ring()
+    {
+        return ring;
+    }
+}

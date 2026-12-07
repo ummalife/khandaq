@@ -25,6 +25,9 @@ final class ChatReplyPreviewController
     // KHANDAQ (owner, 28.11): volatile, a voice note takes it on the recorder's thread (takeReplyForFile).
     @Nullable
     private static volatile MessageReplyHelper.ReplyMeta pendingReply;
+    /** KHANDAQ (task 26): the row the bar quotes, when it is at hand: a circle shows its first picture. */
+    @Nullable
+    private static volatile Object quotedRow;
 
     // KHANDAQ (#9 message edit): the same bar doubles as the edit banner (mutually exclusive with
     // reply). While set, the send button SAVES the edit instead of sending a new message.
@@ -260,6 +263,7 @@ final class ChatReplyPreviewController
         pendingReply = null;
         if (meta != null)
         {
+            quotedRow = null;
             show(context, meta, false);
         }
     }
@@ -344,6 +348,7 @@ final class ChatReplyPreviewController
                     HelperFriend.clean_friend_name(friend.name, message.tox_friendpubkey));
         }
         meta.previewText = previewText;
+        quotedRow = message;
         show(context, meta, true);
     }
 
@@ -395,6 +400,7 @@ final class ChatReplyPreviewController
             meta.senderName = ReplyHeads.carried(HelperGroup.own_author_name(message));
         }
         meta.previewText = previewText;
+        quotedRow = message;
         show(context, meta, true);
     }
 
@@ -424,6 +430,7 @@ final class ChatReplyPreviewController
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.previewText = quoteText;
         meta.senderName = "";
+        quotedRow = null;
         show(context, meta, true);
     }
 
@@ -513,6 +520,8 @@ final class ChatReplyPreviewController
         applyTheme(context);
         headerView.setText(barTitle(context, meta));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
+        // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
+        CircleQuote.bind(bar, quotedRow);
         bar.setVisibility(View.VISIBLE);
         if (focus && (inputField != null))
         {
@@ -552,6 +561,11 @@ final class ChatReplyPreviewController
     {
         if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
+            // KHANDAQ (task 26): a reply to a circle quotes it as "Video message" (docs/VIDEO-MESSAGES.md section 5).
+            if (CircleRows.direct(message) != null)
+            {
+                return context.getString(R.string.circle_kind);
+            }
             // KHANDAQ (owner task 4): a reply to an album quotes its caption, or "Album: 5 photos" (5.1).
             final String album = MediaAlbumUi.quoteOf(context, false, message.id);
             if (album != null)
@@ -578,6 +592,11 @@ final class ChatReplyPreviewController
     {
         if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
+            // KHANDAQ (task 26): a reply to a circle quotes it as "Video message" (docs/VIDEO-MESSAGES.md section 5).
+            if (CircleRows.group(message) != null)
+            {
+                return context.getString(R.string.circle_kind);
+            }
             // KHANDAQ (owner task 4): a reply to an album quotes its caption, or "Album: 5 photos" (5.1).
             final String album = MediaAlbumUi.quoteOf(context, true, message.id);
             if (album != null)

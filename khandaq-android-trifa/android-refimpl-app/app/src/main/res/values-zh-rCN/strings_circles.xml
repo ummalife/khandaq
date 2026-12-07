@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="circle_kind">视频消息</string>
+    <string name="circle_list_format">视频消息，%1$s</string>
+    <string name="circle_record_video">录制视频消息</string>
+    <string name="circle_record_voice">录制语音消息</string>
+    <string name="circle_switch_to_video">切换到视频消息</string>
+    <string name="circle_switch_to_voice">切换到语音消息</string>
+    <string name="circle_slide_to_cancel">滑动取消</string>
+    <string name="circle_switch_camera">切换摄像头</string>
+    <string name="circle_stop">停止</string>
+    <string name="circle_needs_access">Khandaq 需要使用摄像头和麦克风来录制视频消息。</string>
+    <string name="circle_failed">无法录制视频消息。</string>
+    <string name="circle_spoken_from_format">视频消息，%1$s，来自 %2$s</string>
+    <string name="circle_not_played">尚未播放</string>
+    <string name="circle_play">播放</string>
+</resources>

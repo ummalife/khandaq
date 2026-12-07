@@ -265,7 +265,7 @@ final class AirFileEntry
             case WAITING:
                 if (outgoing)
                 {
-                    final String name = AirConversationModel.shortName(personName(m));
+                    final String name = personInSentence(m);
                     e.note = context.getString(online ? R.string.air_file_waits_accept_format
                                                       : R.string.air_file_waits_online_format, name);
                     e.cancel = view -> calls.onCancel();
@@ -329,8 +329,7 @@ final class AirFileEntry
                     // KHANDAQ (inbox #106, task 14): asked for it again, its sender did not offer it.
                     if (!outgoing && HelperFileReoffer.saysNotSentAgain(m.id))
                     {
-                        e.note = context.getString(R.string.air_file_not_sent_again_format,
-                                                   AirConversationModel.shortName(personName(m)));
+                        e.note = context.getString(R.string.air_file_not_sent_again_format, personInSentence(m));
                     }
                     e.retry = view -> calls.onRetry();
                 }
@@ -732,6 +731,15 @@ final class AirFileEntry
         {
             return "";
         }
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §6.2): the other person of a conversation in a sentence of a file's entry: the first word
+     * of the name this device shows them by, isolated, so that a name of another script does not turn the sentence.
+     */
+    static String personInSentence(final Message m)
+    {
+        return NameRules.isolate(AirConversationModel.shortName(personName(m)));
     }
 
     /**

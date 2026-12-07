@@ -41,6 +41,9 @@ python3 -I -W error "$ROOT/tools/app-languages/check_app_languages.py" --self-te
 # Their translation memory: every language written from its TM still matches it, and the tool's own cases.
 python3 -I "$ROOT/tools/app-languages/tm.py" check
 python3 -I -W error "$ROOT/tools/app-languages/tm.py" --self-test
+# The language lists every client reads, written from offered.json, and the generator's own cases.
+python3 -I "$ROOT/tools/app-languages/gen_language_lists.py" --check
+python3 -I -W error "$ROOT/tools/app-languages/gen_language_lists.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"
@@ -770,9 +773,18 @@ CLIENT_FILES=(
   tools/appearance
   docs/APP-LANGUAGES.md
   tools/app-languages/check_app_languages.py
+  tools/app-languages/digits.json
   tools/app-languages/exceptions.json
+  tools/app-languages/gen_language_lists.py
   tools/app-languages/glossary.json
+  tools/app-languages/offered.json
   tools/app-languages/tm.py
+  khandaq-ios/Antidote/AppLanguageList.swift
+  khandaq-android-trifa/android-refimpl-app/app/languages.gradle
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AppLanguageList.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/xml/locales_config.xml
+  khandaq-desktop/src/model/air/airlanguagelist.h
+  khandaq-desktop/translations/languages.cmake
 )
 
 python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "${CLIENT_FILES[@]/#/$ROOT/}"

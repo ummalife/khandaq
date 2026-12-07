@@ -51,6 +51,15 @@ DESKTOP_TS = "khandaq-desktop/translations"
 # (tools/update-translation-files.sh), so its messages are the source set.
 DESKTOP_REFERENCE = "ru"
 TOKENS_JSON = "design/system/tokens.json"
+# The lists tools/app-languages/gen_language_lists.py writes from offered.json, which a client's code reads.
+GENERATED_SWIFT = "khandaq-ios/Antidote/AppLanguageList.swift"
+GENERATED_JAVA = ("khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/"
+                  "AppLanguageList.java")
+GENERATED_GRADLE = "khandaq-android-trifa/android-refimpl-app/app/languages.gradle"
+GENERATED_HEADER = "khandaq-desktop/src/model/air/airlanguagelist.h"
+GENERATED_CMAKE = "khandaq-desktop/translations/languages.cmake"
+# The variable languages.cmake sets: the .ts files translations/CMakeLists.txt compiles.
+CMAKE_TRANSLATIONS = "KHANDAQ_TRANSLATION_FILES"
 
 # The plural categories whole numbers reach in each language, with "other", which every platform requires: CLDR as the
 # ICU of macOS 27 gives them, measured with uplrules_select over 0 to 1099 and 10^6. A language added to the set needs
@@ -778,6 +787,33 @@ def wiring_points(root: Path) -> list[tuple[str, str, list[str] | None, object]]
         match = re.search(pattern, read(path), re.S)
         return parse(match.group(1)) if match else None
 
+    def listed(path: str, pattern: str, symbol: str, generated, parse=quoted):
+        """The list a client writes by hand, or, once its code names the generated one (symbol), that list:
+        tools/app-languages/gen_language_lists.py writes it from offered.json."""
+        text = read(path)
+        match = re.search(pattern, text, re.S)
+        if match and symbol not in match.group(1):
+            return parse(match.group(1))
+        return generated() if symbol in text else None
+
+    def cmake_files(body: str) -> list[str]:
+        return [name[:-3] for name in body.split() if name.endswith(".ts")]
+
+    def generated_swift():
+        return grab(GENERATED_SWIFT, r"static let offered: \[String\] = \[(.*?)\]")
+
+    def generated_java():
+        return grab(GENERATED_JAVA, r"static final String\[\] OFFERED = \{(.*?)\}")
+
+    def generated_gradle():
+        return grab(GENERATED_GRADLE, r"\n\s*resConfigs ([^\n]*)")
+
+    def generated_cmake():
+        return grab(GENERATED_CMAKE, r"set\(" + CMAKE_TRANSLATIONS + r"(.*?)\)", cmake_files)
+
+    def generated_cpp():
+        return grab(GENERATED_HEADER, r"constexpr const char\* OFFERED\[\] = \{(.*?)\}")
+
     def variant_group(table: str):
         text = read("khandaq-ios/Antidote.xcodeproj/project.pbxproj")
         match = re.search(r"/\* " + re.escape(table) + r" \*/ = \{\s*isa = PBXVariantGroup;\s*children = \((.*?)\);",
@@ -818,9 +854,12 @@ def wiring_points(root: Path) -> list[tuple[str, str, list[str] | None, object]]
     ios = "khandaq-ios/"
     helper = ("khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/"
               "AppLocaleHelper.java")
+    offered_swift = "AppLanguageList.offered"
+    offered_java = "AppLanguageList.OFFERED"
     return [
         ("ios", ios + "Antidote/AppLanguage.swift: supportedCodes (the picker, the phone's language)",
-         grab(ios + "Antidote/AppLanguage.swift", r"supportedCodes = \[(.*?)\]"), ios_code),
+         listed(ios + "Antidote/AppLanguage.swift", r"supportedCodes = \[(.*?)\]", offered_swift, generated_swift),
+         ios_code),
         ("ios", ios + "Antidote/Antidote-Info.plist: CFBundleLocalizations",
          bundle_localizations(ios + "Antidote/Antidote-Info.plist"), ios_code),
         ("ios", ios + "Antidote.xcodeproj: knownRegions", known_regions(), ios_code),
@@ -829,27 +868,31 @@ def wiring_points(root: Path) -> list[tuple[str, str, list[str] | None, object]]
         ("ios", ios + "Antidote.xcodeproj: InfoPlist.strings in the build", variant_group("InfoPlist.strings"),
          ios_code),
         ("ios", ios + "shareextension/ShareViewController.swift: supported",
-         grab(ios + "shareextension/ShareViewController.swift", r"static let supported = \[(.*?)\]"), ios_code),
+         listed(ios + "shareextension/ShareViewController.swift", r"static let supported = \[(.*?)\]",
+                offered_swift, generated_swift), ios_code),
         ("ios", ios + "pushextension/PushPreviewContent.swift: PushPreviewText.languages (words in the code)",
-         grab(ios + "pushextension/PushPreviewContent.swift",
-              r"enum PushPreviewText \{\s*static let languages = \[(.*?)\]"),
+         listed(ios + "pushextension/PushPreviewContent.swift",
+                r"enum PushPreviewText \{\s*static let languages = \[(.*?)\]", offered_swift, generated_swift),
          ios_code),
         ("ios", ios + "Antidote/KhandaqNames.swift: languages (words in the code)",
-         grab(ios + "Antidote/KhandaqNames.swift", r"static let languages = \[(.*?)\]"), ios_code),
+         listed(ios + "Antidote/KhandaqNames.swift", r"static let languages = \[(.*?)\]", offered_swift,
+                generated_swift), ios_code),
         ("android", "app/build.gradle: resConfigs (what the APK keeps)",
-         grab("khandaq-android-trifa/android-refimpl-app/app/build.gradle", r"\n\s*resConfigs ([^\n]*)"),
+         listed("khandaq-android-trifa/android-refimpl-app/app/build.gradle", r"\n\s*resConfigs ([^\n]*)",
+                "languages.gradle", generated_gradle),
          android_qualifier),
         ("android", "res/xml/locales_config.xml (the phone's per-app language)", locales_config(), android_tag),
         ("android", "AppLocaleHelper.SUPPORTED_LANG_CODES (the phone's language)",
-         grab(helper, r"SUPPORTED_LANG_CODES = \{(.*?)\}"), android_qualifier),
-        ("android", "AppLocaleHelper.CHOICE_CODES (the picker)", grab(helper, r"CHOICE_CODES = \{(.*?)\}"),
-         android_qualifier),
+         listed(helper, r"SUPPORTED_LANG_CODES = \{(.*?)\}", offered_java, generated_java), android_qualifier),
+        ("android", "AppLocaleHelper.CHOICE_CODES (the picker)",
+         listed(helper, r"CHOICE_CODES = \{(.*?)\}", offered_java, generated_java), android_qualifier),
         ("desktop", "translations/CMakeLists.txt: qt5_add_translation (the build)",
-         grab("khandaq-desktop/translations/CMakeLists.txt", r"qt5_add_translation\(translations_FILES(.*?)\)",
-              lambda body: [name[:-3] for name in body.split() if name.endswith(".ts")]), desktop_code),
+         listed("khandaq-desktop/translations/CMakeLists.txt", r"qt5_add_translation\(translations_FILES(.*?)\)",
+                CMAKE_TRANSLATIONS, generated_cmake, cmake_files), desktop_code),
         ("desktop", "src/model/air/airpreferences.cpp: interfaceLanguages (the picker, the system's language)",
-         grab("khandaq-desktop/src/model/air/airpreferences.cpp", r"QStringList interfaceLanguages\(\)\s*\{(.*?)\n\}",
-              lambda body: re.findall(r'QStringLiteral\("([^"]+)"\)', body)), desktop_code),
+         listed("khandaq-desktop/src/model/air/airpreferences.cpp",
+                r"QStringList interfaceLanguages\(\)\s*\{(.*?)\n\}", "AirLanguageList::OFFERED", generated_cpp,
+                lambda body: re.findall(r'QStringLiteral\("([^"]+)"\)', body)), desktop_code),
         ("desktop", "osx/info.plist: CFBundleLocalizations (the words macOS itself puts in the app's menus)",
          bundle_localizations("khandaq-desktop/osx/info.plist"), mac_name),
         ("tokens", "design/system/tokens.json: cascade.arabic-first (Arabic script leads the fonts)",
@@ -1255,6 +1298,34 @@ class SelfTest(unittest.TestCase):
         picker = [w for w in gaps_found if "supportedCodes" in w][0]
         self.assertEqual(gaps_found[picker], ["fa"])
         self.assertFalse([w for w in gaps_found if "qt5_add_translation" in w])
+
+    def test_wiring_reads_the_generated_list_a_client_names(self):
+        """A client whose code takes the list gen_language_lists.py writes is read through that list."""
+        root = self.tree({
+            "khandaq-ios/Antidote/AppLanguage.swift": "@objc static let supportedCodes = AppLanguageList.offered\n",
+            GENERATED_SWIFT: 'enum AppLanguageList {\n    static let offered: [String] = ["en", "ru"]\n}\n',
+            "khandaq-desktop/translations/CMakeLists.txt":
+                "include(languages.cmake)\nqt5_add_translation(translations_FILES ${%s})\n" % CMAKE_TRANSLATIONS,
+            GENERATED_CMAKE: "set(%s\n  en.ts\n  ru.ts\n  fa.ts\n)\n" % CMAKE_TRANSLATIONS,
+            "khandaq-desktop/src/model/air/airpreferences.cpp":
+                "QStringList interfaceLanguages()\n{\n    return offered(AirLanguageList::OFFERED);\n}\n",
+            GENERATED_HEADER: 'constexpr const char* OFFERED[] = {"en", "ru"};\n',
+            "khandaq-android-trifa/android-refimpl-app/app/build.gradle":
+                "android {\n}\napply from: 'languages.gradle'\n",
+            GENERATED_GRADLE: 'android {\n    defaultConfig {\n        resConfigs "en", "ru", "fa"\n    }\n}\n'})
+        read = {where: listed for _, where, listed, _ in wiring_points(root)}
+        found = {where: missing for _, where, missing in check_wiring(root, ["en", "ru", "fa"])}
+
+        def at(part: str):
+            return [where for where in read if part in where][0]
+
+        self.assertEqual(read[at("supportedCodes")], ["en", "ru"])
+        self.assertEqual(found[at("supportedCodes")], ["fa"])
+        self.assertEqual(read[at("qt5_add_translation")], ["en", "ru", "fa"])
+        self.assertNotIn(at("qt5_add_translation"), found)
+        self.assertEqual(read[at("interfaceLanguages")], ["en", "ru"])
+        self.assertEqual(read[at("resConfigs")], ["en", "ru", "fa"])
+        self.assertIsNone(read[at("SUPPORTED_LANG_CODES")])
 
     def test_stale_since_a_ref(self):
         root = self.tree()

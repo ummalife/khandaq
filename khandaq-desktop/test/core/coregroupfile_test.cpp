@@ -21,6 +21,7 @@
 #include "mock/mockcoresettings.h"
 #include "src/core/core.h"
 #include "src/core/khandaqlimits.h"
+#include "src/model/air/airbegintail.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
@@ -29,6 +30,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QFuture>
+#include <QImage>
 #include <QMutexLocker>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -181,6 +183,7 @@ private slots:
     void anOldClientDropsEveryPacketOfV2AndReadsTheNotice();
     void aNoticeGoesOnceForAFileAlsoAfterARestart();
     void aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash();
+    void aPhotoOfOursCarriesItsTailAndATailOfTheirsIsKept();
 
 private:
     ToxCorePtr makeCore();
@@ -1195,7 +1198,12 @@ void TestCoreGroupFile::nothingOver200MiBLeavesWithV2SendingOff()
     QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("edge.mp4"), edge, QString(),
                                         &queued));
     QCOMPARE(core->outgoingGroupFiles.value(queued).version, quint8{1});
-    QVERIFY(core->groupFileQueue.contains(queued));
+    // A video waits for the tail of its BEGIN first (task 24, D1), here one that says its kind.
+    const auto inQueue = [&core, &queued] {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->groupFileQueue.contains(queued);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(inQueue(), 20000);
 }
 
 /**
@@ -1421,6 +1429,107 @@ void TestCoreGroupFile::aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash()
     QVERIFY(!Air::LargeFiles::requestServes(1, overV1));
     QVERIFY(Air::LargeFiles::requestServes(2, overV1));
     QVERIFY(!Air::LargeFiles::requestServes(2, Air::LargeFiles::v1GroupCapBytes));
+}
+
+/**
+ * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a photo of ours of v1 in chunks waits
+ * for the tail of its BEGIN, made from its picture, and its BEGIN carries it; a file has none. The
+ * tail of a BEGIN of theirs is kept for its entry by its id; one whose kind is not that of the name
+ * is not.
+ */
+void TestCoreGroupFile::aPhotoOfOursCarriesItsTailAndATailOfTheirsIsKept()
+{
+    Air::BeginTail::Kept::clear();
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    // A photo of 800 by 600 over one packet: noise does not compress.
+    QImage photo(800, 600, QImage::Format_RGB32);
+    quint32 seed = 11;
+    for (int y = 0; y < photo.height(); ++y) {
+        auto* const row = reinterpret_cast<QRgb*>(photo.scanLine(y));
+        for (int x = 0; x < photo.width(); ++x) {
+            seed = seed * 1664525u + 1013904223u;
+            row[x] = qRgb(static_cast<int>(seed >> 24), static_cast<int>(seed >> 16) & 0xFF,
+                          static_cast<int>(seed >> 8) & 0xFF);
+        }
+    }
+    const QString path = dir.filePath(QStringLiteral("IMG_2041.png"));
+    QVERIFY(photo.save(path));
+    QVERIFY(QFileInfo(path).size() > static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE));
+    QByteArray queued;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("IMG_2041.png"), path, QString(),
+                                        &queued));
+    const auto inQueue = [&core](const QByteArray& id) {
+        QMutexLocker ml{&core->coreLoopLock};
+        return core->groupFileQueue.contains(id);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(inQueue(queued), 20000);
+    const QByteArray begin =
+        Core::groupFilePacket(queued, QStringLiteral("IMG_2041.png"), path, -1,
+                              Air::LargeFiles::versionV1, QByteArray(), QByteArray());
+    QVERIFY(begin.size() > Air::BeginTail::beginV1Length);
+    const Air::BeginTail::Tail ours = Air::BeginTail::of(begin);
+    QVERIFY(ours.valid);
+    QCOMPARE(ours.kind, Air::LargeFiles::TheirKind::Photo);
+    QCOMPARE(ours.shape, QSize(800, 600));
+    QVERIFY(Air::BeginTail::posterDrawn(ours.poster));
+    // A file goes at once, its BEGIN as before.
+    const QString notes = sparseFile(QStringLiteral("notes.pdf"), 3 * payload);
+    QByteArray file;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("notes.pdf"), notes, QString(),
+                                        &file));
+    QVERIFY(inQueue(file));
+    const QByteArray fileBegin =
+        Core::groupFilePacket(file, QStringLiteral("notes.pdf"), notes, -1,
+                              Air::LargeFiles::versionV1, QByteArray(), QByteArray());
+    QCOMPARE(fileBegin.size(), static_cast<int>(NGC_FILE_BEGIN_SIZE));
+    // A file chosen right after a photo waits for the photo's tail: the order of a send stays.
+    QByteArray second;
+    QByteArray after;
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("IMG_2042.png"), path, QString(),
+                                            &second));
+        QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("notes.pdf"), notes, QString(),
+                                            &after));
+        const QList<Core::TailWait> waits = core->groupFileTails.value(group);
+        QCOMPARE(waits.size(), 2);
+        QCOMPARE(waits.at(0).fileId, second);
+        QCOMPARE(waits.at(1).fileId, after);
+        QVERIFY(waits.at(1).ready);
+        QVERIFY(!core->groupFileQueue.contains(after));
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(inQueue(second) && inQueue(after), 20000);
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        QVERIFY(!core->groupFileTails.contains(group));
+    }
+
+    // Theirs: the tail of a BEGIN is kept by its id before its entry is made.
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    const QByteArray poster = ours.poster;
+    const QByteArray tail = Air::BeginTail::write(Air::LargeFiles::TheirKind::Video,
+                                                  QSize(1920, 1080), 3723000, poster);
+    const QByteArray videoId(32, 'd');
+    QSignalSpy started(core.get(), &Core::groupFileArrivalStarted);
+    hand(*core, group, peer, beginPacket(videoId, QStringLiteral("lesson.mp4"), 3 * payload) + tail,
+         false);
+    QCOMPARE(started.count(), 1);
+    const Air::BeginTail::Tail kept = Air::BeginTail::Kept::of(videoId);
+    QVERIFY(kept.valid);
+    QCOMPARE(kept.shape, QSize(1920, 1080));
+    QCOMPARE(kept.durationMs, qint64(3723000));
+    QCOMPARE(kept.poster, poster);
+    // A video's tail on a file of another kind says nothing.
+    const QByteArray pdfId(32, 'e');
+    hand(*core, group, peer, beginPacket(pdfId, QStringLiteral("notes.pdf"), 3 * payload) + tail,
+         false);
+    QVERIFY(!Air::BeginTail::Kept::of(pdfId).valid);
+    Air::BeginTail::Kept::clear();
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupFile)

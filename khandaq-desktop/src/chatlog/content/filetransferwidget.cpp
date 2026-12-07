@@ -23,9 +23,11 @@
 #include "src/core/corefile.h"
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airbegintail.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airphoto.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/air/airvoicedecoder.h"
@@ -668,6 +670,16 @@ public:
         marksChanged();
     }
 
+    bool hasPicture() const
+    {
+        return !picture.isNull();
+    }
+
+    QString lengthShown() const
+    {
+        return length;
+    }
+
     void setPlayMark(bool shown)
     {
         playMark = shown;
@@ -1215,6 +1227,16 @@ bool FileTransferWidget::showsBoxBeforeBytes() const
     return boxBeforeBytes;
 }
 
+bool FileTransferWidget::showsPosterBeforeBytes() const
+{
+    return boxBeforeBytes && preview->hasPicture();
+}
+
+QString FileTransferWidget::shownLength() const
+{
+    return preview->lengthShown();
+}
+
 Air::EntryStatus FileTransferWidget::status() const
 {
     if (group || fileInfo.direction != ToxFile::SENDING) {
@@ -1588,13 +1610,34 @@ void FileTransferWidget::refresh()
     if (before != Air::LargeFiles::TheirKind::File) {
         previewPath.clear();
         boxBeforeBytes = true;
-        const QSize shape = Air::LargeFiles::boxBeforeShape(before);
-        // As wide as a bubble's measure; the entry takes it to its own width (pictureSize).
-        pictureBox =
-            QSize(Size::bubbleMeasure, Size::bubbleMeasure * shape.height() / shape.width());
+        // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what the BEGIN of a group file
+        // said of it: the shape of the original, the length of a video, a poster drawn blurred. In
+        // Khandaq Community the poster waits for Show, as everything of a file of another member.
+        const Air::BeginTail::Tail tail = group ? Air::BeginTail::Kept::of(fileInfo.resumeFileId)
+                                                : Air::BeginTail::Tail();
+        const bool told = tail.valid && tail.kind == before;
+        const QSize shape = told && tail.shape.isValid() ? tail.shape
+                                                         : Air::LargeFiles::boxBeforeShape(before);
+        // As wide as a bubble's measure; the entry takes it to its own width (pictureSize). A
+        // shape the tail gave that stands taller than 4:3 is held to the height of the box of a
+        // photo, so an upright video is never taller than a photo before its bytes.
+        const QSize most(Size::bubbleMeasure,
+                         qMax(previewMaxHeight, Size::bubbleMeasure * 3 / 4));
+        const QSize wide(Size::bubbleMeasure,
+                         Size::bubbleMeasure * shape.height() / shape.width());
+        pictureBox = wide.scaled(most, Qt::KeepAspectRatio);
         preview->setFixedSize(pictureBox);
-        preview->setPicture(QImage());
-        preview->setLength(QString());
+        const bool posterShown =
+            told && !tail.poster.isEmpty() && !state.actions.contains(Air::FileAction::Show);
+        if (posterShown && posterOf != tail.poster) {
+            posterOf = tail.poster;
+            posterBlurred =
+                Air::Photo::blurred(Air::BeginTail::posterPicture(tail.poster), posterBlur);
+        }
+        preview->setPicture(posterShown ? posterBlurred : QImage());
+        preview->setLength(told && tail.durationMs > 0
+                               ? AirStrings::durationText(tail.durationMs / 1000)
+                               : QString());
         preview->setPlayMark(before == Air::LargeFiles::TheirKind::Video);
         preview->setProgress(state.progress);
         // Drawn as a cell of an album is: the glyph of what it waits for on a dark disc in its
@@ -1611,6 +1654,8 @@ void FileTransferWidget::refresh()
         setPictureShape(shape);
     } else if (boxBeforeBytes) {
         boxBeforeBytes = false;
+        posterOf.clear();
+        posterBlurred = QImage();
         preview->setCell(false);
         preview->setGlyph(QPixmap());
         preview->setProgress(-1);

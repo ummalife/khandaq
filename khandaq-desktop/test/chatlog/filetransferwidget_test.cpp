@@ -28,6 +28,7 @@
 #include "src/chatlog/content/airalbumgrid.h"
 #include "src/chatlog/content/filetransferwidget.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airbegintail.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/core/corefile.h"
@@ -244,6 +245,7 @@ private slots:
     void aHeldFileOfCommunitySaysShowAndWaitsForATap();
     void aGroupFileThatWaitsForATapIsAcceptedDeclinedCancelledAndAskedForAgain();
     void aVideoOfTheirsBeforeItsBytesStandsInItsBoxAndSaysWhyItStopped();
+    void theBoxBeforeTheBytesDrawsWhatItsBeginSaid();
     void aFileOfAPersonThatStoppedIsAskedForAgain();
     void anAlbumOfCommunityThatIsHereShowsAll();
     void aCellWhoseMarkAPlateHidesStillSaysItsStateAndActs();
@@ -594,6 +596,88 @@ void TestFileTransferWidget::aGroupFileThatWaitsForATapIsAcceptedDeclinedCancell
     QCOMPARE(again->text(), QStringLiteral("Download again"));
     again->click();
     QCOMPARE(asked, (QList<bool>{true, false, false, true}));
+}
+
+/**
+ * @brief KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the box of a video of a member
+ * before its bytes takes the shape its BEGIN said, draws its poster blurred and says its length; a
+ * file of Khandaq Community held for Show keeps its poster until the tap, its shape and length not.
+ */
+void TestFileTransferWidget::theBoxBeforeTheBytesDrawsWhatItsBeginSaid()
+{
+    QImage frame(640, 360, QImage::Format_RGB32);
+    frame.fill(QColor(46, 134, 171));
+    Air::BeginTail::Tail tail;
+    tail.valid = true;
+    tail.kind = Air::LargeFiles::TheirKind::Video;
+    tail.shape = QSize(1280, 720);
+    tail.durationMs = 65000;
+    tail.poster = Air::BeginTail::posterOf(frame);
+    QVERIFY(Air::BeginTail::posterDrawn(tail.poster));
+    const QByteArray id(32, '\x5a');
+    Air::BeginTail::Kept::keep(id, tail);
+
+    ToxFile file(9, 0, QStringLiteral("lesson.mp4"), QString(), 155100000, ToxFile::RECEIVING);
+    file.resumeFileId = id;
+    file.status = ToxFile::TRANSMITTING;
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Book club"), true);
+    card->setSender(QStringLiteral("CyberNattor Win"), true);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(card->showsBoxBeforeBytes());
+    QCOMPARE(card->pictureShape(), QSize(1280, 720));
+    QVERIFY(card->showsPosterBeforeBytes());
+    QCOMPARE(card->shownLength(), AirStrings::durationText(65));
+
+    // A video held upright stands no taller than the box of a photo before its bytes (4:3).
+    Air::BeginTail::Tail upright = tail;
+    upright.shape = QSize(1080, 1920);
+    const QByteArray uprightId(32, '\x5c');
+    Air::BeginTail::Kept::keep(uprightId, upright);
+    ToxFile tall(12, 0, QStringLiteral("reel.mp4"), QString(), 155100000, ToxFile::RECEIVING);
+    tall.resumeFileId = uprightId;
+    tall.status = ToxFile::TRANSMITTING;
+    const ChatMessage::Ptr tallLine = entryOf(tall);
+    FileTransferWidget* const tallCard = cardOf(*tallLine);
+    QVERIFY(tallCard);
+    tallCard->setConversation(true, QStringLiteral("Book club"), true);
+    QCOMPARE(tallCard->pictureShape(), QSize(1080, 1920));
+    QWidget* const tallBox = boxOf(*tallCard);
+    QVERIFY(tallBox);
+    const int photoBoxHeight = AirTokens::Size::bubbleMeasure * 3 / 4;
+    QVERIFY2(tallBox->height() <= photoBoxHeight, qPrintable(QString::number(tallBox->height())));
+    QVERIFY(tallBox->width() < tallBox->height());
+
+    // Without a tail, the box of section 11.1 and nothing of the file.
+    ToxFile plain(10, 0, QStringLiteral("other.mp4"), QString(), 155100000, ToxFile::RECEIVING);
+    plain.resumeFileId = QByteArray(32, '\x5b');
+    plain.status = ToxFile::TRANSMITTING;
+    const ChatMessage::Ptr plainLine = entryOf(plain);
+    FileTransferWidget* const plainCard = cardOf(*plainLine);
+    QVERIFY(plainCard);
+    plainCard->setConversation(true, QStringLiteral("Book club"), true);
+    QCOMPARE(plainCard->pictureShape(), QSize(16, 9));
+    QVERIFY(!plainCard->showsPosterBeforeBytes());
+    QVERIFY(plainCard->shownLength().isEmpty());
+
+    // Held in Khandaq Community: nothing of the file before Show, its shape and length aside.
+    ToxFile held(11, 0, QStringLiteral("lesson.mp4"), QString(), 155100000, ToxFile::RECEIVING);
+    held.resumeFileId = id;
+    held.held = true;
+    const ChatMessage::Ptr heldLine = entryOf(held);
+    FileTransferWidget* const heldCard = cardOf(*heldLine);
+    QVERIFY(heldCard);
+    heldCard->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(heldCard->offeredActions().contains(Air::FileAction::Show));
+    QVERIFY(heldCard->showsBoxBeforeBytes());
+    QCOMPARE(heldCard->pictureShape(), QSize(1280, 720));
+    QVERIFY(!heldCard->showsPosterBeforeBytes());
+    Air::BeginTail::Kept::clear();
 }
 
 /**

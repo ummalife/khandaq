@@ -1153,6 +1153,11 @@ private:
     void keepSentGroupFile(const QByteArray& fileId, const OutgoingGroupFile& send, qint64 nowMs);
     bool prepareGroupFileV2(OutgoingGroupFile& send, bool noticeDue);
     void hashGroupFile(const QByteArray& fileId, const QString& localPath, qint64 size);
+    void tailGroupFile(const QByteArray& fileId, const QString& localPath, const QString& fileName,
+                       qint64 size);
+    void groupFileTailed(const QByteArray& fileId, const QString& localPath, qint64 size,
+                         const QByteArray& tail);
+    void flushGroupFileTails(int groupId);
     void groupFileHashed(const QByteArray& fileId, const QString& localPath, qint64 size,
                          const QByteArray& fileSha256);
     void answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8_t* data,
@@ -1448,6 +1453,18 @@ private:
     // the history (restoreSentGroupFile). Under coreLoopLock.
     std::shared_ptr<std::atomic_bool> groupFileHashStop = std::make_shared<std::atomic_bool>(false);
     QVector<QFuture<void>> groupFileHashJobs;
+    /**
+     * KHANDAQ (task 24, D1): the files of v1 of each group waiting for the tail of a photo or a
+     * video before them, in the order they were chosen; each joins the queue in that order once it
+     * and every one before it is ready (flushGroupFileTails), so an album keeps its order.
+     */
+    struct TailWait
+    {
+        QByteArray fileId;
+        qint64 size = 0;
+        bool ready = false;
+    };
+    QHash<int, QList<TailWait>> groupFileTails;
     QHash<QByteArray, QList<Air::SentFileLookups::Request>> groupFileHashRequests;
     // 0.2.57: when the files that come were last looked at (checkGroupFileArrivals).
     qint64 groupFileArrivalsCheckedMs = 0;

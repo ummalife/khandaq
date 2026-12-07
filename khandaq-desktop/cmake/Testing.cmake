@@ -256,6 +256,11 @@ auto_test(model airmedia "" "")
 auto_test(model airlargefiles "" "")
 target_compile_definitions(test_airlargefiles PRIVATE
   KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
+# KHANDAQ (task 24, D1): the tail of a BEGIN of v1, on the same vectors, and the tails of a photo
+# and of the videos of airentrylayout.
+auto_test(model airbegintail "test/model/fixtures/videos.qrc" "")
+target_compile_definitions(test_airbegintail PRIVATE
+  KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
 # KHANDAQ (parity MSG-14): the files of a conversation in their folders, page by page.

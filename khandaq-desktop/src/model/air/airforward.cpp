@@ -19,6 +19,7 @@
 
 #include "airforward.h"
 
+#include "airpreferences.h"
 #include "airreplyheads.h"
 #include "src/model/names/namerules.h"
 
@@ -287,8 +288,11 @@ ForwardWords englishForwardWords()
     return words;
 }
 
-ForwardWords readableForwardWords(const ForwardWords& words)
+ForwardWords readableForwardWords(const ForwardWords& words, const QString& language)
 {
+    if (wireLanguage(language) == QLatin1String("en")) {
+        return englishForwardWords();
+    }
     const QString probe = QStringLiteral("Amina");
     ForwardSaid named;
     named.name = probe;

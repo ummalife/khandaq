@@ -105,7 +105,8 @@ void ChatQuotePreview::setEdit(const QString& words)
     emit changed();
 }
 
-void ChatQuotePreview::setReply(const Air::ReplyMeta& meta, const QString& name, bool self)
+void ChatQuotePreview::setReply(const Air::ReplyMeta& meta, const QString& name, bool self,
+                                const QString& shown)
 {
     const QString words = Air::replyQuote(meta.words);
     if (words.isEmpty()) {
@@ -113,7 +114,10 @@ void ChatQuotePreview::setReply(const Air::ReplyMeta& meta, const QString& name,
         return;
     }
 
-    quote = words;
+    // KHANDAQ (task 25, batch 0): the bar says the words of our language when the reply carries
+    // others, a label in words every client reads (AirStrings::wireText).
+    const QString seen = Air::replyQuote(shown);
+    quote = seen.isEmpty() ? words : seen;
     replying = true;
     editing = false;
     replyMeta = meta;

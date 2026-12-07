@@ -46,6 +46,7 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airpreferences.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airreplytarget.h"
 #include "src/model/air/airvideoframe.h"
@@ -64,6 +65,7 @@
 #include "src/widget/style.h"
 #include "src/widget/tool/chatquotepreview.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoreidhandler.h"
@@ -84,6 +86,7 @@
 #include <QScrollBar>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QVBoxLayout>
 #include <QtTest/QtTest>
 
@@ -301,6 +304,30 @@ AirQuote* quoteIn(const ChatLine& line)
     }
 }
 
+/**
+ * The words of a writer in a language the clients out there do not read, made up: every word of
+ * the Air screen between guillemets, its plural forms too.
+ */
+class StandInWords : public QTranslator
+{
+public:
+    QString translate(const char* context, const char* sourceText, const char* disambiguation,
+                      int n) const override
+    {
+        std::ignore = disambiguation;
+        std::ignore = n;
+        if (QLatin1String(context) != QLatin1String(AirStrings::context)) {
+            return QString();
+        }
+        return QStringLiteral("\u00AB") + QString::fromUtf8(sourceText) + QStringLiteral("\u00BB");
+    }
+
+    bool isEmpty() const override
+    {
+        return false;
+    }
+};
+
 QJsonObject vectors()
 {
     QFile file(QStringLiteral(KHANDAQ_REPLY_VECTORS));
@@ -414,6 +441,7 @@ private slots:
     void anUnconfirmedTextKeepsItsHeadUnderAnUnconfirmedPhoto();
     void everyCaseOfTheHeads_data();
     void everyCaseOfTheHeads();
+    void aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel();
     void aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges();
     void aQuoteNamesItsAuthorAsTheirOwnMessageComes();
     void aForwardNamesItsAuthorByTheNameTheyGaveThemselves();
@@ -1240,6 +1268,103 @@ void TestChatReplyCaption::everyCaseOfTheHeads()
         close();
         readHeads(one, together, shown);
     }
+}
+
+/**
+ * KHANDAQ (task 25, batch 0, decision 5 of docs/APP-LANGUAGES.md), heads.labelsOnTheWire: a writer
+ * whose interface speaks a language the clients out there do not read quotes a photo, a video, a
+ * voice message and an album by the English label, whatever its own words for them (made up here),
+ * and the bar over the field keeps its own words; a writer in en, ru, ar or zh by the label of its
+ * translation. Every label is one the receivers of today read. The desktop quotes a sound and any
+ * other file by its name in every language, so it writes no "Audio" and no "File".
+ */
+void TestChatReplyCaption::aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel()
+{
+    Q_INIT_RESOURCE(translations);
+    const QJsonObject heads = vectors().value(QStringLiteral("heads")).toObject();
+    QStringList read;
+    for (const QJsonValue& language : heads.value(QStringLiteral("wireLanguages")).toArray()) {
+        read.append(language.toString());
+    }
+    QCOMPARE(read, (QStringList{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"),
+                                QStringLiteral("zh")}));
+    StandInWords standIn;
+    int cases = 0;
+    for (const QJsonValue& value : heads.value(QStringLiteral("labelsOnTheWire")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const QString language = one.value(QStringLiteral("language")).toString();
+        const QString words = one.value(QStringLiteral("words")).toString();
+        const QString what = one.value(QStringLiteral("says")).toString();
+        QVERIFY2(Air::wireLanguage(language) == one.value(QStringLiteral("wordsIn")).toString(),
+                 qPrintable(what));
+        const bool readEverywhere = read.contains(language);
+        Translator::translate(language == QLatin1String("zh") ? QStringLiteral("zh_CN") : language);
+        if (!readEverywhere) {
+            QCoreApplication::installTranslator(&standIn);
+        }
+        QString carried;
+        QString shown;
+        const QString kind = one.value(QStringLiteral("kind")).toString();
+        if (kind == QLatin1String("audio") || kind == QLatin1String("file")) {
+            const QString name = kind == QLatin1String("audio") ? QStringLiteral("Adhan.mp3")
+                                                                : QStringLiteral("Notes.pdf");
+            QCOMPARE(AirStrings::wireQuotedFileWords(name), name);
+            QCOMPARE(AirStrings::quotedFileWords(name), name);
+            QCoreApplication::removeTranslator(&standIn);
+            ++cases;
+            continue;
+        }
+        if (one.contains(QStringLiteral("kind"))) {
+            const QString voice = QStringLiteral("voice_E4954286.file.m4a");
+            const QString name = kind == QLatin1String("photo")   ? QStringLiteral("Garden.jpg")
+                                 : kind == QLatin1String("video") ? QStringLiteral("Garden.mp4")
+                                                                  : voice;
+            carried = AirStrings::wireQuotedFileWords(name);
+            shown = AirStrings::quotedFileWords(name);
+        } else {
+            const int photos = one.value(QStringLiteral("photos")).toInt();
+            const int videos = one.value(QStringLiteral("videos")).toInt();
+            carried = AirStrings::wireAlbumText(photos + videos, videos);
+            shown = AirStrings::albumText(photos + videos, videos);
+        }
+        QCoreApplication::removeTranslator(&standIn);
+        QVERIFY2(carried == words, qPrintable(what + QStringLiteral(": ") + carried));
+        QVERIFY2(Air::isFileLabel(carried) || Air::isAlbumLabel(carried), qPrintable(what));
+        if (readEverywhere) {
+            QCOMPARE(shown, carried);
+        } else {
+            QVERIFY2(shown.startsWith(QStringLiteral("\u00AB")),
+                     qPrintable(what + QStringLiteral(": ") + shown));
+        }
+        ++cases;
+    }
+    QVERIFY(cases >= 11);
+
+    // Through the form: a reply to a photo carries the English label, the bar says its own words.
+    makeLog(1);
+    putPhoto(0, maryam, start);
+    NotesDispatcher dispatcher(nullptr);
+    NamingForm form(*core, friendList.findFriend(maryam), *log, dispatcher, *documents, *smileys,
+                    *settings, style, messages, friendList, groupList);
+    form.selfKey = core->getSelfPublicKey();
+    form.resize(640, 800);
+    form.setVisible(true);
+    auto* const bar = form.findChild<ChatQuotePreview*>();
+    view = form.findChild<ChatWidget*>();
+    QVERIFY(bar);
+    QVERIFY(view);
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    Translator::translate(QStringLiteral("de"));
+    QCoreApplication::installTranslator(&standIn);
+    const bool replied = form.replyTo(ChatLogIdx(0));
+    const QString carriedWords = bar->reply().words;
+    const QString barWords = bar->quoteText();
+    QCoreApplication::removeTranslator(&standIn);
+    Translator::translate(QStringLiteral("en"));
+    view = nullptr;
+    QVERIFY(replied);
+    QCOMPARE(carriedWords, QStringLiteral("Photo"));
+    QCOMPARE(barWords, QStringLiteral("\u00ABPhoto\u00BB"));
 }
 
 void TestChatReplyCaption::writeHeads(const QJsonObject& one)

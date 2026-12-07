@@ -969,6 +969,10 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
     const QString quoted = caption.trimmed().isEmpty()
                                ? AirStrings::albumText(album.shape.count, album.shape.videos)
                                : caption;
+    // KHANDAQ (task 25, batch 0, decision 5): what the reply carries, in words every client reads.
+    const QString carried = caption.trimmed().isEmpty()
+                                ? AirStrings::wireAlbumText(album.shape.count, album.shape.videos)
+                                : caption;
     AirAlbumGrid* const grid = chatWidget->albumGridAt(anchor);
     const QStringList here = grid ? grid->pathsHere() : QStringList();
 
@@ -990,11 +994,11 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
         switch (action) {
         case Air::MessageAction::Reply:
             actions.append({arrow, -90, AirStrings::text(AirText::MessageReply), false, false,
-                            [this, first, quoted] {
+                            [this, first, quoted, carried] {
                                 menuEntry = first;
                                 if (repliesElsewhere(first)) {
                                     replyElsewhere(first);
-                                } else if (startReply(first, quoted)) {
+                                } else if (startReply(first, quoted, carried)) {
                                     msgEdit->setFocus();
                                 }
                             }});

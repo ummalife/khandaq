@@ -35,9 +35,12 @@ public:
     void setQuoteText(const QString& text);
     /**
      * A reply to the entry meta names. name is who wrote it as the bar says it; for an entry of
-     * ours (self) the bar says "You". The words are quoted as the header will carry them.
+     * ours (self) the bar says "You". The words are quoted as the header will carry them; shown,
+     * when given, are the words the bar says instead (KHANDAQ task 25, batch 0: our language's
+     * label of a file, where the header carries the one every client reads).
      */
-    void setReply(const Air::ReplyMeta& meta, const QString& name, bool self = false);
+    void setReply(const Air::ReplyMeta& meta, const QString& name, bool self = false,
+                  const QString& shown = QString());
     /**
      * KHANDAQ (beta feedback 2026-11-22): a saved message is being edited; words are those it had.
      * It takes the place of a quote or a reply, and they take its place.

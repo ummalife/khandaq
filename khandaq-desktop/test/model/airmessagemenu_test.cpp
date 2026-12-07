@@ -694,8 +694,9 @@ void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
     ForwardWords russian;
     russian.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
     russian.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
-    QCOMPARE(readableForwardWords(russian).from, russian.from);
-    pieces = piecesFor(QStringLiteral("f:") + maryam, items, readableForwardWords(russian));
+    QCOMPARE(readableForwardWords(russian, QStringLiteral("ru")).from, russian.from);
+    pieces = piecesFor(QStringLiteral("f:") + maryam, items,
+                       readableForwardWords(russian, QStringLiteral("ru")));
     QCOMPARE(textsOf(pieces).first(), mark + QStringLiteral("Переслано от ")
                                           + Names::isolate(QStringLiteral("Bilal"))
                                           + QStringLiteral("\nSee you at five"));

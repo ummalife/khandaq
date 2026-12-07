@@ -30,6 +30,8 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDebug>
+#include <QTranslator>
 
 #include <algorithm>
 #include <cmath>
@@ -1595,6 +1597,50 @@ QString text(Text id, int count)
         Translator::locale());
 }
 
+namespace {
+/** Whether the words that go on the wire are the English ones (Air::wireLanguage). */
+bool writesEnglish()
+{
+    const QString language = Translator::locale().name();
+    return Air::wireLanguage(language) != language.section(QLatin1Char('_'), 0, 0);
+}
+
+/**
+ * The English of a message: its source, or the English plural form translations/en.ts gives it
+ * (en.ts holds the plural forms alone).
+ */
+QString english(Text id, int count, bool numerus)
+{
+    static QTranslator* const forms = [] {
+        auto* const loaded = new QTranslator();
+        if (!loaded->load(QStringLiteral("en"), QStringLiteral(":translations/"))) {
+            qWarning() << "The English plural forms are not in the app";
+        }
+        return loaded;
+    }();
+    const Message& message = find(id).message;
+    QString words = QString::fromUtf8(message.source);
+    if (numerus) {
+        const QString form = forms->translate(context, message.source, message.comment, count);
+        if (!form.isEmpty()) {
+            words = form;
+        }
+        words.replace(QStringLiteral("%n"), QString::number(count));
+    }
+    return words;
+}
+} // namespace
+
+QString wireText(Text id)
+{
+    return writesEnglish() ? english(id, -1, false) : text(id);
+}
+
+QString wireText(Text id, int count)
+{
+    return writesEnglish() ? english(id, count, true) : text(id, count);
+}
+
 bool isNumerus(Text id)
 {
     return find(id).numerus;
@@ -2300,6 +2346,21 @@ QString quotedFileWords(const QString& fileName)
     return kind.isEmpty() ? fileName : kind;
 }
 
+QString wireQuotedFileWords(const QString& fileName)
+{
+    switch (Air::fileKindOf(fileName)) {
+    case Air::FileKind::Voice:
+        return wireText(Text::VoiceNote);
+    case Air::FileKind::Video:
+        return wireText(Text::NotifyVideo);
+    case Air::FileKind::Photo:
+        return wireText(Text::NotifyPhoto);
+    case Air::FileKind::File:
+        break;
+    }
+    return fileName;
+}
+
 QString locationWords(const Air::Location& place)
 {
     return text(Text::LocationWords).arg(Air::locationCoordinates(place));
@@ -2366,6 +2427,21 @@ QString albumHoldsText(int count, int videos)
 QString albumText(int count, int videos)
 {
     return text(Text::AlbumWords).arg(albumHoldsText(count, videos));
+}
+
+QString wireAlbumText(int count, int videos)
+{
+    const int photos = std::max(0, count - videos);
+    QString holds;
+    if (videos <= 0) {
+        holds = wireText(Text::AlbumPhotos, photos);
+    } else if (photos == 0) {
+        holds = wireText(Text::AlbumVideos, videos);
+    } else {
+        holds = wireText(Text::AlbumPhotosVideos)
+                    .arg(wireText(Text::AlbumPhotos, photos), wireText(Text::AlbumVideos, videos));
+    }
+    return wireText(Text::AlbumWords).arg(holds);
 }
 
 QString albumAlertText(int count, int videos)

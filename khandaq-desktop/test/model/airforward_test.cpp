@@ -24,6 +24,7 @@
 // header in. What the chat and the form give them is test_chatreplycaption's.
 
 #include "src/model/air/airforward.h"
+#include "src/model/air/airpreferences.h"
 #include "src/model/names/namerules.h"
 
 #include <QFile>
@@ -101,19 +102,20 @@ QString lineOf(const ForwardLine& line, ForwardWhere where)
 }
 
 /**
- * What the contract says goes, as this desktop writes it in English: the mark, "Forwarded from" and
- * the name isolated, or "Forwarded" for nobody, then the dot and the group isolated; null for
- * nothing.
+ * What the contract says goes, as this desktop writes it in words (English unless told): the mark,
+ * "Forwarded from" and the name isolated, or "Forwarded" for nobody, then the dot and the group
+ * isolated; null for nothing.
  */
-QString expectedText(const QJsonValue& goes, const QString& label)
+QString expectedText(const QJsonValue& goes, const QString& label,
+                     const ForwardWords& words = englishForwardWords())
 {
     if (goes.isNull()) {
         return QString();
     }
     const QJsonObject one = goes.toObject();
-    const QString words = one.value(QStringLiteral("words")).toString();
+    const QString body = one.value(QStringLiteral("words")).toString();
     if (one.value(QStringLiteral("header")).isNull()) {
-        return words;
+        return body;
     }
     const QJsonObject header = one.value(QStringLiteral("header")).toObject();
     const QString name = header.contains(QStringLiteral("label"))
@@ -123,10 +125,44 @@ QString expectedText(const QJsonValue& goes, const QString& label)
         header.contains(QStringLiteral("group"))
             ? forwardDot() + Names::isolate(header.value(QStringLiteral("group")).toString())
             : QString();
-    const QString said = name.isEmpty()
-                             ? QStringLiteral("Forwarded") + group
-                             : QStringLiteral("Forwarded from %1").arg(Names::isolate(name) + group);
-    return forwardMark() + said + QLatin1Char('\n') + words;
+    const QString said = name.isEmpty() ? words.nobody + group
+                                        : words.from.arg(Names::isolate(name) + group);
+    return forwardMark() + said + QLatin1Char('\n') + body;
+}
+
+/** The row a write of the contract forwards, as this desktop keeps it. */
+ForwardRow rowOf(const QJsonObject& one, const QJsonObject& keys)
+{
+    ForwardRow row;
+    row.from = whereOf(one.value(QStringLiteral("from")).toString());
+    const QString author = one.value(QStringLiteral("author")).toString();
+    row.ours = author == QLatin1String("me");
+    row.ownName = one.value(QStringLiteral("name")).toString();
+    row.confirmed = one.value(QStringLiteral("confirmed")).toBool();
+    row.authorLabel =
+        Names::fallbackLabel(keys.value(author).toString(), row.from == ForwardWhere::Group
+                                                                ? Names::Role::Member
+                                                                : Names::Role::Contact);
+    row.text = one.value(QStringLiteral("text")).toString();
+    row.groupTitle = one.value(QStringLiteral("group")).toString();
+    return row;
+}
+
+/** A header's words in a language every client reads, as this desktop's translations say them. */
+ForwardWords wordsIn(const QString& language)
+{
+    ForwardWords words = englishForwardWords();
+    if (language == QLatin1String("ru")) {
+        words.from = QStringLiteral("Переслано от %1");
+        words.nobody = QStringLiteral("Переслано");
+    } else if (language == QLatin1String("ar")) {
+        words.from = QStringLiteral("أُعيد توجيهها من %1");
+        words.nobody = QStringLiteral("أُعيد توجيهها");
+    } else if (language == QLatin1String("zh")) {
+        words.from = QStringLiteral("转发自 %1");
+        words.nobody = QStringLiteral("已转发");
+    }
+    return words;
 }
 
 /** Whom the header of goes names, as the contract says it; nobody for none. */
@@ -156,6 +192,7 @@ private slots:
     void everyCaseOfTheWrites();
     void theWordsOfTheContractAreTheOnesOfThisPort();
     void aHeaderIsWrittenInWordsEveryClientReads();
+    void aWriterInAnotherLanguageWritesTheEnglishWords();
 };
 
 void TestAirForward::initTestCase()
@@ -199,18 +236,7 @@ void TestAirForward::everyCaseOfTheWrites()
     for (const QJsonValue& value : all.value(QStringLiteral("writes")).toArray()) {
         const QJsonObject one = value.toObject();
         const QString to = one.value(QStringLiteral("to")).toString();
-        ForwardRow row;
-        row.from = whereOf(one.value(QStringLiteral("from")).toString());
-        const QString author = one.value(QStringLiteral("author")).toString();
-        row.ours = author == QLatin1String("me");
-        row.ownName = one.value(QStringLiteral("name")).toString();
-        row.confirmed = one.value(QStringLiteral("confirmed")).toBool();
-        row.authorLabel =
-            Names::fallbackLabel(keys.value(author).toString(), row.from == ForwardWhere::Group
-                                                                    ? Names::Role::Member
-                                                                    : Names::Role::Contact);
-        row.text = one.value(QStringLiteral("text")).toString();
-        row.groupTitle = one.value(QStringLiteral("group")).toString();
+        const ForwardRow row = rowOf(one, keys);
         const QString what = one.value(QStringLiteral("what")).toString() + QLatin1Char(' ')
                              + row.text + QStringLiteral(" to ") + to;
         const QJsonValue goes = one.value(QStringLiteral("goes"));
@@ -273,12 +299,13 @@ void TestAirForward::theWordsOfTheContractAreTheOnesOfThisPort()
  */
 void TestAirForward::aHeaderIsWrittenInWordsEveryClientReads()
 {
-    QCOMPARE(readableForwardWords(englishForwardWords()).from, englishForwardWords().from);
+    QCOMPARE(readableForwardWords(englishForwardWords(), QStringLiteral("en")).from,
+             englishForwardWords().from);
     ForwardWords russian;
     russian.from = QStringLiteral("Переслано от %1");
     russian.nobody = QStringLiteral("Переслано");
-    QCOMPARE(readableForwardWords(russian).from, russian.from);
-    QCOMPARE(readableForwardWords(russian).nobody, russian.nobody);
+    QCOMPARE(readableForwardWords(russian, QStringLiteral("ru")).from, russian.from);
+    QCOMPARE(readableForwardWords(russian, QStringLiteral("ru")).nobody, russian.nobody);
 
     ForwardWords german;
     german.from = QStringLiteral("Weitergeleitet von %1");
@@ -289,9 +316,12 @@ void TestAirForward::aHeaderIsWrittenInWordsEveryClientReads()
     ForwardWords namesSomebody;
     namesSomebody.from = englishForwardWords().from;
     namesSomebody.nobody = QStringLiteral("Amina");
+    // Words of a language every client reads that do not read as meant (a translation gone wrong).
     for (const ForwardWords& words : {german, noPlace, namesSomebody, ForwardWords()}) {
-        QCOMPARE(readableForwardWords(words).from, englishForwardWords().from);
-        QCOMPARE(readableForwardWords(words).nobody, englishForwardWords().nobody);
+        QCOMPARE(readableForwardWords(words, QStringLiteral("ru")).from,
+                 englishForwardWords().from);
+        QCOMPARE(readableForwardWords(words, QStringLiteral("ru")).nobody,
+                 englishForwardWords().nobody);
     }
 
     // Nobody with the group, in Russian, reads as nobody with the group.
@@ -307,6 +337,56 @@ void TestAirForward::aHeaderIsWrittenInWordsEveryClientReads()
     ForwardSaid nobodyInGroup;
     nobodyInGroup.group = QStringLiteral("Lessons");
     QVERIFY(forwardHeaders(written).said.first() == nobodyInGroup);
+}
+
+/**
+ * KHANDAQ (task 25, batch 0, decision 5 of docs/APP-LANGUAGES.md): the writes with a "language":
+ * a writer whose interface speaks a language the clients out there do not read writes the line in
+ * English ("wordsIn"), even when its own words would read as meant (a translation that took the
+ * Russian ones stands for that here); a writer in en, ru, ar or zh writes its own. The desktop
+ * names Chinese zh_CN.
+ */
+void TestAirForward::aWriterInAnotherLanguageWritesTheEnglishWords()
+{
+    const QJsonObject all = vectors();
+    QStringList read;
+    for (const QJsonValue& language : all.value(QStringLiteral("wireLanguages")).toArray()) {
+        read.append(language.toString());
+    }
+    QCOMPARE(read, (QStringList{QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"),
+                                QStringLiteral("zh")}));
+    const QJsonObject keys = all.value(QStringLiteral("keys")).toObject();
+    int cases = 0;
+    for (const QJsonValue& value : all.value(QStringLiteral("writes")).toArray()) {
+        const QJsonObject one = value.toObject();
+        if (!one.contains(QStringLiteral("language"))) {
+            continue;
+        }
+        const QString language = one.value(QStringLiteral("language")).toString();
+        const QString wire = one.value(QStringLiteral("wordsIn")).toString();
+        const QString what = one.value(QStringLiteral("what")).toString();
+        QVERIFY2(wireLanguage(language) == wire, qPrintable(what));
+        const ForwardWords own = read.contains(language) ? wordsIn(language) : wordsIn("ru");
+        const ForwardWords goes = readableForwardWords(own, language);
+        QVERIFY2(goes.from == wordsIn(wire).from && goes.nobody == wordsIn(wire).nobody,
+                 qPrintable(what + QStringLiteral(": ") + goes.from));
+        const ForwardRow row = rowOf(one, keys);
+        const QString to = one.value(QStringLiteral("to")).toString();
+        const QString written = writeForward(row, to == QLatin1String("saved"), goes);
+        const QString expected =
+            expectedText(one.value(QStringLiteral("goes")), row.authorLabel, wordsIn(wire));
+        QVERIFY2(written == expected, qPrintable(what + QStringLiteral(": ") + written
+                                                 + QStringLiteral(", not ") + expected));
+        // Every reader reads it back as meant.
+        const ForwardHeaders back = forwardHeaders(written);
+        QVERIFY2(!back.said.isEmpty(), qPrintable(what));
+        ++cases;
+    }
+    QVERIFY(cases >= 12);
+    QCOMPARE(wireLanguage(QStringLiteral("zh_CN")), QStringLiteral("zh"));
+    QCOMPARE(readableForwardWords(wordsIn("zh"), QStringLiteral("zh_CN")).from, wordsIn("zh").from);
+    QCOMPARE(readableForwardWords(wordsIn("ru"), QStringLiteral("uk")).from,
+             englishForwardWords().from);
 }
 
 QTEST_GUILESS_MAIN(TestAirForward)

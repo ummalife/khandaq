@@ -150,9 +150,11 @@ ForwardWords englishForwardWords();
 
 /**
  * words when every client reads them as they mean them (a language of the contract); the English
- * ones otherwise, so that a header written in another language never reads as a name.
+ * ones otherwise, so that a header written in another language never reads as a name. KHANDAQ
+ * (task 25, batch 0, decision 5): and the English ones whenever the writer's interface `language`
+ * is not one the clients out there read (Air::wireLanguage), whatever its words are.
  */
-ForwardWords readableForwardWords(const ForwardWords& words);
+ForwardWords readableForwardWords(const ForwardWords& words, const QString& language);
 
 /** What a forward needs to know of a row it sends on. */
 struct ForwardRow

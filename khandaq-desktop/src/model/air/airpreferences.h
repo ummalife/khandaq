@@ -152,5 +152,12 @@ QString languageName(const QString& locale);
  * the set, whether its translation says "RTL" (`translatedDirection`).
  */
 bool rightToLeft(const QString& locale, const QString& translatedDirection);
+/**
+ * KHANDAQ (task 25, batch 0, decision 5 of docs/APP-LANGUAGES.md): the language of the words a
+ * writer whose interface speaks `language` puts on the wire, as a forward's line or a reply's label
+ * of a file: its own when it is one of the languages every client out there reads ("en", "ru",
+ * "ar", "zh": tools/replies WIRE_LANGUAGES; any Chinese is "zh"), "en" otherwise.
+ */
+QString wireLanguage(const QString& language);
 
 } // namespace Air

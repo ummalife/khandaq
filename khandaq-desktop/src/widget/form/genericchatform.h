@@ -348,8 +348,12 @@ protected:
     /**
      * Puts a reply to the entry at idx above the field, quoting words, or the words the entry
      * shows when words is empty. False, and nothing changes, when it may not be answered.
+     * KHANDAQ (task 25, batch 0, decision 5): wireWords, when given, are what the reply carries in
+     * place of words (a label in words every client reads, AirStrings::wireText); the bar shows
+     * words.
      */
-    bool startReply(ChatLogIdx idx, const QString& words = QString());
+    bool startReply(ChatLogIdx idx, const QString& words = QString(),
+                    const QString& wireWords = QString());
     /**
      * KHANDAQ (0.2.63): whether React shows on the entry at idx: a form that sends reactions
      * says so. Nowhere by default.
@@ -631,6 +635,8 @@ private:
     QString quoteBeforeEdit;
     bool replyBeforeEdit = false;
     Air::ReplyMeta replyMetaBeforeEdit;
+    /** The words the bar showed for it, which may differ from those it carries. */
+    QString replyShownBeforeEdit;
     QString replyNameBeforeEdit;
     bool replySelfBeforeEdit = false;
     /** KHANDAQ (28.11.2026, review): a pasted picture waits behind the edit (startEdit). */

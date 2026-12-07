@@ -56,6 +56,6 @@ constexpr Language LANGUAGES[] = {
 };
 
 // The languages the desktop offers, in the order of the picker (offered.json "desktop").
-constexpr const char* OFFERED[] = {"ru", "en", "ar", "tr", "id", "ms", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "zh_CN"};
+constexpr const char* OFFERED[] = {"ru", "en", "ar", "tr", "id", "ms", "uz", "kk", "ky", "tg", "az", "tk", "uk", "bs", "sq", "zh_CN"};
 
 } // namespace AirLanguageList

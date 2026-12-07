@@ -196,6 +196,18 @@ QString languageName(const QString& locale)
     return QLocale(locale).toUpper(name.left(1)) + name.mid(1);
 }
 
+QString wireLanguage(const QString& language)
+{
+    const QString base =
+        language.section(QLatin1Char('-'), 0, 0).section(QLatin1Char('_'), 0, 0).toLower();
+    for (const char* const read : {"en", "ru", "ar", "zh"}) {
+        if (base == QLatin1String(read)) {
+            return base;
+        }
+    }
+    return QStringLiteral("en");
+}
+
 bool rightToLeft(const QString& locale, const QString& translatedDirection)
 {
     if (const AirLanguageList::Language* const language = listedLanguage(locale)) {

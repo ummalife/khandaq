@@ -7931,12 +7931,13 @@ void Widget::sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>&
     }
     const Air::ForwardPlan plan = Air::forwardPlan(going, facts, comment);
     // KHANDAQ (02.12.2026, inbox #113): the header goes in our language where every client reads
-    // it so, in English otherwise.
+    // it so, in English otherwise (task 25, batch 0: in a language they do not read, always).
     Air::ForwardWords words;
     words.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
     words.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
+    const Air::ForwardWords header = Air::readableForwardWords(words, Translator::locale().name());
     const QVector<Air::ForwardOutcome> outcomes =
-        Air::forwardEach(plan, items, Air::readableForwardWords(words),
+        Air::forwardEach(plan, items, header,
                          [this, &titles](const QString& id, const QVector<Air::ForwardPiece>& pieces) {
                              Air::ForwardOutcome outcome;
                              outcome.title = titles.value(id);

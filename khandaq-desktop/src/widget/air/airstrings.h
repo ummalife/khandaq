@@ -1661,6 +1661,18 @@ QString albumHoldsText(int count, int videos);
 /** KHANDAQ (30.11.2026): "Album: 5 photos": an album in the list, a reply's quote, the band. */
 QString albumText(int count, int videos);
 /**
+ * KHANDAQ (task 25, batch 0, decision 5 of docs/APP-LANGUAGES.md): the words of a label as they go
+ * on the wire, where the clients out there read them in English, Russian, Arabic and Chinese
+ * alone: text() of the app's language when it is one of those (Air::wireLanguage), the English
+ * text otherwise, with the English plural forms of translations/en.ts. The screen keeps text().
+ */
+QString wireText(Text id);
+QString wireText(Text id, int count);
+/** quotedFileWords as it goes on the wire (wireText): what a reply to a file carries. */
+QString wireQuotedFileWords(const QString& fileName);
+/** albumText as it goes on the wire (wireText): what a reply to an album carries. */
+QString wireAlbumText(int count, int videos);
+/**
  * KHANDAQ (30.11.2026): an album where a notification tells of it (section 5.5): "📷 Album: 5
  * photos", "🎬 Album: 4 videos" when every item is a video.
  */

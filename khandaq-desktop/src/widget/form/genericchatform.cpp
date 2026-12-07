@@ -1122,25 +1122,31 @@ bool GenericChatForm::canReplyTo(ChatLogIdx idx) const
     return false;
 }
 
-bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
+bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words, const QString& wireWords)
 {
     if (!canReplyTo(idx)) {
         return false;
     }
     const ChatLogItem& item = chatLog.at(idx);
     QString shown;
+    QString carried;
     if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
         // KHANDAQ (01.12.2026, inbox #109): a photo or a video with a caption by the caption, as
         // an album is. KHANDAQ (inbox #84): any other file as Android quotes it, a voice note as
         // "Voice message" and not by the name of its file; a file of no kind by its name.
         shown = chatWidget->captionWords(idx);
+        carried = shown;
         if (Air::replyQuote(shown).isEmpty()) {
-            shown = AirStrings::quotedFileWords(item.getContentAsFile().file.fileName);
+            const QString& fileName = item.getContentAsFile().file.fileName;
+            shown = AirStrings::quotedFileWords(fileName);
+            // KHANDAQ (task 25, batch 0, decision 5): the label goes in words every client reads.
+            carried = AirStrings::wireQuotedFileWords(fileName);
         }
     } else {
         // KHANDAQ (28.11.2026): a place is quoted by the words it came as, as the phones quote it;
         // the quote shows it by its name (AirStrings::shownWords). The id stays what it was.
         shown = AirStrings::quotedWords(item.getContentAsMessage().message.content);
+        carried = shown;
     }
 
     ReplyAuthor author = replyAuthorOf(item);
@@ -1155,7 +1161,8 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     meta.authorKey = author.key.isEmpty() ? QString() : author.key.toString();
     meta.timeMs = item.getTimestamp().toMSecsSinceEpoch();
     meta.authorName = author.name;
-    meta.words = words.trimmed().isEmpty() ? shown : words;
+    const bool ownWords = words.trimmed().isEmpty();
+    meta.words = ownWords ? carried : wireWords.isEmpty() ? words : wireWords;
     // The same entry gives the same id every time; the phones compare it with ids of their own only.
     // KHANDAQ (28.11.2026): the tap on the quote finds the entry by it here (ChatWidget).
     meta.localId = ChatWidget::replyLocalId(item);
@@ -1166,7 +1173,7 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     const QString name = author.name.isEmpty() || item.getDisplayName().trimmed().isEmpty()
                              ? author.name
                              : item.getDisplayName();
-    quotePreview->setReply(meta, name, author.self);
+    quotePreview->setReply(meta, name, author.self, ownWords ? shown : words);
     return true;
 }
 
@@ -1327,6 +1334,7 @@ void GenericChatForm::startEdit(ChatLogIdx idx)
                                                                        : QString();
         if (replyBeforeEdit) {
             replyMetaBeforeEdit = quotePreview->reply();
+            replyShownBeforeEdit = quotePreview->quoteText();
             replyNameBeforeEdit = quotePreview->replyAuthorName();
             replySelfBeforeEdit = quotePreview->repliesToSelf();
         }
@@ -1368,7 +1376,8 @@ void GenericChatForm::endEdit()
     // the bar.
     if (!quotePreview->hasQuote()) {
         if (replyBeforeEdit) {
-            quotePreview->setReply(replyMetaBeforeEdit, replyNameBeforeEdit, replySelfBeforeEdit);
+            quotePreview->setReply(replyMetaBeforeEdit, replyNameBeforeEdit, replySelfBeforeEdit,
+                                   replyShownBeforeEdit);
         } else if (!quoteBeforeEdit.isEmpty()) {
             quotePreview->setQuoteText(quoteBeforeEdit);
         }
@@ -1376,6 +1385,7 @@ void GenericChatForm::endEdit()
     quoteBeforeEdit.clear();
     replyBeforeEdit = false;
     replyMetaBeforeEdit = Air::ReplyMeta{};
+    replyShownBeforeEdit.clear();
     replyNameBeforeEdit.clear();
     replySelfBeforeEdit = false;
     msgEdit->setPlainText(fieldBeforeEdit);

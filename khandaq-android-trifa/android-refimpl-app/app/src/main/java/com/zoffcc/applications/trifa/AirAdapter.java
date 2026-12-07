@@ -409,7 +409,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             message.setVisibility(next.message.isEmpty() ? View.GONE : View.VISIBLE);
 
             final String grouped = AirModel.groupedKey(next.publicKey);
-            final String line = context.getString(R.string.air_request_key_format, grouped);
+            // KHANDAQ (task 25): in a right-to-left language the groups of the key keep their order (they read
+            // "EB6A BBDC 0142" in Arabic); the spans below find the key inside its isolates.
+            final String shownKey = AirUi.isolatedValue(context, grouped);
+            final String line = context.getString(R.string.air_request_key_format, shownKey);
             final SpannableString styled = new SpannableString(line);
             final int at = line.indexOf(grouped);
             if (at >= 0 && !grouped.isEmpty())

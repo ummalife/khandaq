@@ -65,6 +65,16 @@ public class BidiIsolationTest
         assertTrue(java("AirWallpaperActivity.java").contains("value.setText(AirUi.isolatedValue(this, text));"));
     }
 
+    /** The key of a request read "EB6A BBDC 0142" in Arabic (seen on the emulator): its groups keep their order. */
+    @Test
+    public void the_key_of_a_request_keeps_its_groups_in_order()
+    {
+        final String card = java("AirAdapter.java");
+        assertTrue(card.contains("final String shownKey = AirUi.isolatedValue(context, grouped);"));
+        assertTrue(card.contains("final String line = context.getString(R.string.air_request_key_format, shownKey);"));
+        assertEquals(FSI + "0142 EB6A BBDC" + PDI, AirUi.isolatedValue(true, "0142 EB6A BBDC"));
+    }
+
     @Test
     public void the_key_mark_of_a_label_without_a_name_reads_left_to_right_on_the_screen_only()
     {

@@ -99,6 +99,16 @@ QString words(Text which)
     return AirStrings::text(which);
 }
 
+/** KHANDAQ (task 25, batch 0): file names in a sentence, each isolated (NAMES.md 6.2). */
+QString isolatedNames(const QStringList& names)
+{
+    QStringList isolated;
+    for (const QString& name : names) {
+        isolated.append(Names::isolate(name));
+    }
+    return isolated.join(QStringLiteral(", "));
+}
+
 /**
  * The start window's sizes, all of them here: 560 px wide (02-plan.md, E19 on the desktop) and 640
  * high where the screen has room, one column of words and fields in the middle of the screen.
@@ -1414,7 +1424,7 @@ void LoginScreen::deleteProfile(const QString& name)
     }
     if (!left.isEmpty()) {
         AirDialog::notice(this, words(Text::YouDeleteFailedTitle),
-                          words(Text::YouDeleteLeftFiles).arg(left.join(QStringLiteral(", "))));
+                          words(Text::YouDeleteLeftFiles).arg(isolatedNames(left)));
     }
 }
 
@@ -1439,7 +1449,7 @@ void LoginScreen::tellLeftovers(const QStringList& files)
     // Once the window is up: the question is anchored to it.
     QTimer::singleShot(0, this, [this, files] {
         AirDialog::notice(this, words(Text::YouDeleteFailedTitle),
-                          words(Text::YouDeleteLeftFiles).arg(files.join(QStringLiteral(", "))));
+                          words(Text::YouDeleteLeftFiles).arg(isolatedNames(files)));
     });
 }
 
@@ -1473,7 +1483,8 @@ bool LoginScreen::moveIn(const QString& path)
     } else if (importContents.problem == Problem::None) {
         next = previewPage;
     }
-    importPasswordPage->body->setText(words(Text::ImportPasswordBody).arg(QFileInfo(path).fileName()));
+    importPasswordPage->body->setText(
+        words(Text::ImportPasswordBody).arg(Names::isolate(QFileInfo(path).fileName())));
     if (next == previewPage) {
         showPreview(importContents);
     } else if (next == problemPage) {
@@ -1776,7 +1787,7 @@ void LoginScreen::retranslateUi()
 
     importPasswordPage->title->setText(words(Text::ImportTitle));
     importPasswordPage->body->setText(
-        words(Text::ImportPasswordBody).arg(QFileInfo(importPath).fileName()));
+        words(Text::ImportPasswordBody).arg(Names::isolate(QFileInfo(importPath).fileName())));
     importPasswordPage->mainText = words(Text::StartNext);
     importPasswordPage->busyText = words(Text::ImportReading);
     importField->setPlaceholder(words(Text::StartPasswordPlaceholder));

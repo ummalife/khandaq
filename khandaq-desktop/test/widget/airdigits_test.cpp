@@ -129,6 +129,7 @@ private slots:
     void theDigitsOfOurWordsAreTheDecidedOnesNotQtsOwn();
     void eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords();
     void aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot();
+    void aValueStandsAloneInWordsWrittenRightToLeft();
 };
 
 void TestAirDigits::initTestCase()
@@ -359,6 +360,37 @@ void TestAirDigits::aLanguageOfTheSetIsMirroredByItsDirectionTranslatedOrNot()
     QVERIFY(!Air::rightToLeft(QStringLiteral("de"), QStringLiteral("RTL")));
     Translator::translate(QStringLiteral("en"));
     QCOMPARE(QGuiApplication::layoutDirection(), Qt::LeftToRight);
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): in a language written right to left a value put into our words stands
+ * between FSI and PDI, so its sign stays with it ("-30dB", not "30dB-"; "#A1B2C3", not "A1B2C3#"),
+ * in the digits of the language; written left to right it stays as it is.
+ */
+void TestAirDigits::aValueStandsAloneInWordsWrittenRightToLeft()
+{
+    const QString fsi(QChar(0x2068));
+    const QString pdi(QChar(0x2069));
+    const QStringList values{QStringLiteral("-30dB"), QStringLiteral("#A1B2C3"),
+                             QStringLiteral("photo.jpg")};
+    int rightToLeft = 0;
+    for (const AirLanguageList::Language& language : AirLanguageList::LANGUAGES) {
+        Translator::translate(QLatin1String{language.code});
+        for (const QString& value : values) {
+            QCOMPARE(AirStrings::isolatedValue(value),
+                     language.rightToLeft ? fsi + value + pdi : value);
+        }
+        rightToLeft += language.rightToLeft ? 1 : 0;
+    }
+    QCOMPARE(rightToLeft, 4);
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::decibelText(-30), fsi + QStringLiteral("-٣٠dB") + pdi);
+    QCOMPARE(AirStrings::decibelText(12), fsi + QStringLiteral("+١٢dB") + pdi);
+    Translator::translate(QStringLiteral("fa"));
+    QCOMPARE(AirStrings::decibelText(-30), fsi + QStringLiteral("-۳۰dB") + pdi);
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(AirStrings::decibelText(-30), QStringLiteral("-30dB"));
+    QCOMPARE(AirStrings::decibelText(0), QStringLiteral("0dB"));
 }
 
 int main(int argc, char* argv[])

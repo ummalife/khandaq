@@ -2545,7 +2545,7 @@
   "Use regular expressions": "استخدام التعابير النمطية",
   "Use regular letters and digits instead of styled ones: “{1}”.": "استخدم الأحرف والأرقام العادية بدلًا من المزخرفة: «{1}».",
   "Use slider to set the activation volume for your input device.": "استخدم المنزلق لضبط مستوى التفعيل لجهاز الإدخال.",
-  "Use slider to set the gain of your input device ranging from {1}dB to {2}dB.": "استخدم المنزلق لضبط تضخيم جهاز الإدخال من {1}dB إلى {2}dB.",
+  "Use slider to set the gain of your input device ranging from {1} to {2}.": "استخدم المنزلق لضبط تضخيم جهاز الإدخال من {1} إلى {2}.",
   "Use slider to set the volume of your speakers.": "استخدم المنزلق لضبط مستوى صوت السماعات.",
   "Use the full Tox ID from your contact, not only the public key.": "استخدم Tox ID الكامل الخاص بجهة اتصالك، وليس المفتاح العام فقط.",
   "Use the phone's video chip": "شريحة الفيديو في الهاتف",

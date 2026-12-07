@@ -297,7 +297,9 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
 
     Air::Entry entry;
     entry.id = friendEntryId(publicKey);
-    entry.title = frnd.getDisplayedName().trimmed();
+    // KHANDAQ (task 25, batch 0): the mark of a key at the end of a name written right to left
+    // stays as it is written (Names::shownKeyMark).
+    entry.title = Names::shownKeyMark(frnd.getDisplayedName().trimmed());
     if (entry.title.isEmpty()) {
         entry.title = key;
     }

@@ -88,10 +88,6 @@
         <translation>تشغيل صوت تجريبي أثناء تغيير مستوى صوت الإخراج.</translation>
     </message>
     <message>
-        <source>Use slider to set the gain of your input device ranging from %1dB to %2dB.</source>
-        <translation>استخدم المنزلق لضبط تضخيم جهاز الإدخال من %1dB إلى %2dB.</translation>
-    </message>
-    <message>
         <source>Use slider to set the activation volume for your input device.</source>
         <translation>استخدم المنزلق لضبط مستوى التفعيل لجهاز الإدخال.</translation>
     </message>
@@ -134,6 +130,10 @@
     <message>
         <source>Screen %1 (%2 fps)</source>
         <translation>الشاشة %1 (%2 إطار/ث)</translation>
+    </message>
+    <message>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>استخدم المنزلق لضبط تضخيم جهاز الإدخال من %1 إلى %2.</translation>
     </message>
 </context>
 <context>

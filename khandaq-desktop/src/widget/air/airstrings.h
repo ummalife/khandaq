@@ -1449,6 +1449,20 @@ QChar zeroDigit(const QLocale& locale);
 QString localDigits(QString text, const QLocale& locale);
 /** The same in the language of the app. */
 QString appDigits(const QString& text);
+/**
+ * KHANDAQ (task 25, batch 0): a value put into our words with arg(), such as a number with its sign
+ * or its unit, a colour or a code, between FSI and PDI while the app's language is written right to
+ * left, so that the words around it do not turn it: "-30dB" would read "30dB-", "#A1B2C3"
+ * "A1B2C3#". The translations hold no bidi controls; the app puts them in. In a language written
+ * left to right the value stays as it is. A name or a file name is isolated in every language
+ * (Names::isolate, docs/NAMES.md section 6.2).
+ */
+QString isolatedValue(const QString& value);
+/**
+ * A level in decibels as our words say it: "-30dB", "+12dB", in the digits of the app's language,
+ * an isolated value (isolatedValue).
+ */
+QString decibelText(double decibels);
 /** A count in the digits of the app's language, with no separator of thousands: "6", "٦". */
 QString appNumber(qint64 value);
 /** The length of a voice note, a video or a call ("1:05") in the digits of the app's language. */

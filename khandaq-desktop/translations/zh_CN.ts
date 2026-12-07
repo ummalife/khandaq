@@ -88,10 +88,6 @@
         <translation>在更改输出音量的同时播放测试声音。</translation>
     </message>
     <message>
-        <source>Use slider to set the gain of your input device ranging from %1dB to %2dB.</source>
-        <translation>使用滑块设置输入设备的增益范围为 %1dB 到 %2dB。</translation>
-    </message>
-    <message>
         <source>Use slider to set the activation volume for your input device.</source>
         <translation>使用滑块设置输入设备的激活音量。</translation>
     </message>
@@ -134,6 +130,10 @@
     <message>
         <source>Screen %1 (%2 fps)</source>
         <translation>屏幕 %1（%2 fps）</translation>
+    </message>
+    <message>
+        <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
+        <translation>使用滑块设置输入设备的增益范围为 %1 到 %2。</translation>
     </message>
 </context>
 <context>

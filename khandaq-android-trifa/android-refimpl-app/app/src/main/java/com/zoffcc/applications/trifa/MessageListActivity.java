@@ -2619,6 +2619,18 @@ public class MessageListActivity extends KqActivity
             resolve_friend_for_chat();
 
             final String normalized = HelperGeneric.normalize_chat_input_text(ml_new_message.getText().toString());
+            // KHANDAQ (task 24): a caption saved empty goes (send_text_message takes it away, with packet 187 to a
+            // person, here only in Saved Messages). An empty field returned before it got there, so the caption stayed
+            // and the edit with it (the emulator, 07.12.2026); a group's Send saves the edit first.
+            if (normalized.isEmpty() && ChatReplyPreviewController.isCaptionEditActive())
+            {
+                final String pk = get_friend_pubkey();
+                if ((pk != null) && !pk.isEmpty())
+                {
+                    send_text_message(pk, normalized);
+                }
+                return;
+            }
             if (!normalized.isEmpty())
             {
                 final String pk = get_friend_pubkey();

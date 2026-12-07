@@ -636,7 +636,30 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
                 && !HelperFiletransfer.isGroupMessageMediaReady(message_, null)
                 && !HelperGroup.ngc_incoming_download_allowed(message_);
 
-        if (needs_manual_download)
+        // KHANDAQ (task 24, docs/LARGE-FILES.md sections 11.1 and 11.3): a photo or a video of theirs before its
+        // bytes stands in the box AirFileEntry draws (the mark of what it waits for, the poster its BEGIN sent, a tap
+        // doing its first action), and nothing is read of a file that is not here. Loading it put the play glyph of
+        // a missing video, cropped to fill, over that box (a blank white box on the emulator, 07.12.2026), and a load
+        // of a missing photo took its mark away. The tag makes a load still under way for this view drop its result.
+        final boolean boxBeforeBytes = (message_.direction == 0) && (is_image || is_video)
+                                       && !HelperFiletransfer.isGroupMessageMediaReady(message_, null)
+                                       && (AirFileEntry.beforeBytes(message_.file_name) != null);
+        if (boxBeforeBytes)
+        {
+            textView.setVisibility(View.GONE);
+            ft_preview_container.setVisibility(View.VISIBLE);
+            try
+            {
+                GlideApp.with(context).clear(ft_preview_image);
+            }
+            catch (Exception ignored)
+            {
+            }
+            ft_preview_image.setTag(R.id.ft_preview_image,
+                                    "before:" + (message_.msg_id_hash != null ? message_.msg_id_hash : ""));
+            ft_preview_image.setOnTouchListener(null);
+        }
+        else if (needs_manual_download)
         {
             ChatFileBubbleHelper.showMediaPreview(itemView, (int) dp2px(150));
             textView.setVisibility(View.GONE);

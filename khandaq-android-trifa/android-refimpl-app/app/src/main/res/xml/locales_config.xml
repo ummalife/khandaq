@@ -11,5 +11,6 @@
     <locale android:name="en" />
     <locale android:name="ar" />
     <locale android:name="id" />
+    <locale android:name="ms" />
     <locale android:name="zh-CN" />
 </locale-config>

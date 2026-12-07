@@ -12,11 +12,11 @@ final class AppLanguageList
      * folders name them (values-&lt;this&gt;): zh as zh-rCN, id as in.
      */
     static final String[] OFFERED = {
-            "ru", "en", "ar", "in", "zh-rCN",
+            "ru", "en", "ar", "in", "ms", "zh-rCN",
     };
     /** The name of each offered language in itself, in the order of OFFERED. */
     static final String[] OFFERED_NATIVE_NAMES = {
-            "Русский", "English", "العربية", "Bahasa Indonesia", "简体中文",
+            "Русский", "English", "العربية", "Bahasa Indonesia", "Bahasa Melayu", "简体中文",
     };
 
     /** Every language of the set, in the owner's order (languages.json); the arrays below follow it. */

@@ -13,6 +13,7 @@ import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -20,6 +21,7 @@ import org.w3c.dom.NodeList;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +35,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (UX-1, 02.12.2026): the gesture of the microphone, one in a person's chat and in a group (AirVoiceHold).
- * A tap records hands-free; a hold sends when lifted, and drops what is shorter than 0.7 s with the hint; a slide of
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): a recording starts once the finger has held 250 ms, and a tap
+ * before that switches the button between the microphone and the camera, recording nothing; a hold sends when lifted, and drops what is shorter than 0.7 s with the hint; a slide of
  * 90 dp toward the start edge cancels, mirrored in a right-to-left interface; one of 80 dp up locks, the axis the
  * finger went further along winning. The touches run at xxhdpi, three pixels to the dp, where the pixels of before
  * (220 to cancel, 180 to lock) were 73 and 60 dp. Nothing is recorded: a fake conversation answers, and notes the
@@ -67,12 +70,38 @@ public class AirVoiceHoldTest
     }
 
     @Test
-    public void a_tap_records_hands_free()
+    public void a_tap_switches_the_button_and_records_nothing()
     {
         assertTrue(touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f));
         assertTrue(touch(MotionEvent.ACTION_UP, 120L, 0f, 0f));
-        assertEquals("start lock", chat.calls());
-        assertHint(R.string.voice_recording_locked);
+        assertEquals("tap", chat.calls());
+        assertNoHint();
+        // Its start at 250 ms was called off with the lift.
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        assertEquals("tap", chat.calls());
+    }
+
+    @Test
+    public void a_press_that_moves_before_250_ms_is_no_tap()
+    {
+        assertTrue(touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f));
+        assertTrue(touch(MotionEvent.ACTION_MOVE, 100L, -30f * DP, 0f));
+        assertTrue(touch(MotionEvent.ACTION_UP, 200L, -30f * DP, 0f));
+        assertEquals("", chat.calls());
+    }
+
+    @Test
+    public void the_recording_starts_once_the_finger_has_held_250_ms()
+    {
+        assertTrue(touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f));
+        ShadowLooper.idleMainLooper(249, TimeUnit.MILLISECONDS);
+        assertEquals("", chat.calls());
+        ShadowLooper.idleMainLooper(1, TimeUnit.MILLISECONDS);
+        assertEquals("start", chat.calls());
+        // The events after it do not start it again.
+        touch(MotionEvent.ACTION_MOVE, 600L, 0f, 0f);
+        touch(MotionEvent.ACTION_UP, 1_200L, 0f, 0f);
+        assertEquals("start send", chat.calls());
     }
 
     @Test
@@ -98,8 +127,8 @@ public class AirVoiceHoldTest
     @Test
     public void the_lift_is_a_tap_before_250_ms_and_a_send_from_700_ms()
     {
-        assertEquals(AirVoiceHold.Step.LOCK, AirVoiceHold.lift(0L));
-        assertEquals(AirVoiceHold.Step.LOCK, AirVoiceHold.lift(249L));
+        assertEquals(AirVoiceHold.Step.TAP, AirVoiceHold.lift(0L));
+        assertEquals(AirVoiceHold.Step.TAP, AirVoiceHold.lift(249L));
         assertEquals(AirVoiceHold.Step.TOO_SHORT, AirVoiceHold.lift(250L));
         assertEquals(AirVoiceHold.Step.TOO_SHORT, AirVoiceHold.lift(699L));
         assertEquals(AirVoiceHold.Step.SEND, AirVoiceHold.lift(700L));
@@ -110,9 +139,9 @@ public class AirVoiceHoldTest
     public void a_slide_of_90_dp_toward_the_left_cancels_left_to_right()
     {
         touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f);
-        touch(MotionEvent.ACTION_MOVE, 200L, -89f * DP, 0f);
+        touch(MotionEvent.ACTION_MOVE, 300L, -89f * DP, 0f);
         assertEquals("start", chat.calls());
-        touch(MotionEvent.ACTION_MOVE, 300L, -91f * DP, 0f);
+        touch(MotionEvent.ACTION_MOVE, 350L, -91f * DP, 0f);
         assertEquals("start drop", chat.calls());
         assertHint(R.string.voice_recording_cancel);
         // Once cancelled, the rest of the press does nothing more: no second drop, no send, no lock.
@@ -175,9 +204,9 @@ public class AirVoiceHoldTest
     public void a_slide_of_80_dp_up_locks_and_the_lift_after_it_keeps_recording()
     {
         touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f);
-        touch(MotionEvent.ACTION_MOVE, 200L, 0f, -79f * DP);
+        touch(MotionEvent.ACTION_MOVE, 300L, 0f, -79f * DP);
         assertEquals("start", chat.calls());
-        touch(MotionEvent.ACTION_MOVE, 300L, 0f, -81f * DP);
+        touch(MotionEvent.ACTION_MOVE, 350L, 0f, -81f * DP);
         assertEquals("start lock", chat.calls());
         assertHint(R.string.voice_recording_locked);
         // Locked, the lift and a slide to the start edge after it end nothing: the buttons of the bar do.
@@ -230,7 +259,7 @@ public class AirVoiceHoldTest
         // Laid out again, larger: the rect follows.
         button.layout(10, 20, 10 + 56 * 3, 20 + 56 * 3);
         assertEquals(Collections.singletonList(new Rect(0, 0, 168, 168)), button.getSystemGestureExclusionRects());
-        // And the gesture is the button's: a tap records hands-free.
+        // And the gesture is the button's: a tap switches it.
         final MotionEvent down = MotionEvent.obtain(DOWN_AT, DOWN_AT, MotionEvent.ACTION_DOWN, X, Y, 0);
         final MotionEvent up = MotionEvent.obtain(DOWN_AT, DOWN_AT + 100L, MotionEvent.ACTION_UP, X, Y, 0);
         try
@@ -243,7 +272,7 @@ public class AirVoiceHoldTest
             down.recycle();
             up.recycle();
         }
-        assertEquals("start lock", chat.calls());
+        assertEquals("tap", chat.calls());
     }
 
     @Test
@@ -271,8 +300,8 @@ public class AirVoiceHoldTest
     {
         chat.microphone = false;
         assertTrue(touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f));
-        touch(MotionEvent.ACTION_MOVE, 100L, 0f, -100f * DP);
-        assertTrue(touch(MotionEvent.ACTION_UP, 120L, 0f, -100f * DP));
+        touch(MotionEvent.ACTION_MOVE, 300L, 0f, -100f * DP);
+        assertTrue(touch(MotionEvent.ACTION_UP, 320L, 0f, -100f * DP));
         assertEquals("start", chat.calls());
         assertNoHint();
     }
@@ -281,19 +310,20 @@ public class AirVoiceHoldTest
     public void a_press_the_system_takes_drops_the_recording()
     {
         touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f);
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);
         assertTrue(touch(MotionEvent.ACTION_CANCEL, 900L, 0f, 0f));
         assertEquals("start drop", chat.calls());
         // The next press is a gesture of its own.
         touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f);
         touch(MotionEvent.ACTION_UP, 100L, 0f, 0f);
-        assertEquals("start drop start lock", chat.calls());
+        assertEquals("start drop tap", chat.calls());
     }
 
     @Test
     public void the_hints_are_said_in_every_language_the_app_ships()
     {
         final String english = string("values", "voice_recording_too_short");
-        assertEquals("Too short. Hold longer, or tap to record hands-free.", english);
+        assertEquals("Too short. Hold longer, or slide up to record hands-free.", english);
         for (final String locale : LOCALES)
         {
             for (final String name : new String[]{"voice_recording_too_short", "voice_recording_locked",
@@ -309,21 +339,24 @@ public class AirVoiceHoldTest
     }
 
     @Test
-    public void a_screen_reader_hears_the_tap_as_well_as_the_hold()
+    public void a_screen_reader_hears_what_the_button_records_and_how_to_switch_it()
     {
-        // TalkBack's double tap is the click: a recording hands-free, so the name of the button says the tap too.
-        final String english = string("values", "strings_air.xml", "air_compose_voice");
-        assertEquals("Voice message: hold to record, or tap to record hands-free", english);
+        // KHANDAQ (task 26): TalkBack's double tap is the click, a recording locked at once; the name of the button says
+        // what it records, and a custom action switches it (CircleButton).
+        assertEquals("Record a voice message", string("values", "strings_circles.xml", "circle_record_voice"));
+        assertEquals("Record a video message", string("values", "strings_circles.xml", "circle_record_video"));
         for (final String locale : LOCALES)
         {
-            final String spoken = string(locale, "strings_air.xml", "air_compose_voice");
-            assertFalse(locale, spoken.trim().isEmpty());
-            if (!"values".equals(locale))
+            for (final String name : new String[]{"circle_record_voice", "circle_record_video",
+                                                  "circle_switch_to_video", "circle_switch_to_voice"})
             {
-                assertNotEquals(locale, english, spoken);
-                assertNotEquals(locale, string(locale, "strings_air.xml", "air_compose_send"), spoken);
+                assertFalse(locale + " " + name, string(locale, "strings_circles.xml", name).trim().isEmpty());
             }
+            assertNotEquals(locale, string(locale, "strings_circles.xml", "circle_record_voice"),
+                            string(locale, "strings_air.xml", "air_compose_send"));
         }
+        assertTrue(read(JAVA + "ChatInputBarHelper.java").contains("CircleButton.label(button.getContext())"));
+        assertTrue(read(JAVA + "CircleButton.java").contains("ViewCompat.addAccessibilityAction("));
     }
 
     @Test
@@ -333,7 +366,8 @@ public class AirVoiceHoldTest
         final String group = read(JAVA + "GroupMessageListActivity.java");
         for (final String source : new String[]{direct, group})
         {
-            assertTrue(source.contains("AirVoiceHold.attach(ml_button_recaudio, new AirVoiceHold.Recorder()"));
+            assertTrue(source.contains("AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder(this, "
+                                       + "ml_button_recaudio, mic_icon, new AirVoiceHold.Recorder()"));
             assertFalse(source.contains("ml_button_recaudio.setOnTouchListener("));
             assertFalse(source.contains("VOICE_REC_SLIDE_CANCEL_PX"));
             assertFalse(source.contains("VOICE_REC_SLIDE_LOCK_PX"));
@@ -416,6 +450,12 @@ public class AirVoiceHoldTest
         public void drop()
         {
             calls.append(" drop");
+        }
+
+        @Override
+        public void tap(final View v)
+        {
+            calls.append(" tap");
         }
 
         @Override

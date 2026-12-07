@@ -1225,6 +1225,8 @@ public class GroupMessageListActivity extends KqActivity
         }
 
         ChatInputBarHelper.bindMicSendTextWatcher(ml_new_group_message, ml_button_recaudio, mic_icon, send_message_icon);
+        // KHANDAQ (task 26): the button shows what it records, the microphone or the camera, from the start.
+        CircleButton.show(ml_button_recaudio, mic_icon);
         if (airPanel != null)
         {
             airPanel.start();
@@ -1268,6 +1270,12 @@ public class GroupMessageListActivity extends KqActivity
                     return;
                 }
 
+                // KHANDAQ (task 26): with the camera on the button, that click starts a circle, locked.
+                if (CircleChat.clicked(GroupMessageListActivity.this, circle_host))
+                {
+                    return;
+                }
+
                 // KHANDAQ (UX-1): a click that is no touch, the double tap of TalkBack or the Enter key, is a
                 // tap: the recording goes on hands-free and the button of the bar sends it.
                 if (start_group_voice_message_recording(v))
@@ -1280,7 +1288,9 @@ public class GroupMessageListActivity extends KqActivity
         // KHANDAQ (UX-1, 02.12.2026): the gesture of a person's chat: hold to record and lift to send, a tap to record
         // hands-free as before, slide toward the start edge to cancel and up to lock, in dp and mirrored in a
         // right-to-left interface. A group recorded by a tap only.
-        AirVoiceHold.attach(ml_button_recaudio, new AirVoiceHold.Recorder()
+        // KHANDAQ (task 26): a tap switches the button between the microphone and the camera, and a hold records what
+        // it shows: the voice note below, or a circle (CircleChat).
+        AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder(this, ml_button_recaudio, mic_icon, new AirVoiceHold.Recorder()
         {
             @Override
             public boolean sendsWords()
@@ -1318,7 +1328,7 @@ public class GroupMessageListActivity extends KqActivity
             {
                 end_group_voice_recording(false);
             }
-        });
+        }, circle_host));
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
 
@@ -1494,6 +1504,9 @@ public class GroupMessageListActivity extends KqActivity
         super.onPause();
         // KHANDAQ (wave 1, 30.11.2026): the menu of a message goes with its screen.
         AirMessagePopup.dismissShown();
+        // KHANDAQ (task 26): a circle that records or waits in its preview goes with the conversation.
+        CircleRecorder.leave();
+        CirclePlayback.stopAll();
         if (groupMentionInputController != null)
         {
             groupMentionInputController.dismiss();
@@ -1863,6 +1876,43 @@ public class GroupMessageListActivity extends KqActivity
         }
         return "-1";
     }
+
+    /**
+     * KHANDAQ (task 26): a circle goes into the group as a voice note goes (docs/VIDEO-MESSAGES.md sections 3 and 4): a
+     * v1 group file under its name, its tag the file's id, answering what the bar quotes.
+     */
+    final CircleRecorder.Host circle_host = new CircleRecorder.Host()
+    {
+        @Override
+        public void send(final File file, final String name, final String tagHex)
+        {
+            final String groupid = resolve_group_id_for_voice_send();
+            if ("-1".equals(groupid))
+            {
+                return;
+            }
+            final HelperFileReply.SendReply reply =
+                    new HelperFileReply.SendReply(HelperFileReply.takeForGroupFile(groupid));
+            final GroupOutgoingFileHandle handle = MediaAlbumSend.writing(new String[]{tagHex, name},
+                    () -> add_outgoing_file(GroupMessageListActivity.this, groupid, file.getParent(), file.getName(),
+                                            null, file.length(), false, true, true, true, reply));
+            if (handle != null)
+            {
+                KhandaqSounds.messageSent();
+            }
+        }
+
+        @Override
+        public void say(final int text)
+        {
+            runOnUiThread(() -> {
+                if (airPanel != null)
+                {
+                    airPanel.sayAtComposer(getString(text), false);
+                }
+            });
+        }
+    };
 
     static void send_group_voice_recording_file(final Context context, final String audio_rec_filename_final)
     {
@@ -5111,6 +5161,12 @@ public class GroupMessageListActivity extends KqActivity
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
     {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        // KHANDAQ (task 26): the camera and the microphone of a circle; refused, the words with Open Settings.
+        if (CircleChat.onPermissionsResult(this, requestCode))
+        {
+            return;
+        }
 
         // KHANDAQ (#T2): location permission just granted from the "Геолокация" chip → send it now.
         if (requestCode == ShareLocationHelper.PERMISSION_REQUEST_CODE)

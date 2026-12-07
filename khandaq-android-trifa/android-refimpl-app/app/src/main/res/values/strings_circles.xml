@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Task 26 (docs/VIDEO-MESSAGES.md section 8): video messages, circles. %1$s is a length such as 0:12, %2$s a name. -->
+    <string name="circle_kind">Video message</string>
+    <string name="circle_list_format">Video message, %1$s</string>
+    <string name="circle_record_video">Record a video message</string>
+    <string name="circle_record_voice">Record a voice message</string>
+    <string name="circle_switch_to_video">Switch to video messages</string>
+    <string name="circle_switch_to_voice">Switch to voice messages</string>
+    <string name="circle_slide_to_cancel">Slide to cancel</string>
+    <string name="circle_switch_camera">Switch camera</string>
+    <string name="circle_stop">Stop</string>
+    <string name="circle_needs_access">Khandaq needs the camera and the microphone to record a video message.</string>
+    <string name="circle_failed">The video message could not be recorded.</string>
+    <string name="circle_spoken_from_format">Video message, %1$s, from %2$s</string>
+    <string name="circle_not_played">Not played yet</string>
+    <!-- The screen reader's action on a circle; the app had no word for it before. -->
+    <string name="circle_play">Play</string>
+</resources>

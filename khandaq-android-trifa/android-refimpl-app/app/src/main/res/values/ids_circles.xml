@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Task 26: video messages, circles. -->
+    <item name="circle_tile" type="id" />
+    <item name="circle_overlay" type="id" />
+    <item name="circle_switch_action" type="id" />
+    <item name="circle_action_play" type="id" />
+    <item name="circle_action_pause" type="id" />
+    <item name="circle_quote_picture" type="id" />
+</resources>

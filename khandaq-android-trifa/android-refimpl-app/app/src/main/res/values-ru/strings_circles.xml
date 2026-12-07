@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="circle_kind">Видеосообщение</string>
+    <string name="circle_list_format">Видеосообщение, %1$s</string>
+    <string name="circle_record_video">Записать видеосообщение</string>
+    <string name="circle_record_voice">Записать голосовое сообщение</string>
+    <string name="circle_switch_to_video">Переключить на видеосообщения</string>
+    <string name="circle_switch_to_voice">Переключить на голосовые сообщения</string>
+    <string name="circle_slide_to_cancel">Сдвиньте для отмены</string>
+    <string name="circle_switch_camera">Сменить камеру</string>
+    <string name="circle_stop">Остановить</string>
+    <string name="circle_needs_access">Khandaq нужен доступ к камере и микрофону, чтобы записать видеосообщение.</string>
+    <string name="circle_failed">Не удалось записать видеосообщение.</string>
+    <string name="circle_spoken_from_format">Видеосообщение, %1$s, от %2$s</string>
+    <string name="circle_not_played">Ещё не просмотрено</string>
+    <string name="circle_play">Воспроизвести</string>
+</resources>

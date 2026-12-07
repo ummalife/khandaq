@@ -539,7 +539,7 @@
     <string name="voice_recording_pause">Pause recording</string>
     <string name="voice_recording_resume">Resume recording</string>
     <!-- KHANDAQ (UX-1, 02.12.2026): a hold of the microphone lifted before 0.7 s; a tap records hands-free. -->
-    <string name="voice_recording_too_short">Too short. Hold longer, or tap to record hands-free.</string>
+    <string name="voice_recording_too_short">Too short. Hold longer, or slide up to record hands-free.</string>
     <string name="message_list_open_friend_profile">Open contact profile</string>
     <string name="group_open_group_info">Open group info</string>
     <string name="group_member_list_title">Members</string>

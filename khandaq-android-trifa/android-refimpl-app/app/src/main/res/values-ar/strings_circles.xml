@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="circle_kind">رسالة فيديو</string>
+    <string name="circle_list_format">رسالة فيديو، %1$s</string>
+    <string name="circle_record_video">تسجيل رسالة فيديو</string>
+    <string name="circle_record_voice">تسجيل رسالة صوتية</string>
+    <string name="circle_switch_to_video">التبديل إلى رسائل الفيديو</string>
+    <string name="circle_switch_to_voice">التبديل إلى الرسائل الصوتية</string>
+    <string name="circle_slide_to_cancel">اسحب للإلغاء</string>
+    <string name="circle_switch_camera">تبديل الكاميرا</string>
+    <string name="circle_stop">إيقاف</string>
+    <string name="circle_needs_access">يحتاج Khandaq إلى الكاميرا والميكروفون لتسجيل رسالة فيديو.</string>
+    <string name="circle_failed">تعذّر تسجيل رسالة الفيديو.</string>
+    <string name="circle_spoken_from_format">رسالة فيديو، %1$s، من %2$s</string>
+    <string name="circle_not_played">لم يُشاهَد بعد</string>
+    <string name="circle_play">تشغيل</string>
+</resources>

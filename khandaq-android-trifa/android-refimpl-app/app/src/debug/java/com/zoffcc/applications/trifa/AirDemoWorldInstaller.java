@@ -23,6 +23,8 @@ public final class AirDemoWorldInstaller extends ContentProvider
         if (context != null)
         {
             AirDemoWorld.install(context);
+            // KHANDAQ (task 26): the made-up camera and microphone of a circle, when adb asked for them.
+            CircleTestSource.installIfAsked(context);
         }
         return true;
     }

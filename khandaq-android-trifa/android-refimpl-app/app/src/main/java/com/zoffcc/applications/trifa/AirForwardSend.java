@@ -127,6 +127,9 @@ final class AirForwardSend
         final List<Boolean> videos;
         @Nullable
         final String caption;
+        /** KHANDAQ (task 26): the tag of a circle, whose forward is a new circle of its length and side; else null. */
+        @Nullable
+        VideoMessages.Tag circle;
 
         Ready(final AirForwardTargets.Fact.Kind kind, final boolean gone, final String toSaved, final String toPeople,
               final List<File> files, final List<String> names, final List<Boolean> videos,
@@ -274,6 +277,9 @@ final class AirForwardSend
         final List<File> files;
         final List<String> names;
         final List<Boolean> videos;
+        /** KHANDAQ (task 26): the tag of a circle forwarded; null for anything else. */
+        @Nullable
+        VideoMessages.Tag circle;
 
         Piece(final Kind kind, final String text, final List<File> files, final List<String> names,
               final List<Boolean> videos)
@@ -302,6 +308,25 @@ final class AirForwardSend
         AirForwardTargets.Outcome take(AirForwardTargets.Chat chat, List<Piece> pieces);
     }
 
+    /**
+     * KHANDAQ (task 26): a circle forwarded goes as a new circle, a new tag of its length and its side for each chat
+     * (docs/VIDEO-MESSAGES.md section 3), handed to the row as an album's item is (MediaAlbumSend.writing); null for any
+     * other file.
+     */
+    @Nullable
+    static MediaAlbum.Plan circlePlan(final Piece piece)
+    {
+        if ((piece.kind != Piece.Kind.FILE) || (piece.circle == null) || (piece.files.size() != 1))
+        {
+            return null;
+        }
+        final String tag = VideoMessages.newTagHex(CIRCLE_RANDOM, piece.circle.durationMs, piece.circle.side);
+        return new MediaAlbum.Plan("", 1, 1, false, Collections.singletonList(tag), null,
+                                   Collections.singletonList(piece.names.get(0)));
+    }
+
+    private static final java.security.SecureRandom CIRCLE_RANDOM = new java.security.SecureRandom();
+
     /** The pieces of one chat: the comment as it is, a text as written for that chat, a file and an album as they are. */
     static List<Piece> pieces(final AirForwardTargets.ChatPlan chat, final List<Ready> ready)
     {
@@ -328,7 +353,9 @@ final class AirForwardSend
                 case FILE:
                 {
                     final Ready message = ready.get(send.message);
-                    pieces.add(new Piece(Piece.Kind.FILE, "", message.files, message.names, message.videos));
+                    final Piece file = new Piece(Piece.Kind.FILE, "", message.files, message.names, message.videos);
+                    file.circle = message.circle;
+                    pieces.add(file);
                     break;
                 }
                 case ALBUM:
@@ -539,7 +566,18 @@ final class AirForwardSend
             if (type == TRIFA_MSG_FILE.value)
             {
                 final File file = FavoritesChatHelper.forwardFile(row);
-                return (file == null) ? Ready.gone(AirForwardTargets.Fact.Kind.FILE) : Ready.file(file, file.getName());
+                if (file == null)
+                {
+                    return Ready.gone(AirForwardTargets.Fact.Kind.FILE);
+                }
+                final Ready ready = Ready.file(file, file.getName());
+                // KHANDAQ (task 26): a circle goes on as a new circle (docs/VIDEO-MESSAGES.md section 3).
+                if (CircleRows.of(row) != null)
+                {
+                    ready.circle = VideoMessages.readTag((row instanceof Message) ? ((Message) row).ft_id_anchor_hex
+                                                                                  : ((GroupMessage) row).msg_id_hash);
+                }
+                return ready;
             }
             if (type != TRIFA_MSG_TYPE_TEXT.value)
             {
@@ -697,7 +735,7 @@ final class AirForwardSend
                         final MediaAlbum.Plan plan = (piece.kind == Piece.Kind.ALBUM)
                                                      ? MediaAlbumSend.planForNames(piece.names, piece.videos,
                                                                                    captionOf(piece))
-                                                     : null;
+                                                     : circlePlan(piece);
                         int kept = 0;
                         for (int index = 0; index < piece.files.size(); index++)
                         {
@@ -749,6 +787,10 @@ final class AirForwardSend
         @Nullable
         private static MediaAlbum.Plan planOf(final Piece piece, final List<Uri> uris)
         {
+            if ((piece.kind == Piece.Kind.FILE) && (uris.size() == 1))
+            {
+                return circlePlan(piece);
+            }
             if ((piece.kind != Piece.Kind.ALBUM) || (uris.size() != piece.files.size()))
             {
                 // One of its items over the limit: the rest go as files of their own, the caption after them.

@@ -21,6 +21,17 @@
         android:background="@color/tg_reply_preview_header"
         android:minHeight="36dp" />
 
+    <!-- KHANDAQ (task 26): a circle quoted, as a small circle of its first picture (CircleQuote). -->
+    <ImageView
+        android:id="@+id/circle_quote_picture"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"

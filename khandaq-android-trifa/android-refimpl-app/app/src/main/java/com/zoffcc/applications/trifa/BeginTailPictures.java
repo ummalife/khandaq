@@ -98,7 +98,7 @@ final class BeginTailPictures
             }
             if (kind == LargeFileRules.TheirFileKind.VIDEO)
             {
-                return videoTail(path);
+                return videoTail(path, circleOf(g));
             }
         }
         catch (Exception e)
@@ -203,8 +203,24 @@ final class BeginTailPictures
                                Math.min(shape[1], 0xFFFF), 0, poster);
     }
 
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 4): the tag of a circle of ours, whose tail says the tag's length
+     * and its side as width and height (a receiver ignores a tail of a circle that says otherwise); null for any other
+     * file.
+     */
     @Nullable
-    private static byte[] videoTail(@NonNull final String path) throws IOException
+    static VideoMessages.Tag circleOf(@Nullable final GroupMessage g)
+    {
+        if (g == null || !VideoMessages.isCircle(g.file_name, g.filesize, g.msg_id_hash))
+        {
+            return null;
+        }
+        return VideoMessages.readTag(g.msg_id_hash);
+    }
+
+    @Nullable
+    private static byte[] videoTail(@NonNull final String path, @Nullable final VideoMessages.Tag circle)
+        throws IOException
     {
         final MediaMetadataRetriever retriever = VideoPreview.retrievers.get();
         VfsMediaDataSource source = null;
@@ -219,7 +235,7 @@ final class BeginTailPictures
             {
                 retriever.setDataSource(path);
             }
-            final long durationMs = Math.max(0L, number(retriever.extractMetadata(
+            long durationMs = Math.max(0L, number(retriever.extractMetadata(
                     MediaMetadataRetriever.METADATA_KEY_DURATION)));
             int width = (int) number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
             int height = (int) number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
@@ -234,6 +250,12 @@ final class BeginTailPictures
             {
                 width = 0;
                 height = 0;
+            }
+            if (circle != null)
+            {
+                width = circle.side;
+                height = circle.side;
+                durationMs = circle.durationMs;
             }
             final byte[] poster = posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE));
             return BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, width, height,

@@ -53,6 +53,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFontMetricsF>
 #include <QGraphicsItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
@@ -75,15 +76,18 @@
 #include <QSysInfo>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QTranslator>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QtGlobal>
+#include <QtMath>
 #include <QtTest/QtTest>
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
 #include <QColorSpace>
 #endif
 
 #include <memory>
+#include <tuple>
 #include <utility>
 
 namespace {
@@ -216,6 +220,7 @@ private slots:
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
     void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
+    void theLanguageRowShowsItsWholeValue();
     void languageShots();
     void helpOpensTheQuestionsAndTheReport();
     void theLicencesAreLicensesInEveryLanguage();
@@ -708,6 +713,132 @@ void TestAirSettingsPage::languageShots()
         QVERIFY2(!shot.isNull(), qPrintable(language));
         const QString name = QStringLiteral("settings-language-%1.png").arg(language);
         QVERIFY2(shot.save(QDir(folder).filePath(name)), qPrintable(name));
+    }
+    Translator::translate(QStringLiteral("en"));
+    page->setLayoutDirection(Qt::LeftToRight);
+}
+
+namespace {
+/** The words of a language whose translation this build does not carry, for one row. */
+class RowWords : public QTranslator
+{
+public:
+    RowWords(QString title_, QString value_)
+        : title{std::move(title_)}
+        , value{std::move(value_)}
+    {
+    }
+
+    QString translate(const char* context, const char* sourceText, const char* disambiguation,
+                      int n) const override
+    {
+        std::ignore = context;
+        std::ignore = disambiguation;
+        std::ignore = n;
+        if (QLatin1String(sourceText) == QLatin1String("Language")) {
+            return title;
+        }
+        return QLatin1String(sourceText) == QLatin1String("Match system") ? value : QString();
+    }
+
+    bool isEmpty() const override
+    {
+        return false;
+    }
+
+private:
+    QString title;
+    QString value;
+};
+
+/**
+ * How wide the run of ink at the end of a row is, from its end edge in, up to the first gap as wide
+ * as the one between the words and the value (Space::s12): the value of the row, drawn.
+ */
+int endInkWidth(const QImage& image, bool rightToLeft)
+{
+    const QColor ground = image.pixelColor(rightToLeft ? image.width() - 1 : 0, 0);
+    const auto inked = [&image, &ground](int x) {
+        for (int y = 0; y < image.height(); ++y) {
+            const QColor pixel = image.pixelColor(x, y);
+            if (std::abs(pixel.red() - ground.red()) + std::abs(pixel.green() - ground.green())
+                    + std::abs(pixel.blue() - ground.blue())
+                > 60) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int first = -1;
+    int last = -1;
+    int gap = 0;
+    for (int step = 0; step < image.width(); ++step) {
+        const int x = rightToLeft ? step : image.width() - 1 - step;
+        if (inked(x)) {
+            first = first < 0 ? step : first;
+            last = step;
+            gap = 0;
+        } else if (first >= 0 && ++gap >= AirTokens::Space::s12) {
+            break;
+        }
+    }
+    return first < 0 ? 0 : last - first + 1;
+}
+} // namespace
+
+/**
+ * KHANDAQ (task 25, batch 0): the Language row draws the whole of its value, "Match system" in the
+ * language, when its title leaves room for it: Arabic, Persian and Hindi cut it at half the row
+ * before ("حسب الن…"). Persian and Hindi words come from their translation memory here (this build
+ * offers neither); the row is drawn and its value measured on the picture.
+ */
+void TestAirSettingsPage::theLanguageRowShowsItsWholeValue()
+{
+    struct Case
+    {
+        const char* code;
+        QString title;
+        QString value;
+    };
+    const Case cases[] = {
+        {"ar", QString(), QString()},
+        {"fa", QStringLiteral("زبان"), QStringLiteral("مطابق سیستم")},
+        {"hi", QStringLiteral("भाषा"), QStringLiteral("सिस्टम के अनुसार")},
+    };
+    AirStyle::installFonts();
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    page->resize(900, 640);
+    page->show();
+    QVERIFY(QTest::qWaitForWindowExposed(page.get()));
+    for (const Case& one : cases) {
+        // The words of the language first: the title is written again as the language changes.
+        RowWords words(one.title, one.value);
+        if (!one.value.isEmpty()) {
+            QCoreApplication::installTranslator(&words);
+        }
+        Translator::translate(QLatin1String(one.code));
+        page->setLayoutDirection(QGuiApplication::layoutDirection());
+        page->refresh();
+        QCoreApplication::processEvents();
+        QAbstractButton* const row = languageRow();
+        QVERIFY(row);
+        const QString value = row->accessibleDescription();
+        const QImage drawn = row->grab().toImage();
+        const bool rightToLeft = row->layoutDirection() == Qt::RightToLeft;
+        if (!one.value.isEmpty()) {
+            QCoreApplication::removeTranslator(&words);
+        }
+        QCOMPARE(value, one.value.isEmpty()
+                            ? AirStrings::text(AirStrings::Text::SettingsLanguageSystem)
+                            : one.value);
+        const QFontMetricsF metrics(AirStyle::instance().font(AirTokens::TextRole::Label));
+        const int whole = qCeil(metrics.horizontalAdvance(value));
+        const int width = endInkWidth(drawn, rightToLeft);
+        QVERIFY2(width >= whole - 6, qPrintable(QStringLiteral("%1: %2 of %3 px of \"%4\"")
+                                                   .arg(QLatin1String(one.code))
+                                                   .arg(width)
+                                                   .arg(whole)
+                                                   .arg(value)));
     }
     Translator::translate(QStringLiteral("en"));
     page->setLayoutDirection(Qt::LeftToRight);

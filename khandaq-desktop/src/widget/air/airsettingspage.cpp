@@ -542,8 +542,12 @@ protected:
         painter.setFont(air().font(TextRole::Label));
         const QFontMetrics metrics = painter.fontMetrics();
         const QRect room = rect().adjusted(Space::s12, 0, -Space::s12, 0);
-        // The value keeps at most half the row; the words take the rest.
-        const int valueWidth = std::min(textWidth(painter.font(), shown), room.width() / 2);
+        // KHANDAQ (task 25, batch 0): the value takes all the row the words do not need, and at
+        // least half of it when both do not fit; the words take the rest.
+        const int wordsWidth = textWidth(painter.font(), text());
+        const int valueWidth =
+            std::min(textWidth(painter.font(), shown),
+                     std::max(room.width() / 2, room.width() - wordsWidth - Space::s12));
         const bool rtl = layoutDirection() == Qt::RightToLeft;
         const QRect valueRoom = rtl ? QRect(room.left(), room.top(), valueWidth, room.height())
                                     : QRect(room.right() - valueWidth + 1, room.top(), valueWidth,

@@ -442,6 +442,7 @@ private slots:
     void everyCaseOfTheHeads_data();
     void everyCaseOfTheHeads();
     void aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel();
+    void languageShots();
     void aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges();
     void aQuoteNamesItsAuthorAsTheirOwnMessageComes();
     void aForwardNamesItsAuthorByTheNameTheyGaveThemselves();
@@ -1365,6 +1366,68 @@ void TestChatReplyCaption::aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel(
     QVERIFY(replied);
     QCOMPARE(carriedWords, QStringLiteral("Photo"));
     QCOMPARE(barWords, QStringLiteral("\u00ABPhoto\u00BB"));
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): a conversation in a language, light: a message of theirs, a file of
+ * theirs with its size and time, and our reply to the message under its quote, the people writing in
+ * the script of the language, mirrored when it is written right to left. KHANDAQ_LANGUAGE_SHOTS names a folder, KHANDAQ_SHOT_LANGUAGES the
+ * languages, separated by commas (ar, fa and hi when it names none).
+ */
+void TestChatReplyCaption::languageShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_LANGUAGE_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_LANGUAGE_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    Q_INIT_RESOURCE(translations);
+    const QString named = qEnvironmentVariable("KHANDAQ_SHOT_LANGUAGES");
+    const QStringList languages =
+        (named.isEmpty() ? QStringLiteral("ar,fa,hi") : named).split(QLatin1Char(','));
+    // A file of 2.4 MB to show its size.
+    const QString notes = files.filePath(QStringLiteral("Notes.pdf"));
+    {
+        QFile file(notes);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QVERIFY(file.write(QByteArray(2400000, 'k')) == 2400000);
+    }
+    for (const QString& language : languages) {
+        Translator::translate(language);
+        QStringList words{QStringLiteral("Will you bring the book tomorrow?"),
+                          QStringLiteral("Yes, at five, insha'Allah")};
+        if (language == QLatin1String("ar")) {
+            words = QStringList{QStringLiteral("هل ستحضر الكتاب غدًا؟"),
+                     QStringLiteral("نعم، عند الخامسة إن شاء الله")};
+        } else if (language == QLatin1String("fa")) {
+            words = QStringList{QStringLiteral("فردا کتاب را می‌آوری؟"),
+                     QStringLiteral("بله، ساعت پنج ان‌شاءالله")};
+        } else if (language == QLatin1String("hi")) {
+            words = QStringList{QStringLiteral("क्या तुम कल किताब लाओगे?"),
+                     QStringLiteral("हाँ, पाँच बजे, इंशाअल्लाह")};
+        }
+        Air::ReplyMeta asked;
+        asked.authorKey = maryam.toString();
+        asked.timeMs = start;
+        asked.authorName = QStringLiteral("Maryam");
+        asked.words = words.at(0);
+        makeLog(3);
+        putText(0, maryam, start, words.at(0));
+        putFile(1, maryam, start + minute, QStringLiteral("Notes.pdf"), notes);
+        putText(2, core->getSelfPublicKey(), start + 2 * minute,
+                Air::replyHead(asked) + words.at(1));
+        open(Kind::Person);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        host->setLayoutDirection(QGuiApplication::layoutDirection());
+        host->resize(560, 520);
+        settle();
+        const QString name = QStringLiteral("conversation-%1.png").arg(language);
+        QVERIFY2(host->grab().save(QDir(folder).filePath(name)), qPrintable(name));
+        close();
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 void TestChatReplyCaption::writeHeads(const QJsonObject& one)

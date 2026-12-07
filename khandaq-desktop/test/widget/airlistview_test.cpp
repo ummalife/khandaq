@@ -18,13 +18,19 @@
 */
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
+#include "src/widget/translator.h"
 
 #include <QAccessible>
 #include <QApplication>
+#include <QDir>
+#include <QLabel>
+#include <QVBoxLayout>
 #include <QGlyphRun>
 #include <QLineEdit>
 #include <QRawFont>
@@ -154,6 +160,7 @@ private slots:
     void theViewportIsFoundWhateverItIsCalled();
     void aRefreshThatMovesNothingPaintsOnce();
     void aNewReactionIsADiscBeforeTheMentionAndTheCount();
+    void languageShots();
 };
 
 void TestAirListView::theCommandLineNeverPressesACard()
@@ -679,6 +686,95 @@ void TestAirListView::aNewReactionIsADiscBeforeTheMentionAndTheCount()
         }
         QVERIFY2(inkAfter > 40, qPrintable(where));
     }
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): the chat list in a language, light, its people writing in its script,
+ * the times in its digits, mirrored when it is written right to left, drawn offscreen for the shots
+ * of a batch of languages (docs/APP-LANGUAGES.md, 6). KHANDAQ_LANGUAGE_SHOTS names a folder, KHANDAQ_SHOT_LANGUAGES the
+ * languages, separated by commas (ar, fa and hi when it names none).
+ */
+void TestAirListView::languageShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_LANGUAGE_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_LANGUAGE_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    Q_INIT_RESOURCE(translations);
+    AirStyle::installFonts();
+    const QString named = qEnvironmentVariable("KHANDAQ_SHOT_LANGUAGES");
+    const QStringList languages =
+        (named.isEmpty() ? QStringLiteral("ar,fa,hi") : named).split(QLatin1Char(','));
+    for (const QString& language : languages) {
+        Translator::translate(language);
+        // What people wrote, in the script of the language.
+        QStringList people{QStringLiteral("Maryam Rahimi"), QStringLiteral("Omar Haddad"),
+                           QStringLiteral("Quran circle"), QStringLiteral("See you at five")};
+        if (language == QLatin1String("ar")) {
+            people = QStringList{QStringLiteral("مريم رحيمي"), QStringLiteral("عمر حداد"),
+                      QStringLiteral("حلقة القرآن"), QStringLiteral("أراك عند الخامسة")};
+        } else if (language == QLatin1String("fa")) {
+            people = QStringList{QStringLiteral("مریم رحیمی"), QStringLiteral("علی حدادی"),
+                      QStringLiteral("کلاس قرآن"), QStringLiteral("ساعت پنج می‌بینمت")};
+        } else if (language == QLatin1String("hi")) {
+            people = QStringList{QStringLiteral("प्रिया शर्मा"), QStringLiteral("राहुल वर्मा"),
+                      QStringLiteral("पुस्तक क्लब"), QStringLiteral("पाँच बजे मिलते हैं")};
+        }
+        const QLocale locale = Translator::locale();
+        Air::Entry first = contact(QStringLiteral("f:") + aminaKey, people.at(0));
+        first.preview = people.at(3);
+        first.timeText = AirStrings::localDigits(QStringLiteral("18:05"), locale);
+        first.unreadCount = 3;
+        first.activity = 3000;
+        // A contact with no name: its label, the mark of its key as the list shows it.
+        Air::Entry second = contact(
+            QStringLiteral("f:") + omarKey,
+            Names::shownKeyMark(Names::fallbackLabel(omarKey, Names::Role::Contact)));
+        second.preview = AirStrings::text(AirStrings::Text::NotifyPhoto);
+        second.timeText = AirStrings::localDigits(QStringLiteral("12:40"), locale);
+        second.activity = 2000;
+        Air::Entry group = contact(QStringLiteral("g:ab12"), people.at(2));
+        group.kind = Air::EntryKind::Group;
+        group.reach = Air::Reach::group(12);
+        group.preview = people.at(3);
+        group.timeText = AirStrings::localDigits(QStringLiteral("9:15"), locale);
+        group.unreadCount = 128;
+        group.activity = 1000;
+        AirListView list;
+        list.setLayoutDirection(QGuiApplication::layoutDirection());
+        list.resize(380, 420);
+        list.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&list));
+        list.setSnapshot(Air::build({first, second, group}, {}, {}, Air::Filter::All, QString()),
+                         QString());
+        QTest::qWait(1500);
+        const QString name = QStringLiteral("chat-list-%1.png").arg(language);
+        QVERIFY2(list.grab().save(QDir(folder).filePath(name)), qPrintable(name));
+
+        // The values of a right-to-left line: the gain's tool tip of Settings, Calls, with the levels
+        // as plain text and as values, and the label of a member as written and as shown.
+        QWidget values;
+        values.setLayoutDirection(QGuiApplication::layoutDirection());
+        auto* const lines = new QVBoxLayout(&values);
+        const QString gain = QCoreApplication::translate(
+            "AVForm", "Use slider to set the gain of your input device ranging from %1 to %2.");
+        const QString member = Names::fallbackLabel(omarKey, Names::Role::Member);
+        for (const QString& line :
+             {gain.arg(QStringLiteral("-30dB"), QStringLiteral("+30dB")),
+              gain.arg(AirStrings::decibelText(-30), AirStrings::decibelText(30)), member,
+              Names::shownKeyMark(member)}) {
+            auto* const label = new QLabel(line, &values);
+            label->setFont(AirStyle::instance().font(AirTokens::TextRole::Body));
+            lines->addWidget(label);
+        }
+        values.resize(520, 160);
+        values.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&values));
+        const QString valuesName = QStringLiteral("values-%1.png").arg(language);
+        QVERIFY2(values.grab().save(QDir(folder).filePath(valuesName)), qPrintable(valuesName));
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 int main(int argc, char* argv[])

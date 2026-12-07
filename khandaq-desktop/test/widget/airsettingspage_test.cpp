@@ -216,6 +216,7 @@ private slots:
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
     void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
+    void languageShots();
     void helpOpensTheQuestionsAndTheReport();
     void theLicencesAreLicensesInEveryLanguage();
     void theTextSettingsAreChosenOverTheirPreview();
@@ -666,6 +667,50 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
     QCOMPARE(settings->getTranslation(), systemLanguage);
     QCOMPARE(row->accessibleDescription(), QStringLiteral("Match system"));
     QCOMPARE(openLanguages(-1).first(), QStringLiteral("Match system *"));
+}
+
+/**
+ * KHANDAQ (task 25, batch 0): Settings with the Language menu open, in a language, light, mirrored
+ * when it is written right to left, the menu drawn where it opens. KHANDAQ_LANGUAGE_SHOTS names a folder, KHANDAQ_SHOT_LANGUAGES the
+ * languages, separated by commas (ar, fa and hi when it names none).
+ */
+void TestAirSettingsPage::languageShots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_LANGUAGE_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_LANGUAGE_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    AirStyle::installFonts();
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    const QString named = qEnvironmentVariable("KHANDAQ_SHOT_LANGUAGES");
+    const QStringList languages =
+        (named.isEmpty() ? QStringLiteral("ar,fa,hi") : named).split(QLatin1Char(','));
+    page->resize(900, 640);
+    for (const QString& language : languages) {
+        Translator::translate(language);
+        page->setLayoutDirection(QGuiApplication::layoutDirection());
+        page->refresh();
+        QCoreApplication::processEvents();
+        QPixmap shot;
+        QTimer::singleShot(200, [this, &shot] {
+            auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+            if (!menu) {
+                return;
+            }
+            shot = page->grab();
+            QPainter painter(&shot);
+            painter.drawPixmap(page->mapFromGlobal(menu->pos()), menu->grab());
+            painter.end();
+            menu->close();
+        });
+        languageRow()->click();
+        QVERIFY2(!shot.isNull(), qPrintable(language));
+        const QString name = QStringLiteral("settings-language-%1.png").arg(language);
+        QVERIFY2(shot.save(QDir(folder).filePath(name)), qPrintable(name));
+    }
+    Translator::translate(QStringLiteral("en"));
+    page->setLayoutDirection(Qt::LeftToRight);
 }
 
 void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()

@@ -4991,11 +4991,6 @@
         <translation>Светлый значок</translation>
     </message>
     <message>
-        <source>Windows</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>Окна</translation>
-    </message>
-    <message>
         <source>Chats in a separate window</source>
         <comment>Settings, Startup and window: the chat opens apart from the list</comment>
         <translation>Чаты в отдельном окне</translation>
@@ -6681,6 +6676,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Select All</source>
         <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
         <translation>Выделить всё</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>Окна</translation>
     </message>
 </context>
 <context>

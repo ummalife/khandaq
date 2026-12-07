@@ -438,6 +438,14 @@ void TestAirSettingsPage::eachSectionHoldsItsOwnRows()
     QVERIFY(settings->getHideLivingEmoji());
     settings->setHideLivingEmoji(before);
 
+    // KHANDAQ (task 25): the group of the app's own windows of chats is not called "Windows", the
+    // name of an operating system, which a translation keeps as it is.
+    QWidget* const window = pane(QStringLiteral("window"));
+    QVERIFY(window);
+    QVERIFY(window->findChild<QWidget*>(QStringLiteral("settingsGroup_windows")));
+    QVERIFY(wordsIn(QStringLiteral("window")).contains(QStringLiteral("Chat windows")));
+    QVERIFY(!wordsIn(QStringLiteral("window")).contains(QStringLiteral("Windows")));
+
     // Download attachments, its limit and its folder in Data and storage, no longer in Network.
     QWidget* const data = pane(QStringLiteral("data"));
     QVERIFY(data);

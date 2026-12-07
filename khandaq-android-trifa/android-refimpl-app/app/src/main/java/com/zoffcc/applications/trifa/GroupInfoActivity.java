@@ -47,7 +47,6 @@ import androidx.core.view.ViewCompat;
 import com.zoffcc.applications.sorm.GroupDB;
 
 import java.lang.ref.WeakReference;
-import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 
@@ -765,7 +764,7 @@ public class GroupInfoActivity extends AirScreenActivity
         }
         final AirSettingRow limit = new AirSettingRow(this, getString(R.string.air_gs_limit), true);
         limit.setId(R.id.air_gs_limit_row);
-        limit.setValue(NumberFormat.getIntegerInstance(AirUi.locale(this)).format(s.peerLimit));
+        limit.setValue(AppDigits.integerFormat(AirUi.locale(this)).format(s.peerLimit));
         limit.setOnClickListener(v -> openField(Field.PEER_LIMIT, null));
         String note = s.extended ? getString(R.string.air_gs_password_note) : null;
         if (s.full())

@@ -84,7 +84,7 @@ final class VoicePlaybackSpeed
     /** "1", "1.25", "1.5", "2" in the digits and the decimal sign of {@code locale} (the app's language). */
     static String number(final Locale locale, final float speed)
     {
-        final NumberFormat format = NumberFormat.getNumberInstance(locale);
+        final NumberFormat format = AppDigits.numberFormat(locale);
         format.setGroupingUsed(false);
         format.setMinimumFractionDigits(0);
         // two places: with one, 1.25 read "1.2"

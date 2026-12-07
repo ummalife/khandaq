@@ -503,7 +503,7 @@ public class PinActivity extends AirScreenActivity
     /** 1 to 9 in three rows, then 0 and Delete; left to right in every language, as on iOS. */
     private LinearLayout buildKeypad()
     {
-        final NumberFormat numerals = NumberFormat.getIntegerInstance(AirUi.locale(this));
+        final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
         final LinearLayout keypad = new LinearLayout(this);
         keypad.setOrientation(LinearLayout.VERTICAL);
         keypad.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -1096,9 +1096,9 @@ public class PinActivity extends AirScreenActivity
     /** "Too many tries. Try again in 4:59." in the app's numerals. */
     private String waitWords(final long seconds)
     {
-        final NumberFormat numerals = NumberFormat.getIntegerInstance(AirUi.locale(this));
+        final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
         numerals.setGroupingUsed(false);
-        final NumberFormat twoDigits = NumberFormat.getIntegerInstance(AirUi.locale(this));
+        final NumberFormat twoDigits = AppDigits.integerFormat(AirUi.locale(this));
         twoDigits.setMinimumIntegerDigits(2);
         final String time = numerals.format(seconds / 60) + ":" + twoDigits.format(seconds % 60);
         return getString(R.string.air_lock_wait, time);

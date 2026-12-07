@@ -1037,9 +1037,9 @@ final class AirWallpapers
         if (KqBackground.KEY_BLUR.equals(setting))
         {
             // The blur in points, a whole number in the digits of the app's language (06.12.2026).
-            return NumberFormat.getIntegerInstance(AirUi.locale(context)).format(Math.round(value));
+            return AppDigits.integerFormat(AirUi.locale(context)).format(Math.round(value));
         }
-        final NumberFormat format = NumberFormat.getPercentInstance(AirUi.locale(context));
+        final NumberFormat format = AppDigits.percentFormat(AirUi.locale(context));
         format.setMaximumFractionDigits(0);
         final double shown = Math.abs(value) < 0.005 ? 0.0 : value;
         final String text = format.format(shown);

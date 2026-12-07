@@ -327,10 +327,10 @@ final class AirUi
         });
     }
 
-    /** "99+" above the cap. Digits come out in the user's locale (Arabic-Indic in Arabic). */
+    /** "99+" above the cap, in the digits of the app's language by the decided table (AppDigits). */
     static String countText(final Context context, final int count)
     {
-        final java.text.NumberFormat format = java.text.NumberFormat.getIntegerInstance(locale(context));
+        final java.text.NumberFormat format = AppDigits.integerFormat(locale(context));
         if (count > COUNT_CAP)
         {
             return format.format(COUNT_CAP) + "+";
@@ -344,14 +344,14 @@ final class AirUi
     }
 
     /**
-     * The text in the digits {@link #countText} uses: a translation's "24", the ":00" after an hour and the
-     * old clock formatter (it keeps the language the app started in) then match the numbers the app's
-     * language formats itself.
+     * The text in the digits {@link #countText} uses, the decided zero of the app's language (AppDigits): a
+     * translation's "24", the ":00" after an hour and the old clock formatter (it keeps the language the app started
+     * in) then match the numbers the app's language formats itself.
      */
     static String localDigits(final Context context, final String text)
     {
         return AirConversationModel.localDigits(
-                text, java.text.DecimalFormatSymbols.getInstance(locale(context)).getZeroDigit());
+                text, AppDigits.zero(locale(context)));
     }
 
     /** The words after a name: "online", "3 min ago", "waiting for reply", "5 online". Empty for saved messages. */

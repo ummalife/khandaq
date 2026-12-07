@@ -69,7 +69,7 @@ final class AirByteSize
     /** The amount in the digits and the decimal sign of {@code locale}, without trailing zeros. */
     static String number(final Amount amount, final Locale locale)
     {
-        final NumberFormat format = NumberFormat.getNumberInstance(locale);
+        final NumberFormat format = AppDigits.numberFormat(locale);
         format.setGroupingUsed(true);
         format.setMinimumFractionDigits(0);
         format.setMaximumFractionDigits(FRACTION_DIGITS[amount.unit]);

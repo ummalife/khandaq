@@ -19,6 +19,9 @@ It fails when:
      the members list's name of a history entry, the display-safe file name, the local names of push previews, the
      CallKit update, the own-name checks of objcTox;
   6. the copies of the class table and the vectors differ from tools/names.
+
+--self-test feeds the anchor of a history text (finding X-4) each shape its store has had and the store under the
+packet's name, and fails unless it tells them apart.
 """
 import hashlib
 import re
@@ -46,6 +49,12 @@ RAW_USER_NAME = re.compile(r"\buserName\(\)")
 CLEANERS = ("NameDisplay.", "KhandaqNames.", "OwnNameCheck.", "OwnNameLegacy.", ".displayName", ".cleanName")
 NOT_RAW_RECEIVERS = {"model", "chatModel", "AirGroupTranscript", "GroupJoinHelper", "self"}
 MARKER = "names: raw"
+# Finding X-4: a text of the history sync is stored under the name the members list gives its author's key, the
+# packet's name only for an author it does not list; the row it stores is returned as it is, or kept to note a
+# mention of us in it first (task 19 B).
+X4_TEXT = (r"groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex\];\s*"
+           r"(?:return|OCTMessageAbstract \*\w+ =) \[realmManager addGroupSyncedMessageWithText"
+           r"[^;]*peerName:rosterName \?: peerName")
 
 failures = []
 
@@ -66,6 +75,36 @@ def swift_files():
     for directory in UI_DIRS:
         for path in sorted(directory.glob("*.swift")):
             yield path
+
+
+def self_test():
+    """The anchor of a history text takes each shape its store has had, and no store under the packet's name."""
+    roster = "NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];\n"
+    store = ("[realmManager addGroupSyncedMessageWithText:text\n    type:type\n    chat:chat\n    peerId:peerId\n"
+             "    peerName:{}\n    senderPubkeyHex:senderPubkeyHex\n    messageId:messageId\n"
+             "    dateInterval:dateInterval];\n")
+    kept = "OCTMessageAbstract *stored = "
+    noted = ("[self noteChatBadgeMentionInMessage:stored text:text authorHex:senderPubkeyHex chat:chat];\n"
+             "return stored;\n")
+    cases = (
+        ("returned as it is stored", roster + "return " + store.format("rosterName ?: peerName"), True),
+        ("kept to note a mention, then returned", roster + kept + store.format("rosterName ?: peerName") + noted, True),
+        ("returned under the packet's name", roster + "return " + store.format("peerName"), False),
+        ("kept under the packet's name", roster + kept + store.format("peerName") + noted, False),
+        ("stored without asking the members list", kept + store.format("rosterName ?: peerName") + noted, False),
+    )
+    wrong = [what for what, code, safe in cases if bool(re.search(X4_TEXT, code)) != safe]
+    if wrong:
+        print("check-names-ios: self-test FAILED")
+        for what in wrong:
+            print(f"  - the anchor of a history text (finding X-4) misjudges a store {what}")
+        sys.exit(1)
+    print(f"check-names-ios: self-test ok ({len(cases)} shapes of the store of a history text)")
+    sys.exit(0)
+
+
+if "--self-test" in sys.argv[1:]:
+    self_test()
 
 
 # ---- 1. raw name reads in UI code --------------------------------------------------------------------------------
@@ -110,9 +149,7 @@ ANCHORS = [
      "the history name field is cut inside a letter again (writePaddedUTF8String)"),
     (OBJCTOX / "Private/Manager/Groups/OCTNgcGroupHistSync.m", r"memchr\(bytes, 0, length\)",
      "the history name field is no longer read up to its padding"),
-    (OBJCTOX / "Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m",
-     r"groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex\];\s*return \[realmManager addGroupSyncedMessageWithText"
-     r"[^;]*peerName:rosterName \?: peerName",
+    (OBJCTOX / "Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m", X4_TEXT,
      "a history text is frozen under the packet's name again, not the members list's (finding X-4)"),
     (OBJCTOX / "Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m",
      r"NSString \*frozenPeerName = rosterNameByKey \?: peerName;",

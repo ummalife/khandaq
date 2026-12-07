@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Одразу";
 
-"air_security_lock_30s" = "Через 30 секунд";
-
 "air_security_lock_1m" = "Через 1 хвилину";
 
-"air_security_lock_2m" = "Через 2 хвилини";
-
 "air_security_lock_5m" = "Через 5 хвилин";
+
+"air_security_lock_15m" = "Через 15 хвилин";
+
+"air_security_lock_30m" = "Через 30 хвилин";
+
+"air_security_lock_1h" = "Через 1 годину";
+
+"air_security_lock_timeout" = "Час до блокування";
+
+"air_lock_now" = "Заблокувати зараз";
+
+"air_lock_switcher_note" = "Поки блокування ввімкнено, у перемикачі застосунків Khandaq закритий, і під час дзвінків теж.";
 
 "air_security_lock_note" = "Відлік від моменту, коли ви виходите з Khandaq.";
 

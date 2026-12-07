@@ -1577,10 +1577,14 @@
 "air_security_pin_note" = "Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.";
 "air_security_lock" = "Lock";
 "air_security_lock_now" = "At once";
-"air_security_lock_30s" = "After 30 seconds";
 "air_security_lock_1m" = "After 1 minute";
-"air_security_lock_2m" = "After 2 minutes";
 "air_security_lock_5m" = "After 5 minutes";
+"air_security_lock_15m" = "After 15 minutes";
+"air_security_lock_30m" = "After 30 minutes";
+"air_security_lock_1h" = "After 1 hour";
+"air_security_lock_timeout" = "Lock timeout";
+"air_lock_now" = "Lock now";
+"air_lock_switcher_note" = "While the lock is on, the app switcher shows Khandaq covered, during calls too.";
 "air_security_lock_note" = "Counted from the moment you leave Khandaq.";
 "air_security_face_id" = "Unlock with Face ID";
 "air_security_touch_id" = "Unlock with Touch ID";

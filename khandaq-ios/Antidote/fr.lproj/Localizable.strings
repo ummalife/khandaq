@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Immédiatement";
 
-"air_security_lock_30s" = "Après 30 secondes";
-
 "air_security_lock_1m" = "Après 1 minute";
 
-"air_security_lock_2m" = "Après 2 minutes";
-
 "air_security_lock_5m" = "Après 5 minutes";
+
+"air_security_lock_15m" = "Après 15 minutes";
+
+"air_security_lock_30m" = "Après 30 minutes";
+
+"air_security_lock_1h" = "Après 1 heure";
+
+"air_security_lock_timeout" = "Délai de verrouillage";
+
+"air_lock_now" = "Verrouiller maintenant";
+
+"air_lock_switcher_note" = "Tant que le verrouillage est activé, le sélecteur d’apps affiche Khandaq masqué, y compris pendant un appel.";
 
 "air_security_lock_note" = "Compté à partir du moment où vous quittez Khandaq.";
 

@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Sofort";
 
-"air_security_lock_30s" = "Nach 30 Sekunden";
-
 "air_security_lock_1m" = "Nach 1 Minute";
 
-"air_security_lock_2m" = "Nach 2 Minuten";
-
 "air_security_lock_5m" = "Nach 5 Minuten";
+
+"air_security_lock_15m" = "Nach 15 Minuten";
+
+"air_security_lock_30m" = "Nach 30 Minuten";
+
+"air_security_lock_1h" = "Nach 1 Stunde";
+
+"air_security_lock_timeout" = "Automatische Sperre";
+
+"air_lock_now" = "Jetzt sperren";
+
+"air_lock_switcher_note" = "Solange die Sperre aktiv ist, zeigt der App-Umschalter Khandaq verdeckt an, auch während eines Anrufs.";
 
 "air_security_lock_note" = "Gezählt ab dem Moment, in dem Sie Khandaq verlassen.";
 

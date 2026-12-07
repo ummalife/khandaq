@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Дароо";
 
-"air_security_lock_30s" = "30 секунддан кийин";
-
 "air_security_lock_1m" = "1 мүнөттөн кийин";
 
-"air_security_lock_2m" = "2 мүнөттөн кийин";
-
 "air_security_lock_5m" = "5 мүнөттөн кийин";
+
+"air_security_lock_15m" = "15 мүнөттөн кийин";
+
+"air_security_lock_30m" = "30 мүнөттөн кийин";
+
+"air_security_lock_1h" = "1 сааттан кийин";
+
+"air_security_lock_timeout" = "Кулпулоо убактысы";
+
+"air_lock_now" = "Азыр кулпулоо";
+
+"air_lock_switcher_note" = "Кулпу күйүк турганда колдонмо которгучта Khandaq жабык көрүнөт, чалуу учурунда да.";
 
 "air_security_lock_note" = "Khandaq’тан чыккан учурдан тартып эсептелет.";
 

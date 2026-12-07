@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Segera";
 
-"air_security_lock_30s" = "Setelah 30 detik";
-
 "air_security_lock_1m" = "Setelah 1 menit";
 
-"air_security_lock_2m" = "Setelah 2 menit";
-
 "air_security_lock_5m" = "Setelah 5 menit";
+
+"air_security_lock_15m" = "Setelah 15 menit";
+
+"air_security_lock_30m" = "Setelah 30 menit";
+
+"air_security_lock_1h" = "Setelah 1 jam";
+
+"air_security_lock_timeout" = "Batas waktu kunci aplikasi";
+
+"air_lock_now" = "Kunci sekarang";
+
+"air_lock_switcher_note" = "Selama kunci aplikasi aktif, pengalih aplikasi menampilkan Khandaq tertutup, juga saat panggilan.";
 
 "air_security_lock_note" = "Dihitung sejak Anda meninggalkan Khandaq.";
 

@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Dərhal";
 
-"air_security_lock_30s" = "30 saniyədən sonra";
-
 "air_security_lock_1m" = "1 dəqiqədən sonra";
 
-"air_security_lock_2m" = "2 dəqiqədən sonra";
-
 "air_security_lock_5m" = "5 dəqiqədən sonra";
+
+"air_security_lock_15m" = "15 dəqiqədən sonra";
+
+"air_security_lock_30m" = "30 dəqiqədən sonra";
+
+"air_security_lock_1h" = "1 saatdan sonra";
+
+"air_security_lock_timeout" = "Kilidlənmə vaxtı";
+
+"air_lock_now" = "İndi kilidlə";
+
+"air_lock_switcher_note" = "Kilid aktiv olanda tətbiq dəyişdiricisində Khandaq örtülü görünür, zəng zamanı da.";
 
 "air_security_lock_note" = "Khandaq-dan çıxdığınız andan hesablanır.";
 

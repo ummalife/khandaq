@@ -183,6 +183,11 @@ class ChatListController: UIViewController {
                                                selector: #selector(updateDidChange),
                                                name: UpdateFlow.didChange,
                                                object: nil)
+        // KHANDAQ (task 18, I4): Lock in the header follows the lock being turned on or off.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(refreshLock),
+                                               name: .khandaqProfileSettingsDidChange,
+                                               object: nil)
     }
 
     override func viewWillLayoutSubviews() {
@@ -212,6 +217,7 @@ class ChatListController: UIViewController {
         refreshSelf()
         refreshOwnNameBanner()
         updateDidChange()
+        refreshLock()
         view.layoutIfNeeded()
         dataSource.willAppear()
     }
@@ -352,6 +358,7 @@ private extension ChatListController {
             self?.networkPressed()
         }
         header.settingsButton.addTarget(self, action: #selector(settingsPressed), for: .touchUpInside)
+        header.lockButton.addTarget(self, action: #selector(lockPressed), for: .touchUpInside)
         header.addButton.addTarget(self, action: #selector(addPressed), for: .touchUpInside)
         header.cancelButton.addTarget(self, action: #selector(cancelSearchPressed), for: .touchUpInside)
         for pill in header.pills.values {
@@ -446,6 +453,21 @@ private extension ChatListController {
     /// The line under your name: the state of your node in words (E4).
     func networkPressed() {
         navigationController?.pushViewController(AirNetworkController(theme: theme), animated: true)
+    }
+
+    /// KHANDAQ (task 18, I4; DESIGN-spaces.md 13.1): Lock, by hand; the lock of the running profile takes it.
+    @objc func lockPressed() {
+        cancelSearch()
+        NotificationCenter.default.post(name: .khandaqLockNow, object: nil)
+    }
+
+    /// Lock shows while the lock is on (the vault, or the PIN record of the profile).
+    @objc func refreshLock() {
+        // A list of a session that has ended can still hear the settings notification of the next one.
+        guard isViewLoaded else {
+            return
+        }
+        header.setLockShown(LockSession.app(oldPin: ProfileOldPin(objects: submanagerObjectsForCommand)).hasLock)
     }
 
     @objc func settingsPressed() {

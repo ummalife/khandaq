@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Darhol";
 
-"air_security_lock_30s" = "30 soniyadan keyin";
-
 "air_security_lock_1m" = "1 daqiqadan keyin";
 
-"air_security_lock_2m" = "2 daqiqadan keyin";
-
 "air_security_lock_5m" = "5 daqiqadan keyin";
+
+"air_security_lock_15m" = "15 daqiqadan keyin";
+
+"air_security_lock_30m" = "30 daqiqadan keyin";
+
+"air_security_lock_1h" = "1 soatdan keyin";
+
+"air_security_lock_timeout" = "Qulflash muddati";
+
+"air_lock_now" = "Hozir qulflash";
+
+"air_lock_switcher_note" = "Qulf yoqilgan paytda ilovalar almashtirgichida Khandaq yopiq koʻrinadi, qoʻngʻiroq vaqtida ham.";
 
 "air_security_lock_note" = "Khandaq’dan chiqqan paytingizdan boshlab hisoblanadi.";
 

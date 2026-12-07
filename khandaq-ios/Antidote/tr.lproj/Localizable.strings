@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Hemen";
 
-"air_security_lock_30s" = "30 saniye sonra";
-
 "air_security_lock_1m" = "1 dakika sonra";
 
-"air_security_lock_2m" = "2 dakika sonra";
-
 "air_security_lock_5m" = "5 dakika sonra";
+
+"air_security_lock_15m" = "15 dakika sonra";
+
+"air_security_lock_30m" = "30 dakika sonra";
+
+"air_security_lock_1h" = "1 saat sonra";
+
+"air_security_lock_timeout" = "Kilitleme süresi";
+
+"air_lock_now" = "Şimdi kilitle";
+
+"air_lock_switcher_note" = "Kilit etkinken uygulama değiştiricide Khandaq örtülü görünür, aramalar sırasında da.";
 
 "air_security_lock_note" = "Khandaq’tan çıktığınız andan itibaren sayılır.";
 

@@ -707,7 +707,9 @@ carries Block screenshots (9.7). The profile password stays in You > Password an
   (`AirLockSettingsActivity`), with Change the PIN of A3 and a note on what the lock keeps out of the recent apps.
 - iOS: the PIN, Lock and Face ID rows of `ProfileDetailsController` move to the Lock screen; the password stays, and
   Export profile is no longer repeated there (it stays in Settings > Profile transfer). The level replaces "show
-  message preview" in `AirSettingsScreens`.
+  message preview" in `AirSettingsScreens`. Done in I4 (`AirLockSettingsController`, Lock timeout with the list, a note
+  on the app switcher), with Change the PIN of I3; Lock by hand in the chat list header beside Settings, shown while a
+  lock is on; during a call the PIN waits for the call's end, and the app switcher still sees the cover (9.7).
 - Desktop: Settings > Privacy > Lock; the password stays on the "You" page (`airyou.cpp`). The level in the notification
   settings. "Open the profile only with the PIN" (level 2, 5.6) is a row of a lock that is set.
 - Themes are per space, and the lock screen follows the system in the default palette (7.1). Task 16 stores every

@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "সঙ্গে সঙ্গে";
 
-"air_security_lock_30s" = "30 সেকেন্ড পরে";
-
 "air_security_lock_1m" = "1 মিনিট পরে";
 
-"air_security_lock_2m" = "2 মিনিট পরে";
-
 "air_security_lock_5m" = "5 মিনিট পরে";
+
+"air_security_lock_15m" = "15 মিনিট পরে";
+
+"air_security_lock_30m" = "30 মিনিট পরে";
+
+"air_security_lock_1h" = "1 ঘণ্টা পরে";
+
+"air_security_lock_timeout" = "লক হওয়ার সময়";
+
+"air_lock_now" = "এখনই লক করুন";
+
+"air_lock_switcher_note" = "লক চালু থাকার সময় অ্যাপ সুইচারে Khandaq ঢাকা দেখায়, কলের সময়ও।";
 
 "air_security_lock_note" = "Khandaq থেকে বের হওয়ার মুহূর্ত থেকে গোনা হয়।";
 

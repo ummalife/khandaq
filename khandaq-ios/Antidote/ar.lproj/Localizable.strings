@@ -1564,10 +1564,14 @@
 "air_security_pin_note" = "يطلب Khandaq رمز PIN عند عودتك إليه. لا يمكن استعادة الرمز.";
 "air_security_lock" = "القفل";
 "air_security_lock_now" = "فورًا";
-"air_security_lock_30s" = "بعد 30 ثانية";
 "air_security_lock_1m" = "بعد دقيقة";
-"air_security_lock_2m" = "بعد دقيقتين";
 "air_security_lock_5m" = "بعد 5 دقائق";
+"air_security_lock_15m" = "بعد 15 دقيقة";
+"air_security_lock_30m" = "بعد 30 دقيقة";
+"air_security_lock_1h" = "بعد ساعة";
+"air_security_lock_timeout" = "مهلة القفل";
+"air_lock_now" = "قفل الآن";
+"air_lock_switcher_note" = "عندما يكون القفل مفعّلًا، يظهر Khandaq مغطّى في مبدّل التطبيقات، وأثناء المكالمات أيضًا.";
 "air_security_lock_note" = "يبدأ العدّ من لحظة مغادرتك Khandaq.";
 "air_security_face_id" = "الفتح عبر Face ID";
 "air_security_touch_id" = "الفتح عبر Touch ID";

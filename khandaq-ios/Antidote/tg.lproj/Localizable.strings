@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Фавран";
 
-"air_security_lock_30s" = "Пас аз 30 сония";
-
 "air_security_lock_1m" = "Пас аз 1 дақиқа";
 
-"air_security_lock_2m" = "Пас аз 2 дақиқа";
-
 "air_security_lock_5m" = "Пас аз 5 дақиқа";
+
+"air_security_lock_15m" = "Пас аз 15 дақиқа";
+
+"air_security_lock_30m" = "Пас аз 30 дақиқа";
+
+"air_security_lock_1h" = "Пас аз 1 соат";
+
+"air_security_lock_timeout" = "Вақти қулфшавӣ";
+
+"air_lock_now" = "Ҳозир қулф кардан";
+
+"air_lock_switcher_note" = "То қулф фаъол аст, дар ивазкунандаи барномаҳо Khandaq пӯшида нишон дода мешавад, ҳатто ҳангоми занг.";
 
 "air_security_lock_note" = "Аз лаҳзае ҳисоб мешавад, ки шумо аз Khandaq мебароед.";
 

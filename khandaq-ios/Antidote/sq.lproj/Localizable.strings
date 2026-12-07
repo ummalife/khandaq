@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Menjëherë";
 
-"air_security_lock_30s" = "Pas 30 sekondash";
-
 "air_security_lock_1m" = "Pas 1 minute";
 
-"air_security_lock_2m" = "Pas 2 minutash";
-
 "air_security_lock_5m" = "Pas 5 minutash";
+
+"air_security_lock_15m" = "Pas 15 minutash";
+
+"air_security_lock_30m" = "Pas 30 minutash";
+
+"air_security_lock_1h" = "Pas 1 ore";
+
+"air_security_lock_timeout" = "Koha e kyçjes";
+
+"air_lock_now" = "Kyç tani";
+
+"air_lock_switcher_note" = "Kur kyçja është aktive, ndërruesi i aplikacioneve e shfaq Khandaq të mbuluar, edhe gjatë thirrjeve.";
 
 "air_security_lock_note" = "Llogaritet nga çasti kur dilni nga Khandaq.";
 

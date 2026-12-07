@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Odmah";
 
-"air_security_lock_30s" = "Nakon 30 sekundi";
-
 "air_security_lock_1m" = "Nakon 1 minute";
 
-"air_security_lock_2m" = "Nakon 2 minute";
-
 "air_security_lock_5m" = "Nakon 5 minuta";
+
+"air_security_lock_15m" = "Nakon 15 minuta";
+
+"air_security_lock_30m" = "Nakon 30 minuta";
+
+"air_security_lock_1h" = "Nakon 1 sata";
+
+"air_security_lock_timeout" = "Vrijeme do zaključavanja";
+
+"air_lock_now" = "Zaključaj sada";
+
+"air_lock_switcher_note" = "Dok je zaključavanje uključeno, Khandaq je prekriven u prikazu otvorenih aplikacija, i tokom poziva.";
 
 "air_security_lock_note" = "Računa se od trenutka kad napustite Khandaq.";
 

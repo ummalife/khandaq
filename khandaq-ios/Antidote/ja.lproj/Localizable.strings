@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "すぐに";
 
-"air_security_lock_30s" = "30秒後";
-
 "air_security_lock_1m" = "1分後";
 
-"air_security_lock_2m" = "2分後";
-
 "air_security_lock_5m" = "5分後";
+
+"air_security_lock_15m" = "15分後";
+
+"air_security_lock_30m" = "30分後";
+
+"air_security_lock_1h" = "1時間後";
+
+"air_security_lock_timeout" = "自動ロック";
+
+"air_lock_now" = "今すぐロック";
+
+"air_lock_switcher_note" = "ロックがオンのあいだは、AppスイッチャーでKhandaqが隠れて表示されます。通話中も同じです。";
 
 "air_security_lock_note" = "Khandaqを離れた時点から数えます。";
 

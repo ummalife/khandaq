@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "Isla markiiba";
 
-"air_security_lock_30s" = "30 ilbiriqsi kadib";
-
 "air_security_lock_1m" = "1 daqiiqo kadib";
 
-"air_security_lock_2m" = "2 daqiiqo kadib";
-
 "air_security_lock_5m" = "5 daqiiqo kadib";
+
+"air_security_lock_15m" = "15 daqiiqo kadib";
+
+"air_security_lock_30m" = "30 daqiiqo kadib";
+
+"air_security_lock_1h" = "1 saacad kadib";
+
+"air_security_lock_timeout" = "Waqtiga qufulka";
+
+"air_lock_now" = "Hadda quful";
+
+"air_lock_switcher_note" = "Inta qufulku shidan yahay, beddelaha app-yada wuxuu Khandaq u muujiyaa mid daboolan, xitaa inta wicitaan socdo.";
 
 "air_security_lock_note" = "Waxaa la tiriyaa laga bilaabo marka aad ka baxdo Khandaq.";
 

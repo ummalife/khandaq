@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "بلافاصله";
 
-"air_security_lock_30s" = "پس از 30 ثانیه";
-
 "air_security_lock_1m" = "پس از 1 دقیقه";
 
-"air_security_lock_2m" = "پس از 2 دقیقه";
-
 "air_security_lock_5m" = "پس از 5 دقیقه";
+
+"air_security_lock_15m" = "پس از 15 دقیقه";
+
+"air_security_lock_30m" = "پس از 30 دقیقه";
+
+"air_security_lock_1h" = "پس از 1 ساعت";
+
+"air_security_lock_timeout" = "زمان قفل خودکار";
+
+"air_lock_now" = "قفل کردن فوری";
+
+"air_lock_switcher_note" = "تا وقتی قفل فعال است، Khandaq در جابه‌جاگر برنامه‌ها پوشیده نشان داده می‌شود، حتی هنگام تماس.";
 
 "air_security_lock_note" = "از لحظه‌ای که Khandaq را ترک می‌کنید محاسبه می‌شود.";
 

@@ -509,10 +509,12 @@
 		KQUPD00000000000000B0002 /* SshSig.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0002 /* SshSig.swift */; };
 		KQI2VAULT000000000000002 /* LockVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI2VAULT000000000000001 /* LockVault.swift */; };
 		KQI3LOCKS000000000000010 /* LockSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI3LOCKS000000000000009 /* LockSessionTests.swift */; };
+		KQI4LOCKS000000000000004 /* AirLockSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4LOCKS000000000000003 /* AirLockSettingsTests.swift */; };
 		KQI3LOCKS000000000000008 /* LockTriesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI3LOCKS000000000000007 /* LockTriesTests.swift */; };
 		KQI3LOCKS000000000000006 /* LockSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI3LOCKS000000000000005 /* LockSession.swift */; };
 		KQI3LOCKS000000000000004 /* LockStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI3LOCKS000000000000003 /* LockStateStore.swift */; };
 		KQI3LOCKS000000000000002 /* LockTries.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI3LOCKS000000000000001 /* LockTries.swift */; };
+		KQI4LOCKS000000000000002 /* AirLockSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4LOCKS000000000000001 /* AirLockSettings.swift */; };
 		KQI2VAULT000000000000004 /* LockEnclaveBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI2VAULT000000000000003 /* LockEnclaveBinding.swift */; };
 		KQUPD00000000000000B0003 /* UpdateFetch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0003 /* UpdateFetch.swift */; };
 		KQUPD00000000000000B0004 /* UpdateState.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0004 /* UpdateState.swift */; };
@@ -1267,10 +1269,12 @@
 		KQUPD00000000000000F0002 /* SshSig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SshSig.swift; sourceTree = "<group>"; };
 		KQI2VAULT000000000000001 /* LockVault.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockVault.swift; sourceTree = "<group>"; };
 		KQI3LOCKS000000000000009 /* LockSessionTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockSessionTests.swift; sourceTree = "<group>"; };
+		KQI4LOCKS000000000000003 /* AirLockSettingsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLockSettingsTests.swift; sourceTree = "<group>"; };
 		KQI3LOCKS000000000000007 /* LockTriesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockTriesTests.swift; sourceTree = "<group>"; };
 		KQI3LOCKS000000000000005 /* LockSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockSession.swift; sourceTree = "<group>"; };
 		KQI3LOCKS000000000000003 /* LockStateStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockStateStore.swift; sourceTree = "<group>"; };
 		KQI3LOCKS000000000000001 /* LockTries.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockTries.swift; sourceTree = "<group>"; };
+		KQI4LOCKS000000000000001 /* AirLockSettings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLockSettings.swift; sourceTree = "<group>"; };
 		KQI2VAULT000000000000003 /* LockEnclaveBinding.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockEnclaveBinding.swift; sourceTree = "<group>"; };
 		KQUPD00000000000000F0003 /* UpdateFetch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateFetch.swift; sourceTree = "<group>"; };
 		KQUPD00000000000000F0004 /* UpdateState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateState.swift; sourceTree = "<group>"; };
@@ -1516,6 +1520,7 @@
 				KQI1LOCK0000000000000001 /* LockCryptoTests.swift */,
 				KQI2VAULT000000000000005 /* LockVaultTests.swift */,
 				KQI3LOCKS000000000000009 /* LockSessionTests.swift */,
+				KQI4LOCKS000000000000003 /* AirLockSettingsTests.swift */,
 				KQI3LOCKS000000000000007 /* LockTriesTests.swift */,
 				KQT19B041200000000000006 /* ChatBadgesTests.swift */,
 				B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */,
@@ -2149,6 +2154,7 @@
 				KQI3LOCKS000000000000005 /* LockSession.swift */,
 				KQI3LOCKS000000000000003 /* LockStateStore.swift */,
 				KQI3LOCKS000000000000001 /* LockTries.swift */,
+				KQI4LOCKS000000000000001 /* AirLockSettings.swift */,
 				KQUPD00000000000000F0003 /* UpdateFetch.swift */,
 				KQUPD00000000000000F0004 /* UpdateState.swift */,
 				KQUPD00000000000000F0005 /* UpdateCheck.swift */,
@@ -2954,6 +2960,7 @@
 				KQI3LOCKS000000000000006 /* LockSession.swift in Sources */,
 				KQI3LOCKS000000000000004 /* LockStateStore.swift in Sources */,
 				KQI3LOCKS000000000000002 /* LockTries.swift in Sources */,
+				KQI4LOCKS000000000000002 /* AirLockSettings.swift in Sources */,
 				KQUPD00000000000000B0003 /* UpdateFetch.swift in Sources */,
 				KQUPD00000000000000B0004 /* UpdateState.swift in Sources */,
 				KQUPD00000000000000B0005 /* UpdateCheck.swift in Sources */,
@@ -3288,6 +3295,7 @@
 				KQI1LOCK0000000000000002 /* LockCryptoTests.swift in Sources */,
 				KQI2VAULT000000000000006 /* LockVaultTests.swift in Sources */,
 				KQI3LOCKS000000000000010 /* LockSessionTests.swift in Sources */,
+				KQI4LOCKS000000000000004 /* AirLockSettingsTests.swift in Sources */,
 				KQI3LOCKS000000000000008 /* LockTriesTests.swift in Sources */,
 				KQT19B041200000000000005 /* ChatBadgesTests.swift in Sources */,
 				B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */,

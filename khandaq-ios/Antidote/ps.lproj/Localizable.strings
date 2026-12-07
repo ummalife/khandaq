@@ -2852,13 +2852,21 @@
 
 "air_security_lock_now" = "سمدستي";
 
-"air_security_lock_30s" = "له 30 ثانیو وروسته";
-
 "air_security_lock_1m" = "له 1 دقیقې وروسته";
 
-"air_security_lock_2m" = "له 2 دقیقو وروسته";
-
 "air_security_lock_5m" = "له 5 دقیقو وروسته";
+
+"air_security_lock_15m" = "له 15 دقیقو وروسته";
+
+"air_security_lock_30m" = "له 30 دقیقو وروسته";
+
+"air_security_lock_1h" = "له 1 ساعت وروسته";
+
+"air_security_lock_timeout" = "د قلف کېدو وخت";
+
+"air_lock_now" = "اوس قلف کول";
+
+"air_lock_switcher_note" = "تر هغه چې قلف فعال وي، د اپلیکېشنونو بدلوونکی Khandaq پټ ښيي، د زنګ پر مهال هم.";
 
 "air_security_lock_note" = "له هغې شېبې څخه شمېرل کېږي چې تاسو له Khandaq څخه وځئ.";
 

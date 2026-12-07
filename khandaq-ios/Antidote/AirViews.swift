@@ -1990,10 +1990,12 @@ final class AirCreateSheetController: UIViewController {
 
 // MARK: - Header
 
-/// The top of the Air screen: you and your node, settings and "+", the command line and the pills.
-/// While the command line has focus the "you" row folds away and "Cancel" appears next to the field.
+/// The top of the Air screen: you and your node, Lock while a lock is on, settings and "+", the command line and the
+/// pills. While the command line has focus the "you" row folds away and "Cancel" appears next to the field.
 final class AirHeaderView: UIView {
     let selfView = AirSelfView()
+    /// KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1): Lock, by hand, beside Settings; shown only while a lock is on.
+    let lockButton = AirIconButton(icon: "lock", label: String(localized: "air_lock_now"))
     let settingsButton = AirIconButton(icon: "settings", label: String(localized: "settings_title"))
     let addButton = AirIconButton(icon: "plus", label: String(localized: "air_create"))
     let commandField = AirCommandField()
@@ -2010,6 +2012,8 @@ final class AirHeaderView: UIView {
     /// the name and the line take the full width under it (AirSelfView.stacks).
     private var besideName: [Constraint] = []
     private var besideTile: [Constraint] = []
+    /// The name ends before Lock while Lock shows beside it.
+    private var beforeLock: Constraint?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -2017,10 +2021,13 @@ final class AirHeaderView: UIView {
 
         settingsButton.accessibilityIdentifier = "air.settings"
         addButton.accessibilityIdentifier = "air.create"
+        lockButton.accessibilityIdentifier = "air.lock"
+        lockButton.isHidden = true
 
         topRow.clipsToBounds = true
         addSubview(topRow)
         topRow.addSubview(selfView)
+        topRow.addSubview(lockButton)
         topRow.addSubview(settingsButton)
         topRow.addSubview(addButton)
 
@@ -2070,6 +2077,7 @@ final class AirHeaderView: UIView {
             $0.top.bottom.equalToSuperview().priority(.high)
             $0.centerY.equalToSuperview()
             besideName.append($0.trailing.lessThanOrEqualTo(settingsButton.snp.leading).offset(-KQSpace.x8).constraint)
+            beforeLock = $0.trailing.lessThanOrEqualTo(lockButton.snp.leading).offset(-KQSpace.x8).constraint
             besideTile.append($0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x16).constraint)
             $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
@@ -2082,6 +2090,10 @@ final class AirHeaderView: UIView {
             $0.trailing.equalTo(addButton.snp.leading)
             besideName.append($0.centerY.equalTo(selfView).constraint)
             besideTile.append($0.centerY.equalTo(selfView.tileView).constraint)
+        }
+        lockButton.snp.makeConstraints {
+            $0.trailing.equalTo(settingsButton.snp.leading)
+            $0.centerY.equalTo(settingsButton)
         }
         arrangeForTextSize()
 
@@ -2197,5 +2209,23 @@ final class AirHeaderView: UIView {
         // What goes is let go first, so the two placements of the buttons never hold at once.
         (stacked ? besideName : besideTile).forEach { $0.deactivate() }
         (stacked ? besideTile : besideName).forEach { $0.activate() }
+        placeLock()
+    }
+
+    /// KHANDAQ (task 18, I4): Lock shows while a lock is on, and the name gives it room.
+    func setLockShown(_ shown: Bool) {
+        guard lockButton.isHidden == shown else {
+            return
+        }
+        lockButton.isHidden = !shown
+        placeLock()
+    }
+
+    private func placeLock() {
+        if !lockButton.isHidden && !AirSelfView.stacks(traitCollection) {
+            beforeLock?.activate()
+        } else {
+            beforeLock?.deactivate()
+        }
     }
 }

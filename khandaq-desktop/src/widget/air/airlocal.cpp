@@ -591,6 +591,18 @@ void AirLocal::unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QBy
     }
 }
 
+bool AirLocal::isCirclePlayed(const QByteArray& fileId) const
+{
+    return store.isCirclePlayed(fileId);
+}
+
+void AirLocal::markCirclePlayed(const QByteArray& fileId)
+{
+    if (store.markCirclePlayed(fileId)) {
+        saveLater.start();
+    }
+}
+
 bool AirLocal::isSendCancelled(const QString& key) const
 {
     return store.isSendCancelled(key);

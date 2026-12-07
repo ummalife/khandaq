@@ -1,9 +1,14 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <!-- KHANDAQ (parity 28.11.2026): two tiny H.264 videos of 320x180, the left half blue (#2E86AB)
      and the right half sand (#F6C85F), made with FFmpeg's libx264. The second says it was recorded
-     with the phone upright (display matrix -90 degrees) and has a silent AAC track, as a phone's. -->
+     with the phone upright (display matrix -90 degrees) and has a silent AAC track, as a phone's.
+     KHANDAQ (task 26): a test circle of 480x480 at 30 frames a second, two seconds long, made with
+     FFmpeg's libx264 and aac from generated colours and a tone (lavfi color and sine): a second of
+     blue (#2E86AB), then a second of sand (#F6C85F), with a 440 Hz tone in AAC-LC, one channel at
+     48 kHz, as docs/VIDEO-MESSAGES.md section 2 writes a circle. -->
 <qresource prefix="/videos">
     <file>video-halves.mp4</file>
     <file>video-turned.mp4</file>
+    <file>circle-two-seconds.mp4</file>
 </qresource>
 </RCC>

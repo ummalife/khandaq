@@ -308,6 +308,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     auto* const quoted =
         new AirQuote(look.quoted, read.reply ? read.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
+    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
     quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
     msg->addColumn(new AirEntryNotes(marks, reactionPictures(smileyPack, settings)), ColumnFormat());
@@ -364,9 +365,16 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
     // KHANDAQ (#102): as wide as the bubble gives it (ChatLine::layoutEntry).
-    msg->addColumn(new ChatLineContentProxy(new FileTransferWidget(
-                   nullptr, coreFile, file, settings, style, messageBoxManager), 0, 1.0f),
+    auto* const entry =
+        new FileTransferWidget(nullptr, coreFile, file, settings, style, messageBoxManager);
+    msg->addColumn(new ChatLineContentProxy(entry, 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
+    // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a video message stands round, without a
+    // bubble, and says who sent it as one element (section 6).
+    if (entry->isCircle()) {
+        msg->setCircle(true);
+        entry->setCircleAuthor(look.own ? QString() : look.spokenWho);
+    }
     msg->addColumn(timeLabel(date), ColumnFormat());
     // A file of ours to a person takes the mark a message takes, at the far end of the text.
     if (look.hasMark) {
@@ -381,6 +389,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     auto* const quoted =
         new AirQuote(look.quoted, reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
+    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
     quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
     // A file is not edited, but people react to it.
@@ -426,6 +435,7 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     auto* const quoted =
         new AirQuote(look.quoted, reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
+    quoted->setCircle(look.quoteCircle, look.quoteCirclePath);
     quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
     Air::EntryMarks reactions = marks;
@@ -658,6 +668,12 @@ bool ChatMessage::setQuoteDeleted(bool deleted)
     return quote && quote->setDeleted(deleted);
 }
 
+bool ChatMessage::setQuoteCircle(bool circle, const QString& path)
+{
+    auto* const quote = qobject_cast<AirQuote*>(quotePart());
+    return quote && quote->setCircle(circle, path);
+}
+
 void ChatMessage::setQuoteNamed(bool named)
 {
     auto* const quote = qobject_cast<AirQuote*>(quotePart());
@@ -669,6 +685,14 @@ void ChatMessage::setQuoteNamed(bool named)
 bool ChatMessage::updateAuthor(const AirLook& look)
 {
     spokenWho = look.spokenWho;
+    // KHANDAQ (task 26): a video message says who sent it in its own words.
+    if (isCircle()) {
+        const auto* const proxy = qobject_cast<ChatLineContentProxy*>(getContent(1));
+        if (auto* const entry = proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget())
+                                      : nullptr) {
+            entry->setCircleAuthor(look.own ? QString() : look.spokenWho);
+        }
+    }
     // KHANDAQ (#102): a key we had in the group before makes it ours. KHANDAQ (inbox #113): the
     // line over a forward names its author once the chat knows their name.
     forwardLine = look.forward;
@@ -732,8 +756,10 @@ QString ChatMessage::spokenText() const
         // KHANDAQ (26.11.2026): who gets a private message is said before its quote and words.
         const QString privateNote = spokenPart(privatePart());
         const QString quote = spokenPart(quotePart());
+        // KHANDAQ (task 26, section 6): a video message names its author in its own words.
         return AirStrings::spokenEntry(
-            spokenWho, spoken(2), spoken(1), mark ? mark->getStatus() : Air::EntryStatus::None,
+            isCircle() ? QString() : spokenWho, spoken(2), spoken(1),
+            mark ? mark->getStatus() : Air::EntryStatus::None,
             mentionsYou,
             privateNote.isEmpty() || quote.isEmpty()
                 ? privateNote + quote

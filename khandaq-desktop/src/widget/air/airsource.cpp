@@ -549,11 +549,16 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 result.lastTime = file.timestamp;
                 // KHANDAQ (30.11.2026): an item of an album reads as the album, "Album: 5 photos"
                 // (DESIGN-media-albums.md 5.5); its caption, when it came last, as its words.
+                // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle reads "Video
+                // message, 0:12" (AirStrings::fileRowWords).
                 Air::Album::Tag album;
                 const QString words =
                     Air::Album::readTag(file.file.resumeFileId, Air::Album::Where::File, &album)
                         ? AirStrings::albumText(album.count, album.videos)
-                        : AirStrings::fileWords(flat(file.file.fileName));
+                        : AirStrings::fileRowWords(
+                            flat(file.file.fileName),
+                            static_cast<qint64>(file.file.progress.getFileSize()),
+                            file.file.resumeFileId);
                 result.preview = rowWords(item, group && !outgoing, words);
                 result.delivery = outgoing ? fileDelivery(file.file.status) : Air::Delivery::None;
                 result.lastFileMoving = result.delivery == Air::Delivery::Sent;

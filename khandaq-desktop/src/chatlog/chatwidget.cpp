@@ -36,8 +36,11 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsystemrow.h"
+#include "src/model/air/airvideoframe.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/model/sessionchatlog.h"
 #include "src/widget/air/airaccessible.h"
+#include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/airmessagepopup.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -160,7 +163,10 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
         const bool quoteChanged = chatMessage->setQuoteDeleted(look.quoteDeleted);
         chatMessage->setQuoteNamed(look.quoteNamed);
-        return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged;
+        // KHANDAQ (task 26): a reply to a video message quotes it round.
+        const bool quoteRound = chatMessage->setQuoteCircle(look.quoteCircle, look.quoteCirclePath);
+        return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged
+               || quoteRound;
     }
     chatLine =
         createMessage(look, displayName, chatLogMessage, documentCache, smileyPack, settings, style);
@@ -304,6 +310,12 @@ struct DatedEntry
     /** The name of a file, and whether it is an item of an album. */
     QString fileName;
     bool ofAlbum;
+    /**
+     * KHANDAQ (task 26): a video message (Air::VideoMessage::kindOf), and where its file is once it
+     * is here; empty before.
+     */
+    bool circle;
+    QString circlePath;
 };
 
 /** KHANDAQ (01.12.2026, inbox #109): whether the words of raw stand under no quote or forward. */
@@ -339,7 +351,9 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
                                           !item.isAuthorUnconfirmed(),
                                           !forOne,
                                           QString(),
-                                          false};
+                                          false,
+                                          false,
+                                          QString()};
                          if (ChatAlbums::rowOf(item, forOne, person, -1, &entry.part)) {
                              if (entry.part.file) {
                                  const ToxFile& file = item.getContentAsFile().file;
@@ -347,6 +361,18 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
                                  entry.pictured = Air::Album::isMedia(file.fileName);
                                  entry.ofAlbum = Air::Album::readTag(file.resumeFileId,
                                                                      Air::Album::Where::File);
+                                 // KHANDAQ (task 26): a reply to it quotes it round.
+                                 entry.circle =
+                                     Air::VideoMessage::kindOf(
+                                         file.fileName,
+                                         static_cast<qint64>(file.progress.getFileSize()),
+                                         file.resumeFileId)
+                                         .isCircle()
+                                     && AirVideoFrame::canRead();
+                                 const bool here = file.status == ToxFile::FINISHED
+                                                   || file.direction == ToxFile::SENDING;
+                                 entry.circlePath =
+                                     entry.circle && here ? file.filePath : QString();
                              } else {
                                  entry.raw = item.getContentAsMessage().message.content;
                              }
@@ -570,6 +596,15 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     resizedLater->setSingleShot(true);
     resizedLater->setInterval(0);
     connect(resizedLater, &QTimer::timeout, this, &ChatWidget::layoutResizedLines);
+    // KHANDAQ (task 26): which circle autoplays, chosen once things have settled.
+    circleChoice = new QTimer(this);
+    circleChoice->setSingleShot(true);
+    circleChoice->setInterval(0);
+    connect(circleChoice, &QTimer::timeout, this, &ChatWidget::chooseCircleAutoplay);
+    // One that played with sound and stopped gives the autoplay back; so does less motion asked for.
+    connect(&AirCirclePlayer::instance(), &AirCirclePlayer::modeChanged, circleChoice,
+            QOverload<>::of(&QTimer::start));
+    connect(&AirStyle::instance(), &AirStyle::changed, circleChoice, QOverload<>::of(&QTimer::start));
 
     // KHANDAQ (30.11.2026): an album still moving is drawn for what is here once it turns quiet.
     albums.reset(new ChatAlbums(chatLog, personChat));
@@ -1985,6 +2020,8 @@ void ChatWidget::checkVisibility()
     }
     // KHANDAQ (task 19 B, 03.12.2026): what now stands on the screen may be seen.
     scheduleBadgeCheck();
+    // KHANDAQ (task 26): and the circle that autoplays may be another one.
+    circleChoice->start();
     // KHANDAQ (inbox #123): and the new messages below that now stand in view are no more.
     if (!unseenBelow.empty()) {
         const QRect view = viewport()->rect();
@@ -2540,6 +2577,10 @@ bool ChatWidget::event(QEvent* ev)
     } else if (ev->type() == QEvent::WindowDeactivate) {
         checkBadgesSeen(true);
     }
+    // KHANDAQ (task 26, section 5): a circle autoplays only while its window is the active one.
+    if (ev->type() == QEvent::WindowActivate || ev->type() == QEvent::WindowDeactivate) {
+        circleChoice->start();
+    }
     if (ev->type() != QEvent::ContextMenu) {
         return QGraphicsView::event(ev);
     }
@@ -2565,10 +2606,13 @@ void ChatWidget::showEvent(QShowEvent* event)
         endAbsence();
     }
     watchWindow(exposureTold ? window()->windowHandle() : nullptr);
+    circleChoice->start();
 }
 
 void ChatWidget::hideEvent(QHideEvent* event)
 {
+    // KHANDAQ (task 26, section 5): leaving the conversation stops its circle.
+    stopOwnCircles();
     // KHANDAQ (inbox #123): the chat is left (another one opens, the window goes): its reading
     // place is kept while the lines still stand where they stood.
     if (placeKeep) {
@@ -3058,6 +3102,9 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     look.quoteNamed = named && head.timeMs > 0;
     look.quoteDeleted = named && quoteDeletedAt(reply, head);
     look.quoted = named ? quotedAuthorAt(reply, head) : Air::QuotedAuthor();
+    // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a reply to a video message quotes it as
+    // a small circle.
+    look.quoteCircle = named && quotedCircleAt(reply, head, &look.quoteCirclePath);
     return look;
 }
 
@@ -3245,6 +3292,42 @@ Air::QuotedAuthor ChatWidget::quotedAuthorAt(ChatLogIdx idx, const Air::ReplyMet
     return author;
 }
 
+bool ChatWidget::quotedCircleAt(ChatLogIdx idx, const Air::ReplyMeta& head, QString* path) const
+{
+    path->clear();
+    // A head without a time names no message (replyTargetIdx).
+    if (head.timeMs <= 0) {
+        return false;
+    }
+    const QuoteFound& known = quoteFoundAt(idx, head);
+    if (known.circleKnown) {
+        *path = known.circlePath;
+        return known.circle;
+    }
+    // Among the entries dated near the time it names, as the author of a quote is found (nearbyOf):
+    // nothing loads for it.
+    const Kind kind = personChat ? Kind::Person : notesChat ? Kind::Notes : Kind::Group;
+    constexpr qint64 captionsMs = Air::replySameTimeMs + Air::captionWindowMs;
+    QVector<Air::ReplyRow> rows;
+    std::vector<DatedEntry> candidates;
+    for (const DatedEntry& entry :
+         entriesSaying(chatLog, kind, head.timeMs - Air::replySameTimeMs, head.timeMs + captionsMs,
+                       anyEntry, core.getSelfPublicKey(), groupSelfKey)) {
+        if (entry.row.distanceTo(head.timeMs) <= Air::replySameTimeMs
+            && !placeIs(chatLog, entry.place, idx)) {
+            rows.append(entry.row);
+            candidates.push_back(entry);
+        }
+    }
+    const int best = Air::findReplyTarget(rows, head);
+    QuoteFound& found = quoteFoundAt(idx, head);
+    found.circleKnown = true;
+    found.circle = best >= 0 && candidates[static_cast<size_t>(best)].circle;
+    found.circlePath = found.circle ? candidates[static_cast<size_t>(best)].circlePath : QString();
+    *path = found.circlePath;
+    return found.circle;
+}
+
 Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry) const
 {
     // KHANDAQ (0.2.57): a read receipt of the person marks every one of our messages and files up
@@ -3310,6 +3393,54 @@ Air::EntryStatus markOf(const ChatLine& line)
     return mark ? mark->getStatus() : Air::EntryStatus::None;
 }
 } // namespace
+
+void ChatWidget::chooseCircleAutoplay()
+{
+    QVector<double> shares;
+    QStringList paths;
+    const bool shown = isVisible() && !window()->isMinimized();
+    const QRectF view = getVisibleRect();
+    for (const ChatLine::Ptr& line : (shown ? visibleLines : QList<ChatLine::Ptr>())) {
+        FileTransferWidget* const entry = fileEntryOf(*line);
+        if (!entry || !entry->isCircle() || entry->circlePath().isEmpty()) {
+            continue;
+        }
+        const QGraphicsProxyWidget* const proxy = entry->graphicsProxyWidget();
+        const QRectF box = proxy ? proxy->sceneBoundingRect() : QRectF();
+        const QRectF seen = box.intersected(view);
+        const double whole = box.width() * box.height();
+        shares.append(whole > 0 ? seen.width() * seen.height() / whole : 0.0);
+        paths.append(entry->circlePath());
+    }
+    AirCirclePlayer& player = AirCirclePlayer::instance();
+    const AirCirclePlayer::SystemAsks asked = player.systemAsks();
+    Air::VideoMessage::AutoplayConditions now;
+    now.reducedMotion = asked.reducedMotion;
+    now.powerSaver = asked.powerSaver;
+    now.windowActive = window()->isActiveWindow();
+    const int pick = Air::VideoMessage::autoplayChoice(shares, now);
+    if (pick >= 0) {
+        player.setAutoplay(paths.at(pick));
+        return;
+    }
+    // None of this chat: one of it that autoplayed stops; one of another chat is not this one's.
+    const QString autoplaying = player.autoplaying();
+    if (!autoplaying.isEmpty() && (paths.contains(autoplaying) || !shown)) {
+        stopOwnCircles();
+    }
+}
+
+void ChatWidget::stopOwnCircles()
+{
+    AirCirclePlayer& player = AirCirclePlayer::instance();
+    for (const ChatLine::Ptr& line : visibleLines) {
+        FileTransferWidget* const entry = fileEntryOf(*line);
+        const QString path = entry && entry->isCircle() ? entry->circlePath() : QString();
+        if (!path.isEmpty() && player.mode(path) != AirCirclePlayer::Mode::Rest) {
+            player.stop(path);
+        }
+    }
+}
 
 size_t ChatWidget::applyEntryFlags()
 {
@@ -3634,6 +3765,11 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         connect(entry, &FileTransferWidget::groupFileSentAgain, this,
                 &ChatWidget::groupFileSentAgain);
         connect(entry, &FileTransferWidget::groupFileWanted, this, &ChatWidget::groupFileWanted);
+        // KHANDAQ (task 26): a circle that came is one more that may autoplay.
+        if (entry->isCircle()) {
+            connect(entry, &FileTransferWidget::circleChanged, circleChoice,
+                    QOverload<>::of(&QTimer::start));
+        }
     } else {
         FileTransferWidget* const entry = fileEntryOf(*chatMessage);
         assert(entry);
@@ -3647,8 +3783,9 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         const bool replyChanged = line->updateFileReply(file.replyHeader) || quoteNameChanged;
         const bool quoteChanged = line->setQuoteDeleted(look.quoteDeleted);
         line->setQuoteNamed(look.quoteNamed);
+        const bool quoteRound = line->setQuoteCircle(look.quoteCircle, look.quoteCirclePath);
         if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged
-            || quoteChanged) {
+            || quoteChanged || quoteRound) {
             resizedLines.push_back(chatMessage);
             resizedLater->start();
         }
@@ -4553,7 +4690,11 @@ void ChatWidget::onTargetDeleted()
         }
         // KHANDAQ (02.12.2026, inbox #115): and what named its author went with it.
         const bool renamed = message->setQuoted(quotedAuthorAt(reply, head));
-        if (message->setQuoteDeleted(quoteDeletedAt(reply, head)) || renamed) {
+        // KHANDAQ (task 26): and whether it quotes a video message.
+        QString circlePath;
+        const bool circle = quotedCircleAt(reply, head, &circlePath);
+        const bool rounded = message->setQuoteCircle(circle, circlePath);
+        if (message->setQuoteDeleted(quoteDeletedAt(reply, head)) || renamed || rounded) {
             resizedLines.push_back(line);
             resizedLater->start();
         }
@@ -5299,7 +5440,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     const bool authorChanged = entry->updateAuthor(albumLook);
     const bool quoteNameChanged = entry->setQuoted(albumLook.quoted);
     const bool replyChanged = entry->updateFileReply(replyHeader) || quoteNameChanged;
-    const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted);
+    const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted)
+                              || entry->setQuoteCircle(albumLook.quoteCircle,
+                                                       albumLook.quoteCirclePath);
     entry->setQuoteNamed(albumLook.quoteNamed);
     if (entry->updateMarks(merged) || markChanged || authorChanged || replyChanged || quoteChanged
         || fresh) {

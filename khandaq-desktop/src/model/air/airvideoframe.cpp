@@ -92,7 +92,7 @@ bool sizeAllowed(int width, int height)
 }
 
 /** Opens the file as MP4 or MOV and nothing else, through the file itself; false when it is not. */
-bool open(Session& session)
+bool openSession(Session& session)
 {
     if (!session.file.open(QIODevice::ReadOnly)) {
         return false;
@@ -212,9 +212,10 @@ QImage scaled(Session& session, const QSize& size)
     }
     const auto format = static_cast<AVPixelFormat>(frame->format);
     const int flags = size.width() < frame->width ? SWS_AREA : SWS_BICUBIC;
-    session.scaler = sws_getContext(frame->width, frame->height, format, size.width(),
-                                    size.height(), AV_PIX_FMT_RGB32, flags, nullptr, nullptr,
-                                    nullptr);
+    // KHANDAQ (task 26): kept for the next picture of the same size (Reader), never leaked.
+    session.scaler = sws_getCachedContext(session.scaler, frame->width, frame->height, format,
+                                          size.width(), size.height(), AV_PIX_FMT_RGB32, flags,
+                                          nullptr, nullptr, nullptr);
     if (!session.scaler) {
         return QImage();
     }
@@ -241,30 +242,30 @@ bool canRead()
            && avcodec_find_decoder(AV_CODEC_ID_H264) != nullptr;
 }
 
-Picture firstPicture(const QString& path, const QSize& most)
+namespace {
+/**
+ * Opens the file and the decoder of its video: the index of that track, or -1 when the file has
+ * none this build reads (MP4 or MOV, H.264 or H.265, at most 64 megapixels).
+ */
+int openVideo(Session& session)
 {
-    Picture result;
-    if (!most.isValid() || most.isEmpty() || !canRead()) {
-        return result;
-    }
-    Session session(path);
-    if (!open(session)) {
-        return result;
+    if (!openSession(session)) {
+        return -1;
     }
     const int index = av_find_best_stream(session.format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (index < 0) {
-        return result;
+        return -1;
     }
     AVStream* const stream = session.format->streams[index];
     const AVCodecParameters* const parameters = stream->codecpar;
     if ((parameters->codec_id != AV_CODEC_ID_H264 && parameters->codec_id != AV_CODEC_ID_HEVC)
         || !sizeAllowed(parameters->width, parameters->height)) {
-        return result;
+        return -1;
     }
     // None for H.265 on Windows, whose FFmpeg has no such decoder.
     const AVCodec* const decoder = avcodec_find_decoder(parameters->codec_id);
     if (!decoder) {
-        return result;
+        return -1;
     }
     // The sound and the tracks of the phone are not read at all.
     for (unsigned int i = 0; i < session.format->nb_streams; ++i) {
@@ -277,18 +278,27 @@ Picture firstPicture(const QString& path, const QSize& most)
     session.frame = av_frame_alloc();
     if (!session.codec || !session.packet || !session.frame
         || avcodec_parameters_to_context(session.codec, parameters) < 0) {
-        return result;
+        return -1;
     }
     // One thread gives the first picture out of its first packet; the decoder refuses a larger one.
     session.codec->thread_count = 1;
     session.codec->max_pixels = mostPixels;
-    if (avcodec_open2(session.codec, decoder, nullptr) < 0 || !decodeFirst(session, index)
-        || !sizeAllowed(session.frame->width, session.frame->height)
-        || session.frame->format < 0) {
-        return result;
+    if (avcodec_open2(session.codec, decoder, nullptr) < 0) {
+        return -1;
     }
+    return index;
+}
 
-    // The size it plays at: its pixels may not be square, and a phone held upright turns it.
+/**
+ * The picture the decoder has ready, upright and within most; null when it cannot be shown. shape
+ * takes the size the video plays at, upright: its pixels may not be square, and a phone held
+ * upright turns it.
+ */
+QImage uprightPicture(Session& session, AVStream* stream, const QSize& most, QSize* shape)
+{
+    if (!sizeAllowed(session.frame->width, session.frame->height) || session.frame->format < 0) {
+        return QImage();
+    }
     const AVRational aspect = av_guess_sample_aspect_ratio(session.format, stream, session.frame);
     int width = session.frame->width;
     if (aspect.num > 0 && aspect.den > 0) {
@@ -304,14 +314,176 @@ Picture firstPicture(const QString& path, const QSize& most)
     }
     QImage image = scaled(session, sideways ? fit.transposed() : fit);
     if (image.isNull()) {
-        return result;
+        return QImage();
     }
     if (turn != 0) {
         image = image.transformed(QTransform().rotate(turn));
     }
+    *shape = upright;
+    return image;
+}
+} // namespace
+
+Picture firstPicture(const QString& path, const QSize& most)
+{
+    Picture result;
+    if (!most.isValid() || most.isEmpty() || !canRead()) {
+        return result;
+    }
+    Session session(path);
+    const int index = openVideo(session);
+    if (index < 0 || !decodeFirst(session, index)) {
+        return result;
+    }
+    QSize shape;
+    const QImage image = uprightPicture(session, session.format->streams[index], most, &shape);
+    if (image.isNull()) {
+        return result;
+    }
     result.image = image;
-    result.shape = upright;
+    result.shape = shape;
     return result;
+}
+
+// ---- Reader ----
+
+struct Reader::State
+{
+    explicit State(const QString& path)
+        : session(path)
+    {
+    }
+
+    Session session;
+    int index = -1;
+    QSize most;
+    QSize shape;
+    double rate = 0;
+    qint64 length = -1;
+    /** The time of the first picture, in the time base of the track; none before it. */
+    int64_t origin = AV_NOPTS_VALUE;
+    /** The time of the picture given last, in ms; -1 before the first. */
+    qint64 lastMs = -1;
+    /** The first picture was decoded by open and is given by the first next. */
+    bool firstWaits = false;
+    /** The decoder was told that no packet comes any more. */
+    bool flushed = false;
+};
+
+Reader::Reader() = default;
+Reader::~Reader() = default;
+
+bool Reader::open(const QString& path, const QSize& most)
+{
+    state.reset();
+    if (!most.isValid() || most.isEmpty() || !canRead()) {
+        return false;
+    }
+    std::unique_ptr<State> opened(new State(path));
+    Session& session = opened->session;
+    opened->index = openVideo(session);
+    // The first picture tells the shape, and that the file is one this build plays.
+    if (opened->index < 0 || !decodeFirst(session, opened->index)) {
+        return false;
+    }
+    AVStream* const stream = session.format->streams[opened->index];
+    QSize shape;
+    if (uprightPicture(session, stream, QSize(1, 1), &shape).isNull()) {
+        return false;
+    }
+    opened->most = most;
+    opened->shape = shape;
+    const AVRational rate = av_guess_frame_rate(session.format, stream, session.frame);
+    opened->rate = rate.num > 0 && rate.den > 0 ? av_q2d(rate) : 0;
+    if (session.format->duration > 0) {
+        opened->length = av_rescale(session.format->duration, 1000, AV_TIME_BASE);
+    } else if (stream->duration > 0) {
+        opened->length = av_rescale_q(stream->duration, stream->time_base, AVRational{1, 1000});
+    }
+    opened->firstWaits = true;
+    state = std::move(opened);
+    return true;
+}
+
+double Reader::frameRate() const
+{
+    return state ? state->rate : 0;
+}
+
+qint64 Reader::lengthMs() const
+{
+    return state ? state->length : -1;
+}
+
+QSize Reader::shape() const
+{
+    return state ? state->shape : QSize();
+}
+
+bool Reader::next(QImage* picture, qint64* ms, bool* ended)
+{
+    *ended = false;
+    if (!state) {
+        return false;
+    }
+    State& now = *state;
+    Session& session = now.session;
+    if (now.firstWaits) {
+        now.firstWaits = false;
+    } else {
+        bool got = false;
+        for (int packets = 0; !got && packets < mostPackets;) {
+            const int received = avcodec_receive_frame(session.codec, session.frame);
+            if (received >= 0) {
+                got = true;
+            } else if (received == AirVoiceDecoder::endOfFile
+                       || (received == AVERROR(EAGAIN) && now.flushed)) {
+                *ended = true;
+                return false;
+            } else if (received != AVERROR(EAGAIN)) {
+                return false;
+            } else if (av_read_frame(session.format, session.packet) < 0) {
+                // What the decoder still holds.
+                now.flushed = true;
+                if (avcodec_send_packet(session.codec, nullptr) < 0) {
+                    *ended = true;
+                    return false;
+                }
+            } else {
+                ++packets;
+                // A packet the decoder cannot take is skipped, as for the first picture.
+                if (session.packet->stream_index == now.index) {
+                    avcodec_send_packet(session.codec, session.packet);
+                }
+                av_packet_unref(session.packet);
+            }
+        }
+        if (!got) {
+            return false;
+        }
+    }
+    AVStream* const stream = session.format->streams[now.index];
+    QSize shape;
+    const QImage image = uprightPicture(session, stream, now.most, &shape);
+    const int64_t best = session.frame->best_effort_timestamp;
+    const int64_t time = best != AV_NOPTS_VALUE ? best : session.frame->pts;
+    av_frame_unref(session.frame);
+    if (image.isNull()) {
+        return false;
+    }
+    qint64 at = now.lastMs < 0 ? 0 : now.lastMs + (now.rate > 0 ? qRound(1000.0 / now.rate) : 33);
+    if (time != AV_NOPTS_VALUE) {
+        if (now.origin == AV_NOPTS_VALUE) {
+            now.origin = time;
+        }
+        at = av_rescale_q(time - now.origin, stream->time_base, AVRational{1, 1000});
+    }
+    // Never back in time: a picture out of order shows at once.
+    at = qMax(at, now.lastMs);
+    now.lastMs = at;
+    *picture = image;
+    *ms = at;
+    return true;
 }
 
 } // namespace AirVideoFrame

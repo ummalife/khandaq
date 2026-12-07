@@ -109,6 +109,12 @@ public:
          */
         bool quoteNamed = false;
         /**
+         * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): its quote is of a video message,
+         * quoted round, with the file of that circle once it is here (AirQuote::setCircle).
+         */
+        bool quoteCircle = false;
+        QString quoteCirclePath;
+        /**
          * KHANDAQ (names, 30.11.2026, NAMES.md §4): the mentions of its block that name a member by
          * the handle this client gives them (Air::knownMentions); only these stand out as
          * mentions. None outside a group.
@@ -230,6 +236,8 @@ public:
      * was deleted here, or quotes it again. Returns whether the entry may have changed its height.
      */
     bool setQuoteDeleted(bool deleted);
+    /** KHANDAQ (task 26): its quote is of a video message (AirQuote::setCircle). */
+    bool setQuoteCircle(bool circle, const QString& path);
     /** KHANDAQ (29.11.2026, review): the quote over the entry names its message by its time. */
     void setQuoteNamed(bool named);
     /**

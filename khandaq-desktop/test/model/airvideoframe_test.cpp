@@ -18,6 +18,7 @@
 */
 
 #include "src/model/air/airvideoframe.h"
+#include "src/model/air/airvoicedecoder.h"
 
 #include <QColor>
 #include <QFile>
@@ -28,6 +29,8 @@ namespace {
 
 const QString halves = QStringLiteral(":/videos/video-halves.mp4");
 const QString turned = QStringLiteral(":/videos/video-turned.mp4");
+/** KHANDAQ (task 26): a test circle, 480 square, 30 a second: 1 s of blue, then 1 s of sand. */
+const QString circle = QStringLiteral(":/videos/circle-two-seconds.mp4");
 
 /** The blue of the left half of the fixtures, against the sand of their right half. */
 bool blue(const QImage& image, int x, int y)
@@ -75,6 +78,10 @@ private slots:
     void thePictureFitsTheSizeAskedButIsNeverEnlarged();
     void aVideoRecordedUprightIsTurnedUpright();
     void whatIsNotAVideoTheBuildReadsHasNoPicture();
+    void aCircleIsReadPictureByPictureAtItsFrameRate();
+    void aReaderFitsItsPicturesToTheSizeAsked();
+    void aReaderOpensNothingThatIsNotAVideoTheBuildReads();
+    void theSoundOfACircleIsOneChannelOf16Bits();
 };
 
 void TestAirVideoFrame::init()
@@ -142,6 +149,117 @@ void TestAirVideoFrame::whatIsNotAVideoTheBuildReadsHasNoPicture()
     // Nothing is asked for.
     QVERIFY(AirVideoFrame::firstPicture(halves, QSize()).image.isNull());
     QVERIFY(AirVideoFrame::firstPicture(halves, QSize(0, 100)).image.isNull());
+}
+
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle plays in its tile picture by
+ * picture, each at its time in the file: 60 pictures at 30 a second, the blue of its first second,
+ * then the sand of its second one, and the end after the last.
+ */
+void TestAirVideoFrame::aCircleIsReadPictureByPictureAtItsFrameRate()
+{
+    AirVideoFrame::Reader reader;
+    QVERIFY(reader.open(circle, QSize(480, 480)));
+    QCOMPARE(reader.frameRate(), 30.0);
+    QCOMPARE(reader.shape(), QSize(480, 480));
+    QVERIFY(qAbs(reader.lengthMs() - 2000) <= 50);
+    QVector<qint64> times;
+    QImage picture;
+    qint64 ms = -1;
+    bool ended = false;
+    while (reader.next(&picture, &ms, &ended)) {
+        QCOMPARE(picture.size(), QSize(480, 480));
+        // The colour of each second, a picture or two of the encoder's blend aside.
+        if (ms < 900) {
+            QVERIFY2(blue(picture, 240, 240), qPrintable(QString::number(ms)));
+        } else if (ms >= 1100) {
+            QVERIFY2(sand(picture, 240, 240), qPrintable(QString::number(ms)));
+        }
+        times.append(ms);
+    }
+    QVERIFY(ended);
+    QCOMPARE(times.size(), 60);
+    for (int i = 0; i < times.size(); ++i) {
+        // 1000 / 30 ms apart, from 0.
+        QVERIFY2(qAbs(times.at(i) - qRound(i * 1000.0 / 30.0)) <= 1,
+                 qPrintable(QString::number(times.at(i))));
+    }
+    // Past the end, nothing more.
+    QVERIFY(!reader.next(&picture, &ms, &ended));
+    QVERIFY(ended);
+}
+
+void TestAirVideoFrame::aReaderFitsItsPicturesToTheSizeAsked()
+{
+    AirVideoFrame::Reader reader;
+    QVERIFY(reader.open(circle, QSize(240, 240)));
+    QImage picture;
+    qint64 ms = -1;
+    bool ended = false;
+    QVERIFY(reader.next(&picture, &ms, &ended));
+    QCOMPARE(ms, 0);
+    QCOMPARE(picture.size(), QSize(240, 240));
+    QVERIFY(blue(picture, 120, 120));
+    // Never larger than the video plays.
+    AirVideoFrame::Reader large;
+    QVERIFY(large.open(circle, QSize(1000, 1000)));
+    QVERIFY(large.next(&picture, &ms, &ended));
+    QCOMPARE(picture.size(), QSize(480, 480));
+}
+
+void TestAirVideoFrame::aReaderOpensNothingThatIsNotAVideoTheBuildReads()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QByteArray video = fixture(circle);
+    QVERIFY(!video.isEmpty());
+    const QStringList none{
+        dir.filePath(QStringLiteral("gone.mp4")),
+        written(dir, QStringLiteral("words.mp4"), QByteArrayLiteral("See you at five\n")),
+        written(dir, QStringLiteral("cut.mp4"), video.left(200)),
+        written(dir, QStringLiteral("empty.mp4"), QByteArray()),
+    };
+    for (const QString& path : none) {
+        QVERIFY(!path.isEmpty());
+        AirVideoFrame::Reader reader;
+        QVERIFY2(!reader.open(path, QSize(480, 480)), qPrintable(path));
+        QImage picture;
+        qint64 ms = -1;
+        bool ended = false;
+        QVERIFY(!reader.next(&picture, &ms, &ended));
+    }
+    AirVideoFrame::Reader reader;
+    QVERIFY(!reader.open(circle, QSize()));
+}
+
+/**
+ * KHANDAQ (task 26, section 5): the sound of a circle is read as a voice note's is, the AAC decoder's
+ * floats turned into 16-bit samples here (the build has no resampler): its tone of 440 Hz at an
+ * eighth of full strength, two seconds of one channel at 48 kHz, beside the picture.
+ */
+void TestAirVideoFrame::theSoundOfACircleIsOneChannelOf16Bits()
+{
+    if (!AirVoiceDecoder::canDecode()) {
+        QSKIP("This build's FFmpeg has no AAC decoder");
+    }
+    AirVoiceDecoder::Pcm sound;
+    QVERIFY(AirVoiceDecoder::decode(circle, &sound));
+    QCOMPARE(sound.sampleRate, 48000);
+    QVERIFY2(qAbs(sound.lengthMs() - 2000) <= 50, qPrintable(QString::number(sound.lengthMs())));
+    int loudest = 0;
+    int crossings = 0;
+    const size_t from = 24000;
+    const size_t to = 72000;
+    QVERIFY(sound.samples.size() > to);
+    for (size_t i = from; i < to; ++i) {
+        loudest = qMax(loudest, qAbs(static_cast<int>(sound.samples[i])));
+        if ((sound.samples[i - 1] < 0) != (sound.samples[i] < 0)) {
+            ++crossings;
+        }
+    }
+    QVERIFY2(loudest > 3000 && loudest < 5000, qPrintable(QString::number(loudest)));
+    // 440 Hz for a second: 880 crossings of zero.
+    QVERIFY2(qAbs(crossings - 880) <= 10, qPrintable(QString::number(crossings)));
 }
 
 QTEST_GUILESS_MAIN(TestAirVideoFrame)

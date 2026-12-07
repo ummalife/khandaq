@@ -19,6 +19,9 @@
 
 #include "airlabel.h"
 
+#include "src/model/air/airfilesteps.h"
+#include "src/model/air/airvideoframe.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/persistence/emojishown.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airstrings.h"
@@ -30,10 +33,12 @@
 #include <QGraphicsSceneHoverEvent>
 #include <QGuiApplication>
 #include <QPainter>
+#include <QPainterPath>
 #include <QStyle>
 #include <QStyleOptionGraphicsItem>
 #include <QTextLayout>
 #include <QWidget>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
 #include <cmath>
@@ -1061,8 +1066,39 @@ QString AirQuote::shownWords() const
 {
     // KHANDAQ (28.11.2026): the quote of a place, as every client sends it, shows its name and
     // coordinates. KHANDAQ (inbox #84): one of a voice note by its file's name says "Voice message".
-    return deleted ? AirStrings::text(AirStrings::Text::ReplyDeleted)
-                   : AirStrings::shownQuote(preview);
+    // KHANDAQ (task 26): one of a video message says so, whatever words its header carries.
+    if (deleted) {
+        return AirStrings::text(AirStrings::Text::ReplyDeleted);
+    }
+    return circle ? AirStrings::text(AirStrings::Text::VideoMessage) : AirStrings::shownQuote(preview);
+}
+
+bool AirQuote::setCircle(bool circle_, const QString& path)
+{
+    if (circle == circle_ && circlePath == path) {
+        return false;
+    }
+    const bool roomChanged = circle != circle_;
+    prepareGeometryChange();
+    circle = circle_;
+    if (circlePath != path) {
+        circlePath = path;
+        circlePicture = QImage();
+        circleReadPending = circle && !path.isEmpty();
+    }
+    fit(width);
+    update();
+    return roomChanged && !preview.isEmpty();
+}
+
+bool AirQuote::quotesCircle() const
+{
+    return circle;
+}
+
+qreal AirQuote::circleRoom() const
+{
+    return circle && !deleted ? Air::VideoMessage::quoteSide + AirTokens::Space::s8 : 0.0;
 }
 
 void AirQuote::updateHover()
@@ -1090,7 +1126,7 @@ void AirQuote::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
 
 void AirQuote::fit(qreal most)
 {
-    const qreal room = most - 2 * AirTokens::Space::s8;
+    const qreal room = most - 2 * AirTokens::Space::s8 - circleRoom();
     plateWidth = 0;
     if (preview.isEmpty() || room < 1) {
         return;
@@ -1099,7 +1135,7 @@ void AirQuote::fit(qreal most)
     lines.fit(shownWords(), room);
     if (!lines.lines().isEmpty()) {
         plateWidth = std::min(most, std::max(nameLine.width(), lines.width())
-                                        + 2 * AirTokens::Space::s8);
+                                        + 2 * AirTokens::Space::s8 + circleRoom());
     }
 }
 
@@ -1126,9 +1162,11 @@ QRectF AirQuote::boundingRect() const
     if (plateWidth <= 0) {
         return QRectF();
     }
-    return QRectF(0, 0, plateWidth,
-                  Space::s4 + air().lineHeight(TextRole::Label) + Space::s2
-                      + lines.lines().size() * air().lineHeight(TextRole::Caption) + Space::s4);
+    const qreal words = Space::s4 + air().lineHeight(TextRole::Label) + Space::s2
+                        + lines.lines().size() * air().lineHeight(TextRole::Caption) + Space::s4;
+    // KHANDAQ (task 26): the small circle of a video message fits in it.
+    const qreal round = circleRoom() > 0 ? Space::s4 + Air::VideoMessage::quoteSide + Space::s4 : 0.0;
+    return QRectF(0, 0, plateWidth, std::max(words, round));
 }
 
 void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
@@ -1145,23 +1183,72 @@ void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     AirPaint::box(*painter, plate, Radius::small, air().color(colors.plate), QColor());
     painter->restore();
 
-    const int room = static_cast<int>(plate.width()) - 2 * Space::s8;
+    // KHANDAQ (task 26): a video message is quoted as a small circle at the start, its first
+    // picture once it is read, never mirrored.
+    const qreal round = circleRoom();
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    if (round > 0) {
+        readCirclePicture(widget ? widget->devicePixelRatioF() : qApp->devicePixelRatio());
+        const qreal side = Air::VideoMessage::quoteSide;
+        const QRectF disc(rightToLeft ? plate.width() - Space::s8 - side : Space::s8, Space::s4,
+                          side, side);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setRenderHint(QPainter::SmoothPixmapTransform);
+        QPainterPath clip;
+        clip.addEllipse(disc);
+        painter->setClipPath(clip);
+        painter->fillRect(disc, air().color(Color::Sunken));
+        if (!circlePicture.isNull()) {
+            const qreal cut = std::min(circlePicture.width(), circlePicture.height());
+            painter->drawImage(disc, circlePicture,
+                               QRectF((circlePicture.width() - cut) / 2,
+                                      (circlePicture.height() - cut) / 2, cut, cut));
+        }
+        painter->restore();
+    }
+    const int start = Space::s8 + static_cast<int>(rightToLeft ? 0 : round);
+    const int room = static_cast<int>(plate.width() - 2 * Space::s8 - round);
     const int flags = static_cast<int>(startEdge()) | Qt::TextSingleLine;
     int y = Space::s4;
     painter->setFont(nameLine.font());
     painter->setPen(nameColor());
     const int label = air().lineHeight(TextRole::Label);
     for (const QString& line : nameLine.lines()) {
-        AirPaint::ownText(*painter, QRect(Space::s8, y, room, label), flags, line);
+        AirPaint::ownText(*painter, QRect(start, y, room, label), flags, line);
     }
     y += label + Space::s2;
     painter->setFont(lines.font());
     painter->setPen(air().color(colors.ink));
     const int caption = air().lineHeight(TextRole::Caption);
     for (const QString& line : lines.lines()) {
-        AirPaint::ownText(*painter, QRect(Space::s8, y, room, caption), flags, line);
+        AirPaint::ownText(*painter, QRect(start, y, room, caption), flags, line);
         y += caption;
     }
+}
+
+void AirQuote::readCirclePicture(qreal ratio)
+{
+    if (!circleReadPending) {
+        return;
+    }
+    circleReadPending = false;
+    if (!circleRead) {
+        circleRead = new QFutureWatcher<QImage>(this);
+        connect(circleRead, &QFutureWatcher<QImage>::finished, this, [this] {
+            const QFuture<QImage> read = circleRead->future();
+            if (read.resultCount() > 0 && circle) {
+                circlePicture = read.result();
+                update();
+            }
+        });
+    }
+    const QString path = circlePath;
+    const int pixels = static_cast<int>(std::ceil(Air::VideoMessage::quoteSide * std::max(1.0, ratio)));
+    // Off the main thread, as an entry reads its file (Air::fileReads).
+    circleRead->setFuture(QtConcurrent::run(&Air::fileReads(), [path, pixels]() {
+        return AirVideoFrame::firstPicture(path, QSize(pixels * 2, pixels * 2)).image;
+    }));
 }
 
 QString AirQuote::getSpokenText() const

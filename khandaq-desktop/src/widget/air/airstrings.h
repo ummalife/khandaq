@@ -632,6 +632,12 @@ enum class Text
     FilesSendTitle,
     FilesSendMore,
     FilesAddMore,
+    // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles.
+    VideoMessage,
+    VideoMessageLength,
+    VideoMessageFrom,
+    VideoMessageNotPlayed,
+    VideoMessagePlay,
     VoiceNote,
     VoiceTooShort,
     VoiceNoMicrophone,
@@ -1677,6 +1683,22 @@ QString groupRowWords(const QString& words, const QString& authorName, const QSt
  * name as before.
  */
 QString fileKindWords(const QString& fileName);
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a video message where the chat list tells of
+ * it, with its length from its tag: "Video message, 0:12", in the digits of the app.
+ */
+QString videoMessageText(qint64 durationMs);
+/**
+ * KHANDAQ (task 26): a file where the chat list reads it: a circle by its id, its name and its size
+ * (Air::VideoMessage::kindOf) as videoMessageText, any other file as fileWords.
+ */
+QString fileRowWords(const QString& fileName, qint64 size, const QByteArray& fileId);
+/**
+ * KHANDAQ (task 26, section 6): what a screen reader says for a video message, one element: "Video
+ * message, 0:12, from Amina" for one of theirs (from, their name), "Video message, 0:12" for ours
+ * (from empty), then "Not played yet" while one of theirs is not played with sound to its end.
+ */
+QString spokenVideoMessage(qint64 durationMs, const QString& from, bool notPlayed);
 /**
  * KHANDAQ (30.11.2026): what an album of count items, videos of them videos, holds: "5 photos",
  * "3 photos, 2 videos", "4 videos" (DESIGN-media-albums.md, section 1.5).

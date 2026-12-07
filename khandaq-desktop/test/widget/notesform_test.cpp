@@ -641,10 +641,10 @@ void TestNotesForm::theMenuOfAnAlbumEditsItsCaption()
     dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
     QStringList paths;
     for (const QString& name : {QStringLiteral("gate.png"), QStringLiteral("pond.png")}) {
-        QImage picture(64, 48, QImage::Format_RGB32);
-        picture.fill(name.startsWith(QLatin1Char('g')) ? Qt::darkGreen : Qt::darkBlue);
+        QImage image(64, 48, QImage::Format_RGB32);
+        image.fill(name.startsWith(QLatin1Char('g')) ? Qt::darkGreen : Qt::darkBlue);
         const QString path = dir.filePath(name);
-        QVERIFY(picture.save(path));
+        QVERIFY(image.save(path));
         paths.append(path);
     }
     const ChatLogIdx start = log->getNextIdx();
@@ -724,10 +724,10 @@ void TestNotesForm::theMenuOfAPhotoEditsItsCaption()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
-    QImage picture(120, 90, QImage::Format_RGB32);
-    picture.fill(Qt::darkCyan);
+    QImage image(120, 90, QImage::Format_RGB32);
+    image.fill(Qt::darkCyan);
     const QString path = dir.filePath(QStringLiteral("lake.png"));
-    QVERIFY(picture.save(path));
+    QVERIFY(image.save(path));
     const ChatLogIdx start = log->getNextIdx();
     // One picture with words goes as a photo with its caption after it, once the photo is kept.
     Air::ForwardPiece photo;

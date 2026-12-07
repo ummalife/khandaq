@@ -55,6 +55,19 @@ bool SystemAppearance::prefersReducedMotion()
     }
 }
 
+bool SystemAppearance::prefersLessPower()
+{
+    if (qEnvironmentVariableIntValue("KHANDAQ_LOW_POWER") == 1) {
+        return true;
+    }
+    if (@available(macOS 12.0, *)) {
+        @autoreleasepool {
+            return [[NSProcessInfo processInfo] isLowPowerModeEnabled];
+        }
+    }
+    return false;
+}
+
 void SystemAppearance::setApplicationAppearance(Appearance appearance)
 {
     @autoreleasepool {

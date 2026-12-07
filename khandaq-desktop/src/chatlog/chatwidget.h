@@ -1059,9 +1059,19 @@ private:
         bool deleted = false;
         bool authorKnown = false;
         Air::QuotedAuthor author;
+        /** KHANDAQ (task 26): whether it quotes a video message, and that circle's file. */
+        bool circleKnown = false;
+        bool circle = false;
+        QString circlePath;
     };
     mutable std::unordered_map<size_t, QuoteFound> quotesFound;
     QuoteFound& quoteFoundAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): whether the head of the reply at idx
+     * names a video message, among the entries dated near the time it names; path takes the file
+     * of that circle once it is here.
+     */
+    bool quotedCircleAt(ChatLogIdx idx, const Air::ReplyMeta& head, QString* path) const;
     /** KHANDAQ (parity 28.11.2026): the entry whose Read more a left press landed on. */
     std::weak_ptr<ChatLine> pressedMore;
     /** KHANDAQ (30.11.2026, owner task 9): the system row and its name a left press landed on. */
@@ -1094,6 +1104,20 @@ private:
     /** Lines whose file entry changed its height: laid out again on the next turn of the loop. */
     std::vector<std::weak_ptr<ChatLine>> resizedLines;
     QTimer* resizedLater = nullptr;
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): which circle autoplays, chosen again on
+     * the next turn of the loop after the view moves, the window comes or goes to the front, a circle
+     * comes, or one stops playing with sound.
+     */
+    QTimer* circleChoice = nullptr;
+    /**
+     * Of the circles that are here on screen, the one nearest the end of the log that is at least
+     * half on screen autoplays, muted and looping (Air::VideoMessage::autoplayChoice); none with
+     * reduced motion, a power saver, a window that is not active, or a view not shown.
+     */
+    void chooseCircleAutoplay();
+    /** KHANDAQ (task 26): the chat is left: a circle of it that plays or autoplays stops. */
+    void stopOwnCircles();
 
     IChatLog& chatLog;
     bool colorizeNames = false;

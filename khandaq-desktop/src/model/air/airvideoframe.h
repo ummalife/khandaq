@@ -23,6 +23,8 @@
 #include <QSize>
 #include <QString>
 
+#include <memory>
+
 /**
  * KHANDAQ (parity 28.11.2026, inbox #34): the first picture of a video, which its entry shows as
  * the phones do, read with the FFmpeg the client links for calls and voice notes. The builds read
@@ -50,5 +52,39 @@ bool canRead();
  * Reads and decodes the file: never on the main thread.
  */
 Picture firstPicture(const QString& path, const QSize& most);
+
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the pictures of a video one after another,
+ * as a circle plays in its tile: each upright, within the size asked for and never larger than the
+ * video plays, with its time from the first one. What is read is what firstPicture reads (MP4 or
+ * MOV, H.264 or H.265, at most 64 megapixels a picture); the sound and the other tracks are not
+ * read. Reads and decodes the file: never on the main thread, and by one thread at a time.
+ */
+class Reader
+{
+public:
+    Reader();
+    ~Reader();
+    Reader(const Reader&) = delete;
+    Reader& operator=(const Reader&) = delete;
+
+    /** Opens the video at path; false when there is none this build reads. */
+    bool open(const QString& path, const QSize& most);
+    /** The pictures a second the file says it plays at; 0 when it says none. */
+    double frameRate() const;
+    /** The length the file says it has, in milliseconds; -1 when it says none. */
+    qint64 lengthMs() const;
+    /** The size the video plays at, upright, once open. */
+    QSize shape() const;
+    /**
+     * The next picture and its time in milliseconds from the first one; false when there is none:
+     * ended says that the file came to its end, else it could not be read on.
+     */
+    bool next(QImage* picture, qint64* ms, bool* ended);
+
+private:
+    struct State;
+    std::unique_ptr<State> state;
+};
 
 } // namespace AirVideoFrame

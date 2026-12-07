@@ -83,15 +83,6 @@ const QString EMOJI_FONT_SIZED_PATTERN =
 // The line breaks and the runs of spaces of a plain text, kept in rich text.
 const QString PLAIN_TEXT_PATTERN = QStringLiteral("<span style=\"white-space:pre-wrap\">%1</span>");
 
-QString fromCodePoints(std::initializer_list<uint> codePoints)
-{
-    QString text;
-    for (const uint codePoint : codePoints) {
-        text += QString::fromUcs4(&codePoint, 1);
-    }
-    return text;
-}
-
 bool isSkinTone(uint codePoint)
 {
     return codePoint >= 0x1F3FB && codePoint <= 0x1F3FF;

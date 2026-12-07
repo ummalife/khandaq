@@ -339,6 +339,17 @@ public:
     /** KHANDAQ (01.12.2026): the most offers of members kept as answered; the oldest go. */
     static constexpr int answeredOfferLimit = 256;
 
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): whether the circle of fileId (its 32-byte
+     * file id), one of theirs, was played with sound to its end on this device. Its unread dot goes
+     * then; the mark is of this device only and nothing of it is sent.
+     */
+    bool isCirclePlayed(const QByteArray& fileId) const;
+    /** Marks the circle played; false for an id not of 32 bytes, or one marked already. */
+    bool markCirclePlayed(const QByteArray& fileId);
+    /** The most circles kept as played; the oldest go. */
+    static constexpr int playedCircleLimit = 2000;
+
     /** Our offers to members of groups that wait for their accept, oldest first. */
     QVector<ContactOffer> contactOffers() const;
     /** The offer with this nonce; a null one when none waits. */
@@ -858,6 +869,12 @@ private:
      * member and nonce (answeredOfferKey), the oldest first; at most answeredOfferLimit.
      */
     QStringList answeredOffers;
+    /**
+     * KHANDAQ (task 26): the ids of the circles played (isCirclePlayed), 64 lower-case hexadecimal
+     * digits each, the oldest first, and the same as a set.
+     */
+    QStringList playedCircles;
+    QSet<QString> playedCircleSet;
     QVector<WaitingInvite> waitingInvites;
     QVector<OutgoingInvite> outgoingQueue;
     QVector<PrivateLine> privateMessages;

@@ -26,6 +26,7 @@
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/widget/translator.h"
 
 #include <QCoreApplication>
@@ -664,6 +665,12 @@ const Source sources[] = {
     {Text::FilesSendTitle, QT_TRANSLATE_N_NOOP3("Air", "Send %n file(s)?", "dialog before files go: the title; the files are listed under it, then Cancel and Send"), true},
     {Text::FilesSendMore, QT_TRANSLATE_N_NOOP3("Air", "%n more file(s)", "dialog before files go: under the files listed, how many more go with them"), true},
     {Text::FilesAddMore, QT_TRANSLATE_NOOP3("Air", "Add more", "dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list")},
+    // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 8): video messages, the circles.
+    {Text::VideoMessage, QT_TRANSLATE_NOOP3("Air", "Video message", "a round video message, a circle: its kind, as a reply quotes it")},
+    {Text::VideoMessageLength, QT_TRANSLATE_NOOP3("Air", "Video message, %1", "the chat list: the last entry is a video message; %1 its length such as 0:12")},
+    {Text::VideoMessageFrom, QT_TRANSLATE_NOOP3("Air", "Video message, %1, from %2", "what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it")},
+    {Text::VideoMessageNotPlayed, QT_TRANSLATE_NOOP3("Air", "Not played yet", "what a screen reader says after a video message of someone else not yet played with sound to its end")},
+    {Text::VideoMessagePlay, QT_TRANSLATE_NOOP3("Air", "Play", "video message: plays it with sound, the action a screen reader offers")},
     {Text::VoiceNote, QT_TRANSLATE_NOOP3("Air", "Voice message", "the name a voice note shows and a screen reader says")},
     {Text::VoiceTooShort, QT_TRANSLATE_NOOP3("Air", "Too short: a voice message lasts at least a second", "toast when a voice message was shorter than a second")},
     {Text::VoiceNoMicrophone, QT_TRANSLATE_NOOP3("Air", "No microphone: check that one is connected", "toast when no microphone could be opened for a voice message")},
@@ -2431,6 +2438,8 @@ QString wireQuotedFileWords(const QString& fileName)
     case Air::FileKind::Voice:
         return wireText(Text::VoiceNote);
     case Air::FileKind::Video:
+    // KHANDAQ (task 26): never by a name alone; a circle is told of as a video.
+    case Air::FileKind::Circle:
         return wireText(Text::NotifyVideo);
     case Air::FileKind::Photo:
         return wireText(Text::NotifyPhoto);
@@ -2481,6 +2490,8 @@ QString fileKindWords(const QString& fileName)
     case Air::FileKind::Voice:
         return text(Text::VoiceNote);
     case Air::FileKind::Video:
+    // KHANDAQ (task 26): a circle is told of as a video (the push kind "video", section 4).
+    case Air::FileKind::Circle:
         return text(Text::NotifyVideo);
     case Air::FileKind::Photo:
         return text(Text::NotifyPhoto);
@@ -2488,6 +2499,28 @@ QString fileKindWords(const QString& fileName)
         break;
     }
     return QString();
+}
+
+QString videoMessageText(qint64 durationMs)
+{
+    return text(Text::VideoMessageLength).arg(appDigits(Air::VideoMessage::lengthText(durationMs)));
+}
+
+QString fileRowWords(const QString& fileName, qint64 size, const QByteArray& fileId)
+{
+    const Air::VideoMessage::Kind kind = Air::VideoMessage::kindOf(fileName, size, fileId);
+    return kind.isCircle() ? videoMessageText(kind.durationMs) : fileWords(fileName);
+}
+
+QString spokenVideoMessage(qint64 durationMs, const QString& from, bool notPlayed)
+{
+    const QString length = appDigits(Air::VideoMessage::lengthText(durationMs));
+    const QString name = from.trimmed();
+    // The name in our words, isolated (docs/NAMES.md §6.2); the parts joined as spokenParts joins them.
+    const QString said = name.isEmpty()
+                             ? text(Text::VideoMessageLength).arg(length)
+                             : text(Text::VideoMessageFrom).arg(length, Names::isolate(name));
+    return notPlayed ? said + QStringLiteral(", ") + text(Text::VideoMessageNotPlayed) : said;
 }
 
 QString albumHoldsText(int count, int videos)
@@ -2539,6 +2572,7 @@ QString reactionWords(const QString& emoji, Air::MessageEffect::Anchor anchor,
         case Air::FileKind::Voice:
             return text(Text::NotifyReactedVoice).arg(emoji);
         case Air::FileKind::Video:
+        case Air::FileKind::Circle:
             return text(Text::NotifyReactedVideo).arg(emoji);
         case Air::FileKind::Photo:
             return text(Text::NotifyReactedPhoto).arg(emoji);

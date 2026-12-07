@@ -144,6 +144,7 @@
 #include "src/widget/air/aireditmenu.h"
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airnetworkband.h"
@@ -460,6 +461,8 @@ void Widget::init()
     AirVoicePlayer& voicePlayer = AirVoicePlayer::instance();
     voicePlayer.setAudio(&audio);
     AirVoiceRecorder::instance().setAudio(&audio);
+    // KHANDAQ (task 26): video messages play their sound through the same output.
+    AirCirclePlayer::instance().setAudio(&audio);
     // KHANDAQ (media speed, 30.11.2026): the speed of the notes is the app's, kept for the next
     // start.
     voicePlayer.setSpeed(settings.getVoiceSpeed());
@@ -1165,6 +1168,10 @@ Widget::~Widget()
     // The output belongs to the session: a note that plays stops with it, one recorded goes.
     AirVoicePlayer::instance().setAudio(nullptr);
     AirVoiceRecorder::instance().setAudio(nullptr);
+    // KHANDAQ (task 26): and a circle; its marks are of the local store, which goes with the window.
+    AirCirclePlayer::instance().setAudio(nullptr);
+    AirCirclePlayer::instance().stopAll();
+    AirCirclePlayer::instance().setPlayedMarks(AirCirclePlayer::PlayedMarks());
     AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);
 
@@ -6995,6 +7002,15 @@ void Widget::setupAir()
     airLocal = new AirLocal(settings, this);
     // Requests and invitations wait in the local store until they are answered (E12).
     airSource->setLocal(airLocal);
+    // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the circles of theirs played with sound to
+    // their end, a mark of this device only.
+    AirLocal* const played = airLocal;
+    AirCirclePlayer::PlayedMarks circleMarks;
+    circleMarks.played = [played](const QByteArray& fileId) {
+        return played->isCirclePlayed(fileId);
+    };
+    circleMarks.mark = [played](const QByteArray& fileId) { played->markCirclePlayed(fileId); };
+    AirCirclePlayer::instance().setPlayedMarks(circleMarks);
     // KHANDAQ (task 19 B, 03.12.2026): the new reactions and unread mentions of every chat, kept
     // with the history of this device, which the rows read from memory.
     badgeBook = new ChatBadgeBook(profile.getHistory(), this);

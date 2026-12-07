@@ -5055,11 +5055,6 @@
         <translation>أيقونة فاتحة</translation>
     </message>
     <message>
-        <source>Windows</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>النوافذ</translation>
-    </message>
-    <message>
         <source>Chats in a separate window</source>
         <comment>Settings, Startup and window: the chat opens apart from the list</comment>
         <translation>المحادثات في نافذة منفصلة</translation>
@@ -6768,6 +6763,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>%1, %2</source>
         <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
         <translation>%1، %2</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>النوافذ</translation>
     </message>
 </context>
 <context>

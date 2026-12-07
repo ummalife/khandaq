@@ -1238,7 +1238,8 @@ const Source sources[] = {
     {Text::SettingsMinimizeToTray, QT_TRANSLATE_NOOP3("Air", "Hide the window on minimize", "Settings, Startup and window: minimizing leaves only the icon")},
     {Text::SettingsCloseToTray, QT_TRANSLATE_NOOP3("Air", "Keep running when the window is closed", "Settings, Startup and window: closing leaves only the icon")},
     {Text::SettingsLightIcon, QT_TRANSLATE_NOOP3("Air", "Light icon", "Settings, Startup and window: for a dark menu bar or tray")},
-    {Text::SettingsWindows, QT_TRANSLATE_NOOP3("Air", "Windows", "Settings, Startup and window: group")},
+    // KHANDAQ (task 25): the app's own windows of chats, never the operating system's name.
+    {Text::SettingsWindows, QT_TRANSLATE_NOOP3("Air", "Chat windows", "Settings, Startup and window: group of the app's own windows of chats (Chats in a separate window, A window for each chat), not the operating system")},
     {Text::SettingsSeparate, QT_TRANSLATE_NOOP3("Air", "Chats in a separate window", "Settings, Startup and window: the chat opens apart from the list")},
     {Text::SettingsWindowEach, QT_TRANSLATE_NOOP3("Air", "A window for each chat", "Settings, Startup and window: switch under Chats in a separate window")},
     {Text::SettingsStatusTitle, QT_TRANSLATE_NOOP3("Air", "Status", "Settings, Startup and window: group")},

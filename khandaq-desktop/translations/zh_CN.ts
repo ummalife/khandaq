@@ -4940,11 +4940,6 @@
         <translation>浅色图标</translation>
     </message>
     <message>
-        <source>Windows</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>窗口</translation>
-    </message>
-    <message>
         <source>Chats in a separate window</source>
         <comment>Settings, Startup and window: the chat opens apart from the list</comment>
         <translation>在单独窗口中打开聊天</translation>
@@ -6623,6 +6618,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>%1, %2</source>
         <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
         <translation>%1，%2</translation>
+    </message>
+    <message>
+        <source>Chat windows</source>
+        <comment>Settings, Startup and window: group of the app&apos;s own windows of chats (Chats in a separate window, A window for each chat), not the operating system</comment>
+        <translation>窗口</translation>
     </message>
 </context>
 <context>

@@ -413,8 +413,9 @@ item of an Android array) hold 3,065 different texts, 17,941 words.
   `values-de/` that mirror the English ones, and `translations/de.ts` with no unfinished mark on a translated message
   (an untranslated one stays unfinished and empty, as lupdate writes it). Each placeholder is written as the English
   spells it, numbered where the translation changes the order. A plural on iOS is one variable whose forms are whole
-  texts (Foundation formats them, reordered arguments too; tried on macOS); on Android the items of `<plurals>`; on
-  the desktop Qt's forms in Qt's order. A translation that drops or invents a placeholder, or breaks the house rule,
+  texts (Foundation formats them, reordered arguments too; tried on macOS), and its form for "other" also goes into
+  `Localizable.strings`, as the files of English, Russian and Arabic hold a count; on Android the items of
+  `<plurals>`; on the desktop Qt's forms in Qt's order. A translation that drops or invents a placeholder, or breaks the house rule,
   is left out and named. `--check` compares instead of writing.
 - `check`: every language written from its TM still matches it and holds every plural form its counts need
   (design/check.sh); it warns, without failing, about the texts and keys of a TM that no client uses any more, and

@@ -70,6 +70,10 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     /// KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs drawn as media before its bytes
     /// are here: its box (previewSize) with a mark in its middle and nothing of the file; nil for the rest.
     var placeholder: LargeFileRules.TheirFileKind?
+    /// KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the poster the BEGIN of that file sent, blurred, and
+    /// the length of a video it said; nil when it said none (and the poster in Khandaq Community before Show).
+    var beforePoster: UIImage?
+    var beforeLength: String?
     /// KHANDAQ (task 24, section 11.2): why a file of theirs stopped coming, said by its entry; nil when nothing is said.
     var stoppedNote: LargeFileRules.StoppedNote?
     /// The share already moved, for the bar before the first progress report (a group keeps it).

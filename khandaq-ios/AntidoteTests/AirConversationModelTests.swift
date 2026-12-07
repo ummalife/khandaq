@@ -6703,6 +6703,46 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(words.contains { $0.hasPrefix("Watch to the end") }, "\(words)")
     }
 
+    /// KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the box of a member's video before its bytes takes the
+    /// shape its BEGIN said, draws its poster under the mark and says its length; one without a tail stays the box of
+    /// section 11.1.
+    func testAVideoBeforeItsBytesDrawsWhatItsBeginSaid() throws {
+        let (chat, realmManager) = try group()
+        let video = try storeTheirs("lesson.mp4", type: .loading, progress: 0.12, at: lastRead - 60, in: chat,
+                                    realmManager)
+        let plain = try storeTheirs("other.mp4", type: .loading, progress: 0.12, at: lastRead - 30, in: chat,
+                                    realmManager)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 360), format: format).image { context in
+            UIColor(red: 0.18, green: 0.52, blue: 0.67, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 640, height: 360))
+        }
+        let poster = try XCTUnwrap(OCTBeginTail.poster(of: try XCTUnwrap(frame.cgImage)))
+        let tailBytes = try XCTUnwrap(OCTBeginTail.write(kind: .video, width: 1280, height: 720, durationMs: 65_000,
+                                                         poster: poster))
+        var begin = Data(count: Int(OCTBeginTail.beginV1Length()))
+        begin.replaceSubrange(0..<8, with: [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x12])
+        begin.replaceSubrange(44..<54, with: Data("lesson.mp4".utf8))
+        let fileId = try XCTUnwrap(video.messageFile?.groupMsgIdHashHex)
+        let tail = try XCTUnwrap(OCTBeginTail.tail(begin: begin + tailBytes))
+        let screen = try open(chat, realmManager)
+        // What objcTox kept as the BEGIN came, by the file's id (the test bundle has a store of its own).
+        screen.beginTailOf = { id in id?.lowercased() == fileId.lowercased() ? tail : nil }
+        settle(for: 0.6)
+
+        let table = try XCTUnwrap(screen.tableView)
+        let at = IndexPath(row: try row(of: video, in: screen).display, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: at) as? ChatGenericFileCell)
+        XCTAssertNotNil(cell.loadingView.imageButton.image(for: .normal), "the poster is not drawn")
+        XCTAssertEqual(cell.loadingView.box.width / cell.loadingView.box.height, 16.0 / 9.0, accuracy: 0.05)
+        XCTAssertTrue(try shownWords(of: video, in: screen).contains(String(timeInterval: 65)))
+        let plainAt = IndexPath(row: try row(of: plain, in: screen).display, section: 0)
+        let plainCell = try XCTUnwrap(screen.tableView(table, cellForRowAt: plainAt) as? ChatGenericFileCell)
+        XCTAssertNil(plainCell.loadingView.imageButton.image(for: .normal))
+        XCTAssertFalse(try shownWords(of: plain, in: screen).contains(String(timeInterval: 65)))
+    }
+
     func testAFileThatStoppedSaysWhy() throws {
         let (chat, realmManager) = try group()
         let byYou = try storeTheirs("a.mp4", type: .canceled, pausedBy: .userCancel, at: lastRead - 90, in: chat, realmManager)
@@ -6753,6 +6793,72 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         settle(for: 1.0)
         _ = screen
         try shoot("video-2-stopped")
+    }
+
+    /// KHANDAQ (task 24, D1): with TEST_RUNNER_CAPTION_SHOTS set to a folder, pictures for the eyes: a video of a
+    /// member before its bytes with the tail its BEGIN sent (its shape, its poster, its length), on its way and
+    /// stopped, and a photo held upright waiting.
+    func testShotsOfWhatABeginSaid() throws {
+        guard let folder = ProcessInfo.processInfo.environment["CAPTION_SHOTS"].map({ URL(fileURLWithPath: $0) }) else {
+            throw XCTSkip("pictures for the eyes, only with TEST_RUNNER_CAPTION_SHOTS")
+        }
+        let (chat, realmManager) = try group()
+        let photo = try storeTheirs("summit-at-dawn.jpg", type: .waitingConfirmation, at: lastRead - 120, in: chat,
+                                    realmManager)
+        let video = try storeTheirs("how to get round the blocks.mp4", type: .loading, progress: 0.12,
+                                    at: lastRead - 60, in: chat, realmManager)
+        func tail(_ kind: OCTBeginTailKind, _ size: CGSize, _ ms: UInt32, _ sky: UIColor, _ ground: UIColor,
+                  _ name: String) throws -> OCTBeginTail {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let picture = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                sky.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                ground.setFill()
+                context.fill(CGRect(x: 0, y: size.height * 2 / 3, width: size.width, height: size.height / 3))
+            }
+            let poster = try XCTUnwrap(OCTBeginTail.poster(of: try XCTUnwrap(picture.cgImage)))
+            let bytes = try XCTUnwrap(OCTBeginTail.write(kind: kind, width: Int(size.width), height: Int(size.height),
+                                                         durationMs: ms, poster: poster))
+            var begin = Data(count: Int(OCTBeginTail.beginV1Length()))
+            begin.replaceSubrange(0..<8, with: [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x12])
+            begin.replaceSubrange(44..<(44 + name.utf8.count), with: Data(name.utf8))
+            return try XCTUnwrap(OCTBeginTail.tail(begin: begin + bytes))
+        }
+        let blue = UIColor(red: 0.18, green: 0.52, blue: 0.67, alpha: 1)
+        let green = UIColor(red: 0.27, green: 0.35, blue: 0.31, alpha: 1)
+        let sand = UIColor(red: 0.96, green: 0.78, blue: 0.37, alpha: 1)
+        let dark = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1)
+        let videoId = try XCTUnwrap(video.messageFile?.groupMsgIdHashHex).lowercased()
+        let photoId = try XCTUnwrap(photo.messageFile?.groupMsgIdHashHex).lowercased()
+        let tails: [String: OCTBeginTail] = [
+            videoId: try tail(.video, CGSize(width: 1280, height: 720), 3_723_000, blue, green,
+                              "how to get round the blocks.mp4"),
+            photoId: try tail(.photo, CGSize(width: 768, height: 1024), 0, sand, dark, "summit-at-dawn.jpg"),
+        ]
+        let screen = try open(chat, realmManager)
+        screen.beginTailOf = { id in id.flatMap { tails[$0.lowercased()] } }
+        screen.tableView?.reloadData()
+        settle(for: 1.0)
+        let window = try XCTUnwrap(self.window)
+        func shoot(_ name: String) throws {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { context in
+                window.layer.render(in: context.cgContext)
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent("ios-\(name).png")
+            try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: file)
+        }
+        try shoot("d1-1-coming")
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        video.messageFile?.fileType = .canceled
+        video.messageFile?.groupTransferProgress = 0
+        try realm.commitWriteTransaction()
+        settle(for: 1.0)
+        try shoot("d1-2-stopped")
     }
 
     /// A file of the member on the desktop, as objcTox keeps one: nothing under its name.

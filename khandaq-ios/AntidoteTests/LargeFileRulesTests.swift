@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import UIKit
 import XCTest
 @testable import Antidote
 
@@ -343,4 +344,131 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertEqual(files.pausedByAfterAStart(try file(.loading, group: false, sender: false)), .none, "a person's file")
         XCTAssertEqual(files.pausedByAfterAStart(try file(.loading, group: true, sender: false)), .none, "ours")
     }
+
+    // MARK: - KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the tail of a BEGIN of v1
+
+    private func hex(_ text: Any?) -> Data {
+        let string = (text as? String) ?? ""
+        var data = Data(capacity: string.count / 2)
+        var index = string.startIndex
+        while index < string.endIndex {
+            let next = string.index(index, offsetBy: 2)
+            data.append(UInt8(string[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        return data
+    }
+
+    private func tailKind(_ name: Any?) -> OCTBeginTailKind? {
+        switch name as? String {
+            case "photo": return .photo
+            case "video": return .video
+            default: return nil
+        }
+    }
+
+    func testATailIsWrittenByteForByteAndReadBack() throws {
+        let c = try XCTUnwrap(try vectors()["beginTail"] as? [String: Any])
+        let poster = hex(c["posterHex"])
+        let tail = try XCTUnwrap(OCTBeginTail.write(kind: try XCTUnwrap(tailKind(c["kind"])),
+                                                    width: c["width"] as? Int ?? 0, height: c["height"] as? Int ?? 0,
+                                                    durationMs: UInt32(c["durationMs"] as? Int ?? 0), poster: poster))
+        XCTAssertEqual(tail, hex(c["expectTailHex"]))
+        let whole = hex(c["expectHex"])
+        XCTAssertEqual(whole.count, c["expectLength"] as? Int)
+        let read = try XCTUnwrap(OCTBeginTail.tail(begin: whole))
+        XCTAssertEqual(read.kind, .video)
+        XCTAssertEqual(read.width, 1920)
+        XCTAssertEqual(read.height, 1080)
+        XCTAssertEqual(read.durationMs, 3_723_000)
+        XCTAssertEqual(read.poster, poster)
+        // One side without the other is never written.
+        XCTAssertNil(OCTBeginTail.write(kind: .photo, width: 1, height: 0, durationMs: 0, poster: nil))
+    }
+
+    func testASenderWritesWhatTheCapLets() throws {
+        for one in try cases("beginTailWrite") {
+            guard let kind = tailKind(one["kind"]) else {
+                XCTAssertTrue(one["expectLength"] is NSNull, "\(one)")
+                continue
+            }
+            let tail = OCTBeginTail.write(kind: kind, width: one["width"] as? Int ?? 0,
+                                          height: one["height"] as? Int ?? 0,
+                                          durationMs: UInt32(one["durationMs"] as? Int ?? 0),
+                                          poster: Data(count: one["posterLength"] as? Int ?? 0))
+            if let expect = one["expectLength"] as? Int {
+                XCTAssertEqual(tail?.count, expect, "\(one)")
+            } else {
+                XCTAssertNil(tail, "\(one)")
+            }
+        }
+    }
+
+    func testAPosterIsCheckedBeforeAnyDecoder() throws {
+        for one in try cases("posterChecks") {
+            let what = one["what"] as? String ?? "?"
+            let data = hex(one["hex"])
+            XCTAssertEqual(OCTBeginTail.jpegMarkers(data), one["expectMarkers"] as? [String], what)
+            let sides = one["expectSides"] as? [Int] ?? []
+            XCTAssertEqual(OCTBeginTail.jpegSides(data), CGSize(width: sides.first ?? 0, height: sides.last ?? 0), what)
+            let drawn = one["expectDrawn"] as? Bool ?? false
+            XCTAssertEqual(OCTBeginTail.posterDrawn(data), drawn, what)
+            // What fails a check never reaches the decoder: nothing is drawn of it.
+            XCTAssertEqual(BeginTailPictures.blurred(poster: data) != nil, drawn, what)
+        }
+    }
+
+    func testAReceiverIgnoresATailThatDoesNotHold() throws {
+        let all = try cases("beginTailRead")
+        XCTAssertGreaterThanOrEqual(all.count, 22)
+        for one in all {
+            let what = one["what"] as? String ?? "?"
+            let tail = OCTBeginTail.tail(begin: hex(one["hex"]))
+            guard let said = one["expect"] as? [String: Any] else {
+                XCTAssertNil(tail, what)
+                continue
+            }
+            let read = try XCTUnwrap(tail, what)
+            XCTAssertEqual(read.kind, tailKind(said["kind"]), what)
+            XCTAssertEqual(read.width, said["width"] as? Int, what)
+            XCTAssertEqual(read.height, said["height"] as? Int, what)
+            XCTAssertEqual(Int(read.durationMs), said["durationMs"] as? Int, what)
+            XCTAssertEqual(read.poster, said["posterHex"] is NSNull ? nil : hex(said["posterHex"]), what)
+        }
+    }
+
+    func testAPhotoOfOursGivesItsShapeAndAPoster() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 900), format: format).image { context in
+            UIColor(red: 0.18, green: 0.52, blue: 0.67, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1200, height: 600))
+            UIColor(red: 0.27, green: 0.35, blue: 0.31, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 600, width: 1200, height: 300))
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("IMG_2041-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(picture)).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let bytes = try XCTUnwrap(OCTBeginTail.tail(path: url.path, name: "IMG_2041.png"))
+        var begin = Data(count: Int(OCTBeginTail.beginV1Length()))
+        begin.replaceSubrange(0..<8, with: [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x12])
+        begin.replaceSubrange(44..<56, with: Data("IMG_2041.png".utf8))
+        let tail = try XCTUnwrap(OCTBeginTail.tail(begin: begin + bytes))
+        XCTAssertEqual(tail.kind, .photo)
+        XCTAssertEqual(tail.width, 1200)
+        XCTAssertEqual(tail.height, 900)
+        let poster = try XCTUnwrap(tail.poster)
+        XCTAssertLessThanOrEqual(poster.count, Int(OCTBeginTail.posterMaxBytes()))
+        XCTAssertEqual(OCTBeginTail.jpegSides(poster), CGSize(width: 160, height: 120))
+        // Drawn blurred and dimmed a fifth: the sky of the photo in its top, darker, never black nor grey.
+        let drawn = try XCTUnwrap(BeginTailPictures.blurred(poster: poster)?.cgImage)
+        let pixels = ChatWallpaperPhotos.pixels(drawn)
+        let top = pixels[(drawn.height / 6) * drawn.width + drawn.width / 2]
+        let (red, green, blue) = (Int(top >> 24) & 0xFF, Int(top >> 16) & 0xFF, Int(top >> 8) & 0xFF)
+        XCTAssertEqual(red, Int(0.18 * 255 * 0.8), accuracy: 12, "#\(String(top, radix: 16))")
+        XCTAssertEqual(green, Int(0.52 * 255 * 0.8), accuracy: 12, "#\(String(top, radix: 16))")
+        XCTAssertEqual(blue, Int(0.67 * 255 * 0.8), accuracy: 12, "#\(String(top, radix: 16))")
+        XCTAssertNil(OCTBeginTail.tail(path: url.path, name: "notes.pdf"), "a file has no tail")
+    }
+
 }

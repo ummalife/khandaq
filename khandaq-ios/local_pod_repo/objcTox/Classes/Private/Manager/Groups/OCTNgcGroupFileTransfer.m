@@ -1181,6 +1181,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSData *msgId = [data subdataWithRange:NSMakeRange(8, 32)];
     NSString *msgIdHex = [OCTTox binToHexString:msgId.bytes length:msgId.length];
     NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
+    // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a BEGIN of v1 says of its photo or video before the
+    // bytes, for its entry; a tail that does not hold, and the bytes after a BEGIN of v2, say nothing.
+    [OCTBeginTail keepTheirs:[OCTBeginTail tailOfBegin:data] fileId:msgIdHex];
 
     // KHANDAQ (0.2.57): a BEGIN of a file that comes now, or came lately, is its sender's again (Android sends one with
     // each resend it serves): the assembly stays as it is, and a file complete here is not taken a second time.
@@ -2228,6 +2231,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         [self appendU64BE:fileSize toData:begin];
         [self appendU32BE:(uint32_t)kOCTNgcChunkPayloadMax toData:begin];
         [self appendU32BE:(uint32_t)totalChunks toData:begin];
+        // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a photo or a video of ours carries the tail made
+        // from its picture, once, and kept for every BEGIN of it after; a file carries none.
+        NSData *tail = [OCTBeginTail oursForPath:filePath];
+        if (tail == nil) {
+            tail = [OCTBeginTail tailOfFileAtPath:filePath name:fileName] ?: [NSData data];
+            [OCTBeginTail keepOurs:tail path:filePath];
+        }
+        [begin appendData:tail];
         beginPacket = begin;
     }
 

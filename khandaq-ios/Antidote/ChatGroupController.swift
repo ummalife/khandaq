@@ -23,6 +23,9 @@ protocol ChatGroupControllerDelegate: class {
 
 class ChatGroupController: PortraitChatController {
     let chat: OCTChat
+    /// KHANDAQ (task 24, D1): the tail objcTox kept for a file id as its BEGIN came. A test gives its own: the test
+    /// bundle links a copy of objcTox of its own, whose store this app's code does not read.
+    var beginTailOf: (String?) -> OCTBeginTail? = { OCTBeginTail.theirs(fileId: $0) }
 
     fileprivate weak var delegate: ChatGroupControllerDelegate?
     let theme: Theme
@@ -2143,6 +2146,26 @@ private extension ChatGroupController {
         }
     }
 
+    /// KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what the BEGIN of a member's photo or video said of it,
+    /// kept by objcTox as it came: the shape of the original, a poster drawn blurred (in Khandaq Community only after
+    /// Show, as nothing of a file of another member shows there before), the length of a video.
+    func dressBeforeBytes(_ model: ChatGenericFileCellModel, kind: LargeFileRules.TheirFileKind, fileId: String?,
+                          posterShown: Bool) {
+        guard let tail = beginTailOf(fileId),
+              tail.kind == (kind == .video ? .video : .photo) else {
+            return
+        }
+        if tail.width > 0 && tail.height > 0 {
+            model.previewSize = CGSize(width: tail.width, height: tail.height)
+        }
+        if posterShown, let poster = tail.poster {
+            model.beforePoster = BeginTailPictures.blurred(poster: poster)
+        }
+        if tail.durationMs > 0 {
+            model.beforeLength = String(timeInterval: TimeInterval(tail.durationMs) / 1000)
+        }
+    }
+
     /// KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a photo or a video of a member whose bytes are not here (or
     /// that waits for Show in Khandaq Community) stands in the box of its kind with a mark (11.1); one that stopped
     /// coming says why, by the first that holds (11.2).
@@ -2155,6 +2178,9 @@ private extension ChatGroupController {
             if let box = LargeFileRules.boxBeforeShape(of: kind) {
                 model.placeholder = kind
                 model.previewSize = box
+                // In Khandaq Community nothing of a file of another member shows before its tap (held or gone).
+                let waitsForTap = model.showsOnTap || KhandaqCommunity.fileHold(of: message, in: chat).hidesTransfer
+                dressBeforeBytes(model, kind: kind, fileId: file.groupMsgIdHashHex, posterShown: !waitsForTap)
             }
         }
         guard file.fileType == .canceled, !model.notSentAgain else {

@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Resources;
 
+import com.zoffcc.applications.sorm.Message;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
@@ -163,6 +165,37 @@ public class AirNamesIsolatedTest
             AirGroupPanel.appendSentence(band, "3 online");
             assertEquals(name[0], NameRules.isolate(name[0]) + name[1] + "3 online", band.toString());
         }
+    }
+
+    /**
+     * The entry of a file of a person names them in its note ("Waits for %s to accept it", "%s did not send it again"),
+     * by the first word of the name the chat shows, isolated.
+     */
+    @Test
+    public void a_file_of_a_person_names_them_isolated_in_its_note()
+    {
+        final String key = AirTranscript.personKey;
+        final String name = AirTranscript.personName;
+        try
+        {
+            final Message m = new Message();
+            m.tox_friendpubkey = KEY;
+            AirTranscript.personKey = KEY;
+            for (final String[] c : CASES)
+            {
+                AirTranscript.personName = c[1];
+                assertEquals(c[0], NameRules.isolate(c[1].split(" ")[0]), AirFileEntry.personInSentence(m));
+            }
+        }
+        finally
+        {
+            AirTranscript.personKey = key;
+            AirTranscript.personName = name;
+        }
+        final String entry = source("AirFileEntry.java");
+        // Both notes name the person through it, and nothing else cuts the name for a sentence.
+        assertEquals(2, entry.split("personInSentence\\(m\\)", -1).length - 1);
+        assertEquals(1, entry.split("shortName\\(personName\\(m\\)\\)", -1).length - 1);
     }
 
     @Test

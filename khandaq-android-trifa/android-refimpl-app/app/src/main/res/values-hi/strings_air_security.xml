@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN इस्तेमाल करें</string>
     <string name="air_lock_biometric_invalidated">इस फ़ोन में नया फ़िंगरप्रिंट या चेहरा जोड़ा गया, इसलिए बायोमेट्रिक अनलॉक बंद हो गया है। PIN डालें, फिर इसे दोबारा चालू करें।</string>
     <string name="air_lock_biometric_none">पहले फ़ोन की सेटिंग्स में फ़िंगरप्रिंट या चेहरा जोड़ें।</string>
+    <string name="air_lock_level2_row">प्रोफ़ाइल सिर्फ़ PIN से खोलें</string>
+    <string name="air_lock_level2_note">रीस्टार्ट के बाद, जब तक आप PIN नहीं डालते, Khandaq ऑफ़लाइन रहता है। इस फ़ोन की कॉपी PIN के बिना प्रोफ़ाइल नहीं खोल सकती।</string>
+    <string name="air_lock_level2_question">प्रोफ़ाइल सिर्फ़ PIN से खोलें?</string>
+    <string name="air_lock_level2_warning">अगर आप PIN भूल जाते हैं, तो प्रोफ़ाइल सिर्फ़ उसके पासवर्ड से खुलती है, अगर पासवर्ड है। पासवर्ड के बिना प्रोफ़ाइल खो जाएगी।</string>
+    <string name="air_lock_level2_verb">चालू करें</string>
+    <string name="air_lock_open_failed">प्रोफ़ाइल नहीं खुल सकी। फिर से कोशिश करें।</string>
+    <string name="air_level2_no_password_change">जब तक प्रोफ़ाइल सिर्फ़ PIN से खुलती है, उसका पासवर्ड नहीं बदला जा सकता। पहले इसे “सेटिंग्स”, “निजता”, “ऐप लॉक” में बंद करें।</string>
+    <string name="air_lock_level2_first_question">पहले प्रोफ़ाइल बिना PIN के खोलें?</string>
+    <string name="air_lock_level2_first_note">प्रोफ़ाइल सिर्फ़ PIN से खुलती है, इसलिए जब तक यह बंद नहीं होता, लॉक चालू रहता है। उसके बाद आप लॉक बंद कर सकते हैं।</string>
+    <string name="air_lock_level2_off_verb">बंद करें</string>
 </resources>

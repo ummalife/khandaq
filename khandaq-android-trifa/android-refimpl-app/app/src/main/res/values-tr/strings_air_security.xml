@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN kullan</string>
     <string name="air_lock_biometric_invalidated">Bu telefona yeni bir parmak izi ya da yüz eklendi, bu yüzden biyometrik kilit açma kapatıldı. PIN’i girin, ardından yeniden etkinleştirin.</string>
     <string name="air_lock_biometric_none">Önce telefonun ayarlarında bir parmak izi ya da yüz ekleyin.</string>
+    <string name="air_lock_level2_row">Profili yalnızca PIN ile aç</string>
+    <string name="air_lock_level2_note">Yeniden başlatmadan sonra Khandaq, siz PIN’i girene kadar çevrimdışı kalır. Bu telefonun bir kopyası profili PIN olmadan açamaz.</string>
+    <string name="air_lock_level2_question">Profil yalnızca PIN ile açılsın mı?</string>
+    <string name="air_lock_level2_warning">PIN’i unutursanız profil yalnızca, varsa, parolasıyla açılır. Parola yoksa profil kaybolur.</string>
+    <string name="air_lock_level2_verb">Etkinleştir</string>
+    <string name="air_lock_open_failed">Profil açılamadı. Yeniden deneyin.</string>
+    <string name="air_level2_no_password_change">Profil yalnızca PIN ile açılırken parolası değiştirilemez. Önce bunu “Ayarlar”, “Gizlilik”, “Uygulama kilidi” bölümünden kapatın.</string>
+    <string name="air_lock_level2_first_question">Önce profil PIN olmadan açılsın mı?</string>
+    <string name="air_lock_level2_first_note">Profil yalnızca PIN ile açıldığından bu ayar kapatılana kadar kilit etkin kalır. Ardından kilidi kapatabilirsiniz.</string>
+    <string name="air_lock_level2_off_verb">Kapat</string>
 </resources>

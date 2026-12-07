@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN-koddan foydalanish</string>
     <string name="air_lock_biometric_invalidated">Bu telefonga yangi barmoq izi yoki yuz qoʻshildi, shuning uchun biometrik qulfdan chiqarish oʻchirildi. PIN-kodni kiriting, soʻng uni qayta yoqing.</string>
     <string name="air_lock_biometric_none">Avval telefon sozlamalarida barmoq izi yoki yuz qoʻshing.</string>
+    <string name="air_lock_level2_row">Profilni faqat PIN-kod bilan ochish</string>
+    <string name="air_lock_level2_note">Qayta ishga tushgandan keyin PIN-kodni kiritmaguningizcha Khandaq oflayn qoladi. Bu telefonning nusxasi profilni PIN-kodsiz ocha olmaydi.</string>
+    <string name="air_lock_level2_question">Profil faqat PIN-kod bilan ochilsinmi?</string>
+    <string name="air_lock_level2_warning">PIN-kodni unutsangiz, profil faqat paroli bilan ochiladi, agar paroli boʻlsa. Parolsiz profil yoʻqoladi.</string>
+    <string name="air_lock_level2_verb">Yoqish</string>
+    <string name="air_lock_open_failed">Profilni ochib boʻlmadi. Qayta urinib koʻring.</string>
+    <string name="air_level2_no_password_change">Profil faqat PIN-kod bilan ochiladigan paytda uning parolini oʻzgartirib boʻlmaydi. Avval buni «Sozlamalar», «Maxfiylik», «Ilova qulfi» boʻlimida oʻchiring.</string>
+    <string name="air_lock_level2_first_question">Avval profil PIN-kodsiz ochilsinmi?</string>
+    <string name="air_lock_level2_first_note">Profil faqat PIN-kod bilan ochiladi, shuning uchun bu oʻchirilmaguncha qulf yoqilgan qoladi. Shundan soʻng qulfni oʻchirishingiz mumkin.</string>
+    <string name="air_lock_level2_off_verb">Oʻchirish</string>
 </resources>

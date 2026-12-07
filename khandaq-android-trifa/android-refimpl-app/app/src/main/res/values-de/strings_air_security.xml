@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN verwenden</string>
     <string name="air_lock_biometric_invalidated">Auf diesem Smartphone wurde ein neuer Fingerabdruck oder ein neues Gesicht hinzugefügt, daher ist das biometrische Entsperren aus. Geben Sie die PIN ein und schalten Sie es dann wieder ein.</string>
     <string name="air_lock_biometric_none">Fügen Sie zuerst in den Einstellungen des Smartphones einen Fingerabdruck oder ein Gesicht hinzu.</string>
+    <string name="air_lock_level2_row">Profil nur mit der PIN öffnen</string>
+    <string name="air_lock_level2_note">Nach einem Neustart bleibt Khandaq offline, bis Sie die PIN eingeben. Eine Kopie dieses Smartphones kann das Profil ohne die PIN nicht öffnen.</string>
+    <string name="air_lock_level2_question">Profil nur mit der PIN öffnen?</string>
+    <string name="air_lock_level2_warning">Wenn Sie die PIN vergessen, öffnet sich das Profil nur mit seinem Passwort, sofern es eines hat. Ohne Passwort ist es verloren.</string>
+    <string name="air_lock_level2_verb">Einschalten</string>
+    <string name="air_lock_open_failed">Das Profil konnte nicht geöffnet werden. Versuchen Sie es erneut.</string>
+    <string name="air_level2_no_password_change">Solange sich das Profil nur mit der PIN öffnet, kann sein Passwort nicht geändert werden. Schalten Sie das zuerst unter „Einstellungen › Datenschutz › App-Sperre“ aus.</string>
+    <string name="air_lock_level2_first_question">Profil zuerst ohne PIN öffnen?</string>
+    <string name="air_lock_level2_first_note">Das Profil öffnet sich nur mit der PIN, daher bleibt die Sperre aktiv, bis das ausgeschaltet ist. Danach können Sie die Sperre ausschalten.</string>
+    <string name="air_lock_level2_off_verb">Ausschalten</string>
 </resources>

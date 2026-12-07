@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN-кодты пайдалану</string>
     <string name="air_lock_biometric_invalidated">Бұл телефонға жаңа саусақ ізі немесе бет қосылды, сондықтан биометриямен құлыпты ашу өшірілді. PIN-кодты енгізіп, оны қайта қосыңыз.</string>
     <string name="air_lock_biometric_none">Алдымен телефон параметрлерінде саусақ ізін немесе бетті қосыңыз.</string>
+    <string name="air_lock_level2_row">Профильді тек PIN-кодпен ашу</string>
+    <string name="air_lock_level2_note">Қайта іске қосылғаннан кейін PIN-кодты енгізгенше Khandaq желіде болмайды. Бұл телефонның көшірмесі профильді PIN-кодсыз аша алмайды.</string>
+    <string name="air_lock_level2_question">Профиль тек PIN-кодпен ашылсын ба?</string>
+    <string name="air_lock_level2_warning">PIN-кодты ұмытсаңыз, профиль тек құпиясөзімен ашылады, егер ол болса. Құпиясөз болмаса, профиль жоғалады.</string>
+    <string name="air_lock_level2_verb">Қосу</string>
+    <string name="air_lock_open_failed">Профильді ашу мүмкін болмады. Қайталап көріңіз.</string>
+    <string name="air_level2_no_password_change">Профиль тек PIN-кодпен ашылып тұрғанда оның құпиясөзін өзгерту мүмкін емес. Алдымен мұны «Баптаулар», «Құпиялылық», «Қолданба құлпы» бөлімінде өшіріңіз.</string>
+    <string name="air_lock_level2_first_question">Алдымен профиль PIN-кодсыз ашылсын ба?</string>
+    <string name="air_lock_level2_first_note">Профиль тек PIN-кодпен ашылады, сондықтан бұл өшірілгенше құлып қосулы қалады. Содан кейін құлыпты өшіре аласыз.</string>
+    <string name="air_lock_level2_off_verb">Өшіру</string>
 </resources>

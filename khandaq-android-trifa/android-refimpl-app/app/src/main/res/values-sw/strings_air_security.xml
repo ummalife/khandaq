@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">Tumia PIN</string>
     <string name="air_lock_biometric_invalidated">Alama mpya ya kidole au uso mpya umeongezwa kwenye simu hii, kwa hiyo kufungua kwa bayometriki kumezimwa. Weka PIN, kisha uwashe tena.</string>
     <string name="air_lock_biometric_none">Kwanza ongeza alama ya kidole au uso kwenye mipangilio ya simu.</string>
+    <string name="air_lock_level2_row">Fungua wasifu kwa PIN pekee</string>
+    <string name="air_lock_level2_note">Baada ya kuanzisha upya, Khandaq hubaki nje ya mtandao hadi uweke PIN. Nakala ya simu hii haiwezi kufungua wasifu bila PIN.</string>
+    <string name="air_lock_level2_question">Ufungue wasifu kwa PIN pekee?</string>
+    <string name="air_lock_level2_warning">Ukisahau PIN, wasifu hufunguka kwa nenosiri lake pekee, ikiwa una nenosiri. Bila nenosiri, wasifu unapotea.</string>
+    <string name="air_lock_level2_verb">Washa</string>
+    <string name="air_lock_open_failed">Imeshindwa kufungua wasifu. Jaribu tena.</string>
+    <string name="air_level2_no_password_change">Wasifu ukiwa unafunguka kwa PIN pekee, nenosiri lake haliwezi kubadilishwa. Kwanza zima hilo kwenye “Mipangilio, Faragha, Kufuli ya programu”.</string>
+    <string name="air_lock_level2_first_question">Ufungue wasifu bila PIN kwanza?</string>
+    <string name="air_lock_level2_first_note">Wasifu unafunguka kwa PIN pekee, kwa hiyo kufuli hubaki imewashwa hadi hilo lizimwe. Kisha unaweza kuzima kufuli.</string>
+    <string name="air_lock_level2_off_verb">Zima</string>
 </resources>

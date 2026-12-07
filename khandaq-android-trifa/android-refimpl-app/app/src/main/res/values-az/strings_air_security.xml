@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN-dən istifadə et</string>
     <string name="air_lock_biometric_invalidated">Bu telefona yeni barmaq izi və ya üz əlavə olunub, ona görə biometrik kilid açma söndürülüb. PIN-i daxil edin, sonra onu yenidən yandırın.</string>
     <string name="air_lock_biometric_none">Əvvəlcə telefonun ayarlarında barmaq izi və ya üz əlavə edin.</string>
+    <string name="air_lock_level2_row">Profili yalnız PIN ilə aç</string>
+    <string name="air_lock_level2_note">Yenidən başladıqdan sonra PIN-i daxil edənə qədər Khandaq oflayn qalır. Bu telefonun surəti profili PIN olmadan aça bilməz.</string>
+    <string name="air_lock_level2_question">Profil yalnız PIN ilə açılsın?</string>
+    <string name="air_lock_level2_warning">PIN-i unutsanız, profil yalnız parolu ilə açılır, əgər parolu varsa. Parol olmadan profil itəcək.</string>
+    <string name="air_lock_level2_verb">Yandır</string>
+    <string name="air_lock_open_failed">Profili açmaq alınmadı. Yenidən cəhd edin.</string>
+    <string name="air_level2_no_password_change">Profil yalnız PIN ilə açılarkən onun parolunu dəyişmək olmaz. Əvvəlcə bunu «Ayarlar», «Məxfilik», «Tətbiq kilidi» bölməsində söndürün.</string>
+    <string name="air_lock_level2_first_question">Əvvəlcə profil PIN olmadan açılsın?</string>
+    <string name="air_lock_level2_first_note">Profil yalnız PIN ilə açılır, ona görə bu söndürülənə qədər kilid aktiv qalır. Sonra kilidi söndürə bilərsiniz.</string>
+    <string name="air_lock_level2_off_verb">Söndür</string>
 </resources>

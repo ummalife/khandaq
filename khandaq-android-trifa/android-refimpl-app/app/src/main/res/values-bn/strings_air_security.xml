@@ -64,4 +64,14 @@
     <string name="air_lock_biometric_use_pin">PIN ব্যবহার করুন</string>
     <string name="air_lock_biometric_invalidated">এই ফোনে নতুন আঙুলের ছাপ বা মুখ যোগ হয়েছে, তাই বায়োমেট্রিক আনলক বন্ধ হয়ে গেছে। PIN দিন, তারপর আবার চালু করুন।</string>
     <string name="air_lock_biometric_none">আগে ফোনের সেটিংসে আঙুলের ছাপ বা মুখ যোগ করুন।</string>
+    <string name="air_lock_level2_row">শুধু PIN দিয়ে প্রোফাইল খুলুন</string>
+    <string name="air_lock_level2_note">রিস্টার্টের পর আপনি PIN না দেওয়া পর্যন্ত Khandaq অফলাইনে থাকে। এই ফোনের কোনো কপি PIN ছাড়া প্রোফাইল খুলতে পারে না।</string>
+    <string name="air_lock_level2_question">শুধু PIN দিয়ে প্রোফাইল খুলবেন?</string>
+    <string name="air_lock_level2_warning">PIN ভুলে গেলে প্রোফাইল শুধু তার পাসওয়ার্ড দিয়ে খোলে, যদি পাসওয়ার্ড থাকে। পাসওয়ার্ড না থাকলে প্রোফাইল হারিয়ে যায়।</string>
+    <string name="air_lock_level2_verb">চালু করুন</string>
+    <string name="air_lock_open_failed">প্রোফাইল খোলা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="air_level2_no_password_change">প্রোফাইল শুধু PIN দিয়ে খোলা অবস্থায় তার পাসওয়ার্ড বদলানো যায় না। আগে “সেটিংস”, “গোপনীয়তা”, “অ্যাপ লক”-এ গিয়ে এটি বন্ধ করুন।</string>
+    <string name="air_lock_level2_first_question">আগে PIN ছাড়া প্রোফাইল খুলবেন?</string>
+    <string name="air_lock_level2_first_note">প্রোফাইল শুধু PIN দিয়ে খোলে, তাই এটি বন্ধ না করা পর্যন্ত লক চালু থাকে। তারপর আপনি লক বন্ধ করতে পারবেন।</string>
+    <string name="air_lock_level2_off_verb">বন্ধ করুন</string>
 </resources>

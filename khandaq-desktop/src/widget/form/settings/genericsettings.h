@@ -32,7 +32,6 @@ public:
     {
     }
 
-    virtual QString getFormName() = 0;
     QPixmap getFormIcon();
 
 public slots:

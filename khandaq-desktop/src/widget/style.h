@@ -72,7 +72,6 @@ public:
         Dark
     };
 
-    static QStringList getThemeColorNames();
     static QString getThemeFolder(Settings& settings);
     static QString getThemeName();
     static QFont getFont(Font font);

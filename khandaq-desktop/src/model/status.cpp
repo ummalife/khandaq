@@ -28,27 +28,6 @@
 
 namespace Status
 {
-    QString getTitle(Status status)
-    {
-        switch (status) {
-        case Status::Online:
-            return QObject::tr("online", "contact status");
-        case Status::Away:
-            return QObject::tr("away", "contact status");
-        case Status::Busy:
-            return QObject::tr("busy", "contact status");
-        case Status::Offline:
-            return QObject::tr("offline", "contact status");
-        case Status::Blocked:
-            return QObject::tr("blocked", "contact status");
-        case Status::Negotiating:
-            return QObject::tr("negotitating", "contact status");
-        }
-
-        assert(false);
-        return QStringLiteral("");
-    }
-
     QString getAssetSuffix(Status status)
     {
         switch (status) {

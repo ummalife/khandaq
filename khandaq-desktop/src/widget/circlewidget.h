@@ -47,7 +47,6 @@ signals:
     void newContentDialog(ContentDialog& contentDialog);
 
 protected:
-    void contextMenuEvent(QContextMenuEvent* event) final;
     void dragEnterEvent(QDragEnterEvent* event) final;
     void dragLeaveEvent(QDragLeaveEvent* event) final;
     void dropEvent(QDropEvent* event) final;
@@ -56,7 +55,6 @@ private:
     void onSetName() final;
     void onExpand() final;
     void onAddFriendWidget(FriendWidget* w) final;
-    void updateID(int index);
 
     static QHash<int, CircleWidget*> circleList;
     int id;

@@ -27,7 +27,6 @@
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/contentlayout.h"
-#include "src/widget/tool/croppinglabel.h"
 #include "src/widget/style.h"
 #include "src/widget/translator.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -450,30 +449,6 @@ void AddFriendForm::deleteFriendRequest(const ToxId& toxId_)
     }
 }
 
-void AddFriendForm::onFriendRequestAccepted()
-{
-    QPushButton* acceptButton = static_cast<QPushButton*>(sender());
-    QWidget* friendWidget = acceptButton->parentWidget();
-    const int index = requestsLayout->indexOf(friendWidget);
-    removeFriendRequestWidget(friendWidget);
-    const int indexFromEnd = requestsLayout->count() - index - 1;
-    const Settings::Request request = settings.getFriendRequest(indexFromEnd);
-    emit friendRequestAccepted(ToxPk{request.address});
-    settings.removeFriendRequest(indexFromEnd);
-    settings.savePersonal();
-}
-
-void AddFriendForm::onFriendRequestRejected()
-{
-    QPushButton* rejectButton = static_cast<QPushButton*>(sender());
-    QWidget* friendWidget = rejectButton->parentWidget();
-    const int index = requestsLayout->indexOf(friendWidget);
-    removeFriendRequestWidget(friendWidget);
-    const int indexFromEnd = requestsLayout->count() - index - 1;
-    settings.removeFriendRequest(indexFromEnd);
-    settings.savePersonal();
-}
-
 void AddFriendForm::onCurrentChanged(int index)
 {
     if (index == FriendRequest && settings.getUnreadFriendRequests() != 0) {
@@ -519,68 +494,4 @@ void AddFriendForm::retranslateUi()
 
     tabWidget->setTabText(AddFriend, AirStrings::text(Text::NewContact));
     tabWidget->setTabText(ImportContacts, tr("Import contacts"));
-
-    for (QPushButton* acceptButton : acceptButtons) {
-        retranslateAcceptButton(acceptButton);
-    }
-
-    for (QPushButton* rejectButton : rejectButtons) {
-        retranslateRejectButton(rejectButton);
-    }
-}
-
-void AddFriendForm::addFriendRequestWidget(const QString& friendAddress_, const QString& message_)
-{
-    QWidget* friendWidget = new QWidget(tabWidget);
-    QHBoxLayout* friendLayout = new QHBoxLayout(friendWidget);
-    QVBoxLayout* horLayout = new QVBoxLayout();
-    horLayout->setMargin(0);
-    friendLayout->addLayout(horLayout);
-
-    CroppingLabel* friendLabel = new CroppingLabel(friendWidget);
-    // The address in bold: hex digits only, so the markup is ours alone.
-    friendLabel->setTextFormat(Qt::RichText);
-    friendLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    friendLabel->setText("<b>" + friendAddress_ + "</b>");
-    horLayout->addWidget(friendLabel);
-
-    QLabel* messageLabel_ = new QLabel(message_);
-    // allow to select text, but treat links as plaintext to prevent phishing
-    messageLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    messageLabel_->setTextFormat(Qt::PlainText);
-    messageLabel_->setWordWrap(true);
-    horLayout->addWidget(messageLabel_, 1);
-
-    QPushButton* acceptButton = new QPushButton(friendWidget);
-    acceptButtons.append(acceptButton);
-    connect(acceptButton, &QPushButton::released, this, &AddFriendForm::onFriendRequestAccepted);
-    friendLayout->addWidget(acceptButton);
-    retranslateAcceptButton(acceptButton);
-
-    QPushButton* rejectButton = new QPushButton(friendWidget);
-    rejectButtons.append(rejectButton);
-    connect(rejectButton, &QPushButton::released, this, &AddFriendForm::onFriendRequestRejected);
-    friendLayout->addWidget(rejectButton);
-    retranslateRejectButton(rejectButton);
-
-    requestsLayout->insertWidget(0, friendWidget);
-}
-
-void AddFriendForm::removeFriendRequestWidget(QWidget* friendWidget)
-{
-    int index = requestsLayout->indexOf(friendWidget);
-    requestsLayout->removeWidget(friendWidget);
-    acceptButtons.removeAt(index);
-    rejectButtons.removeAt(index);
-    friendWidget->deleteLater();
-}
-
-void AddFriendForm::retranslateAcceptButton(QPushButton* acceptButton)
-{
-    acceptButton->setText(tr("Accept"));
-}
-
-void AddFriendForm::retranslateRejectButton(QPushButton* rejectButton)
-{
-    rejectButton->setText(tr("Reject"));
 }

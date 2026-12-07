@@ -19,12 +19,9 @@
 
 #include <QBoxLayout>
 #include <QDragEnterEvent>
-#include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QVariant>
-
-#include <cassert>
 
 #include "circlewidget.h"
 #include "contentdialog.h"
@@ -89,65 +86,6 @@ CircleWidget* CircleWidget::getFromID(int id)
         return circleIt.value();
 
     return nullptr;
-}
-
-void CircleWidget::contextMenuEvent(QContextMenuEvent* event)
-{
-    QMenu menu;
-    QAction* renameAction = menu.addAction(tr("Rename circle", "Menu for renaming a circle"));
-    QAction* removeAction = menu.addAction(tr("Remove circle", "Menu for removing a circle"));
-    QAction* openAction = nullptr;
-
-    if (friendOfflineLayout()->count() + friendOnlineLayout()->count() > 0)
-        openAction = menu.addAction(tr("Open all in new window"));
-
-    QAction* selectedItem = menu.exec(mapToGlobal(event->pos()));
-
-    if (selectedItem) {
-        if (selectedItem == renameAction) {
-            editName();
-        } else if (selectedItem == removeAction) {
-            FriendListWidget* friendListWidget = static_cast<FriendListWidget*>(parentWidget());
-            moveFriendWidgets(friendListWidget);
-
-            friendListWidget->removeCircleWidget(this);
-
-            int replacedCircle = settings.removeCircle(id);
-
-            auto circleReplace = circleList.find(replacedCircle);
-            if (circleReplace != circleList.end())
-                circleReplace.value()->updateID(id);
-            else
-                assert(true); // This should never happen.
-
-            circleList.remove(replacedCircle);
-        } else if (selectedItem == openAction) {
-            ContentDialog* dialog = new ContentDialog(core, settings, style, messageBoxManager,
-                friendList, groupList, profile);
-            emit newContentDialog(*dialog);
-            for (int i = 0; i < friendOnlineLayout()->count(); ++i) {
-                QWidget* const widget = friendOnlineLayout()->itemAt(i)->widget();
-                FriendWidget* const friendWidget = qobject_cast<FriendWidget*>(widget);
-
-                if (friendWidget != nullptr) {
-                    friendWidget->activate();
-                }
-            }
-            for (int i = 0; i < friendOfflineLayout()->count(); ++i) {
-                QWidget* const widget = friendOfflineLayout()->itemAt(i)->widget();
-                FriendWidget* const friendWidget = qobject_cast<FriendWidget*>(widget);
-
-                if (friendWidget != nullptr) {
-                    friendWidget->activate();
-                }
-            }
-
-            dialog->show();
-            dialog->ensureSplitterVisible();
-        }
-    }
-
-    setContainerAttribute(Qt::WA_UnderMouse, false);
 }
 
 void CircleWidget::dragEnterEvent(QDragEnterEvent* event)
@@ -220,35 +158,3 @@ void CircleWidget::onAddFriendWidget(FriendWidget* w)
     settings.setFriendCircleID(toxId, id);
 }
 
-void CircleWidget::updateID(int index)
-{
-    // For when a circle gets destroyed, another takes its id.
-    // This function updates all friends widgets for this new id.
-
-    if (id == index) {
-        return;
-    }
-
-    id = index;
-    circleList[id] = this;
-
-    for (int i = 0; i < friendOnlineLayout()->count(); ++i) {
-        const QWidget* w = friendOnlineLayout()->itemAt(i)->widget();
-        const FriendWidget* friendWidget = qobject_cast<const FriendWidget*>(w);
-
-        if (friendWidget) {
-            const Friend* f = friendWidget->getFriend();
-            settings.setFriendCircleID(f->getPublicKey(), id);
-        }
-    }
-
-    for (int i = 0; i < friendOfflineLayout()->count(); ++i) {
-        const QWidget* w = friendOfflineLayout()->itemAt(i)->widget();
-        const FriendWidget* friendWidget = qobject_cast<const FriendWidget*>(w);
-
-        if (friendWidget) {
-            const Friend* f = friendWidget->getFriend();
-            settings.setFriendCircleID(f->getPublicKey(), id);
-        }
-    }
-}

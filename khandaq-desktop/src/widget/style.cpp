@@ -86,25 +86,6 @@ QString qssifyFont(QFont font)
     return QString("%1 %2px \"%3\"").arg(font.weight() * 8).arg(font.pixelSize()).arg(font.family());
 }
 
-using MainTheme = Style::MainTheme;
-struct ThemeNameColor {
-    MainTheme type;
-    QString name;
-    QColor color;
-};
-const QList<ThemeNameColor> themeNameColors = {
-    {MainTheme::Light, QObject::tr("Default"), QColor()},
-    {MainTheme::Light, QObject::tr("Blue"), QColor("#004aa4")},
-    {MainTheme::Light, QObject::tr("Olive"), QColor("#97ba00")},
-    {MainTheme::Light, QObject::tr("Red"), QColor("#c23716")},
-    {MainTheme::Light, QObject::tr("Violet"), QColor("#4617b5")},
-    {MainTheme::Dark, QObject::tr("Dark"), QColor()},
-    {MainTheme::Dark, QObject::tr("Dark blue"), QColor("#00336d")},
-    {MainTheme::Dark, QObject::tr("Dark olive"), QColor("#4d5f00")},
-    {MainTheme::Dark, QObject::tr("Dark red"), QColor("#7a210d")},
-    {MainTheme::Dark, QObject::tr("Dark violet"), QColor("#280d6c")}
-};
-
 using ColorPalette = Style::ColorPalette;
 const QMap<ColorPalette, QString> aliasColors = {
     {ColorPalette::TransferGood, "transferGood"},
@@ -128,17 +109,6 @@ const QMap<ColorPalette, QString> aliasColors = {
     {ColorPalette::SelectText, "selectText"},
 };
 } // namespace
-
-QStringList Style::getThemeColorNames()
-{
-    QStringList l;
-
-    for (auto t : themeNameColors) {
-        l << t.name;
-    }
-
-    return l;
-}
 
 QString Style::getThemeName()
 {

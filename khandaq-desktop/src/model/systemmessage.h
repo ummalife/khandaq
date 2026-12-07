@@ -73,16 +73,15 @@ struct SystemMessage
             return QObject::tr("%1 renamed the group to %2");
         case SystemMessageType::cleared:
             return QObject::tr("Cleared");
-        case SystemMessageType::unexpectedCallEnd:
-            return QObject::tr("Call with %1 ended unexpectedly. %2");
-        case SystemMessageType::callEnd:
-            return QObject::tr("Call with %1 ended. %2");
         case SystemMessageType::peerStateChange:
             return QObject::tr("%1 is now %2", "e.g. \"Dubslow is now online\"");
+        // KHANDAQ (task 25, batch 0): a call is never a row of words: it is a call entry of its own
+        // (Air::callEntryOf, AirStrings::callEntryText), old ones of the history too.
+        case SystemMessageType::unexpectedCallEnd:
+        case SystemMessageType::callEnd:
         case SystemMessageType::outgoingCall:
-            return QObject::tr("Calling %1");
         case SystemMessageType::incomingCall:
-            return QObject::tr("%1 calling");
+            return {};
         case SystemMessageType::messageSendFailed:
             return QObject::tr("Message failed to send");
         case SystemMessageType::selfJoinedGroup:

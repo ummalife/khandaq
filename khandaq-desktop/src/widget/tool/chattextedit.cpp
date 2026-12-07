@@ -236,7 +236,8 @@ QChar plainChar(QChar character)
 ChatTextEdit::ChatTextEdit(QWidget* parent)
     : QTextEdit(parent)
 {
-    retranslateUi();
+    // KHANDAQ (task 25, batch 0): the form that holds the field gives it its placeholder
+    // (GenericChatForm::retranslateUi), in the words of the Air composer.
     setAcceptRichText(false);
     setAcceptDrops(false);
     setLineWrapMode(QTextEdit::WidgetWidth);
@@ -250,8 +251,6 @@ ChatTextEdit::ChatTextEdit(QWidget* parent)
 
     connect(this, &QTextEdit::textChanged, this, &ChatTextEdit::keepTypedEmoji);
     connect(this, &QTextEdit::textChanged, this, &ChatTextEdit::updateHeightForContent);
-
-    Translator::registerHandler(std::bind(&ChatTextEdit::retranslateUi, this), this);
 
     updateHeightForContent();
 }
@@ -364,11 +363,6 @@ QString ChatTextEdit::textStart(int length) const
         character = plainChar(character);
     }
     return start;
-}
-
-void ChatTextEdit::retranslateUi()
-{
-    setPlaceholderText(tr("Type your message here..."));
 }
 
 void ChatTextEdit::resizeEvent(QResizeEvent* event)

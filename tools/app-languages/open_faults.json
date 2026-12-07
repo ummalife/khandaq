@@ -76,21 +76,12 @@
   ]
  },
  "desktop": {
-  "ru": [
-   "glyph GroupInviteForm|Group ID may only contain A-F and 0-9.|"
-  ],
-  "en": [
-   "missing Air|%n h|time left of a file that moves, in hours; short, as 1 h; minutes follow it",
-   "missing Air|%n min|time left of a file that moves, in minutes; short, as 5 min"
-  ],
   "ar": [
    "brand QObject|Khandaq couldn't open your chat logs, they will be disabled.|",
-   "english AppManager|on/off|",
-   "missing Air|%1, %2|group conversation: %1 wrote the message, %2 is their role (founder or moderator)"
+   "english AppManager|on/off|"
   ],
   "zh": [
-   "english QApplication|Ok|",
-   "missing Air|%1, %2|group conversation: %1 wrote the message, %2 is their role (founder or moderator)"
+   "english QApplication|Ok|"
   ]
  }
 }

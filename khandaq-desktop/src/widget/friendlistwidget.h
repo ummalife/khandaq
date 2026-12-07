@@ -62,7 +62,6 @@ public:
     void removeGroupWidget(GroupWidget* w);
     void removeFriendWidget(FriendWidget* w);
     void addCircleWidget(int id);
-    void addCircleWidget(FriendWidget* widget = nullptr);
     void removeCircleWidget(CircleWidget* widget);
     void searchChatrooms(const QString& searchString, bool hideOnline = false,
                          bool hideOffline = false, bool hideGroups = false);
@@ -91,7 +90,7 @@ private slots:
     void dayTimeout();
 
 private:
-    CircleWidget* createCircleWidget(int id = -1);
+    CircleWidget* createCircleWidget(int id);
     CategoryWidget* getTimeCategoryWidget(const Friend* frd) const;
     void sortByMode();
     void sortIfPending();

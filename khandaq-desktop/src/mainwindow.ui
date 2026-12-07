@@ -151,15 +151,6 @@
                  <property name="cursor">
                   <cursorShape>PointingHandCursor</cursorShape>
                  </property>
-                 <property name="accessibleName">
-                  <string>Open profile</string>
-                 </property>
-                 <property name="accessibleDescription">
-                  <string>Open profile page when clicked</string>
-                 </property>
-                 <property name="text">
-                  <string>Your name</string>
-                 </property>
                  <property name="textFormat">
                   <enum>Qt::PlainText</enum>
                  </property>
@@ -177,15 +168,6 @@
                   <font>
                    <pointsize>8</pointsize>
                   </font>
-                 </property>
-                 <property name="accessibleName">
-                  <string>Status message input</string>
-                 </property>
-                 <property name="accessibleDescription">
-                  <string>Set your status message that will be shown to others</string>
-                 </property>
-                 <property name="placeholderText">
-                  <string>Your status</string>
                  </property>
                  <property name="textFormat">
                   <enum>Qt::PlainText</enum>
@@ -226,12 +208,6 @@
                </property>
                <property name="focusPolicy">
                 <enum>Qt::NoFocus</enum>
-               </property>
-               <property name="accessibleName">
-                <string>Status</string>
-               </property>
-               <property name="accessibleDescription">
-                <string>Set availability status</string>
                </property>
                <property name="text">
                 <string/>
@@ -280,12 +256,6 @@
                  <verstretch>0</verstretch>
                 </sizepolicy>
                </property>
-               <property name="accessibleName">
-                <string>Contact search</string>
-               </property>
-               <property name="accessibleDescription">
-                <string>Contact search input for known friends</string>
-               </property>
                <property name="clearButtonEnabled">
                 <bool>true</bool>
                </property>
@@ -298,15 +268,6 @@
                  <horstretch>0</horstretch>
                  <verstretch>0</verstretch>
                 </sizepolicy>
-               </property>
-               <property name="accessibleName">
-                <string>Sorting and visibility</string>
-               </property>
-               <property name="accessibleDescription">
-                <string>Set friends sorting and visibility</string>
-               </property>
-               <property name="text">
-                <string>...</string>
                </property>
                <property name="popupMode">
                 <enum>QToolButton::InstantPopup</enum>
@@ -500,15 +461,6 @@
              <property name="focusPolicy">
               <enum>Qt::NoFocus</enum>
              </property>
-             <property name="toolTip">
-              <string>Add friends</string>
-             </property>
-             <property name="accessibleName">
-              <string>Add friends</string>
-             </property>
-             <property name="accessibleDescription">
-              <string>Open Add friends page</string>
-             </property>
              <property name="autoFillBackground">
               <bool>false</bool>
              </property>
@@ -550,15 +502,6 @@
              <property name="focusPolicy">
               <enum>Qt::NoFocus</enum>
              </property>
-             <property name="toolTip">
-              <string>Create a group chat</string>
-             </property>
-             <property name="accessibleName">
-              <string>Groupchat</string>
-             </property>
-             <property name="accessibleDescription">
-              <string>Open groupchat management page</string>
-             </property>
              <property name="autoFillBackground">
               <bool>false</bool>
              </property>
@@ -597,15 +540,6 @@
              <property name="focusPolicy">
               <enum>Qt::NoFocus</enum>
              </property>
-             <property name="toolTip">
-              <string>View completed file transfers</string>
-             </property>
-             <property name="accessibleName">
-              <string>File transfers history</string>
-             </property>
-             <property name="accessibleDescription">
-              <string>Open File transfers history</string>
-             </property>
              <property name="text">
               <string/>
              </property>
@@ -641,15 +575,6 @@
              <property name="focusPolicy">
               <enum>Qt::NoFocus</enum>
              </property>
-             <property name="toolTip">
-              <string>Change your settings</string>
-             </property>
-             <property name="accessibleName">
-              <string>Settings</string>
-             </property>
-             <property name="accessibleDescription">
-              <string>Open Settings</string>
-             </property>
              <property name="text">
               <string/>
              </property>
@@ -677,14 +602,6 @@
     </item>
    </layout>
   </widget>
-  <action name="actionClose">
-   <property name="text">
-    <string>Close</string>
-   </property>
-   <property name="shortcut">
-    <string notr="true">Ctrl+Q</string>
-   </property>
-  </action>
  </widget>
  <customwidgets>
   <customwidget>

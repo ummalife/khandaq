@@ -2884,23 +2884,6 @@ void Settings::setCircleName(int id, const QString& name)
     savePersonal();
 }
 
-int Settings::addCircle(const QString& name)
-{
-    QMutexLocker locker{&bigLock};
-
-    circleProp cp;
-    cp.expanded = false;
-
-    if (name.isEmpty())
-        cp.name = tr("Circle #%1").arg(circleLst.count() + 1);
-    else
-        cp.name = name;
-
-    circleLst.append(cp);
-    savePersonal();
-    return circleLst.count() - 1;
-}
-
 bool Settings::getCircleExpanded(int id) const
 {
     QMutexLocker locker{&bigLock};

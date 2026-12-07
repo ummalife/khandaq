@@ -25,6 +25,8 @@
 
 #include <QDebug>
 
+#include <tuple>
+
 NotificationEdgeWidget::NotificationEdgeWidget(Position position, Settings& settings,
     Style& style, QWidget* parent)
     : QWidget(parent)
@@ -53,7 +55,10 @@ NotificationEdgeWidget::NotificationEdgeWidget(Position position, Settings& sett
 
 void NotificationEdgeWidget::updateNotificationCount(int count)
 {
-    textLabel->setText(tr("Unread message(s)", "", count));
+    // KHANDAQ (task 25, batch 0): the edge belongs to the old list, hidden under the Air list
+    // (Widget::setupAir); it says no words of its own.
+    std::ignore = count;
+    textLabel->clear();
 }
 
 void NotificationEdgeWidget::mouseReleaseEvent(QMouseEvent* event)

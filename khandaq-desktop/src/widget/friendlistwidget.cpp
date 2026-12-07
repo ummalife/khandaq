@@ -225,15 +225,16 @@ void FriendListWidget::sortByMode()
 
         QLocale ql(settings.getTranslation());
         QDate today = QDate::currentDate();
-#define COMMENT "Category for sorting friends by activity"
+        // KHANDAQ (task 25, batch 0): this list stays hidden under the Air list (Widget::setupAir),
+        // so its categories by activity keep their order and say no words of their own.
         // clang-format off
         const QMap<Time, QString> names {
-            { Time::Today,     tr("Today",                      COMMENT) },
-            { Time::Yesterday, tr("Yesterday",                  COMMENT) },
-            { Time::ThisWeek,  tr("Last 7 days",                COMMENT) },
-            { Time::ThisMonth, tr("This month",                 COMMENT) },
-            { Time::LongAgo,   tr("Older than 6 months",        COMMENT) },
-            { Time::Never,     tr("Never",                      COMMENT) },
+            { Time::Today,     QString() },
+            { Time::Yesterday, QString() },
+            { Time::ThisWeek,  QString() },
+            { Time::ThisMonth, QString() },
+            { Time::LongAgo,   QString() },
+            { Time::Never,     QString() },
             { Time::Month1Ago, ql.monthName(today.addMonths(-1).month()) },
             { Time::Month2Ago, ql.monthName(today.addMonths(-2).month()) },
             { Time::Month3Ago, ql.monthName(today.addMonths(-3).month()) },
@@ -241,7 +242,6 @@ void FriendListWidget::sortByMode()
             { Time::Month5Ago, ql.monthName(today.addMonths(-5).month()) },
         };
 // clang-format on
-#undef COMMENT
 
         QVector<std::shared_ptr<IFriendListItem>> itemsTmp = manager->getItems();
 
@@ -392,23 +392,6 @@ void FriendListWidget::removeFriendWidget(FriendWidget* w)
 void FriendListWidget::addCircleWidget(int id)
 {
     createCircleWidget(id);
-}
-
-void FriendListWidget::addCircleWidget(FriendWidget* friendWidget)
-{
-    CircleWidget* circleWidget = createCircleWidget();
-    if (circleWidget != nullptr) {
-        if (friendWidget != nullptr) {
-            const Friend* f = friendWidget->getFriend();
-            circleWidget->addFriendWidget(friendWidget, f->getStatus());
-            circleWidget->setExpanded(true);
-        }
-
-        if (window()->isActiveWindow())
-            circleWidget->editName();
-
-        manager->setSortRequired();
-    }
 }
 
 void FriendListWidget::removeCircleWidget(CircleWidget* widget)
@@ -633,9 +616,6 @@ void FriendListWidget::updateActivityTime(const QDateTime& time)
 
 CircleWidget* FriendListWidget::createCircleWidget(int id)
 {
-    if (id == -1)
-        id = settings.addCircle();
-
     if (CircleWidget::getFromID(id) != nullptr) {
         return CircleWidget::getFromID(id);
     }

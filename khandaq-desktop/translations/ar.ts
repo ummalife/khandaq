@@ -8,10 +8,6 @@
         <translation>الأبعاد الطبيعية</translation>
     </message>
     <message>
-        <source>Audio/Video</source>
-        <translation>صوت/فيديو</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>مٌعطل</translation>
     </message>
@@ -74,10 +70,6 @@
     <message>
         <source>Low (16 kbps)</source>
         <translation>منخفضة (16 kbps)</translation>
-    </message>
-    <message>
-        <source>Very low (8 kbps)</source>
-        <translation>منخفضة جدًا (8 kbps)</translation>
     </message>
     <message>
         <source>Threshold</source>
@@ -145,123 +137,7 @@
     </message>
 </context>
 <context>
-    <name>AboutFriendForm</name>
-    <message>
-        <source>Dialog</source>
-        <translation>نافذة حوار</translation>
-    </message>
-    <message>
-        <source>username</source>
-        <translation>اسم المستخدم</translation>
-    </message>
-    <message>
-        <source>status message</source>
-        <translation>رسالة الحالة</translation>
-    </message>
-    <message>
-        <source>Used aliases:</source>
-        <translation>الأسماء المستعارة المستخدمة:</translation>
-    </message>
-    <message>
-        <source>HISTORY OF ALIASES</source>
-        <translation>سجل الأسماء المستعارة</translation>
-    </message>
-    <message>
-        <source>Automatically accept files from contact if set</source>
-        <translation>قبول الملفات من جهة الاتصال تلقائيًا عند التفعيل</translation>
-    </message>
-    <message>
-        <source>Default directory to save files:</source>
-        <translation>المجلد الافتراضي لحفظ الملفات:</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>يدويًا</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation>صوت</translation>
-    </message>
-    <message>
-        <source>Audio + Video</source>
-        <translation>صوت + فيديو</translation>
-    </message>
-    <message>
-        <source>Automatically accept group chat invitations from this contact if set.</source>
-        <translation>قبول دعوات المجموعات من جهة الاتصال هذه تلقائيًا عند التفعيل.</translation>
-    </message>
-    <message>
-        <source>Remove history (operation can not be undone!)</source>
-        <translation>حذف السجل (لا يمكن التراجع عن ذلك)</translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation>ملاحظات</translation>
-    </message>
-    <message>
-        <source>Input field for notes about the contact</source>
-        <translation>حقل إدخال الملاحظات عن جهة الاتصال</translation>
-    </message>
-    <message>
-        <source>History removed</source>
-        <translation>حُذف السجل</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the public key of your friend, use it to verify their identity via another channel. You can not send this to other people so they can add this contact.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;هذا مفتاح جهة الاتصال، استخدمه للتحقق من هويتها عبر قناة أخرى. لا يمكن إرساله إلى أشخاص آخرين ليضيفوا جهة الاتصال هذه.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Public key (not ToxID):</source>
-        <translation>المفتاح (ليس المعرّف):</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <translation>تأكيد</translation>
-    </message>
-    <message>
-        <source>Are you sure to remove %1 chat history?</source>
-        <translation>هل تريد حذف سجل المحادثة مع %1؟</translation>
-    </message>
-    <message>
-        <source>Failed to remove chat history with %1!</source>
-        <translation>تعذّر حذف سجل المحادثة مع %1.</translation>
-    </message>
-    <message>
-        <source>Auto-accept files</source>
-        <translation>قبول الملفات تلقائيًا</translation>
-    </message>
-    <message>
-        <source>Auto-accept for this contact is disabled</source>
-        <translation>القبول التلقائي معطّل لجهة الاتصال هذه</translation>
-    </message>
-    <message>
-        <source>Auto-accept call:</source>
-        <translation>قبول المكالمات تلقائيًا:</translation>
-    </message>
-    <message>
-        <source>Auto-accept group invites</source>
-        <translation>قبول دعوات المجموعات تلقائيًا</translation>
-    </message>
-    <message>
-        <source>You can save comments about this contact here.</source>
-        <translation>يمكنك حفظ ملاحظات عن جهة الاتصال هذه هنا.</translation>
-    </message>
-    <message>
-        <source>Choose an auto-accept directory</source>
-        <extracomment>popup title</extracomment>
-        <translation>اختر مجلد القبول التلقائي</translation>
-    </message>
-</context>
-<context>
     <name>AddFriendForm</name>
-    <message>
-        <source>Accept</source>
-        <translation>قبول</translation>
-    </message>
-    <message>
-        <source>Reject</source>
-        <translation>رفض</translation>
-    </message>
     <message>
         <source>Import contacts</source>
         <translation>استيراد جهات الاتصال</translation>
@@ -903,11 +779,6 @@
         <translation>عرض كل المحادثات</translation>
     </message>
     <message>
-        <source>Theme:</source>
-        <comment>settings label of the theme choice</comment>
-        <translation>المظهر:</translation>
-    </message>
-    <message>
         <source>Match system</source>
         <comment>theme choice</comment>
         <translation>حسب النظام</translation>
@@ -921,11 +792,6 @@
         <source>Dark</source>
         <comment>theme choice</comment>
         <translation>داكن</translation>
-    </message>
-    <message>
-        <source>The name you see for this contact</source>
-        <comment>label of the alias dialog</comment>
-        <translation>الاسم الذي ترى به جهة الاتصال هذه</translation>
     </message>
     <message>
         <source>Group name</source>
@@ -1253,11 +1119,6 @@
         <source>Mute</source>
         <comment>dossier button: no sound or alerts from this conversation</comment>
         <translation>كتم الصوت</translation>
-    </message>
-    <message>
-        <source>Unmute</source>
-        <comment>dossier button: sound and alerts from this conversation again</comment>
-        <translation>إلغاء كتم الصوت</translation>
     </message>
     <message>
         <source>No sound or alerts from this conversation on this device.</source>
@@ -2224,11 +2085,6 @@
         <translation>لم يعد %1 في المجموعة</translation>
     </message>
     <message>
-        <source>Invite to the group</source>
-        <comment>title of the invitation list</comment>
-        <translation>دعوة إلى المجموعة</translation>
-    </message>
-    <message>
         <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
         <comment>invitation list</comment>
         <translation>تُرسل الدعوة عبر اتصالك بجهة الاتصال: من ليس متصلًا الآن يتلقاها عند اتصاله.</translation>
@@ -2730,11 +2586,6 @@
         <translation>أوقفتَ التنزيل.</translation>
     </message>
     <message>
-        <source>The download stopped when Khandaq was closed.</source>
-        <comment>file entry of theirs that was under way as the app closed</comment>
-        <translation>توقّف التنزيل عند إغلاق Khandaq.</translation>
-    </message>
-    <message>
         <source>%1 is offline. Download it again when they are back.</source>
         <comment>file entry of theirs that stopped; %1 is its sender</comment>
         <translation>%1 غير متصل. نزّله مجددًا عند عودته.</translation>
@@ -3169,16 +3020,6 @@
         <translation>لا اتصال الآن</translation>
     </message>
     <message>
-        <source>No calls in groups</source>
-        <comment>group header, where the call buttons of a conversation stand</comment>
-        <translation>لا مكالمات في المجموعات</translation>
-    </message>
-    <message>
-        <source>Tox groups carry messages and files, not calls. Call a member from your conversation with them.</source>
-        <comment>group header: tooltip of No calls in groups</comment>
-        <translation>تنقل مجموعات Tox الرسائل والملفات لا المكالمات. اتصل بالعضو من محادثتك معه.</translation>
-    </message>
-    <message>
         <source>QR code of your ID</source>
         <comment>You: what a screen reader says for the QR code</comment>
         <translation>رمز QR لمعرّفك</translation>
@@ -3472,11 +3313,6 @@
         <source>This person has already sent you a request.</source>
         <comment>link card: their request waits in Requests</comment>
         <translation>أرسل إليك هذا الشخص طلبًا بالفعل.</translation>
-    </message>
-    <message>
-        <source>Send a message</source>
-        <comment>link card: opens the chat with a contact</comment>
-        <translation>إرسال رسالة</translation>
     </message>
     <message>
         <source>Accept request</source>
@@ -3920,7 +3756,7 @@
     </message>
     <message>
         <source>Font per script</source>
-        <comment>Settings, Appearance: heading of the faces of people's words, one per script</comment>
+        <comment>Settings, Appearance: heading of the faces of people&apos;s words, one per script</comment>
         <translation>الخط لكل كتابة</translation>
     </message>
     <message>
@@ -3935,7 +3771,7 @@
     </message>
     <message>
         <source>Plex</source>
-        <comment>Settings, Appearance: font choice, IBM Plex, the app's own</comment>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app&apos;s own</comment>
         <translation>Plex</translation>
     </message>
     <message>
@@ -4040,7 +3876,7 @@
     </message>
     <message>
         <source>Notification content</source>
-        <comment>Settings, Notifications: the row of the four levels of this profile's notifications (task 18)</comment>
+        <comment>Settings, Notifications: the row of the four levels of this profile&apos;s notifications (task 18)</comment>
         <translation>محتوى الإشعارات</translation>
     </message>
     <message>
@@ -4369,11 +4205,6 @@
         <translation>فتح</translation>
     </message>
     <message>
-        <source>This key opens nothing here.</source>
-        <comment>Lock screen: a recovery key that is well formed and opens no space</comment>
-        <translation>هذا المفتاح لا يفتح شيئًا هنا.</translation>
-    </message>
-    <message>
         <source>Lock</source>
         <comment>Menu, tray and shortcut: lock the app now</comment>
         <translation>قفل</translation>
@@ -4589,7 +4420,7 @@
         <translation>بلا مفتاح استرداد</translation>
     </message>
     <message>
-        <source>Without the key, a forgotten PIN is passed only with the profile's password, where it has one, or by erasing everything.</source>
+        <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
         <comment>Lock: the one sentence said when the recovery key is not kept</comment>
         <translation>من دون المفتاح لا يمكن تجاوز رمز PIN المنسي إلا بكلمة مرور الملف الشخصي إن وُجدت، أو بمسح كل شيء.</translation>
     </message>
@@ -4600,7 +4431,7 @@
     </message>
     <message>
         <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
-        <comment>Lock: under its title, after a recovery key or the profile's password opened it</comment>
+        <comment>Lock: under its title, after a recovery key or the profile&apos;s password opened it</comment>
         <translation>فتحت Khandaq دون رمز PIN. اختر رمزًا جديدًا، وستحصل أيضًا على مفتاح استرداد جديد.</translation>
     </message>
     <message>
@@ -5987,11 +5818,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
         <translation>لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد</translation>
     </message>
-    <message>
-        <source>Text only on this computer</source>
-        <comment>why Saved Messages takes no forward with a file in it: the notes of this computer keep only text</comment>
-        <translation>نص فقط على هذا الكمبيوتر</translation>
-    </message>
     <message numerus="yes">
         <source>%n selected</source>
         <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
@@ -6938,6 +6764,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the Edit menu of macOS: selects everything in the field or the conversation that has the focus</comment>
         <translation>تحديد الكل</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1، %2</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -7005,18 +6836,7 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>ChatTextEdit</name>
-    <message>
-        <source>Type your message here...</source>
-        <translation>اكتب رسالتك هنا...</translation>
-    </message>
-</context>
-<context>
     <name>ChatWidget</name>
-    <message>
-        <source>%1 is typing</source>
-        <translation>%1 يكتب الآن</translation>
-    </message>
     <message>
         <source>Copy</source>
         <translation>نسخ</translation>
@@ -7029,23 +6849,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>in transit</source>
         <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
         <translation>في الطريق</translation>
-    </message>
-</context>
-<context>
-    <name>CircleWidget</name>
-    <message>
-        <source>Rename circle</source>
-        <comment>Menu for renaming a circle</comment>
-        <translation>اعادة تسمية القائمة</translation>
-    </message>
-    <message>
-        <source>Remove circle</source>
-        <comment>Menu for removing a circle</comment>
-        <translation>ازالة القائمة</translation>
-    </message>
-    <message>
-        <source>Open all in new window</source>
-        <translation>فتح الجميع في نوافذ مستقلة</translation>
     </message>
 </context>
 <context>
@@ -7081,25 +6884,6 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>ExtensionStatus</name>
-    <message>
-        <source>All extensions supported</source>
-        <translation>كل الإضافات مدعومة</translation>
-    </message>
-    <message>
-        <source>No extensions supported</source>
-        <translation>لا توجد إضافات مدعومة</translation>
-    </message>
-    <message>
-        <source>Not all extensions supported</source>
-        <translation>ليست كل الإضافات مدعومة</translation>
-    </message>
-    <message>
-        <source>Multipart Messages: </source>
-        <translation>الرسائل متعددة الأجزاء: </translation>
-    </message>
-</context>
-<context>
     <name>FilesForm</name>
     <message>
         <source>Downloads</source>
@@ -7116,33 +6900,6 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>FriendListWidget</name>
-    <message>
-        <source>Today</source>
-        <translation>اليوم</translation>
-    </message>
-    <message>
-        <source>Yesterday</source>
-        <translation>أمس</translation>
-    </message>
-    <message>
-        <source>Last 7 days</source>
-        <translation>آخر 7 أيام</translation>
-    </message>
-    <message>
-        <source>This month</source>
-        <translation>هذا الشهر</translation>
-    </message>
-    <message>
-        <source>Never</source>
-        <translation>أبدًا</translation>
-    </message>
-    <message>
-        <source>Older than 6 months</source>
-        <translation>أقدم من 6 أشهر</translation>
-    </message>
-</context>
-<context>
     <name>FriendWidget</name>
     <message>
         <source>Open chat in new window</source>
@@ -7156,10 +6913,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Invite to group</source>
         <comment>Menu to invite a friend to a groupchat</comment>
         <translation>دعوة لمجموعة</translation>
-    </message>
-    <message>
-        <source>Set alias...</source>
-        <translation>تعيين الاسم...</translation>
     </message>
     <message>
         <source>Auto accept files from this friend</source>
@@ -7204,15 +6957,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>إضافة إلى مجموعة &apos;%1&apos;</translation>
     </message>
     <message>
-        <source>Remove friend</source>
-        <comment>Menu to remove the friend from the friend list</comment>
-        <translation>حذف جهة الاتصال</translation>
-    </message>
-    <message>
-        <source>Blocked</source>
-        <translation>محظور</translation>
-    </message>
-    <message>
         <source>Negotiating</source>
         <translation>جارٍ التفاوض</translation>
     </message>
@@ -7222,14 +6966,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Save chat log</source>
         <translation>حفظ سجل المحادثة</translation>
-    </message>
-    <message>
-        <source>Send message</source>
-        <translation>إرسال رسالة</translation>
-    </message>
-    <message>
-        <source>Smileys</source>
-        <translation>الإبتسامات</translation>
     </message>
     <message>
         <source>Send a screenshot</source>
@@ -7277,60 +7013,6 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>GroupInviteForm</name>
-    <message>
-        <source>Groups</source>
-        <translation>المجموعات</translation>
-    </message>
-    <message>
-        <source>Create new group</source>
-        <translation>إنشاء مجموعة جديدة</translation>
-    </message>
-    <message>
-        <source>Group invites</source>
-        <translation>إضافات المجموعة</translation>
-    </message>
-    <message>
-        <source>Group ID may only contain A-F and 0-9.</source>
-        <translation>يمكن أن يحتوي معرّف المجموعة على A-F و0-9 فقط.</translation>
-    </message>
-    <message>
-        <source>Group ID must be 64 hex characters (%1/64).</source>
-        <translation>يجب أن يتكون معرّف المجموعة من 64 رمزًا ست عشريًا (%1/64).</translation>
-    </message>
-    <message>
-        <source>Could not join group. Check the Group ID and try again.</source>
-        <translation>تعذّر الانضمام إلى المجموعة. تحقّق من معرّف المجموعة وحاول مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>Join group by ID</source>
-        <translation>الانضمام إلى مجموعة بالمعرّف</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>انضمام</translation>
-    </message>
-</context>
-<context>
-    <name>GroupInviteWidget</name>
-    <message>
-        <source>Join</source>
-        <translation>انضم</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>انخفاض</translation>
-    </message>
-    <message>
-        <source>a group</source>
-        <translation>مجموعة</translation>
-    </message>
-    <message>
-        <source>Invited by %1 to %2 on %3 at %4.</source>
-        <translation>دعاك %1 إلى %2 في %3 الساعة %4.</translation>
-    </message>
-</context>
-<context>
     <name>GroupWidget</name>
     <message>
         <source>Open chat in new window</source>
@@ -7339,15 +7021,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Remove chat from this window</source>
         <translation>ازالة المحادثة من هذه النافذة</translation>
-    </message>
-    <message>
-        <source>Set title...</source>
-        <translation>ضع عنواناً...</translation>
-    </message>
-    <message>
-        <source>Quit group</source>
-        <comment>Menu to quit a groupchat</comment>
-        <translation>الخروج من المجموعة</translation>
     </message>
     <message numerus="yes">
         <source>%n user(s) in chat</source>
@@ -7383,109 +7056,6 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>Load history from:</source>
         <translation>تحميل السجل من:</translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>Your name</source>
-        <translation>الإسم</translation>
-    </message>
-    <message>
-        <source>Your status</source>
-        <translation>الحالة</translation>
-    </message>
-    <message>
-        <source>...</source>
-        <translation>...</translation>
-    </message>
-    <message>
-        <source>Add friends</source>
-        <translation>إضافة جهات اتصال</translation>
-    </message>
-    <message>
-        <source>Create a group chat</source>
-        <translation>إنشاء محادثة جماعية</translation>
-    </message>
-    <message>
-        <source>View completed file transfers</source>
-        <translation>عرض الملفات التي تم نقلها</translation>
-    </message>
-    <message>
-        <source>Change your settings</source>
-        <translation>تغيير الإعدادات</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
-    </message>
-    <message>
-        <source>Open profile</source>
-        <translation>فتح الملف الشخصي</translation>
-    </message>
-    <message>
-        <source>Open profile page when clicked</source>
-        <translation>فتح صفحة الملف الشخصي عند النقر</translation>
-    </message>
-    <message>
-        <source>Status message input</source>
-        <translation>ادخال رسالة الحالة</translation>
-    </message>
-    <message>
-        <source>Set your status message that will be shown to others</source>
-        <translation>تعيين رسالة الحالة التي سيتم عرضها للآخرين</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>الحالة</translation>
-    </message>
-    <message>
-        <source>Set availability status</source>
-        <translation>تعيين حالة التوفر</translation>
-    </message>
-    <message>
-        <source>Contact search</source>
-        <translation>البحث عن جهة اتصال</translation>
-    </message>
-    <message>
-        <source>Contact search input for known friends</source>
-        <translation>حقل البحث في جهات الاتصال</translation>
-    </message>
-    <message>
-        <source>Sorting and visibility</source>
-        <translation>الفرز والرؤية</translation>
-    </message>
-    <message>
-        <source>Set friends sorting and visibility</source>
-        <translation>ترتيب جهات الاتصال وإظهارها</translation>
-    </message>
-    <message>
-        <source>Open Add friends page</source>
-        <translation>فتح صفحة إضافة جهات الاتصال</translation>
-    </message>
-    <message>
-        <source>Groupchat</source>
-        <translation>دردشة جماعية</translation>
-    </message>
-    <message>
-        <source>Open groupchat management page</source>
-        <translation>فتح صفحة ادارة الدردشة الجماعية</translation>
-    </message>
-    <message>
-        <source>File transfers history</source>
-        <translation>تاريخ نقل الملف</translation>
-    </message>
-    <message>
-        <source>Open File transfers history</source>
-        <translation>فتح سجل نقل الملفات</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation>الاعدادات</translation>
-    </message>
-    <message>
-        <source>Open Settings</source>
-        <translation>فتح إعدادات</translation>
     </message>
 </context>
 <context>
@@ -7607,38 +7177,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>NetCamView</name>
     <message>
-        <source>Full Screen</source>
-        <translation>ملء الشاشة</translation>
-    </message>
-    <message>
-        <source>Toggle video preview</source>
-        <translation>إظهار معاينة الفيديو أو إخفاؤها</translation>
-    </message>
-    <message>
-        <source>Mute audio</source>
-        <translation>كتم الصوت</translation>
-    </message>
-    <message>
-        <source>Mute microphone</source>
-        <translation>كتم الميكروفون</translation>
-    </message>
-    <message>
-        <source>End video call</source>
-        <translation>إنهاء مكالمة الفيديو</translation>
-    </message>
-    <message>
-        <source>Exit full screen</source>
-        <translation>الخروج من ملء الشاشة</translation>
-    </message>
-    <message>
-        <source>Hide messages</source>
-        <translation>إخفاء الرسائل</translation>
-    </message>
-    <message>
-        <source>Show messages</source>
-        <translation>إظهار الرسائل</translation>
-    </message>
-    <message>
         <source>Video call</source>
         <extracomment>Title of the window of a video call</extracomment>
         <translation>مكالمة فيديو</translation>
@@ -7676,35 +7214,10 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
-    <name>NotificationEdgeWidget</name>
-    <message numerus="yes">
-        <source>Unread message(s)</source>
-        <translation>
-            <numerusform>لا يوجد رسائل غير مقروءة</numerusform>
-            <numerusform>رسالة غير مقروءة</numerusform>
-            <numerusform>رسالتين غير مقروءة</numerusform>
-            <numerusform>رسائل غير مقروءة</numerusform>
-            <numerusform>عدة رسائل غير مقروءة</numerusform>
-            <numerusform>مئات الرسائل غير مقروءة</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>PasswordEdit</name>
     <message>
         <source>CAPS-LOCK ENABLED</source>
         <translation>CAPS-LOCK مُفعل</translation>
-    </message>
-</context>
-<context>
-    <name>Profile</name>
-    <message>
-        <source>Failed to derive key from password, the profile won&apos;t use the new password.</source>
-        <translation>تعذّر اشتقاق المفتاح من كلمة المرور، ولن يستخدم الملف الشخصي كلمة المرور الجديدة.</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t change database password, it may be corrupted or use the old password.</source>
-        <translation>تعذّر تغيير كلمة مرور قاعدة البيانات، فقد تكون تالفة أو تستخدم كلمة المرور القديمة.</translation>
     </message>
 </context>
 <context>
@@ -7752,79 +7265,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>سطح المكتب</translation>
     </message>
     <message>
-        <source>Default</source>
-        <translation>افتراضي</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>ازرق</translation>
-    </message>
-    <message>
-        <source>Olive</source>
-        <translation>زيتوني</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>احمر</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>بنفسجي</translation>
-    </message>
-    <message>
-        <source>Dark</source>
-        <translation>داكن</translation>
-    </message>
-    <message>
-        <source>Dark blue</source>
-        <translation>أزرق داكن</translation>
-    </message>
-    <message>
-        <source>Dark olive</source>
-        <translation>زيتوني داكن</translation>
-    </message>
-    <message>
-        <source>Dark red</source>
-        <translation>أحمر داكن</translation>
-    </message>
-    <message>
-        <source>Dark violet</source>
-        <translation>بنفسجي داكن</translation>
-    </message>
-    <message>
-        <source>online</source>
-        <comment>contact status</comment>
-        <translation>متصل</translation>
-    </message>
-    <message>
-        <source>away</source>
-        <comment>contact status</comment>
-        <translation>بعيد</translation>
-    </message>
-    <message>
-        <source>busy</source>
-        <comment>contact status</comment>
-        <translation>مشغول</translation>
-    </message>
-    <message>
-        <source>offline</source>
-        <comment>contact status</comment>
-        <translation>غير متصل</translation>
-    </message>
-    <message>
-        <source>blocked</source>
-        <comment>contact status</comment>
-        <translation>محظور</translation>
-    </message>
-    <message>
         <source>Reformatting text...</source>
         <comment>Waiting for text to be reformatted</comment>
         <translation>جارٍ إعادة تنسيق النص...</translation>
-    </message>
-    <message>
-        <source>negotitating</source>
-        <comment>contact status</comment>
-        <translation>جارٍ التفاوض</translation>
     </message>
     <message>
         <source>Failed to send file &quot;%1&quot;</source>
@@ -7851,25 +7294,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>تم المسح</translation>
     </message>
     <message>
-        <source>Call with %1 ended unexpectedly. %2</source>
-        <translation>انتهت المكالمة مع %1 بشكل غير متوقع. %2</translation>
-    </message>
-    <message>
-        <source>Call with %1 ended. %2</source>
-        <translation>انتهت المكالمة مع %1. %2</translation>
-    </message>
-    <message>
         <source>%1 is now %2</source>
         <comment>e.g. &quot;Dubslow is now online&quot;</comment>
         <translation>%1 الآن %2</translation>
-    </message>
-    <message>
-        <source>Calling %1</source>
-        <translation>جارٍ الاتصال بـ %1</translation>
-    </message>
-    <message>
-        <source>%1 calling</source>
-        <translation>%1 يتصل</translation>
     </message>
     <message>
         <source>Message failed to send</source>
@@ -8018,10 +7445,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>SearchSettingsForm</name>
     <message>
-        <source>Form</source>
-        <translation>نموذج</translation>
-    </message>
-    <message>
         <source>Start search:</source>
         <translation>بدء البحث:</translation>
     </message>
@@ -8104,10 +7527,6 @@ Opening it can run a program on your computer. Links in messages come from other
 <context>
     <name>Settings</name>
     <message>
-        <source>Circle #%1</source>
-        <translation>قائمة #%1</translation>
-    </message>
-    <message>
         <source>Failed to load personal settings</source>
         <translation>تعذّر تحميل الإعدادات الشخصية</translation>
     </message>
@@ -8127,46 +7546,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>الحالة</translation>
     </message>
     <message>
-        <source>Your name</source>
-        <translation>اسمك</translation>
-    </message>
-    <message>
-        <source>Add new circle...</source>
-        <translation>اضافة قائمة جديدة...</translation>
-    </message>
-    <message>
-        <source>By Name</source>
-        <translation>بالاسم</translation>
-    </message>
-    <message>
-        <source>By Activity</source>
-        <translation>بالنشاط</translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation>الجميع</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>متصل</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>غير متصل</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>جهات الاتصال</translation>
-    </message>
-    <message>
-        <source>Groups</source>
-        <translation>المجموعات</translation>
-    </message>
-    <message>
-        <source>Search Contacts</source>
-        <translation>بحث عن جهة إتصال</translation>
-    </message>
-    <message>
         <source>Online</source>
         <comment>Button to set your status to &apos;Online&apos;</comment>
         <translation>متصل</translation>
@@ -8182,10 +7561,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>مشغول</translation>
     </message>
     <message>
-        <source>Filter...</source>
-        <translation>فلتر...</translation>
-    </message>
-    <message>
         <source>File</source>
         <translation>ملف</translation>
     </message>
@@ -8198,34 +7573,14 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>جهات الاتصال</translation>
     </message>
     <message>
-        <source>Create new group...</source>
-        <translation>إنشاء مجموعة جديدة...</translation>
-    </message>
-    <message>
         <source>Show</source>
         <comment>Tray action menu to show Khandaq window</comment>
         <translation>عرض</translation>
     </message>
     <message>
-        <source>Group invites</source>
-        <comment>title of the window</comment>
-        <translation>دعوات المجموعة</translation>
-    </message>
-    <message>
         <source>File transfers</source>
         <comment>title of the window</comment>
         <translation>نقل الملفات</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n new group invite(s)</source>
-        <translation>
-            <numerusform>دعوات جديدة إلى مجموعات: %n</numerusform>
-            <numerusform>دعوات جديدة إلى مجموعات: %n</numerusform>
-            <numerusform>دعوات جديدة إلى مجموعات: %n</numerusform>
-            <numerusform>دعوات جديدة إلى مجموعات: %n</numerusform>
-            <numerusform>دعوات جديدة إلى مجموعات: %n</numerusform>
-            <numerusform>دعوات جديدة إلى مجموعات: %n</numerusform>
-        </translation>
     </message>
     <message>
         <source>Exit</source>
@@ -8252,10 +7607,6 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Group %1</source>
         <extracomment>Name of a group until its own name arrives; %1 is the start of the group key</extracomment>
         <translation>مجموعة %1</translation>
-    </message>
-    <message>
-        <source>Join group by ID...</source>
-        <translation>الانضمام إلى مجموعة بالمعرّف...</translation>
     </message>
 </context>
 </TS>

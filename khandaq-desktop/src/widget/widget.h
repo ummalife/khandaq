@@ -116,7 +116,6 @@ class SessionChatLog;
 class GroupChatForm;
 class GroupChatroom;
 class GroupInvite;
-class GroupInviteForm;
 class GroupWidget;
 class LockCover;
 class MaskablePixmapWidget;
@@ -168,7 +167,6 @@ private:
         TransferDialog,
         SettingDialog,
         ProfileDialog,
-        GroupDialog,
         /** Saved Messages in a window of their own. */
         NotesDialog
     };
@@ -311,8 +309,6 @@ public slots:
     void clearGroupHistory(const GroupId& groupId);
     /** KHANDAQ (parity GRP-05): joining by key opens with the key of the group, on its password. */
     void askGroupPassword(const GroupId& groupId);
-    void onGroupJoinFailed(const QString& reason);
-    void onGroupJoinSucceeded();
     void onGroupJoinByIdPrompt();
     void onGroupMessageReceived(int groupnumber, const ToxPk& author, const QString& message,
                                 bool isAction, uint32_t messageId);
@@ -437,7 +433,6 @@ private slots:
      */
     void openNotified();
     void onAddClicked();
-    void onGroupClicked();
     void onTransferClicked();
     void showProfile();
     /**
@@ -463,10 +458,7 @@ private slots:
     void onTryCreateTrayIcon();
     void onSetShowSystemTray(bool newValue);
     void onSplitterMoved(int pos, int index);
-    void friendListContextMenu(const QPoint& pos);
     void friendRequestsUpdate();
-    void groupInvitesUpdate();
-    void groupInvitesClear();
     void onDialogShown(GenericChatroomWidget* widget);
     /** KHANDAQ (sounds, 29.11.2026): our call to the person rings on their side. */
     void outgoingNotification(const ToxPk& friendPk);
@@ -939,7 +931,6 @@ private:
     QPoint dragPosition;
     ContentLayout* contentLayout;
     AddFriendForm* addFriendForm;
-    GroupInviteForm* groupInviteForm;
 
     ProfileInfo* profileInfo;
     /** You (E17): your ID, name, status, password and profile file. */
@@ -975,8 +966,6 @@ private:
     bool wasMaximizedBeforeFullscreen_ = false;
     bool isTogglingFullscreen_ = false;
     QPushButton* friendRequestsButton;
-    QPushButton* groupInvitesButton;
-    unsigned int unreadGroupInvites;
     int icon_size;
 
     IAudioControl& audio;

@@ -3189,7 +3189,7 @@ final class GroupOwnNodeFileTests: XCTestCase, GroupScreenTesting {
     fileprivate var screen: ChatGroupController?
     fileprivate var kept: [AnyObject] = []
     private var ownNode: AirNetworkState = .connecting
-    private let offline = "Waits in transit: this phone has no network. It will go on its own"
+    private let offline = "Waits in transit: this device has no network. It will go on its own"
     private let connecting = "Waits in transit: the app is connecting. It will go on its own"
 
     override func setUp() {

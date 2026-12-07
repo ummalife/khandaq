@@ -285,7 +285,7 @@
 /* Settings screen menu */
 "settings_autodownload_images_description" = "Automatically download incoming files.";
 "settings_longer_bg_mode" = "Longer background mode";
-"settings_longer_bg_mode_description" = "Messages get more time to go out after you leave the app, but the notification server learns which network this phone is on.";
+"settings_longer_bg_mode_description" = "Messages get more time to go out after you leave the app, but the notification server learns which network this device is on.";
 "settings_profile_backup_description" = "Export or import your Tox profile (.tox). Only your ID and contacts are included; chat history is not transferred.";
 "settings_import_profile_invalid_file" = "The selected file is not a valid Tox profile (.tox).";
 /* Settings screen menu */
@@ -1476,7 +1476,7 @@
 "air_you_logout_message" = "The profile stays on this device; you can log in again with its password.";
 "air_you_delete" = "Delete the profile from this device";
 "air_you_delete_title" = "Delete the profile from this device?";
-"air_you_delete_message_format" = "%@: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.";
+"air_you_delete_message_format" = "%@: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.";
 "air_you_delete_action" = "Delete";
 
 /* Settings by task (redesign stage 3, E18) */
@@ -1562,8 +1562,8 @@
 "air_network_title_restricted" = "No connection through this internet";
 "air_network_meaning_direct" = "Messages go at once, straight to the other phone.";
 "air_network_meaning_relay" = "Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.";
-"air_network_meaning_connecting" = "The phone has internet and the app is looking for the network. New messages wait in transit and go on their own.";
-"air_network_meaning_offline" = "The phone has no internet. New messages wait in transit and go once it is back.";
+"air_network_meaning_connecting" = "This device has internet and the app is looking for the network. New messages wait in transit and go on their own.";
+"air_network_meaning_offline" = "This device has no internet. New messages wait in transit and go once it is back.";
 /* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
 "air_network_meaning_restricted" = "No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.";
 "air_network_internet" = "Internet";
@@ -1581,7 +1581,7 @@
 "air_network_diagnostics_copied" = "Diagnostics copied. Nothing was sent anywhere.";
 "air_net_hint" = "Opens the state of the network";
 "air_compose_hint_self_connecting" = "Waits in transit: the app is connecting. It will go on its own";
-"air_compose_hint_self_offline" = "Waits in transit: this phone has no network. It will go on its own";
+"air_compose_hint_self_offline" = "Waits in transit: this device has no network. It will go on its own";
 "air_banner_hint" = "Opens the chat";
 "air_banner_hint_request" = "Opens the request";
 "notification_group_invite" = "Invites you to a group";
@@ -1653,7 +1653,7 @@
 "air_first_password_set" = "Set a password";
 "air_first_password_set_detail" = "The profile opens only with the password. With it, the profile can be moved to another device.";
 "air_first_password_skip" = "Continue without a password";
-"air_first_password_skip_detail" = "The profile is still encrypted: its key is kept in this iPhone's keychain. It opens without a password, but only here. To move it, set a password first.";
+"air_first_password_skip_detail" = "The profile is still encrypted: its key is kept in this device's keychain. It opens without a password, but only here. To move it, set a password first.";
 "air_first_password_placeholder" = "Password";
 "air_first_repeat_placeholder" = "Password again";
 "air_first_password_rule" = "At least 8 characters, with a letter and a digit.";
@@ -1665,7 +1665,7 @@
 "air_first_create" = "Create profile";
 "air_first_creating" = "Creating the profile";
 "air_first_create_failed" = "The profile was not created. Try again.";
-"air_first_keychain_failed" = "This iPhone's keychain did not take the key. Set a password: with it, the profile can be created.";
+"air_first_keychain_failed" = "This device's keychain did not take the key. Set a password: with it, the profile can be created.";
 "air_first_id_title" = "Your ID is ready";
 "air_first_id_body" = "Send your ID to the people you want to write to, or show them the QR code.";
 "air_first_share" = "Share";
@@ -1678,7 +1678,7 @@
 "air_signin_go" = "Log in";
 "air_signin_opening" = "Opening the profile";
 "air_signin_enter_password" = "Enter the password first.";
-"air_signin_no_password" = "This profile opens without a password, on this iPhone only.";
+"air_signin_no_password" = "This profile opens without a password, on this device only.";
 "air_signin_no_password_short" = "No password";
 "air_signin_screen_title" = "%@. %@";
 "air_signin_profiles" = "Profiles on this device";
@@ -1691,7 +1691,7 @@
 "air_signin_delete_short" = "Delete";
 "air_signin_wrong_password" = "Wrong password. Check the keyboard language and Caps Lock.";
 "air_signin_damaged" = "The profile file is damaged. If you have an exported copy, move the profile in from it.";
-"air_signin_no_access" = "No access to the profile file. Unlock the iPhone and try again.";
+"air_signin_no_access" = "No access to the profile file. Unlock the device and try again.";
 "air_signin_failed_title" = "The profile did not open";
 "air_import_title" = "Move a profile";
 "air_import_password_body_format" = "The file \"%@\" is protected by a password. Enter the password the profile was saved with.";
@@ -1717,20 +1717,20 @@
 "air_share_ext_failed" = "This could not be passed to Khandaq.";
 "air_settings_import_message_device" = "The app logs out of this profile and opens the one from the file. This profile stays on the device and opens again without a password.";
 "air_password_set_title" = "Set a password";
-"air_password_set_body" = "The profile opens now with a key from this iPhone's keychain. With a password, it can be moved to another device. A password cannot be recovered: there are no servers.";
+"air_password_set_body" = "The profile opens now with a key from this device's keychain. With a password, it can be moved to another device. A password cannot be recovered: there are no servers.";
 "air_password_set_action" = "Set password";
 "air_password_change_action" = "Change password";
 "air_password_old_first" = "Enter the old password first.";
 "air_password_saving" = "Saving the password";
 "air_password_wrong_old" = "The old password is wrong.";
-"air_password_set_failed" = "The password was not set: this iPhone's key did not open the profile. Try again.";
+"air_password_set_failed" = "The password was not set: this device's key did not open the profile. Try again.";
 "air_password_changed" = "Password changed";
 "air_password_set_done" = "Password set";
 "air_password_old_placeholder" = "Old password";
 "air_password_new_placeholder" = "New password";
 "air_export_needs_password_title" = "Set a password first";
-"air_export_needs_password_message" = "A profile without a password opens only with this iPhone's key, so its file would not open on another device. Set a password, and the file opens with it.";
-"air_you_logout_message_device" = "The profile stays on this device and opens again without a password, on this iPhone only.";
+"air_export_needs_password_message" = "A profile without a password opens only with this device's key, so its file would not open on another device. Set a password, and the file opens with it.";
+"air_you_logout_message_device" = "The profile stays on this device and opens again without a password, here only.";
 "air_pin_set_note" = "A PIN cannot be recovered. After five wrong tries in a row, entry waits, longer each time.";
 "air_pin_entered_format" = "%1$ld of %2$ld entered";
 
@@ -1808,13 +1808,13 @@
 "air_security_touch_id" = "Unlock with Touch ID";
 "air_security_biometrics_note" = "Instead of the PIN. The PIN opens Khandaq too.";
 "air_security_password_section" = "Profile password";
-"air_security_password_note" = "The profile on this iPhone is encrypted with it. A password cannot be recovered: there are no servers.";
-"air_security_device_key_note" = "The profile opens with a key from this iPhone's keychain. With a password, it can be moved to another device.";
+"air_security_password_note" = "The profile on this device is encrypted with it. A password cannot be recovered: there are no servers.";
+"air_security_device_key_note" = "The profile opens with a key from this device's keychain. With a password, it can be moved to another device.";
 
-/* Stage 5: a profile whose key is not on this iPhone */
-"air_signin_key_missing" = "This profile opened without a password, with the key of the iPhone it was made on. That key is not on this iPhone, so the profile will not open here.";
-"air_signin_key_missing_note" = "If that iPhone is at hand, set a password there in Password and PIN, export the profile and move the file here.";
-"air_signin_key_missing_short" = "No key on this iPhone";
+/* Stage 5: a profile whose key is not on this device */
+"air_signin_key_missing" = "This profile opened without a password, with the key of the device it was made on. That key is not on this device, so the profile will not open here.";
+"air_signin_key_missing_note" = "If that device is at hand, set a password there in Password and PIN, export the profile and move the file here.";
+"air_signin_key_missing_short" = "No key on this device";
 "air_signin_key_missing_move" = "Move a profile";
 
 /* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
@@ -1866,7 +1866,7 @@
 "air_lock_enter_password" = "Enter your password";
 "air_lock_wrong_password" = "Wrong password.";
 "air_lock_wait" = "Too many tries. Try again in %@.";
-"air_lock_no_answer" = "The phone's key store did not answer. Try again.";
+"air_lock_no_answer" = "The device's key store did not answer. Try again.";
 "air_lock_cannot_use_pin" = "This PIN cannot be used. Choose another.";
 "air_lock_cannot_use_password" = "This password cannot be used. Choose another.";
 "air_lock_not_written" = "Nothing was written. Try again.";

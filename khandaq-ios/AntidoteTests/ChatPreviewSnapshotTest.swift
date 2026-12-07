@@ -14,10 +14,30 @@ final class ChatPreviewSnapshotTest: SnapshotBaseTest {
     /// The file of the photo of the snapshots: none is read, its picture waits in the preview's own cache.
     private let photoPath = "/khandaq-preview-snapshot/photo.jpg"
 
+    /// KHANDAQ (task 23): the previews are drawn on the plain ground of no open profile, as their reference images
+    /// are. A profile an earlier test of the run left open drew its wallpaper under them (a pattern seen in runs of
+    /// AirErrorTests and this class on 06.12.2026); it is closed before and after each test.
+    override func setUp() {
+        super.setUp()
+        ThemeAppearance.closeProfile()
+    }
+
     override func tearDown() {
         window = nil
         ChatPreviewController.thumbnails.removeObject(forKey: photoPath as NSString)
+        ThemeAppearance.closeProfile()
         super.tearDown()
+    }
+
+    /// Runs first (digits before letters): a profile with a patterned wallpaper, opened here and left open as a test
+    /// that forgot to close it would; the preview draws that wallpaper, and the tests after it must not.
+    func test0AProfileLeftOpenIsNotDrawnUnderTheNextPreviews() throws {
+        let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "mode": "light", "black": false,
+                                       "background": ["kind": "pattern", "pattern": "honeycomb"]]
+        let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+        ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+        XCTAssertEqual(ThemeAppearance.drawnBackground(forChat: nil).kind, .pattern)
+        // Left open on purpose; tearDown closes it, and setUp would.
     }
 
     func testAGroupsPreviewNamesItsAuthors() {

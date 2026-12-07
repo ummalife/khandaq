@@ -66,7 +66,7 @@ class AirFileEntryTests: XCTestCase {
     /// line under the field, as Android and the desktop say it, with no bar; nothing of our node once it is online.
     func testOurGroupFileThatWaitsForOurOwnNodeSaysSo() {
         let offline = make(.waitingConfirmation, incoming: false, ownNode: .offline)
-        XCTAssertEqual(offline.note, "Waits in transit: this phone has no network. It will go on its own")
+        XCTAssertEqual(offline.note, "Waits in transit: this device has no network. It will go on its own")
         XCTAssertNil(offline.progress)
         XCTAssertEqual(offline.actions, [.cancel])
         for state in [AirNetworkState.connecting, .restricted] {
@@ -82,13 +82,13 @@ class AirFileEntryTests: XCTestCase {
         // The lines of the field, in the languages of the app.
         let lines: [(String, String, String)] = [
             ("ru",
-             "Подождёт в пути: у телефона нет сети. Уйдёт само",
+             "Подождёт в пути: у устройства нет сети. Уйдёт само",
              "Подождёт в пути: приложение подключается. Уйдёт само"),
             ("ar",
-             "ستنتظر في الطريق: لا شبكة على هذا الهاتف. ستُرسل تلقائيًا",
+             "ستنتظر في الطريق: لا شبكة على هذا الجهاز. ستُرسل تلقائيًا",
              "ستنتظر في الطريق: التطبيق يتصل بالشبكة. ستُرسل تلقائيًا"),
             ("zh",
-             "将在传送中等待：这台手机没有网络，之后会自动发出",
+             "将在传送中等待：这台设备没有网络，之后会自动发出",
              "将在传送中等待：应用正在连接，之后会自动发出"),
         ]
         for (language, offline, connecting) in lines {

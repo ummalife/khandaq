@@ -76,6 +76,10 @@ class ChatListController: UIViewController {
     /// keyboard the first time this screen appears, ready for an ID or a name.
     var focusesCommandLineOnAppear = false
 
+    /// KHANDAQ (task 23): the column the list stands in, and its width.
+    fileprivate let listColumn = UILayoutGuide()
+    fileprivate var listColumnWidth: Constraint?
+
     fileprivate var cancelEditButton: UIBarButtonItem!
     fileprivate var deleteSelectedButton: UIBarButtonItem!
     /// KHANDAQ (tester 8250): what was under the finger when the filter swipe began.
@@ -138,19 +142,28 @@ class ChatListController: UIViewController {
             self?.view.layoutIfNeeded()
         }
 
+        // KHANDAQ (task 23): the list stands in a column no wider than the text measure, in the middle of a wider
+        // screen (an iPad, a large window; design/DESIGN.md "Air on the phone"); a phone keeps it edge to edge. Its
+        // width is a required constant set before each layout (viewWillLayoutSubviews).
+        view.addLayoutGuide(listColumn)
+        listColumn.snp.makeConstraints {
+            $0.top.bottom.centerX.equalTo(view)
+            listColumnWidth = $0.width.equalTo(min(UIScreen.main.bounds.width, KQSize.textMeasure)).constraint
+        }
         header.snp.makeConstraints {
             $0.top.equalTo(view.safeAreaLayoutGuide)
-            $0.leading.trailing.equalToSuperview()
+            $0.leading.trailing.equalTo(listColumn)
         }
         networkStack.snp.makeConstraints {
             $0.top.equalTo(header.snp.bottom)
-            $0.leading.trailing.equalToSuperview()
+            $0.leading.trailing.equalTo(listColumn)
             // No height of its own while the band is gone; weaker than any content.
             $0.height.equalTo(0).priority(UILayoutPriority.defaultLow.rawValue - 1)
         }
         tableView.snp.makeConstraints {
             $0.top.equalTo(networkStack.snp.bottom)
-            $0.leading.trailing.bottom.equalToSuperview()
+            $0.leading.trailing.equalTo(listColumn)
+            $0.bottom.equalToSuperview()
         }
 
         configureHeader()
@@ -170,6 +183,11 @@ class ChatListController: UIViewController {
                                                selector: #selector(updateDidChange),
                                                name: UpdateFlow.didChange,
                                                object: nil)
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        listColumnWidth?.update(offset: min(view.bounds.width, KQSize.textMeasure))
     }
 
     override func viewDidLoad() {

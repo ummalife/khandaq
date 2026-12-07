@@ -77,6 +77,8 @@ class AirScrollController: UIViewController {
     let column = UIStackView()
     /// Off for a screen that keeps its own bar above the keyboard (the keyboard layout guide moves it).
     var adjustsForKeyboard = true
+    /// KHANDAQ (task 23): the width of the column (columnWidth(safeWidth:)), kept up to date before each layout.
+    private var columnWidth: Constraint?
     /// The field last brought out from under the keyboard, and how far the keyboard reached over the screen then.
     private weak var revealedField: UIView?
     private var revealedOverlap: CGFloat = 0
@@ -99,8 +101,12 @@ class AirScrollController: UIViewController {
         column.snp.makeConstraints {
             $0.top.equalToSuperview().offset(KQSpace.x16)
             $0.bottom.equalToSuperview().offset(-KQSpace.x32)
-            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
-            $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+            // KHANDAQ (task 23): 16 in from the safe edges, and no wider than the text measure in the middle of a
+            // wider screen (an iPad, a large window; design/DESIGN.md "Air on the phone"). A phone keeps the edges. The
+            // width is a required constant set before each layout (viewWillLayoutSubviews): a width the column could
+            // leave to its words let a long line widen it and the layout never settled.
+            $0.centerX.equalTo(view.safeAreaLayoutGuide)
+            columnWidth = $0.width.equalTo(AirScrollController.columnWidth(safeWidth: view.bounds.width)).constraint
         }
         // The content as wide as the screen: pinned to the safe area only, it had no width at all, and a
         // scroll to a view (VoiceOver moving to a field below the fold, scrollRectToVisible) found nothing
@@ -113,6 +119,17 @@ class AirScrollController: UIViewController {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let safe = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        columnWidth?.update(offset: AirScrollController.columnWidth(safeWidth: safe))
+    }
+
+    /// KHANDAQ (task 23): the column of a screen of sections: 16 in from each safe edge, at most the text measure.
+    static func columnWidth(safeWidth: CGFloat) -> CGFloat {
+        return max(0, min(safeWidth - 2 * KQSpace.x16, KQSize.textMeasure))
     }
 
     /// A section: its heading, then its views; `rows` sit flush on the surface colour, edge to edge.

@@ -162,10 +162,19 @@ class CallStageScreenshotTest: SnapshotBaseTest {
             checkNoDebugWords(controller, device: device)
 
             // R9: the tile, 112 on phones and 128 on tablets, and the group in the middle between the
-            // safe top and the row.
+            // safe top and the row. KHANDAQ (task 23): run on an iPad, every window has the tablet's traits; there a
+            // phone on its side has too little height for 128, and the tile gives way.
             let tile = controller.topContainer.subviews.first { $0 is AirTileView }
             XCTAssertEqual(tile?.isHidden, false, device.name)
-            XCTAssertEqual(tile?.bounds.width ?? 0, device.isPad ? 128 : 112, accuracy: 0.5, device.name)
+            let tablet = device.isPad || UIDevice.current.userInterfaceIdiom == .pad
+            let wanted: CGFloat = tablet ? 128 : 112
+            if tablet && !device.isPad && device.size.height < 500 {
+                XCTAssertLessThanOrEqual(tile?.bounds.width ?? 0, wanted + 0.5, device.name)
+                XCTAssertGreaterThanOrEqual(tile?.bounds.width ?? 0, 112 - 0.5, device.name)
+            }
+            else {
+                XCTAssertEqual(tile?.bounds.width ?? 0, wanted, accuracy: 0.5, device.name)
+            }
             let head = controller.topContainer.frame
             let top = controller.view.safeAreaInsets.top
             let row = rowFrame(controller)

@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "ከPIN ይልቅ። PINም Khandaqን ይከፍታል።";
 
+"air_lock_biometric_note" = "ስልኩ የሚያውቀው የጣት አሻራዎ ወይም ፊትዎ Khandaqን ይከፍታል። Khandaq በፍጹም አያየውም አያስቀምጠውም።";
+
+"air_lock_biometric_title" = "Khandaqን ክፈት";
+
+"air_lock_biometric_turn_on" = "ባዮሜትሪክ መክፈቻን አብራ";
+
+"air_lock_biometric_use_pin" = "PIN ተጠቀም";
+
+"air_lock_biometric_invalidated" = "በዚህ ስልክ ላይ አዲስ የጣት አሻራ ወይም ፊት ስለታከለ ባዮሜትሪክ መክፈቻ ጠፍቷል። PIN ያስገቡ፣ ከዚያ እንደገና ያብሩት።";
+
 "air_security_password_section" = "የመገለጫ የይለፍ ቃል";
 
 "air_security_password_note" = "በዚህ መሣሪያ ላይ ያለው መገለጫ በእሱ ተመስጥሯል። የይለፍ ቃል መልሶ ማግኘት አይቻልም፦ ሰርቨሮች የሉም።";

@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "PIN-коддун ордуна. PIN-код да Khandaq’ты ачат.";
 
+"air_lock_biometric_note" = "Телефон тааныган манжа изиңиз же жүзүңүз Khandaq’ты ачат. Khandaq аларды эч качан көрбөйт жана сактабайт.";
+
+"air_lock_biometric_title" = "Khandaq кулпусун ачуу";
+
+"air_lock_biometric_turn_on" = "Биометрия менен кулпу ачууну күйгүзүү";
+
+"air_lock_biometric_use_pin" = "PIN-кодду колдонуу";
+
+"air_lock_biometric_invalidated" = "Бул телефонго жаңы манжа изи же жүз кошулду, ошондуктан биометрия менен кулпу ачуу өчүрүлдү. PIN-кодду киргизип, аны кайра күйгүзүңүз.";
+
 "air_security_password_section" = "Профилдин сырсөзү";
 
 "air_security_password_note" = "Бул түзмөктөгү профиль ушул сырсөз менен шифрленген. Сырсөздү калыбына келтирүү мүмкүн эмес: серверлер жок.";

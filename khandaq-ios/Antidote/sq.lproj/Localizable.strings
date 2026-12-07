@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Në vend të PIN-it. Edhe PIN-i e hap Khandaq.";
 
+"air_lock_biometric_note" = "Gjurma e gishtit ose fytyra juaj, siç i njeh telefoni, hap Khandaq. Khandaq nuk i sheh dhe nuk i ruan kurrë.";
+
+"air_lock_biometric_title" = "Shkyç Khandaq";
+
+"air_lock_biometric_turn_on" = "Aktivizo shkyçjen biometrike";
+
+"air_lock_biometric_use_pin" = "Përdor PIN-in";
+
+"air_lock_biometric_invalidated" = "Në këtë telefon u shtua një gjurmë gishti ose fytyrë e re, ndaj shkyçja biometrike u çaktivizua. Shkruani PIN-in, pastaj aktivizojeni sërish.";
+
 "air_security_password_section" = "Fjalëkalimi i profilit";
 
 "air_security_password_note" = "Profili në këtë pajisje është i enkriptuar me të. Fjalëkalimi nuk mund të rikuperohet: nuk ka serverë.";

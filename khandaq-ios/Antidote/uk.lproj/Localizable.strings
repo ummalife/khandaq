@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Замість PIN-коду. PIN-код теж відкриває Khandaq.";
 
+"air_lock_biometric_note" = "Відбиток пальця або обличчя, як їх знає телефон, відкриває Khandaq. Khandaq ніколи їх не бачить і не зберігає.";
+
+"air_lock_biometric_title" = "Розблокувати Khandaq";
+
+"air_lock_biometric_turn_on" = "Увімкнути розблокування біометрією";
+
+"air_lock_biometric_use_pin" = "Ввести PIN-код";
+
+"air_lock_biometric_invalidated" = "На цьому телефоні додано новий відбиток пальця або обличчя, тому розблокування біометрією вимкнено. Введіть PIN-код, а потім увімкніть його знову.";
+
 "air_security_password_section" = "Пароль профілю";
 
 "air_security_password_note" = "Ним зашифровано профіль на цьому пристрої. Пароль неможливо відновити: серверів немає.";

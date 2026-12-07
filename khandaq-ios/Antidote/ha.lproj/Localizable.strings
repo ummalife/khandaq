@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Maimakon PIN. PIN ma yana buɗe Khandaq.";
 
+"air_lock_biometric_note" = "Sawun yatsanku ko fuskarku, yadda waya ta san su, yana buɗe Khandaq. Khandaq ba ya taɓa gani ko adana su.";
+
+"air_lock_biometric_title" = "Buɗe Khandaq";
+
+"air_lock_biometric_turn_on" = "Kunna buɗewa da halittar jiki";
+
+"air_lock_biometric_use_pin" = "Yi amfani da PIN";
+
+"air_lock_biometric_invalidated" = "An ƙara sabon sawun yatsa ko fuska a wannan waya, don haka an kashe buɗewa da halittar jiki. Shigar da PIN, sannan ku sake kunna shi.";
+
 "air_security_password_section" = "Kalmar sirrin bayanan martaba";
 
 "air_security_password_note" = "Da ita ake ɓoye bayanan martaba a wannan naʼura. Ba za a iya dawo da kalmar sirri ba: babu sabar.";

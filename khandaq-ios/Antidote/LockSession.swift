@@ -86,13 +86,16 @@ final class LockSession {
     let clock: LockSessionClock
     let oldPin: LockOldPin
     let vaultOn: Bool
+    /// KHANDAQ (task 18, I5): the copy of the target's slot under the system's biometrics; nil where there is none to
+    /// keep (the tests that do not ask for one), so that nothing here reaches the Keychain of the app they run in.
+    let biometric: LockBiometricStore?
     /// The KDF's parameters of a vault made here (5.2): the vault's defaults, smaller in the tests.
     let passes: UInt32
     let memoryKiB: UInt32
 
     init(vaultURL: URL, state: LockStateStore, primitives: LockVaultPrimitives, binding: LockSessionBinding,
          clock: LockSessionClock, oldPin: LockOldPin, vaultOn: Bool, passes: UInt32 = LockVault.defaultPasses,
-         memoryKiB: UInt32 = LockVault.defaultMemoryKiB) {
+         memoryKiB: UInt32 = LockVault.defaultMemoryKiB, biometric: LockBiometricStore? = nil) {
         self.vaultURL = vaultURL
         self.state = state
         self.primitives = primitives
@@ -102,6 +105,7 @@ final class LockSession {
         self.vaultOn = vaultOn
         self.passes = passes
         self.memoryKiB = memoryKiB
+        self.biometric = biometric
     }
 
     /// The folder of the vault and lock/state: `Application Support/lock`.
@@ -115,7 +119,7 @@ final class LockSession {
         return LockSession(vaultURL: lockFolder().appendingPathComponent("vault.bin"),
                            state: LockStateStore.app(eraseOn: false), primitives: SodiumLockPrimitives(),
                            binding: EnclaveSessionBinding(), clock: DeviceLockClock(), oldPin: oldPin,
-                           vaultOn: vaultOn)
+                           vaultOn: vaultOn, biometric: KeychainBiometricStore())
     }
 
     /// A vault this version reads, or nil; nil too without the vault.
@@ -194,6 +198,54 @@ final class LockSession {
     }
 
     /**
+     KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): biometrics are offered at the lock and in its settings: the vault in
+     use and a copy under the system's biometrics. Asked without a prompt; nothing opens by it.
+     */
+    var hasBiometric: Bool {
+        guard vaultOn, FileManager.default.fileExists(atPath: vaultURL.path), let biometric = biometric else {
+            return false
+        }
+        return biometric.exists
+    }
+
+    /**
+     The copy of an unlock slot that opened, for biometrics to give back (9.1): written under the system's biometrics.
+     False without the vault, for anything but an unlock slot, or when the Keychain refuses.
+     */
+    func keepForBiometrics(_ slot: LockVault.Slot) -> Bool {
+        guard vaultOn, let biometric = biometric, let record = LockBiometric.record(slot) else {
+            return false
+        }
+        return biometric.write(record)
+    }
+
+    /// Biometrics turned off: the copy goes.
+    func dropBiometrics() {
+        biometric?.delete()
+    }
+
+    /**
+     The slot biometrics gave back (the system's prompt answered) counts as a right PIN for section 6: the count goes
+     back to 0. During a wait it is refused as a typed PIN is, and counts for nothing; without the vault, or for a
+     record that names no unlock slot, nothing opens, as Android's biometricOpened.
+     */
+    func biometricOpened(_ record: Data) -> Result {
+        guard vaultOn, vault() != nil, let slot = LockBiometric.slot(record) else {
+            return Result(opened: nil, right: false, refusedByWait: false, noAnswer: true, wait: 0, remaining: -1,
+                          erase: false)
+        }
+        var lock = state.load()
+        let counted = lock.attempt(boot: clock.boot, mono: clock.monotonic, wall: clock.wall, right: true)
+        state.save(lock)
+        guard counted.accepted else {
+            return Result(opened: nil, right: false, refusedByWait: true, noAnswer: false, wait: counted.wait,
+                          remaining: -1, erase: false)
+        }
+        return Result(opened: slot, right: true, refusedByWait: false, noAnswer: false, wait: 0, remaining: -1,
+                      erase: false)
+    }
+
+    /**
      A new lock for the main space, level 1: its space key, a salt, the binding's key, the main unlock slot under typed;
      the other slots random. The slot that opened, or nil when the input is not one of the format, or the Secure Enclave
      or the file refuses, or the vault is off.
@@ -256,6 +308,8 @@ final class LockSession {
             try? FileManager.default.removeItem(at: vaultURL)
             binding.deleteKey()
         }
+        // KHANDAQ (task 18, I5): the biometric copy goes with the lock (13.3).
+        biometric?.delete()
         state.delete()
         oldPin.clear()
     }
@@ -311,18 +365,34 @@ final class LockSession {
     }
 }
 
-/// The binding of the app: the Secure Enclave key of I2.
+/**
+ The binding of the app: the Secure Enclave key of I2. KHANDAQ (task 18, I5): a simulator has no Secure Enclave, so a
+ build for it binds nothing (binding 0, Y = X, as an unsigned Mac or Linux: 5.3), so that the lock can be made and used
+ there by hand; a build for a device never has this branch.
+ */
 struct EnclaveSessionBinding: LockSessionBinding {
     var binder: LockVaultBinder {
+        #if targetEnvironment(simulator)
+        return LockVault.noBinding
+        #else
         return LockEnclaveBinding.secureEnclave()
+        #endif
     }
 
     func ensureKey() -> Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
         return LockEnclaveBinding.ensureKey()
+        #endif
     }
 
     func deleteKey() {
+        #if targetEnvironment(simulator)
+        return
+        #else
         LockEnclaveBinding.deleteKey()
+        #endif
     }
 }
 

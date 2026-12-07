@@ -51,6 +51,9 @@ class PinAuthorizationCoordinator: NSObject {
         LockSession.app(oldPin: ProfileOldPin(objects: objects))
     }
 
+    /// KHANDAQ (task 18, I5): whether the phone can use Face ID or Touch ID now; a test says it.
+    var biometricsUsable: () -> Bool = { LockBiometric.canUseBiometrics }
+
     /// KHANDAQ (task 18, I4): Lock was pressed during a call; the lock comes when the call ends.
     fileprivate var lockAfterCall = false
 
@@ -318,6 +321,14 @@ private extension PinAuthorizationCoordinator {
             return
         }
 
+        if LockSession.vaultOn {
+            // KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): Face ID or Touch ID through the Keychain item of the vault,
+            // offered on the lock screen and asked once by itself when there is no wait. No boolean opens anything.
+            showValidatePinController(askBiometric: true)
+            return
+        }
+
+        // The builds before the vault: the PIN record guards the screen, and Face ID with it.
         if shouldUseTouchID() {
             let context = LAContext()
             var error: NSError?
@@ -343,7 +354,7 @@ private extension PinAuthorizationCoordinator {
         }
     }
 
-    func showValidatePinController() {
+    func showValidatePinController(askBiometric: Bool = false) {
         let session = lockSession()
         guard let format = session.format else {
             let settings = submanagerObjects.getProfileSettings()
@@ -362,11 +373,22 @@ private extension PinAuthorizationCoordinator {
         controller.topText = String(localized: format == LockVault.formatPassword ? "air_lock_enter_password"
                                                                                   : "pin_enter_to_unlock")
         controller.delegate = self
+        let offersBiometric = session.hasBiometric && biometricsUsable()
+        if offersBiometric {
+            controller.biometric = (AirBiometrics.isFaceID, AirBiometrics.unlockLabel)
+            controller.onBiometric = { [weak self] in
+                self?.promptBiometric()
+            }
+        }
         window.rootViewController = controller
 
         // Section 6: the running clock written each time the lock is shown, and about once a minute while it is up;
-        // a wait still running shows at once.
-        checkWait(controller)
+        // a wait still running shows at once. Face ID is asked by itself only when there is no wait.
+        checkWait(controller) { [weak self] left in
+            if askBiometric && offersBiometric && left == 0 {
+                self?.promptBiometric()
+            }
+        }
         clockTimer?.invalidate()
         clockTimer = Timer.scheduledTimer(withTimeInterval: Constants.clockWrite, repeats: true) { [weak self] _ in
             guard let self = self, self.window.rootViewController is EnterPinController else {
@@ -386,6 +408,7 @@ private extension PinAuthorizationCoordinator {
         }
         controller.inputEnabled = waitEnds == nil
         if result.right {
+            bindOldBiometrics(result.opened)
             unlock()
             return
         }
@@ -404,8 +427,8 @@ private extension PinAuthorizationCoordinator {
         }
     }
 
-    /// The lock asked what is left of a wait, which also writes its running clock.
-    func checkWait(_ controller: EnterPinController) {
+    /// The lock asked what is left of a wait, which also writes its running clock; `then` hears what was left.
+    func checkWait(_ controller: EnterPinController, then: ((Int64) -> Void)? = nil) {
         let session = lockSession()
         PinAuthorizationCoordinator.work.async { [weak self] in
             let left = session.waitLeft()
@@ -418,7 +441,82 @@ private extension PinAuthorizationCoordinator {
                 } else if self.waitEnds != nil {
                     self.endWait(controller)
                 }
+                then?(left)
             }
+        }
+    }
+
+    /**
+     KHANDAQ (task 18, I5; DESIGN-spaces.md 9.1): the system's prompt over the Keychain item, off the main thread. What
+     opens the lock is the slot the item gives back, counted as a right PIN (section 6); during a wait it is refused as a
+     PIN is. A cancel leaves the keypad. An item a new enrolment made unreadable goes, and the lock says so and asks for
+     the PIN. The prompt makes the app inactive and the cover takes the window meanwhile, so the lock screen is made again
+     after it, as for Touch ID before the vault.
+     */
+    func promptBiometric() {
+        guard case .locked(let lockTime) = state else {
+            return
+        }
+        state = .validatingPin
+        let session = lockSession()
+        let reason = String(localized: "air_lock_biometric_title")
+        PinAuthorizationCoordinator.work.async { [weak self] in
+            let read = session.biometric?.read(reason: reason) ?? .failed
+            var result: LockSession.Result?
+            if case .opened(let record) = read {
+                result = session.biometricOpened(record)
+            } else if read == .gone {
+                session.dropBiometrics()
+            }
+            DispatchQueue.main.async {
+                self?.biometricAnswered(read, result: result, lockTime: lockTime)
+            }
+        }
+    }
+
+    func biometricAnswered(_ read: LockBiometric.Read, result: LockSession.Result?, lockTime: PinLockMoment) {
+        guard case .validatingPin = state else {
+            return
+        }
+        state = .locked(lockTime: lockTime)
+        if result?.right == true {
+            unlock()
+            return
+        }
+        if !(window.rootViewController is EnterPinController) {
+            showValidatePinController()
+        }
+        guard let controller = window.rootViewController as? EnterPinController else {
+            return
+        }
+        if read == .gone {
+            controller.biometric = nil
+            controller.descriptionText = String(localized: "air_lock_biometric_invalidated")
+        } else if let result = result, result.refusedByWait {
+            startWait(result.wait, controller: controller)
+        }
+    }
+
+    /**
+     KHANDAQ (task 18, I5; DESIGN-spaces.md 14): Face ID of the builds before the vault (a setting the app checked) is
+     bound once to the slot the first right PIN opened, then the setting goes. Nothing else checks it from then on.
+     */
+    func bindOldBiometrics(_ opened: LockVault.Slot?) {
+        guard let opened = opened, let objects = submanagerObjects else {
+            return
+        }
+        let settings = objects.getProfileSettings()
+        guard settings.useTouchID else {
+            return
+        }
+        settings.useTouchID = false
+        objects.saveProfileSettings(settings)
+        guard biometricsUsable() else {
+            return
+        }
+        let session = lockSession()
+        PinAuthorizationCoordinator.work.async {
+            _ = session.keepForBiometrics(opened)
         }
     }
 

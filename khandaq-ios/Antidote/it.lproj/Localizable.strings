@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Al posto del PIN. Anche il PIN apre Khandaq.";
 
+"air_lock_biometric_note" = "La tua impronta digitale o il tuo volto, come li conosce il telefono, aprono Khandaq. Khandaq non li vede e non li conserva mai.";
+
+"air_lock_biometric_title" = "Sblocca Khandaq";
+
+"air_lock_biometric_turn_on" = "Attiva lo sblocco biometrico";
+
+"air_lock_biometric_use_pin" = "Usa il PIN";
+
+"air_lock_biometric_invalidated" = "Su questo telefono è stata aggiunta una nuova impronta o un nuovo volto, quindi lo sblocco biometrico è disattivato. Inserisci il PIN, poi riattivalo.";
+
 "air_security_password_section" = "Password del profilo";
 
 "air_security_password_note" = "Il profilo su questo dispositivo è crittografato con la password. Una password non si può recuperare: non ci sono server.";

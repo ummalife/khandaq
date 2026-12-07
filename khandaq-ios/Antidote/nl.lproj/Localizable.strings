@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "In plaats van de pincode. De pincode opent Khandaq ook.";
 
+"air_lock_biometric_note" = "Je vingerafdruk of gezicht, zoals de telefoon die kent, opent Khandaq. Khandaq ziet of bewaart ze nooit.";
+
+"air_lock_biometric_title" = "Khandaq ontgrendelen";
+
+"air_lock_biometric_turn_on" = "Biometrisch ontgrendelen aanzetten";
+
+"air_lock_biometric_use_pin" = "Pincode gebruiken";
+
+"air_lock_biometric_invalidated" = "Er is een nieuwe vingerafdruk of een nieuw gezicht aan deze telefoon toegevoegd, dus biometrisch ontgrendelen staat uit. Voer de pincode in en zet het daarna weer aan.";
+
 "air_security_password_section" = "Profielwachtwoord";
 
 "air_security_password_note" = "Het profiel op dit apparaat is ermee versleuteld. Een wachtwoord kan niet worden hersteld: er zijn geen servers.";

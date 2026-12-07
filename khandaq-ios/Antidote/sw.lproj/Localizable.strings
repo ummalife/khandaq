@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "Badala ya PIN. PIN pia hufungua Khandaq.";
 
+"air_lock_biometric_note" = "Alama ya kidole au uso wako, jinsi simu inavyoitambua, hufungua Khandaq. Khandaq haioni wala haihifadhi kamwe.";
+
+"air_lock_biometric_title" = "Fungua Khandaq";
+
+"air_lock_biometric_turn_on" = "Washa kufungua kwa bayometriki";
+
+"air_lock_biometric_use_pin" = "Tumia PIN";
+
+"air_lock_biometric_invalidated" = "Alama mpya ya kidole au uso mpya umeongezwa kwenye simu hii, kwa hiyo kufungua kwa bayometriki kumezimwa. Weka PIN, kisha uwashe tena.";
+
 "air_security_password_section" = "Nenosiri la wasifu";
 
 "air_security_password_note" = "Wasifu kwenye kifaa hiki umesimbwa kwa nenosiri hili. Nenosiri haliwezi kurejeshwa: hakuna seva.";

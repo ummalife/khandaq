@@ -10,6 +10,8 @@ protocol PinInputViewDelegate: class {
     func pinInputViewDeleteButtonPressed(_ view: PinInputView)
     /// KHANDAQ (task 18, I3): Return in the password field of a lock that takes a password.
     func pinInputView(_ view: PinInputView, passwordEntered password: String)
+    /// KHANDAQ (task 18, I5): Face ID or Touch ID was asked for at the lock.
+    func pinInputViewBiometricPressed(_ view: PinInputView)
 }
 
 /// The PIN pad (redesign stage 4, E20): the title and the line under it, the cells of the PIN
@@ -78,6 +80,9 @@ class PinInputView: UIView {
     private var cells = [AirPinCell]()
     private var keys = [AirPinKey]()
     private let deleteButton = UIButton(type: .system)
+    /// KHANDAQ (task 18, I5; DESIGN-spaces.md 7.1, 9.1): Face ID or Touch ID at the lock, the same whichever space it
+    /// opens: in the corner the keypad leaves empty, or under the password field. Hidden until the lock offers it.
+    let biometricButton = UIButton(type: .system)
 
     init(pinLength: Int, ground: Ground) {
         self.pinLength = pinLength
@@ -109,11 +114,15 @@ class PinInputView: UIView {
         let words = AirKit.column([titleLabel, descriptionLabel], spacing: KQSpace.x6)
         words.alignment = .fill
         let column: UIStackView
+        configureBiometricButton()
         if let field = field {
-            column = AirKit.column([words, field], spacing: KQSpace.x24)
+            column = AirKit.column([words, field, biometricButton], spacing: KQSpace.x24)
             field.snp.makeConstraints {
                 $0.width.equalToSuperview()
                 $0.height.greaterThanOrEqualTo(KQSize.pinCell)
+            }
+            biometricButton.snp.makeConstraints {
+                $0.size.equalTo(KQSpace.x64)
             }
         } else {
             column = AirKit.column([words, cellsView, makeKeypad()], spacing: KQSpace.x24)
@@ -146,6 +155,31 @@ class PinInputView: UIView {
         } else {
             cellsView.airShakeOnce()
         }
+    }
+
+    /// KHANDAQ (task 18, I5): the button of Face ID (true) or Touch ID (false) with its name for VoiceOver; nil hides it.
+    func setBiometric(faceID: Bool?, name: String?) {
+        // keysEnabled is not asked here: Face ID stays offered during a wait, and the lock refuses it then (section 6).
+        guard let faceID = faceID else {
+            biometricButton.isHidden = true
+            return
+        }
+        let configuration = UIImage.SymbolConfiguration(pointSize: KQSpace.x32, weight: .regular)
+        biometricButton.setImage(UIImage(systemName: faceID ? "faceid" : "touchid", withConfiguration: configuration),
+                                 for: .normal)
+        biometricButton.accessibilityLabel = name
+        biometricButton.isHidden = false
+    }
+
+    private func configureBiometricButton() {
+        biometricButton.tintColor = ground == .lock ? KQColor.fixedWhite : KQColor.ink
+        biometricButton.accessibilityIdentifier = "air.pin.biometric"
+        biometricButton.isHidden = true
+        biometricButton.addTarget(self, action: #selector(biometricTapped), for: .touchUpInside)
+    }
+
+    @objc private func biometricTapped() {
+        delegate?.pinInputViewBiometricPressed(self)
     }
 
     /// The password field emptied, after an answer.
@@ -237,9 +271,14 @@ class PinInputView: UIView {
         deleteButton.tintColor = ground == .lock ? KQColor.fixedWhite : KQColor.ink
         deleteButton.accessibilityIdentifier = "air.pin.delete"
         deleteButton.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
-        let blank = UIView()
-        rows.append(keyRow([blank, makeKey(0), deleteButton]))
-        for view in [blank, deleteButton] {
+        // The corner left of 0 holds Face ID or Touch ID when the lock offers them, and stays empty otherwise.
+        let corner = UIView()
+        corner.addSubview(biometricButton)
+        biometricButton.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        rows.append(keyRow([corner, makeKey(0), deleteButton]))
+        for view in [corner, deleteButton] {
             view.snp.makeConstraints {
                 $0.size.equalTo(KQSpace.x64)
             }

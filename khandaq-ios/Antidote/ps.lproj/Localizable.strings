@@ -2876,6 +2876,16 @@
 
 "air_security_biometrics_note" = "د PIN پر ځای. PIN هم Khandaq پرانیزي.";
 
+"air_lock_biometric_note" = "ستاسو د ګوتې نښه یا مخ، لکه څنګه چې تلیفون یې پېژني، Khandaq خلاصوي. Khandaq یې هېڅکله نه ویني او نه یې ساتي.";
+
+"air_lock_biometric_title" = "Khandaq خلاص کړئ";
+
+"air_lock_biometric_turn_on" = "د بایومټریک له لارې خلاصول فعال کړئ";
+
+"air_lock_biometric_use_pin" = "PIN وکاروئ";
+
+"air_lock_biometric_invalidated" = "دې تلیفون ته د ګوتې نوې نښه یا نوی مخ ورزیات شو، نو د بایومټریک له لارې خلاصول بند شول. PIN ولیکئ، بیا یې بیا فعال کړئ.";
+
 "air_security_password_section" = "د پروفایل پاسورډ";
 
 "air_security_password_note" = "په دې وسیله کې پروفایل په همدې پاسورډ کوډ شوی. پاسورډ بېرته نشي ترلاسه کېدای: سرورونه نشته.";

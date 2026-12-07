@@ -1589,6 +1589,11 @@
 "air_security_face_id" = "Unlock with Face ID";
 "air_security_touch_id" = "Unlock with Touch ID";
 "air_security_biometrics_note" = "Instead of the PIN. The PIN opens Khandaq too.";
+"air_lock_biometric_note" = "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.";
+"air_lock_biometric_title" = "Unlock Khandaq";
+"air_lock_biometric_turn_on" = "Turn on biometric unlock";
+"air_lock_biometric_use_pin" = "Use PIN";
+"air_lock_biometric_invalidated" = "A new fingerprint or face was added to this phone, so biometric unlock is off. Enter the PIN, then turn it on again.";
 "air_security_password_section" = "Profile password";
 "air_security_password_note" = "The profile on this device is encrypted with it. A password cannot be recovered: there are no servers.";
 "air_security_device_key_note" = "The profile opens with a key from this device's keychain. With a password, it can be moved to another device.";

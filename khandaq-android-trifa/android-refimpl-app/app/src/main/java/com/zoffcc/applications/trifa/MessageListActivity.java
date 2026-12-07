@@ -209,7 +209,8 @@ public class MessageListActivity extends KqActivity
     static volatile boolean voice_rec_abort = false;
     static int global_typing = 0;
     Thread typing_flag_thread = null;
-    final static int TYPING_FLAG_DEACTIVATE_DELAY_IN_MILLIS = 1000; // 1 second
+    // KHANDAQ (task 28): 4 seconds, as on iOS (AirTypingGate.IDLE_MS); it was 1, and the word blinked at every pause.
+    final static long TYPING_FLAG_DEACTIVATE_DELAY_IN_MILLIS = AirTypingGate.IDLE_MS;
     static boolean attachemnt_instead_of_send = true;
     static boolean friend_is_typing = false;
     // KHANDAQ (redesign, stage 2): the header, the tray, the line under the field and the dossier.
@@ -621,6 +622,17 @@ public class MessageListActivity extends KqActivity
                 // to 1, so neither the start nor the end of typing is sent (both stops check it first).
                 if (!PrivacyPreference.sendsTyping)
                 {
+                    return;
+                }
+                // KHANDAQ (task 28): an emptied field stops at once, as the desktop's does; Saved Messages tell
+                // nobody, nor does the edit of a sent message, and a draft or a shared text the app puts in is not
+                // typing (AirTypingGate).
+                if (!AirTypingGate.announces(PrivacyPreference.sendsTyping,
+                                             FavoritesChatHelper.isFavoritesChat(friend_pubkey),
+                                             ChatReplyPreviewController.isEditActive(),
+                                             ml_new_message.hasFocus(), s))
+                {
+                    stop_self_typing_indicator();
                     return;
                 }
                 // TODO bad hack!

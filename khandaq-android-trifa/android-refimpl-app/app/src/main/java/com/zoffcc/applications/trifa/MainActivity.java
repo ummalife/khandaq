@@ -6663,6 +6663,8 @@ public class MainActivity extends KqActivity
 
     static void android_tox_callback_friend_connection_status_cb_method(long friend_number, int a_TOX_CONNECTION)
     {
+        // KHANDAQ (task 28): a link that ends ends the person's typing, in the list and in the title of their chat.
+        AirRepository.onFriendConnection(friend_number, a_TOX_CONNECTION);
         FriendList f = main_get_friend(friend_number);
         // HelperGeneric.logI(TAG, "friend_connection_status:pubkey=" + f.tox_public_key_string + " friend:" +
         //           get_friend_name_from_pubkey(f.tox_public_key_string) + " connection status:" + a_TOX_CONNECTION);

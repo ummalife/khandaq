@@ -119,6 +119,10 @@ auto_test(chatlog airlocationcard "${${PROJECT_NAME}_RESOURCES}" "") # the Plex 
 # KHANDAQ (0.2.91): a file entry reads its file off the window's thread, once it is drawn; the files
 # of a core that never goes online.
 auto_test(chatlog filetransferwidget "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 26): video messages, the circles, on the desktop's own path: the tile, the player, the
+# transcript's autoplay, a reply and the chat list, with a test circle of generated colours and a tone.
+auto_test(chatlog videomessage "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
+          "mock_library")
 # KHANDAQ (beta ideas 2026-11-20): where "Unread messages" stands as a conversation opens.
 auto_test(chatlog unreadmark "" "")
 auto_test(persistence paths "" "")
@@ -311,6 +315,10 @@ auto_test(model airtimestretch "" "")
 auto_test(model airsystemrow "" "")
 # KHANDAQ (parity 28.11.2026): two tiny H.264 videos, the first pictures of which an entry shows.
 auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
+# KHANDAQ (task 26): video messages, the circles, against the vectors every client reads (docs/VIDEO-MESSAGES.md).
+auto_test(model airvideomessage "" "")
+target_compile_definitions(test_airvideomessage PRIVATE
+  KHANDAQ_VIDEO_MESSAGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/video-messages/video_message_vectors.json")
 auto_test(model airvoicedecoder "" "")
 auto_test(model airvoiceencoder "" "")
 # KHANDAQ (voice knob, 29.11.2026): where the knob of a voice note stands and moves.

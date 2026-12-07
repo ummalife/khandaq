@@ -324,8 +324,9 @@ bool ChatLine::setBubble(AirBubble::Fill fill_, bool own_)
 void ChatLine::inkBubble()
 {
     const AirBubble::Inks inks = AirBubble::inksOf(fill);
-    // A large emoji stands on nothing until it is selected.
-    bubble->setFill(inks.fill, inks.selected, !largeEmoji);
+    // A large emoji stands on nothing until it is selected; so does a circle, but for the plate of
+    // what stands over it (task 26).
+    bubble->setFill(inks.fill, inks.selected, !largeEmoji && (!circleEntry || circleHeaded));
     for (ChatLineContent* const part : content) {
         part->setBubbleInks(inks);
     }
@@ -408,6 +409,22 @@ void ChatLine::setLargeEmoji(bool large)
 bool ChatLine::isLargeEmoji() const
 {
     return largeEmoji;
+}
+
+void ChatLine::setCircle(bool circle)
+{
+    if (circleEntry == circle) {
+        return;
+    }
+    circleEntry = circle;
+    if (bubble) {
+        inkBubble();
+    }
+}
+
+bool ChatLine::isCircle() const
+{
+    return circleEntry;
 }
 
 AirBubble::Fill ChatLine::bubbleFill() const
@@ -790,6 +807,10 @@ void ChatLine::placeMeta(const Meta& meta, qreal start, qreal top)
  */
 void ChatLine::layoutEntry()
 {
+    if (circleEntry) {
+        layoutCircle();
+        return;
+    }
     using namespace AirTokens;
     const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
     const AirBubble::Column column = AirBubble::columnOf(width);
@@ -1023,6 +1044,123 @@ void ChatLine::layoutEntry()
         const qreal notesStart = own ? bubbleStart + bubbleWidth - notesWidth : bubbleStart;
         bottom += placePart(notes, notesStart, bottom, notesWidth);
     }
+    bbox.setHeight(bottom);
+}
+
+/**
+ * @brief KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): places a video message, a round tile
+ * with no bubble around it, in the column of the log: theirs at its start edge (after the column of
+ * the tile in a group), ours at its end edge. What stands over it (the author of a run, the note of
+ * a private message, a forwarded line, the quote of a reply) stands on a plate of the bubble's
+ * fill above it, 4 px over the circle. The meta stands on a service plate at the lower end corner
+ * of its square, where the circle leaves room. The reactions under it.
+ */
+void ChatLine::layoutCircle()
+{
+    using namespace AirTokens;
+    const AirBubble::Column column = AirBubble::columnOf(width);
+    const qreal tileRoom = tileColumn ? AirBubble::tileRoom() : 0.0;
+    const qreal widest = AirBubble::widestOf(column.width, messageScale, tileRoom);
+    ChatLineContent* const body = content[1];
+    const qreal side = body->measureWithin(widest).width;
+    const qreal circleStart = own ? column.start + column.width - Space::s16 - side
+                                  : column.start + Space::s16 + tileRoom;
+
+    // What stands over it, on a plate as wide as it needs, from the same edge as the circle.
+    struct Head
+    {
+        ChatLineContent* part;
+        qreal gap;
+    };
+    const std::array<Head, 4> heads = {{{authorShown ? content[0] : nullptr, Space::s2},
+                                        {privatePart(), Space::s4},
+                                        {forwardPart(), Space::s4},
+                                        {quotePart(), Space::s4}}};
+    if (!authorShown) {
+        content[0]->setVisible(false);
+    }
+    const qreal innerMost = qMax(0.0, widest - 2 * Space::s12);
+    qreal inner = 0.0;
+    for (const Head& head : heads) {
+        if (head.part) {
+            inner = qMax(inner, head.part->measureWithin(innerMost).width);
+        }
+    }
+    const qreal plateWidth = inner + 2 * Space::s12;
+    const qreal plateStart =
+        own ? column.start + column.width - Space::s16 - plateWidth : circleStart;
+    qreal y = Space::s6;
+    qreal lastGap = 0.0;
+    for (const Head& head : heads) {
+        const qreal height = head.part ? placePart(head.part, plateStart + Space::s12, y, inner) : 0.0;
+        if (height > 0) {
+            y += height + head.gap;
+            lastGap = head.gap;
+        }
+    }
+    const bool headed = y > Space::s6;
+    const qreal platedHeight = headed ? y - lastGap + Space::s6 : 0.0;
+    if (circleHeaded != headed) {
+        circleHeaded = headed;
+        if (bubble) {
+            inkBubble();
+        }
+    }
+    const qreal bodyTop = headed ? platedHeight + Space::s4 : 0.0;
+    placePart(body, circleStart, bodyTop, side);
+
+    // The meta on a service plate at the lower end corner of the circle's square.
+    const Meta meta = measureMeta();
+    QRectF plateBox;
+    MetaGround ground = MetaGround::Bubble;
+    if (meta.width > 0) {
+        ground = MetaGround::ServicePlate;
+        const QSizeF metaPlate(meta.width + 2 * platePadding, meta.height + 2 * plateEdge);
+        plateBox = QRectF(QPointF(circleStart + side - metaPlate.width(),
+                                  bodyTop + side - metaPlate.height()),
+                          metaPlate);
+        placeMeta(meta, plateBox.left() + platePadding, plateBox.top() + plateEdge);
+    } else {
+        placeMeta(meta, circleStart, bodyTop + side);
+    }
+    setMetaGround(ground);
+    if (plate) {
+        plate->setBox(plateBox.translated(leftOf(plateBox.left(), plateBox.width()) - plateBox.left(),
+                                          bbox.top()),
+                      AirBubble::sameCorners(Radius::bubble));
+        plate->setVisible(!plateBox.isEmpty());
+    }
+    body->setMetaPlate(QRectF());
+    // Nothing of a bubble but what stands over it; else the square of the circle, filled only while
+    // the entry is selected, round.
+    const qreal foot = std::ceil(bodyTop + side);
+    if (bubble) {
+        if (headed) {
+            bubble->setBox(QRectF(leftOf(plateStart, plateWidth), bbox.top(), plateWidth, platedHeight),
+                           AirBubble::sameCorners(Radius::bubble));
+        } else {
+            bubble->setBox(QRectF(leftOf(circleStart, side), bbox.top() + bodyTop, side, side),
+                           AirBubble::sameCorners(side / 2));
+        }
+        bubble->setVisible(true);
+        setVeiled(false);
+    }
+    if (tile) {
+        // Level with the bottom of the circle.
+        const qreal tileSide = tile->boundingRect().width();
+        tile->setPos(leftOf(column.start + Space::s16, tileSide), bbox.top() + foot - tileSide);
+        tile->setVisible(true);
+    }
+    qreal bottom = foot;
+    if (ChatLineContent* const notes = notesPart()) {
+        if (auto* const chips = qobject_cast<AirEntryNotes*>(notes)) {
+            chips->setOwn(own);
+        }
+        const qreal notesWidth = notes->measureWithin(widest).width;
+        const qreal notesStart = own ? circleStart + side - notesWidth : circleStart;
+        bottom += placePart(notes, notesStart, bottom, notesWidth);
+    }
+    goesOn = false;
     bbox.setHeight(bottom);
 }
 

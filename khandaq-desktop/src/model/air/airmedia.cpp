@@ -20,6 +20,7 @@
 #include "airmedia.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airlocation.h"
+#include "src/model/air/airvideomessage.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -225,6 +226,11 @@ FileKind fileKindOf(const QString& fileName)
     return photos.contains(extension) ? FileKind::Photo : FileKind::File;
 }
 
+FileKind fileKindOf(const QString& fileName, qint64 size, const QByteArray& fileId)
+{
+    return VideoMessage::kindOf(fileName, size, fileId).kind;
+}
+
 bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text, const QString& raw)
 {
     if (file.isText || !text.isText || file.author != text.author || !file.date.isValid()
@@ -246,6 +252,11 @@ bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text, 
 QString voiceNoteFolder(const QString& appDataDir)
 {
     return QDir(appDataDir).filePath(QStringLiteral("voice"));
+}
+
+QString videoMessageFolder(const QString& appDataDir)
+{
+    return QDir(appDataDir).filePath(QStringLiteral("circles"));
 }
 
 QString freeFilePath(const QString& folder, const QString& fileName,

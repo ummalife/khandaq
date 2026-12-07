@@ -19,6 +19,9 @@
 
 #pragma once
 
+#include <QFutureWatcher>
+#include <QImage>
+
 #include "../chatlinecontent.h"
 
 #include "src/model/air/airconversation.h"
@@ -408,6 +411,14 @@ public:
     int getTone() const;
     /** KHANDAQ (02.12.2026, inbox #115): whom it names (Air::quotedAuthor). */
     const Air::QuotedAuthor& quotedAuthor() const;
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): it quotes a video message: a small
+     * circle at its start, 32 across, the first picture of the file at path once read (none while
+     * it is not here), and "Video message" for its words. Returns whether the room it takes
+     * changed.
+     */
+    bool setCircle(bool circle, const QString& path);
+    bool quotesCircle() const;
 
     void setWidth(float width) override;
     Measure measureWithin(qreal most) override;
@@ -430,6 +441,10 @@ private:
     QString shownWords() const;
     /** A hand over the plate while it leads somewhere. */
     void updateHover();
+    /** KHANDAQ (task 26): the room the small circle takes at its start, with its gap; 0 for none. */
+    qreal circleRoom() const;
+    /** KHANDAQ (task 26): starts the read of the small circle's picture, once, when drawn. */
+    void readCirclePicture(qreal ratio);
 
     /** KHANDAQ (02.12.2026, inbox #115): whom it names, and the words of that on its first line. */
     Air::QuotedAuthor author;
@@ -443,6 +458,12 @@ private:
     AirLines lines;
     qreal plateWidth = 0;
     AirBubble::Inks colors = AirBubble::inksOf(AirBubble::Fill::Other);
+    /** KHANDAQ (task 26): setCircle; its picture, read off the main thread once it is drawn. */
+    bool circle = false;
+    QString circlePath;
+    QImage circlePicture;
+    bool circleReadPending = false;
+    QFutureWatcher<QImage>* circleRead = nullptr;
 };
 
 /**

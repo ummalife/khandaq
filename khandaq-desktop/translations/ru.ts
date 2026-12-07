@@ -2706,6 +2706,31 @@
         <translation>Добавить ещё</translation>
     </message>
     <message>
+        <source>Video message</source>
+        <comment>a round video message, a circle: its kind, as a reply quotes it</comment>
+        <translation>Видеосообщение</translation>
+    </message>
+    <message>
+        <source>Video message, %1</source>
+        <comment>the chat list: the last entry is a video message; %1 its length such as 0:12</comment>
+        <translation>Видеосообщение, %1</translation>
+    </message>
+    <message>
+        <source>Video message, %1, from %2</source>
+        <comment>what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it</comment>
+        <translation>Видеосообщение, %1, от %2</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
+        <translation>Ещё не просмотрено</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <comment>video message: plays it with sound, the action a screen reader offers</comment>
+        <translation>Воспроизвести</translation>
+    </message>
+    <message>
         <source>Voice message</source>
         <comment>the name a voice note shows and a screen reader says</comment>
         <translation>Голосовое сообщение</translation>

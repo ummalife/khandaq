@@ -1137,10 +1137,19 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words, const QSt
         shown = chatWidget->captionWords(idx);
         carried = shown;
         if (Air::replyQuote(shown).isEmpty()) {
-            const QString& fileName = item.getContentAsFile().file.fileName;
-            shown = AirStrings::quotedFileWords(fileName);
-            // KHANDAQ (task 25, batch 0, decision 5): the label goes in words every client reads.
-            carried = AirStrings::wireQuotedFileWords(fileName);
+            const ToxFile& file = item.getContentAsFile().file;
+            // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a video message as "Video
+            // message", on the wire in the words of decision 5 as the other labels go.
+            if (Air::fileKindOf(file.fileName, static_cast<qint64>(file.progress.getFileSize()),
+                                file.resumeFileId)
+                == Air::FileKind::Circle) {
+                shown = AirStrings::text(AirStrings::Text::VideoMessage);
+                carried = AirStrings::wireText(AirStrings::Text::VideoMessage);
+            } else {
+                shown = AirStrings::quotedFileWords(file.fileName);
+                // KHANDAQ (task 25, batch 0, decision 5): the label goes in words every client reads.
+                carried = AirStrings::wireQuotedFileWords(file.fileName);
+            }
         }
     } else {
         // KHANDAQ (28.11.2026): a place is quoted by the words it came as, as the phones quote it;

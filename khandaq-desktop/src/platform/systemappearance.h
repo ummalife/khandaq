@@ -39,6 +39,12 @@ enum class Appearance
 
 bool prefersDark();
 bool prefersReducedMotion();
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a power saver is on, Low Power Mode on a Mac
+ * (macOS 12 and later) or Battery Saver on Windows; asked live. Elsewhere none is known, and the
+ * KHANDAQ_LOW_POWER=1 environment variable asks for one on every system.
+ */
+bool prefersLessPower();
 
 /**
  * macOS: draws window frames and native controls in the given appearance; System hands the choice

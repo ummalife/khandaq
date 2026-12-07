@@ -34,6 +34,7 @@
 #include "src/model/air/airmedia.h"
 
 class AirButton;
+class AirCircleTile;
 class AirProgressBar;
 class AirSwitch;
 class AirVoiceNote;
@@ -145,6 +146,22 @@ public:
     /** The length a video's box or picture says; empty for none. */
     QString shownLength() const;
 
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): the file is a video message, a circle, by its id,
+     * its name and its size (Air::VideoMessage::kindOf), and this build plays videos: the entry is
+     * its round tile (AirCircleTile) and stands without a bubble. Any other file stays as it was.
+     */
+    bool isCircle() const;
+    /** The tile of a circle; null for any other file. */
+    AirCircleTile* circleTile() const;
+    /** Where a circle's file is once it is here, which plays; empty before, or for no circle. */
+    QString circlePath() const;
+    /**
+     * KHANDAQ (task 26, section 6): who sent a circle of theirs, as a screen reader names them
+     * ("Video message, 0:12, from Amina"); ours names nobody.
+     */
+    void setCircleAuthor(const QString& author);
+
     /** The mark of a file of ours, for the line around the entry. */
     Air::EntryStatus status() const;
 
@@ -245,6 +262,8 @@ signals:
     void pictureShapeChanged();
     /** KHANDAQ (task 14, DESIGN-media-albums.md 1.2): what the cell has over its picture changed. */
     void cellMarksChanged();
+    /** KHANDAQ (task 26): a circle came here, or went: it may autoplay now, or no longer. */
+    void circleChanged();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -279,6 +298,14 @@ private:
     void askWhereToSave(const QString& suggested);
     /** Accepts a voice note into the app's folder of voice notes; play: it plays once it is here. */
     void acceptVoiceNote(bool play);
+    /**
+     * KHANDAQ (task 26): accepts the file into folder of the app's data without asking where (a
+     * voice note's, a circle's); play: it plays once it is here. Where the folder cannot be written
+     * to, where it goes is asked.
+     */
+    void acceptIntoApp(const QString& folder, bool play);
+    /** KHANDAQ (task 26): the round tile of a circle in the state of its transfer. */
+    void refreshCircle(const Air::FileFacts& now, const Air::FileEntryState& state);
     void sendAgain();
     void open();
     void showInFolder();
@@ -394,6 +421,10 @@ private:
     QSize cellSize;
     /** KHANDAQ (task 14, part 2): what pictureShape gives. */
     QSize shownShape;
+    /** KHANDAQ (task 26): the tile of a circle (isCircle), its length from its tag, its author. */
+    AirCircleTile* circle = nullptr;
+    qint64 circleMs = -1;
+    QString circleAuthor;
 };
 
 /**

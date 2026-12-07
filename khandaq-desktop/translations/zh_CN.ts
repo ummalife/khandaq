@@ -2655,6 +2655,31 @@
         <translation>添加更多</translation>
     </message>
     <message>
+        <source>Video message</source>
+        <comment>a round video message, a circle: its kind, as a reply quotes it</comment>
+        <translation>视频消息</translation>
+    </message>
+    <message>
+        <source>Video message, %1</source>
+        <comment>the chat list: the last entry is a video message; %1 its length such as 0:12</comment>
+        <translation>视频消息，%1</translation>
+    </message>
+    <message>
+        <source>Video message, %1, from %2</source>
+        <comment>what a screen reader says for a video message of someone else: %1 its length such as 0:12, %2 who sent it</comment>
+        <translation>视频消息，%1，来自 %2</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
+        <translation>尚未播放</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <comment>video message: plays it with sound, the action a screen reader offers</comment>
+        <translation>播放</translation>
+    </message>
+    <message>
         <source>Voice message</source>
         <comment>the name a voice note shows and a screen reader says</comment>
         <translation>语音消息</translation>

@@ -52,6 +52,9 @@ const QString requestsField = QStringLiteral("requests");
 // KHANDAQ (01.12.2026): LocalStore::answeredOffers. Optional: a store without it reads as before,
 // and an older desktop skips it.
 const QString answeredOffersField = QStringLiteral("answeredOffers");
+// KHANDAQ (task 26): LocalStore::playedCircles. Optional: a store without it reads as before, and an
+// older desktop skips it.
+const QString playedCirclesField = QStringLiteral("playedCircles");
 const QString invitesField = QStringLiteral("invites");
 // KHANDAQ (0.2.60): our invitations waiting for an offline contact. Optional: a store without them
 // reads as before, and a desktop of 0.2.59 skips them.
@@ -530,6 +533,8 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     blocked.clear();
     waitingRequests.clear();
     answeredOffers.clear();
+    playedCircles.clear();
+    playedCircleSet.clear();
     waitingInvites.clear();
     outgoingQueue.clear();
     privateMessages.clear();
@@ -652,6 +657,9 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     }
     while (answeredOffers.size() > answeredOfferLimit) {
         answeredOffers.removeFirst();
+    }
+    for (const QJsonValue value : root.value(playedCirclesField).toArray()) {
+        markCirclePlayed(QByteArray::fromHex(value.toString().toLatin1()));
     }
     // Through the same doors as when they came: a key that is not one, or is blocked, stays out.
     for (const QJsonValue value : root.value(requestsField).toArray()) {
@@ -1018,6 +1026,9 @@ QByteArray LocalStore::save() const
     }
     if (!answeredOffers.isEmpty()) {
         root.insert(answeredOffersField, QJsonArray::fromStringList(answeredOffers));
+    }
+    if (!playedCircles.isEmpty()) {
+        root.insert(playedCirclesField, QJsonArray::fromStringList(playedCircles));
     }
     if (!waitingInvites.isEmpty()) {
         QJsonArray invites;
@@ -3112,6 +3123,28 @@ bool LocalStore::forgetNewMemberHistory(const QByteArray& chatId)
 {
     const QString key = newMemberGroupKey(chatId);
     return !key.isEmpty() && newMemberGroups.remove(key) > 0;
+}
+
+bool LocalStore::isCirclePlayed(const QByteArray& fileId) const
+{
+    return fileId.size() == 32 && playedCircleSet.contains(QString::fromLatin1(fileId.toHex()));
+}
+
+bool LocalStore::markCirclePlayed(const QByteArray& fileId)
+{
+    if (fileId.size() != 32) {
+        return false;
+    }
+    const QString id = QString::fromLatin1(fileId.toHex());
+    if (playedCircleSet.contains(id)) {
+        return false;
+    }
+    playedCircles.append(id);
+    playedCircleSet.insert(id);
+    while (playedCircles.size() > playedCircleLimit) {
+        playedCircleSet.remove(playedCircles.takeFirst());
+    }
+    return true;
 }
 
 } // namespace Air

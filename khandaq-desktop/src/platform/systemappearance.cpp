@@ -26,6 +26,7 @@
 #include <QSettings>
 
 #ifdef Q_OS_WIN
+#include <cstddef>
 #include <windows.h>
 // Windows Vista and later; MinGW declares it only when _WIN32_WINNT is 0x0600 or higher, and the
 // project leaves that to the toolchain's default.
@@ -39,6 +40,11 @@ namespace {
 bool reduceMotionRequested()
 {
     return qEnvironmentVariableIntValue("KHANDAQ_REDUCE_MOTION") == 1;
+}
+
+bool lessPowerRequested()
+{
+    return qEnvironmentVariableIntValue("KHANDAQ_LOW_POWER") == 1;
 }
 
 /**
@@ -81,6 +87,23 @@ bool SystemAppearance::prefersReducedMotion()
     BOOL animationsEnabled = TRUE;
     if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animationsEnabled, 0)) {
         return animationsEnabled == FALSE;
+    }
+#endif
+    return false;
+}
+
+bool SystemAppearance::prefersLessPower()
+{
+    if (lessPowerRequested()) {
+        return true;
+    }
+#ifdef Q_OS_WIN
+    // The byte after BatteryLifePercent: SystemStatusFlag in the SDK of Windows 10, Reserved1 in the
+    // headers of MinGW; 1 while Battery Saver is on.
+    SYSTEM_POWER_STATUS power;
+    if (GetSystemPowerStatus(&power)) {
+        const auto* const bytes = reinterpret_cast<const unsigned char*>(&power);
+        return bytes[offsetof(SYSTEM_POWER_STATUS, BatteryLifePercent) + 1] == 1;
     }
 #endif
     return false;

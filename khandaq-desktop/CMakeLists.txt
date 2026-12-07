@@ -245,6 +245,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/content/airlocationcard.h
   src/chatlog/content/airsystemline.cpp
   src/chatlog/content/airsystemline.h
+  src/chatlog/content/aircircletile.cpp
+  src/chatlog/content/aircircletile.h
   src/chatlog/content/filetransferwidget.cpp
   src/chatlog/content/filetransferwidget.h
   src/chatlog/content/image.cpp
@@ -445,6 +447,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airtimestretch.h
   src/model/air/airvideoframe.cpp
   src/model/air/airvideoframe.h
+  src/model/air/airvideomessage.cpp
+  src/model/air/airvideomessage.h
   src/model/air/airvoicedecoder.cpp
   src/model/air/airvoicedecoder.h
   src/model/air/airvoiceencoder.cpp
@@ -666,6 +670,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airmutemenu.h
   src/widget/air/airpushtotalk.cpp
   src/widget/air/airpushtotalk.h
+  src/widget/air/aircircleplayer.cpp
+  src/widget/air/aircircleplayer.h
   src/widget/air/airmediaparts.cpp
   src/widget/air/airmediaparts.h
   src/widget/air/airmessagepopup.cpp

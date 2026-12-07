@@ -265,6 +265,13 @@ public:
     bool isNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId) const;
     /** The full picture of a preview came: it is a preview no longer. */
     void unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId);
+
+    /**
+     * KHANDAQ (task 26): a circle of theirs played with sound to its end on this device
+     * (Air::LocalStore::isCirclePlayed); its unread dot goes.
+     */
+    bool isCirclePlayed(const QByteArray& fileId) const;
+    void markCirclePlayed(const QByteArray& fileId);
     /**
      * KHANDAQ (inbox #106): a file of ours the person cancelled while it went into a group, under
      * its fileEntryKey: nothing of it goes to a member who asks later (Air::LocalStore). Between

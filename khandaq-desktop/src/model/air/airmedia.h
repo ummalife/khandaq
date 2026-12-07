@@ -106,6 +106,12 @@ enum class FileKind
     Voice,
     Video,
     Photo,
+    /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): a video message, a "circle": an .mp4 whose file id
+     * is a circle's tag (fileKindOf with the id). A notification and a reaction tell of it as of a
+     * video (the push kind "video").
+     */
+    Circle,
 };
 
 /**
@@ -115,6 +121,12 @@ enum class FileKind
  * trusted from it.
  */
 FileKind fileKindOf(const QString& fileName);
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): the kind of a file with its size and its
+ * 32-byte file id: a circle when the id reads as one, the name ends in "mp4" in any case and the size
+ * is 1 byte to the cap of a circle (Air::VideoMessage::kindOf); else what the name says.
+ */
+FileKind fileKindOf(const QString& fileName, qint64 size, const QByteArray& fileId);
 
 /**
  * KHANDAQ (inbox #44): how long after a photo or a video a text of its author may come and still be
@@ -139,6 +151,11 @@ bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text,
  * not kept as files, so they come there without the question where to save them.
  */
 QString voiceNoteFolder(const QString& appDataDir);
+/**
+ * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): the folder video messages of a person go to when a tap
+ * takes one, in the data folder of the app: they are watched in the app, not kept as files.
+ */
+QString videoMessageFolder(const QString& appDataDir);
 
 /**
  * Where a received file goes when nobody is asked where: in folder under its own name, or, while a

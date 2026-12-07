@@ -20,6 +20,7 @@
 
 #include "filetransferwidget.h"
 
+#include "src/chatlog/content/aircircletile.h"
 #include "src/core/corefile.h"
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airalbum.h"
@@ -30,10 +31,12 @@
 #include "src/model/air/airphoto.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/model/air/airvoicedecoder.h"
 #include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -967,6 +970,46 @@ namespace {
  * does (Accept or Resume, Send again, Show), a stop, or a wait; none while it moves or once it is
  * here.
  */
+/**
+ * KHANDAQ (task 26): what a tap on a circle does to its transfer, the first that holds: show one
+ * held here, bring one of theirs (Accept, Download again, Resume), send ours again, or stop one that
+ * moves or waits. False: nothing, and the tap plays it.
+ */
+bool circleTap(const QVector<Air::FileAction>& actions, Air::FileAction* action)
+{
+    for (const Air::FileAction wanted :
+         {Air::FileAction::Show, Air::FileAction::Accept, Air::FileAction::DownloadAgain,
+          Air::FileAction::Resume, Air::FileAction::SendAgain, Air::FileAction::Cancel}) {
+        if (actions.contains(wanted)) {
+            *action = wanted;
+            return true;
+        }
+    }
+    return false;
+}
+
+/** KHANDAQ (task 26): the glyph of that tap on the tile of a circle. */
+QString circleGlyphName(Air::FileAction action)
+{
+    switch (action) {
+    case Air::FileAction::Show:
+        return QStringLiteral("eye");
+    case Air::FileAction::SendAgain:
+        return QStringLiteral("arrow-up");
+    case Air::FileAction::Cancel:
+        return QStringLiteral("x");
+    case Air::FileAction::Accept:
+    case Air::FileAction::DownloadAgain:
+    case Air::FileAction::Resume:
+    case Air::FileAction::Decline:
+    case Air::FileAction::Pause:
+    case Air::FileAction::Open:
+    case Air::FileAction::ShowInFolder:
+        break;
+    }
+    return QStringLiteral("chevron-down");
+}
+
 QString cellGlyphName(const Air::FileEntryState& state)
 {
     // KHANDAQ (inbox #106): a file of Khandaq Community that is here already has nothing to come:
@@ -1101,6 +1144,35 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     connect(&fileRead, &QFutureWatcher<FileEntryParts::Look>::finished, this,
             &FileTransferWidget::onFileRead);
     connect(&AirStyle::instance(), &AirStyle::changed, this, &FileTransferWidget::restyle);
+
+    // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md): a circle is its round tile, without a bubble. One
+    // that is not one by the rules (an ordinary id, a .mov, over the cap), or a build that reads no
+    // video, stays what it was.
+    const Air::VideoMessage::Kind kind = Air::VideoMessage::kindOf(
+        fileInfo.fileName, static_cast<qint64>(fileInfo.progress.getFileSize()),
+        fileInfo.resumeFileId);
+    if (kind.isCircle() && AirVideoFrame::canRead()) {
+        circleMs = kind.durationMs;
+        circle = new AirCircleTile(this);
+        circle->setCircle(fileInfo.resumeFileId, circleMs,
+                          fileInfo.direction == ToxFile::RECEIVING);
+        circle->onClick = [this] {
+            Air::FileAction action = Air::FileAction::Open;
+            if (circleTap(offeredActions(), &action)) {
+                act(action);
+            }
+        };
+        connect(circle, &AirCircleTile::sideChanged, this, &FileTransferWidget::tellHeight);
+        // Heard to its end: a screen reader no longer says it was not played.
+        connect(&AirCirclePlayer::instance(), &AirCirclePlayer::playedToEnd, this,
+                [this](const QString& path) {
+                    if (circle && !path.isEmpty() && path == circle->path()) {
+                        refresh();
+                    }
+                });
+        preview->hide();
+        lines->hide();
+    }
     Translator::registerHandler(std::bind(&FileTransferWidget::retranslate, this), this);
 
     // restyle() shows the state too.
@@ -1150,6 +1222,10 @@ void FileTransferWidget::onFileTransferUpdate(ToxFile file)
 
 void FileTransferWidget::setOnScreen(bool shown)
 {
+    // KHANDAQ (task 26, section 5): a circle scrolled away stops, and shrinks back.
+    if (circle && !shown) {
+        AirCirclePlayer::instance().stop(circle->path());
+    }
     if (redraw.onScreen(shown)) {
         refresh();
         return;
@@ -1212,12 +1288,13 @@ void FileTransferWidget::setConversation(bool group_, const QString& personName_
     refresh();
 }
 
-void FileTransferWidget::setSender(const QString& name, bool online)
+void FileTransferWidget::setSender(const QString& sender, bool online)
 {
-    if (senderName == name && senderOnline == online) {
+    // KHANDAQ (task 26): not "name", which shadows the part of the entry (-Wshadow, the strict build).
+    if (senderName == sender && senderOnline == online) {
         return;
     }
-    senderName = name;
+    senderName = sender;
     senderOnline = online;
     refresh();
 }
@@ -1235,6 +1312,32 @@ bool FileTransferWidget::showsPosterBeforeBytes() const
 QString FileTransferWidget::shownLength() const
 {
     return preview->lengthShown();
+}
+
+bool FileTransferWidget::isCircle() const
+{
+    return circle != nullptr;
+}
+
+AirCircleTile* FileTransferWidget::circleTile() const
+{
+    return circle;
+}
+
+QString FileTransferWidget::circlePath() const
+{
+    return circle ? circle->path() : QString();
+}
+
+void FileTransferWidget::setCircleAuthor(const QString& author)
+{
+    if (circleAuthor == author) {
+        return;
+    }
+    circleAuthor = author;
+    if (circle) {
+        refresh();
+    }
 }
 
 Air::EntryStatus FileTransferWidget::status() const
@@ -1308,9 +1411,9 @@ const ToxFile& FileTransferWidget::file() const
 
 bool FileTransferWidget::asksWhereToSave() const
 {
-    // A group file goes where the files of its group go.
+    // A group file goes where the files of its group go; a circle where voice notes go (task 26).
     return offeredActions().contains(Air::FileAction::Accept) && !group
-           && !Air::isVoiceNote(fileInfo.fileName);
+           && !Air::isVoiceNote(fileInfo.fileName) && !circle;
 }
 
 bool FileTransferWidget::acceptInto(const QString& folder)
@@ -1345,6 +1448,9 @@ int FileTransferWidget::heightForWidth(int width) const
     if (cellSize.isValid()) {
         return cellSize.height();
     }
+    if (circle) {
+        return circle->side();
+    }
     const bool pictured = !preview->isHidden();
     const int above = pictured ? previewBox(width).height() : 0;
     if (!hasLines()) {
@@ -1360,6 +1466,9 @@ QSize FileTransferWidget::sizeHint() const
 {
     if (cellSize.isValid()) {
         return cellSize;
+    }
+    if (circle) {
+        return QSize(circle->side(), circle->side());
     }
     const int needed = qRound(measureWithin(QWIDGETSIZE_MAX).width);
     return QSize(needed, heightForWidth(qMax(needed, width())));
@@ -1424,6 +1533,12 @@ ChatLineContent::Measure FileTransferWidget::measureWithin(int most) const
         measure.lastLine = measure.width;
         return measure;
     }
+    // KHANDAQ (task 26): a circle is as wide as it is round, whatever the room.
+    if (circle) {
+        measure.width = circle->side();
+        measure.lastLine = measure.width;
+        return measure;
+    }
     const bool pictured = !preview->isHidden();
     const int sides = pictured ? 2 * Space::s12 : 0;
     int needed = 0;
@@ -1482,6 +1597,10 @@ void FileTransferWidget::setBubbleInks(const AirBubble::Inks& inks_)
 void FileTransferWidget::place()
 {
     if (cellSize.isValid()) {
+        return;
+    }
+    if (circle) {
+        circle->move(0, 0);
         return;
     }
     int top = 0;
@@ -1590,6 +1709,10 @@ void FileTransferWidget::refresh()
     const Air::FileEntryState state = Air::fileEntryState(now);
     active = fileInfo.status != ToxFile::FINISHED && fileInfo.status != ToxFile::CANCELED
              && fileInfo.status != ToxFile::BROKEN;
+    if (circle) {
+        refreshCircle(now, state);
+        return;
+    }
 
     // A photo that is here shows itself; a voice note is a player; any other file is its line.
     // KHANDAQ (parity 28.11.2026, inbox #34): a video shows its first picture as the phones show
@@ -1767,6 +1890,51 @@ void FileTransferWidget::refresh()
     tellHeight();
 }
 
+void FileTransferWidget::refreshCircle(const Air::FileFacts& now, const Air::FileEntryState& state)
+{
+    preview->hide();
+    lines->hide();
+    // Here: theirs once all of it came, ours while its file is on this computer (it shows while it
+    // goes, as a video of ours does).
+    const bool onDisk = !fileInfo.filePath.isEmpty() && (diskPath != fileInfo.filePath || fileOnDisk);
+    const bool here = now.incoming ? now.here : onDisk;
+    const QString path = here ? fileInfo.filePath : QString();
+    if (here && path != circle->path()) {
+        // A first picture read before shows at once; the read of the file checks it (boxPicture).
+        KeptPicture kept;
+        if (keptPicture(pictureKey(path, qMax<qreal>(1.0, devicePixelRatioF())), &kept)) {
+            circle->setFirstPicture(kept.picture);
+        }
+    }
+    const bool pathMoved = path != circle->path();
+    circle->setPath(path);
+    Air::FileAction tap = Air::FileAction::Open;
+    const bool waits = circleTap(state.actions, &tap);
+    circle->setTransfer(waits ? circleGlyphName(tap) : QString(), state.progress, sizeText());
+    circle->setTransferAction(waits ? AirStrings::fileActionText(tap) : QString());
+
+    // One element for a screen reader (section 6): "Video message, 0:12, from Amina", "not played
+    // yet" while one of theirs is not heard to its end, then how its transfer goes.
+    const bool notPlayed = now.incoming && circle->showsUnreadDot();
+    QString spoken =
+        AirStrings::spokenVideoMessage(circleMs, now.incoming ? circleAuthor : QString(), notPlayed);
+    const QString words =
+        AirStrings::fileNoteText(state, group ? senderName : personName, Translator::locale());
+    const QString heard = spokenState(state, words);
+    if (!heard.isEmpty()) {
+        spoken = AirStrings::text(Text::FileNameAndSize).arg(spoken, heard);
+    }
+    spoken = withPreviewWords(spoken);
+    setAccessibleName(spoken);
+    circle->setAccessibleName(spoken);
+    circle->setToolTip(Qt::convertFromPlainText(spoken, Qt::WhiteSpaceNormal));
+    place();
+    tellHeight();
+    if (pathMoved) {
+        emit circleChanged();
+    }
+}
+
 void FileTransferWidget::setActions(const QVector<Air::FileAction>& actions)
 {
     if (actions == shownActions && actionButtons.size() == actions.size()) {
@@ -1875,6 +2043,12 @@ void FileTransferWidget::accept()
         acceptVoiceNote(false);
         return;
     }
+    // KHANDAQ (task 26): a circle is watched in the app, not kept as a file: it goes into the app's
+    // own folder of circles, as a voice note goes into its own.
+    if (circle) {
+        acceptIntoApp(Air::videoMessageFolder(settings.getPaths().getAppDataDirPath()), false);
+        return;
+    }
     acceptAsked();
 }
 
@@ -1893,7 +2067,11 @@ void FileTransferWidget::acceptVoiceNote(bool play)
     // KHANDAQ (QA live 2026-11-14): a voice note is listened to, not kept as a file. It had to be
     // accepted and saved somewhere before Listen would play it. Accept and Listen now take it into
     // the app's own folder without asking where. It still comes only when one of them is pressed.
-    const QString folder = Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath());
+    acceptIntoApp(Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath()), play);
+}
+
+void FileTransferWidget::acceptIntoApp(const QString& folder, bool play)
+{
     QString path;
     if (QDir().mkpath(folder)) {
         // Neither a note there nor the part of one (Air::partFilePath).
@@ -1909,7 +2087,7 @@ void FileTransferWidget::acceptVoiceNote(bool play)
     }
     if (!writable) {
         // The folder of the app cannot be written to: where the file goes is asked, as for any file.
-        qWarning() << "Voice notes cannot be written to" << folder;
+        qWarning() << "The folder of the app for this file cannot be written to";
         acceptAsked();
         return;
     }
@@ -2111,6 +2289,10 @@ void FileTransferWidget::onFileRead()
     diskPath = fileInfo.filePath;
     fileOnDisk = look.onDisk;
     voiceLengthMs = look.voiceLengthMs;
+    // KHANDAQ (task 26): a circle's first picture, in its square.
+    if (circle) {
+        circle->setFirstPicture(look.picture);
+    }
     if (!previewPath.isEmpty() && !showPicture(look.picture, look.videoLengthMs, look.shape)) {
         // Not a picture after all, or not here: the entry goes back to its line.
         preview->hide();

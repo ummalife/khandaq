@@ -150,6 +150,14 @@ public:
      */
     bool isLargeEmoji() const;
     /**
+     * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the entry is a video message, a round
+     * tile with no bubble around it: on the start side for theirs, the end side for ours; its meta on
+     * a service plate at its lower end corner; the author, a forwarded line or a reply on a plate
+     * above it.
+     */
+    void setCircle(bool circle);
+    bool isCircle() const;
+    /**
      * What the entry stands on, in the coordinates of the scene; empty for a line without it. Of a
      * large emoji, what its selected fill covers.
      */
@@ -314,6 +322,8 @@ private:
     void placeMeta(const Meta& meta, qreal start, qreal top);
     /** An entry in its bubble (Layout::AirEntry). */
     void layoutEntry();
+    /** KHANDAQ (task 26): a video message, round, without a bubble (setCircle). */
+    void layoutCircle();
     /** A line nobody wrote: the words of one content on a plate, the others hidden. */
     void layoutWords(int column);
     /**
@@ -344,6 +354,9 @@ private:
     AirBubble::Fill fill = AirBubble::Fill::Other;
     bool own = false;
     bool largeEmoji = false;
+    /** KHANDAQ (task 26): a video message (setCircle), and whether a plate of heads stands over it. */
+    bool circleEntry = false;
+    bool circleHeaded = false;
     MetaGround metaGround = MetaGround::Bubble;
     /** What the meta stands on while it is not the bubble, and the words nobody wrote. */
     AirBubbleItem* plate = nullptr;

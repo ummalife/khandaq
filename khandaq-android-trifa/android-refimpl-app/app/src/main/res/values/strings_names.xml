@@ -8,7 +8,7 @@
     <string name="name_error_punctuation">A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1$s”.</string>
     <string name="name_error_symbol">Symbols are not allowed in a name: “%1$s”. Use letters and digits only.</string>
     <string name="name_error_emoji">Emoji are not allowed in a name. Remove them.</string>
-    <string name="name_error_space">Separate words with a regular space only — no tabs or line breaks.</string>
+    <string name="name_error_space">Separate words with a regular space only, not with tabs or line breaks.</string>
     <string name="name_error_double_space">Use a single space between words.</string>
     <string name="name_error_invisible">The name contains invisible characters. Delete them or type the name again.</string>
     <string name="name_error_unsupported">The name contains an unsupported character. Type the name again.</string>

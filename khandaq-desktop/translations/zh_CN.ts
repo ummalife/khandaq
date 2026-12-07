@@ -7389,9 +7389,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>名字中不能包含表情符号。请删除它们。</translation>
     </message>
     <message>
-        <source>Separate words with a regular space only — no tabs or line breaks.</source>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
         <comment>under the name field: a tab, a line break or another kind of space</comment>
-        <translation>单词之间只能使用普通空格——不能使用制表符或换行。</translation>
+        <translation>单词之间只能使用普通空格，不能使用制表符或换行。</translation>
     </message>
     <message>
         <source>Use a single space between words.</source>

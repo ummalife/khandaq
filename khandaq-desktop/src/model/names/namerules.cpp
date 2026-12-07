@@ -864,7 +864,7 @@ const CodeMessage messages[] = {
         "under the name field; %1 is the symbol")},
     {"emoji", QT_TRANSLATE_NOOP3("Names", "Emoji are not allowed in a name. Remove them.",
         "under the name field")},
-    {"space", QT_TRANSLATE_NOOP3("Names", "Separate words with a regular space only — no tabs or line breaks.",
+    {"space", QT_TRANSLATE_NOOP3("Names", "Separate words with a regular space only, not with tabs or line breaks.",
         "under the name field: a tab, a line break or another kind of space")},
     {"double_space", QT_TRANSLATE_NOOP3("Names", "Use a single space between words.",
         "under the name field")},

@@ -8,7 +8,7 @@
     <string name="name_error_punctuation">يمكن وضع الشرطة أو الفاصلة العليا بين حرفين فقط، ولا يُسمح بعلامات ترقيم أخرى: «%1$s».</string>
     <string name="name_error_symbol">لا يُسمح بالرموز في الاسم: «%1$s». استخدم الأحرف والأرقام فقط.</string>
     <string name="name_error_emoji">لا يُسمح بالرموز التعبيرية في الاسم. احذفها.</string>
-    <string name="name_error_space">افصل بين الكلمات بمسافة عادية فقط — دون علامات جدولة أو أسطر جديدة.</string>
+    <string name="name_error_space">افصل بين الكلمات بمسافة عادية فقط، دون علامات جدولة أو أسطر جديدة.</string>
     <string name="name_error_double_space">ضع مسافة واحدة فقط بين الكلمات.</string>
     <string name="name_error_invisible">يحتوي الاسم على أحرف غير مرئية. احذفها أو اكتب الاسم من جديد.</string>
     <string name="name_error_unsupported">يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.</string>

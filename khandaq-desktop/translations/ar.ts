@@ -7539,9 +7539,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>لا يُسمح بالرموز التعبيرية في الاسم. أزِلها.</translation>
     </message>
     <message>
-        <source>Separate words with a regular space only — no tabs or line breaks.</source>
+        <source>Separate words with a regular space only, not with tabs or line breaks.</source>
         <comment>under the name field: a tab, a line break or another kind of space</comment>
-        <translation>افصل بين الكلمات بمسافة عادية فقط — دون علامات جدولة أو فواصل أسطر.</translation>
+        <translation>افصل بين الكلمات بمسافة عادية فقط، دون علامات جدولة أو فواصل أسطر.</translation>
     </message>
     <message>
         <source>Use a single space between words.</source>

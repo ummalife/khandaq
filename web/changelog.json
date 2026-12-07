@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T00:36:20Z",
+  "generated_at": "2026-12-07T07:56:55Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,23 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.101",
+      "date": "2026-12-07",
+      "title": "Android 13 and lower: the app no longer closes when a file is being received",
+      "summary": "A fix for Android only. Since 0.2.100, on Android 13 and lower the app closed as soon as a file being received or sent was on screen in a chat. Android gets 0.2.101; the desktop stays at 0.2.100.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "critical",
+          "title": "Android 13 and lower: the app no longer closes when a file is being received",
+          "description": "Since 0.2.100, on Android 13 and lower the app closed as soon as a chat showed a file being received or sent. The row of such a file used a call that exists from Android 14 on; below it the row is now drawn as it was before 0.2.100 (#972).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.100",
       "date": "2026-12-04",
